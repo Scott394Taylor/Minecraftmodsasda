@@ -1,0 +1,2 @@
+# Keep pack files byte-for-byte as the game writes them
+* -text

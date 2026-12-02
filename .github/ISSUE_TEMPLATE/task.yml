@@ -1,0 +1,30 @@
+name: Task (update, new mod, asset, chore)
+description: Planned work that isn't a bug
+body:
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      options: [update, new mod, asset, chore]
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: [P1, P2, P3]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What and why
+      description: For a new mod, write the one-paragraph design note here.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Definition of done
+    validations:
+      required: true

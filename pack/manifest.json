@@ -1,0 +1,2749 @@
+{
+    "minecraft":  {
+                      "version":  "1.21.1",
+                      "modLoaders":  [
+                                         {
+                                             "id":  "neoforge-21.1.238",
+                                             "primary":  true
+                                         }
+                                     ]
+                  },
+    "manifestType":  "minecraftModpack",
+    "manifestVersion":  1,
+    "name":  "Arcanus Ex Machina",
+    "version":  "0.9.5",
+    "author":  "Scott394Taylor",
+    "files":  [
+                  {
+                      "projectID":  1028108,
+                      "fileID":  9623169,
+                      "required":  true,
+                      "_name":  "[TaCZ] Timeless and Classics Zero Guns",
+                      "_file":  "tacz-neoforge-1.21.1-1.2.0-hotfix.jar"
+                  },
+                  {
+                      "projectID":  1353462,
+                      "fileID":  9027337,
+                      "required":  true,
+                      "_name":  "[UNOFFICIAL] TaCZ NeoForge Port",
+                      "_file":  "tacz-neoforge-1.21.1-1.1.8-hotfix-r7.jar"
+                  },
+                  {
+                      "projectID":  1299492,
+                      "fileID":  9300944,
+                      "required":  true,
+                      "_name":  "Ace\u0027s Spell Utils",
+                      "_file":  "aces_spell_utils-1.2.7.5-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1076278,
+                      "fileID":  8070068,
+                      "required":  true,
+                      "_name":  "Actually Harvest (right click and XP)",
+                      "_file":  "actuallyharvest-1.21.1-neoforge-1.1.7.6-NEOFORGE.jar"
+                  },
+                  {
+                      "projectID":  297680,
+                      "fileID":  6584803,
+                      "required":  true,
+                      "_name":  "Additional Structures",
+                      "_file":  "AdditionalStructures-1.21-(v.6.3.2-NEO).jar"
+                  },
+                  {
+                      "projectID":  495336,
+                      "fileID":  7039369,
+                      "required":  true,
+                      "_name":  "Advanced Netherite (Forge / NeoForge)",
+                      "_file":  "advancednetherite-neoforge-2.3.1-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1084104,
+                      "fileID":  8564177,
+                      "required":  true,
+                      "_name":  "AdvancedAE",
+                      "_file":  "AdvancedAE-1.6.12-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1074338,
+                      "fileID":  7727898,
+                      "required":  true,
+                      "_name":  "AE2 JEI Integration",
+                      "_file":  "ae2jeiintegration-1.2.1.jar"
+                  },
+                  {
+                      "projectID":  1150075,
+                      "fileID":  6203833,
+                      "required":  true,
+                      "_name":  "AE2 MEGA Things",
+                      "_file":  "AE2MEGAThings-1.21.1-2.0.4.jar"
+                  },
+                  {
+                      "projectID":  961856,
+                      "fileID":  9845453,
+                      "required":  true,
+                      "_name":  "AE2 Network Analyser",
+                      "_file":  "AE2NetworkAnalyzer-1.21-2.1.6-neoforge.jar"
+                  },
+                  {
+                      "projectID":  609977,
+                      "fileID":  5637783,
+                      "required":  true,
+                      "_name":  "AE2 Things [Forge]",
+                      "_file":  "AE2-Things-1.4.2-beta.jar"
+                  },
+                  {
+                      "projectID":  250577,
+                      "fileID":  7773841,
+                      "required":  true,
+                      "_name":  "Akashic Tome",
+                      "_file":  "AkashicTome-1.8-30.jar"
+                  },
+                  {
+                      "projectID":  1415721,
+                      "fileID":  7528193,
+                      "required":  true,
+                      "_name":  "Alex\u0027s Mobs (Unofficial Port)",
+                      "_file":  "alexsmobs-1.22.17.jar"
+                  },
+                  {
+                      "projectID":  1091339,
+                      "fileID":  9498307,
+                      "required":  true,
+                      "_name":  "AllTheLeaks (Memory Leak Fix)",
+                      "_file":  "alltheleaks-1.1.16-1.21.1-neoforge.jar"
+                  },
+                  {
+                      "projectID":  633823,
+                      "fileID":  8127603,
+                      "required":  true,
+                      "_name":  "Almost Unified",
+                      "_file":  "almostunified-neoforge-1.21.1-1.4.2.jar"
+                  },
+                  {
+                      "projectID":  896746,
+                      "fileID":  9967262,
+                      "required":  true,
+                      "_name":  "Amendments",
+                      "_file":  "amendments-1.21-2.3.4-neoforge.jar"
+                  },
+                  {
+                      "projectID":  552176,
+                      "fileID":  8425271,
+                      "required":  true,
+                      "_name":  "Amplified Nether",
+                      "_file":  "Amplified_Nether_26.2_v1.2.16.jar"
+                  },
+                  {
+                      "projectID":  445838,
+                      "fileID":  5617654,
+                      "required":  true,
+                      "_name":  "Animal Feeding Trough [Fabric | Forge | Quilt | NeoForge]",
+                      "_file":  "animal_feeding_trough-1.1.2+1.21-neoforge.jar"
+                  },
+                  {
+                      "projectID":  1205604,
+                      "fileID":  6334690,
+                      "required":  true,
+                      "_name":  "Another Unbreakable Enchantment [Neo/Forge]",
+                      "_file":  "aue-1.21-1.2.jar"
+                  },
+                  {
+                      "projectID":  715567,
+                      "fileID":  7186145,
+                      "required":  true,
+                      "_name":  "AntiBlocksReChiseled",
+                      "_file":  "antiblocksrechiseled-neo-0.10.8.jar"
+                  },
+                  {
+                      "projectID":  1470821,
+                      "fileID":  7771419,
+                      "required":  true,
+                      "_name":  "AnvilCore ðŸ”¨ [DISCONTINUED]",
+                      "_file":  "anvilcore-10.1 Release-neoforge-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1677981,
+                      "fileID":  9919575,
+                      "required":  true,
+                      "_name":  "Apex Arcana â€” Iron\u0027s Spells \u0027n Spellbooks Addon",
+                      "_file":  "grandsigil-1.21.1-neoforge-1.6.2.jar"
+                  },
+                  {
+                      "projectID":  313970,
+                      "fileID":  8993983,
+                      "required":  true,
+                      "_name":  "Apotheosis",
+                      "_file":  "Apotheosis-1.21.1-8.9.0.jar"
+                  },
+                  {
+                      "projectID":  966582,
+                      "fileID":  9493803,
+                      "required":  true,
+                      "_name":  "Apotheosis Modern Ragnarok: Zero",
+                      "_file":  "apotheosis_modern_ragnarok-neoforge-1.21.1-tacz1.2.0-8.0.0.jar"
+                  },
+                  {
+                      "projectID":  898963,
+                      "fileID":  9006294,
+                      "required":  true,
+                      "_name":  "Apothic Attributes",
+                      "_file":  "ApothicAttributes-1.21.1-2.11.0.jar"
+                  },
+                  {
+                      "projectID":  1188699,
+                      "fileID":  9620253,
+                      "required":  true,
+                      "_name":  "Apothic Compats",
+                      "_file":  "apothic_compats-0.2.6.1.jar"
+                  },
+                  {
+                      "projectID":  1063926,
+                      "fileID":  9095862,
+                      "required":  true,
+                      "_name":  "Apothic Enchanting",
+                      "_file":  "ApothicEnchanting-1.21.1-1.6.4.jar"
+                  },
+                  {
+                      "projectID":  986583,
+                      "fileID":  8469405,
+                      "required":  true,
+                      "_name":  "Apothic Spawners",
+                      "_file":  "ApothicSpawners-1.21.1-1.4.0.jar"
+                  },
+                  {
+                      "projectID":  223794,
+                      "fileID":  9676922,
+                      "required":  true,
+                      "_name":  "Applied Energistics 2",
+                      "_file":  "appliedenergistics2-19.2.20.jar"
+                  },
+                  {
+                      "projectID":  459929,
+                      "fileID":  8450398,
+                      "required":  true,
+                      "_name":  "Applied Energistics 2 Wireless Terminals",
+                      "_file":  "ae2wtlib-19.5.1.jar"
+                  },
+                  {
+                      "projectID":  574300,
+                      "fileID":  7096962,
+                      "required":  true,
+                      "_name":  "Applied Mekanistics",
+                      "_file":  "Applied-Mekanistics-1.6.3.jar"
+                  },
+                  {
+                      "projectID":  419699,
+                      "fileID":  9608861,
+                      "required":  true,
+                      "_name":  "Architectury API",
+                      "_file":  "architectury-13.0.12-neoforge.jar"
+                  },
+                  {
+                      "projectID":  974408,
+                      "fileID":  7646325,
+                      "required":  true,
+                      "_name":  "Ars Additions",
+                      "_file":  "ars_additions-1.21.1-21.3.0.jar"
+                  },
+                  {
+                      "projectID":  1153666,
+                      "fileID":  8349780,
+                      "required":  true,
+                      "_name":  "Ars Elemancy",
+                      "_file":  "ars_elemancy-1.21.1-1.18.3.jar"
+                  },
+                  {
+                      "projectID":  561470,
+                      "fileID":  9057244,
+                      "required":  true,
+                      "_name":  "Ars Elemental",
+                      "_file":  "ars_elemental-1.21.1-0.7.10.4.jar"
+                  },
+                  {
+                      "projectID":  401955,
+                      "fileID":  9924713,
+                      "required":  true,
+                      "_name":  "Ars Nouveau",
+                      "_file":  "ars_nouveau-1.21.1-5.14.0.jar"
+                  },
+                  {
+                      "projectID":  1377482,
+                      "fileID":  8703997,
+                      "required":  true,
+                      "_name":  "Ars Zero",
+                      "_file":  "ars_zero-1.21.1-2.0.2.jar"
+                  },
+                  {
+                      "projectID":  312353,
+                      "fileID":  8791899,
+                      "required":  true,
+                      "_name":  "Artifacts",
+                      "_file":  "artifacts-neoforge-13.2.5.jar"
+                  },
+                  {
+                      "projectID":  630254,
+                      "fileID":  7396301,
+                      "required":  true,
+                      "_name":  "âš”ï¸ RPG style More Weapons!",
+                      "_file":  "RPG_Style_More_Weapons_R_1.0.3_NeoForge_1.21.1.jar"
+                  },
+                  {
+                      "projectID":  959237,
+                      "fileID":  7121014,
+                      "required":  true,
+                      "_name":  "AsteorBar",
+                      "_file":  "asteorbar-neoforge-1.21.1-1.5.3.jar"
+                  },
+                  {
+                      "projectID":  841890,
+                      "fileID":  8061947,
+                      "required":  true,
+                      "_name":  "Athena",
+                      "_file":  "athena-neoforge-1.21.1-4.0.6.jar"
+                  },
+                  {
+                      "projectID":  1145462,
+                      "fileID":  6880789,
+                      "required":  true,
+                      "_name":  "Atlas API",
+                      "_file":  "atlas_api-1.21.1-1.2.0.jar"
+                  },
+                  {
+                      "projectID":  280510,
+                      "fileID":  7115922,
+                      "required":  true,
+                      "_name":  "AttributeFix",
+                      "_file":  "attributefix-neoforge-1.21.1-21.1.3.jar"
+                  },
+                  {
+                      "projectID":  817423,
+                      "fileID":  9880523,
+                      "required":  true,
+                      "_name":  "AzureLib",
+                      "_file":  "azurelib-neo-1.21.1-3.2.10.jar"
+                  },
+                  {
+                      "projectID":  261251,
+                      "fileID":  8135209,
+                      "required":  true,
+                      "_name":  "Bad Wither No Cookie - Reloaded",
+                      "_file":  "bwncr-neoforge-1.21.1-3.20.4.jar"
+                  },
+                  {
+                      "projectID":  1264423,
+                      "fileID":  8887463,
+                      "required":  true,
+                      "_name":  "BaguetteLib",
+                      "_file":  "baguettelib-1.21.1-NeoForge-2.0.7.jar"
+                  },
+                  {
+                      "projectID":  531761,
+                      "fileID":  9406246,
+                      "required":  true,
+                      "_name":  "Balm",
+                      "_file":  "balm-neoforge-1.21.1-21.0.67.jar"
+                  },
+                  {
+                      "projectID":  916710,
+                      "fileID":  9111450,
+                      "required":  true,
+                      "_name":  "Bank Storage",
+                      "_file":  "bankstorage-1.7.0+1.21.jar"
+                  },
+                  {
+                      "projectID":  282947,
+                      "fileID":  9558741,
+                      "required":  true,
+                      "_name":  "Baubley Heart Canisters",
+                      "_file":  "baubley-heart-canisters-1.21.1-1.6.0.jar"
+                  },
+                  {
+                      "projectID":  1637623,
+                      "fileID":  8576077,
+                      "required":  true,
+                      "_name":  "Better Advanced Tooltips",
+                      "_file":  "better-advanced-tooltips-2101.1.0-build.5.jar"
+                  },
+                  {
+                      "projectID":  272515,
+                      "fileID":  5850587,
+                      "required":  true,
+                      "_name":  "Better Advancements",
+                      "_file":  "BetterAdvancements-NeoForge-1.21.1-0.4.3.21.jar"
+                  },
+                  {
+                      "projectID":  639842,
+                      "fileID":  8430183,
+                      "required":  true,
+                      "_name":  "Better Combat [Fabric \u0026 Forge]",
+                      "_file":  "bettercombat-neoforge-2.4.0+1.21.1.jar"
+                  },
+                  {
+                      "projectID":  986982,
+                      "fileID":  6105085,
+                      "required":  true,
+                      "_name":  "Better Combat x Apotheosis Compat",
+                      "_file":  "apothiccombat-1.2.1.jar"
+                  },
+                  {
+                      "projectID":  858850,
+                      "fileID":  5852175,
+                      "required":  true,
+                      "_name":  "Better End Cities",
+                      "_file":  "BetterEndCities-NoSpawners-1.21+.zip"
+                  },
+                  {
+                      "projectID":  1089803,
+                      "fileID":  9265342,
+                      "required":  true,
+                      "_name":  "Better Modlist",
+                      "_file":  "better_modlist-21.1.5.jar"
+                  },
+                  {
+                      "projectID":  435044,
+                      "fileID":  5833474,
+                      "required":  true,
+                      "_name":  "Better Third Person",
+                      "_file":  "BetterThirdPerson-neoforge-1.9.0.jar"
+                  },
+                  {
+                      "projectID":  852512,
+                      "fileID":  8435635,
+                      "required":  true,
+                      "_name":  "Biolith",
+                      "_file":  "biolith-neoforge-3.0.14.jar"
+                  },
+                  {
+                      "projectID":  610844,
+                      "fileID":  7251787,
+                      "required":  true,
+                      "_name":  "Bliss Shaders",
+                      "_file":  "Bliss_v2.1.2_(Chocapic13_Shaders_edit).zip"
+                  },
+                  {
+                      "projectID":  522992,
+                      "fileID":  7541336,
+                      "required":  true,
+                      "_name":  "BlockUI",
+                      "_file":  "blockui-1.0.209-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  228525,
+                      "fileID":  7606240,
+                      "required":  true,
+                      "_name":  "Bookshelf",
+                      "_file":  "bookshelf-neoforge-1.21.1-21.1.81.jar"
+                  },
+                  {
+                      "projectID":  941573,
+                      "fileID":  8448640,
+                      "required":  true,
+                      "_name":  "Bosses of Mass Destruction [Forge | NeoForge]",
+                      "_file":  "BOMD-NeoForge-1.21-1.3.3.jar"
+                  },
+                  {
+                      "projectID":  353928,
+                      "fileID":  8243851,
+                      "required":  true,
+                      "_name":  "Botany Pots",
+                      "_file":  "botanypots-neoforge-1.21.1-21.1.44.jar"
+                  },
+                  {
+                      "projectID":  1329409,
+                      "fileID":  8177218,
+                      "required":  true,
+                      "_name":  "Botany Pots - Mystical Agriculture Compat",
+                      "_file":  "botanypotsmystical-neoforge-1.21.1-21.1.12.jar"
+                  },
+                  {
+                      "projectID":  411357,
+                      "fileID":  8188485,
+                      "required":  true,
+                      "_name":  "Botany Trees",
+                      "_file":  "botanytrees-neoforge-1.21.1-21.1.7.jar"
+                  },
+                  {
+                      "projectID":  231382,
+                      "fileID":  7130990,
+                      "required":  true,
+                      "_name":  "Brandon\u0027s Core",
+                      "_file":  "BrandonsCore-1.21.1-3.2.1.309.jar"
+                  },
+                  {
+                      "projectID":  322506,
+                      "fileID":  7588844,
+                      "required":  true,
+                      "_name":  "BSL Shaders",
+                      "_file":  "BSL_v10.1.1.zip"
+                  },
+                  {
+                      "projectID":  298187,
+                      "fileID":  9310471,
+                      "required":  true,
+                      "_name":  "Building Gadgets",
+                      "_file":  "buildinggadgets2-21.1.1.jar"
+                  },
+                  {
+                      "projectID":  308989,
+                      "fileID":  5694215,
+                      "required":  true,
+                      "_name":  "Caelus API",
+                      "_file":  "caelus-neoforge-7.0.1+1.21.1.jar"
+                  },
+                  {
+                      "projectID":  258426,
+                      "fileID":  7280616,
+                      "required":  true,
+                      "_name":  "CB Multipart",
+                      "_file":  "CBMultipart-1.21.1-3.5.0.155.jar"
+                  },
+                  {
+                      "projectID":  955605,
+                      "fileID":  6483943,
+                      "required":  true,
+                      "_name":  "CERBON\u0027s API [Forge | Fabric | NeoForge]",
+                      "_file":  "CerbonsAPI-NeoForge-1.21-1.3.0.jar"
+                  },
+                  {
+                      "projectID":  1074990,
+                      "fileID":  8809363,
+                      "required":  true,
+                      "_name":  "Champions Unofficial",
+                      "_file":  "champions-neoforge-21.1.1.7.jar"
+                  },
+                  {
+                      "projectID":  316873,
+                      "fileID":  5846603,
+                      "required":  true,
+                      "_name":  "Charm of Undying (Fabric/Forge/Quilt)",
+                      "_file":  "charmofundying-neoforge-9.1.0+1.21.1.jar"
+                  },
+                  {
+                      "projectID":  456956,
+                      "fileID":  5813117,
+                      "required":  true,
+                      "_name":  "Chipped",
+                      "_file":  "chipped-neoforge-1.21.1-4.0.2.jar"
+                  },
+                  {
+                      "projectID":  1192171,
+                      "fileID":  7099775,
+                      "required":  true,
+                      "_name":  "Chocco\u0027s Mobs",
+                      "_file":  "choccos_mobs-0.2.0-neoforge-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1415723,
+                      "fileID":  7982052,
+                      "required":  true,
+                      "_name":  "Citadel (Unofficial Port)",
+                      "_file":  "citadel-1.21.1-2.7.6.jar"
+                  },
+                  {
+                      "projectID":  1543732,
+                      "fileID":  9276189,
+                      "required":  true,
+                      "_name":  "Civilian Aviation - Immersive Aircraft - Planes and Helicopters",
+                      "_file":  "civilian_aviation-1.0.3-1.21.1-neoforge.jar"
+                  },
+                  {
+                      "projectID":  348521,
+                      "fileID":  5729127,
+                      "required":  true,
+                      "_name":  "Cloth Config API (Fabric/Forge/NeoForge)",
+                      "_file":  "cloth-config-15.0.140-neoforge.jar"
+                  },
+                  {
+                      "projectID":  256717,
+                      "fileID":  5623731,
+                      "required":  true,
+                      "_name":  "Clumps",
+                      "_file":  "Clumps-neoforge-1.21.1-19.0.0.1.jar"
+                  },
+                  {
+                      "projectID":  968456,
+                      "fileID":  7186943,
+                      "required":  true,
+                      "_name":  "Cobweb",
+                      "_file":  "cobweb-neoforge-1.21-1.4.0.jar"
+                  },
+                  {
+                      "projectID":  242818,
+                      "fileID":  8491811,
+                      "required":  true,
+                      "_name":  "CodeChicken Lib 1.8.+",
+                      "_file":  "CodeChickenLib-1.21.1-4.6.1.529.jar"
+                  },
+                  {
+                      "projectID":  342584,
+                      "fileID":  9754866,
+                      "required":  true,
+                      "_name":  "Collective",
+                      "_file":  "collective-1.21.1-8.88.jar"
+                  },
+                  {
+                      "projectID":  276951,
+                      "fileID":  7515858,
+                      "required":  true,
+                      "_name":  "Comforts",
+                      "_file":  "comforts-neoforge-9.0.5+1.21.1.jar"
+                  },
+                  {
+                      "projectID":  806044,
+                      "fileID":  7087488,
+                      "required":  true,
+                      "_name":  "Common Network",
+                      "_file":  "common-networking-neoforge-1.0.21-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  627557,
+                      "fileID":  9687811,
+                      "required":  true,
+                      "_name":  "Complementary Shaders - Reimagined",
+                      "_file":  "ComplementaryReimagined_r5.10.zip"
+                  },
+                  {
+                      "projectID":  533097,
+                      "fileID":  9344813,
+                      "required":  true,
+                      "_name":  "Concurrent Chunk Management Engine",
+                      "_file":  "c2me-neoforge-mc1.21.1-0.4.0-alpha.0.124.jar"
+                  },
+                  {
+                      "projectID":  1156098,
+                      "fileID":  8763707,
+                      "required":  true,
+                      "_name":  "Construction Sticks",
+                      "_file":  "ConstructionSticks-1.21.1-1.5.0.jar"
+                  },
+                  {
+                      "projectID":  250398,
+                      "fileID":  9874881,
+                      "required":  true,
+                      "_name":  "Controlling",
+                      "_file":  "Controlling-neoforge-1.21.1-19.0.7.jar"
+                  },
+                  {
+                      "projectID":  231484,
+                      "fileID":  9647375,
+                      "required":  true,
+                      "_name":  "Cooking for Blockheads",
+                      "_file":  "cookingforblockheads-neoforge-1.21.1-21.1.25.jar"
+                  },
+                  {
+                      "projectID":  1525707,
+                      "fileID":  8064952,
+                      "required":  true,
+                      "_name":  "Copycat Sails and Compat",
+                      "_file":  "copycat_aeronautics_sails-0.1.18.jar"
+                  },
+                  {
+                      "projectID":  693313,
+                      "fileID":  9113612,
+                      "required":  true,
+                      "_name":  "CorgiLib",
+                      "_file":  "Corgilib-NeoForge-1.21.1-5.0.0.10.jar"
+                  },
+                  {
+                      "projectID":  282574,
+                      "fileID":  7774085,
+                      "required":  true,
+                      "_name":  "Cosmos Library",
+                      "_file":  "cosmoslibrary-neoforge-1.21.1-11.11.9.0.jar"
+                  },
+                  {
+                      "projectID":  318551,
+                      "fileID":  7272413,
+                      "required":  true,
+                      "_name":  "Crafting Station",
+                      "_file":  "craftingstation-neoforge-1.21.1-5.jar"
+                  },
+                  {
+                      "projectID":  233071,
+                      "fileID":  8697050,
+                      "required":  true,
+                      "_name":  "Crafting Tweaks",
+                      "_file":  "craftingtweaks-neoforge-1.21.1-21.1.11.jar"
+                  },
+                  {
+                      "projectID":  328085,
+                      "fileID":  7963363,
+                      "required":  true,
+                      "_name":  "Create",
+                      "_file":  "create-1.21.1-6.0.10.jar"
+                  },
+                  {
+                      "projectID":  1622142,
+                      "fileID":  9321190,
+                      "required":  true,
+                      "_name":  "Create - Xaero\u0027s map",
+                      "_file":  "sablexaeromaps-1.21.1-1.4.2.jar"
+                  },
+                  {
+                      "projectID":  676721,
+                      "fileID":  9711672,
+                      "required":  true,
+                      "_name":  "Create Aeronautics",
+                      "_file":  "create-aeronautics-bundled-1.21.1-1.3.3.jar"
+                  },
+                  {
+                      "projectID":  1521349,
+                      "fileID":  9472360,
+                      "required":  true,
+                      "_name":  "create aeronauticsï¼štoolgun",
+                      "_file":  "create_aeronautics_toolgun-0.3.9.jar"
+                  },
+                  {
+                      "projectID":  439890,
+                      "fileID":  9029800,
+                      "required":  true,
+                      "_name":  "Create Crafts \u0026 Additions",
+                      "_file":  "createaddition-1.7.2.jar"
+                  },
+                  {
+                      "projectID":  821020,
+                      "fileID":  7568054,
+                      "required":  true,
+                      "_name":  "Create Immersive Aircrafts",
+                      "_file":  "Create Immersive Aircrafts Resource Pack 1.21.1 - 3.0.zip"
+                  },
+                  {
+                      "projectID":  1211589,
+                      "fileID":  6255439,
+                      "required":  true,
+                      "_name":  "Create Oritech Compat",
+                      "_file":  "createoritechcompat-1.20.1-1.0.jar"
+                  },
+                  {
+                      "projectID":  1522736,
+                      "fileID":  9949658,
+                      "required":  true,
+                      "_name":  "Create Propulsion: Simulated",
+                      "_file":  "createpropulsion-2.1.jar"
+                  },
+                  {
+                      "projectID":  1522473,
+                      "fileID":  8743051,
+                      "required":  true,
+                      "_name":  "Create: Aeroworks",
+                      "_file":  "aeroworks-1.5.0.jar"
+                  },
+                  {
+                      "projectID":  968398,
+                      "fileID":  9504789,
+                      "required":  true,
+                      "_name":  "Create: Copycats+",
+                      "_file":  "copycats-3.0.11-mc.1.21.1-neoforge.jar"
+                  },
+                  {
+                      "projectID":  1216624,
+                      "fileID":  8900055,
+                      "required":  true,
+                      "_name":  "Create: Dragons Plus",
+                      "_file":  "CreateDragonsPlus-1.11.9.jar"
+                  },
+                  {
+                      "projectID":  688768,
+                      "fileID":  9104664,
+                      "required":  true,
+                      "_name":  "Create: Enchantment Industry",
+                      "_file":  "create-enchantment-industry-2.5.4b.jar"
+                  },
+                  {
+                      "projectID":  905861,
+                      "fileID":  8215216,
+                      "required":  true,
+                      "_name":  "Create: New Age",
+                      "_file":  "create-new-age-1.2.0+neoforge-mc1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1551674,
+                      "fileID":  8897599,
+                      "required":  true,
+                      "_name":  "Create: Sentry Mechanical Arm_éžå®˜æ–¹ç§»æ¤",
+                      "_file":  "sentrymechanicalarm-neoforge-1.21.1-1.3.7.jar"
+                  },
+                  {
+                      "projectID":  1056743,
+                      "fileID":  7447368,
+                      "required":  true,
+                      "_name":  "Create: Simple Ore Doubling",
+                      "_file":  "create_simple_ore_doubling-1.6.0-neoforge-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1104939,
+                      "fileID":  8004708,
+                      "required":  true,
+                      "_name":  "Create: Sky Village",
+                      "_file":  "create_sky_village-0.0.38 NeoForge 1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1010066,
+                      "fileID":  9232207,
+                      "required":  true,
+                      "_name":  "Create: Structures Arise",
+                      "_file":  "Create-Structures-Arise-1.21.1-NeoForge-176.49.50.jar"
+                  },
+                  {
+                      "projectID":  898849,
+                      "fileID":  7958165,
+                      "required":  true,
+                      "_name":  "Create: Tweaked Controllers",
+                      "_file":  "create_tweaked_controllers-1.21.1-1.2.7.jar"
+                  },
+                  {
+                      "projectID":  1548863,
+                      "fileID":  8169570,
+                      "required":  true,
+                      "_name":  "Create:Tracks+",
+                      "_file":  "tracks_plus-1.0.5.jar"
+                  },
+                  {
+                      "projectID":  856996,
+                      "fileID":  8241767,
+                      "required":  true,
+                      "_name":  "Cristel Lib",
+                      "_file":  "cristellib-neoforge-1.21.1-3.1.7.jar"
+                  },
+                  {
+                      "projectID":  1153374,
+                      "fileID":  9144146,
+                      "required":  true,
+                      "_name":  "Crystal Chronicles - Iron\u0027s Spells \u0027n Spellbooks",
+                      "_file":  "crystal_chronicles-0.1.4-alpha.jar"
+                  },
+                  {
+                      "projectID":  272335,
+                      "fileID":  8035802,
+                      "required":  true,
+                      "_name":  "Cucumber Library",
+                      "_file":  "Cucumber-1.21.1-8.0.16.jar"
+                  },
+                  {
+                      "projectID":  326652,
+                      "fileID":  8889050,
+                      "required":  true,
+                      "_name":  "Cupboard",
+                      "_file":  "cupboard-1.21.1-4.2.jar"
+                  },
+                  {
+                      "projectID":  309927,
+                      "fileID":  9806453,
+                      "required":  true,
+                      "_name":  "Curios API",
+                      "_file":  "curios-neoforge-9.6.1-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  232758,
+                      "fileID":  9626282,
+                      "required":  true,
+                      "_name":  "Cyclops Core",
+                      "_file":  "cyclopscore-1.21.1-neoforge-1.30.2.jar"
+                  },
+                  {
+                      "projectID":  1110803,
+                      "fileID":  9676803,
+                      "required":  true,
+                      "_name":  "Dark Doppelganger : Iron\u0027s Spells and Spellbooks Addon",
+                      "_file":  "darkdoppelganger-4.6.0-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  574123,
+                      "fileID":  6470153,
+                      "required":  true,
+                      "_name":  "Dark Mode Everywhere",
+                      "_file":  "darkmodeeverywhere-1.21-1.3.5.jar"
+                  },
+                  {
+                      "projectID":  901948,
+                      "fileID":  5672967,
+                      "required":  true,
+                      "_name":  "DarkBlades - RPG End-Game Weapons, Armor, Tools",
+                      "_file":  "darkblades-1.2.6-neoforge-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1203668,
+                      "fileID":  9372693,
+                      "required":  true,
+                      "_name":  "Data Anchor",
+                      "_file":  "Data_Anchor-neoforge-1.21.1-2.0.0.18.jar"
+                  },
+                  {
+                      "projectID":  232131,
+                      "fileID":  8498229,
+                      "required":  true,
+                      "_name":  "Default Options",
+                      "_file":  "defaultoptions-neoforge-1.21.1-21.1.8.jar"
+                  },
+                  {
+                      "projectID":  282573,
+                      "fileID":  7774094,
+                      "required":  true,
+                      "_name":  "Dimensional Pockets II",
+                      "_file":  "dimensionalpocketsii-neoforge-1.21.1-10.10.2.0.jar"
+                  },
+                  {
+                      "projectID":  1143065,
+                      "fileID":  9709805,
+                      "required":  true,
+                      "_name":  "Discerning The Eldritch",
+                      "_file":  "discerning_the_eldritch-1.4.6-1.21.jar"
+                  },
+                  {
+                      "projectID":  933354,
+                      "fileID":  6581607,
+                      "required":  true,
+                      "_name":  "Dis-Enchanting Table",
+                      "_file":  "disenchanting_table-merged-1.21.1-5.0.2.jar"
+                  },
+                  {
+                      "projectID":  527361,
+                      "fileID":  7789217,
+                      "required":  true,
+                      "_name":  "Domum Ornamentum",
+                      "_file":  "domum-ornamentum-1.0.231-main.jar"
+                  },
+                  {
+                      "projectID":  223565,
+                      "fileID":  8797042,
+                      "required":  true,
+                      "_name":  "Draconic Evolution",
+                      "_file":  "Draconic-Evolution-1.21.1-3.1.4.633.jar"
+                  },
+                  {
+                      "projectID":  1383702,
+                      "fileID":  8277268,
+                      "required":  true,
+                      "_name":  "Draconic Evolution Render Patcher",
+                      "_file":  "derenderpatcher-2.0.0.jar"
+                  },
+                  {
+                      "projectID":  302422,
+                      "fileID":  9034433,
+                      "required":  true,
+                      "_name":  "Dragon Drops Elytra",
+                      "_file":  "dragondropselytra-1.21.1-3.7.jar"
+                  },
+                  {
+                      "projectID":  1520378,
+                      "fileID":  8247104,
+                      "required":  true,
+                      "_name":  "Drive-By-Wire With Sable",
+                      "_file":  "drivebywire-0.3.0.jar"
+                  },
+                  {
+                      "projectID":  324973,
+                      "fileID":  7887320,
+                      "required":  true,
+                      "_name":  "Dungeon Crawl",
+                      "_file":  "DungeonCrawl-NeoForge-1.21-2.3.17.jar"
+                  },
+                  {
+                      "projectID":  1040578,
+                      "fileID":  8162208,
+                      "required":  true,
+                      "_name":  "ðŸ‘» Hysteria Shaders",
+                      "_file":  "Hysteria-Shaders-Universal-v1.2.2.zip"
+                  },
+                  {
+                      "projectID":  638508,
+                      "fileID":  5491721,
+                      "required":  true,
+                      "_name":  "EdivadLib",
+                      "_file":  "EdivadLib-1.21-3.0.0.jar"
+                  },
+                  {
+                      "projectID":  317716,
+                      "fileID":  5778461,
+                      "required":  true,
+                      "_name":  "Elytra Slot",
+                      "_file":  "elytraslot-neoforge-9.0.2+1.21.1.jar"
+                  },
+                  {
+                      "projectID":  580555,
+                      "fileID":  8081408,
+                      "required":  true,
+                      "_name":  "EMI",
+                      "_file":  "emi-1.1.24+1.21.1+neoforge.jar"
+                  },
+                  {
+                      "projectID":  936713,
+                      "fileID":  5733125,
+                      "required":  true,
+                      "_name":  "EMI Enchanting",
+                      "_file":  "emi_enchanting-0.1.2+1.21+neoforge.jar"
+                  },
+                  {
+                      "projectID":  681783,
+                      "fileID":  9429011,
+                      "required":  true,
+                      "_name":  "EMI Loot",
+                      "_file":  "emi_loot-0.7.10-1.21-neoforge.jar"
+                  },
+                  {
+                      "projectID":  974009,
+                      "fileID":  8254306,
+                      "required":  true,
+                      "_name":  "EMI Ores",
+                      "_file":  "emi_ores-1.3+1.21.1+neoforge.jar"
+                  },
+                  {
+                      "projectID":  250419,
+                      "fileID":  8693034,
+                      "required":  true,
+                      "_name":  "Enchantment Descriptions",
+                      "_file":  "enchdesc-neoforge-1.21.1-21.1.11.jar"
+                  },
+                  {
+                      "projectID":  64578,
+                      "fileID":  9636417,
+                      "required":  true,
+                      "_name":  "Ender IO",
+                      "_file":  "enderio-8.2.14-beta.jar"
+                  },
+                  {
+                      "projectID":  245174,
+                      "fileID":  6159037,
+                      "required":  true,
+                      "_name":  "Ender Storage 1.8.+",
+                      "_file":  "EnderStorage-1.21.1-2.13.0.191.jar"
+                  },
+                  {
+                      "projectID":  1336977,
+                      "fileID":  9038582,
+                      "required":  true,
+                      "_name":  "Ender\u0027s Spells and Stuff: Requiem",
+                      "_file":  "ess_requiem-0.1.7b.jar"
+                  },
+                  {
+                      "projectID":  1621796,
+                      "fileID":  9464109,
+                      "required":  true,
+                      "_name":  "Enhanced Celestials 2: Core",
+                      "_file":  "Enhanced-Celestials-2-Core-NeoForge-1.21.1-2.0.3.4.jar"
+                  },
+                  {
+                      "projectID":  1621820,
+                      "fileID":  9464192,
+                      "required":  true,
+                      "_name":  "Enhanced Celestials 2: Default Lunar Events",
+                      "_file":  "Enhanced-Celestials-2-Default-Lunar-Events-NeoForge-1.21.1-2.0.1.4.jar"
+                  },
+                  {
+                      "projectID":  1621851,
+                      "fileID":  9464196,
+                      "required":  true,
+                      "_name":  "Enhanced Celestials 2: Shader Support",
+                      "_file":  "Enhanced-Celestials-2-Shaders-NeoForge-1.21.1-2.0.0.4.jar"
+                  },
+                  {
+                      "projectID":  301034,
+                      "fileID":  7783144,
+                      "required":  true,
+                      "_name":  "Entangled",
+                      "_file":  "entangled-1.3.21-neoforge-mc1.21.jar"
+                  },
+                  {
+                      "projectID":  635165,
+                      "fileID":  7225853,
+                      "required":  true,
+                      "_name":  "Epic Paladins",
+                      "_file":  "epicpaladins-1.4.3-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  550247,
+                      "fileID":  9302052,
+                      "required":  true,
+                      "_name":  "Explorations",
+                      "_file":  "explorations-neoforge-1.21.1-1.6.5.jar"
+                  },
+                  {
+                      "projectID":  491794,
+                      "fileID":  7892943,
+                      "required":  true,
+                      "_name":  "Explorer\u0027s Compass",
+                      "_file":  "ExplorersCompass-1.21.1-3.4.0-neoforge.jar"
+                  },
+                  {
+                      "projectID":  698309,
+                      "fileID":  9509145,
+                      "required":  true,
+                      "_name":  "Explorify â€“ Dungeons \u0026 Structures",
+                      "_file":  "Explorify-v1.6.6.mod.jar"
+                  },
+                  {
+                      "projectID":  892005,
+                      "fileID":  9884657,
+                      "required":  true,
+                      "_name":  "ExtendedAE",
+                      "_file":  "ExtendedAE-1.21-2.2.44-neoforge.jar"
+                  },
+                  {
+                      "projectID":  410168,
+                      "fileID":  9221026,
+                      "required":  true,
+                      "_name":  "ExtraStorage",
+                      "_file":  "ExtraStorage-1.21.1-5.1.0.jar"
+                  },
+                  {
+                      "projectID":  398521,
+                      "fileID":  8765184,
+                      "required":  true,
+                      "_name":  "Farmer\u0027s Delight",
+                      "_file":  "FarmersDelight-1.21.1-1.3.4.jar"
+                  },
+                  {
+                      "projectID":  261924,
+                      "fileID":  8969759,
+                      "required":  true,
+                      "_name":  "Farming for Blockheads",
+                      "_file":  "farmingforblockheads-neoforge-1.21.1-21.1.14.jar"
+                  },
+                  {
+                      "projectID":  230976,
+                      "fileID":  5849090,
+                      "required":  true,
+                      "_name":  "Fast Leaf Decay",
+                      "_file":  "fastleafdecay-35.jar"
+                  },
+                  {
+                      "projectID":  1271749,
+                      "fileID":  7844741,
+                      "required":  true,
+                      "_name":  "FDLib",
+                      "_file":  "fdlib-1.0.9-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  429235,
+                      "fileID":  7524151,
+                      "required":  true,
+                      "_name":  "FerriteCore ((Neo)Forge)",
+                      "_file":  "ferritecore-7.0.3-neoforge.jar"
+                  },
+                  {
+                      "projectID":  390913,
+                      "fileID":  9366852,
+                      "required":  true,
+                      "_name":  "Fixed Anvil Repair Cost",
+                      "_file":  "fixedanvilrepaircost-1.21.1-4.0.jar"
+                  },
+                  {
+                      "projectID":  248020,
+                      "fileID":  6089446,
+                      "required":  true,
+                      "_name":  "Flux Networks",
+                      "_file":  "FluxNetworks-1.21.1-8.0.0.jar"
+                  },
+                  {
+                      "projectID":  441647,
+                      "fileID":  9137677,
+                      "required":  true,
+                      "_name":  "FramedBlocks",
+                      "_file":  "FramedBlocks-10.6.3.jar"
+                  },
+                  {
+                      "projectID":  453763,
+                      "fileID":  9394023,
+                      "required":  true,
+                      "_name":  "Fresh Animations",
+                      "_file":  "FreshAnimations_v1.11.2_1.20.zip"
+                  },
+                  {
+                      "projectID":  990406,
+                      "fileID":  6105672,
+                      "required":  true,
+                      "_name":  "Fresh Moves",
+                      "_file":  "-1.21.2 Fresh Moves v3.1 (With Animated Eyes).zip"
+                  },
+                  {
+                      "projectID":  314906,
+                      "fileID":  9594476,
+                      "required":  true,
+                      "_name":  "FTB Chunks (NeoForge)",
+                      "_file":  "ftb-chunks-neoforge-2101.1.24.jar"
+                  },
+                  {
+                      "projectID":  1357724,
+                      "fileID":  9387323,
+                      "required":  true,
+                      "_name":  "FTB Chunks x Xaero\u0027s Compat",
+                      "_file":  "ftbxaerocompat-neoforge-1.4.0-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  410811,
+                      "fileID":  8442866,
+                      "required":  true,
+                      "_name":  "FTB Essentials (Forge \u0026 Fabric)",
+                      "_file":  "ftb-essentials-neoforge-2101.1.10.jar"
+                  },
+                  {
+                      "projectID":  943925,
+                      "fileID":  9698388,
+                      "required":  true,
+                      "_name":  "FTB Filter System",
+                      "_file":  "ftb-filter-system-neoforge-21.1.5.jar"
+                  },
+                  {
+                      "projectID":  404465,
+                      "fileID":  9650381,
+                      "required":  true,
+                      "_name":  "FTB Library (NeoForge)",
+                      "_file":  "ftb-library-neoforge-2101.1.40.jar"
+                  },
+                  {
+                      "projectID":  289412,
+                      "fileID":  9650792,
+                      "required":  true,
+                      "_name":  "FTB Quests (NeoForge)",
+                      "_file":  "ftb-quests-neoforge-2101.1.39.jar"
+                  },
+                  {
+                      "projectID":  404468,
+                      "fileID":  9434081,
+                      "required":  true,
+                      "_name":  "FTB Teams (NeoForge)",
+                      "_file":  "ftb-teams-neoforge-2101.1.12.jar"
+                  },
+                  {
+                      "projectID":  386134,
+                      "fileID":  8231400,
+                      "required":  true,
+                      "_name":  "FTB Ultimine (NeoForge)",
+                      "_file":  "ftb-ultimine-neoforge-2101.1.15.jar"
+                  },
+                  {
+                      "projectID":  889915,
+                      "fileID":  9344504,
+                      "required":  true,
+                      "_name":  "FTB XMod Compat",
+                      "_file":  "ftb-xmod-compat-neoforge-21.1.14.jar"
+                  },
+                  {
+                      "projectID":  556861,
+                      "fileID":  8459097,
+                      "required":  true,
+                      "_name":  "Functional Storage",
+                      "_file":  "functionalstorage-1.21.1-1.5.8.jar"
+                  },
+                  {
+                      "projectID":  854949,
+                      "fileID":  9070353,
+                      "required":  true,
+                      "_name":  "Fusion (Connected Textures)",
+                      "_file":  "fusion-1.3.16-neoforge-mc1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1005914,
+                      "fileID":  9326327,
+                      "required":  true,
+                      "_name":  "Fzzy Config",
+                      "_file":  "fzzy_config-0.7.7+fix1+1.21+neoforge.jar"
+                  },
+                  {
+                      "projectID":  417802,
+                      "fileID":  6926284,
+                      "required":  true,
+                      "_name":  "Gateways to Eternity",
+                      "_file":  "GatewaysToEternity-1.21.1-5.1.0.jar"
+                  },
+                  {
+                      "projectID":  388172,
+                      "fileID":  9939003,
+                      "required":  true,
+                      "_name":  "GeckoLib",
+                      "_file":  "geckolib-neoforge-1.21.1-4.9.6.jar"
+                  },
+                  {
+                      "projectID":  945149,
+                      "fileID":  9967397,
+                      "required":  true,
+                      "_name":  "Glassential Renewed",
+                      "_file":  "Glassential-renewed-1.21.1-3.4.8.jar"
+                  },
+                  {
+                      "projectID":  317134,
+                      "fileID":  6634585,
+                      "required":  true,
+                      "_name":  "Global Packs",
+                      "_file":  "globalpacks-neoforge-1.21.1-21.0.6.jar"
+                  },
+                  {
+                      "projectID":  957920,
+                      "fileID":  5821676,
+                      "required":  true,
+                      "_name":  "Glodium",
+                      "_file":  "Glodium-1.21-2.2-neoforge.jar"
+                  },
+                  {
+                      "projectID":  1125198,
+                      "fileID":  6312018,
+                      "required":  true,
+                      "_name":  "GTBC\u0027s Spellbooks - Iron\u0027s Spells Addon",
+                      "_file":  "gametechbcs_spellbooks-3.0.0-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1194714,
+                      "fileID":  9943896,
+                      "required":  true,
+                      "_name":  "GTBC\u0027s SpellLib/API",
+                      "_file":  "gtbcs_spell_lib-3.1.2-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1173950,
+                      "fileID":  9366366,
+                      "required":  true,
+                      "_name":  "GuideME",
+                      "_file":  "guideme-21.1.22.jar"
+                  },
+                  {
+                      "projectID":  1264058,
+                      "fileID":  9827486,
+                      "required":  true,
+                      "_name":  "Gunsmith Lib",
+                      "_file":  "gunsmithlib-neoforge-1.21.1-tacz1.2.0_hotfix-7.2.0.jar"
+                  },
+                  {
+                      "projectID":  538214,
+                      "fileID":  6330030,
+                      "required":  true,
+                      "_name":  "Handcrafted",
+                      "_file":  "handcrafted-neoforge-1.21.1-4.0.3.jar"
+                  },
+                  {
+                      "projectID":  552574,
+                      "fileID":  9712530,
+                      "required":  true,
+                      "_name":  "Hostile Neural Networks",
+                      "_file":  "HostileNeuralNetworks-1.21.1-6.6.0.jar"
+                  },
+                  {
+                      "projectID":  428151,
+                      "fileID":  9484487,
+                      "required":  true,
+                      "_name":  "Icarus",
+                      "_file":  "Icarus-NeoForge-4.8.1.jar"
+                  },
+                  {
+                      "projectID":  520110,
+                      "fileID":  6423863,
+                      "required":  true,
+                      "_name":  "Iceberg [Neo/Forge]",
+                      "_file":  "Iceberg-1.21.1-neoforge-1.3.2.jar"
+                  },
+                  {
+                      "projectID":  1091632,
+                      "fileID":  6561660,
+                      "required":  true,
+                      "_name":  "Illager Warship",
+                      "_file":  "illagerwarship-1.0.1-neoforge-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  666014,
+                      "fileID":  9224351,
+                      "required":  true,
+                      "_name":  "Immersive Aircraft",
+                      "_file":  "immersive_aircraft-neoforge-1.7.0+1.21.1.jar"
+                  },
+                  {
+                      "projectID":  231951,
+                      "fileID":  6733669,
+                      "required":  true,
+                      "_name":  "Immersive Engineering",
+                      "_file":  "ImmersiveEngineering-1.21.1-12.4.2-194.jar"
+                  },
+                  {
+                      "projectID":  266515,
+                      "fileID":  9917947,
+                      "required":  true,
+                      "_name":  "Industrial Foregoing",
+                      "_file":  "industrialforegoing-1.21-3.6.40.jar"
+                  },
+                  {
+                      "projectID":  904394,
+                      "fileID":  6235883,
+                      "required":  true,
+                      "_name":  "Industrial Foregoing Souls",
+                      "_file":  "industrial-foregoing-souls-1.21.1-1.10.4.jar"
+                  },
+                  {
+                      "projectID":  368825,
+                      "fileID":  9035078,
+                      "required":  true,
+                      "_name":  "Inventory Essentials",
+                      "_file":  "inventoryessentials-neoforge-1.21.1-21.1.20.jar"
+                  },
+                  {
+                      "projectID":  240633,
+                      "fileID":  7188660,
+                      "required":  true,
+                      "_name":  "Inventory Sorter",
+                      "_file":  "inventorysorter-1.21.1-24.0.24.jar"
+                  },
+                  {
+                      "projectID":  349071,
+                      "fileID":  9279619,
+                      "required":  true,
+                      "_name":  "Inventory Totem",
+                      "_file":  "inventorytotem-1.21.1-3.6.jar"
+                  },
+                  {
+                      "projectID":  659897,
+                      "fileID":  8047971,
+                      "required":  true,
+                      "_name":  "Iris \u0026 Oculus Flywheel Compat",
+                      "_file":  "iris-flywheel-compat-NeoForge-2.4.0.jar"
+                  },
+                  {
+                      "projectID":  455508,
+                      "fileID":  8242804,
+                      "required":  true,
+                      "_name":  "Iris Shaders",
+                      "_file":  "iris-neoforge-1.8.14-beta.1+mc1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1541252,
+                      "fileID":  8280410,
+                      "required":  true,
+                      "_name":  "Iris Veil Compat",
+                      "_file":  "irisveil-0.3.0.jar"
+                  },
+                  {
+                      "projectID":  1260996,
+                      "fileID":  6507251,
+                      "required":  true,
+                      "_name":  "Iron\u0027s Apothic Invaders",
+                      "_file":  "irons_apothic_invaders_1.0.0.jar"
+                  },
+                  {
+                      "projectID":  1101111,
+                      "fileID":  8365016,
+                      "required":  true,
+                      "_name":  "Iron\u0027s Gems \u0027n Jewelry",
+                      "_file":  "irons_jewelry-1.21.1-2.0.2.jar"
+                  },
+                  {
+                      "projectID":  1492763,
+                      "fileID":  9687938,
+                      "required":  true,
+                      "_name":  "Iron\u0027s Lib",
+                      "_file":  "irons_lib-1.21.1-2.4.0.jar"
+                  },
+                  {
+                      "projectID":  855414,
+                      "fileID":  9702219,
+                      "required":  true,
+                      "_name":  "Iron\u0027s Spells \u0027n Spellbooks",
+                      "_file":  "irons_spellbooks-1.21.1-3.16.4.jar"
+                  },
+                  {
+                      "projectID":  395620,
+                      "fileID":  5550187,
+                      "required":  true,
+                      "_name":  "Item Collectors",
+                      "_file":  "itemcollectors-1.1.10-neoforge-mc1.21.jar"
+                  },
+                  {
+                      "projectID":  583345,
+                      "fileID":  9056575,
+                      "required":  true,
+                      "_name":  "Jade Addons (Neo/Forge)",
+                      "_file":  "JadeAddons-1.21.1-NeoForge-6.1.2.jar"
+                  },
+                  {
+                      "projectID":  324717,
+                      "fileID":  8591319,
+                      "required":  true,
+                      "_name":  "Jade ðŸ”",
+                      "_file":  "Jade-1.21.1-NeoForge-15.10.6.jar"
+                  },
+                  {
+                      "projectID":  882310,
+                      "fileID":  8879119,
+                      "required":  true,
+                      "_name":  "JadeColonies",
+                      "_file":  "jadecolonies-1.21.1-1.6.1.jar"
+                  },
+                  {
+                      "projectID":  422981,
+                      "fileID":  6280200,
+                      "required":  true,
+                      "_name":  "JAMD",
+                      "_file":  "jamd-neo-21.1.1+mc1.21.1.jar"
+                  },
+                  {
+                      "projectID":  390880,
+                      "fileID":  7477280,
+                      "required":  true,
+                      "_name":  "Jumbo Furnace",
+                      "_file":  "jumbofurnace-5.0.0.9.jar"
+                  },
+                  {
+                      "projectID":  370890,
+                      "fileID":  5711894,
+                      "required":  true,
+                      "_name":  "Just Another Void Dimension",
+                      "_file":  "javd-neo-9.0.0+mc1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1002348,
+                      "fileID":  7463040,
+                      "required":  true,
+                      "_name":  "Just Dire Things",
+                      "_file":  "justdirethings-1.5.7.jar"
+                  },
+                  {
+                      "projectID":  238222,
+                      "fileID":  9205121,
+                      "required":  true,
+                      "_name":  "Just Enough Items (JEI)",
+                      "_file":  "jei-1.21.1-neoforge-19.64.0.455.jar"
+                  },
+                  {
+                      "projectID":  561885,
+                      "fileID":  9325459,
+                      "required":  true,
+                      "_name":  "Just Zoom",
+                      "_file":  "justzoom_neoforge_3.1.0_MC_1.21.1.jar"
+                  },
+                  {
+                      "projectID":  681606,
+                      "fileID":  7435250,
+                      "required":  true,
+                      "_name":  "JustHammers",
+                      "_file":  "just-hammers-neoforge-21.1.4.jar"
+                  },
+                  {
+                      "projectID":  410295,
+                      "fileID":  5453385,
+                      "required":  true,
+                      "_name":  "Konkrete",
+                      "_file":  "konkrete_neoforge_1.9.9_MC_1.21.jar"
+                  },
+                  {
+                      "projectID":  351264,
+                      "fileID":  9641139,
+                      "required":  true,
+                      "_name":  "Kotlin for Forge",
+                      "_file":  "kotlinforforge-5.13.0-all.jar"
+                  },
+                  {
+                      "projectID":  238086,
+                      "fileID":  9396059,
+                      "required":  true,
+                      "_name":  "KubeJS",
+                      "_file":  "kubejs-neoforge-2101.7.2-build.381.jar"
+                  },
+                  {
+                      "projectID":  418651,
+                      "fileID":  7213666,
+                      "required":  true,
+                      "_name":  "KubeJS Mekanism",
+                      "_file":  "kubejs-mekanism-neoforge-2101.1.7-build.18.jar"
+                  },
+                  {
+                      "projectID":  551586,
+                      "fileID":  8931182,
+                      "required":  true,
+                      "_name":  "L_Ender \u0027s Cataclysm",
+                      "_file":  "L_Ender\u0027s Cataclysm 1.21.1-3.33.jar"
+                  },
+                  {
+                      "projectID":  325492,
+                      "fileID":  5553811,
+                      "required":  true,
+                      "_name":  "Light Overlay (Rift/Forge/Fabric)",
+                      "_file":  "light-overlay-12.0.0-neoforge.jar"
+                  },
+                  {
+                      "projectID":  1001614,
+                      "fileID":  8345326,
+                      "required":  true,
+                      "_name":  "Lionfish API",
+                      "_file":  "lionfishapi-3.1.jar"
+                  },
+                  {
+                      "projectID":  360438,
+                      "fileID":  8330365,
+                      "required":  true,
+                      "_name":  "Lithium (Fabric/NeoForge)",
+                      "_file":  "lithium-neoforge-0.15.4+mc1.21.1.jar"
+                  },
+                  {
+                      "projectID":  936015,
+                      "fileID":  9170709,
+                      "required":  true,
+                      "_name":  "Lithostitched",
+                      "_file":  "lithostitched-1.8.1-neoforge-21.1.jar"
+                  },
+                  {
+                      "projectID":  397252,
+                      "fileID":  8769733,
+                      "required":  true,
+                      "_name":  "LivingThings",
+                      "_file":  "livingthings-neoforge-1.21.1-2.3.2.jar"
+                  },
+                  {
+                      "projectID":  580689,
+                      "fileID":  9600289,
+                      "required":  true,
+                      "_name":  "Loot Integrations",
+                      "_file":  "lootintegrations-1.21.1-4.9.jar"
+                  },
+                  {
+                      "projectID":  1134260,
+                      "fileID":  7920425,
+                      "required":  true,
+                      "_name":  "Loot Integrations: L_Ender \u0027s Cataclysm",
+                      "_file":  "lootintegrations_cataclysm-1.2.jar"
+                  },
+                  {
+                      "projectID":  1149287,
+                      "fileID":  7920461,
+                      "required":  true,
+                      "_name":  "Loot Integrations: Medieval Buildings \u0026 End \u0026 Nether",
+                      "_file":  "lootintegrations_medievalbuildings-1.5.jar"
+                  },
+                  {
+                      "projectID":  1152720,
+                      "fileID":  8920544,
+                      "required":  true,
+                      "_name":  "Loot Integrations: Structory \u0026 Towers",
+                      "_file":  "lootintegrations_structory-1.5.jar"
+                  },
+                  {
+                      "projectID":  1142880,
+                      "fileID":  7925521,
+                      "required":  true,
+                      "_name":  "Loot Integrations: When Dungeons Arise \u0026 Co",
+                      "_file":  "lootintegration_wda-1.8.jar"
+                  },
+                  {
+                      "projectID":  570630,
+                      "fileID":  8009262,
+                      "required":  true,
+                      "_name":  "LootJS: KubeJS Addon",
+                      "_file":  "lootjs-neoforge-1.21.1-3.7.0.jar"
+                  },
+                  {
+                      "projectID":  361276,
+                      "fileID":  8968561,
+                      "required":  true,
+                      "_name":  "Lootr (Forge \u0026 NeoForge)",
+                      "_file":  "lootr-neoforge-1.21.1-1.11.38.127.jar"
+                  },
+                  {
+                      "projectID":  378646,
+                      "fileID":  7618651,
+                      "required":  true,
+                      "_name":  "Macaw\u0027s Doors",
+                      "_file":  "mcw-doors-1.1.5-mc1.21.1neoforge.jar"
+                  },
+                  {
+                      "projectID":  363569,
+                      "fileID":  7317672,
+                      "required":  true,
+                      "_name":  "Macaw\u0027s Windows",
+                      "_file":  "mcw-mcwwindows-2.4.2-mc1.21.1neoforge.jar"
+                  },
+                  {
+                      "projectID":  342543,
+                      "fileID":  9396719,
+                      "required":  true,
+                      "_name":  "Mahou Tsukai",
+                      "_file":  "mahoutsukai-1.21.1-v1.36.31.jar"
+                  },
+                  {
+                      "projectID":  1087122,
+                      "fileID":  8792573,
+                      "required":  true,
+                      "_name":  "Mahou Tsukai Combat",
+                      "_file":  "mahou_tsukai_combat-2.0.0-neoforge-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  431203,
+                      "fileID":  9878238,
+                      "required":  true,
+                      "_name":  "MakeUp - Ultra Fast | Shaders",
+                      "_file":  "MakeUp-UltraFast-9.6b.zip"
+                  },
+                  {
+                      "projectID":  492246,
+                      "fileID":  5824111,
+                      "required":  true,
+                      "_name":  "Max Health Fix",
+                      "_file":  "maxhealthfix-neoforge-1.21.1-21.1.4.jar"
+                  },
+                  {
+                      "projectID":  233105,
+                      "fileID":  9752889,
+                      "required":  true,
+                      "_name":  "McJtyLib",
+                      "_file":  "mcjtylib-1.21-9.0.23.jar"
+                  },
+                  {
+                      "projectID":  976817,
+                      "fileID":  6986733,
+                      "required":  true,
+                      "_name":  "Medieval Buildings [End Edition]",
+                      "_file":  "medieval_buildings_end_edition-1.21.1-1.0.4-neoforge.jar"
+                  },
+                  {
+                      "projectID":  622112,
+                      "fileID":  7952621,
+                      "required":  true,
+                      "_name":  "MEGA Cells",
+                      "_file":  "megacells-4.11.0.jar"
+                  },
+                  {
+                      "projectID":  268560,
+                      "fileID":  7904058,
+                      "required":  true,
+                      "_name":  "Mekanism",
+                      "_file":  "Mekanism-1.21.1-10.7.19.85.jar"
+                  },
+                  {
+                      "projectID":  1251061,
+                      "fileID":  6602973,
+                      "required":  true,
+                      "_name":  "Mekanism Curios",
+                      "_file":  "mekanismcurios-1.21.1-1.2.1.jar"
+                  },
+                  {
+                      "projectID":  268566,
+                      "fileID":  7904061,
+                      "required":  true,
+                      "_name":  "Mekanism Generators",
+                      "_file":  "MekanismGenerators-1.21.1-10.7.19.85.jar"
+                  },
+                  {
+                      "projectID":  268567,
+                      "fileID":  7904062,
+                      "required":  true,
+                      "_name":  "Mekanism Tools",
+                      "_file":  "MekanismTools-1.21.1-10.7.19.85.jar"
+                  },
+                  {
+                      "projectID":  1072209,
+                      "fileID":  7801278,
+                      "required":  true,
+                      "_name":  "Mekanism Unleashed",
+                      "_file":  "mekanism_unleashed-0.3.4.jar"
+                  },
+                  {
+                      "projectID":  929829,
+                      "fileID":  8951656,
+                      "required":  true,
+                      "_name":  "Mekanism: Weapons",
+                      "_file":  "MekanismWeapons-1.21.1-4.3.jar"
+                  },
+                  {
+                      "projectID":  1689768,
+                      "fileID":  9527937,
+                      "required":  true,
+                      "_name":  "MezzConfig",
+                      "_file":  "mezz_config-1.21.1-neoforge-0.7.1-standalone.jar"
+                  },
+                  {
+                      "projectID":  245506,
+                      "fileID":  9624268,
+                      "required":  true,
+                      "_name":  "MineColonies",
+                      "_file":  "minecolonies-1.1.1420-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  602290,
+                      "fileID":  8531119,
+                      "required":  true,
+                      "_name":  "Miniature Shader",
+                      "_file":  "miniature-shader-2.19.zip"
+                  },
+                  {
+                      "projectID":  225738,
+                      "fileID":  8903254,
+                      "required":  true,
+                      "_name":  "MmmMmmMmmMmm (Target Dummy)",
+                      "_file":  "dummmmmmy-1.21-2.1.2-neoforge.jar"
+                  },
+                  {
+                      "projectID":  254241,
+                      "fileID":  6804869,
+                      "required":  true,
+                      "_name":  "Mob Grinding Utils",
+                      "_file":  "mob_grinding_utils-1.1.10+mc1.21.1.jar"
+                  },
+                  {
+                      "projectID":  790626,
+                      "fileID":  9861439,
+                      "required":  true,
+                      "_name":  "ModernFix",
+                      "_file":  "modernfix-neoforge-5.28.0-mc1.21.1.jar"
+                  },
+                  {
+                      "projectID":  968432,
+                      "fileID":  9050710,
+                      "required":  true,
+                      "_name":  "MonoLib",
+                      "_file":  "monolib-neoforge-1.21.1-4.1.2.jar"
+                  },
+                  {
+                      "projectID":  499980,
+                      "fileID":  9960768,
+                      "required":  true,
+                      "_name":  "Moonlight Lib",
+                      "_file":  "moonlight-1.21.1-3.9.2-neoforge.jar"
+                  },
+                  {
+                      "projectID":  358700,
+                      "fileID":  5746086,
+                      "required":  true,
+                      "_name":  "More Dragon Eggs",
+                      "_file":  "moredragoneggs-5.0.jar"
+                  },
+                  {
+                      "projectID":  245287,
+                      "fileID":  9303635,
+                      "required":  true,
+                      "_name":  "Morph-o-Tool",
+                      "_file":  "Morph-o-Tool-1.8-40.jar"
+                  },
+                  {
+                      "projectID":  373051,
+                      "fileID":  9890725,
+                      "required":  true,
+                      "_name":  "Moving Elevators",
+                      "_file":  "movingelevators-1.4.13-neoforge-mc1.21.jar"
+                  },
+                  {
+                      "projectID":  303278,
+                      "fileID":  7097877,
+                      "required":  true,
+                      "_name":  "Multi-Piston",
+                      "_file":  "multipiston-1.2.58-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  852665,
+                      "fileID":  7232511,
+                      "required":  true,
+                      "_name":  "Mutant Monsters",
+                      "_file":  "MutantMonsters-v21.1.1-1.21.1-NeoForge.jar"
+                  },
+                  {
+                      "projectID":  256247,
+                      "fileID":  9041182,
+                      "required":  true,
+                      "_name":  "Mystical Agradditions",
+                      "_file":  "MysticalAgradditions-1.21.1-8.0.15.jar"
+                  },
+                  {
+                      "projectID":  246640,
+                      "fileID":  9291239,
+                      "required":  true,
+                      "_name":  "Mystical Agriculture",
+                      "_file":  "MysticalAgriculture-1.21.1-8.0.29.jar"
+                  },
+                  {
+                      "projectID":  280441,
+                      "fileID":  7666340,
+                      "required":  true,
+                      "_name":  "Mystical Customization",
+                      "_file":  "MysticalCustomization-1.21.1-6.0.2.jar"
+                  },
+                  {
+                      "projectID":  252848,
+                      "fileID":  7892954,
+                      "required":  true,
+                      "_name":  "Nature\u0027s Compass",
+                      "_file":  "NaturesCompass-1.21.1-3.4.0-neoforge.jar"
+                  },
+                  {
+                      "projectID":  241160,
+                      "fileID":  5623547,
+                      "required":  true,
+                      "_name":  "NetherPortalFix",
+                      "_file":  "netherportalfix-neoforge-1.21.1-21.1.1.jar"
+                  },
+                  {
+                      "projectID":  1357563,
+                      "fileID":  7569595,
+                      "required":  true,
+                      "_name":  "NoisiumForked",
+                      "_file":  "noisium-neoforge-2.7.0+mc1.21-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1023517,
+                      "fileID":  9812830,
+                      "required":  true,
+                      "_name":  "Not Enough Glyphs",
+                      "_file":  "not_enough_glyphs-1.21.1-4.6.4.jar"
+                  },
+                  {
+                      "projectID":  738663,
+                      "fileID":  9565202,
+                      "required":  true,
+                      "_name":  "Not Enough Recipe Book [NERB]",
+                      "_file":  "nerb-neoforge-0.6.2-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  570354,
+                      "fileID":  7078265,
+                      "required":  true,
+                      "_name":  "Nullscape",
+                      "_file":  "Nullscape_1.21.x_v1.2.14.jar"
+                  },
+                  {
+                      "projectID":  509575,
+                      "fileID":  6697124,
+                      "required":  true,
+                      "_name":  "Observable",
+                      "_file":  "observable-5.4.4.jar"
+                  },
+                  {
+                      "projectID":  532610,
+                      "fileID":  9215303,
+                      "required":  true,
+                      "_name":  "oÏ‰o (owo-lib)",
+                      "_file":  "owo-lib-neoforge-0.12.15.6-beta.1+1.21.jar"
+                  },
+                  {
+                      "projectID":  250832,
+                      "fileID":  6199696,
+                      "required":  true,
+                      "_name":  "OpenBlocks Elevator",
+                      "_file":  "elevatorid-neoforge-1.21.1-1.11.4.jar"
+                  },
+                  {
+                      "projectID":  1206582,
+                      "fileID":  9506889,
+                      "required":  true,
+                      "_name":  "Oracle Index",
+                      "_file":  "oracle_index-neoforge-1.4.1.jar"
+                  },
+                  {
+                      "projectID":  1030830,
+                      "fileID":  9872030,
+                      "required":  true,
+                      "_name":  "Oritech",
+                      "_file":  "oritech-neoforge-1.21.1-1.2.14.jar"
+                  },
+                  {
+                      "projectID":  1166849,
+                      "fileID":  9254766,
+                      "required":  true,
+                      "_name":  "Oritech Things",
+                      "_file":  "oritechthings-0.0.48.jar"
+                  },
+                  {
+                      "projectID":  361385,
+                      "fileID":  8064883,
+                      "required":  true,
+                      "_name":  "Pam\u0027s HarvestCraft 2 - Crops",
+                      "_file":  "pamhc2crops-NEOFORGE-1.21.1-1.0.9.jar"
+                  },
+                  {
+                      "projectID":  372534,
+                      "fileID":  6919485,
+                      "required":  true,
+                      "_name":  "Pam\u0027s HarvestCraft 2 - Food Core",
+                      "_file":  "pamhc2foodcore-NEOFORGE-1.21.1-1.0.4.jar"
+                  },
+                  {
+                      "projectID":  402231,
+                      "fileID":  6221521,
+                      "required":  true,
+                      "_name":  "Pam\u0027s HarvestCraft 2 - Food Extended",
+                      "_file":  "pamhc2foodextended-NEOFORGE-1.21.1-1.0.0.jar"
+                  },
+                  {
+                      "projectID":  365460,
+                      "fileID":  7847533,
+                      "required":  true,
+                      "_name":  "Pam\u0027s HarvestCraft 2 - Trees",
+                      "_file":  "pamhc2trees-NEOFORGE-1.21.1-1.0.9.jar"
+                  },
+                  {
+                      "projectID":  482378,
+                      "fileID":  9415760,
+                      "required":  true,
+                      "_name":  "ParCool! ~ Minecraft Parkour ~",
+                      "_file":  "ParCool-1.21.1-4.0.2.0.jar"
+                  },
+                  {
+                      "projectID":  447359,
+                      "fileID":  9033342,
+                      "required":  true,
+                      "_name":  "Passive Shield",
+                      "_file":  "passiveshield-1.21.1-4.0.jar"
+                  },
+                  {
+                      "projectID":  306770,
+                      "fileID":  7730942,
+                      "required":  true,
+                      "_name":  "Patchouli",
+                      "_file":  "Patchouli-1.21.1-93-NEOFORGE.jar"
+                  },
+                  {
+                      "projectID":  319596,
+                      "fileID":  5446174,
+                      "required":  true,
+                      "_name":  "Pehkui",
+                      "_file":  "Pehkui-3.8.3+1.21-neoforge.jar"
+                  },
+                  {
+                      "projectID":  1312687,
+                      "fileID":  9255112,
+                      "required":  true,
+                      "_name":  "Photon Shader",
+                      "_file":  "photon_v1.4.zip"
+                  },
+                  {
+                      "projectID":  443900,
+                      "fileID":  8351631,
+                      "required":  true,
+                      "_name":  "Pipez",
+                      "_file":  "pipez-neoforge-1.21.1-1.2.31.jar"
+                  },
+                  {
+                      "projectID":  283644,
+                      "fileID":  9153039,
+                      "required":  true,
+                      "_name":  "Placebo",
+                      "_file":  "Placebo-1.21.1-9.9.4.jar"
+                  },
+                  {
+                      "projectID":  658587,
+                      "fileID":  7389814,
+                      "required":  true,
+                      "_name":  "playerAnimator",
+                      "_file":  "player-animation-lib-forge-2.0.4+1.21.1.jar"
+                  },
+                  {
+                      "projectID":  281849,
+                      "fileID":  9363728,
+                      "required":  true,
+                      "_name":  "PneumaticCraft: Repressurized",
+                      "_file":  "pneumaticcraft-repressurized-8.2.24-mc1.21.1.jar"
+                  },
+                  {
+                      "projectID":  576589,
+                      "fileID":  7140477,
+                      "required":  true,
+                      "_name":  "PolyLib",
+                      "_file":  "polylib-2100.1.0-build.183-neoforge.jar"
+                  },
+                  {
+                      "projectID":  388800,
+                      "fileID":  6794589,
+                      "required":  true,
+                      "_name":  "Polymorph",
+                      "_file":  "polymorph-neoforge-1.1.0+1.21.1.jar"
+                  },
+                  {
+                      "projectID":  454798,
+                      "fileID":  5717137,
+                      "required":  true,
+                      "_name":  "Portable Crafting Table",
+                      "_file":  "PortableCraftingTable-neoforge-1.21.1-3.2.6.jar"
+                  },
+                  {
+                      "projectID":  633483,
+                      "fileID":  8011715,
+                      "required":  true,
+                      "_name":  "Powah! (Rearchitected)",
+                      "_file":  "Powah-6.2.10.jar"
+                  },
+                  {
+                      "projectID":  1023259,
+                      "fileID":  6961457,
+                      "required":  true,
+                      "_name":  "Prickle",
+                      "_file":  "prickle-neoforge-1.21.1-21.1.11.jar"
+                  },
+                  {
+                      "projectID":  228702,
+                      "fileID":  7890766,
+                      "required":  true,
+                      "_name":  "Project Red - Core",
+                      "_file":  "ProjectRed-1.21.1-4.22.0-core.jar"
+                  },
+                  {
+                      "projectID":  229045,
+                      "fileID":  7890771,
+                      "required":  true,
+                      "_name":  "Project Red - Integration",
+                      "_file":  "ProjectRed-1.21.1-4.22.0-integration.jar"
+                  },
+                  {
+                      "projectID":  478939,
+                      "fileID":  7890772,
+                      "required":  true,
+                      "_name":  "Project Red - Transmission",
+                      "_file":  "ProjectRed-1.21.1-4.22.0-transmission.jar"
+                  },
+                  {
+                      "projectID":  1365195,
+                      "fileID":  9285782,
+                      "required":  true,
+                      "_name":  "Prometheus",
+                      "_file":  "prometheus-neoforge-1.21.1-1.2.5.jar"
+                  },
+                  {
+                      "projectID":  991341,
+                      "fileID":  9780058,
+                      "required":  true,
+                      "_name":  "Pufferfish\u0027s Attributes [Fabric \u0026 Forge \u0026 NeoForge]",
+                      "_file":  "puffish_attributes-0.8.4-1.21-neoforge.jar"
+                  },
+                  {
+                      "projectID":  835091,
+                      "fileID":  9101377,
+                      "required":  true,
+                      "_name":  "Pufferfish\u0027s Skills [Fabric \u0026 Forge \u0026 NeoForge]",
+                      "_file":  "puffish_skills-0.19.2-1.21-neoforge.jar"
+                  },
+                  {
+                      "projectID":  495476,
+                      "fileID":  9331322,
+                      "required":  true,
+                      "_name":  "Puzzles Lib",
+                      "_file":  "puzzleslib-v21.1.66-mc1.21.1+neoforge.jar"
+                  },
+                  {
+                      "projectID":  518211,
+                      "fileID":  7589396,
+                      "required":  true,
+                      "_name":  "Pylons",
+                      "_file":  "pylons-1.21.1-5.4.2.jar"
+                  },
+                  {
+                      "projectID":  1271707,
+                      "fileID":  8373639,
+                      "required":  true,
+                      "_name":  "Qliphoth Awakening",
+                      "_file":  "fdbosses-3.2-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  243076,
+                      "fileID":  8211701,
+                      "required":  true,
+                      "_name":  "Refined Storage",
+                      "_file":  "refinedstorage-neoforge-2.0.9.jar"
+                  },
+                  {
+                      "projectID":  1230729,
+                      "fileID":  6360514,
+                      "required":  true,
+                      "_name":  "Refined Storage - Curios Integration",
+                      "_file":  "refinedstorage-curios-integration-1.0.0.jar"
+                  },
+                  {
+                      "projectID":  1230691,
+                      "fileID":  6360283,
+                      "required":  true,
+                      "_name":  "Refined Storage - EMI Integration",
+                      "_file":  "refinedstorage-emi-integration-neoforge-1.0.0.jar"
+                  },
+                  {
+                      "projectID":  1230504,
+                      "fileID":  9173187,
+                      "required":  true,
+                      "_name":  "Refined Storage - Mekanism Integration",
+                      "_file":  "refinedstorage-mekanism-integration-1.2.0.jar"
+                  },
+                  {
+                      "projectID":  1230483,
+                      "fileID":  8103101,
+                      "required":  true,
+                      "_name":  "Refined Storage - Quartz Arsenal",
+                      "_file":  "refinedstorage-quartz-arsenal-neoforge-1.0.8.jar"
+                  },
+                  {
+                      "projectID":  445274,
+                      "fileID":  7586568,
+                      "required":  true,
+                      "_name":  "Relics",
+                      "_file":  "relics-1.21.1-0.10.7.8.jar"
+                  },
+                  {
+                      "projectID":  1100379,
+                      "fileID":  6879980,
+                      "required":  true,
+                      "_name":  "Reliquified Artifacts",
+                      "_file":  "rarcompat-1.21-0.9.7.jar"
+                  },
+                  {
+                      "projectID":  1070541,
+                      "fileID":  5643915,
+                      "required":  true,
+                      "_name":  "Repeatable Trial Vaults",
+                      "_file":  "repeatable_trial_vaults-neoforge-1.21-1.0.2.jar"
+                  },
+                  {
+                      "projectID":  368293,
+                      "fileID":  8688394,
+                      "required":  true,
+                      "_name":  "Repurposed Structures (Neoforge/Forge)",
+                      "_file":  "repurposed_structures-7.5.22+1.21.1-neoforge.jar"
+                  },
+                  {
+                      "projectID":  714059,
+                      "fileID":  6467772,
+                      "required":  true,
+                      "_name":  "Resourceful Config",
+                      "_file":  "resourcefulconfig-neoforge-1.21-3.0.11.jar"
+                  },
+                  {
+                      "projectID":  570073,
+                      "fileID":  5973188,
+                      "required":  true,
+                      "_name":  "Resourceful Lib",
+                      "_file":  "resourcefullib-neoforge-1.21-3.0.12.jar"
+                  },
+                  {
+                      "projectID":  326041,
+                      "fileID":  9869096,
+                      "required":  true,
+                      "_name":  "RFTools Base",
+                      "_file":  "rftoolsbase-1.21-6.0.13.jar"
+                  },
+                  {
+                      "projectID":  347706,
+                      "fileID":  9969308,
+                      "required":  true,
+                      "_name":  "RFTools Builder",
+                      "_file":  "rftoolsbuilder-1.21-7.0.11.jar"
+                  },
+                  {
+                      "projectID":  342466,
+                      "fileID":  9807587,
+                      "required":  true,
+                      "_name":  "RFTools Utility",
+                      "_file":  "rftoolsutility-1.21-7.0.15.jar"
+                  },
+                  {
+                      "projectID":  416294,
+                      "fileID":  8218748,
+                      "required":  true,
+                      "_name":  "Rhino",
+                      "_file":  "rhino-2101.2.7-build.85.jar"
+                  },
+                  {
+                      "projectID":  1416297,
+                      "fileID":  7532590,
+                      "required":  true,
+                      "_name":  "RPG Style More Bosses : Exoframe",
+                      "_file":  "RPG_Style_More_Bosses_1.0.3_NeoForge_1.21.1.jar"
+                  },
+                  {
+                      "projectID":  446870,
+                      "fileID":  9295492,
+                      "required":  true,
+                      "_name":  "RSInfinityBooster",
+                      "_file":  "rsinfinitybooster-neoforge-2.0.0+mc1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1312371,
+                      "fileID":  9043865,
+                      "required":  true,
+                      "_name":  "Sable",
+                      "_file":  "sable-neoforge-1.21.1-2.0.6.jar"
+                  },
+                  {
+                      "projectID":  523327,
+                      "fileID":  9615234,
+                      "required":  true,
+                      "_name":  "Savage Ender Dragon",
+                      "_file":  "dragonfight-1.21.1-5.1.jar"
+                  },
+                  {
+                      "projectID":  858542,
+                      "fileID":  5831692,
+                      "required":  true,
+                      "_name":  "Searchables",
+                      "_file":  "Searchables-neoforge-1.21.1-1.0.2.jar"
+                  },
+                  {
+                      "projectID":  916747,
+                      "fileID":  9809320,
+                      "required":  true,
+                      "_name":  "ShatterLib | OctoLib",
+                      "_file":  "OctoLib-NEOFORGE-0.6.3.3-1.21.jar"
+                  },
+                  {
+                      "projectID":  426386,
+                      "fileID":  6194054,
+                      "required":  true,
+                      "_name":  "Shrink.",
+                      "_file":  "shrink-2.0.1.47-neoforge.jar"
+                  },
+                  {
+                      "projectID":  297039,
+                      "fileID":  8095210,
+                      "required":  true,
+                      "_name":  "Silent Gear",
+                      "_file":  "silent-gear-1.21.1-neoforge-4.2.1.1.jar"
+                  },
+                  {
+                      "projectID":  242998,
+                      "fileID":  7935618,
+                      "required":  true,
+                      "_name":  "Silent Lib (silentlib)",
+                      "_file":  "silent-lib-1.21.1-neoforge-10.6.0.jar"
+                  },
+                  {
+                      "projectID":  394140,
+                      "fileID":  6316527,
+                      "required":  true,
+                      "_name":  "Simple Magnets",
+                      "_file":  "simplemagnets-1.1.12c-neoforge-mc1.21.jar"
+                  },
+                  {
+                      "projectID":  300331,
+                      "fileID":  6219029,
+                      "required":  true,
+                      "_name":  "Simply Light",
+                      "_file":  "simplylight-1.5.3+1.21.1-b4.jar"
+                  },
+                  {
+                      "projectID":  659887,
+                      "fileID":  8746001,
+                      "required":  true,
+                      "_name":  "Simply Swords [Fabric \u0026 Forge]",
+                      "_file":  "simplyswords-neoforge-1.70.2-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  1098749,
+                      "fileID":  8898630,
+                      "required":  true,
+                      "_name":  "Simply Swords Reforged",
+                      "_file":  "Simply Swords Reforged v2.1.zip"
+                  },
+                  {
+                      "projectID":  1475755,
+                      "fileID":  8715141,
+                      "required":  true,
+                      "_name":  "Simply Tooltips",
+                      "_file":  "SimplyTooltips-neoforge-0.1.5.jar"
+                  },
+                  {
+                      "projectID":  450659,
+                      "fileID":  9205243,
+                      "required":  true,
+                      "_name":  "Small Ships",
+                      "_file":  "smallships-neoforge-1.21.1-2.0.2.jar"
+                  },
+                  {
+                      "projectID":  491290,
+                      "fileID":  7120722,
+                      "required":  true,
+                      "_name":  "Smarter Farmers (farmers replant)",
+                      "_file":  "smarterfarmers-1.21-2.2.4-neoforge.jar"
+                  },
+                  {
+                      "projectID":  1627038,
+                      "fileID":  9265781,
+                      "required":  true,
+                      "_name":  "SnAssets Library - Particles",
+                      "_file":  "snassets_particles-1.0.3.jar"
+                  },
+                  {
+                      "projectID":  394468,
+                      "fileID":  8756580,
+                      "required":  true,
+                      "_name":  "Sodium",
+                      "_file":  "sodium-neoforge-0.8.13+mc1.21.1.jar"
+                  },
+                  {
+                      "projectID":  422301,
+                      "fileID":  9758733,
+                      "required":  true,
+                      "_name":  "Sophisticated Backpacks",
+                      "_file":  "sophisticatedbackpacks-1.21.1-3.26.23.2263.jar"
+                  },
+                  {
+                      "projectID":  618298,
+                      "fileID":  9893448,
+                      "required":  true,
+                      "_name":  "Sophisticated Core",
+                      "_file":  "sophisticatedcore-1.21.1-1.5.44.2506.jar"
+                  },
+                  {
+                      "projectID":  619320,
+                      "fileID":  9922514,
+                      "required":  true,
+                      "_name":  "Sophisticated Storage",
+                      "_file":  "sophisticatedstorage-1.21.1-1.6.24.2256.jar"
+                  },
+                  {
+                      "projectID":  1226755,
+                      "fileID":  9895343,
+                      "required":  true,
+                      "_name":  "Sophisticated Storage Create Integration",
+                      "_file":  "sophisticatedstoragecreateintegration-1.21.1-0.1.25.260.jar"
+                  },
+                  {
+                      "projectID":  662413,
+                      "fileID":  7364962,
+                      "required":  true,
+                      "_name":  "Soul fire\u0027d",
+                      "_file":  "soul-fire-d-neoforge-1.21-6.1.0.jar"
+                  },
+                  {
+                      "projectID":  361579,
+                      "fileID":  6225208,
+                      "required":  true,
+                      "_name":  "spark",
+                      "_file":  "spark-1.10.124-neoforge.jar"
+                  },
+                  {
+                      "projectID":  911456,
+                      "fileID":  6774230,
+                      "required":  true,
+                      "_name":  "Sparkweave Engine",
+                      "_file":  "Sparkweave-NeoForge-0.510.0.jar"
+                  },
+                  {
+                      "projectID":  1167127,
+                      "fileID":  9322827,
+                      "required":  true,
+                      "_name":  "Stick It!",
+                      "_file":  "stickit-1.21.1-NeoForge-1.1.0.jar"
+                  },
+                  {
+                      "projectID":  783522,
+                      "fileID":  8396885,
+                      "required":  false,
+                      "_name":  "Structory: Towers",
+                      "_file":  "Structory_Towers_26.2_v1.0.17.jar"
+                  },
+                  {
+                      "projectID":  832882,
+                      "fileID":  9278578,
+                      "required":  true,
+                      "_name":  "Structure Essentials",
+                      "_file":  "structureessentials-1.21.1-5.1.jar"
+                  },
+                  {
+                      "projectID":  298744,
+                      "fileID":  9680037,
+                      "required":  true,
+                      "_name":  "Structurize",
+                      "_file":  "structurize-1.0.840-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  827507,
+                      "fileID":  9447179,
+                      "required":  true,
+                      "_name":  "Stylecolonies",
+                      "_file":  "stylecolonies-1.15.68-1.21.1.jar"
+                  },
+                  {
+                      "projectID":  438332,
+                      "fileID":  5546996,
+                      "required":  true,
+                      "_name":  "SuperMartijn642\u0027s Config Lib",
+                      "_file":  "supermartijn642configlib-1.1.8-neoforge-mc1.21.jar"
+                  },
+                  {
+                      "projectID":  454372,
+                      "fileID":  9689805,
+                      "required":  true,
+                      "_name":  "SuperMartijn642\u0027s Core Lib",
+                      "_file":  "supermartijn642corelib-1.1.26b-neoforge-mc1.21.jar"
+                  },
+                  {
+                      "projectID":  1560133,
+                      "fileID":  8454106,
+                      "required":  true,
+                      "_name":  "TACZ Armed Pillagers",
+                      "_file":  "pillagerguns-neoforge-1.21.1-1.1.0.jar"
+                  },
+                  {
+                      "projectID":  1353465,
+                      "fileID":  8387504,
+                      "required":  true,
+                      "_name":  "TaCZ Pack Upgrader",
+                      "_file":  "tacz-pack-upgrader-2.1.3.jar"
+                  },
+                  {
+                      "projectID":  1032670,
+                      "fileID":  6966146,
+                      "required":  true,
+                      "_name":  "Tank Storage",
+                      "_file":  "tankstorage-1.1.1+1.21.jar"
+                  },
+                  {
+                      "projectID":  940057,
+                      "fileID":  6054947,
+                      "required":  true,
+                      "_name":  "TerraBlender (NeoForge)",
+                      "_file":  "TerraBlender-neoforge-1.21.1-4.1.0.8.jar"
+                  },
+                  {
+                      "projectID":  513688,
+                      "fileID":  8222737,
+                      "required":  true,
+                      "_name":  "Terralith",
+                      "_file":  "Terralith_1.21.x_v2.6.2.jar"
+                  },
+                  {
+                      "projectID":  1179585,
+                      "fileID":  7503883,
+                      "required":  true,
+                      "_name":  "Terralith ReStoned",
+                      "_file":  "Terralith_Restoned_v1.3.jar"
+                  },
+                  {
+                      "projectID":  895919,
+                      "fileID":  7555622,
+                      "required":  true,
+                      "_name":  "Time in a Bottle",
+                      "_file":  "tiab-neoforge-6.5.4.jar"
+                  },
+                  {
+                      "projectID":  287342,
+                      "fileID":  9627555,
+                      "required":  true,
+                      "_name":  "Titanium",
+                      "_file":  "titanium-1.21-4.0.56.jar"
+                  },
+                  {
+                      "projectID":  271740,
+                      "fileID":  6751464,
+                      "required":  true,
+                      "_name":  "Toast Control",
+                      "_file":  "ToastControl-1.21.1-9.0.1.jar"
+                  },
+                  {
+                      "projectID":  1141533,
+                      "fileID":  9566447,
+                      "required":  true,
+                      "_name":  "Too Many Bows",
+                      "_file":  "too_many_bows-neoforge-1.21.1-4.1.1.jar"
+                  },
+                  {
+                      "projectID":  254268,
+                      "fileID":  8949981,
+                      "required":  true,
+                      "_name":  "Torchmaster",
+                      "_file":  "torchmaster-neoforge-1.21.1-21.1.13.jar"
+                  },
+                  {
+                      "projectID":  900364,
+                      "fileID":  5653504,
+                      "required":  true,
+                      "_name":  "TownTalk",
+                      "_file":  "towntalk-1.2.0.jar"
+                  },
+                  {
+                      "projectID":  848032,
+                      "fileID":  6010596,
+                      "required":  true,
+                      "_name":  "Transmog",
+                      "_file":  "transmog-neoforge-1.6.0+1.21.1.jar"
+                  },
+                  {
+                      "projectID":  394535,
+                      "fileID":  9289326,
+                      "required":  true,
+                      "_name":  "Trash Cans",
+                      "_file":  "trashcans-1.1.2-neoforge-mc1.21.jar"
+                  },
+                  {
+                      "projectID":  235577,
+                      "fileID":  8163135,
+                      "required":  true,
+                      "_name":  "TrashSlot",
+                      "_file":  "trashslot-neoforge-1.21.1-21.1.11.jar"
+                  },
+                  {
+                      "projectID":  870210,
+                      "fileID":  5623160,
+                      "required":  true,
+                      "_name":  "Trenzalore",
+                      "_file":  "trenzalore-neo-6.1.1+mc1.21.1.jar"
+                  },
+                  {
+                      "projectID":  929559,
+                      "fileID":  9872885,
+                      "required":  true,
+                      "_name":  "Utilitarian",
+                      "_file":  "utilitarian-1.21.1-0.20.0.jar"
+                  },
+                  {
+                      "projectID":  1361000,
+                      "fileID":  8585406,
+                      "required":  true,
+                      "_name":  "Villagers Reborn",
+                      "_file":  "villagersreborn-1.0.9b.jar"
+                  },
+                  {
+                      "projectID":  245755,
+                      "fileID":  9626089,
+                      "required":  true,
+                      "_name":  "Waystones",
+                      "_file":  "waystones-neoforge-1.21.1-21.1.47.jar"
+                  },
+                  {
+                      "projectID":  1524471,
+                      "fileID":  8632751,
+                      "required":  true,
+                      "_name":  "Waystones: Sable (Create Aeronautics Addon)",
+                      "_file":  "waystonessable-1.0.7.jar"
+                  },
+                  {
+                      "projectID":  442508,
+                      "fileID":  7150870,
+                      "required":  true,
+                      "_name":  "When Dungeons Arise - Forge!",
+                      "_file":  "DungeonsArise-1.21.1-2.1.68-release.jar"
+                  },
+                  {
+                      "projectID":  953637,
+                      "fileID":  7142896,
+                      "required":  true,
+                      "_name":  "When Dungeons Arise - Seven Seas",
+                      "_file":  "DungeonsAriseSevenSeas-1.21.x-1.0.4-neoforge.jar"
+                  },
+                  {
+                      "projectID":  255902,
+                      "fileID":  6751432,
+                      "required":  true,
+                      "_name":  "Wither Skeleton Tweaks",
+                      "_file":  "WitherSkeletonTweaks-1.21.1-10.1.1.jar"
+                  },
+                  {
+                      "projectID":  909375,
+                      "fileID":  8412915,
+                      "required":  true,
+                      "_name":  "WITS (What Is This Structure?)",
+                      "_file":  "wits-neoforge-1.3.1.jar"
+                  },
+                  {
+                      "projectID":  1337238,
+                      "fileID":  9435429,
+                      "required":  true,
+                      "_name":  "Woot Revived",
+                      "_file":  "woot-revived-21.1.1.13-kjs.jar"
+                  },
+                  {
+                      "projectID":  263420,
+                      "fileID":  9067173,
+                      "required":  true,
+                      "_name":  "Xaero\u0027s Minimap",
+                      "_file":  "xaerominimap-neoforge-1.21.1-26.6.0.jar"
+                  },
+                  {
+                      "projectID":  317780,
+                      "fileID":  9067277,
+                      "required":  true,
+                      "_name":  "Xaero\u0027s World Map",
+                      "_file":  "xaeroworldmap-neoforge-1.21.1-1.47.0.jar"
+                  },
+                  {
+                      "projectID":  260912,
+                      "fileID":  9787533,
+                      "required":  true,
+                      "_name":  "XNet",
+                      "_file":  "xnet-1.21-7.0.9.jar"
+                  },
+                  {
+                      "projectID":  667299,
+                      "fileID":  7437845,
+                      "required":  true,
+                      "_name":  "YetAnotherConfigLib",
+                      "_file":  "yet_another_config_lib_v3-3.8.2+1.21.1-neoforge.jar"
+                  },
+                  {
+                      "projectID":  544912,
+                      "fileID":  6684166,
+                      "required":  true,
+                      "_name":  "You\u0027re in Grave Danger",
+                      "_file":  "youre-in-grave-danger-neoforge-2.0.13.jar"
+                  },
+                  {
+                      "projectID":  1012211,
+                      "fileID":  8323152,
+                      "required":  true,
+                      "_name":  "Yung Structures Addon for Loot Integrations",
+                      "_file":  "lootintegrations_yungs-1.6.jar"
+                  },
+                  {
+                      "projectID":  1015100,
+                      "fileID":  8894736,
+                      "required":  true,
+                      "_name":  "YUNG\u0027s API (NeoForge) [1.20.4-1.21.1 ONLY]",
+                      "_file":  "YungsApi-1.21.1-NeoForge-5.1.9.jar"
+                  },
+                  {
+                      "projectID":  1015114,
+                      "fileID":  6276955,
+                      "required":  true,
+                      "_name":  "YUNG\u0027s Better Desert Temples (NeoForge) [1.20.4 - 1.21.1 ONLY]",
+                      "_file":  "YungsBetterDesertTemples-1.21.1-NeoForge-4.1.5.jar"
+                  },
+                  {
+                      "projectID":  1015112,
+                      "fileID":  5954804,
+                      "required":  true,
+                      "_name":  "YUNG\u0027s Better Dungeons (NeoForge) [1.20.4 - 1.21.1 ONLY]",
+                      "_file":  "YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar"
+                  },
+                  {
+                      "projectID":  1015127,
+                      "fileID":  6300968,
+                      "required":  true,
+                      "_name":  "YUNG\u0027s Better End Island (NeoForge) [1.20.4 - 1.21.1 ONLY]",
+                      "_file":  "YungsBetterEndIsland-1.21.1-NeoForge-3.1.2.jar"
+                  },
+                  {
+                      "projectID":  1015123,
+                      "fileID":  5924482,
+                      "required":  true,
+                      "_name":  "YUNG\u0027s Better Jungle Temples (NeoForge) [1.20.4 - 1.21.1 ONLY]",
+                      "_file":  "YungsBetterJungleTemples-1.21.1-NeoForge-3.1.2.jar"
+                  },
+                  {
+                      "projectID":  1015096,
+                      "fileID":  5812193,
+                      "required":  true,
+                      "_name":  "YUNG\u0027s Better Mineshafts (NeoForge) [1.20.4 - 1.21.1 ONLY]",
+                      "_file":  "YungsBetterMineshafts-1.21.1-NeoForge-5.1.1.jar"
+                  },
+                  {
+                      "projectID":  1015118,
+                      "fileID":  6606621,
+                      "required":  true,
+                      "_name":  "YUNG\u0027s Better Nether Fortresses (NeoForge) [1.20.4 - 1.21.1 ONLY]",
+                      "_file":  "YungsBetterNetherFortresses-1.21.1-NeoForge-3.1.5.jar"
+                  },
+                  {
+                      "projectID":  1015115,
+                      "fileID":  5924487,
+                      "required":  true,
+                      "_name":  "YUNG\u0027s Better Ocean Monuments (NeoForge) [1.20.4 - 1.21.1 ONLY]",
+                      "_file":  "YungsBetterOceanMonuments-1.21.1-NeoForge-4.1.2.jar"
+                  },
+                  {
+                      "projectID":  1015105,
+                      "fileID":  6272264,
+                      "required":  true,
+                      "_name":  "YUNG\u0027s Better Strongholds (NeoForge) [1.20.4 - 1.21.1 ONLY]",
+                      "_file":  "YungsBetterStrongholds-1.21.1-NeoForge-5.1.3.jar"
+                  },
+                  {
+                      "projectID":  1015144,
+                      "fileID":  5812532,
+                      "required":  true,
+                      "_name":  "YUNG\u0027s Better Witch Huts (NeoForge) [1.20.4 - 1.21.1 ONLY]",
+                      "_file":  "YungsBetterWitchHuts-1.21.1-NeoForge-4.1.1.jar"
+                  },
+                  {
+                      "projectID":  1015146,
+                      "fileID":  5812546,
+                      "required":  true,
+                      "_name":  "YUNG\u0027s Extras (NeoForge) [1.20.4 - 1.21.1 ONLY]",
+                      "_file":  "YungsExtras-1.21.1-NeoForge-5.1.1.jar"
+                  }
+              ],
+    "overrides":  "overrides"
+}

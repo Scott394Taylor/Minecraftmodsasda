@@ -1,0 +1,38 @@
+name: Crash or bug
+description: Something crashes, corrupts a world, or doesn't work
+labels: ["type: bug"]
+body:
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - "P0: crash on launch or world corruption"
+        - "P1: crash in play or broken progression"
+        - "P2: bug with a workaround"
+        - "P3: polish"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Crash report / log excerpt
+      description: First "Caused by" line, mod in the stack trace, and ERROR/Exception lines from logs/latest.log.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Pack version, MC version, loader version
+  - type: textarea
+    id: done
+    attributes:
+      label: Definition of done
+    validations:
+      required: true

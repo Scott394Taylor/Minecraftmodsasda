@@ -1,0 +1,44 @@
+# Mod and build binaries: mods are tracked by reference in pack/manifest.json
+*.jar
+*.class
+*.zip
+build/
+.gradle/
+out/
+run/
+
+# Instance runtime data
+logs/
+crash-reports/
+saves/
+screenshots/
+*.log
+*.mca
+*.dat
+*.dat_old
+
+# Launcher account files and secrets: never commit
+launcher_accounts*.json
+launcher_profiles.json
+launcher_msa_credentials*
+usercache.json
+usernamecache.json
+options.txt
+.env
+*.pem
+*.key
+
+# Third-party pack textures (kept in the instance, not redistributed here)
+pack/kubejs/assets/**/*.png
+
+# Config noise
+*.bak
+*.backup*
+*.etag
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
