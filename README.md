@@ -25,7 +25,7 @@ No mod JARs, logs, saves or launcher account files are ever committed; CI fails 
 
 | Metric | Value |
 |---|---|
-| Crashes per 10 h of play | not yet measured (pack does not launch, see #1 / #2) |
+| Crashes per 10 h of play | not yet measured (pack does not launch, see #1, #2, #3) |
 | Launch time to main menu | not yet measured |
-| Open bugs (P0 / P1 / P2 / P3) | 2 / 1 / 0 / 0 |
+| Open issues (P0 / P1 / P2 / P3) | 3 / 1 / 1 / 0 |
 | Median days to fix a P1 | n/a |
