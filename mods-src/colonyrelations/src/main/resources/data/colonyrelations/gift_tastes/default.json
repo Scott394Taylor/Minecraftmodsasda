@@ -1,0 +1,10 @@
+{
+  "trait": "default",
+  "disliked": [
+    "minecraft:rotten_flesh",
+    "minecraft:poisonous_potato",
+    "minecraft:spider_eye",
+    "minecraft:dirt",
+    "minecraft:gravel"
+  ]
+}

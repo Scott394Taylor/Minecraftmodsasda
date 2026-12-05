@@ -1,0 +1,14 @@
+{
+  "trait": "practical",
+  "loved": [
+    "#c:tools"
+  ],
+  "liked": [
+    "#c:ingots",
+    "#minecraft:logs",
+    "#minecraft:planks"
+  ],
+  "disliked": [
+    "#minecraft:flowers"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "jobs": [
+    "minecolonies:researcher",
+    "minecolonies:student",
+    "minecolonies:teacher",
+    "minecolonies:enchanter",
+    "minecolonies:alchemist"
+  ]
+}

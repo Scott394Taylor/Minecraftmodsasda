@@ -1,0 +1,11 @@
+{
+  "trait": "reserved",
+  "loved": [
+    "minecraft:written_book",
+    "minecraft:enchanted_book"
+  ],
+  "liked": [
+    "minecraft:book",
+    "minecraft:writable_book"
+  ]
+}

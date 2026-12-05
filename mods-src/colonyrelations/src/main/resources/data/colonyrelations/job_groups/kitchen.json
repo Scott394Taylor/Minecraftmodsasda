@@ -1,0 +1,8 @@
+{
+  "jobs": [
+    "minecolonies:baker",
+    "minecolonies:cook",
+    "minecolonies:chef",
+    "minecolonies:cookassistant"
+  ]
+}

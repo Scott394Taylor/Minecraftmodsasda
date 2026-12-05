@@ -1,0 +1,13 @@
+{
+  "trait": "proud",
+  "loved": [
+    "minecraft:diamond_sword",
+    "minecraft:netherite_sword",
+    "minecraft:diamond_chestplate",
+    "minecraft:netherite_chestplate"
+  ],
+  "liked": [
+    "#c:tools",
+    "#c:armors"
+  ]
+}

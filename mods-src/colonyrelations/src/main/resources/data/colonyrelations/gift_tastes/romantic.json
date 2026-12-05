@@ -1,0 +1,12 @@
+{
+  "trait": "romantic",
+  "loved": [
+    "#minecraft:flowers",
+    "minecraft:cake",
+    "#c:gems"
+  ],
+  "liked": [
+    "minecraft:gold_ingot",
+    "minecraft:cookie"
+  ]
+}

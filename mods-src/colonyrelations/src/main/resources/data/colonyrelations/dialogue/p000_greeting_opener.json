@@ -1,0 +1,11 @@
+{
+  "context": "greeting",
+  "part": "opener",
+  "lines": [
+    "colonyrelations.dlg.greeting.opener.p0.1",
+    "colonyrelations.dlg.greeting.opener.p0.2",
+    "colonyrelations.dlg.greeting.opener.p0.3",
+    "colonyrelations.dlg.greeting.opener.p0.4",
+    "colonyrelations.dlg.greeting.opener.p0.5"
+  ]
+}

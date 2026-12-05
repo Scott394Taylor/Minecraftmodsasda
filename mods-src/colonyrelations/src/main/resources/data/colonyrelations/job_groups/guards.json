@@ -1,0 +1,12 @@
+{
+  "jobs": [
+    "minecolonies:knight",
+    "minecolonies:marksman",
+    "minecolonies:ranger",
+    "minecolonies:huscarl",
+    "minecolonies:druid",
+    "minecolonies:cavalry",
+    "minecolonies:combattraining",
+    "minecolonies:archertraining"
+  ]
+}

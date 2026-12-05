@@ -1,0 +1,9 @@
+{
+  "jobs": [
+    "minecolonies:farmer",
+    "minecolonies:planter",
+    "minecolonies:florist",
+    "minecolonies:beekeeper",
+    "minecolonies:composter"
+  ]
+}

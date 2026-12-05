@@ -82,7 +82,7 @@ public final class RelationshipManager implements IRelationshipApi
     public RelationshipValues applyDelta(final ICitizenData a, final ICitizenData b, final RelationshipDelta delta, final ResourceLocation cause)
     {
         final ColonyData data = sameColonyData(a, b);
-        if (data == null || a.getId() == b.getId())
+        if (data == null || a.getId() == b.getId() || !ColonyMinds.relationshipsActive())
         {
             return RelationshipValues.ZERO;
         }
