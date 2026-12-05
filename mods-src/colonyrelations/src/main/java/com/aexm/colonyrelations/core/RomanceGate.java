@@ -18,12 +18,12 @@ public final class RomanceGate
     /** What the gate needs to know about one side. Players are always adults. */
     public record Party(boolean player, boolean child, boolean female)
     {
-        public static Party player()
+        public static Party ofPlayer()
         {
             return new Party(true, false, false);
         }
 
-        public static Party citizen(final boolean child, final boolean female)
+        public static Party ofCitizen(final boolean child, final boolean female)
         {
             return new Party(false, child, female);
         }

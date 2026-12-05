@@ -129,10 +129,10 @@ public final class RelationsService implements IRelationshipManager
     {
         if (ref.isPlayer())
         {
-            return RomanceGate.Party.player();
+            return RomanceGate.Party.ofPlayer();
         }
         final ICitizenData data = citizen(ref);
-        return data == null ? RomanceGate.Party.citizen(true, false) : RomanceGate.Party.citizen(data.isChild(), data.isFemale());
+        return data == null ? RomanceGate.Party.ofCitizen(true, false) : RomanceGate.Party.ofCitizen(data.isChild(), data.isFemale());
     }
 
     // ---- traits --------------------------------------------------------------------------------------------------
