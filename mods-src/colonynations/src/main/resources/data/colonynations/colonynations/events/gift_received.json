@@ -1,0 +1,56 @@
+{
+  "trigger": "gift",
+  "weight": 0.6,
+  "responseDays": 3,
+  "defaultChoice": "accept",
+  "choices": [
+    {
+      "id": "accept",
+      "effects": [
+        {
+          "type": "receive",
+          "resource": "luxury",
+          "amount": 6
+        },
+        {
+          "type": "opinion",
+          "amount": 6,
+          "days": 30,
+          "reason": "colonynations.modifier.gift_accepted"
+        }
+      ]
+    },
+    {
+      "id": "return_gift",
+      "effects": [
+        {
+          "type": "receive",
+          "resource": "luxury",
+          "amount": 6
+        },
+        {
+          "type": "give",
+          "resource": "goods",
+          "amount": 8
+        },
+        {
+          "type": "opinion",
+          "amount": 14,
+          "days": 40,
+          "reason": "colonynations.modifier.gift_exchange"
+        }
+      ]
+    },
+    {
+      "id": "refuse",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": -10,
+          "days": 30,
+          "reason": "colonynations.modifier.gift_refused"
+        }
+      ]
+    }
+  ]
+}

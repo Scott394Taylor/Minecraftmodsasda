@@ -1,0 +1,39 @@
+{
+  "stylePacks": [
+    "Desert Oasis",
+    "Ancient Athens",
+    "Urban Savanna",
+    "Minecolonies Original"
+  ],
+  "biomeTags": {
+    "c:is_desert": 1.0,
+    "c:is_savanna": 0.8,
+    "c:is_badlands": 0.5,
+    "c:is_hot/overworld": 0.5,
+    "c:is_dry/overworld": 0.4
+  },
+  "avoidBiomeTags": [
+    "c:is_ocean",
+    "c:is_river",
+    "c:is_snowy",
+    "c:is_icy"
+  ],
+  "resourceBonus": {
+    "goods": 1.2,
+    "luxury": 1.2,
+    "food": 0.85
+  },
+  "governments": {
+    "merchant_republic": 3,
+    "theocracy": 1,
+    "monarchy": 1
+  },
+  "personalities": {
+    "mercantile": 1.8,
+    "opportunistic": 1.2,
+    "scholarly": 1.0,
+    "pious": 0.8
+  },
+  "weight": 1.0,
+  "names": "sunreach"
+}

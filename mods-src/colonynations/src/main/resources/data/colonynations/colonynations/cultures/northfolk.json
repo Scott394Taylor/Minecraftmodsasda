@@ -1,0 +1,38 @@
+{
+  "stylePacks": [
+    "Nordic Spruce",
+    "Medieval Spruce",
+    "Caledonia",
+    "Minecolonies Original"
+  ],
+  "biomeTags": {
+    "c:is_taiga": 1.0,
+    "c:is_snowy": 0.8,
+    "c:is_cold/overworld": 0.6,
+    "c:is_tree/coniferous": 0.5
+  },
+  "avoidBiomeTags": [
+    "c:is_ocean",
+    "c:is_river",
+    "c:is_hot/overworld",
+    "c:is_desert"
+  ],
+  "resourceBonus": {
+    "wood": 1.2,
+    "ore": 1.1,
+    "food": 0.9
+  },
+  "governments": {
+    "tribal_chiefdom": 3,
+    "monarchy": 2,
+    "council": 1
+  },
+  "personalities": {
+    "proud": 1.4,
+    "expansionist": 1.2,
+    "isolationist": 1.1,
+    "pious": 0.8
+  },
+  "weight": 1.0,
+  "names": "northfolk"
+}

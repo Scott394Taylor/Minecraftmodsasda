@@ -1,0 +1,18 @@
+{
+  "values": {
+    "trade": 1.6,
+    "peace": 1.1,
+    "independence": 0.9
+  },
+  "needs": {
+    "production": 1.3
+  },
+  "likes": [
+    "mercantile",
+    "peaceful",
+    "scholarly"
+  ],
+  "dislikes": [
+    "isolationist"
+  ]
+}

@@ -1,0 +1,109 @@
+package com.aexm.colonynations.settlement;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A settlement (spec A1). The abstract record exists for every planned site from the moment its region is
+ * simulated; the real MineColonies colony ({@link #colonyId}) exists only after materialization (docs/01).
+ */
+public final class Settlement
+{
+    public String id;
+    public String nation;
+    public String name;
+    public SettlementTier tier = SettlementTier.HAMLET;
+    public SettlementState state = SettlementState.ABSTRACT;
+    public String dimension = "minecraft:overworld";
+    public int x;
+    public int y;
+    public int z;
+    /** Half-size of the area the settlement uses, in blocks. */
+    public int radius = 48;
+    /** Structurize style pack name, resolved from the culture when materialized. */
+    public String stylePack;
+    public int population;
+    public List<BuildingRecord> buildings = new ArrayList<>();
+    /** Stockpiles by resource id (string keys keep the JSON save independent of enum handling). */
+    public Map<String, Double> stock = new LinkedHashMap<>();
+    public double morale = 60;
+    public double defense;
+    public String leaderName;
+    /** Building type currently under construction and its progress in build points. */
+    public String building;
+    public double buildProgress;
+    public List<String> buildQueue = new ArrayList<>();
+
+    /** MineColonies colony id once real, else -1. */
+    public int colonyId = -1;
+    /** Player-nation settlements wrap an existing player colony and are never simulated. */
+    public boolean playerOwned;
+
+    public long foundedDay;
+    public long lastSimDay = -1;
+    public int famineDays;
+    public int lowMoraleDays;
+    public double growthAccumulator;
+
+    /** Last values of the economy tick, for the UI and for trade prices. */
+    public Map<String, Double> lastNeed = new LinkedHashMap<>();
+    public Map<String, Double> lastSurplus = new LinkedHashMap<>();
+
+    public double stock(final Resource r)
+    {
+        return stock.getOrDefault(r.id(), 0.0);
+    }
+
+    public void setStock(final Resource r, final double v)
+    {
+        stock.put(r.id(), v);
+    }
+
+    public double need(final Resource r)
+    {
+        return lastNeed.getOrDefault(r.id(), 0.0);
+    }
+
+    public double surplus(final Resource r)
+    {
+        return lastSurplus.getOrDefault(r.id(), 0.0);
+    }
+
+    public int levelOf(final String type)
+    {
+        int best = 0;
+        for (final BuildingRecord b : buildings)
+        {
+            if (b.type.equals(type))
+            {
+                best = Math.max(best, b.level);
+            }
+        }
+        return best;
+    }
+
+    public int count(final String type)
+    {
+        int n = 0;
+        for (final BuildingRecord b : buildings)
+        {
+            if (b.type.equals(type))
+            {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    public int totalLevels()
+    {
+        int sum = 0;
+        for (final BuildingRecord b : buildings)
+        {
+            sum += b.level;
+        }
+        return sum;
+    }
+}

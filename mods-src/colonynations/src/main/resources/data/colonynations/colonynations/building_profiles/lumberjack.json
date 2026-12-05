@@ -1,0 +1,8 @@
+{
+  "type": "lumberjack",
+  "blueprint": "lumberjack",
+  "produces": {
+    "wood": 3
+  },
+  "buildPoints": 4
+}

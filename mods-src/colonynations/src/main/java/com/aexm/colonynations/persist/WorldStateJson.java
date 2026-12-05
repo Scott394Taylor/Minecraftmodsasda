@@ -1,0 +1,92 @@
+package com.aexm.colonynations.persist;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonSyntaxException;
+
+import java.util.function.Consumer;
+
+/**
+ * JSON form of {@link WorldState}, with step-by-step migrations. Pure Java + Gson so the round trip and the
+ * migrations are unit tested (persist tests). The SavedData wrapper stores the string under one NBT key.
+ */
+public final class WorldStateJson
+{
+    private static final Gson GSON = new GsonBuilder().serializeSpecialFloatingPointValues().create();
+
+    private WorldStateJson()
+    {
+    }
+
+    public static String write(final WorldState state)
+    {
+        state.schema = WorldState.SCHEMA_VERSION;
+        return GSON.toJson(state);
+    }
+
+    /**
+     * Reads a saved state. A newer schema is read as far as understood (unknown fields are ignored) with a warning;
+     * unreadable text gives an empty state and a warning, and never throws: a broken addon save must not stop the
+     * world from loading.
+     */
+    public static WorldState read(final String json, final Consumer<String> warn)
+    {
+        if (json == null || json.isBlank())
+        {
+            return new WorldState();
+        }
+        try
+        {
+            final JsonElement root = JsonParser.parseString(json);
+            if (!root.isJsonObject())
+            {
+                warn.accept("save is not a JSON object; starting empty");
+                return new WorldState();
+            }
+            final JsonObject migrated = migrate(root.getAsJsonObject(), warn);
+            final WorldState state = GSON.fromJson(migrated, WorldState.class);
+            return state == null ? new WorldState() : repair(state);
+        }
+        catch (final JsonSyntaxException | IllegalStateException e)
+        {
+            warn.accept("save could not be read (" + e.getMessage() + "); starting empty");
+            return new WorldState();
+        }
+    }
+
+    static JsonObject migrate(final JsonObject root, final Consumer<String> warn)
+    {
+        int version = root.has("schema") ? root.get("schema").getAsInt() : 1;
+        if (version > WorldState.SCHEMA_VERSION)
+        {
+            warn.accept("save schema " + version + " is newer than this build (" + WorldState.SCHEMA_VERSION + "); loading what is understood");
+        }
+        // Future steps: if (version == 1) { migrate1to2(root); version = 2; }
+        root.addProperty("schema", WorldState.SCHEMA_VERSION);
+        return root;
+    }
+
+    /** Gson leaves missing collections null when a field is absent from older JSON; put empty ones back. */
+    private static WorldState repair(final WorldState s)
+    {
+        final WorldState d = new WorldState();
+        if (s.nations == null) s.nations = d.nations;
+        if (s.settlements == null) s.settlements = d.settlements;
+        if (s.relations == null) s.relations = d.relations;
+        if (s.treaties == null) s.treaties = d.treaties;
+        if (s.ledgers == null) s.ledgers = d.ledgers;
+        if (s.plannedRegions == null) s.plannedRegions = d.plannedRegions;
+        if (s.rejectedRegions == null) s.rejectedRegions = d.rejectedRegions;
+        s.settlements.values().forEach(st -> {
+            if (st.buildings == null) st.buildings = new java.util.ArrayList<>();
+            if (st.stock == null) st.stock = new java.util.LinkedHashMap<>();
+            if (st.buildQueue == null) st.buildQueue = new java.util.ArrayList<>();
+            if (st.lastNeed == null) st.lastNeed = new java.util.LinkedHashMap<>();
+            if (st.lastSurplus == null) st.lastSurplus = new java.util.LinkedHashMap<>();
+        });
+        return s;
+    }
+}

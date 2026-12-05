@@ -1,0 +1,73 @@
+{
+  "trigger": "scholar_exchange",
+  "weight": 0.8,
+  "responseDays": 4,
+  "defaultChoice": "decline",
+  "choices": [
+    {
+      "id": "accept",
+      "effects": [
+        {
+          "type": "research_progress",
+          "amount": 50
+        },
+        {
+          "type": "opinion",
+          "amount": 8,
+          "days": 40,
+          "reason": "colonynations.modifier.scholar_exchange"
+        },
+        {
+          "type": "insight",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "accept_pay",
+      "effects": [
+        {
+          "type": "give",
+          "resource": "currency",
+          "amount": 6
+        },
+        {
+          "type": "research_progress",
+          "amount": 80
+        },
+        {
+          "type": "opinion",
+          "amount": 12,
+          "days": 40,
+          "reason": "colonynations.modifier.scholar_exchange"
+        }
+      ]
+    },
+    {
+      "id": "one_way",
+      "effects": [
+        {
+          "type": "research_progress",
+          "amount": 30
+        },
+        {
+          "type": "opinion",
+          "amount": -4,
+          "days": 20,
+          "reason": "colonynations.modifier.one_sided"
+        }
+      ]
+    },
+    {
+      "id": "decline",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": -3,
+          "days": 20,
+          "reason": "colonynations.modifier.declined_scholars"
+        }
+      ]
+    }
+  ]
+}

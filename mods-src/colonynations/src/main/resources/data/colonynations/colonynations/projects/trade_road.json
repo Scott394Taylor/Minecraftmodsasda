@@ -1,0 +1,28 @@
+{
+  "cost": {
+    "stone": 120,
+    "wood": 40
+  },
+  "buildDays": 12,
+  "upkeepPerWeek": {
+    "stone": 4
+  },
+  "sites": [
+    "midpoint"
+  ],
+  "benefits": [
+    {
+      "type": "caravan_speed",
+      "multiplier": 1.5
+    },
+    {
+      "type": "caravan_risk",
+      "multiplier": 0.25
+    },
+    {
+      "type": "opinion",
+      "amount": 10,
+      "reason": "colonynations.modifier.shared_road"
+    }
+  ]
+}

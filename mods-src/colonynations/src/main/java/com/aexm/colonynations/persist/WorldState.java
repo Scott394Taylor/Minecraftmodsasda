@@ -1,0 +1,88 @@
+package com.aexm.colonynations.persist;
+
+import com.aexm.colonynations.diplomacy.LedgerEntry;
+import com.aexm.colonynations.diplomacy.Relation;
+import com.aexm.colonynations.diplomacy.Treaty;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.settlement.Settlement;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Everything Colony Nations saves for one world (spec "Data, persistence"): nations, settlements, relations,
+ * treaties, ledgers and the planner's progress. Saved as versioned JSON inside one SavedData file
+ * ({@code data/colonynations.dat}); MineColonies' own save is never written to (docs/01, "Save safety").
+ */
+public final class WorldState
+{
+    /** Increase when the layout changes and add a step to {@link WorldStateJson#migrate}. */
+    public static final int SCHEMA_VERSION = 1;
+
+    public int schema = SCHEMA_VERSION;
+    /** Simulation day (one in-game day = 24000 ticks of overworld game time). */
+    public long day;
+    public long nextId = 1;
+    public Map<String, Nation> nations = new LinkedHashMap<>();
+    public Map<String, Settlement> settlements = new LinkedHashMap<>();
+    public Map<String, Relation> relations = new LinkedHashMap<>();
+    public List<Treaty> treaties = new ArrayList<>();
+    /** Per nation id, newest last, capped (config ledgerSize). */
+    public Map<String, List<LedgerEntry>> ledgers = new LinkedHashMap<>();
+    /** Regions ("dim|rx|rz") the site planner has already processed, so a site is never planned twice. */
+    public Set<String> plannedRegions = new LinkedHashSet<>();
+    /** Regions whose site was rejected for good (explored, near a colony, bad terrain), with the reason. */
+    public Map<String, String> rejectedRegions = new LinkedHashMap<>();
+
+    public String newId(final String prefix)
+    {
+        return prefix + (nextId++);
+    }
+
+    public Nation nation(final String id)
+    {
+        return id == null ? null : nations.get(id);
+    }
+
+    public Settlement settlement(final String id)
+    {
+        return id == null ? null : settlements.get(id);
+    }
+
+    public Relation relation(final String x, final String y)
+    {
+        return relations.get(Relation.key(x, y));
+    }
+
+    public Relation relationOrCreate(final String x, final String y)
+    {
+        return relations.computeIfAbsent(Relation.key(x, y), k -> {
+            final Relation r = new Relation();
+            final boolean xFirst = x.compareTo(y) <= 0;
+            r.a = xFirst ? x : y;
+            r.b = xFirst ? y : x;
+            return r;
+        });
+    }
+
+    public void log(final LedgerEntry entry, final int cap)
+    {
+        for (final String n : new String[] {entry.from, entry.to})
+        {
+            if (n == null)
+            {
+                continue;
+            }
+            final List<LedgerEntry> list = ledgers.computeIfAbsent(n, k -> new ArrayList<>());
+            list.add(entry);
+            while (list.size() > cap)
+            {
+                list.remove(0);
+            }
+        }
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "type": "school",
+  "blueprint": "school",
+  "prestigePerLevel": 0.5,
+  "buildPoints": 5,
+  "minTier": "village"
+}

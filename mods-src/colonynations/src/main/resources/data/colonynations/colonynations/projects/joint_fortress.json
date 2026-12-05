@@ -1,0 +1,29 @@
+{
+  "cost": {
+    "stone": 250,
+    "ore": 40,
+    "wood": 60,
+    "goods": 40
+  },
+  "buildDays": 20,
+  "upkeepPerWeek": {
+    "food": 8,
+    "ore": 2
+  },
+  "requiresTreaty": "alliance",
+  "sites": [
+    "border",
+    "midpoint"
+  ],
+  "benefits": [
+    {
+      "type": "defense",
+      "amount": 15
+    },
+    {
+      "type": "opinion",
+      "amount": 10,
+      "reason": "colonynations.modifier.shared_fortress"
+    }
+  ]
+}

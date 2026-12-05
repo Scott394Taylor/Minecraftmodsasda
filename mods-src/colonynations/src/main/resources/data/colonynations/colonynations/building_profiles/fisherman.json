@@ -1,0 +1,8 @@
+{
+  "type": "fisherman",
+  "blueprint": "fisherman",
+  "produces": {
+    "food": 2.5
+  },
+  "buildPoints": 4
+}

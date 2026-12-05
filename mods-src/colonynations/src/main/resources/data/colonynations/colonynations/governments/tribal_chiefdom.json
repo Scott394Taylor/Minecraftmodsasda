@@ -1,0 +1,13 @@
+{
+  "decisionIntervalDays": 2,
+  "acceptanceThreshold": 4.0,
+  "successionChance": 0.012,
+  "allowedTreaties": [
+    "open_borders",
+    "trade_agreement",
+    "non_aggression",
+    "defensive_pact",
+    "alliance",
+    "marriage_alliance"
+  ]
+}

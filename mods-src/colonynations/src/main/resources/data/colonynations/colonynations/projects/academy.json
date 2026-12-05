@@ -1,0 +1,21 @@
+{
+  "cost": {
+    "goods": 80,
+    "luxury": 30,
+    "stone": 60
+  },
+  "buildDays": 14,
+  "upkeepPerWeek": {
+    "luxury": 2
+  },
+  "requiresTreaty": "research_exchange",
+  "sites": [
+    "either"
+  ],
+  "benefits": [
+    {
+      "type": "research_speed",
+      "multiplier": 1.15
+    }
+  ]
+}

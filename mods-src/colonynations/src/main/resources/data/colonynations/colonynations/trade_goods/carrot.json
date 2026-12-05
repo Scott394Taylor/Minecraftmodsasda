@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:carrot",
+  "resource": "food",
+  "basePrice": 0.04,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

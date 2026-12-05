@@ -1,0 +1,10 @@
+{
+  "type": "stonemason",
+  "blueprint": "stonemason",
+  "produces": {
+    "goods": 0.6,
+    "stone": 0.5
+  },
+  "buildPoints": 5,
+  "minTier": "village"
+}

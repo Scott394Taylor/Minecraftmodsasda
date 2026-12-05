@@ -1,0 +1,9 @@
+{
+  "type": "sawmill",
+  "blueprint": "sawmill",
+  "produces": {
+    "goods": 1
+  },
+  "buildPoints": 5,
+  "minTier": "village"
+}

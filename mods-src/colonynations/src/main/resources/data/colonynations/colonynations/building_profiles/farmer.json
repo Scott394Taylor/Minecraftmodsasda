@@ -1,0 +1,9 @@
+{
+  "type": "farmer",
+  "blueprint": "farmer",
+  "produces": {
+    "food": 3
+  },
+  "buildPoints": 4,
+  "repeatable": true
+}

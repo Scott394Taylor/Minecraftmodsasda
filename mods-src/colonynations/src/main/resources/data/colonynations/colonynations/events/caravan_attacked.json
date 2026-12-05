@@ -1,0 +1,71 @@
+{
+  "trigger": "caravan_attacked",
+  "weight": 0.9,
+  "responseDays": 3,
+  "defaultChoice": "accept_loss",
+  "choices": [
+    {
+      "id": "patrol",
+      "effects": [
+        {
+          "type": "give",
+          "resource": "currency",
+          "amount": 6
+        },
+        {
+          "type": "opinion",
+          "amount": 8,
+          "days": 30,
+          "reason": "colonynations.modifier.joint_patrol"
+        },
+        {
+          "type": "trust",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "compensate",
+      "effects": [
+        {
+          "type": "give",
+          "resource": "currency",
+          "amount": 10
+        },
+        {
+          "type": "opinion",
+          "amount": 12,
+          "days": 40,
+          "reason": "colonynations.modifier.compensated"
+        }
+      ]
+    },
+    {
+      "id": "blame",
+      "effects": [
+        {
+          "type": "receive",
+          "resource": "currency",
+          "amount": 5
+        },
+        {
+          "type": "opinion",
+          "amount": -12,
+          "days": 30,
+          "reason": "colonynations.modifier.blamed"
+        }
+      ]
+    },
+    {
+      "id": "accept_loss",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": 0,
+          "days": 1,
+          "reason": "colonynations.modifier.none"
+        }
+      ]
+    }
+  ]
+}

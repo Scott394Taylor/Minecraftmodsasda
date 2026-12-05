@@ -1,0 +1,159 @@
+package com.aexm.colonynations.diplomacy;
+
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.GovernmentDef;
+import com.aexm.colonynations.data.PersonalityDef;
+import com.aexm.colonynations.data.TreatyDef;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.util.MathUtil;
+
+import java.util.List;
+
+/**
+ * How an AI nation judges a treaty proposal (spec B3). Transparent: every component is returned so the UI can
+ * show a hint and the rejection reason. Formula (docs/03, "Proposal evaluation", worked example there):
+ * <pre>
+ *   U = V_terms + V_relation + V_needs - V_risk - threshold
+ *   V_terms    = sum over factor tags t of  treaty.factors[t] * personalityWeight(t)
+ *                  personalityWeight(t) = product of the two personalities' values[t] (default 1)
+ *   V_relation = 0.25 * opinion + 0.15 * (trust - 50)
+ *   V_needs    = 8 * neediest share (0..1) if the treaty has a "trade" or "aid" factor, else 0
+ *   V_risk     = treaty.risk * (100 - trust) / 100
+ *   threshold  = government.acceptanceThreshold * aggressiveness
+ * </pre>
+ * Accept when U &gt;= 0. Hard requirements (standing, prerequisite treaties, government allows it, required mod)
+ * are checked first and give their own reason.
+ */
+public final class ProposalEvaluator
+{
+    public enum Reason
+    {
+        ACCEPTED("colonynations.reason.accepted"),
+        STANDING_TOO_LOW("colonynations.reason.standing"),
+        MISSING_PREREQUISITE("colonynations.reason.prerequisite"),
+        GOVERNMENT_FORBIDS("colonynations.reason.government"),
+        MOD_MISSING("colonynations.reason.mod_missing"),
+        ALREADY_ACTIVE("colonynations.reason.already_active"),
+        EMBARGO("colonynations.reason.embargo"),
+        LOW_VALUE("colonynations.reason.low_value"),
+        DISLIKE("colonynations.reason.dislike"),
+        DISTRUST("colonynations.reason.distrust"),
+        WANT_BETTER_TERMS("colonynations.reason.better_terms");
+
+        public final String key;
+
+        Reason(final String key)
+        {
+            this.key = key;
+        }
+    }
+
+    public record Result(boolean accepted, double utility, double terms, double relation, double needs, double risk,
+                         double threshold, Reason reason)
+    {
+        /** Hint shown before sending: -1 refuse, 0 hesitant (within 3 of the threshold), +1 likely. */
+        public int hint()
+        {
+            if (utility >= 3)
+            {
+                return 1;
+            }
+            return utility >= -3 ? 0 : -1;
+        }
+    }
+
+    public interface Context
+    {
+        boolean hasTreaty(String type);
+
+        boolean modLoaded(String modId);
+
+        /** Neediest resource share of the evaluating nation's capital, 0..1. */
+        double neediest();
+    }
+
+    private ProposalEvaluator()
+    {
+    }
+
+    public static Result evaluate(final Nation evaluator, final TreatyDef treaty, final Relation relation, final long day,
+                                  final Content content, final double aggressiveness, final Context ctx)
+    {
+        final double opinion = Relations.opinion(relation, day);
+        final Standing standing = Standing.of(opinion, relation.trust);
+        final GovernmentDef gov = content.governments.get(evaluator.government);
+        final double threshold = (gov == null ? 6.0 : gov.acceptanceThreshold) * aggressiveness;
+
+        if (relation.embargo)
+        {
+            return refuse(Reason.EMBARGO, threshold);
+        }
+        if (ctx.hasTreaty(treaty.id))
+        {
+            return refuse(Reason.ALREADY_ACTIVE, threshold);
+        }
+        if (treaty.requiresMod != null && !ctx.modLoaded(treaty.requiresMod))
+        {
+            return refuse(Reason.MOD_MISSING, threshold);
+        }
+        if (gov != null && !gov.allowedTreaties.isEmpty() && !gov.allowedTreaties.contains(treaty.id))
+        {
+            return refuse(Reason.GOVERNMENT_FORBIDS, threshold);
+        }
+        if (!standing.atLeast(Standing.byId(treaty.requiresStanding)))
+        {
+            return refuse(Reason.STANDING_TOO_LOW, threshold);
+        }
+        for (final String req : treaty.requiresTreaties)
+        {
+            if (!ctx.hasTreaty(req))
+            {
+                return refuse(Reason.MISSING_PREREQUISITE, threshold);
+            }
+        }
+
+        final List<PersonalityDef> traits = evaluator.personalities.stream().map(content.personalities::get).filter(p -> p != null).toList();
+        double terms = 0;
+        for (final var e : treaty.factors.entrySet())
+        {
+            double w = 1.0;
+            for (final PersonalityDef p : traits)
+            {
+                w *= p.values.getOrDefault(e.getKey(), 1.0);
+            }
+            terms += e.getValue() * w;
+        }
+        final double rel = 0.25 * opinion + 0.15 * (relation.trust - 50);
+        final boolean helpsNeeds = treaty.factors.containsKey("trade") || treaty.factors.containsKey("aid");
+        final double needs = helpsNeeds ? 8 * MathUtil.clamp(ctx.neediest(), 0, 1) : 0;
+        final double risk = treaty.risk * (100 - relation.trust) / 100.0;
+        final double u = terms + rel + needs - risk - threshold;
+
+        if (u >= 0)
+        {
+            return new Result(true, MathUtil.round2(u), terms, rel, needs, risk, threshold, Reason.ACCEPTED);
+        }
+        // The largest negative contributor names the reason.
+        Reason reason = Reason.LOW_VALUE;
+        double worst = terms - threshold;
+        if (rel < worst)
+        {
+            worst = rel;
+            reason = Reason.DISLIKE;
+        }
+        if (-risk < worst)
+        {
+            reason = Reason.DISTRUST;
+        }
+        if (reason == Reason.LOW_VALUE && helpsNeeds)
+        {
+            reason = Reason.WANT_BETTER_TERMS;
+        }
+        return new Result(false, MathUtil.round2(u), terms, rel, needs, risk, threshold, reason);
+    }
+
+    private static Result refuse(final Reason reason, final double threshold)
+    {
+        return new Result(false, -100, 0, 0, 0, 0, threshold, reason);
+    }
+}

@@ -1,0 +1,51 @@
+{
+  "settlementPrefixes": [
+    "Karak",
+    "Dun",
+    "Grim",
+    "Iron",
+    "Khaz",
+    "Brun",
+    "Durn",
+    "Thror",
+    "Bar",
+    "Gor",
+    "Hald",
+    "Rok"
+  ],
+  "settlementSuffixes": [
+    "hold",
+    "delve",
+    "mount",
+    "gate",
+    "deep",
+    "crag",
+    "forge",
+    "barrow"
+  ],
+  "nationForms": [
+    "colonynations.nationform.hold",
+    "colonynations.nationform.thanedom",
+    "colonynations.nationform.league"
+  ],
+  "leaderFirst": [
+    "Brunhild",
+    "Durgan",
+    "Hilda",
+    "Torin",
+    "Gerda",
+    "Balin",
+    "Runa",
+    "Thrain",
+    "Ketra",
+    "Morgrim"
+  ],
+  "leaderLast": [
+    "Ironfoot",
+    "Stonebrow",
+    "Deepdelver",
+    "Hammerfall",
+    "Granitehand",
+    "Coalbeard"
+  ]
+}

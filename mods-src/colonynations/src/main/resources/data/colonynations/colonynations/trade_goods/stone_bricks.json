@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:stone_bricks",
+  "resource": "stone",
+  "basePrice": 0.06,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

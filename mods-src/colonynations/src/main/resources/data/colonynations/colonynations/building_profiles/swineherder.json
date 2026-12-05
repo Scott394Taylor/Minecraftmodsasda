@@ -1,0 +1,9 @@
+{
+  "type": "swineherder",
+  "blueprint": "swineherder",
+  "produces": {
+    "food": 2
+  },
+  "buildPoints": 5,
+  "minTier": "village"
+}

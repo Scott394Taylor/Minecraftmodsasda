@@ -1,0 +1,248 @@
+package com.aexm.colonynations.nation;
+
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.CultureDef;
+import com.aexm.colonynations.data.NameList;
+import com.aexm.colonynations.data.SettlementTemplate;
+import com.aexm.colonynations.diplomacy.Relation;
+import com.aexm.colonynations.diplomacy.Relations;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.BuildingRecord;
+import com.aexm.colonynations.settlement.Resource;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.settlement.SettlementTier;
+import com.aexm.colonynations.util.Rng;
+import com.aexm.colonynations.worldgen.SitePlanner;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.SplittableRandom;
+
+/**
+ * Turns a planned site into an abstract settlement and puts it in a nation (spec A1-A3, docs/02 "Nations").
+ * <ul>
+ *     <li>Culture: weighted by {@code culture.weight * sum(matching biome tag weights)}; a culture with an avoided
+ *         tag at the site gets 0; with no match at all it keeps 10% of its weight. No culture fits: no settlement.</li>
+ *     <li>Nation: with chance {@code joinChance} (default 0.35) the site joins the nearest AI nation of the same
+ *         culture whose capital is within {@code joinDistance} and that has fewer than {@code maxSettlements}
+ *         (default 4); otherwise it founds a new nation and becomes its capital.</li>
+ *     <li>Starting tier: Hamlet 60%, Village 30%, Town 10% (config); buildings from settlement_templates.</li>
+ * </ul>
+ */
+public final class Founding
+{
+    public record Settings(double joinChance, int joinDistance, int maxSettlements, double villageChance, double townChance, int relationRadius)
+    {
+        public static Settings defaults()
+        {
+            return new Settings(0.35, 3000, 4, 0.30, 0.10, 3500);
+        }
+    }
+
+    private Founding()
+    {
+    }
+
+    public static CultureDef chooseCulture(final Content content, final Set<String> biomeTags, final SplittableRandom rng)
+    {
+        final Map<CultureDef, Double> weights = new LinkedHashMap<>();
+        for (final CultureDef c : content.cultures.values())
+        {
+            if (c.avoidBiomeTags.stream().anyMatch(biomeTags::contains))
+            {
+                continue;
+            }
+            double match = 0;
+            for (final var e : c.biomeTags.entrySet())
+            {
+                if (biomeTags.contains(e.getKey()))
+                {
+                    match += e.getValue();
+                }
+            }
+            weights.put(c, c.weight * (match > 0 ? match : 0.1));
+        }
+        return Rng.weighted(rng, weights);
+    }
+
+    /**
+     * Creates the abstract settlement (and its nation if new) in {@code state}. Returns the settlement, or null
+     * if no culture fits the site's biome.
+     */
+    public static Settlement found(final WorldState state, final Content content, final SitePlanner.Site site,
+                                   final String dimension, final int y, final Set<String> biomeTags, final Settings settings)
+    {
+        final SplittableRandom rng = new SplittableRandom(site.roll());
+        final CultureDef culture = chooseCulture(content, biomeTags, rng);
+        if (culture == null)
+        {
+            return null;
+        }
+        final NameList names = content.nameLists.get(culture.names);
+
+        final Settlement s = new Settlement();
+        s.id = state.newId("s");
+        s.name = Names.settlement(names, rng);
+        s.dimension = dimension;
+        s.x = site.x();
+        s.y = y;
+        s.z = site.z();
+        s.foundedDay = state.day;
+        s.lastSimDay = state.day;
+        s.state = SettlementState.ABSTRACT;
+        s.leaderName = Names.leader(names, rng);
+
+        final double tierRoll = rng.nextDouble();
+        final SettlementTier tier = tierRoll < settings.townChance() ? SettlementTier.TOWN
+            : tierRoll < settings.townChance() + settings.villageChance() ? SettlementTier.VILLAGE : SettlementTier.HAMLET;
+        applyTemplate(s, content, tier);
+
+        Nation nation = null;
+        if (rng.nextDouble() < settings.joinChance())
+        {
+            nation = joinable(state, culture.id, s, settings);
+        }
+        if (nation == null)
+        {
+            nation = newNation(state, content, culture, names, s, rng, settings);
+        }
+        s.nation = nation.id;
+        nation.settlements.add(s.id);
+        state.settlements.put(s.id, s);
+        return s;
+    }
+
+    static void applyTemplate(final Settlement s, final Content content, final SettlementTier tier)
+    {
+        SettlementTemplate tpl = content.templates.get(tier.id());
+        if (tpl == null)
+        {
+            tpl = content.templates.get(SettlementTier.HAMLET.id());
+        }
+        s.tier = tier;
+        s.buildings.clear();
+        if (tpl != null)
+        {
+            s.population = tpl.population;
+            for (final SettlementTemplate.Entry e : tpl.buildings)
+            {
+                for (int i = 0; i < Math.max(1, e.count); i++)
+                {
+                    s.buildings.add(new BuildingRecord(e.type, Math.max(1, e.level)));
+                }
+            }
+        }
+        // A week of food and some materials, so a new settlement does not start in famine.
+        s.setStock(Resource.FOOD, s.population * 7.0);
+        s.setStock(Resource.WOOD, 20);
+        s.setStock(Resource.STONE, 20);
+        s.setStock(Resource.GOODS, s.population * 2.0);
+    }
+
+    private static Nation joinable(final WorldState state, final String culture, final Settlement s, final Settings settings)
+    {
+        Nation best = null;
+        long bestDist = Long.MAX_VALUE;
+        for (final Nation n : state.nations.values())
+        {
+            if (!n.isAi() || !culture.equals(n.culture) || n.settlements.size() >= settings.maxSettlements())
+            {
+                continue;
+            }
+            final Settlement cap = state.settlement(n.capital);
+            if (cap == null || !cap.dimension.equals(s.dimension))
+            {
+                continue;
+            }
+            final long dx = cap.x - s.x;
+            final long dz = cap.z - s.z;
+            final long d = dx * dx + dz * dz;
+            if (d <= (long) settings.joinDistance() * settings.joinDistance() && d < bestDist)
+            {
+                best = n;
+                bestDist = d;
+            }
+        }
+        return best;
+    }
+
+    private static Nation newNation(final WorldState state, final Content content, final CultureDef culture,
+                                    final NameList names, final Settlement capital, final SplittableRandom rng,
+                                    final Settings settings)
+    {
+        final Nation n = new Nation();
+        n.id = state.newId("n");
+        n.kind = NationKind.AI;
+        n.culture = culture.id;
+        n.name = capital.name;
+        n.nameForm = Names.form(names, rng);
+        String gov = Rng.weighted(rng, culture.governments);
+        if (gov == null && !content.governments.isEmpty())
+        {
+            gov = content.governments.keySet().iterator().next();
+        }
+        n.government = gov;
+        n.personalities = twoPersonalities(content, culture, rng);
+        n.capital = capital.id;
+        n.leaderName = capital.leaderName;
+        n.leaderSeed = rng.nextLong();
+        n.foundedDay = state.day;
+        n.lastDecisionDay = state.day;
+        state.nations.put(n.id, n);
+
+        // AI nations whose capitals are within relationRadius know each other from the start (neighbours), so AI-to-AI
+        // diplomacy (Phase 6) has its numbers ready. Farther nations meet later through discovery. This keeps the
+        // number of relations proportional to the number of nations, not its square.
+        final long r2 = (long) settings.relationRadius() * settings.relationRadius();
+        for (final Nation other : state.nations.values())
+        {
+            final Settlement otherCap = state.settlement(other.capital);
+            if (other == n || !other.isAi() || otherCap == null || !otherCap.dimension.equals(capital.dimension))
+            {
+                continue;
+            }
+            final long dx = otherCap.x - capital.x;
+            final long dz = otherCap.z - capital.z;
+            if (dx * dx + dz * dz <= r2)
+            {
+                final Relation r = state.relationOrCreate(n.id, other.id);
+                r.base = Relations.base(n, other, content);
+                n.knownBy.add(other.id);
+                other.knownBy.add(n.id);
+            }
+        }
+        return n;
+    }
+
+    static List<String> twoPersonalities(final Content content, final CultureDef culture, final SplittableRandom rng)
+    {
+        final Map<String, Double> pool = new LinkedHashMap<>();
+        for (final String p : content.personalities.keySet())
+        {
+            pool.put(p, culture.personalities.getOrDefault(p, 0.5));
+        }
+        final List<String> out = new ArrayList<>();
+        final String first = Rng.weighted(rng, pool);
+        if (first != null)
+        {
+            out.add(first);
+            pool.remove(first);
+            // The second trait may not be one the first dislikes (no "Peaceful + Expansionist" contradictions).
+            final var def = content.personalities.get(first);
+            if (def != null)
+            {
+                def.dislikes.forEach(pool::remove);
+            }
+            final String second = Rng.weighted(rng, pool);
+            if (second != null)
+            {
+                out.add(second);
+            }
+        }
+        return out;
+    }
+}

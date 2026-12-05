@@ -1,0 +1,81 @@
+{
+  "tier": "town",
+  "population": 18,
+  "buildings": [
+    {
+      "type": "townhall",
+      "level": 3,
+      "count": 1
+    },
+    {
+      "type": "residence",
+      "level": 3,
+      "count": 5
+    },
+    {
+      "type": "farmer",
+      "level": 3,
+      "count": 2
+    },
+    {
+      "type": "fisherman",
+      "level": 2,
+      "count": 1
+    },
+    {
+      "type": "cook",
+      "level": 2,
+      "count": 1
+    },
+    {
+      "type": "builder",
+      "level": 3,
+      "count": 1
+    },
+    {
+      "type": "lumberjack",
+      "level": 2,
+      "count": 1
+    },
+    {
+      "type": "miner",
+      "level": 2,
+      "count": 1
+    },
+    {
+      "type": "sawmill",
+      "level": 2,
+      "count": 1
+    },
+    {
+      "type": "stonemason",
+      "level": 2,
+      "count": 1
+    },
+    {
+      "type": "blacksmith",
+      "level": 2,
+      "count": 1
+    },
+    {
+      "type": "warehouse",
+      "level": 3,
+      "count": 1
+    },
+    {
+      "type": "guardtower",
+      "level": 2,
+      "count": 2
+    },
+    {
+      "type": "tavern",
+      "level": 2,
+      "count": 1
+    },
+    {
+      "type": "library",
+      "level": 2,
+      "count": 1
+    }
+  ]
+}

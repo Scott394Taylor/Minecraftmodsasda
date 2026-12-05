@@ -1,0 +1,85 @@
+{
+  "trigger": "aid_request",
+  "weight": 1.0,
+  "responseDays": 3,
+  "defaultChoice": "decline",
+  "choices": [
+    {
+      "id": "send_generous",
+      "effects": [
+        {
+          "type": "give",
+          "resource": "food",
+          "amount": 64
+        },
+        {
+          "type": "give",
+          "resource": "wood",
+          "amount": 32
+        },
+        {
+          "type": "opinion",
+          "amount": 25,
+          "days": 40,
+          "reason": "colonynations.modifier.aid_given"
+        },
+        {
+          "type": "trust",
+          "amount": 8
+        }
+      ]
+    },
+    {
+      "id": "send_some",
+      "effects": [
+        {
+          "type": "give",
+          "resource": "food",
+          "amount": 24
+        },
+        {
+          "type": "opinion",
+          "amount": 10,
+          "days": 30,
+          "reason": "colonynations.modifier.aid_given"
+        },
+        {
+          "type": "trust",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "sell",
+      "effects": [
+        {
+          "type": "receive",
+          "resource": "currency",
+          "amount": 8
+        },
+        {
+          "type": "give",
+          "resource": "food",
+          "amount": 32
+        },
+        {
+          "type": "opinion",
+          "amount": 2,
+          "days": 20,
+          "reason": "colonynations.modifier.aid_sold"
+        }
+      ]
+    },
+    {
+      "id": "decline",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": -10,
+          "days": 30,
+          "reason": "colonynations.modifier.refused_aid"
+        }
+      ]
+    }
+  ]
+}

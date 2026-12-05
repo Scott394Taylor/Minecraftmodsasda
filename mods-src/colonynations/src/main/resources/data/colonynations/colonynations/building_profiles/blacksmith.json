@@ -1,0 +1,10 @@
+{
+  "type": "blacksmith",
+  "blueprint": "blacksmith",
+  "produces": {
+    "goods": 1,
+    "ore": 0.2
+  },
+  "buildPoints": 6,
+  "minTier": "village"
+}

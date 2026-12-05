@@ -1,0 +1,65 @@
+{
+  "trigger": "festival",
+  "weight": 1.0,
+  "responseDays": 4,
+  "defaultChoice": "decline",
+  "choices": [
+    {
+      "id": "attend_gift",
+      "effects": [
+        {
+          "type": "give",
+          "resource": "luxury",
+          "amount": 8
+        },
+        {
+          "type": "opinion",
+          "amount": 18,
+          "days": 45,
+          "reason": "colonynations.modifier.festival_honored"
+        },
+        {
+          "type": "insight",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "attend",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": 8,
+          "days": 30,
+          "reason": "colonynations.modifier.festival_attended"
+        },
+        {
+          "type": "insight",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "send_envoy",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": 3,
+          "days": 20,
+          "reason": "colonynations.modifier.festival_envoy"
+        }
+      ]
+    },
+    {
+      "id": "decline",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": -6,
+          "days": 20,
+          "reason": "colonynations.modifier.festival_snubbed"
+        }
+      ]
+    }
+  ]
+}

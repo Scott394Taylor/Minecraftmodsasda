@@ -1,0 +1,51 @@
+{
+  "settlementPrefixes": [
+    "Frost",
+    "Kald",
+    "Ulf",
+    "Rav",
+    "Skar",
+    "Hrim",
+    "Bjorn",
+    "Vind",
+    "Isk",
+    "Graf",
+    "Thal",
+    "Sval"
+  ],
+  "settlementSuffixes": [
+    "heim",
+    "vik",
+    "gard",
+    "holm",
+    "fjell",
+    "by",
+    "stad",
+    "nes"
+  ],
+  "nationForms": [
+    "colonynations.nationform.jarldom",
+    "colonynations.nationform.clanhold",
+    "colonynations.nationform.kingdom"
+  ],
+  "leaderFirst": [
+    "Sigrun",
+    "Halvard",
+    "Ragna",
+    "Eirik",
+    "Ingrid",
+    "Torvald",
+    "Astrid",
+    "Ulfar",
+    "Brynja",
+    "Ketil"
+  ],
+  "leaderLast": [
+    "Frostborn",
+    "Ironhand",
+    "Ravensdottir",
+    "Skarsson",
+    "Wolfsbane",
+    "Stormvald"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "cost": {
+    "stone": 90,
+    "wood": 30,
+    "ore": 10
+  },
+  "buildDays": 10,
+  "upkeepPerWeek": {
+    "stone": 2
+  },
+  "sites": [
+    "border"
+  ],
+  "benefits": [
+    {
+      "type": "raid_warning",
+      "value": true
+    },
+    {
+      "type": "defense",
+      "amount": 4
+    }
+  ]
+}

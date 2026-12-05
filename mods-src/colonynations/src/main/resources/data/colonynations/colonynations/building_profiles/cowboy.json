@@ -1,0 +1,10 @@
+{
+  "type": "cowboy",
+  "blueprint": "cowboy",
+  "produces": {
+    "food": 2,
+    "goods": 0.3
+  },
+  "buildPoints": 5,
+  "minTier": "village"
+}

@@ -1,0 +1,230 @@
+"""Datapack content for Colony Nations. Edit here, then run gen_content.py (writes JSON + en_us.json).
+
+All numbers are first-pass balance values (see docs/02-03 for the formulas they feed). Phase 6 is the
+balance pass.
+"""
+
+# ---------------------------------------------------------------------------------------------------------------
+# Cultures. stylePacks are Structurize pack *names* (pack.json "name"), tried in order per building.
+# The first group are packs shipped inside MineColonies 1.1.1420; any Stylecolonies pack can be added by name.
+# ---------------------------------------------------------------------------------------------------------------
+CULTURES = {
+    "valeborn": dict(
+        name="Valeborn", desc="Lowland folk of fields and timber halls.",
+        stylePacks=["Medieval Oak", "Medieval Birch", "Medieval Dark Oak", "Colonial", "Minecolonies Original"],
+        biomeTags={"c:is_plains": 1.0, "c:is_forest": 0.8, "c:is_temperate/overworld": 0.5, "c:is_birch_forest": 0.6},
+        avoidBiomeTags=["c:is_ocean", "c:is_river", "c:is_desert", "c:is_icy"],
+        resourceBonus={"food": 1.15, "wood": 1.1},
+        governments={"monarchy": 3, "council": 2, "merchant_republic": 1},
+        personalities={"peaceful": 1.5, "mercantile": 1.2, "pious": 1.0, "proud": 0.8},
+        weight=1.2),
+    "northfolk": dict(
+        name="Northfolk", desc="Hardy clans of the pine and snow country.",
+        stylePacks=["Nordic Spruce", "Medieval Spruce", "Caledonia", "Minecolonies Original"],
+        biomeTags={"c:is_taiga": 1.0, "c:is_snowy": 0.8, "c:is_cold/overworld": 0.6, "c:is_tree/coniferous": 0.5},
+        avoidBiomeTags=["c:is_ocean", "c:is_river", "c:is_hot/overworld", "c:is_desert"],
+        resourceBonus={"wood": 1.2, "ore": 1.1, "food": 0.9},
+        governments={"tribal_chiefdom": 3, "monarchy": 2, "council": 1},
+        personalities={"proud": 1.4, "expansionist": 1.2, "isolationist": 1.1, "pious": 0.8},
+        weight=1.0),
+    "sunreach": dict(
+        name="Sunreach", desc="Caravan cities of the hot, dry lands.",
+        stylePacks=["Desert Oasis", "Ancient Athens", "Urban Savanna", "Minecolonies Original"],
+        biomeTags={"c:is_desert": 1.0, "c:is_savanna": 0.8, "c:is_badlands": 0.5, "c:is_hot/overworld": 0.5, "c:is_dry/overworld": 0.4},
+        avoidBiomeTags=["c:is_ocean", "c:is_river", "c:is_snowy", "c:is_icy"],
+        resourceBonus={"goods": 1.2, "luxury": 1.2, "food": 0.85},
+        governments={"merchant_republic": 3, "theocracy": 1, "monarchy": 1},
+        personalities={"mercantile": 1.8, "opportunistic": 1.2, "scholarly": 1.0, "pious": 0.8},
+        weight=1.0),
+    "jadecourt": dict(
+        name="Jadecourt", desc="Terraced towns of the wet, green south.",
+        stylePacks=["Pagoda", "Jungle Treehouse", "Incan", "Minecolonies Original"],
+        biomeTags={"c:is_jungle": 1.0, "c:is_lush": 0.7, "c:is_wet/overworld": 0.5, "c:is_swamp": 0.4, "c:is_floral": 0.4},
+        avoidBiomeTags=["c:is_ocean", "c:is_river", "c:is_snowy", "c:is_desert"],
+        resourceBonus={"food": 1.1, "luxury": 1.15},
+        governments={"council": 2, "theocracy": 2, "monarchy": 1},
+        personalities={"scholarly": 1.6, "pious": 1.3, "peaceful": 1.1, "isolationist": 0.9},
+        weight=0.9),
+    "stonehold": dict(
+        name="Stonehold", desc="Fortress towns built into hills and mountains.",
+        stylePacks=["Fortress", "Caledonia", "Stalactite Caves", "Medieval Spruce", "Minecolonies Original"],
+        biomeTags={"c:is_mountain": 1.0, "c:is_hill": 0.8, "c:is_windswept": 0.7, "c:is_plateau": 0.5, "c:is_stony_shores": 0.3},
+        avoidBiomeTags=["c:is_ocean", "c:is_river", "c:is_mountain/peak"],
+        resourceBonus={"stone": 1.3, "ore": 1.25, "food": 0.85},
+        governments={"council": 2, "monarchy": 2, "tribal_chiefdom": 1},
+        personalities={"proud": 1.5, "isolationist": 1.3, "scholarly": 1.0, "expansionist": 0.8},
+        weight=0.9),
+}
+
+# Name lists: proper nouns (not translated); nationForms are translation keys.
+NAMES = {
+    "valeborn": dict(
+        settlementPrefixes=["Ash", "Bram", "Wil", "Elder", "Thorn", "Hollow", "Mead", "Oak", "Briar", "Fen", "Glen", "Ald", "Hart", "Lark", "Wick", "Marl"],
+        settlementSuffixes=["ford", "ton", "bury", "field", "wick", "dale", "stead", "worth", "ley", "mere"],
+        nationForms=["colonynations.nationform.kingdom", "colonynations.nationform.duchy", "colonynations.nationform.realm"],
+        leaderFirst=["Aldric", "Bertram", "Cecily", "Edwyn", "Rowena", "Godric", "Maud", "Osric", "Wynne", "Tobias", "Elinor", "Hugh"],
+        leaderLast=["Ashford", "Bramley", "Thornwick", "Halloway", "Meadows", "Oakridge", "Fenwick", "Larkin"]),
+    "northfolk": dict(
+        settlementPrefixes=["Frost", "Kald", "Ulf", "Rav", "Skar", "Hrim", "Bjorn", "Vind", "Isk", "Graf", "Thal", "Sval"],
+        settlementSuffixes=["heim", "vik", "gard", "holm", "fjell", "by", "stad", "nes"],
+        nationForms=["colonynations.nationform.jarldom", "colonynations.nationform.clanhold", "colonynations.nationform.kingdom"],
+        leaderFirst=["Sigrun", "Halvard", "Ragna", "Eirik", "Ingrid", "Torvald", "Astrid", "Ulfar", "Brynja", "Ketil"],
+        leaderLast=["Frostborn", "Ironhand", "Ravensdottir", "Skarsson", "Wolfsbane", "Stormvald"]),
+    "sunreach": dict(
+        settlementPrefixes=["Qas", "Zah", "Mir", "Sal", "Kar", "Ash", "Tam", "Nur", "Dar", "Sef", "Ba", "Il"],
+        settlementSuffixes=["ara", "im", "abad", "esh", "oun", "ir", "ah", "et"],
+        nationForms=["colonynations.nationform.league", "colonynations.nationform.emirate", "colonynations.nationform.republic"],
+        leaderFirst=["Samira", "Idris", "Layla", "Karim", "Nadia", "Tariq", "Zaina", "Rami", "Yasmin", "Omar"],
+        leaderLast=["al-Qasar", "ibn Salim", "Mirabi", "Darwen", "of the Seven Wells", "Kharif"]),
+    "jadecourt": dict(
+        settlementPrefixes=["Jin", "Lan", "Mei", "Shu", "Tao", "Yun", "Hua", "Lin", "Qing", "Ren", "Bai", "Xiu"],
+        settlementSuffixes=["zhou", "an", "ling", "he", "shan", "tai", "men", "ping"],
+        nationForms=["colonynations.nationform.court", "colonynations.nationform.dominion", "colonynations.nationform.realm"],
+        leaderFirst=["Lian", "Wei", "Mei", "Jun", "Xiulan", "Hao", "Yue", "Shen", "Ying", "Bo"],
+        leaderLast=["of the Jade Gate", "Lantai", "Qingshan", "of the Nine Terraces", "Yunhe", "Baili"]),
+    "stonehold": dict(
+        settlementPrefixes=["Karak", "Dun", "Grim", "Iron", "Khaz", "Brun", "Durn", "Thror", "Bar", "Gor", "Hald", "Rok"],
+        settlementSuffixes=["hold", "delve", "mount", "gate", "deep", "crag", "forge", "barrow"],
+        nationForms=["colonynations.nationform.hold", "colonynations.nationform.thanedom", "colonynations.nationform.league"],
+        leaderFirst=["Brunhild", "Durgan", "Hilda", "Torin", "Gerda", "Balin", "Runa", "Thrain", "Ketra", "Morgrim"],
+        leaderLast=["Ironfoot", "Stonebrow", "Deepdelver", "Hammerfall", "Granitehand", "Coalbeard"]),
+}
+
+NATION_FORMS = {
+    "kingdom": "Kingdom of %s", "duchy": "Duchy of %s", "realm": "Realm of %s", "jarldom": "Jarldom of %s",
+    "clanhold": "Clanhold of %s", "league": "%s League", "emirate": "Emirate of %s", "republic": "Republic of %s",
+    "court": "Court of %s", "dominion": "Dominion of %s", "hold": "Hold of %s", "thanedom": "Thanedom of %s",
+}
+
+GOVERNMENTS = {
+    "council": dict(name="Council", decisionIntervalDays=5, acceptanceThreshold=8.0, successionChance=0.004,
+                    allowedTreaties=["open_borders", "trade_agreement", "non_aggression", "research_exchange", "defensive_pact", "alliance"]),
+    "monarchy": dict(name="Monarchy", decisionIntervalDays=2, acceptanceThreshold=5.0, successionChance=0.008, allowedTreaties=[]),
+    "merchant_republic": dict(name="Merchant Republic", decisionIntervalDays=3, acceptanceThreshold=6.0, successionChance=0.006,
+                              allowedTreaties=["open_borders", "trade_agreement", "non_aggression", "research_exchange", "defensive_pact", "alliance"]),
+    "theocracy": dict(name="Theocracy", decisionIntervalDays=4, acceptanceThreshold=7.0, successionChance=0.005,
+                      allowedTreaties=["open_borders", "trade_agreement", "non_aggression", "defensive_pact", "alliance", "marriage_alliance"]),
+    "tribal_chiefdom": dict(name="Tribal Chiefdom", decisionIntervalDays=2, acceptanceThreshold=4.0, successionChance=0.012,
+                            allowedTreaties=["open_borders", "trade_agreement", "non_aggression", "defensive_pact", "alliance", "marriage_alliance"]),
+}
+
+PERSONALITIES = {
+    "mercantile": dict(name="Mercantile", values={"trade": 1.6, "peace": 1.1, "independence": 0.9}, needs={"production": 1.3},
+                       likes=["mercantile", "peaceful", "scholarly"], dislikes=["isolationist"]),
+    "peaceful": dict(name="Peaceful", values={"peace": 1.6, "security": 1.2, "expansion": 0.5}, needs={"food": 1.2, "defense": 0.8},
+                     likes=["peaceful", "pious", "scholarly"], dislikes=["expansionist"]),
+    "expansionist": dict(name="Expansionist", values={"expansion": 1.6, "prestige": 1.2, "peace": 0.7}, needs={"housing": 1.3, "production": 1.1},
+                         likes=["opportunistic"], dislikes=["peaceful", "isolationist"]),
+    "isolationist": dict(name="Isolationist", values={"independence": 1.6, "trade": 0.6, "security": 1.2}, needs={"defense": 1.3},
+                         likes=["isolationist"], dislikes=["mercantile", "expansionist"]),
+    "proud": dict(name="Proud", values={"prestige": 1.6, "independence": 1.2, "peace": 0.8}, needs={"prestige": 1.5},
+                  likes=["scholarly", "pious"], dislikes=["proud", "opportunistic"]),
+    "pious": dict(name="Pious", values={"faith": 1.6, "peace": 1.2, "knowledge": 0.9}, needs={"prestige": 1.2},
+                  likes=["pious", "peaceful"], dislikes=["opportunistic"]),
+    "scholarly": dict(name="Scholarly", values={"knowledge": 1.6, "trade": 1.1}, needs={"production": 1.1, "prestige": 1.1},
+                      likes=["scholarly", "mercantile", "peaceful"], dislikes=["isolationist"]),
+    "opportunistic": dict(name="Opportunistic", values={"trade": 1.2, "expansion": 1.2, "peace": 0.8, "security": 0.9}, needs={"production": 1.2},
+                          likes=["mercantile", "opportunistic"], dislikes=["pious"]),
+}
+
+TREATIES = {
+    "open_borders": dict(name="Open Borders", requiresStanding="neutral", durationDays=60, risk=3,
+                         factors={"trade": 3, "peace": 2, "independence": -3}, signOpinion=8, breakOpinion=-20, breakTrust=-15),
+    "trade_agreement": dict(name="Trade Agreement", requiresStanding="cordial", durationDays=60, risk=4,
+                            factors={"trade": 8, "peace": 1}, signOpinion=12, breakOpinion=-25, breakTrust=-20),
+    "non_aggression": dict(name="Non-Aggression Pact", requiresStanding="neutral", durationDays=90, risk=2,
+                           factors={"peace": 6, "security": 3, "expansion": -2}, signOpinion=10, breakOpinion=-40, breakTrust=-35),
+    "research_exchange": dict(name="Research Exchange", requiresStanding="friendly", durationDays=60, risk=3,
+                              factors={"knowledge": 8, "independence": -1}, signOpinion=10, breakOpinion=-20, breakTrust=-15),
+    "defensive_pact": dict(name="Defensive Pact", requiresStanding="friendly", requiresTreaties=["non_aggression"], durationDays=90, risk=10,
+                           factors={"security": 8, "peace": 2, "independence": -2}, signOpinion=15, breakOpinion=-40, breakTrust=-35),
+    "alliance": dict(name="Alliance", requiresStanding="allied", requiresTreaties=["non_aggression"], durationDays=120, risk=15,
+                     factors={"security": 8, "trade": 4, "prestige": 3, "peace": 3, "independence": -4}, signOpinion=20, breakOpinion=-60, breakTrust=-50,
+                     includes=["open_borders", "trade_agreement", "non_aggression", "defensive_pact"]),
+    "marriage_alliance": dict(name="Marriage Alliance", requiresStanding="friendly", requiresMod="colonyrelations", durationDays=0, risk=2,
+                              permanent=True, renewable=False, factors={"prestige": 6, "peace": 4, "faith": 2}, signOpinion=20, breakOpinion=-50, breakTrust=-40),
+}
+
+# Building profiles: type = MineColonies building registry path (api/colony/buildings/ModBuildings.java).
+BUILDINGS = {
+    "townhall":      dict(produces={"food": 0.5, "goods": 0.2}, housingPerLevel=1, defensePerLevel=1, prestigePerLevel=1, buildPoints=8),
+    "residence":     dict(housingPerLevel=1, buildPoints=4, repeatable=True),
+    "builder":       dict(produces={"goods": 0.2}, buildPoints=4),
+    "farmer":        dict(produces={"food": 3}, buildPoints=4, repeatable=True),
+    "fisherman":     dict(produces={"food": 2.5}, buildPoints=4),
+    "swineherder":   dict(produces={"food": 2}, buildPoints=5, minTier="village"),
+    "cowboy":        dict(produces={"food": 2, "goods": 0.3}, buildPoints=5, minTier="village"),
+    "chickenherder": dict(produces={"food": 1.5}, buildPoints=4, minTier="village"),
+    "shepherd":      dict(produces={"goods": 0.8, "food": 0.5}, buildPoints=5, minTier="village"),
+    "cook":          dict(produces={"food": 1, "luxury": 0.2}, buildPoints=5),
+    "baker":         dict(produces={"food": 1.5, "luxury": 0.2}, buildPoints=5, minTier="village"),
+    "lumberjack":    dict(produces={"wood": 3}, buildPoints=4),
+    "miner":         dict(produces={"stone": 2, "ore": 1}, buildPoints=5),
+    "sawmill":       dict(produces={"goods": 1}, buildPoints=5, minTier="village"),
+    "stonemason":    dict(produces={"goods": 0.6, "stone": 0.5}, buildPoints=5, minTier="village"),
+    "blacksmith":    dict(produces={"goods": 1, "ore": 0.2}, buildPoints=6, minTier="village"),
+    "warehouse":     dict(produces={"goods": 0.1}, buildPoints=6),
+    "deliveryman":   dict(produces={"goods": 0.2}, buildPoints=4, minTier="village"),
+    "guardtower":    dict(defensePerLevel=3, buildPoints=5, repeatable=True),
+    "barracks":      dict(defensePerLevel=6, prestigePerLevel=0.5, buildPoints=10, minTier="town"),
+    "tavern":        dict(housingPerLevel=1, produces={"luxury": 0.5}, prestigePerLevel=1, buildPoints=6, minTier="village"),
+    "library":       dict(prestigePerLevel=1, produces={"luxury": 0.1}, buildPoints=6, minTier="village"),
+    "school":        dict(prestigePerLevel=0.5, buildPoints=5, minTier="village"),
+    "university":    dict(prestigePerLevel=2, buildPoints=10, minTier="town"),
+    "hospital":      dict(prestigePerLevel=0.5, defensePerLevel=0.5, buildPoints=6, minTier="village"),
+}
+
+TEMPLATES = {
+    "hamlet": dict(population=3, buildings=[("townhall", 1, 1), ("residence", 1, 2), ("farmer", 1, 1), ("builder", 1, 1), ("lumberjack", 1, 1)]),
+    "village": dict(population=8, buildings=[("townhall", 2, 1), ("residence", 2, 3), ("farmer", 2, 1), ("fisherman", 1, 1), ("builder", 2, 1),
+                                             ("lumberjack", 1, 1), ("miner", 1, 1), ("warehouse", 1, 1), ("guardtower", 1, 1)]),
+    "town": dict(population=18, buildings=[("townhall", 3, 1), ("residence", 3, 5), ("farmer", 3, 2), ("fisherman", 2, 1), ("cook", 2, 1),
+                                           ("builder", 3, 1), ("lumberjack", 2, 1), ("miner", 2, 1), ("sawmill", 2, 1), ("stonemason", 2, 1),
+                                           ("blacksmith", 2, 1), ("warehouse", 3, 1), ("guardtower", 2, 2), ("tavern", 2, 1), ("library", 2, 1)]),
+}
+
+# Trade goods. basePrice is in emeralds per item (the default currency), set near vanilla villager trade values.
+TRADE_GOODS = {
+    "wheat": ("minecraft:wheat", "food", 0.05), "bread": ("minecraft:bread", "food", 0.25),
+    "potato": ("minecraft:potato", "food", 0.04), "carrot": ("minecraft:carrot", "food", 0.04),
+    "cooked_beef": ("minecraft:cooked_beef", "food", 0.3), "cod": ("minecraft:cod", "food", 0.1),
+    "oak_log": ("minecraft:oak_log", "wood", 0.1), "spruce_log": ("minecraft:spruce_log", "wood", 0.1),
+    "cobblestone": ("minecraft:cobblestone", "stone", 0.02), "stone_bricks": ("minecraft:stone_bricks", "stone", 0.06),
+    "coal": ("minecraft:coal", "ore", 0.07), "iron_ingot": ("minecraft:iron_ingot", "ore", 1.0),
+    "copper_ingot": ("minecraft:copper_ingot", "ore", 0.25), "white_wool": ("minecraft:white_wool", "goods", 0.1),
+    "leather": ("minecraft:leather", "goods", 0.15), "glass": ("minecraft:glass", "goods", 0.1),
+    "paper": ("minecraft:paper", "goods", 0.05), "book": ("minecraft:book", "luxury", 0.5),
+    "honey_bottle": ("minecraft:honey_bottle", "luxury", 0.4), "cake": ("minecraft:cake", "luxury", 0.6),
+}
+
+PROJECTS = {
+    "trade_road": dict(name="Trade Road", desc="A paved road between the two settlements: faster, safer caravans.",
+                       cost={"stone": 120, "wood": 40}, buildDays=12, upkeepPerWeek={"stone": 4}, sites=["midpoint"],
+                       benefits=[{"type": "caravan_speed", "multiplier": 1.5}, {"type": "caravan_risk", "multiplier": 0.25},
+                                 {"type": "opinion", "amount": 10, "reason": "colonynations.modifier.shared_road"}]),
+    "bridge_harbor": dict(name="Bridge or Harbor", desc="Opens a route across water between the partners.",
+                          cost={"wood": 100, "stone": 80, "ore": 10}, buildDays=15, upkeepPerWeek={"wood": 3}, sites=["border", "either"],
+                          benefits=[{"type": "route_water", "value": True}, {"type": "opinion", "amount": 8, "reason": "colonynations.modifier.shared_crossing"}]),
+    "market_fair": dict(name="Market Fair", desc="A seasonal fair: better prices and visiting traders.",
+                        cost={"goods": 60, "food": 60, "luxury": 10}, buildDays=6, upkeepPerWeek={"food": 5}, sites=["either", "midpoint"],
+                        benefits=[{"type": "price_multiplier", "multiplier": 0.9, "periodDays": 14, "durationDays": 3},
+                                  {"type": "morale", "amount": 5}]),
+    "watchtower_line": dict(name="Watchtower Line", desc="Towers along the border that warn both sides of raids.",
+                            cost={"stone": 90, "wood": 30, "ore": 10}, buildDays=10, upkeepPerWeek={"stone": 2}, sites=["border"],
+                            benefits=[{"type": "raid_warning", "value": True}, {"type": "defense", "amount": 4}]),
+    "shared_granary": dict(name="Shared Granary", desc="A food store both sides fill and draw from in famine.",
+                           cost={"food": 150, "wood": 40, "stone": 30}, buildDays=8, upkeepPerWeek={"wood": 1}, sites=["either", "midpoint"],
+                           benefits=[{"type": "famine_reserve", "amount": 200}, {"type": "opinion", "amount": 6, "reason": "colonynations.modifier.shared_granary"}]),
+    "academy": dict(name="Academy", desc="Scholars of both nations study together.",
+                    cost={"goods": 80, "luxury": 30, "stone": 60}, buildDays=14, upkeepPerWeek={"luxury": 2}, requiresTreaty="research_exchange",
+                    sites=["either"], benefits=[{"type": "research_speed", "multiplier": 1.15}]),
+    "monument": dict(name="Temple or Monument", desc="A shared landmark: morale and prestige for both.",
+                     cost={"stone": 140, "luxury": 25, "goods": 20}, buildDays=14, upkeepPerWeek={"stone": 2}, sites=["either", "border", "midpoint"],
+                     benefits=[{"type": "morale", "amount": 8}, {"type": "prestige", "amount": 5}]),
+    "joint_fortress": dict(name="Joint Fortress", desc="A garrisoned fort that guards both allies.",
+                           cost={"stone": 250, "ore": 40, "wood": 60, "goods": 40}, buildDays=20, upkeepPerWeek={"food": 8, "ore": 2},
+                           requiresTreaty="alliance", sites=["border", "midpoint"],
+                           benefits=[{"type": "defense", "amount": 15}, {"type": "opinion", "amount": 10, "reason": "colonynations.modifier.shared_fortress"}]),
+}
+
+STANDINGS = ["hostile", "cold", "neutral", "cordial", "friendly", "allied"]

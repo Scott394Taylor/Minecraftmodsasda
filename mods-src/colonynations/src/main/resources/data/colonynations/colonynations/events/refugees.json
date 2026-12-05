@@ -1,0 +1,87 @@
+{
+  "trigger": "refugees",
+  "weight": 0.7,
+  "responseDays": 3,
+  "defaultChoice": "turn_away",
+  "choices": [
+    {
+      "id": "welcome",
+      "effects": [
+        {
+          "type": "population",
+          "target": "us",
+          "amount": 3
+        },
+        {
+          "type": "give",
+          "resource": "food",
+          "amount": 32
+        },
+        {
+          "type": "opinion",
+          "amount": 10,
+          "days": 40,
+          "reason": "colonynations.modifier.took_refugees"
+        },
+        {
+          "type": "morale",
+          "target": "us",
+          "amount": -3,
+          "days": 7
+        }
+      ]
+    },
+    {
+      "id": "some",
+      "effects": [
+        {
+          "type": "population",
+          "target": "us",
+          "amount": 1
+        },
+        {
+          "type": "opinion",
+          "amount": -5,
+          "days": 30,
+          "reason": "colonynations.modifier.picked_refugees"
+        }
+      ]
+    },
+    {
+      "id": "send_back",
+      "effects": [
+        {
+          "type": "give",
+          "resource": "food",
+          "amount": 24
+        },
+        {
+          "type": "opinion",
+          "amount": 8,
+          "days": 30,
+          "reason": "colonynations.modifier.aid_given"
+        },
+        {
+          "type": "population",
+          "target": "them",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "turn_away",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": -8,
+          "days": 30,
+          "reason": "colonynations.modifier.refused_refugees"
+        },
+        {
+          "type": "reputation",
+          "amount": -3
+        }
+      ]
+    }
+  ]
+}

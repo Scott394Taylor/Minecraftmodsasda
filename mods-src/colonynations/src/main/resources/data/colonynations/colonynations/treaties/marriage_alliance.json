@@ -1,0 +1,16 @@
+{
+  "requiresStanding": "friendly",
+  "requiresMod": "colonyrelations",
+  "durationDays": 0,
+  "risk": 2,
+  "permanent": true,
+  "renewable": false,
+  "factors": {
+    "prestige": 6,
+    "peace": 4,
+    "faith": 2
+  },
+  "signOpinion": 20,
+  "breakOpinion": -50,
+  "breakTrust": -40
+}

@@ -1,0 +1,10 @@
+{
+  "type": "shepherd",
+  "blueprint": "shepherd",
+  "produces": {
+    "goods": 0.8,
+    "food": 0.5
+  },
+  "buildPoints": 5,
+  "minTier": "village"
+}

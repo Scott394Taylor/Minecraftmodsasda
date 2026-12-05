@@ -1,0 +1,61 @@
+{
+  "settlementPrefixes": [
+    "Ash",
+    "Bram",
+    "Wil",
+    "Elder",
+    "Thorn",
+    "Hollow",
+    "Mead",
+    "Oak",
+    "Briar",
+    "Fen",
+    "Glen",
+    "Ald",
+    "Hart",
+    "Lark",
+    "Wick",
+    "Marl"
+  ],
+  "settlementSuffixes": [
+    "ford",
+    "ton",
+    "bury",
+    "field",
+    "wick",
+    "dale",
+    "stead",
+    "worth",
+    "ley",
+    "mere"
+  ],
+  "nationForms": [
+    "colonynations.nationform.kingdom",
+    "colonynations.nationform.duchy",
+    "colonynations.nationform.realm"
+  ],
+  "leaderFirst": [
+    "Aldric",
+    "Bertram",
+    "Cecily",
+    "Edwyn",
+    "Rowena",
+    "Godric",
+    "Maud",
+    "Osric",
+    "Wynne",
+    "Tobias",
+    "Elinor",
+    "Hugh"
+  ],
+  "leaderLast": [
+    "Ashford",
+    "Bramley",
+    "Thornwick",
+    "Halloway",
+    "Meadows",
+    "Oakridge",
+    "Fenwick",
+    "Larkin"
+  ]
+}

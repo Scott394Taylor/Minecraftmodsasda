@@ -1,0 +1,68 @@
+{
+  "trigger": "smuggling",
+  "weight": 0.6,
+  "responseDays": 3,
+  "defaultChoice": "quiet",
+  "choices": [
+    {
+      "id": "seize",
+      "effects": [
+        {
+          "type": "receive",
+          "resource": "goods",
+          "amount": 16
+        },
+        {
+          "type": "opinion",
+          "amount": -10,
+          "days": 30,
+          "reason": "colonynations.modifier.seized_goods"
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "effects": [
+        {
+          "type": "trust",
+          "amount": 5
+        },
+        {
+          "type": "opinion",
+          "amount": 4,
+          "days": 20,
+          "reason": "colonynations.modifier.reported_smuggling"
+        }
+      ]
+    },
+    {
+      "id": "quiet",
+      "effects": [
+        {
+          "type": "trust",
+          "amount": -3
+        },
+        {
+          "type": "reputation",
+          "amount": -2
+        }
+      ]
+    },
+    {
+      "id": "embargo",
+      "effects": [
+        {
+          "type": "embargo",
+          "with": "them",
+          "days": 10
+        },
+        {
+          "type": "opinion",
+          "amount": -15,
+          "days": 40,
+          "reason": "colonynations.modifier.embargoed"
+        }
+      ]
+    }
+  ]
+}
