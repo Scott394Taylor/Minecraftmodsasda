@@ -2,6 +2,7 @@ package com.aexm.colonytrade;
 
 import com.aexm.colonytrade.entity.ModEntities;
 import com.aexm.colonytrade.network.ColonyTradeNetwork;
+import com.aexm.colonytrade.recipes.AutoRecipeService;
 import com.aexm.colonytrade.supply.SupplyService;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
@@ -30,5 +31,6 @@ public final class ColonyTrade
         modBus.addListener(ColonyTradeNetwork::register);
         ModEntities.register(modBus);
         NeoForge.EVENT_BUS.addListener(SupplyService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(AutoRecipeService::onServerTick);
     }
 }

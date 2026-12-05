@@ -79,5 +79,7 @@
   "colonytrade.caravan.departed": "A caravan left %1$s for %2$s with %3$s items (%4$s, about %5$s days).",
   "colonytrade.caravan.arrived": "The caravan from %1$s reached %2$s and unloaded %3$s items into the warehouse.",
   "colonytrade.caravan.arrived_dropped": "The caravan from %1$s reached %2$s with %3$s items; %4$s did not fit in the warehouse and were left at the town hall.",
-  "entity.colonytrade.caravan_trader": "Caravan Trader"
+  "entity.colonytrade.caravan_trader": "Caravan Trader",
+  "colonytrade.recipes.learned": "%1$s in %3$s taught itself a recipe for %2$s.",
+  "colonytrade.recipes.full": "%2$s needs %1$s, but every hut that could craft it is out of recipe slots. Upgrade a hut or remove a recipe."
 }

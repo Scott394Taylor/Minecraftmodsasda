@@ -23,6 +23,10 @@ public final class ColonyTradeConfig
     public static final ModConfigSpec.BooleanValue SHOW_CARAVAN_NPC;
     public static final ModConfigSpec.BooleanValue NOTIFY_OWNER;
 
+    public static final ModConfigSpec.BooleanValue AUTO_LEARN_RECIPES;
+    public static final ModConfigSpec.IntValue     AUTO_LEARN_INTERVAL_SECONDS;
+    public static final ModConfigSpec.IntValue     AUTO_LEARN_MAX_PER_ROUND;
+
     static
     {
         final ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -70,6 +74,18 @@ public final class ColonyTradeConfig
         NOTIFY_OWNER = b
             .comment("Tell the colony owner in chat when a caravan departs and arrives.")
             .define("notifyOwner", true);
+        b.pop();
+
+        b.push("autoRecipes");
+        AUTO_LEARN_RECIPES = b
+            .comment("Crafter huts teach themselves crafting/smelting recipes for items the colony is waiting on, until their recipe slots are full.")
+            .define("autoLearnRecipes", true);
+        AUTO_LEARN_INTERVAL_SECONDS = b
+            .comment("How often (real seconds) each colony checks for recipes to learn.")
+            .defineInRange("autoLearnIntervalSeconds", 30, 5, 3600);
+        AUTO_LEARN_MAX_PER_ROUND = b
+            .comment("Most recipes one colony learns per check.")
+            .defineInRange("autoLearnMaxPerRound", 3, 1, 64);
         b.pop();
 
         SPEC = b.build();

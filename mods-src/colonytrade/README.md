@@ -29,7 +29,15 @@ In-house NeoForge 1.21.1 addon for MineColonies in the Arcanus Ex Machina pack.
    - On arrival the cargo goes into the receiver's warehouse and MineColonies is told, so its couriers take it to
      whoever asked. Anything that doesn't fit is left at the town hall.
 
-Both colonies need a warehouse. Warehouse chunks of the partner colony are loaded on demand, so distant
+4. **Crafter huts learn recipes on their own.** Every 30 seconds each colony looks at what its workers are waiting
+   for that nobody can supply. If no hut knows how to make it, the mod finds a crafting or smelting recipe for it and
+   adds it to a crafter hut that accepts it (the same check MineColonies uses when you teach a recipe) and still has a
+   free recipe slot. When all suitable huts are full, nothing more is added and you get a chat message.
+   Learned recipes are normal player-style recipes: they show in the hut's recipe list and can be removed there.
+   Recipes that use their own result as an ingredient, or that break a storage block back into items, are skipped.
+   For ingredients with options (e.g. any planks) the first option is used.
+
+Both colonies need a warehouse for trading and supply routes. Warehouse chunks of the partner colony are loaded on demand, so distant
 colonies can trade. Every trade and founding is written to `logs/latest.log` with the `[colonytrade]` prefix.
 
 ## Config (`saves/<world>/serverconfig/colonytrade-server.toml`)
@@ -47,7 +55,10 @@ colonies can trade. Every trade and founding is written to `logs/latest.log` wit
 | `supplyRoutes.minTravelSeconds` | 30 | Shortest trip, for very close colonies |
 | `supplyRoutes.dispatchIntervalSeconds` | 60 | How often a route checks for open requests |
 | `supplyRoutes.showCaravanNpc` | true | Show the walking Caravan Trader |
-| `supplyRoutes.notifyOwner` | true | Chat message on departure and arrival |
+| `supplyRoutes.notifyOwner` | true | Chat messages for caravans and learned recipes |
+| `autoRecipes.autoLearnRecipes` | true | Let crafter huts teach themselves needed recipes |
+| `autoRecipes.autoLearnIntervalSeconds` | 30 | How often each colony checks |
+| `autoRecipes.autoLearnMaxPerRound` | 3 | Most recipes learned per colony per check |
 
 ## How it hooks into MineColonies
 
