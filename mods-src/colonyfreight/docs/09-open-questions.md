@@ -46,5 +46,11 @@ All answered on 2026-12-05.
   consumption rate, which MineColonies does not expose.
 - **D7** Preemption means "next after the current task": MineColonies' courier cannot be interrupted mid-task
   without patching its AI. Nothing is dropped or returned.
+- **D10** Cycle counts are done by the server once per colony day for the whole Warehouse, not by a walking
+  Stocker one zone per day: MineColonies has no Stocker job and Colony Freight adds no courier AI (Q8).
+- **D11** Zones and ABC slotting give advice instead of moving items: MineColonies chooses the rack at put-away
+  and Colony Freight cannot create its own courier task types (consolidation, re-slot) without patching it.
+- **D12** The ledger logs finished deliveries and count adjustments only. Pickups have no item list in
+  MineColonies, so their items appear in the count as "arrived".
 - **D8** Specializations are routing roles; they do not change native carry capacity or speed. Stocker and Depot
   Keeper wait for Phases 3-4. The Courier Lodge was dropped (Q8).

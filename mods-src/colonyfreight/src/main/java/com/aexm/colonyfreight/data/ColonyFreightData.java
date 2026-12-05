@@ -7,10 +7,16 @@ import com.aexm.colonyfreight.dispatch.PriorityClass;
 import com.aexm.colonyfreight.dispatch.PriorityRules;
 import com.aexm.colonyfreight.dispatch.TaskBoard;
 import com.aexm.colonyfreight.dispatch.TaskKind;
+import com.aexm.colonyfreight.config.FreightConfig;
+import com.aexm.colonyfreight.storage.Ledger;
+import com.aexm.colonyfreight.storage.StockAdvice;
+import com.aexm.colonyfreight.storage.Zone;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -31,6 +37,37 @@ public final class ColonyFreightData
     /** Courier citizen id to specialization; missing = generalist. */
     public final Map<Integer, Specialization> specializations = new HashMap<>();
 
+    // Phase 3: storage (saved)
+    /** Warehouse rack position to the zone the player gave it. */
+    public final Map<Long, Zone> rackZones = new HashMap<>();
+    public final Ledger ledger = new Ledger(ledgerCapacity());
+    /** Tick the ledger started logging in this colony (dead stock needs a full window first). */
+    public long ledgerStartTick = -1;
+    /** Last daily count: stock per item (racks plus items couriers were carrying out), null before the first count. */
+    public Map<String, Integer> countBaseline;
+    public long countBaselineTick;
+    public int lastCountDay = -1;
+    /** Recent cycle-count findings, newest last (bounded). */
+    public final Deque<CountLine> countHistory = new ArrayDeque<>();
+
+    /** One cycle-count finding: colony day, item, unexplained change (negative = left without a courier task). */
+    public record CountLine(int day, String item, int delta)
+    {
+    }
+
+    /** A rack that couriers were already sent to for more than it holds (reported, never fixed). */
+    public record ReservationIssue(long tick, long rack, String item, int shortBy)
+    {
+    }
+
+    /** A finished delivery waiting to be logged: where from and to, what, and whether it left a Warehouse rack. */
+    public record Move(long from, long to, String item, int qty, boolean fromWarehouse)
+    {
+    }
+
+    public static final int MAX_COUNT_HISTORY = 40;
+    public static final int MAX_RESERVATION_ISSUES = 20;
+
     // runtime only
     public long nextScanTick;
     public long lastPlanTick;
@@ -41,6 +78,37 @@ public final class ColonyFreightData
     public final Set<String> assignedTokens = new HashSet<>();
     /** Why a task went to its courier: task id to "spec|stops|routeBlocks|preempt". */
     public final Map<String, String> assignNotes = new HashMap<>();
+    /** Phase 3: deliveries whose rack is short, with the tick they were first found short. */
+    public final Map<String, Long> shortSince = new HashMap<>();
+    /** Phase 3: last observed source/target/item of every live delivery, logged to the ledger when it finishes. */
+    public final Map<String, Move> moves = new HashMap<>();
+    public final Deque<ReservationIssue> reservationIssues = new ArrayDeque<>();
+    public StockAdvice.Report stockReport;
+    public long nextStockTick;
+    public long lastStockNanos;
+
+    private static int ledgerCapacity()
+    {
+        return FreightConfig.loaded() ? FreightConfig.LEDGER_MAX_ENTRIES.get() : 5000;
+    }
+
+    public void addReservationIssue(final ReservationIssue issue)
+    {
+        reservationIssues.addLast(issue);
+        while (reservationIssues.size() > MAX_RESERVATION_ISSUES)
+        {
+            reservationIssues.removeFirst();
+        }
+    }
+
+    public void addCountLine(final CountLine line)
+    {
+        countHistory.addLast(line);
+        while (countHistory.size() > MAX_COUNT_HISTORY)
+        {
+            countHistory.removeFirst();
+        }
+    }
 
     public ColonyFreightData(final int kpiCapacity)
     {
@@ -95,6 +163,51 @@ public final class ColonyFreightData
             kpi.add(k);
         }
         tag.put("kpi", kpi);
+
+        final ListTag zones = new ListTag();
+        rackZones.forEach((pos, z) -> {
+            final CompoundTag t = new CompoundTag();
+            t.putLong("pos", pos);
+            t.putString("zone", z.key());
+            zones.add(t);
+        });
+        tag.put("zones", zones);
+
+        final ListTag ledgerTag = new ListTag();
+        for (final Ledger.Entry e : ledger.entries())
+        {
+            final CompoundTag t = new CompoundTag();
+            t.putLong("t", e.tick());
+            t.putString("k", e.kind().name());
+            t.putString("i", e.item());
+            t.putInt("q", e.qty());
+            t.putLong("f", e.from());
+            t.putLong("to", e.to());
+            t.putString("task", e.task());
+            t.putInt("c", e.courier());
+            ledgerTag.add(t);
+        }
+        tag.put("ledger", ledgerTag);
+        tag.putLong("ledgerStart", ledgerStartTick);
+
+        if (countBaseline != null)
+        {
+            final CompoundTag base = new CompoundTag();
+            countBaseline.forEach(base::putInt);
+            tag.put("countBaseline", base);
+        }
+        tag.putLong("countTick", countBaselineTick);
+        tag.putInt("countDay", lastCountDay);
+        final ListTag history = new ListTag();
+        for (final CountLine l : countHistory)
+        {
+            final CompoundTag t = new CompoundTag();
+            t.putInt("day", l.day());
+            t.putString("item", l.item());
+            t.putInt("delta", l.delta());
+            history.add(t);
+        }
+        tag.put("countHistory", history);
         return tag;
     }
 
@@ -159,6 +272,52 @@ public final class ColonyFreightData
             final CompoundTag k = kpi.getCompound(i);
             final PriorityClass c = PriorityClass.parse(k.getString("class"));
             d.board.kpis().add(new KpiWindow.Sample(k.getLong("t"), k.getLong("lead"), c == null ? PriorityClass.NORMAL : c, k.getBoolean("failed")));
+        }
+
+        // Phase 3 keys; absent in older saves, which then start with empty storage data.
+        final ListTag zones = tag.getList("zones", Tag.TAG_COMPOUND);
+        for (int i = 0; i < zones.size(); i++)
+        {
+            final CompoundTag t = zones.getCompound(i);
+            final Zone z = Zone.parse(t.getString("zone"));
+            if (z != null)
+            {
+                d.rackZones.put(t.getLong("pos"), z);
+            }
+        }
+        final ListTag ledgerTag = tag.getList("ledger", Tag.TAG_COMPOUND);
+        for (int i = 0; i < ledgerTag.size(); i++)
+        {
+            final CompoundTag t = ledgerTag.getCompound(i);
+            Ledger.Kind kind;
+            try
+            {
+                kind = Ledger.Kind.valueOf(t.getString("k"));
+            }
+            catch (final IllegalArgumentException e)
+            {
+                continue;
+            }
+            d.ledger.add(new Ledger.Entry(t.getLong("t"), kind, t.getString("i"), t.getInt("q"), t.getLong("f"), t.getLong("to"),
+                t.getString("task"), t.getInt("c")));
+        }
+        d.ledgerStartTick = tag.contains("ledgerStart") ? tag.getLong("ledgerStart") : -1;
+        if (tag.contains("countBaseline"))
+        {
+            final CompoundTag base = tag.getCompound("countBaseline");
+            d.countBaseline = new HashMap<>();
+            for (final String item : base.getAllKeys())
+            {
+                d.countBaseline.put(item, base.getInt(item));
+            }
+        }
+        d.countBaselineTick = tag.getLong("countTick");
+        d.lastCountDay = tag.contains("countDay") ? tag.getInt("countDay") : -1;
+        final ListTag history = tag.getList("countHistory", Tag.TAG_COMPOUND);
+        for (int i = 0; i < history.size(); i++)
+        {
+            final CompoundTag t = history.getCompound(i);
+            d.addCountLine(new CountLine(t.getInt("day"), t.getString("item"), t.getInt("delta")));
         }
         return d;
     }

@@ -71,7 +71,8 @@ Removing the jar: couriers simply work through the tasks already in their queues
 | `integration` | `CompatDetector`, narrow companion interfaces `RouteCostProvider`, `CrewAffinityProvider`, `PlannedDemandSource` |
 | `courier` | `Specialization` (roles), `CourierQueues` (Phase 2) |
 | `ui`, `net` | Warehouse Dispatch tab: `DispatchModules` (adds the view-only module), `DispatchModuleView`, `WindowDispatch`; payloads and `DispatchViewService` (Phase 2, docs/09 Q2) |
-| `network`, `storage`, `building` | Package docs only; filled in Phases 3-5 |
+| `storage` | Phase 3, pure Java: `Zone`, `ReservationBook`, `Ledger`, `Abc`, `StockFlow`, `StockAdvice`; MineColonies side in `core.StockService` |
+| `network`, `building` | Package docs only; filled in Phases 4-5 |
 | `mixin` | Intentionally empty |
 
 ## 5. Persistence

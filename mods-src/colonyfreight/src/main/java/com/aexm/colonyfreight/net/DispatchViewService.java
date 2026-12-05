@@ -11,6 +11,7 @@ import com.aexm.colonyfreight.dispatch.DispatcherProfile;
 import com.aexm.colonyfreight.dispatch.KpiWindow;
 import com.aexm.colonyfreight.dispatch.PriorityClass;
 import com.aexm.colonyfreight.dispatch.TaskBoard;
+import com.aexm.colonyfreight.storage.StockAdvice;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
@@ -153,7 +154,7 @@ public final class DispatchViewService
             day.completed(), FreightText.seconds(day.meanLeadTicks()), FreightText.seconds(day.p90LeadTicks()));
 
         return new DispatchViewPayload(wh.getPosition(), canManage, data.enabled, status, dispatcherLine, summary,
-            board(colony, data, now), couriers(wh, data), candidates(colony, data));
+            board(colony, data, now), couriers(wh, data), candidates(colony, data), stock(data));
     }
 
     private static List<DispatchViewPayload.BoardLine> board(final IColony colony, final ColonyFreightData data, final long now)
@@ -174,11 +175,38 @@ public final class DispatchViewService
             final Component who = r.courierId < 0
                 ? Component.translatable("colonyfreight.board.queued")
                 : FreightText.assignedTo(colony, r.courierId, data.assignNotes.get(r.id));
-            final Component detail = Component.translatable("colonyfreight.gui.board.detail", who, FreightText.seconds(now - r.firstSeen),
-                Component.translatable("colonyfreight.reason." + r.classification.reason()));
+            final Component reason = Component.translatable("colonyfreight.reason." + r.classification.reason());
+            final Component detail = data.shortSince.containsKey(r.id)
+                ? Component.translatable("colonyfreight.gui.board.short", FreightText.seconds(now - r.firstSeen), reason)
+                : Component.translatable("colonyfreight.gui.board.detail", who, FreightText.seconds(now - r.firstSeen), reason);
             out.add(new DispatchViewPayload.BoardLine(r.classification.priorityClass().key(), main, detail));
         }
         return out;
+    }
+
+    private static List<Component> stock(final ColonyFreightData data)
+    {
+        final List<Component> out = new ArrayList<>();
+        final StockAdvice.Report r = data.stockReport;
+        out.add(r == null ? Component.translatable("colonyfreight.command.stock.pending") : FreightText.stockSummary(r));
+        for (final ColonyFreightData.ReservationIssue i : data.reservationIssues)
+        {
+            out.add(FreightText.reservationIssue(i));
+        }
+        if (r != null)
+        {
+            for (final StockAdvice.Advice a : r.advice())
+            {
+                out.add(FreightText.advice(a));
+            }
+        }
+        final List<ColonyFreightData.CountLine> counts = new ArrayList<>(data.countHistory);
+        java.util.Collections.reverse(counts);
+        for (final ColonyFreightData.CountLine l : counts)
+        {
+            out.add(FreightText.countLine(l));
+        }
+        return out.size() > DispatchViewPayload.MAX_STOCK_LINES ? new ArrayList<>(out.subList(0, DispatchViewPayload.MAX_STOCK_LINES)) : out;
     }
 
     private static List<DispatchViewPayload.CourierLine> couriers(final IWareHouse wh, final ColonyFreightData data)

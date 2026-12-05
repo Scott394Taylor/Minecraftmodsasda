@@ -23,6 +23,11 @@ import com.aexm.colonyfreight.dispatch.QueuePlanner;
 import com.aexm.colonyfreight.dispatch.TaskBoard;
 import com.aexm.colonyfreight.dispatch.TaskFacts;
 import com.aexm.colonyfreight.dispatch.TaskKind;
+import com.aexm.colonyfreight.storage.Ledger;
+import com.aexm.colonyfreight.storage.ReservationBook;
+import com.minecolonies.api.crafting.ItemStorage;
+import com.minecolonies.api.tileentities.AbstractTileEntityRack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.buildings.IBuilding;
@@ -48,6 +53,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -157,6 +163,12 @@ public final class DispatchService
         // Vanilla mode, no Dispatcher or assignment switched off: hand back what we queued and did not start.
         final boolean release = !assign && !data.assignedTokens.isEmpty();
         final int colonyDay = colony.getDay();
+        // Phase 3: reservations against Warehouse rack stock.
+        final boolean reserve = assign && FreightConfig.RESERVE_STOCK.get();
+        final Set<BlockPos> containers = StockService.warehouseContainers(colony);
+        final Map<RackKey, Integer> rackCounts = new HashMap<>();
+        final ReservationBook<RackKey> book = reserve ? reservations(colony, data, rm, containers, rackCounts, now) : null;
+        final long shortHold = FreightConfig.SHORT_HOLD_TICKS.get();
 
         final List<TaskBoard.Observed> observed = new ArrayList<>();
         final Map<String, IToken<?>> tokens = new HashMap<>();
@@ -239,6 +251,7 @@ public final class DispatchService
             final Map<String, IToken<?>> byId = new HashMap<>();
             final Map<String, Integer> effective = new HashMap<>();
             final List<PlanTask> planTasks = new ArrayList<>();
+            final Map<String, Need> needs = new HashMap<>();
             for (int idx = 0; idx < queue.size(); idx++)
             {
                 final IToken<?> token = queue.get(idx);
@@ -264,8 +277,41 @@ public final class DispatchService
                     {
                         final boolean due = !(req.getRequest() instanceof Pickup p) || p.getDay() <= colonyDay;
                         planTasks.add(new PlanTask(id, facts.kind() != TaskKind.PICKUP, pos(target), eff, c.priorityClass(), due, idx));
+                        if (reserve && req.getRequest() instanceof Delivery d && containers.contains(d.getStart().getInDimensionLocation()))
+                        {
+                            needs.put(id, new Need(new RackKey(d.getStart().getInDimensionLocation().asLong(), new ItemStorage(d.getStack())),
+                                d.getStack().getCount()));
+                        }
                     }
                 }
+            }
+
+            // 3a. Phase 3: deliveries out of a rack are planned only while the rack still covers them after every
+            //     earlier reservation (most urgent first). Short ones stay in the Warehouse queue.
+            if (reserve && office && !states.isEmpty() && !needs.isEmpty())
+            {
+                final List<PlanTask> urgent = new ArrayList<>(planTasks);
+                urgent.sort(Comparator.comparingInt((PlanTask t) -> -t.effective()).thenComparingInt(PlanTask::queueIndex));
+                final Set<String> shortIds = new HashSet<>();
+                for (final PlanTask t : urgent)
+                {
+                    final Need need = needs.get(t.id());
+                    if (need == null)
+                    {
+                        continue;
+                    }
+                    final int onHand = rackCount(colony, need.key(), rackCounts);
+                    if (onHand < 0 || book.tryReserve(need.key(), need.qty(), onHand))
+                    {
+                        data.shortSince.remove(t.id());
+                    }
+                    else
+                    {
+                        shortIds.add(t.id());
+                        data.shortSince.putIfAbsent(t.id(), now);
+                    }
+                }
+                planTasks.removeIf(t -> shortIds.contains(t.id()));
             }
 
             // 3. Phase 2: put batches straight into couriers' queues.
@@ -319,7 +365,10 @@ public final class DispatchService
                     final String id = queue.get(idx).toString();
                     final Classification c = classified.get(id);
                     final TaskBoard.Record existing = data.board.get(id);
-                    items.add(new QueuePlanner.Item(id, idx, effective.getOrDefault(id, DEAD_TOKEN_PRIORITY),
+                    final Long shortAt = data.shortSince.get(id);
+                    // A short delivery waits behind the rest for a while (its rack may refill), then is left to MineColonies.
+                    final int demote = shortAt != null && now - shortAt < shortHold ? SHORT_DEMOTION : 0;
+                    items.add(new QueuePlanner.Item(id, idx, effective.getOrDefault(id, DEAD_TOKEN_PRIORITY) - demote,
                         existing == null ? now : existing.firstSeen, c == null ? PriorityClass.LOW : c.priorityClass()));
                 }
                 final QueuePlanner.Plan p = QueuePlanner.plan(items, profile.lookahead());
@@ -357,6 +406,7 @@ public final class DispatchService
                 final TaskFacts facts = facts(colony, req, raid, starving);
                 observed.add(observe(id, facts, classified.computeIfAbsent(id, k -> rules.classify(facts)), TaskBoard.Status.QUEUED, -1, req));
                 tokens.put(id, token);
+                rememberMove(data, id, req, containers);
             }
             if (couriers != null)
             {
@@ -377,6 +427,7 @@ public final class DispatchService
                         final TaskFacts facts = facts(colony, req, raid, starving);
                         observed.add(observe(id, facts, rules.classify(facts), TaskBoard.Status.ASSIGNED, courier.getId(), req));
                         tokens.put(id, token);
+                        rememberMove(data, id, req, containers);
                     }
                 }
             }
@@ -413,6 +464,9 @@ public final class DispatchService
         LAST_TOKENS.put(key, tokens);
 
         final List<TaskBoard.Event> events = data.board.update(observed, failed, now);
+        logFinishedMoves(data, events, now);
+        data.moves.keySet().retainAll(tokens.keySet());
+        data.shortSince.keySet().retainAll(tokens.keySet());
         for (final TaskBoard.Record r : data.board.records())
         {
             r.effective = aging.effective(r.classification.priorityClass(), now - r.firstSeen);
@@ -423,6 +477,125 @@ public final class DispatchService
             FreightState.markDirty();
         }
         return reordered;
+    }
+
+    /** A (rack position, item) pair; ItemStorage matches items the way the courier AI checks the rack. */
+    private record RackKey(long rack, ItemStorage storage)
+    {
+    }
+
+    private record Need(RackKey key, int qty)
+    {
+    }
+
+    /** Effective priority taken off a short delivery while it is held, so it sorts behind work that can be done. */
+    private static final int SHORT_DEMOTION = 100_000;
+
+    /**
+     * Phase 3: every delivery out of a Warehouse rack already in a courier's queue and not being gathered yet
+     * holds a reservation. Racks where couriers were already sent for more than they hold are reported.
+     */
+    private static ReservationBook<RackKey> reservations(final IColony colony, final ColonyFreightData data, final IRequestManager rm,
+                                                        final Set<BlockPos> containers, final Map<RackKey, Integer> rackCounts, final long now)
+    {
+        final ReservationBook<RackKey> book = new ReservationBook<>();
+        final Map<RackKey, String> names = new HashMap<>();
+        for (final IWareHouse wh : colony.getServerBuildingManager().getWareHouses())
+        {
+            final CourierAssignmentModule couriers = wh.getModule(CourierAssignmentModule.class);
+            if (couriers == null)
+            {
+                continue;
+            }
+            for (final ICitizenData c : couriers.getAssignedCitizen())
+            {
+                if (!(c.getJob() instanceof JobDeliveryman job))
+                {
+                    continue;
+                }
+                final IRequestSystemDeliveryManJobDataStore store = CourierQueues.store(colony, c.getId(), job);
+                if (store == null)
+                {
+                    continue;
+                }
+                final Set<IToken<?>> ongoing = store.getOngoingDeliveries();
+                for (final IToken<?> t : store.getQueue())
+                {
+                    if (ongoing.contains(t))
+                    {
+                        continue;
+                    }
+                    final IRequest<?> r = rm.getRequestForToken(t);
+                    if (r != null && r.getRequest() instanceof Delivery d && containers.contains(d.getStart().getInDimensionLocation()))
+                    {
+                        final RackKey key = new RackKey(d.getStart().getInDimensionLocation().asLong(), new ItemStorage(d.getStack()));
+                        book.reserve(key, d.getStack().getCount());
+                        names.putIfAbsent(key, StockService.itemId(d.getStack()));
+                    }
+                }
+            }
+        }
+        final Map<RackKey, Integer> over = book.overReserved(k -> {
+            final int count = rackCount(colony, k, rackCounts);
+            return count < 0 ? Integer.MAX_VALUE : count;
+        });
+        for (final Map.Entry<RackKey, Integer> e : over.entrySet())
+        {
+            final String item = names.getOrDefault(e.getKey(), "?");
+            final boolean known = data.reservationIssues.stream()
+                .anyMatch(i -> i.rack() == e.getKey().rack() && i.item().equals(item) && now - i.tick() < 1200);
+            if (!known)
+            {
+                data.addReservationIssue(new ColonyFreightData.ReservationIssue(now, e.getKey().rack(), item, e.getValue()));
+            }
+        }
+        return book;
+    }
+
+    /** What the rack at {@code key.rack} holds of the item, or -1 when it is not loaded or not a rack. */
+    private static int rackCount(final IColony colony, final RackKey key, final Map<RackKey, Integer> cache)
+    {
+        return cache.computeIfAbsent(key, k -> {
+            final BlockPos pos = BlockPos.of(k.rack());
+            if (!WorldUtil.isBlockLoaded(colony.getWorld(), pos))
+            {
+                return -1;
+            }
+            final BlockEntity be = colony.getWorld().getBlockEntity(pos);
+            return be instanceof AbstractTileEntityRack rack ? rack.getCount(k.storage()) : -1;
+        });
+    }
+
+    private static void rememberMove(final ColonyFreightData data, final String id, final IRequest<?> req, final Set<BlockPos> containers)
+    {
+        if (req.getRequest() instanceof Delivery d)
+        {
+            final BlockPos from = d.getStart().getInDimensionLocation();
+            data.moves.put(id, new ColonyFreightData.Move(from.asLong(), d.getTarget().getInDimensionLocation().asLong(),
+                StockService.itemId(d.getStack()), d.getStack().getCount(), containers.contains(from)));
+        }
+    }
+
+    /** Ledger: one entry per delivery that finished (not failed) since the last scan. */
+    private static void logFinishedMoves(final ColonyFreightData data, final List<TaskBoard.Event> events, final long now)
+    {
+        for (final TaskBoard.Event e : events)
+        {
+            if (e.type() != TaskBoard.EventType.COMPLETED)
+            {
+                continue;
+            }
+            final ColonyFreightData.Move m = data.moves.get(e.record().id);
+            if (m != null)
+            {
+                data.ledger.add(new Ledger.Entry(now, m.fromWarehouse() ? Ledger.Kind.OUT : Ledger.Kind.MOVE, m.item(), m.qty(), m.from(), m.to(),
+                    e.record().id, e.record().courierId));
+                if (data.ledgerStartTick < 0)
+                {
+                    data.ledgerStartTick = now;
+                }
+            }
+        }
     }
 
     /**

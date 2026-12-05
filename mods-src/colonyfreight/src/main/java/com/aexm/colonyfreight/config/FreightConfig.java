@@ -37,6 +37,17 @@ public final class FreightConfig
     public static final ModConfigSpec.IntValue SWAP_PASSES;
     public static final ModConfigSpec.ConfigValue<List<? extends Double>> SCORE_WEIGHTS;
 
+    // Phase 3: storage
+    public static final ModConfigSpec.BooleanValue RESERVE_STOCK;
+    public static final ModConfigSpec.IntValue SHORT_HOLD_TICKS;
+    public static final ModConfigSpec.IntValue STOCK_SCAN_TICKS;
+    public static final ModConfigSpec.BooleanValue DAILY_COUNT;
+    public static final ModConfigSpec.IntValue LEDGER_MAX_ENTRIES;
+    public static final ModConfigSpec.IntValue LEDGER_MAX_DAYS;
+    public static final ModConfigSpec.IntValue ABC_WINDOW_DAYS;
+    public static final ModConfigSpec.IntValue DEAD_STOCK_DAYS;
+    public static final ModConfigSpec.DoubleValue OVERFLOW_FILL;
+
     static
     {
         final ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -87,6 +98,29 @@ public final class FreightConfig
             .defineInRange("swapPasses", 2, 0, 5);
         SCORE_WEIGHTS = b.comment("Assignment score weights: priority, travel, fit, specialization, load, fatigue, skill (docs/03 section 4).")
             .defineList("scoreWeights", List.of(1.0, 1.0, 0.5, 0.5, 0.2, 0.3, 0.3), o -> o instanceof Double d && d >= 0 && d <= 100);
+        b.pop();
+
+        b.push("storage");
+        RESERVE_STOCK = b.comment("Phase 3: the Dispatcher only gives a courier a delivery out of a Warehouse rack when that rack still holds",
+                "enough after every delivery already queued from it (no two couriers sent for the same stack).")
+            .define("reserveStock", true);
+        SHORT_HOLD_TICKS = b.comment("A delivery whose rack is short is held back this long (it may refill). After that it is",
+                "left to MineColonies, which fails it at the rack and asks the Warehouse again.")
+            .defineInRange("shortHoldTicks", 1200, 0, 72000);
+        STOCK_SCAN_TICKS = b.comment("How often Warehouse racks are read for the Stock page (fill, ABC classes, advice).")
+            .defineInRange("stockScanTicks", 1200, 200, 72000);
+        DAILY_COUNT = b.comment("Count every Warehouse once per colony day and report items that left without a courier task.")
+            .define("dailyCount", true);
+        LEDGER_MAX_ENTRIES = b.comment("Movement ledger entries kept per colony.")
+            .defineInRange("ledgerMaxEntries", 5000, 100, 100000);
+        LEDGER_MAX_DAYS = b.comment("Ledger entries older than this many in-game days are dropped.")
+            .defineInRange("ledgerMaxDays", 7, 1, 60);
+        ABC_WINDOW_DAYS = b.comment("Velocity classes (A/B/C) use picks from this many in-game days.")
+            .defineInRange("abcWindowDays", 3, 1, 30);
+        DEAD_STOCK_DAYS = b.comment("Items in stock but not picked for this many in-game days are reported as dead stock.")
+            .defineInRange("deadStockDays", 7, 1, 60);
+        OVERFLOW_FILL = b.comment("Warn when this share of Warehouse rack slots is used.")
+            .defineInRange("overflowFill", 0.85, 0.1, 1.0);
         b.pop();
 
         b.push("kpi");

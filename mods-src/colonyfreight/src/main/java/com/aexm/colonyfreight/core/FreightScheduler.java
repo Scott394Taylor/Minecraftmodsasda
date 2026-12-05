@@ -56,7 +56,23 @@ public final class FreightScheduler
                 continue;
             }
             final ColonyFreightData data = FreightState.data(colony);
-            if (data == null || now < data.nextScanTick)
+            if (data == null)
+            {
+                continue;
+            }
+            if (now >= data.nextStockTick)
+            {
+                try
+                {
+                    StockService.tick(colony, data, now);
+                }
+                catch (final RuntimeException e)
+                {
+                    data.nextStockTick = now + FreightConfig.STOCK_SCAN_TICKS.get();
+                    ColonyFreight.LOGGER.error("[colonyfreight] stock scan failed for colony {}", colony.getID(), e);
+                }
+            }
+            if (now < data.nextScanTick)
             {
                 continue;
             }

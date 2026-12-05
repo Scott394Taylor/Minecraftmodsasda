@@ -1,6 +1,7 @@
-# 02 — Workstream A: network structure and storage (design, Phases 3-5)
+# 02 — Workstream A: network structure and storage (Phases 3-5)
 
-Nothing in this file is implemented in Phase 1.
+Sections 4-8 (storage inside the Distribution Center) are implemented in Phase 3. Sections 1-3 (Depots,
+districts, forward stock) are Phase 4 design.
 
 ## 1. Tiers
 
@@ -34,45 +35,79 @@ reorderPoint = 64 + 1.0 * 0.5 * 64 = 96 -> trigger at max(128, 96) = 128. With 1
 orderQty = 640 - 100 = 540 -> rounded up to 9 stacks (576, so the Depot may end 36 over max; rounding down is a config option). Replenishment is a Low task (fills idle time) unless onHand < m/2,
 then Normal.
 
-## 4. Storage zones inside the Distribution Center
+## 4. Storage zones inside the Distribution Center (implemented)
 
-Zones: Bulk, Pick, Tools and Equipment, Food, Crafting Intermediates, Overflow. Each zone is a set of rack
-positions the player tags with a zone wand. Categories come from item tags in a datapack
-(`data/<ns>/colonyfreight/zone_categories/*.json`, e.g. Food = `c:foods`).
+Zones: Bulk, Pick, Tools and Equipment, Food, Crafting Intermediates, Overflow. The player looks at a Warehouse
+rack and runs `/colonyfreight zone <zone>` (both halves of a double rack are tagged; `zone clear`, `zone list`).
+A command instead of a wand item, so the mod ships no item or texture. Categories come from item tags in a
+datapack (`data/<ns>/colonyfreight/zone_categories/*.json`); defaults: Food = `c:foods`, Tools = `c:tools` +
+`c:armors`, Intermediates = `c:ingots`, `c:nuggets`, `c:dusts`, `c:gems`, `c:rods`.
 
-## 5. Slotting by velocity (ABC)
+**Limit (D11):** MineColonies chooses the rack when a courier puts items away (`dumpInventoryIntoWareHouse`) and
+offers no hook, so zones cannot steer put-away without patching it. Zones therefore drive **advice** on the Stock
+page: "N items sit outside the Food zone", "fast mover: move X into a Pick rack", "racks 90% full", "dead stock".
+The player moves items, or uses MineColonies' own sort button (Warehouse level 3).
+
+## 5. Slotting by velocity (ABC) (implemented as advice)
 
 Picks per item over a rolling 3-day window; sort items by picks, descending. As the spec says: A = top 20% of
 items, B = next 30%, C = the rest (by item count, rounded up, at least one item in A when any item was picked).
 
 Worked example, 10 items with picks 400, 250, 120, 80, 50, 40, 30, 15, 10, 5 (total 1000): top 20% of items =
-2 items = 650 picks (65%) -> A = {1, 2}; next 30% = items 3-5 = 250 picks -> B; items 6-10 -> C. A items get
-recommended slots in the Pick zone nearest the dock (distance-sorted rack list); the player accepts per item or
-turns on auto-apply, which creates Low priority "re-slot" Consolidation tasks.
+2 items = 650 picks (65%) -> A = {1, 2}; next 30% = items 3-5 = 250 picks -> B; items 6-10 -> C. A picks is one
+finished delivery out of a Warehouse rack in the last `abcWindowDays` (3) days, from the ledger. A items with
+nothing in a Pick-zone rack get a "move into a Pick rack" advice line (only once the player has tagged a Pick
+rack). Automatic re-slot tasks are not possible without new courier task types (D11).
 
-## 6. Reservations
+## 6. Reservations (implemented)
 
-`available = onHand - reserved`. A reservation is (task id, item, qty, location) created when a task is
-assigned to a courier and released on completion, cancellation or preemption (back to reserved state for the
-returning items, then released when put away). Invariant checked every scan: sum(reserved) <= onHand per
-location; violations are logged as discrepancies, never "fixed" by deleting items. MineColonies' crafting
-resolvers keep their own ingredient handling (docs/00 section 6, UNVERIFIED internals), so Colony Freight only
-reserves what its own tasks move.
+`available = onHand - reserved`, per (rack, item). Every Dispatcher pass rebuilds the reservations from the
+deliveries already in **any** courier's queue (Dispatcher-assigned or picked natively) that start at a Warehouse
+rack and are not being gathered yet. Items are matched with MineColonies' `ItemStorage`, the same check the
+courier AI makes at the rack, and `onHand` is that rack's `getCount`.
 
-## 7. Overflow and dead stock
+- Planning: Warehouse deliveries are checked most urgent first; one is handed to a courier only if
+  `available >= qty` after every earlier reservation. A short one stays in the Warehouse queue, shows "waiting for
+  stock" on the board, and is sorted behind other work for `shortHoldTicks` (1200 = 1 minute, the rack may
+  refill). After that it is left to MineColonies: a courier that picks it natively finds the rack short, the
+  request fails and the Warehouse is asked again (docs/00 section 3). Colony Freight itself never sends two
+  couriers for the same stack.
+- Invariant: `reserved <= onHand` per rack and item. A break (couriers already sent for more than a rack holds,
+  for example by native picks or a citizen taking items) is listed on the Stock page; nothing is deleted or
+  moved to fix it.
+- Released automatically: a finished, failed or handed-back delivery is no longer in a courier queue at the next
+  pass.
 
-fill = used slots / total slots of the Distribution Center racks. When fill > 85%: create Consolidation tasks
-(merge partial stacks of the same item, fullest racks first) and flag dead stock = items with no picks in N = 7
-in-game days. Disposal rules (player-chosen per item or category): move to a designated chest, insert into a Create
-or storage network through an external storage provider, or offer for trade export when Colony Nations is
-installed. Nothing is ever voided.
+Worked example: rack R holds 64 cobblestone. Courier Ana already has a queued delivery of 48 from R. A Critical
+delivery of 32 from R: available = 64 - 48 = 16 < 32, so it is short and held. A Normal delivery of 16 from R:
+16 <= 16, assigned. (JUnit `ReservationBookTest`.)
 
-## 8. Ledger and cycle counts
+## 7. Overflow and dead stock (implemented as advice)
 
-Every movement: (tick, item, qty, from, to, task id, courier id), ring buffer per colony (default 20000 entries
-or 7 days). Cycle count: one zone per in-game day by a Stocker; expected = ledger-derived on-hand, counted = real
-container contents; discrepancy = counted - expected, reported in the KPI panel and fired as an event.
+fill = used slots / total slots of the Warehouse racks. When fill > `overflowFill` (85%) the Stock page warns.
+Dead stock = items in the racks with no picks in `deadStockDays` (7) in-game days; it is only reported once the
+ledger has run that long. Consolidation tasks and disposal rules (designated chest, external storage, Colony
+Nations trade export) need courier task types Colony Freight cannot create yet (D11). Nothing is ever voided.
 
-Worked example: ledger says Bulk zone holds 1280 cobblestone; count finds 1216 -> discrepancy -64 (one stack),
-most likely a citizen taking items outside a task (MineColonies citizens can take from the Warehouse directly).
-The ledger is corrected to the counted value; no items are added or removed.
+## 8. Ledger and cycle counts (implemented)
+
+Ledger: one entry per finished delivery (tick, item, qty, from, to, task id, courier id); `OUT` when it started at
+a Warehouse rack, `MOVE` otherwise; plus `COUNT` adjustments. Ring buffer per colony, `ledgerMaxEntries` (5000)
+and `ledgerMaxDays` (7), saved with the world. Pickups carry no item list in MineColonies, so they are not
+logged; what they bring shows up in the count as "arrived" (D12). `/colonyfreight ledger [n]` lists entries.
+
+Cycle count (D10): once per colony day the server reads every Warehouse rack (no Stocker walks, so it needs all
+racks loaded; otherwise it waits for the next stock read). Stock = rack contents + items couriers are carrying out
+of the Warehouse right now (their ongoing deliveries), so a trip in progress never looks like a loss.
+
+```
+unexplained(item) = stockToday - stockYesterday + deliveredOut(item since yesterday's count)
+```
+
+Negative = items left the Warehouse without a courier task (a citizen or player took them); reported on the Stock
+page and `/colonyfreight count`, logged as a `COUNT` entry and posted as `FreightStockEvent.Discrepancy`.
+Positive = arrived without a logged task (pickups, crafters, players), listed for information. The starting point
+is then reset to the counted stock; no items are added or removed.
+
+Worked example: yesterday 1280 cobblestone, no logged deliveries, today 1216 -> -64 (one stack). With a logged
+delivery of 64 in between -> 0. (JUnit `StockFlowTest`.)

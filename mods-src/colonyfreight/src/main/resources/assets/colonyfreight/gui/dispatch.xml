@@ -8,11 +8,13 @@
     <text id="dispatcher" pos="13 45" size="164 9" color="#303030" textscale="0.8"/>
     <text id="summary" pos="13 55" size="164 16" color="#303030" textscale="0.7" wrap="true"/>
 
-    <button id="page_board" pos="13 73" size="54 14" label="$(colonyfreight.gui.page.board)" textcolor="black" textscale="0.8"
+    <button id="page_board" pos="13 73" size="40 14" label="$(colonyfreight.gui.page.board)" textcolor="black" textscale="0.7"
             source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
-    <button id="page_couriers" pos="68 73" size="54 14" label="$(colonyfreight.gui.page.couriers)" textcolor="black" textscale="0.8"
+    <button id="page_couriers" pos="54 73" size="40 14" label="$(colonyfreight.gui.page.couriers)" textcolor="black" textscale="0.7"
             source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
-    <button id="page_dispatcher" pos="123 73" size="54 14" label="$(colonyfreight.gui.page.dispatcher)" textcolor="black" textscale="0.8"
+    <button id="page_dispatcher" pos="95 73" size="41 14" label="$(colonyfreight.gui.page.dispatcher)" textcolor="black" textscale="0.7"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="page_stock" pos="137 73" size="40 14" label="$(colonyfreight.gui.page.stock)" textcolor="black" textscale="0.7"
             source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
 
     <text id="empty" pos="13 94" size="164 9" color="#606060" textscale="0.8" textalign="MIDDLE"/>
@@ -40,6 +42,12 @@
             <button id="seat" pos="114 0" size="46 12" textcolor="black" textscale="0.7"
                     source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
             <text id="kdetail" pos="0 12" size="160 9" color="#505050" textscale="0.6"/>
+        </box>
+    </list>
+
+    <list id="stock" pos="13 90" size="164 124">
+        <box size="100% 18" linewidth="0">
+            <text id="sline" pos="0 1" size="160 17" color="black" textscale="0.65" wrap="true"/>
         </box>
     </list>
 

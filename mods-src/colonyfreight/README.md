@@ -2,8 +2,9 @@
 
 A logistics addon for MineColonies 1.1.1420 on NeoForge 1.21.1 (Arcanus Ex Machina personal build).
 Goal: a tiered distribution network, a Dispatcher with a task board, courier specializations and player tools.
-This is **Phase 1 + Phase 2**: task board, Dispatcher, priority classes with aging, player priority rules, KPIs,
+This is **Phases 1 to 3**: task board, Dispatcher, priority classes with aging, player priority rules, KPIs,
 and direct assignment of batched trips to MineColonies' own couriers with roles, backhaul and large-order waves,
+stock reservations per rack, storage zones and advice, a movement ledger and daily cycle counts,
 all controlled from a Dispatch tab in the Warehouse window.
 
 ## What it does in game
@@ -18,7 +19,11 @@ all controlled from a Dispatch tab in the Warehouse window.
    flight at a time, Critical work slotted in right after a courier's current task. Give couriers roles on the
    tab's Couriers page or with `/colonyfreight courier <id> runner|hauler|collector|generalist`.
 4. The tab's header (or `/colonyfreight status`) shows backlog and mean / 90th-percentile lead time.
-5. "Switch to vanilla" on the tab (or `/colonyfreight mode vanilla`) returns a colony to MineColonies' own
+5. Phase 3: the Dispatcher never sends two couriers for the same stack in a rack (a delivery whose rack is short
+   waits as "waiting for stock"). The tab's Stock page shows rack fill, fast and slow movers, advice for rack zones
+   (`/colonyfreight zone food` while looking at a rack), and what the daily count found missing.
+   `/colonyfreight stock`, `count` and `ledger` show the same in chat.
+6. "Switch to vanilla" on the tab (or `/colonyfreight mode vanilla`) returns a colony to MineColonies' own
    behaviour at any time.
 
 It never takes requests or items away from MineColonies, so removing the jar leaves the colony working.

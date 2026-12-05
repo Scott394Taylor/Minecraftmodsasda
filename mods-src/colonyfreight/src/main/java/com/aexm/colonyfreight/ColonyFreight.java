@@ -12,6 +12,7 @@ import com.aexm.colonyfreight.core.FreightScheduler;
 import com.aexm.colonyfreight.core.FreightState;
 import com.aexm.colonyfreight.data.ColonyFreightData;
 import com.aexm.colonyfreight.data.PriorityRulesLoader;
+import com.aexm.colonyfreight.data.ZoneCategoriesLoader;
 import com.aexm.colonyfreight.dispatch.TaskBoard;
 import com.aexm.colonyfreight.integration.CompatDetector;
 import com.aexm.colonyfreight.net.FreightNetwork;
@@ -61,6 +62,7 @@ public final class ColonyFreight
 
         NeoForge.EVENT_BUS.addListener(FreightScheduler::onServerTick);
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, PriorityRulesLoader::register);
+        NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, ZoneCategoriesLoader::register);
         NeoForge.EVENT_BUS.addListener(FreightCommands::register);
         NeoForge.EVENT_BUS.addListener(ColonyFreight::onServerStopped);
 
