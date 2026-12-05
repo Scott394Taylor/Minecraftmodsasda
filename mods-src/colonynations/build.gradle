@@ -59,6 +59,8 @@ dependencies {
     // Plain JUnit tests for the pure-Java core (economy, diplomacy, trade, projects, site planning, persistence).
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    // Minecraft ships Gson at runtime, but the plain JUnit classpath does not have it (core classes parse JSON with it).
+    testImplementation 'com.google.code.gson:gson:2.11.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
