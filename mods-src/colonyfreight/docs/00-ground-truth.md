@@ -101,9 +101,20 @@ crafting. (Ingredient reservation internals were not traced: **UNVERIFIED**, nee
 
 - Registry: `api/colony/buildings/registry/BuildingEntry.java` with `ModuleProducer`; MineColonies' registries
   are created in `apiimp/CommonMinecoloniesAPIImpl.java` (`minecolonies:buildings`, jobs, ...). Addons can register
-  **new** buildings and jobs into these registries. Adding a module to an existing building would mean
-  mutating `BuildingEntry#getModuleProducers()` after registration, which is not a supported extension point,
-  so Colony Freight does not do it.
+  **new** buildings and jobs into these registries.
+- Adding a tab to an existing building: `BuildingEntry#getModuleProducers()` is public and returns the entry's
+  own `ArrayList` (built in `BuildingEntry.Builder`), and both `produceBuilding` and `produceBuildingView` read
+  that list each time a building or view is created. A `ModuleProducer` may have a `null` server module; MineColonies
+  itself does this for view-only tabs (`BuildingModules.WORKORDER_VIEW` "workorderlist", `UNIVERSITY_RESEARCH` "university_research",
+  "craft_task_view"). A view-only module is never written to the building's NBT and never synced, so a save
+  without Colony Freight loads unchanged (`AbstractBuilding` only reads module keys it knows). The phase 0 draft
+  ruled this out as "not a supported extension point"; Scott's answer to Q2 (Dispatch inside the Warehouse
+  window) made it the best option. It is not documented as an extension point by MineColonies (risk R14).
+- Module tabs: `AbstractBuildingWindow` adds one sidebar tab per module view whose `isPageVisible()` is true,
+  with `getIconResourceLocation()` and `getDesc()`; the tab opens `getWindow()`. Module windows extend
+  `core/client/gui/AbstractModuleWindow` (core class).
+- Warehouse modules: `ModBuildingsInitializer` registers `warehouse` with `WAREHOUSE_COURIERS`, `WAREHOUSE_OPTIONS`,
+  `MIN_STOCK`, `WAREHOUSE_REQUEST_QUEUE`; `ModBuildings.wareHouse` is a `DeferredHolder<BuildingEntry, BuildingEntry>`.
 - Building ids: `api/colony/buildings/ModBuildings.java` (`builder`, `guardtower`, `barracks`, `barrackstower`,
   `archery`, `combatacademy`, `cook`, `hospital`, `postbox`, `warehouse`, `deliveryman`, `stash`, ...).
 - Window tab injection without Mixins was proven in Colony Relations (`ScreenEvent.Init.Post` + BlockUI Loader).
@@ -133,7 +144,8 @@ Courier pick score (section 2), parallel deliveries `1 + Adaptability/5`, carry 
 | 5 | `AbstractDeliverymanRequestable.incrementPriorityDueToAging()` | public method, writes MineColonies data (same write MineColonies' aging makes) | Phase 1, config `boostCritical` |
 | 6 | `WarehouseRequestQueueModule.getMutableRequestList()` reorder + `markDirty()`; `CourierAssignmentModule.getAssignedCitizen()`; `JobDeliveryman.getTaskQueue()` | public methods on **core** (non-API) classes | Phase 1 |
 | 6b | A courier's own task queue: token read from `JobDeliveryman#serializeNBT` (public) under `NbtTagConstants.TAG_RS_DMANJOB_DATASTORE`, store fetched with `IRequestManager#getDataStoreManager().get(token, TypeConstants.REQUEST_SYSTEM_DELIVERY_MAN_JOB_DATA_STORE)` (API types), then `IRequestSystemDeliveryManJobDataStore#getQueue()` | public API types, but relies on an NBT key of a core class | Phase 2 |
-| 7 | BlockUI window/tab injection via `ScreenEvent.Init.Post` | client event | Phase 6 |
+| 7 | View-only module appended to the Warehouse's `BuildingEntry#getModuleProducers()` list (public getter on an API class, mutable list; not a documented extension point) | public API, undocumented use | Dispatch tab (Q2) |
+| 7b | BlockUI window/tab injection via `ScreenEvent.Init.Post` | client event | fallback for rank 7; other windows in Phase 6 |
 | 8 | Changing courier AI, carry capacity or speed formulas | would need reflection or Mixin | **not used** |
 
 Ranks 6 and 6b are the fragile ones: core classes can change between MineColonies versions. It is isolated in

@@ -2,18 +2,35 @@
 
 Sections 1-3 were implemented in Phase 1, sections 4-7 in Phase 2. Section 8 is partly done.
 
-## 1. Dispatcher (implemented, Phase 1 form)
+## 1. Dispatcher (implemented)
 
-Spec: a Dispatcher job at the Dispatch Office (Distribution Center level 2+). Phase 1 has no new buildings yet,
-so:
+Spec: a Dispatcher job at the Dispatch Office (Distribution Center level 2+). Scott's answers (docs/09 Q1, Q2):
+the Dispatcher stays a seat and the Dispatch Center is a function of the Warehouse window, not a separate hut.
 
-- The **Dispatch Office** is represented by a Warehouse at level >= `dispatchOfficeMinWarehouseLevel` (default 2).
-- The **Dispatcher** is a seat the player fills with any citizen: `/colonyfreight dispatcher candidates` lists
-  the best by Intelligence + Adaptability, `/colonyfreight dispatcher set <id>` seats one. **The citizen keeps
-  their current job in Phase 1** (deviation D1, docs/09 Q1). A real Dispatcher job arrives with the Dispatch
-  Office building in Phase 3.
-- Without a Dispatcher (or without the office, or in vanilla mode) nothing is reordered: couriers use
-  MineColonies' own pick rule, which is close to first come, first served. The board and KPIs still update.
+- Dispatching works from a Warehouse at level >= `dispatchMinWarehouseLevel` (default 2).
+- The **Dispatcher** is a seat the player fills with any citizen, from the Warehouse's Dispatch tab (section 1.1)
+  or with `/colonyfreight dispatcher candidates` and `/colonyfreight dispatcher set <id>`. Candidates are ranked by
+  Intelligence + Adaptability. **The citizen keeps their current job** (deviation D1, accepted).
+- Without a Dispatcher (or with the Warehouse below the level, or in vanilla mode) nothing is reordered:
+  couriers use MineColonies' own pick rule, which is close to first come, first served. The board and KPIs
+  still update.
+
+### 1.1 The Dispatch tab in the Warehouse window
+
+A "Dispatch" tab (MineColonies' map icon) sits in the Warehouse window's sidebar next to MineColonies' own tabs.
+It is a view-only building module (docs/00 section 7, risk R14), so nothing is stored in the Warehouse.
+
+| Area | Shows | Buttons (need MANAGE_HUTS) |
+| --- | --- | --- |
+| Header | Status (dispatching, vanilla mode, no Dispatcher, Warehouse level too low, off in server config), the Dispatcher with planning interval and couriers managed, backlog by class, today's completed tasks and lead time (mean, 90th percentile) | Switch to vanilla / Switch to dispatch; Clear seat |
+| Tasks page | The task board, most urgent first (up to 40): class (coloured), kind, items, destination building, who has it (with the Dispatcher's reason, e.g. "Mara (Hauler, 3 stops, 182 blocks)"), wait time, why it has its class | none |
+| Couriers page | This Warehouse's couriers: role, tasks queued, deliveries per trip, working / resting / asleep | Role button cycles Generalist, Runner, Hauler, Collector |
+| Dispatcher page | The 8 best candidates (plus the seated one): Intelligence, Adaptability, resulting interval and couriers managed | Seat |
+
+Mode, Dispatcher and roles are colony-wide (a colony with two Warehouses shows the same settings in both). The
+tab asks the server for fresh data when it opens and every 2 seconds while it is open
+(`RequestDispatchViewPayload`); buttons send `DispatchActionPayload`, the server re-checks permissions and
+applies them through `core/FreightActions` (the same code the commands use) and answers with a new view.
 
 Skills to dispatch quality (`DispatcherProfile`):
 
@@ -180,27 +197,19 @@ Greedy + swaps is not an exact vehicle-routing solver (spec constraint).
 
 Districts and corridors (spec) come with Districts in Phase 4.
 
-## 6. Specializations (implemented as roles) and the Courier Lodge (moved to Phase 3)
+## 6. Specializations (implemented as roles)
 
 Phase 2 found a safer route than the planned addon courier job: the Dispatcher assigns work to MineColonies'
 **own** couriers (section 4), so no new AI, job or building was needed. Specializations are therefore **routing
 roles**: `/colonyfreight courier <citizenId> runner|hauler|collector|generalist`. The role changes which work the
-Dispatcher prefers to give that courier (the `spec` term). It does not change carry capacity or speed, which
+Dispatcher prefers to give that courier (the `spec` term). The Couriers page of the Dispatch tab sets them too. It does not change carry capacity or speed, which
 MineColonies computes inside its courier AI (deviation D8). Stocker and Depot Keeper need the Distribution Center
 zones and Depots (Phases 3-4).
 
-The Courier Lodge (several couriers per building) and the capacity table below need an addon job and building
-with blueprints; they move to Phase 3 together with the Dispatch Office:
-
-| Specialization | Capacity (stacks) by Lodge level 1..5 | Speed modifier |
-| --- | --- | --- |
-| Runner | 2, 2, 3, 3, 4 | +20% |
-| Hauler | 4, 6, 9, 12, 16 | -15% |
-| Collector | 3, 4, 6, 8, 10 | 0 |
-| Stocker | n/a (works inside the Distribution Center) | 0 |
-| Depot Keeper | 3, 4, 5, 6, 8 | 0 |
-
-No level is unlimited (spec default). Pack animals and carts: entity feasibility not verified (UNVERIFIED, docs/09).
+The Courier Lodge (several couriers per building, with its own capacity and speed table) was dropped by Scott
+(docs/09 Q8): native Courier's Huts plus routing roles cover it, and it would have needed an addon courier AI.
+Native carry capacity stays (`2^(L-1)+1` stacks by Courier's Hut level). Pack animals and carts for Haulers are
+to be researched with the Freight Dock in Phase 5 (docs/09 Q7); not verified yet.
 
 ## 7. Re-planning
 

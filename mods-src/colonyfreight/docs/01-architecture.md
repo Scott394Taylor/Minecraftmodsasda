@@ -64,12 +64,14 @@ Removing the jar: couriers simply work through the tasks already in their queues
 | --- | --- |
 | `api` | `IColonyFreightApi` (v1), `IPriorityRule`, `FreightTaskView`, events `FreightTaskEvent.Created/Assigned/Completed/Failed` |
 | `dispatch` | Pure Java, unit tested: `PriorityClass`, `AgingModel`, `PriorityRules`, `DispatcherProfile`, `QueuePlanner`, `TaskBoard`, `KpiWindow`, `NativePickModel` |
-| `core` | `DispatchService` (the only class touching MineColonies queues), `FreightScheduler`, `FreightState` |
+| `core` | `DispatchService` (the only class touching MineColonies queues), `FreightScheduler`, `FreightState`, `FreightActions` (player changes shared by commands and the tab), `FreightText` |
 | `data` | `FreightSavedData` (versioned, migrations), `ColonyFreightData`, `PriorityRulesLoader` (datapack) |
 | `config` | `FreightConfig` (server config) |
 | `command` | `/colonyfreight` |
 | `integration` | `CompatDetector`, narrow companion interfaces `RouteCostProvider`, `CrewAffinityProvider`, `PlannedDemandSource` |
-| `network`, `storage`, `courier`, `building`, `ui`, `net` | Package docs only; filled in Phases 2-6 |
+| `courier` | `Specialization` (roles), `CourierQueues` (Phase 2) |
+| `ui`, `net` | Warehouse Dispatch tab: `DispatchModules` (adds the view-only module), `DispatchModuleView`, `WindowDispatch`; payloads and `DispatchViewService` (Phase 2, docs/09 Q2) |
+| `network`, `storage`, `building` | Package docs only; filled in Phases 3-5 |
 | `mixin` | Intentionally empty |
 
 ## 5. Persistence

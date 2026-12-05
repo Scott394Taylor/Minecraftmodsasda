@@ -6,7 +6,7 @@ Nothing in this file is implemented in Phase 1.
 
 | Tier | Building | How it is built |
 | --- | --- | --- |
-| Central | Distribution Center | **Default: upgrade path of the MineColonies Warehouse** (docs/09 Q2). The Warehouse stays a MineColonies `BuildingWareHouse`; Colony Freight adds a companion building "Dispatch Office" (attached, its own hut block) and zone markers. Reason: replacing the Warehouse class would need Mixins, and every other addon (and MineColonies' own resolvers) looks for `IWareHouse`. |
+| Central | Distribution Center | **The MineColonies Warehouse itself** (Scott, docs/09 Q2). It stays a MineColonies `BuildingWareHouse`; Colony Freight adds a "Dispatch" tab to its window and, in Phase 3, zone markers. No companion hut. Reason: replacing the Warehouse class would need Mixins, and every other addon (and MineColonies' own resolvers) looks for `IWareHouse`. |
 | District | Depot | New addon building (registry entry + blueprint), max one per district, levels 1-5 |
 | Building | Input/output buffers | MineColonies' existing hut inventories; Colony Freight only reads pickup thresholds |
 | Edge | Freight Dock | New addon building, standalone or within 32 blocks of the Distribution Center |

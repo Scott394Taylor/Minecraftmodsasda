@@ -6,11 +6,11 @@
 | --- | --- | --- |
 | 0 | Ground truth (docs/00) | Done: every MineColonies class used is cited with a path; extension points ranked |
 | **1 (this PR)** | Task board, Dispatcher seat, priority classes + aging, player rules, datapack defaults, vanilla toggle, KPIs (lead time), API v1 + events, commands | CI green (build + 32 JUnit tests). **Still open:** in-game check in Scott's world: board matches the Warehouse window's request list; `mode vanilla` stops reordering; removing the jar leaves the colony working; scan time < 200 microseconds |
-| **2 (this PR)** | Dispatcher assigns batches to MineColonies' own couriers, courier roles (Runner, Hauler, Collector), batching, backhaul, pickup loops, large-order waves, assignment score + greedy/swap solver, Critical rush-in, hand-back for resting couriers and vanilla mode | CI green (build + JUnit). **Still open:** in game, Critical work goes next regardless of distance; `mode vanilla` mid-batch hands back unstarted tasks and every request still resolves; no FAILED spike at night |
-| 3 | Dispatch Office building (real Dispatcher job), Courier Lodge (moved from Phase 2), zones, reservations, ABC slotting, ledger, cycle counts, first blueprint style | No double allocation across couriers (GameTest); discrepancies reported, never auto-deleted |
-| 4 | Districts (auto k-means + zone tool), Depots, forward stock, replenishment | Depot replenishment GameTest; district runs shorter than DC runs in benchmark |
-| 5 | Freight Dock; Colony Minds / Relations / Nations integrations | Each companion optional; caravan freight staged and put away |
-| 6 | BlockUI windows, KPI trends, benchmark, balance pass | Benchmark report with real numbers |
+| **2 (this PR)** | Dispatcher assigns batches to MineColonies' own couriers, courier roles (Runner, Hauler, Collector), batching, backhaul, pickup loops, large-order waves, assignment score + greedy/swap solver, Critical rush-in, hand-back for resting couriers and vanilla mode. Plus the **Dispatch tab in the Warehouse window** (Scott, Q2; pulled forward from Phase 6) | CI green (build + JUnit). **Still open:** in game, Critical work goes next regardless of distance; `mode vanilla` mid-batch hands back unstarted tasks and every request still resolves; no FAILED spike at night; the Dispatch tab shows the same tasks as the Warehouse's request tab and its buttons work |
+| 3 | Distribution Center zones, reservations, ABC slotting, ledger, cycle counts (no new buildings: Dispatch Office and Courier Lodge dropped, Q2/Q8) | No double allocation across couriers (GameTest); discrepancies reported, never auto-deleted |
+| 4 | Districts (auto k-means + zone tool), Depots (first blueprints, generator per docs/05), forward stock, replenishment | Depot replenishment GameTest; district runs shorter than DC runs in benchmark |
+| 5 | Freight Dock; pack animals / carts research (Q7); Colony Minds / Relations / Nations integrations | Each companion optional; caravan freight staged and put away |
+| 6 | Remaining BlockUI windows (Network Map, Stock Rules, Zones, Priority Rules), KPI trends, benchmark, balance pass | Benchmark report with real numbers |
 
 ## Benchmark harness (Phase 6, design)
 
