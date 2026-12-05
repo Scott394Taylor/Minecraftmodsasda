@@ -35,7 +35,8 @@ In-house NeoForge 1.21.1 addon for MineColonies in the Arcanus Ex Machina pack.
    free recipe slot. When all suitable huts are full, nothing more is added and you get a chat message.
    Learned recipes are normal player-style recipes: they show in the hut's recipe list and can be removed there.
    Recipes that use their own result as an ingredient, or that break a storage block back into items, are skipped.
-   For ingredients with options (e.g. any planks) the first option is used.
+   For ingredients with options (e.g. any planks) the hut uses whichever option the colony's warehouse holds
+   the most of (the first option if it has none).
 
 Both colonies need a warehouse for trading and supply routes. Warehouse chunks of the partner colony are loaded on demand, so distant
 colonies can trade. Every trade and founding is written to `logs/latest.log` with the `[colonytrade]` prefix.

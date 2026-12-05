@@ -2,6 +2,8 @@ package com.aexm.colonytrade.recipes;
 
 import com.aexm.colonytrade.ColonyTrade;
 import com.aexm.colonytrade.ColonyTradeConfig;
+import com.aexm.colonytrade.network.StockEntry;
+import com.aexm.colonytrade.server.WarehouseStorage;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.buildings.IBuilding;
@@ -22,6 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -152,6 +155,7 @@ public final class AutoRecipeService
 
     private static Result teach(final IColony colony, final ServerLevel level, final List<ICraftingBuildingModule> modules, final List<IGenericRecipe> candidates)
     {
+        final Map<Item, Integer> stock = warehouseStock(colony, level);
         boolean someoneCouldLearn = false;
         for (final IGenericRecipe recipe : candidates)
         {
@@ -164,7 +168,7 @@ public final class AutoRecipeService
                 }
                 someoneCouldLearn = true;
 
-                final IRecipeStorage storage = toStorage(recipe);
+                final IRecipeStorage storage = toStorage(recipe, stock);
                 if (storage == null)
                 {
                     continue;
@@ -323,9 +327,10 @@ public final class AutoRecipeService
 
     /**
      * Builds the same kind of recipe storage MineColonies makes when a player teaches a recipe in the hut's grid.
-     * For ingredients with several options (e.g. any planks) the first option is used, like JEI's default.
+     * For ingredients with several options (e.g. any planks) the option the colony's warehouse holds the most of
+     * is used; if it holds none of them, the first option.
      */
-    private static IRecipeStorage toStorage(final IGenericRecipe recipe)
+    private static IRecipeStorage toStorage(final IGenericRecipe recipe, final Map<Item, Integer> stock)
     {
         final List<ItemStorage> inputs = new ArrayList<>();
         for (final List<ItemStack> alternatives : recipe.getInputs())
@@ -334,7 +339,18 @@ public final class AutoRecipeService
             {
                 return null;
             }
-            final ItemStack choice = alternatives.get(0).copy();
+            ItemStack best = alternatives.get(0);
+            int bestCount = stock.getOrDefault(best.getItem(), 0);
+            for (final ItemStack option : alternatives)
+            {
+                final int count = stock.getOrDefault(option.getItem(), 0);
+                if (count > bestCount)
+                {
+                    best = option;
+                    bestCount = count;
+                }
+            }
+            final ItemStack choice = best.copy();
             if (choice.isEmpty())
             {
                 return null;
@@ -348,6 +364,21 @@ public final class AutoRecipeService
             .withGridSize(recipe.getGridSize())
             .withIntermediate(recipe.getIntermediate())
             .build();
+    }
+
+    /** Total of each item in the colony's warehouses (empty if it has none). */
+    private static Map<Item, Integer> warehouseStock(final IColony colony, final ServerLevel level)
+    {
+        final Map<Item, Integer> totals = new HashMap<>();
+        final WarehouseStorage storage = WarehouseStorage.of(colony, level);
+        if (storage != null)
+        {
+            for (final StockEntry entry : storage.stock(Integer.MAX_VALUE))
+            {
+                totals.merge(entry.item().getItem(), entry.count(), Integer::sum);
+            }
+        }
+        return totals;
     }
 
     private static IBuilding buildingOf(final IColony colony, final ICraftingBuildingModule module)
