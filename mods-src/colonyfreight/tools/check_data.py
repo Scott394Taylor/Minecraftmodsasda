@@ -17,6 +17,8 @@ KINDS = ["delivery", "pickup", "replenishment", "put_away", "transfer", "consoli
 REASONS = ["rule_hut", "rule_item", "rule_building", "raid_guard", "starving", "healer", "player_action",
            "default_building", "pickup", "routine"]
 MODES = ["dispatch", "vanilla", "disabled_server"]
+SPECS = ["generalist", "runner", "hauler", "collector", "stocker", "depot_keeper"]
+COURIER_STATES = ["working", "resting", "asleep"]
 
 
 def main(root: pathlib.Path) -> int:
@@ -36,7 +38,7 @@ def main(root: pathlib.Path) -> int:
     used = set()
     for f in (root / "src/main/java").rglob("*.java"):
         used.update(re.findall(r'"(colonyfreight\.[a-z0-9_.]+[a-z0-9_])"', f.read_text(encoding="utf-8")))
-    for prefix, values in (("class", CLASSES), ("kind", KINDS), ("reason", REASONS), ("mode", MODES)):
+    for prefix, values in (("class", CLASSES), ("kind", KINDS), ("reason", REASONS), ("mode", MODES), ("spec", SPECS), ("courier_state", COURIER_STATES)):
         used.update(f"colonyfreight.{prefix}.{v}" for v in values)
     for key in sorted(used):
         if key not in lang:

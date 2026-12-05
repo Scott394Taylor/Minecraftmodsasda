@@ -1,5 +1,6 @@
 package com.aexm.colonyfreight.data;
 
+import com.aexm.colonyfreight.courier.Specialization;
 import com.aexm.colonyfreight.dispatch.Classification;
 import com.aexm.colonyfreight.dispatch.KpiWindow;
 import com.aexm.colonyfreight.dispatch.PriorityClass;
@@ -10,7 +11,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Everything Colony Freight keeps for one colony. Nothing here is needed for the colony to work:
@@ -24,12 +28,19 @@ public final class ColonyFreightData
     public int dispatcherId = -1;
     public final PriorityRules.Builder rules = new PriorityRules.Builder();
     public final TaskBoard board;
+    /** Courier citizen id to specialization; missing = generalist. */
+    public final Map<Integer, Specialization> specializations = new HashMap<>();
 
     // runtime only
     public long nextScanTick;
     public long lastPlanTick;
     public int lastReorders;
     public long lastScanNanos;
+    public int lastAssignments;
+    /** Tokens this mod put into couriers' queues, so vanilla mode can hand back the ones not started. */
+    public final Set<String> assignedTokens = new HashSet<>();
+    /** Why a task went to its courier: task id to "spec|stops|routeBlocks|preempt". */
+    public final Map<String, String> assignNotes = new HashMap<>();
 
     public ColonyFreightData(final int kpiCapacity)
     {
@@ -55,6 +66,10 @@ public final class ColonyFreightData
         rulesTag.put("items", saveMap(rules.itemRules));
         rulesTag.put("buildings", saveMap(rules.buildingRules));
         tag.put("rules", rulesTag);
+
+        final CompoundTag specs = new CompoundTag();
+        specializations.forEach((id, sp) -> specs.putString(Integer.toString(id), sp.key()));
+        tag.put("specializations", specs);
 
         final ListTag board = new ListTag();
         for (final TaskBoard.Record r : this.board.records())
@@ -102,6 +117,23 @@ public final class ColonyFreightData
         }
         loadMap(rulesTag.getCompound("items"), d.rules.itemRules);
         loadMap(rulesTag.getCompound("buildings"), d.rules.buildingRules);
+
+        final CompoundTag specs = tag.getCompound("specializations");
+        for (final String k : specs.getAllKeys())
+        {
+            final Specialization sp = Specialization.parse(specs.getString(k));
+            try
+            {
+                if (sp != null)
+                {
+                    d.specializations.put(Integer.parseInt(k), sp);
+                }
+            }
+            catch (final NumberFormatException ignored)
+            {
+                // skip a damaged entry
+            }
+        }
 
         final ListTag board = tag.getList("board", Tag.TAG_COMPOUND);
         for (int i = 0; i < board.size(); i++)

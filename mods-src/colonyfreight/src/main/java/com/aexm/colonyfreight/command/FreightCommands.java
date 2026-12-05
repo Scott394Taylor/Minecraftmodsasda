@@ -4,6 +4,7 @@ import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.core.DispatchService;
 import com.aexm.colonyfreight.core.FreightState;
 import com.aexm.colonyfreight.data.ColonyFreightData;
+import com.aexm.colonyfreight.courier.Specialization;
 import com.aexm.colonyfreight.dispatch.DispatcherProfile;
 import com.aexm.colonyfreight.dispatch.KpiWindow;
 import com.aexm.colonyfreight.dispatch.PriorityClass;
@@ -12,8 +13,11 @@ import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.colony.buildings.workerbuildings.IWareHouse;
 import com.minecolonies.api.colony.permissions.Action;
 import com.minecolonies.api.entity.citizen.Skill;
+import com.minecolonies.core.colony.buildings.modules.CourierAssignmentModule;
+import com.minecolonies.core.colony.jobs.JobDeliveryman;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -62,6 +66,17 @@ public final class FreightCommands
             .then(Commands.literal("clear").executes(ctx -> setDispatcher(ctx, -1)))
             .then(Commands.literal("set").then(Commands.argument("citizenId", IntegerArgumentType.integer(1))
                 .executes(ctx -> setDispatcher(ctx, IntegerArgumentType.getInteger(ctx, "citizenId"))))));
+
+        root.then(Commands.literal("couriers").executes(FreightCommands::couriers));
+        final var role = Commands.argument("citizenId", IntegerArgumentType.integer(1));
+        for (final Specialization sp : Specialization.values())
+        {
+            if (sp.selectable())
+            {
+                role.then(Commands.literal(sp.key()).executes(ctx -> setRole(ctx, sp)));
+            }
+        }
+        root.then(Commands.literal("courier").then(role));
 
         final var rule = Commands.literal("rule");
         rule.then(Commands.literal("list").executes(FreightCommands::listRules));
@@ -129,7 +144,8 @@ public final class FreightCommands
             seconds(day.meanLeadTicks()), seconds(day.p90LeadTicks())), false);
         src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.kpi_week", week.completed(), week.failed(),
             seconds(week.meanLeadTicks()), seconds(week.p90LeadTicks())), false);
-        src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.cost", data.lastScanNanos / 1000L, data.lastReorders), false);
+        src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.cost", data.lastScanNanos / 1000L, data.lastReorders,
+            data.lastAssignments), false);
         return 1;
     }
 
@@ -160,7 +176,7 @@ public final class FreightCommands
             final BlockPos hut = BlockPos.of(r.hutPos);
             final Component who = r.courierId < 0
                 ? Component.translatable("colonyfreight.board.queued")
-                : courierName(colony, r.courierId);
+                : assignedTo(colony, r.courierId, data.assignNotes.get(r.id));
             ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.board.line",
                 Component.translatable("colonyfreight.class." + r.classification.priorityClass().key()),
                 Component.translatable("colonyfreight.kind." + r.kind.name().toLowerCase(Locale.ROOT)),
@@ -171,6 +187,91 @@ public final class FreightCommands
                 r.effective,
                 Component.translatable("colonyfreight.reason." + r.classification.reason())), false);
         }
+        return 1;
+    }
+
+    /** "Name" for native picks, or "Name (Hauler, 3 stops, 182 blocks)" for Dispatcher assignments. */
+    private static Component assignedTo(final IColony colony, final int id, final String note)
+    {
+        final Component name = courierName(colony, id);
+        if (note == null)
+        {
+            return name;
+        }
+        final String[] f = note.split("\\|");
+        if (f.length < 4)
+        {
+            return name;
+        }
+        return Component.translatable("true".equals(f[3]) ? "colonyfreight.board.assigned_preempt" : "colonyfreight.board.assigned",
+            name, Component.translatable("colonyfreight.spec." + f[0]), f[1], f[2]);
+    }
+
+    private static int couriers(final CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException
+    {
+        final ServerPlayer player = ctx.getSource().getPlayerOrException();
+        final IColony colony = colonyHere(ctx, player, Action.ACCESS_HUTS);
+        final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return 0;
+        }
+        int n = 0;
+        for (final IWareHouse wh : colony.getServerBuildingManager().getWareHouses())
+        {
+            final CourierAssignmentModule module = wh.getModule(CourierAssignmentModule.class);
+            if (module == null)
+            {
+                continue;
+            }
+            for (final ICitizenData c : module.getAssignedCitizen())
+            {
+                if (!(c.getJob() instanceof JobDeliveryman job))
+                {
+                    continue;
+                }
+                n++;
+                final Specialization sp = data.specializations.getOrDefault(c.getId(), Specialization.GENERALIST);
+                final String state = c.isAsleep() ? "asleep" : c.isWorking() ? "working" : "resting";
+                ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.courier_line", c.getId(), c.getName(),
+                    Component.translatable("colonyfreight.spec." + sp.key()), job.getTaskQueue().size(), job.getMaxParallelDeliveries(),
+                    Component.translatable("colonyfreight.courier_state." + state)), false);
+            }
+        }
+        if (n == 0)
+        {
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.no_couriers"), false);
+        }
+        return 1;
+    }
+
+    private static int setRole(final CommandContext<CommandSourceStack> ctx, final Specialization sp) throws CommandSyntaxException
+    {
+        final ServerPlayer player = ctx.getSource().getPlayerOrException();
+        final IColony colony = colonyHere(ctx, player, Action.MANAGE_HUTS);
+        final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return 0;
+        }
+        final int id = IntegerArgumentType.getInteger(ctx, "citizenId");
+        final ICitizenData c = colony.getCitizenManager().getCivilian(id);
+        if (c == null || !(c.getJob() instanceof JobDeliveryman))
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonyfreight.command.not_courier", id));
+            return 0;
+        }
+        if (sp == Specialization.GENERALIST)
+        {
+            data.specializations.remove(id);
+        }
+        else
+        {
+            data.specializations.put(id, sp);
+        }
+        FreightState.markDirty();
+        ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.role_set", c.getName(),
+            Component.translatable("colonyfreight.spec." + sp.key())), true);
         return 1;
     }
 

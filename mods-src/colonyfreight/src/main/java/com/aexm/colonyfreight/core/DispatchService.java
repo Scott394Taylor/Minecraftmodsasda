@@ -6,7 +6,15 @@ import com.aexm.colonyfreight.api.event.FreightTaskEvent;
 import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.data.ColonyFreightData;
 import com.aexm.colonyfreight.data.PriorityRulesLoader;
+import com.aexm.colonyfreight.courier.CourierQueues;
+import com.aexm.colonyfreight.courier.Specialization;
 import com.aexm.colonyfreight.dispatch.AgingModel;
+import com.aexm.colonyfreight.dispatch.AssignmentScorer;
+import com.aexm.colonyfreight.dispatch.Batcher;
+import com.aexm.colonyfreight.dispatch.CourierState;
+import com.aexm.colonyfreight.dispatch.PlanTask;
+import com.aexm.colonyfreight.dispatch.Pos;
+import com.aexm.colonyfreight.dispatch.Solver;
 import com.aexm.colonyfreight.dispatch.Classification;
 import com.aexm.colonyfreight.dispatch.DispatcherProfile;
 import com.aexm.colonyfreight.dispatch.PriorityClass;
@@ -19,6 +27,7 @@ import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.buildings.IBuilding;
 import com.minecolonies.api.colony.buildings.workerbuildings.IWareHouse;
+import com.minecolonies.api.colony.requestsystem.data.IRequestSystemDeliveryManJobDataStore;
 import com.minecolonies.api.colony.requestsystem.manager.IRequestManager;
 import com.minecolonies.api.colony.requestsystem.request.IRequest;
 import com.minecolonies.api.colony.requestsystem.request.RequestState;
@@ -28,6 +37,7 @@ import com.minecolonies.api.colony.requestsystem.requestable.deliveryman.Pickup;
 import com.minecolonies.api.colony.requestsystem.token.IToken;
 import com.minecolonies.api.entity.citizen.Skill;
 import com.minecolonies.api.util.ItemStackUtils;
+import com.minecolonies.api.util.WorldUtil;
 import com.minecolonies.core.colony.buildings.modules.CourierAssignmentModule;
 import com.minecolonies.core.colony.buildings.modules.WarehouseRequestQueueModule;
 import com.minecolonies.core.colony.jobs.JobDeliveryman;
@@ -40,16 +50,18 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Phase 1 dispatcher (docs/03-workstream-b-dispatch.md). Server thread only.
+ * The dispatcher (docs/03-workstream-b-dispatch.md). Server thread only.
  * <p>
- * One {@link #scan} per colony: read every Warehouse queue and every courier's own queue, classify each task,
- * update the board and, if a Dispatcher is seated and the colony is not toggled to vanilla, reorder the head of
- * each Warehouse queue. MineColonies calls used here are listed in docs/00-ground-truth.md section 10; none
+ * One {@link #scan} per colony: read every Warehouse queue and every courier's own queue, classify each task and
+ * update the board. When a Dispatcher is seated and the colony is not in vanilla mode: Phase 2 builds batches and
+ * puts them straight into couriers' own queues (greedy + swap solver), then Phase 1 reorders whatever still
+ * waits in the Warehouse queue. MineColonies calls used here are listed in docs/00-ground-truth.md section 10; none
  * are Mixins or reflection.
  */
 public final class DispatchService
@@ -128,7 +140,8 @@ public final class DispatchService
     }
 
     /**
-     * @param plan true when this scan may reorder queues (Dispatcher interval reached)
+     * @param plan true when the Dispatcher's interval is reached (a Dispatcher is seated, the office exists and the
+     *             colony is not in vanilla mode)
      * @return number of Warehouse queues reordered
      */
     public static int scan(final IColony colony, final ColonyFreightData data, final long now, final boolean plan)
@@ -140,10 +153,17 @@ public final class DispatchService
         final int starving = countStarving(colony);
         final DispatcherProfile profile = plan ? profile(colony, data) : null;
         final boolean mayReorder = plan && profile != null && data.enabled && FreightConfig.ENABLED.get();
+        final boolean assign = mayReorder && FreightConfig.ASSIGN_COURIERS.get();
+        // Vanilla mode, no Dispatcher or assignment switched off: hand back what we queued and did not start.
+        final boolean release = !assign && !data.assignedTokens.isEmpty();
+        final int colonyDay = colony.getDay();
 
         final List<TaskBoard.Observed> observed = new ArrayList<>();
         final Map<String, IToken<?>> tokens = new HashMap<>();
+        final Map<String, Classification> classified = new HashMap<>();
         int reordered = 0;
+        int assignedNow = 0;
+        boolean requestSystemChanged = false;
 
         for (final IWareHouse wh : colony.getServerBuildingManager().getWareHouses())
         {
@@ -153,30 +173,191 @@ public final class DispatchService
                 continue;
             }
             final List<IToken<?>> queue = queueModule.getMutableRequestList();
-            final List<QueuePlanner.Item> items = new ArrayList<>(queue.size());
+            final boolean office = hasDispatchOffice(wh);
+            final Pos whPos = pos(wh.getPosition());
+            boolean queueChanged = false;
+
+            // 1. Couriers: clean dead tokens, hand back work of resting couriers, collect planner state.
+            final List<CourierState> states = new ArrayList<>();
+            final Map<Integer, IRequestSystemDeliveryManJobDataStore> stores = new HashMap<>();
+            final Map<Pos, Integer> inFlight = new HashMap<>();
+            int batchCap = 1;
+            final CourierAssignmentModule couriers = wh.getModule(CourierAssignmentModule.class);
+            if (couriers != null && (assign || release))
+            {
+                for (final ICitizenData c : couriers.getAssignedCitizen())
+                {
+                    if (!(c.getJob() instanceof JobDeliveryman job))
+                    {
+                        continue;
+                    }
+                    final IRequestSystemDeliveryManJobDataStore store = CourierQueues.store(colony, c.getId(), job);
+                    if (store == null)
+                    {
+                        continue;
+                    }
+                    final LinkedList<IToken<?>> cq = store.getQueue();
+                    if (cq.removeIf(t -> rm.getRequestForToken(t) == null))
+                    {
+                        requestSystemChanged = true;
+                    }
+                    final boolean resting = !c.isWorking() || c.isAsleep();
+                    if (release || (resting && FreightConfig.PULL_BACK_RESTING.get()))
+                    {
+                        if (handBack(cq, store.getOngoingDeliveries(), queue, release ? data.assignedTokens : null, data) > 0)
+                        {
+                            queueChanged = true;
+                            requestSystemChanged = true;
+                        }
+                    }
+                    if (!assign)
+                    {
+                        continue;
+                    }
+                    stores.put(c.getId(), store);
+                    for (final IToken<?> t : cq)
+                    {
+                        final IRequest<?> r = rm.getRequestForToken(t);
+                        if (r != null && r.getRequest() instanceof Delivery d)
+                        {
+                            inFlight.merge(pos(d.getTarget().getInDimensionLocation()), 1, Integer::sum);
+                        }
+                    }
+                    if (!resting)
+                    {
+                        final int maxParallel = job.getMaxParallelDeliveries();
+                        batchCap = Math.max(batchCap, maxParallel);
+                        states.add(new CourierState(c.getId(), data.specializations.getOrDefault(c.getId(), Specialization.GENERALIST),
+                            c.getEntity().map(e -> pos(e.blockPosition())).orElse(whPos), cq.size(), maxParallel, c.getSaturation(),
+                            c.getCitizenSkillHandler().getLevel(Skill.Agility), c.getCitizenSkillHandler().getLevel(Skill.Adaptability),
+                            c.getCitizenSkillHandler().getLevel(Skill.Strength)));
+                    }
+                }
+            }
+
+            // 2. Classify the Warehouse queue.
             final Map<String, IToken<?>> byId = new HashMap<>();
+            final Map<String, Integer> effective = new HashMap<>();
+            final List<PlanTask> planTasks = new ArrayList<>();
             for (int idx = 0; idx < queue.size(); idx++)
             {
                 final IToken<?> token = queue.get(idx);
-                final IRequest<?> req = rm.getRequestForToken(token);
                 final String id = token.toString();
                 byId.put(id, token);
+                final IRequest<?> req = rm.getRequestForToken(token);
                 if (req == null)
                 {
-                    // MineColonies removes dead tokens itself on the next courier pick; keep its position.
-                    items.add(new QueuePlanner.Item(id, idx, DEAD_TOKEN_PRIORITY, now, PriorityClass.LOW));
+                    effective.put(id, DEAD_TOKEN_PRIORITY);
                     continue;
                 }
-                final TaskFacts facts = facts(colony, wh, req, raid, starving);
+                final TaskFacts facts = facts(colony, req, raid, starving);
                 final Classification c = rules.classify(facts);
+                classified.put(id, c);
                 final TaskBoard.Record existing = data.board.get(id);
                 final long firstSeen = existing == null ? now : existing.firstSeen;
-                items.add(new QueuePlanner.Item(id, idx, aging.effective(c.priorityClass(), now - firstSeen), firstSeen, c.priorityClass()));
-                observed.add(observe(id, facts, c, TaskBoard.Status.QUEUED, -1, req));
-                tokens.put(id, token);
+                final int eff = aging.effective(c.priorityClass(), now - firstSeen);
+                effective.put(id, eff);
+                if (assign && office && facts.hutPos() != 0)
+                {
+                    final BlockPos target = BlockPos.of(facts.hutPos());
+                    if (WorldUtil.isBlockLoaded(colony.getWorld(), target))
+                    {
+                        final boolean due = !(req.getRequest() instanceof Pickup p) || p.getDay() <= colonyDay;
+                        planTasks.add(new PlanTask(id, facts.kind() != TaskKind.PICKUP, pos(target), eff, c.priorityClass(), due, idx));
+                    }
+                }
             }
 
-            final CourierAssignmentModule couriers = wh.getModule(CourierAssignmentModule.class);
+            // 3. Phase 2: put batches straight into couriers' queues.
+            if (assign && office && !states.isEmpty() && !planTasks.isEmpty())
+            {
+                final Batcher.Result batches = Batcher.build(planTasks, inFlight, FreightConfig.batching(batchCap));
+                final AssignmentScorer scorer = new AssignmentScorer(FreightConfig.weights(), FreightConfig.BACKHAUL_MAX.get());
+                final Solver.Result result = Solver.solve(states, batches.batches(), whPos, scorer, profile.managedCouriers(), FreightConfig.SWAP_PASSES.get());
+                for (final Solver.Assignment a : result.assignments())
+                {
+                    final LinkedList<IToken<?>> cq = stores.get(a.courier().id()).getQueue();
+                    final int stops = a.scored().taken().size();
+                    for (final PlanTask t : a.scored().taken())
+                    {
+                        final IToken<?> token = byId.get(t.id());
+                        if (token != null && queue.remove(token))
+                        {
+                            cq.addLast(token);
+                            data.assignedTokens.add(t.id());
+                            data.assignNotes.put(t.id(), note(a.courier().spec(), stops, a.scored().route(), false));
+                            assignedNow++;
+                        }
+                    }
+                }
+                for (final Solver.Preemption p : result.preemptions())
+                {
+                    final IToken<?> token = byId.get(p.task().id());
+                    if (token != null && queue.remove(token))
+                    {
+                        final LinkedList<IToken<?>> cq = stores.get(p.courier().id()).getQueue();
+                        // Never in front of the task the courier is doing now.
+                        cq.add(Math.min(1, cq.size()), token);
+                        data.assignedTokens.add(p.task().id());
+                        data.assignNotes.put(p.task().id(), note(p.courier().spec(), 1, p.route(), true));
+                        assignedNow++;
+                    }
+                }
+                if (!result.assignments().isEmpty() || !result.preemptions().isEmpty())
+                {
+                    queueChanged = true;
+                    requestSystemChanged = true;
+                }
+            }
+
+            // 4. Phase 1 ordering for whatever is still waiting (couriers that empty their queue between passes).
+            if (mayReorder && office && queue.size() > 1)
+            {
+                final List<QueuePlanner.Item> items = new ArrayList<>(queue.size());
+                for (int idx = 0; idx < queue.size(); idx++)
+                {
+                    final String id = queue.get(idx).toString();
+                    final Classification c = classified.get(id);
+                    final TaskBoard.Record existing = data.board.get(id);
+                    items.add(new QueuePlanner.Item(id, idx, effective.getOrDefault(id, DEAD_TOKEN_PRIORITY),
+                        existing == null ? now : existing.firstSeen, c == null ? PriorityClass.LOW : c.priorityClass()));
+                }
+                final QueuePlanner.Plan p = QueuePlanner.plan(items, profile.lookahead());
+                if (p.changed())
+                {
+                    final List<IToken<?>> newOrder = new ArrayList<>(queue.size());
+                    for (final String id : p.order())
+                    {
+                        newOrder.add(byId.get(id));
+                    }
+                    queue.clear();
+                    queue.addAll(newOrder);
+                    queueChanged = true;
+                    reordered++;
+                }
+                if (FreightConfig.BOOST_CRITICAL.get())
+                {
+                    boost(rm, byId, p.boost());
+                }
+            }
+            if (queueChanged)
+            {
+                queueModule.markDirty();
+            }
+
+            // 5. Observe both queues for the board.
+            for (final IToken<?> token : queue)
+            {
+                final IRequest<?> req = rm.getRequestForToken(token);
+                if (req == null)
+                {
+                    continue;
+                }
+                final String id = token.toString();
+                final TaskFacts facts = facts(colony, req, raid, starving);
+                observed.add(observe(id, facts, classified.computeIfAbsent(id, k -> rules.classify(facts)), TaskBoard.Status.QUEUED, -1, req));
+                tokens.put(id, token);
+            }
             if (couriers != null)
             {
                 for (final ICitizenData courier : couriers.getAssignedCitizen())
@@ -193,33 +374,24 @@ public final class DispatchService
                             continue;
                         }
                         final String id = token.toString();
-                        final TaskFacts facts = facts(colony, wh, req, raid, starving);
+                        final TaskFacts facts = facts(colony, req, raid, starving);
                         observed.add(observe(id, facts, rules.classify(facts), TaskBoard.Status.ASSIGNED, courier.getId(), req));
                         tokens.put(id, token);
                     }
                 }
             }
+        }
 
-            if (mayReorder && hasDispatchOffice(wh) && items.size() > 1)
-            {
-                final QueuePlanner.Plan p = QueuePlanner.plan(items, profile.lookahead());
-                if (p.changed() && queue.size() == items.size())
-                {
-                    final List<IToken<?>> newOrder = new ArrayList<>(queue.size());
-                    for (final String id : p.order())
-                    {
-                        newOrder.add(byId.get(id));
-                    }
-                    queue.clear();
-                    queue.addAll(newOrder);
-                    queueModule.markDirty();
-                    reordered++;
-                }
-                if (FreightConfig.BOOST_CRITICAL.get())
-                {
-                    boost(rm, byId, p.boost());
-                }
-            }
+        if (release)
+        {
+            data.assignedTokens.clear();
+        }
+        data.assignedTokens.retainAll(tokens.keySet());
+        data.assignNotes.keySet().retainAll(tokens.keySet());
+        data.lastAssignments = assignedNow;
+        if (requestSystemChanged)
+        {
+            rm.markDirty();
         }
 
         // Tasks that vanished: failed if MineColonies still knows them in a failed/cancelled state.
@@ -246,11 +418,54 @@ public final class DispatchService
             r.effective = aging.effective(r.classification.priorityClass(), now - r.firstSeen);
         }
         post(colony, events);
-        if (!events.isEmpty() || reordered > 0)
+        if (!events.isEmpty() || reordered > 0 || assignedNow > 0)
         {
             FreightState.markDirty();
         }
         return reordered;
+    }
+
+    /**
+     * Moves the not-yet-started tasks of a courier (everything after the first, and not being gathered right now)
+     * back to the front of the Warehouse queue, keeping their order.
+     *
+     * @param only when not null, only these task ids (the ones this mod assigned)
+     */
+    private static int handBack(final LinkedList<IToken<?>> cq, final Set<IToken<?>> ongoing, final List<IToken<?>> warehouseQueue,
+                                @Nullable final Set<String> only, final ColonyFreightData data)
+    {
+        final List<IToken<?>> back = new ArrayList<>();
+        for (int i = 1; i < cq.size(); i++)
+        {
+            final IToken<?> t = cq.get(i);
+            if (ongoing.contains(t) || (only != null && !only.contains(t.toString())))
+            {
+                continue;
+            }
+            back.add(t);
+        }
+        if (back.isEmpty())
+        {
+            return 0;
+        }
+        cq.removeAll(back);
+        warehouseQueue.addAll(0, back);
+        for (final IToken<?> t : back)
+        {
+            data.assignedTokens.remove(t.toString());
+            data.assignNotes.remove(t.toString());
+        }
+        return back.size();
+    }
+
+    private static String note(final Specialization spec, final int stops, final double route, final boolean preempt)
+    {
+        return spec.key() + "|" + stops + "|" + Math.round(route) + "|" + preempt;
+    }
+
+    private static Pos pos(final BlockPos p)
+    {
+        return new Pos(p.getX(), p.getY(), p.getZ());
     }
 
     /** Raises a Critical request's native priority to MineColonies' aging maximum with its own public aging call. */
@@ -272,7 +487,7 @@ public final class DispatchService
         }
     }
 
-    private static TaskFacts facts(final IColony colony, final IWareHouse wh, final IRequest<?> req, final boolean raid, final int starving)
+    private static TaskFacts facts(final IColony colony, final IRequest<?> req, final boolean raid, final int starving)
     {
         TaskKind kind = TaskKind.DELIVERY;
         BlockPos hut = null;

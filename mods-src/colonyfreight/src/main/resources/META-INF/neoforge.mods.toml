@@ -9,9 +9,10 @@ version = "${file.jarVersion}"
 displayName = "Colony Freight"
 authors = "Scott (Arcanus Ex Machina personal build)"
 description = '''
-Phase 1: a Dispatcher, a task board with priority classes and aging, and per-colony priority rules for
-MineColonies couriers. Only reorders MineColonies' own Warehouse request queue (no mixins, no item ownership),
-so a colony can switch back to vanilla behaviour or remove the mod at any time.
+A Dispatcher for MineColonies couriers: task board with priority classes and aging, player priority rules,
+courier roles (Runner, Hauler, Collector), trip batching with backhaul, large-order waves and Critical rush-ins.
+Works with MineColonies' own couriers and request system (no mixins), so a colony can switch back to vanilla
+behaviour or remove the mod at any time.
 '''
 
 [[dependencies.colonyfreight]]

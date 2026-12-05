@@ -2,12 +2,10 @@
   "colonyfreight.mode.dispatch": "Dispatch",
   "colonyfreight.mode.vanilla": "Vanilla couriers",
   "colonyfreight.mode.disabled_server": "Off (disabled in server config)",
-
   "colonyfreight.class.critical": "Critical",
   "colonyfreight.class.high": "High",
   "colonyfreight.class.normal": "Normal",
   "colonyfreight.class.low": "Low",
-
   "colonyfreight.kind.delivery": "Delivery",
   "colonyfreight.kind.pickup": "Pickup",
   "colonyfreight.kind.player_order": "Postbox order",
@@ -17,7 +15,6 @@
   "colonyfreight.kind.consolidation": "Consolidation",
   "colonyfreight.kind.cycle_count": "Cycle count",
   "colonyfreight.kind.freight": "Freight",
-
   "colonyfreight.reason.rule_hut": "your rule for this hut",
   "colonyfreight.reason.rule_item": "your rule for this item",
   "colonyfreight.reason.rule_building": "your rule for this building type",
@@ -28,9 +25,7 @@
   "colonyfreight.reason.default_building": "default for this building type",
   "colonyfreight.reason.pickup": "routine pickup",
   "colonyfreight.reason.routine": "routine delivery",
-
   "colonyfreight.board.queued": "waiting",
-
   "colonyfreight.command.no_colony": "You are not standing in a colony.",
   "colonyfreight.command.no_permission": "You do not have permission to do that in this colony.",
   "colonyfreight.command.no_citizen": "This colony has no citizen with id %s.",
@@ -51,7 +46,22 @@
   "colonyfreight.command.status.backlog": "Open tasks: %s Critical, %s High, %s Normal, %s Low",
   "colonyfreight.command.status.kpi_day": "Last day: %s done, %s failed, mean lead time %s s, 90th percentile %s s",
   "colonyfreight.command.status.kpi_week": "Last 7 days: %s done, %s failed, mean lead time %s s, 90th percentile %s s",
-  "colonyfreight.command.status.cost": "Last scan took %s microseconds and reordered %s queue(s).",
+  "colonyfreight.command.status.cost": "Last scan took %s microseconds, reordered %s queue(s) and gave couriers %s task(s).",
   "colonyfreight.command.board.empty": "No courier tasks right now.",
-  "colonyfreight.command.board.line": "[%s] %s %s -> %s, %s, waited %s s, priority %s (%s)"
+  "colonyfreight.command.board.line": "[%s] %s %s -> %s, %s, waited %s s, priority %s (%s)",
+  "colonyfreight.spec.generalist": "Generalist",
+  "colonyfreight.spec.runner": "Runner",
+  "colonyfreight.spec.hauler": "Hauler",
+  "colonyfreight.spec.collector": "Collector",
+  "colonyfreight.spec.stocker": "Stocker",
+  "colonyfreight.spec.depot_keeper": "Depot Keeper",
+  "colonyfreight.courier_state.working": "working",
+  "colonyfreight.courier_state.resting": "resting",
+  "colonyfreight.courier_state.asleep": "asleep",
+  "colonyfreight.board.assigned": "%s (%s, %s stops, %s blocks)",
+  "colonyfreight.board.assigned_preempt": "%s (%s, rushed in next, %s stop, %s blocks)",
+  "colonyfreight.command.courier_line": "#%s %s: %s, %s task(s) queued, carries %s deliveries per trip, %s",
+  "colonyfreight.command.no_couriers": "This colony has no couriers assigned to a Warehouse.",
+  "colonyfreight.command.not_courier": "Citizen %s is not a courier.",
+  "colonyfreight.command.role_set": "%s is now a %s."
 }

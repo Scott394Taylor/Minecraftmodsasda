@@ -6,6 +6,7 @@ import com.aexm.colonyfreight.api.IColonyFreightApi;
 import com.aexm.colonyfreight.api.IPriorityRule;
 import com.aexm.colonyfreight.command.FreightCommands;
 import com.aexm.colonyfreight.config.FreightConfig;
+import com.aexm.colonyfreight.courier.CourierQueues;
 import com.aexm.colonyfreight.core.DispatchService;
 import com.aexm.colonyfreight.core.FreightScheduler;
 import com.aexm.colonyfreight.core.FreightState;
@@ -82,6 +83,7 @@ public final class ColonyFreight
     {
         FreightScheduler.clear();
         DispatchService.clear();
+        CourierQueues.clear();
     }
 
     public static List<IPriorityRule> externalRules()
