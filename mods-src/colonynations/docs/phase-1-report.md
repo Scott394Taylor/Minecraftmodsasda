@@ -1,0 +1,28 @@
+# Phase 1 report
+
+## Done
+
+- Nations, settlements, cultures, governments, personalities from datapacks.
+- Region planning around players; existing-world rule `UNEXPLORED_ONLY` (Scott, 2026-12-05) via inhabited time read from region files.
+- Abstract economy and build planner, time-sliced (2 settlement-days per tick).
+- Founding: real MineColonies colony owned by the nation's FakePlayer, buildings pasted with MineColonies' creative handler, levels set like MineColonies' own creative paste.
+- Player colonies registered as player nations (also colonies made before install).
+- Sleep-side hand-off (real buildings copied back).
+- Read-only API (`INationsApi`) and 10 NeoForge events, `HostilityEvent` cancellable.
+- `/colonynations status | list [settlements] | inspect | nearest | found | plan | advance | relation`.
+- Save: gzip JSON, versioned, unreadable saves kept aside.
+
+## Deviations from the spec
+
+| # | Spec | What was done | Why |
+|---|---|---|---|
+| D1 | Settlements placed at world generation | planned abstractly, founded when a player comes near | a colony cannot be created inside world generation (no colony manager on WorldGenRegion); avoids force loading |
+| D2 | Hostile standing maps to MineColonies Hostile rank | off by default (`mapHostileRank`) | Hostile rank makes guards attack, which would be war |
+| D3 | Full hand-off both ways | Phase 1 copies buildings only, population stays abstract | MineColonies spawns its own first citizens; copying that count would shrink towns |
+| D4 | Rotation of buildings | all buildings face the same way (no rotation) | simplest correct layout; rotation toward the Town Hall in Phase 2 |
+| D5 | All template buildings placed | only those inside the colony's initial claim (about 9 at default size); the rest stay unplaced | huts outside the claim do not register |
+| D6 | Blocked sites | stay abstract with a reason (shown by `inspect`) | relocation is Phase 2 |
+
+## Not yet verified
+
+The Minecraft-side code compiles in CI; it has not been played. The first in-game run should follow the test plan's Phase 1 checks on a copy of the world.
