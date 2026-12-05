@@ -24,6 +24,6 @@ public interface IColonyFreightApi
     /** Snapshot of the colony's task board, highest effective priority first. Server side only. */
     List<FreightTaskView> tasks(IColony colony);
 
-    /** True when this colony is not toggled to vanilla and has a seated Dispatcher with a Dispatch Office. */
+    /** True when this colony is not toggled to vanilla, has a seated Dispatcher and a Warehouse at the dispatch level. */
     boolean isDispatchActive(IColony colony);
 }

@@ -48,4 +48,20 @@ public enum Specialization
     {
         return this != STOCKER && this != DEPOT_KEEPER;
     }
+
+    /** Next role a player can pick, in the order Generalist, Runner, Hauler, Collector, then back to Generalist. */
+    public Specialization nextSelectable()
+    {
+        final Specialization[] all = values();
+        int i = ordinal();
+        for (int n = 0; n < all.length; n++)
+        {
+            i = (i + 1) % all.length;
+            if (all[i].selectable())
+            {
+                return all[i];
+            }
+        }
+        return GENERALIST;
+    }
 }

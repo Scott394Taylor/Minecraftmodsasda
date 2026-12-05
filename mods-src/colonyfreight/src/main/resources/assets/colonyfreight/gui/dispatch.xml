@@ -1,0 +1,50 @@
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd"
+    size="190 244">
+    <image source="minecolonies:textures/gui/builderhut/builder_paper.png" size="190 244"/>
+    <!-- Header text comes from the module's getDesc() via AbstractModuleWindow (id "desc"). -->
+    <text id="desc" size="130 11" pos="30 12" textalign="MIDDLE" color="black"/>
+
+    <text id="status" pos="13 26" size="164 18" color="black" textscale="0.8" wrap="true"/>
+    <text id="dispatcher" pos="13 45" size="164 9" color="#303030" textscale="0.8"/>
+    <text id="summary" pos="13 55" size="164 16" color="#303030" textscale="0.7" wrap="true"/>
+
+    <button id="page_board" pos="13 73" size="54 14" label="$(colonyfreight.gui.page.board)" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="page_couriers" pos="68 73" size="54 14" label="$(colonyfreight.gui.page.couriers)" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="page_dispatcher" pos="123 73" size="54 14" label="$(colonyfreight.gui.page.dispatcher)" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+
+    <text id="empty" pos="13 94" size="164 9" color="#606060" textscale="0.8" textalign="MIDDLE"/>
+
+    <list id="board" pos="13 90" size="164 124">
+        <box size="100% 21" linewidth="0">
+            <text id="cls" pos="0 1" size="36 9" textscale="0.7"/>
+            <text id="main" pos="36 1" size="124 9" color="black" textscale="0.7"/>
+            <text id="detail" pos="0 11" size="160 9" color="#505050" textscale="0.6"/>
+        </box>
+    </list>
+
+    <list id="couriers" pos="13 90" size="164 124">
+        <box size="100% 21" linewidth="0">
+            <text id="name" pos="0 1" size="100 9" color="black" textscale="0.8"/>
+            <button id="role" pos="102 0" size="58 12" textcolor="black" textscale="0.7"
+                    source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+            <text id="cdetail" pos="0 12" size="160 9" color="#505050" textscale="0.6"/>
+        </box>
+    </list>
+
+    <list id="candidates" pos="13 90" size="164 124">
+        <box size="100% 21" linewidth="0">
+            <text id="cname" pos="0 1" size="110 9" color="black" textscale="0.8"/>
+            <button id="seat" pos="114 0" size="46 12" textcolor="black" textscale="0.7"
+                    source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+            <text id="kdetail" pos="0 12" size="160 9" color="#505050" textscale="0.6"/>
+        </box>
+    </list>
+
+    <button id="mode" pos="13 218" size="100 16" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="clear_seat" pos="117 218" size="60 16" label="$(colonyfreight.gui.clear_seat)" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+</window>

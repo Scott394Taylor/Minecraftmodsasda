@@ -18,7 +18,7 @@ public final class FreightConfig
     public static final ModConfigSpec.BooleanValue ENABLED;
     public static final ModConfigSpec.IntValue TICK_BUDGET_MICROS;
     public static final ModConfigSpec.IntValue SCAN_INTERVAL_TICKS;
-    public static final ModConfigSpec.IntValue DISPATCH_OFFICE_MIN_WAREHOUSE_LEVEL;
+    public static final ModConfigSpec.IntValue DISPATCH_MIN_WAREHOUSE_LEVEL;
     public static final ModConfigSpec.IntValue AGING_STEP_TICKS;
     public static final ModConfigSpec.IntValue AGING_PER_STEP;
     public static final ModConfigSpec.IntValue AGING_CAP;
@@ -48,8 +48,8 @@ public final class FreightConfig
             .defineInRange("tickBudgetMicros", 1000, 100, 20000);
         SCAN_INTERVAL_TICKS = b.comment("How often the task board of a colony WITHOUT a Dispatcher is refreshed (KPIs only, no reordering).")
             .defineInRange("scanIntervalTicks", 100, 20, 1200);
-        DISPATCH_OFFICE_MIN_WAREHOUSE_LEVEL = b.comment("Warehouse level that counts as having a Dispatch Office (spec: level 2+).")
-            .defineInRange("dispatchOfficeMinWarehouseLevel", 2, 1, 5);
+        DISPATCH_MIN_WAREHOUSE_LEVEL = b.comment("Warehouse level from which the Dispatcher works (the Dispatch tab lives in the Warehouse window; spec: level 2+).")
+            .defineInRange("dispatchMinWarehouseLevel", 2, 1, 5);
         b.pop();
 
         b.push("priority");

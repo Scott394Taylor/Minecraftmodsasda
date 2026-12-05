@@ -14,6 +14,8 @@ import com.aexm.colonyfreight.data.ColonyFreightData;
 import com.aexm.colonyfreight.data.PriorityRulesLoader;
 import com.aexm.colonyfreight.dispatch.TaskBoard;
 import com.aexm.colonyfreight.integration.CompatDetector;
+import com.aexm.colonyfreight.net.FreightNetwork;
+import com.aexm.colonyfreight.ui.DispatchModules;
 import com.minecolonies.api.colony.IColony;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
@@ -35,8 +37,9 @@ import java.util.List;
  * Colony Freight: a dispatch and logistics layer for MineColonies couriers.
  * <p>
  * Design rule (docs/01-architecture.md): no Mixins, no reflection, no access transformers. MineColonies' AGENTS.md
- * says it does not support addons that patch its internals. Phase 1 only reads MineColonies' request system and
- * reorders the Warehouse request queue through its public module method; see docs/00-ground-truth.md section 10.
+ * says it does not support addons that patch its internals. Colony Freight reads MineColonies' request system,
+ * reorders the Warehouse request queue and fills couriers' own queues through public methods, and adds a
+ * Dispatch tab to the Warehouse window through the building-module list; see docs/00-ground-truth.md.
  */
 @Mod(ColonyFreight.MOD_ID)
 public final class ColonyFreight
@@ -54,6 +57,7 @@ public final class ColonyFreight
 
         modBus.addListener(ColonyFreight::onCommonSetup);
         modBus.addListener(ColonyFreight::onLoadComplete);
+        modBus.addListener(FreightNetwork::register);
 
         NeoForge.EVENT_BUS.addListener(FreightScheduler::onServerTick);
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, PriorityRulesLoader::register);
@@ -65,7 +69,11 @@ public final class ColonyFreight
 
     private static void onCommonSetup(final FMLCommonSetupEvent event)
     {
-        event.enqueueWork(CompatDetector::logFindings);
+        event.enqueueWork(() -> {
+            CompatDetector.logFindings();
+            // Warehouse window "Dispatch" tab (docs/09 Q2): a view-only MineColonies module, nothing saved.
+            DispatchModules.attachToWarehouse();
+        });
     }
 
     private static void onLoadComplete(final FMLLoadCompleteEvent event)

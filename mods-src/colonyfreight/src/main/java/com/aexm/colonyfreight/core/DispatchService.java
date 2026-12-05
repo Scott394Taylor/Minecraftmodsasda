@@ -105,10 +105,10 @@ public final class DispatchService
             d.getCitizenSkillHandler().getLevel(Skill.Adaptability));
     }
 
-    /** A Warehouse counts as having a Dispatch Office from the configured level (default 2). */
-    public static boolean hasDispatchOffice(final IWareHouse wareHouse)
+    /** The Dispatcher works from a Warehouse at or above the configured level (default 2). */
+    public static boolean canDispatch(final IWareHouse wareHouse)
     {
-        return wareHouse.getBuildingLevel() >= FreightConfig.DISPATCH_OFFICE_MIN_WAREHOUSE_LEVEL.get();
+        return wareHouse.getBuildingLevel() >= FreightConfig.DISPATCH_MIN_WAREHOUSE_LEVEL.get();
     }
 
     public static boolean dispatchActive(final IColony colony, final ColonyFreightData data)
@@ -119,7 +119,7 @@ public final class DispatchService
         }
         for (final IWareHouse wh : colony.getServerBuildingManager().getWareHouses())
         {
-            if (hasDispatchOffice(wh))
+            if (canDispatch(wh))
             {
                 return true;
             }
@@ -173,7 +173,7 @@ public final class DispatchService
                 continue;
             }
             final List<IToken<?>> queue = queueModule.getMutableRequestList();
-            final boolean office = hasDispatchOffice(wh);
+            final boolean office = canDispatch(wh);
             final Pos whPos = pos(wh.getPosition());
             boolean queueChanged = false;
 

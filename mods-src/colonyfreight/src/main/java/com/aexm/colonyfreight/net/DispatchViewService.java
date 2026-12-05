@@ -1,0 +1,232 @@
+package com.aexm.colonyfreight.net;
+
+import com.aexm.colonyfreight.config.FreightConfig;
+import com.aexm.colonyfreight.core.DispatchService;
+import com.aexm.colonyfreight.core.FreightActions;
+import com.aexm.colonyfreight.core.FreightState;
+import com.aexm.colonyfreight.core.FreightText;
+import com.aexm.colonyfreight.courier.Specialization;
+import com.aexm.colonyfreight.data.ColonyFreightData;
+import com.aexm.colonyfreight.dispatch.DispatcherProfile;
+import com.aexm.colonyfreight.dispatch.KpiWindow;
+import com.aexm.colonyfreight.dispatch.PriorityClass;
+import com.aexm.colonyfreight.dispatch.TaskBoard;
+import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.IColonyManager;
+import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.colony.buildings.workerbuildings.IWareHouse;
+import com.minecolonies.api.colony.permissions.Action;
+import com.minecolonies.api.entity.citizen.Skill;
+import com.minecolonies.core.colony.buildings.modules.CourierAssignmentModule;
+import com.minecolonies.core.colony.jobs.JobDeliveryman;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Server side of the Warehouse Dispatch tab. Builds the view from the same data the commands read and applies
+ * button presses through {@link FreightActions}. Viewing needs ACCESS_HUTS, changing needs MANAGE_HUTS, and the
+ * position must be a Warehouse of that colony.
+ */
+public final class DispatchViewService
+{
+    private static final long TICKS_PER_DAY = 24000L;
+
+    private DispatchViewService()
+    {
+    }
+
+    public static void sendView(final ServerPlayer player, final int colonyId, final ResourceLocation dimension, final BlockPos pos)
+    {
+        final IColony colony = colony(player, colonyId, dimension, Action.ACCESS_HUTS);
+        final IWareHouse wh = colony == null ? null : warehouse(colony, pos);
+        final ColonyFreightData data = wh == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return;
+        }
+        PacketDistributor.sendToPlayer(player, build(player, colony, wh, data));
+    }
+
+    public static void perform(final ServerPlayer player, final DispatchActionPayload p)
+    {
+        final IColony colony = colony(player, p.colonyId(), p.dimension(), Action.MANAGE_HUTS);
+        final IWareHouse wh = colony == null ? null : warehouse(colony, p.warehouse());
+        final ColonyFreightData data = wh == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return;
+        }
+        switch (p.action())
+        {
+            case DispatchActionPayload.MODE_DISPATCH -> FreightActions.setEnabled(data, true);
+            case DispatchActionPayload.MODE_VANILLA -> FreightActions.setEnabled(data, false);
+            case DispatchActionPayload.SEAT -> FreightActions.setDispatcher(colony, data, Math.max(0, p.citizenId()));
+            case DispatchActionPayload.CLEAR_SEAT -> FreightActions.setDispatcher(colony, data, -1);
+            case DispatchActionPayload.ROLE ->
+            {
+                final Specialization sp = Specialization.parse(p.value());
+                if (sp != null && sp.selectable())
+                {
+                    FreightActions.setRole(colony, data, p.citizenId(), sp);
+                }
+            }
+            default ->
+            {
+                return;
+            }
+        }
+        PacketDistributor.sendToPlayer(player, build(player, colony, wh, data));
+    }
+
+    private static IColony colony(final ServerPlayer player, final int colonyId, final ResourceLocation dimension, final Action needed)
+    {
+        final IColony colony = IColonyManager.getInstance().getColonyByDimension(colonyId, ResourceKey.create(Registries.DIMENSION, dimension));
+        if (colony == null || !colony.getPermissions().hasPermission(player, needed))
+        {
+            return null;
+        }
+        return colony;
+    }
+
+    private static IWareHouse warehouse(final IColony colony, final BlockPos pos)
+    {
+        final IBuilding b = colony.getServerBuildingManager().getBuilding(pos);
+        return b instanceof IWareHouse wh ? wh : null;
+    }
+
+    static DispatchViewPayload build(final ServerPlayer player, final IColony colony, final IWareHouse wh, final ColonyFreightData data)
+    {
+        final boolean canManage = colony.getPermissions().hasPermission(player, Action.MANAGE_HUTS);
+        final ICitizenData dispatcher = DispatchService.dispatcher(colony, data);
+
+        final Component status;
+        if (!FreightConfig.ENABLED.get())
+        {
+            status = Component.translatable("colonyfreight.gui.status.server_off");
+        }
+        else if (!data.enabled)
+        {
+            status = Component.translatable("colonyfreight.gui.status.vanilla");
+        }
+        else if (dispatcher == null)
+        {
+            status = Component.translatable("colonyfreight.gui.status.no_dispatcher");
+        }
+        else if (!DispatchService.canDispatch(wh))
+        {
+            status = Component.translatable("colonyfreight.gui.status.level", FreightConfig.DISPATCH_MIN_WAREHOUSE_LEVEL.get());
+        }
+        else
+        {
+            status = Component.translatable("colonyfreight.gui.status.active");
+        }
+
+        final Component dispatcherLine;
+        if (dispatcher == null)
+        {
+            dispatcherLine = Component.translatable("colonyfreight.gui.dispatcher.none");
+        }
+        else
+        {
+            final DispatcherProfile p = DispatchService.profile(colony, data);
+            dispatcherLine = Component.translatable("colonyfreight.gui.dispatcher.seated", dispatcher.getName(),
+                FreightText.seconds(p.intervalTicks()), p.managedCouriers());
+        }
+
+        final long now = colony.getWorld().getGameTime();
+        final Map<PriorityClass, Integer> backlog = data.board.backlogByClass();
+        final KpiWindow.Summary day = data.board.kpis().summary(now, TICKS_PER_DAY, null);
+        final Component summary = Component.translatable("colonyfreight.gui.summary",
+            backlog.get(PriorityClass.CRITICAL), backlog.get(PriorityClass.HIGH), backlog.get(PriorityClass.NORMAL), backlog.get(PriorityClass.LOW),
+            day.completed(), FreightText.seconds(day.meanLeadTicks()), FreightText.seconds(day.p90LeadTicks()));
+
+        return new DispatchViewPayload(wh.getPosition(), canManage, data.enabled, status, dispatcherLine, summary,
+            board(colony, data, now), couriers(wh, data), candidates(colony, data));
+    }
+
+    private static List<DispatchViewPayload.BoardLine> board(final IColony colony, final ColonyFreightData data, final long now)
+    {
+        final List<TaskBoard.Record> records = new ArrayList<>(data.board.records());
+        records.sort(Comparator.comparingInt((TaskBoard.Record r) -> -r.effective).thenComparingLong(r -> r.firstSeen));
+        final List<DispatchViewPayload.BoardLine> out = new ArrayList<>();
+        for (final TaskBoard.Record r : records.subList(0, Math.min(DispatchViewPayload.MAX_BOARD, records.size())))
+        {
+            final IBuilding hut = colony.getServerBuildingManager().getBuilding(BlockPos.of(r.hutPos));
+            final Component target = hut == null
+                ? Component.literal(BlockPos.of(r.hutPos).toShortString())
+                : Component.translatable(hut.getBuildingDisplayName());
+            final Component main = Component.translatable("colonyfreight.gui.board.main",
+                Component.translatable("colonyfreight.kind." + r.kind.name().toLowerCase(Locale.ROOT)),
+                r.item.isEmpty() ? "-" : r.count + "x " + r.item,
+                target);
+            final Component who = r.courierId < 0
+                ? Component.translatable("colonyfreight.board.queued")
+                : FreightText.assignedTo(colony, r.courierId, data.assignNotes.get(r.id));
+            final Component detail = Component.translatable("colonyfreight.gui.board.detail", who, FreightText.seconds(now - r.firstSeen),
+                Component.translatable("colonyfreight.reason." + r.classification.reason()));
+            out.add(new DispatchViewPayload.BoardLine(r.classification.priorityClass().key(), main, detail));
+        }
+        return out;
+    }
+
+    private static List<DispatchViewPayload.CourierLine> couriers(final IWareHouse wh, final ColonyFreightData data)
+    {
+        final List<DispatchViewPayload.CourierLine> out = new ArrayList<>();
+        final CourierAssignmentModule module = wh.getModule(CourierAssignmentModule.class);
+        if (module == null)
+        {
+            return out;
+        }
+        for (final ICitizenData c : module.getAssignedCitizen())
+        {
+            if (out.size() >= DispatchViewPayload.MAX_COURIERS)
+            {
+                break;
+            }
+            if (!(c.getJob() instanceof JobDeliveryman job))
+            {
+                continue;
+            }
+            final Specialization sp = data.specializations.getOrDefault(c.getId(), Specialization.GENERALIST);
+            final String state = c.isAsleep() ? "asleep" : c.isWorking() ? "working" : "resting";
+            out.add(new DispatchViewPayload.CourierLine(c.getId(), c.getName(), sp.key(),
+                Component.translatable("colonyfreight.gui.courier.detail", job.getTaskQueue().size(), job.getMaxParallelDeliveries(),
+                    Component.translatable("colonyfreight.courier_state." + state))));
+        }
+        return out;
+    }
+
+    private static List<DispatchViewPayload.CandidateLine> candidates(final IColony colony, final ColonyFreightData data)
+    {
+        final List<DispatchViewPayload.CandidateLine> out = new ArrayList<>();
+        final List<ICitizenData> list = new ArrayList<>(FreightActions.candidates(colony, DispatchViewPayload.MAX_CANDIDATES));
+        final ICitizenData seated = DispatchService.dispatcher(colony, data);
+        if (seated != null && list.stream().noneMatch(c -> c.getId() == seated.getId()))
+        {
+            list.add(0, seated);
+        }
+        for (final ICitizenData c : list)
+        {
+            final int intel = c.getCitizenSkillHandler().getLevel(Skill.Intelligence);
+            final int adapt = c.getCitizenSkillHandler().getLevel(Skill.Adaptability);
+            final DispatcherProfile p = DispatcherProfile.fromSkills(intel, adapt);
+            out.add(new DispatchViewPayload.CandidateLine(c.getId(), c.getName(),
+                Component.translatable("colonyfreight.gui.candidate.detail", intel, adapt, FreightText.seconds(p.intervalTicks()),
+                    p.managedCouriers()),
+                seated != null && seated.getId() == c.getId()));
+        }
+        return out;
+    }
+}

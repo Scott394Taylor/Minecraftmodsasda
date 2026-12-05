@@ -1,6 +1,7 @@
 /**
- * New MineColonies buildings (Distribution Center upgrade, Depot, Freight Dock, Courier Lodge, Dispatch Office)
- * registered through MineColonies' building registry with Structurize blueprints (Phases 2 to 5). Specs are in
- * docs/05-blueprints.md. Empty in Phase 1: the Dispatch Office is represented by Warehouse level 2+.
+ * New MineColonies buildings (Depot in Phase 4, Freight Dock in Phase 5) registered through MineColonies' building
+ * registry with Structurize blueprints. Specs are in docs/05-blueprints.md. The Distribution Center is the
+ * MineColonies Warehouse itself; its Dispatch tab is a module view added in {@code ui.DispatchModuleView}
+ * (docs/09 Q2). There is no Dispatch Office hut and no Courier Lodge (docs/09 Q2, Q8).
  */
 package com.aexm.colonyfreight.building;

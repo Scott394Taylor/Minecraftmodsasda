@@ -2,7 +2,9 @@ package com.aexm.colonyfreight.command;
 
 import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.core.DispatchService;
+import com.aexm.colonyfreight.core.FreightActions;
 import com.aexm.colonyfreight.core.FreightState;
+import com.aexm.colonyfreight.core.FreightText;
 import com.aexm.colonyfreight.data.ColonyFreightData;
 import com.aexm.colonyfreight.courier.Specialization;
 import com.aexm.colonyfreight.dispatch.DispatcherProfile;
@@ -41,7 +43,7 @@ import java.util.function.BiFunction;
 /**
  * {@code /colonyfreight} commands for the colony the player stands in. Viewing needs MineColonies' ACCESS_HUTS
  * permission, changing anything needs MANAGE_HUTS, so they work for non-op colony officers too.
- * Phase 1 has no window yet (the Dispatch Board UI is Phase 6); these commands are the player tools.
+ * The Warehouse window's Dispatch tab offers the same actions through {@link FreightActions}.
  */
 public final class FreightCommands
 {
@@ -129,7 +131,7 @@ public final class FreightCommands
             if (!DispatchService.dispatchActive(colony, data) && data.enabled)
             {
                 src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.no_office",
-                    FreightConfig.DISPATCH_OFFICE_MIN_WAREHOUSE_LEVEL.get()), false);
+                    FreightConfig.DISPATCH_MIN_WAREHOUSE_LEVEL.get()), false);
             }
         }
 
@@ -141,17 +143,12 @@ public final class FreightCommands
         final KpiWindow.Summary day = data.board.kpis().summary(now, TICKS_PER_DAY, null);
         final KpiWindow.Summary week = data.board.kpis().summary(now, 7 * TICKS_PER_DAY, null);
         src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.kpi_day", day.completed(), day.failed(),
-            seconds(day.meanLeadTicks()), seconds(day.p90LeadTicks())), false);
+            FreightText.seconds(day.meanLeadTicks()), FreightText.seconds(day.p90LeadTicks())), false);
         src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.kpi_week", week.completed(), week.failed(),
-            seconds(week.meanLeadTicks()), seconds(week.p90LeadTicks())), false);
+            FreightText.seconds(week.meanLeadTicks()), FreightText.seconds(week.p90LeadTicks())), false);
         src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.cost", data.lastScanNanos / 1000L, data.lastReorders,
             data.lastAssignments), false);
         return 1;
-    }
-
-    private static String seconds(final double ticks)
-    {
-        return String.format(Locale.ROOT, "%.1f", ticks / 20.0);
     }
 
     private static int board(final CommandContext<CommandSourceStack> ctx, final int count) throws CommandSyntaxException
@@ -176,35 +173,18 @@ public final class FreightCommands
             final BlockPos hut = BlockPos.of(r.hutPos);
             final Component who = r.courierId < 0
                 ? Component.translatable("colonyfreight.board.queued")
-                : assignedTo(colony, r.courierId, data.assignNotes.get(r.id));
+                : FreightText.assignedTo(colony, r.courierId, data.assignNotes.get(r.id));
             ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.board.line",
                 Component.translatable("colonyfreight.class." + r.classification.priorityClass().key()),
                 Component.translatable("colonyfreight.kind." + r.kind.name().toLowerCase(Locale.ROOT)),
                 r.item.isEmpty() ? "-" : r.count + "x " + r.item,
                 hut.getX() + " " + hut.getY() + " " + hut.getZ(),
                 who,
-                seconds(now - r.firstSeen),
+                FreightText.seconds(now - r.firstSeen),
                 r.effective,
                 Component.translatable("colonyfreight.reason." + r.classification.reason())), false);
         }
         return 1;
-    }
-
-    /** "Name" for native picks, or "Name (Hauler, 3 stops, 182 blocks)" for Dispatcher assignments. */
-    private static Component assignedTo(final IColony colony, final int id, final String note)
-    {
-        final Component name = courierName(colony, id);
-        if (note == null)
-        {
-            return name;
-        }
-        final String[] f = note.split("\\|");
-        if (f.length < 4)
-        {
-            return name;
-        }
-        return Component.translatable("true".equals(f[3]) ? "colonyfreight.board.assigned_preempt" : "colonyfreight.board.assigned",
-            name, Component.translatable("colonyfreight.spec." + f[0]), f[1], f[2]);
     }
 
     private static int couriers(final CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException
@@ -255,30 +235,15 @@ public final class FreightCommands
             return 0;
         }
         final int id = IntegerArgumentType.getInteger(ctx, "citizenId");
-        final ICitizenData c = colony.getCitizenManager().getCivilian(id);
-        if (c == null || !(c.getJob() instanceof JobDeliveryman))
+        if (FreightActions.setRole(colony, data, id, sp) != FreightActions.Result.OK)
         {
             ctx.getSource().sendFailure(Component.translatable("colonyfreight.command.not_courier", id));
             return 0;
         }
-        if (sp == Specialization.GENERALIST)
-        {
-            data.specializations.remove(id);
-        }
-        else
-        {
-            data.specializations.put(id, sp);
-        }
-        FreightState.markDirty();
+        final ICitizenData c = colony.getCitizenManager().getCivilian(id);
         ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.role_set", c.getName(),
             Component.translatable("colonyfreight.spec." + sp.key())), true);
         return 1;
-    }
-
-    private static Component courierName(final IColony colony, final int id)
-    {
-        final ICitizenData c = colony.getCitizenManager().getCivilian(id);
-        return Component.literal(c == null ? "#" + id : c.getName());
     }
 
     private static int setEnabled(final CommandContext<CommandSourceStack> ctx, final boolean enabled) throws CommandSyntaxException
@@ -290,8 +255,7 @@ public final class FreightCommands
         {
             return 0;
         }
-        data.enabled = enabled;
-        FreightState.markDirty();
+        FreightActions.setEnabled(data, enabled);
         ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.mode_set", colony.getName(),
             Component.translatable("colonyfreight.mode." + (enabled ? "dispatch" : "vanilla"))), true);
         return 1;
@@ -305,9 +269,7 @@ public final class FreightCommands
         {
             return 0;
         }
-        final List<ICitizenData> all = new ArrayList<>(colony.getCitizenManager().getCitizens());
-        all.sort(Comparator.comparingInt(FreightCommands::dispatchSkill).reversed());
-        for (final ICitizenData c : all.subList(0, Math.min(8, all.size())))
+        for (final ICitizenData c : FreightActions.candidates(colony, 8))
         {
             final DispatcherProfile p = DispatcherProfile.fromSkills(
                 c.getCitizenSkillHandler().getLevel(Skill.Intelligence), c.getCitizenSkillHandler().getLevel(Skill.Adaptability));
@@ -316,11 +278,6 @@ public final class FreightCommands
                 p.intervalTicks(), p.managedCouriers()), false);
         }
         return 1;
-    }
-
-    private static int dispatchSkill(final ICitizenData c)
-    {
-        return c.getCitizenSkillHandler().getLevel(Skill.Intelligence) + c.getCitizenSkillHandler().getLevel(Skill.Adaptability);
     }
 
     private static int setDispatcher(final CommandContext<CommandSourceStack> ctx, final int citizenId) throws CommandSyntaxException
@@ -332,22 +289,17 @@ public final class FreightCommands
         {
             return 0;
         }
-        if (citizenId < 0)
-        {
-            data.dispatcherId = -1;
-            FreightState.markDirty();
-            ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.dispatcher_cleared"), true);
-            return 1;
-        }
-        final ICitizenData c = colony.getCitizenManager().getCivilian(citizenId);
-        if (c == null)
+        if (FreightActions.setDispatcher(colony, data, citizenId) != FreightActions.Result.OK)
         {
             ctx.getSource().sendFailure(Component.translatable("colonyfreight.command.no_citizen", citizenId));
             return 0;
         }
-        data.dispatcherId = citizenId;
-        data.nextScanTick = 0;
-        FreightState.markDirty();
+        if (citizenId < 0)
+        {
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.dispatcher_cleared"), true);
+            return 1;
+        }
+        final ICitizenData c = colony.getCitizenManager().getCivilian(citizenId);
         ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.dispatcher_set", c.getName()), true);
         return 1;
     }

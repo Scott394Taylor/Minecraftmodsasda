@@ -1,5 +1,5 @@
 /**
- * Network payloads, one request/response pair per window plus incremental updates (Phase 6). Every edit is
- * validated server-side against MineColonies colony permissions. Empty in Phase 1 (commands only).
+ * Network payloads for the Warehouse Dispatch tab: the client asks for a view, the server answers with everything
+ * already computed, and every change is re-checked on the server against MineColonies colony permissions.
  */
 package com.aexm.colonyfreight.net;
