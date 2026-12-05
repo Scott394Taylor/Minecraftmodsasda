@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
  * @param raidActive         colony is being raided right now
  * @param starvingCitizens   citizens at or below the starving threshold
  * @param urgentRestock      Phase 4: a replenishment for a Depot that holds less than half its minimum of the item
+ * @param dockFull           Phase 5: a put-away pickup from a Freight Dock that is at or above its urgent fill
  */
 public record TaskFacts(
     TaskKind kind,
@@ -26,13 +27,21 @@ public record TaskFacts(
     int nativePriority,
     boolean raidActive,
     int starvingCitizens,
-    boolean urgentRestock)
+    boolean urgentRestock,
+    boolean dockFull)
 {
+    public TaskFacts(final TaskKind kind, @Nullable final String hutBuildingType, final long hutPos, @Nullable final String itemId,
+                     final boolean food, final int nativePriority, final boolean raidActive, final int starvingCitizens,
+                     final boolean urgentRestock)
+    {
+        this(kind, hutBuildingType, hutPos, itemId, food, nativePriority, raidActive, starvingCitizens, urgentRestock, false);
+    }
+
     /** Phase 1-3 shape: not an urgent restock. */
     public TaskFacts(final TaskKind kind, @Nullable final String hutBuildingType, final long hutPos, @Nullable final String itemId,
                      final boolean food, final int nativePriority, final boolean raidActive, final int starvingCitizens)
     {
-        this(kind, hutBuildingType, hutPos, itemId, food, nativePriority, raidActive, starvingCitizens, false);
+        this(kind, hutBuildingType, hutPos, itemId, food, nativePriority, raidActive, starvingCitizens, false, false);
     }
 
     /** MineColonies' PLAYER_ACTION_PRIORITY (AbstractDeliverymanRequestable, 1.1.1420). */

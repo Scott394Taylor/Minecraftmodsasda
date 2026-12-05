@@ -1,6 +1,9 @@
 package com.aexm.colonyfreight.core;
 
 import com.aexm.colonyfreight.building.BuildingDepot;
+import com.aexm.colonyfreight.building.BuildingFreightDock;
+import com.aexm.colonyfreight.building.DockModule;
+import com.aexm.colonyfreight.integration.Companions;
 import com.aexm.colonyfreight.building.DepotModule;
 
 import com.aexm.colonyfreight.ColonyFreight;
@@ -233,12 +236,15 @@ public final class DispatchService
                         continue;
                     }
                     stores.put(c.getId(), store);
+                    final Set<Pos> serving = new HashSet<>();
                     for (final IToken<?> t : cq)
                     {
                         final IRequest<?> r = rm.getRequestForToken(t);
                         if (r != null && r.getRequest() instanceof Delivery d)
                         {
-                            inFlight.merge(pos(d.getTarget().getInDimensionLocation()), 1, Integer::sum);
+                            final Pos to = pos(d.getTarget().getInDimensionLocation());
+                            inFlight.merge(to, 1, Integer::sum);
+                            serving.add(to);
                         }
                     }
                     if (!resting)
@@ -248,7 +254,7 @@ public final class DispatchService
                         states.add(new CourierState(c.getId(), data.specializations.getOrDefault(c.getId(), Specialization.GENERALIST),
                             c.getEntity().map(e -> pos(e.blockPosition())).orElse(whPos), cq.size(), maxParallel, c.getSaturation(),
                             c.getCitizenSkillHandler().getLevel(Skill.Agility), c.getCitizenSkillHandler().getLevel(Skill.Adaptability),
-                            c.getCitizenSkillHandler().getLevel(Skill.Strength)));
+                            c.getCitizenSkillHandler().getLevel(Skill.Strength), serving));
                     }
                 }
             }
@@ -282,7 +288,7 @@ public final class DispatchService
                     if (WorldUtil.isBlockLoaded(colony.getWorld(), target))
                     {
                         final boolean due = !(req.getRequest() instanceof Pickup p) || p.getDay() <= colonyDay;
-                        planTasks.add(new PlanTask(id, facts.kind() != TaskKind.PICKUP, pos(target), eff, c.priorityClass(), due, idx));
+                        planTasks.add(new PlanTask(id, req.getRequest() instanceof Delivery, pos(target), eff, c.priorityClass(), due, idx));
                         if (reserve && req.getRequest() instanceof Delivery d && stockContainers.contains(d.getStart().getInDimensionLocation()))
                         {
                             needs.put(id, new Need(new RackKey(d.getStart().getInDimensionLocation().asLong(), new ItemStorage(d.getStack())),
@@ -324,7 +330,9 @@ public final class DispatchService
             if (assign && office && !states.isEmpty() && !planTasks.isEmpty())
             {
                 final Batcher.Result batches = Batcher.build(planTasks, inFlight, FreightConfig.batching(batchCap));
-                final AssignmentScorer scorer = new AssignmentScorer(FreightConfig.weights(), FreightConfig.BACKHAUL_MAX.get());
+                // Phase 5: companion route costs and crew affinity (straight lines / MineColonies partners without companions).
+                final AssignmentScorer scorer = new AssignmentScorer(FreightConfig.weights(), FreightConfig.BACKHAUL_MAX.get(),
+                    Companions.routeMetric(colony), Companions.crew(colony));
                 final Solver.Result result = Solver.solve(states, batches.batches(), whPos, scorer, profile.managedCouriers(), FreightConfig.SWAP_PASSES.get());
                 for (final Solver.Assignment a : result.assignments())
                 {
@@ -689,6 +697,7 @@ public final class DispatchService
         }
         String buildingType = null;
         boolean urgentRestock = false;
+        boolean dockFull = false;
         if (hut != null)
         {
             final IBuilding b = colony.getServerBuildingManager().getBuilding(hut);
@@ -706,9 +715,17 @@ public final class DispatchService
                     final DepotModule module = depot.depotModule();
                     urgentRestock = module != null && itemId != null && module.isUrgent(itemId);
                 }
+                else if (kind == TaskKind.PICKUP && b instanceof BuildingFreightDock dock)
+                {
+                    // Phase 5: a pickup from a Freight Dock carries received freight to the Warehouse.
+                    kind = TaskKind.PUT_AWAY;
+                    final DockModule module = dock.dockModule();
+                    dockFull = module != null && module.isFull();
+                }
             }
         }
-        return new TaskFacts(kind, buildingType, hut == null ? 0 : hut.asLong(), itemId, food, nativePriority, raid, starving, urgentRestock);
+        return new TaskFacts(kind, buildingType, hut == null ? 0 : hut.asLong(), itemId, food, nativePriority, raid, starving, urgentRestock,
+            dockFull);
     }
 
     private static TaskBoard.Observed observe(final String id, final TaskFacts f, final Classification c, final TaskBoard.Status status,

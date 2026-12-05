@@ -63,6 +63,19 @@ public final class FreightConfig
     public static final ModConfigSpec.DoubleValue DEPOT_SAFETY_Z;
     public static final ModConfigSpec.BooleanValue DEPOT_ROUND_UP;
     public static final ModConfigSpec.DoubleValue DEPOT_DEFAULT_LEAD_DAYS;
+    // Phase 5: Freight Dock.
+    public static final ModConfigSpec.BooleanValue DOCKS_RECEIVE;
+    public static final ModConfigSpec.BooleanValue DOCKS_PUT_AWAY;
+    public static final ModConfigSpec.BooleanValue DOCK_FORCE_PICKUP;
+    public static final ModConfigSpec.IntValue DOCK_TICKS;
+    public static final ModConfigSpec.DoubleValue DOCK_URGENT_FILL;
+    // Phase 5: companion mods.
+    public static final ModConfigSpec.BooleanValue COMPANION_ROUTE_COSTS;
+    public static final ModConfigSpec.DoubleValue ROUTE_COST_MAX_FACTOR;
+    public static final ModConfigSpec.BooleanValue COMPANION_CREW_AFFINITY;
+    public static final ModConfigSpec.DoubleValue NATIVE_PARTNER_AFFINITY;
+    public static final ModConfigSpec.DoubleValue WEIGHT_PAIR;
+    public static final ModConfigSpec.BooleanValue COMPANION_PLANNED_DEMAND;
 
     static
     {
@@ -172,6 +185,35 @@ public final class FreightConfig
             .defineInRange("depotDefaultLeadDays", 0.25, 0.0, 10.0);
         b.pop();
 
+        b.push("dock");
+        DOCKS_RECEIVE = b.comment("Phase 5: Freight Docks accept inbound freight from caravans, other mods and /colonyfreight dock receive.",
+                "Off: everything is handed back and the sender keeps its own behaviour.")
+            .define("docksReceive", true);
+        DOCKS_PUT_AWAY = b.comment("A Freight Dock holding items asks MineColonies for a pickup, so couriers carry them to the Warehouse.")
+            .define("docksPutAway", true);
+        DOCK_FORCE_PICKUP = b.comment("Dock pickups use MineColonies' highest building priority (like the Stash).")
+            .define("dockForcePickup", true);
+        DOCK_TICKS = b.comment("How often a Freight Dock re-reads its racks and checks its pickup.")
+            .defineInRange("dockTicks", 100, 20, 24000);
+        DOCK_URGENT_FILL = b.comment("Share of a Dock's slots in use at which its put-away becomes High priority.")
+            .defineInRange("dockUrgentFill", 0.75, 0.1, 1.0);
+        b.pop();
+
+        b.push("companions");
+        COMPANION_ROUTE_COSTS = b.comment("Use route costs a companion mod (for example Colony Minds) sends over IMC in the assignment score.")
+            .define("routeCosts", true);
+        ROUTE_COST_MAX_FACTOR = b.comment("A companion's route cost is kept between the straight line and this many times it.")
+            .defineInRange("routeCostMaxFactor", 4.0, 1.0, 20.0);
+        COMPANION_CREW_AFFINITY = b.comment("Pair couriers by crew affinity (friends and spouses together, rivals never on the same destination).")
+            .define("crewAffinity", true);
+        NATIVE_PARTNER_AFFINITY = b.comment("Affinity for MineColonies partners when no companion mod sends crew affinity (0 = ignore).")
+            .defineInRange("nativePartnerAffinity", 0.5, 0.0, 1.0);
+        WEIGHT_PAIR = b.comment("Weight of the crew pairing term in the assignment score.")
+            .defineInRange("weightPair", 0.3, 0.0, 100.0);
+        COMPANION_PLANNED_DEMAND = b.comment("Count planned demand a companion mod sends (trade contracts) in the Warehouse stock advice.")
+            .define("plannedDemand", true);
+        b.pop();
+
         b.push("kpi");
         KPI_SAMPLES = b.comment("Finished tasks kept per colony for lead-time KPIs.")
             .defineInRange("samples", 2048, 64, 65536);
@@ -195,7 +237,7 @@ public final class FreightConfig
         {
             return AssignmentScorer.Weights.DEFAULT;
         }
-        return new AssignmentScorer.Weights(w.get(0), w.get(1), w.get(2), w.get(3), w.get(4), w.get(5), w.get(6));
+        return new AssignmentScorer.Weights(w.get(0), w.get(1), w.get(2), w.get(3), w.get(4), w.get(5), w.get(6), WEIGHT_PAIR.get());
     }
 
     public static Batcher.Settings batching(final int batchCap)

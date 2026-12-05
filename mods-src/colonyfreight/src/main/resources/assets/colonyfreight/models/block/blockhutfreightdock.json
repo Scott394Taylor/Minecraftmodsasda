@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhutwarehouse",
+  "render_type": "minecraft:cutout"
+}

@@ -93,6 +93,14 @@ public final class PriorityRules
                 : new Classification(PriorityClass.LOW, "restock");
         }
 
+        if (f.kind() == TaskKind.PUT_AWAY)
+        {
+            // Phase 5: pickups from a Freight Dock carry received freight to the Warehouse.
+            return f.dockFull()
+                ? new Classification(PriorityClass.HIGH, "dock_full")
+                : new Classification(PriorityClass.NORMAL, "put_away");
+        }
+
         final boolean delivery = f.kind() != TaskKind.PICKUP;
         if (delivery && f.raidActive() && f.hutBuildingType() != null && guardTypes.contains(f.hutBuildingType()))
         {

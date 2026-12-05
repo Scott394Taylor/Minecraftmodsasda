@@ -26,9 +26,9 @@ All answered on 2026-12-05.
   Structurize `.blueprint` files from the specs in docs/05; if Structurize refuses the generated files, Scott
   scans one copy in game with the Scan Tool instead (docs/05 "How blueprints are made").
 - **Q6** Name "Colony Freight" (`colonyfreight`). **Answer: keep.**
-- **Q7** Pack animals and carts for Haulers. **Answer: research it.** Scheduled with the Freight Dock in Phase 5
-  (docs/08); the research checks which entities the pack already has and whether a courier can lead one without
-  patching MineColonies' courier AI.
+- **Q7** Pack animals and carts for Haulers. **Answer: research it.** Done in Phase 5 (docs/03 section 9): the
+  pack has no cart mod, and MineColonies' courier only counts its own inventory, so extra capacity from an animal
+  or cart would need a patch to its courier AI. Not built; bulk freight goes through the Freight Dock instead.
 - **Q8** Courier Lodge. **Answer: no longer needed.** Dropped. Native Courier's Huts plus the routing roles from
   Phase 2 cover it.
 
@@ -64,3 +64,13 @@ All answered on 2026-12-05.
   (docs/08).
 - **D17** Replenishment never asks for more than the Warehouses hold, so a Depot never makes crafters craft or
   asks the player; it waits instead.
+- **D18** No Stocker at the Freight Dock (spec table: 1-2 Stockers). The Dock asks for MineColonies pickups and the
+  colony's own couriers put freight away, so no new job or AI is needed (same reason as D13).
+- **D19** Outbound caravan staging is not built. No caravan mod in this repo asks for staged outbound freight yet;
+  it can be added to the protocol when one does.
+- **D20** Crew pairing is a preference in the assignment score, not a speed or capacity bonus: courier speed and
+  capacity live inside MineColonies' courier AI (docs/03 4.3).
+- **D21** The companion links need code in each companion (docs/07 table). Colony Freight's side is done; until the
+  companions send or read their messages, only the native spouse pairing and `/colonyfreight dock receive` work.
+- **D22** No rail or train-station block in the level 3 Dock blueprint; Create stations or rails can be placed by
+  the player next to the loading bay.

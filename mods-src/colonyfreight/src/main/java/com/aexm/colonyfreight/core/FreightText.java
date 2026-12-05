@@ -122,6 +122,10 @@ public final class FreightText
         {
             return Component.translatable("colonyfreight.ledger.count", ago, e.qty(), itemName(e.item()));
         }
+        if (e.kind() == Ledger.Kind.IN)
+        {
+            return Component.translatable("colonyfreight.ledger.in", ago, e.qty(), itemName(e.item()), e.task(), place(colony, e.to()));
+        }
         final Component from = e.kind() == Ledger.Kind.OUT
             ? Component.translatable("colonyfreight.ledger.rack", BlockPos.of(e.from()).toShortString())
             : place(colony, e.from());

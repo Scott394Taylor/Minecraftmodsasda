@@ -1,7 +1,7 @@
 # 02 — Workstream A: network structure and storage (Phases 3-5)
 
 Sections 1-3 (Depots, districts, forward stock) are implemented in Phase 4. Sections 4-8 (storage inside the
-Distribution Center) are implemented in Phase 3. The Freight Dock is Phase 5 design.
+Distribution Center) are implemented in Phase 3. Section 9 (Freight Dock) is implemented in Phase 5.
 
 ## 1. Tiers
 
@@ -10,7 +10,7 @@ Distribution Center) are implemented in Phase 3. The Freight Dock is Phase 5 des
 | Central | Distribution Center | **The MineColonies Warehouse itself** (Scott, docs/09 Q2). It stays a MineColonies `BuildingWareHouse`; Colony Freight adds a "Dispatch" tab to its window and, in Phase 3, zone markers. No companion hut. Reason: replacing the Warehouse class would need Mixins, and every other addon (and MineColonies' own resolvers) looks for `IWareHouse`. |
 | District | Depot | **Implemented (Phase 4).** New building `colonyfreight:depot` (hut block `colonyfreight:blockhutdepot`), registered in MineColonies' building registry, levels 1-5, blueprints in the "Colony Freight" style pack (docs/05). One active Depot per district |
 | Building | Input/output buffers | MineColonies' existing hut inventories; Colony Freight only reads pickup thresholds |
-| Edge | Freight Dock | New addon building, standalone or within 32 blocks of the Distribution Center (Phase 5) |
+| Edge | Freight Dock | **Implemented (Phase 5).** New building `colonyfreight:freightdock` (hut block `colonyfreight:blockhutfreightdock`), levels 1-5, 4 to 26 racks. Placed anywhere (no 32-block rule: MineColonies has no placement hook, docs/09 D15) |
 | Player | Postbox | Unchanged |
 
 ### 1.1 How the Depot is built into MineColonies (implemented)
@@ -192,3 +192,43 @@ is then reset to the counted stock; no items are added or removed.
 
 Worked example: yesterday 1280 cobblestone, no logged deliveries, today 1216 -> -64 (one stack). With a logged
 delivery of 64 in between -> 0. (JUnit `StockFlowTest`.)
+
+## 9. Freight Dock (implemented, Phase 5)
+
+The Dock is where freight from outside the colony lands: caravans from companion mods, items a player or another
+mod hands over, or whatever hoppers and Create funnels push into its racks. It works like a big MineColonies Stash
+with racks.
+
+**Building.** Same pattern as the Depot (section 1.1): own hut block, own block entity type on
+`TileEntityColonyBuilding`, `BuildingFreightDock` extends `AbstractBuilding`, no worker (docs/09 D18), one module
+(`DockModule`, producer `colonyfreight_dock`) that is saved with the building and ticks with the colony.
+
+**Receiving** (`core.DockService#receive`, server thread only):
+1. Copies the cargo (the caller's stacks are never changed).
+2. Orders the colony's Docks with `DockPlanner.receivingOrder`: built (level 1+) Docks with slots only, highest level
+   first, then most free slots, then lowest position.
+3. Inserts each stack rack by rack (`ItemHandlerHelper.insertItemStacked`, racks in loaded chunks only).
+4. Writes one ledger line of kind `IN` per item and Dock (source = "colonytrade", a nation id, "player", ...). `IN`
+   lines are not demand: districts and ABC ignore them.
+5. Notes the arrival on the Dock (last 8 kept) and re-checks its put-away at once.
+6. Returns what did not fit, or everything when there is no built Dock, `docksReceive` is off, or the call is not on
+   the server thread. The caller keeps its own fallback (Colony Trade today puts caravan goods into the Warehouse
+   and drops overflow at the town hall).
+
+**Put-away** (`DockModule#update`, every `dockTicks` = 100 ticks):
+1. Reads every rack and the hut (`getContainers()`): used slots, total slots, staged items per item.
+2. Once per Dock (saved), raises its MineColonies pickup priority by 10, which clamps it to the maximum of 10, so
+   pickups are due the same day (docs/00 section 12: at the default 5 a pickup of under 80 items waits up to 5
+   days). The player can lower it again in the hut's settings; the Dock will not raise it a second time.
+3. When items are staged and no pickup is open, calls `createPickupRequest(stagedItems, dockForcePickup)` like the
+   Stash. A courier then empties the Dock into the Warehouse, as many trips as it takes.
+4. The Dispatcher shows these pickups as **put away** (Normal) or **Dock full** (High, once `dockUrgentFill` = 75% of
+   the Dock's slots are used), and assigns them like other pickups (pickup loops, backhaul).
+
+**Outbound staging** (spec: "inbound and outbound caravan freight") is not built: no caravan mod in this repo asks
+for staged outbound freight yet (docs/09 D19).
+
+**Trade-contract quantities as planned demand.** A companion can send planned demand (item id to items per day,
+docs/07). `storage.PlannedDemand#withPlanned` adds `ceil(perDay x days / 64)` picks (at least 1) per item to the
+ledger's pick counts before ABC classes and dead-stock advice are computed, with `days` = the ABC window
+(`abcWindowDays`) or the dead-stock window. 64 = one stack per pick, an assumption, not measured.

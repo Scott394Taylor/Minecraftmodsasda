@@ -4,6 +4,7 @@ import com.aexm.colonyfreight.building.BuildingDepot;
 import com.aexm.colonyfreight.building.DepotModule;
 import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.core.DepotService;
+import com.aexm.colonyfreight.core.DockService;
 import com.aexm.colonyfreight.network.DistrictPlanner;
 import com.aexm.colonyfreight.network.Replenishment;
 import com.aexm.colonyfreight.core.DispatchService;
@@ -209,6 +210,16 @@ public final class DispatchViewService
                     : Component.translatable("colonyfreight.stock.network_depot", depot.getBuildingLevel(), m.lines().size(),
                         m.lines().stream().filter(l -> l.urgent() || l.action() == Replenishment.Action.WAIT_STOCK).count());
                 out.add(Component.translatable("colonyfreight.stock.network_line", d.name(), d.huts().size(), depotText));
+            }
+        }
+        // Phase 5: one line per Freight Dock (staged freight and whether a put-away pickup is open).
+        for (final com.aexm.colonyfreight.building.BuildingFreightDock dock : DockService.docks(colony))
+        {
+            final com.aexm.colonyfreight.building.DockModule dm = dock.dockModule();
+            if (dm != null && dock.getBuildingLevel() >= 1)
+            {
+                out.add(Component.translatable("colonyfreight.stock.dock_line", dock.getID().toShortString(), dm.stagedItems(),
+                    Component.translatable(dm.pickupOpen() ? "colonyfreight.dock.put_away.open" : "colonyfreight.dock.put_away.none")));
             }
         }
         for (final ColonyFreightData.ReservationIssue i : data.reservationIssues)

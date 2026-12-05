@@ -1,6 +1,7 @@
 package com.aexm.colonyfreight.api;
 
 import com.minecolonies.api.colony.IColony;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
@@ -26,4 +27,17 @@ public interface IColonyFreightApi
 
     /** True when this colony is not toggled to vanilla, has a seated Dispatcher and a Warehouse at the dispatch level. */
     boolean isDispatchActive(IColony colony);
+
+    /** Phase 5: true when the colony has at least one built Freight Dock. Server side only. */
+    boolean hasFreightDock(IColony colony);
+
+    /**
+     * Phase 5: hands inbound freight (a caravan's cargo, a train's load) to the colony's Freight Docks, where it is
+     * staged and then put away into the Warehouse by couriers. The caller's stacks are not changed.
+     *
+     * @param source short label shown in the Dock tab and the ledger, for example your mod id
+     * @return what did not fit: everything when the colony has no built Dock or receiving is off, so keep your own
+     *     fallback for it. Server thread only.
+     */
+    List<ItemStack> receiveFreight(IColony colony, List<ItemStack> cargo, String source);
 }

@@ -11,9 +11,10 @@ authors = "Scott (Arcanus Ex Machina personal build)"
 description = '''
 A Dispatcher for MineColonies couriers: task board with priority classes and aging, player priority rules,
 courier roles (Runner, Hauler, Collector), trip batching with backhaul, large-order waves and Critical rush-ins,
-stock reservations, districts and a Depot building with forward stock.
+stock reservations, districts and a Depot building with forward stock, and a Freight Dock that receives
+caravan freight and has couriers put it away.
 Works with MineColonies' own couriers and request system (no mixins), so a colony can switch back to vanilla
-behaviour at any time. Deconstruct Depots before removing the mod.
+behaviour at any time. Empty or deconstruct Depots and Freight Docks before removing the mod.
 '''
 
 [[dependencies.colonyfreight]]
@@ -53,6 +54,13 @@ side = "BOTH"
 
 [[dependencies.colonyfreight]]
 modId = "colonynations"
+type = "optional"
+versionRange = "*"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.colonyfreight]]
+modId = "colonytrade"
 type = "optional"
 versionRange = "*"
 ordering = "NONE"

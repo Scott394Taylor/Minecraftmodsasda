@@ -108,6 +108,7 @@ public final class FreightCommands
         root.then(Commands.literal("ledger").executes(ctx -> ledger(ctx, 10))
             .then(Commands.argument("count", IntegerArgumentType.integer(1, 50)).executes(ctx -> ledger(ctx, IntegerArgumentType.getInteger(ctx, "count")))));
         NetworkCommands.attach(root);
+        DockCommands.attach(root);
         event.getDispatcher().register(root);
     }
 

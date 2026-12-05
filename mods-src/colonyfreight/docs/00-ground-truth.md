@@ -217,3 +217,35 @@ the pack's file 9680037). Paths are relative to each repository's `src/main/java
 - A real MineColonies hut block entity in a blueprint (medievaloak `warehouse1`) carries `blueprintDataProvider`
   (schematicName, corner1, corner2 relative to the hut, pack, path, posTagMap), `type`, `pack` and `path`. The
   Colony Freight generator writes the same keys (docs/05).
+
+## 12. Phase 5 verified facts (Freight Dock, companions)
+
+Checked against MineColonies 1.1.1420 (tag `v1.21.1-1.1.1420`) and FancyModLoader branch `1.21.1` (NeoForge
+21.1.x ships FML 4.0.x). Paths are relative to each repository's `src/main/java`.
+
+**Pickups (how the Dock gets emptied)**
+- `com/minecolonies/core/colony/buildings/AbstractBuilding.java#createPickupRequest(qty, force)`: with `force` the
+  request's priority is `getMaxBuildingPriority(true)`. If the building already has an open pickup it returns false
+  and makes no new one (it tries to add `qty` to an IN_PROGRESS pickup, but the check `req instanceof Pickup` tests
+  the token, not the request, so in 1.1.1420 that branch does not run). A new pickup is due on day
+  `colony.getDay() + max(0, (10 - getPickUpPriority()) - qty / 16)`.
+- `AbstractBuildingContainer#alterPickUpPriority(value)` adds `value` to the unscaled pickup priority and clamps it
+  to 0..10 (`MAX_BUILDING_PRIORITY`). Default is 5, so a pickup of under 80 items waits up to 5 days unless the
+  priority is raised. The Dock raises it once by 10 (so it is 10 and the pickup is due the same day).
+- `com/minecolonies/core/entity/ai/workers/service/EntityAIWorkDeliveryman.java#pickupFromBuilding` walks
+  `getItemHandlerCap()` of the building slot by slot (all racks plus the hut) and takes everything that is not
+  needed by the building itself; one pickup continues over several dump trips until the slots are walked.
+- `com/minecolonies/core/tileentities/TileEntityStash.java` asks for a pickup with
+  `createPickupRequest(Constants.STACKSIZE, true)` whenever it is not empty. The Freight Dock follows this pattern.
+- `IBuilding#getOpenRequestsByRequestableType()` keyed by `TypeConstants.PICKUP` tells whether a pickup is open.
+
+**Citizens**
+- `ICitizenData#getPartner()` (nullable) and `ICitizenManager#getCivilian(int)` are API; used for the native
+  spouse pairing fallback (docs/03 4.3).
+
+**InterModComms (FancyModLoader `loader/src/main/java/net/neoforged/fml/InterModComms.java`)**
+- `InterModComms.sendTo(senderModId, modId, method, Supplier<?>)` returns false when the target mod is not loaded.
+- Messages are `IMCMessage(senderModId, modId, method, messageSupplier)` records, sent during
+  `InterModEnqueueEvent` and read with `getIMCStream()` during `InterModProcessEvent`
+  (`net.neoforged.fml.event.lifecycle`). Both run on the mod bus before the server starts, so server config
+  values are read only later, when a link is used.

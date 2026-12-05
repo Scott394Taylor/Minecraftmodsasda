@@ -10,17 +10,20 @@ import com.aexm.colonyfreight.command.FreightCommands;
 import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.courier.CourierQueues;
 import com.aexm.colonyfreight.core.DispatchService;
+import com.aexm.colonyfreight.core.DockService;
 import com.aexm.colonyfreight.core.FreightScheduler;
 import com.aexm.colonyfreight.core.FreightState;
 import com.aexm.colonyfreight.data.ColonyFreightData;
 import com.aexm.colonyfreight.data.PriorityRulesLoader;
 import com.aexm.colonyfreight.data.ZoneCategoriesLoader;
 import com.aexm.colonyfreight.dispatch.TaskBoard;
+import com.aexm.colonyfreight.integration.Companions;
 import com.aexm.colonyfreight.integration.CompatDetector;
 import com.aexm.colonyfreight.net.FreightNetwork;
 import com.aexm.colonyfreight.ui.DispatchModules;
 import com.minecolonies.api.colony.IColony;
 import com.mojang.logging.LogUtils;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -62,8 +65,11 @@ public final class ColonyFreight
         modBus.addListener(ColonyFreight::onCommonSetup);
         modBus.addListener(ColonyFreight::onLoadComplete);
         modBus.addListener(FreightNetwork::register);
-        // Phase 4: the Depot hut, block entity type and building entry (MineColonies' building registry).
+        // Phase 4/5: the Depot and Freight Dock huts, block entity types and building entries (MineColonies' building registry).
         FreightBuildings.register(modBus);
+        // Phase 5: companion links over IMC (no compile dependency either way, docs/07).
+        modBus.addListener(Companions::enqueue);
+        modBus.addListener(Companions::process);
 
         NeoForge.EVENT_BUS.addListener(FreightScheduler::onServerTick);
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, PriorityRulesLoader::register);
@@ -93,6 +99,7 @@ public final class ColonyFreight
                 frozenRules = List.copyOf(EXTERNAL_RULES);
                 rulesFrozen = true;
             }
+            LOGGER.info("[colonyfreight] companion links: {}", Companions.summary());
         });
     }
 
@@ -145,6 +152,18 @@ public final class ColonyFreight
         {
             final ColonyFreightData data = FreightState.data(colony);
             return data != null && DispatchService.dispatchActive(colony, data);
+        }
+
+        @Override
+        public boolean hasFreightDock(final IColony colony)
+        {
+            return DockService.hasDock(colony);
+        }
+
+        @Override
+        public List<ItemStack> receiveFreight(final IColony colony, final List<ItemStack> cargo, final String source)
+        {
+            return DockService.receive(colony, cargo, source);
         }
     }
 }
