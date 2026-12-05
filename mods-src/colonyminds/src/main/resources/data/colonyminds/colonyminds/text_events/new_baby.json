@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "category": "celebration",
+  "trigger": {
+    "type": "colonyminds:citizen_born"
+  },
+  "participants": {
+    "other": "trigger"
+  },
+  "conditions": {
+    "speaker": {
+      "age_group": "adult"
+    }
+  },
+  "weight": 10,
+  "cooldown_ticks": 0,
+  "text_pools": [
+    "colonyminds:celebration/general",
+    "colonyminds:celebration/gendered"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "gender_subject": "other",
+  "entries": [
+    {
+      "variants": {
+        "male": "colonyminds.text.rivalry.gendered.1.male",
+        "female": "colonyminds.text.rivalry.gendered.1.female",
+        "neutral": "colonyminds.text.rivalry.gendered.1.neutral"
+      }
+    },
+    {
+      "variants": {
+        "male": "colonyminds.text.rivalry.gendered.2.male",
+        "female": "colonyminds.text.rivalry.gendered.2.female",
+        "neutral": "colonyminds.text.rivalry.gendered.2.neutral"
+      }
+    },
+    {
+      "variants": {
+        "male": "colonyminds.text.rivalry.gendered.3.male",
+        "female": "colonyminds.text.rivalry.gendered.3.female",
+        "neutral": "colonyminds.text.rivalry.gendered.3.neutral"
+      }
+    },
+    {
+      "variants": {
+        "male": "colonyminds.text.rivalry.gendered.4.male",
+        "female": "colonyminds.text.rivalry.gendered.4.female",
+        "neutral": "colonyminds.text.rivalry.gendered.4.neutral"
+      }
+    },
+    {
+      "variants": {
+        "male": "colonyminds.text.rivalry.gendered.5.male",
+        "female": "colonyminds.text.rivalry.gendered.5.female",
+        "neutral": "colonyminds.text.rivalry.gendered.5.neutral"
+      }
+    },
+    {
+      "variants": {
+        "male": "colonyminds.text.rivalry.gendered.6.male",
+        "female": "colonyminds.text.rivalry.gendered.6.female",
+        "neutral": "colonyminds.text.rivalry.gendered.6.neutral"
+      }
+    }
+  ]
+}

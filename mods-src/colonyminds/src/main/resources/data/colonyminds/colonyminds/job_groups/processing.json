@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "jobs": [
+    "minecolonies:smelter",
+    "minecolonies:stonesmeltery",
+    "minecolonies:crusher",
+    "minecolonies:sifter"
+  ]
+}

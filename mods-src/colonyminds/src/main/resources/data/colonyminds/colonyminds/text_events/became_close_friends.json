@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "category": "friendship_milestone",
+  "trigger": {
+    "type": "colonyminds:state_changed",
+    "to": "colonyminds:close_friend"
+  },
+  "participants": {
+    "other": "trigger"
+  },
+  "weight": 10,
+  "cooldown_ticks": 0,
+  "text_pools": [
+    "colonyminds:friendship_milestone/general",
+    "colonyminds:friendship_milestone/gendered"
+  ],
+  "effects": {
+    "happiness": {
+      "id": "close_friend",
+      "value": 0.5,
+      "days": 3
+    }
+  }
+}

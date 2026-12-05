@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "jobs": [
+    "minecolonies:blacksmith",
+    "minecolonies:stonemason",
+    "minecolonies:sawmill",
+    "minecolonies:fletcher",
+    "minecolonies:glassblower",
+    "minecolonies:dyer",
+    "minecolonies:mechanic",
+    "minecolonies:concretemixer",
+    "minecolonies:alchemist"
+  ]
+}

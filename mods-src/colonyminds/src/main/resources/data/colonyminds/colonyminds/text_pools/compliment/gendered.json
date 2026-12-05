@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "gender_subject": "other",
+  "entries": [
+    {
+      "variants": {
+        "male": "colonyminds.text.compliment.gendered.1.male",
+        "female": "colonyminds.text.compliment.gendered.1.female",
+        "neutral": "colonyminds.text.compliment.gendered.1.neutral"
+      }
+    },
+    {
+      "variants": {
+        "male": "colonyminds.text.compliment.gendered.2.male",
+        "female": "colonyminds.text.compliment.gendered.2.female",
+        "neutral": "colonyminds.text.compliment.gendered.2.neutral"
+      }
+    },
+    {
+      "variants": {
+        "male": "colonyminds.text.compliment.gendered.3.male",
+        "female": "colonyminds.text.compliment.gendered.3.female",
+        "neutral": "colonyminds.text.compliment.gendered.3.neutral"
+      }
+    },
+    {
+      "variants": {
+        "male": "colonyminds.text.compliment.gendered.4.male",
+        "female": "colonyminds.text.compliment.gendered.4.female",
+        "neutral": "colonyminds.text.compliment.gendered.4.neutral"
+      }
+    }
+  ]
+}

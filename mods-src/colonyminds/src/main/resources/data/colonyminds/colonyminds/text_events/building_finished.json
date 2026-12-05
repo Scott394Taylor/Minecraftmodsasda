@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "category": "celebration",
+  "trigger": {
+    "type": "colonyminds:building_completed"
+  },
+  "weight": 10,
+  "cooldown_ticks": 0,
+  "text_pools": [
+    "colonyminds:celebration/general"
+  ],
+  "effects": {
+    "happiness": {
+      "id": "new_building",
+      "value": 0.3,
+      "days": 1
+    }
+  }
+}

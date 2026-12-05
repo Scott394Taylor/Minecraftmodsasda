@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "category": "rivalry",
+  "trigger": {
+    "type": "colonyminds:random_tick"
+  },
+  "participants": {
+    "other": "nearby"
+  },
+  "conditions": {
+    "speaker": {
+      "age_group": "adult"
+    },
+    "other": {
+      "age_group": "adult"
+    },
+    "pair": {
+      "state": [
+        "colonyminds:rival"
+      ]
+    }
+  },
+  "weight": 6,
+  "cooldown_ticks": 24000,
+  "pair_cooldown_ticks": 48000,
+  "text_pools": [
+    "colonyminds:rivalry/general",
+    "colonyminds:rivalry/gendered"
+  ],
+  "effects": {
+    "relationship": {
+      "rivalry": 1.0
+    }
+  }
+}

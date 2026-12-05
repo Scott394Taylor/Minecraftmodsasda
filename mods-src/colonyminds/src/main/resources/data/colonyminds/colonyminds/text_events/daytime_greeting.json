@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "category": "greeting",
+  "trigger": {
+    "type": "colonyminds:random_tick"
+  },
+  "participants": {
+    "other": "nearby"
+  },
+  "conditions": {
+    "pair": {
+      "state": [
+        "colonyminds:stranger",
+        "colonyminds:acquaintance"
+      ]
+    }
+  },
+  "weight": 10,
+  "cooldown_ticks": 12000,
+  "pair_cooldown_ticks": 24000,
+  "text_pools": [
+    "colonyminds:greeting/general"
+  ],
+  "effects": {
+    "relationship": {
+      "familiarity": 1.0
+    }
+  }
+}

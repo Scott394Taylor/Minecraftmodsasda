@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "category": "compliment",
+  "trigger": {
+    "type": "colonyminds:random_tick"
+  },
+  "participants": {
+    "other": "nearby"
+  },
+  "conditions": {
+    "pair": {
+      "state": [
+        "colonyminds:friend",
+        "colonyminds:close_friend",
+        "colonyminds:partner",
+        "colonyminds:spouse"
+      ]
+    }
+  },
+  "weight": 8,
+  "cooldown_ticks": 12000,
+  "pair_cooldown_ticks": 24000,
+  "text_pools": [
+    "colonyminds:compliment/general",
+    "colonyminds:compliment/gendered"
+  ],
+  "effects": {
+    "relationship": {
+      "affinity": 2.0,
+      "trust": 1.0
+    },
+    "satisfies": [
+      "social"
+    ]
+  }
+}

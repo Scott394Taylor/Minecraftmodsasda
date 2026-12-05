@@ -1,0 +1,43 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All Rights Reserved"
+issueTrackerURL = "https://github.com/Scott394Taylor/Minecraftmodsasda/issues"
+
+[[mods]]
+modId = "colonyminds"
+version = "${file.jarVersion}"
+displayName = "Colony Minds"
+authors = "Scott (Arcanus Ex Machina personal build)"
+description = '''
+Design skeleton. Smarter, hazard-aware MineColonies citizens with personalities, leisure choices,
+career and upgrade requests, and a relationship framework with data-driven text events.
+Built only on MineColonies' public API, NeoForge events and datapacks (no mixins).
+'''
+
+[[dependencies.colonyminds]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.200,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.colonyminds]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.colonyminds]]
+modId = "minecolonies"
+type = "required"
+versionRange = "[1.1.1420,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.colonyminds]]
+modId = "blockui"
+type = "required"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"

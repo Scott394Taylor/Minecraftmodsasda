@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "category": "work_banter",
+  "trigger": {
+    "type": "colonyminds:random_tick"
+  },
+  "participants": {
+    "other": "nearby"
+  },
+  "conditions": {
+    "speaker": {
+      "age_group": "adult"
+    },
+    "world": {
+      "time_of_day": [
+        "morning",
+        "day"
+      ]
+    }
+  },
+  "weight": 15,
+  "cooldown_ticks": 6000,
+  "text_pools": [
+    "colonyminds:work_banter/{job_group}",
+    "colonyminds:work_banter/general"
+  ],
+  "effects": {
+    "relationship": {
+      "familiarity": 0.5,
+      "affinity": 0.5
+    },
+    "satisfies": [
+      "social"
+    ]
+  }
+}

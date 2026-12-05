@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "category": "raid_aftermath",
+  "trigger": {
+    "type": "colonyminds:raid_ended"
+  },
+  "weight": 10,
+  "cooldown_ticks": 0,
+  "display": [
+    "log",
+    "bubble",
+    "chat"
+  ],
+  "text_pools": [
+    "colonyminds:raid_aftermath/general"
+  ]
+}
