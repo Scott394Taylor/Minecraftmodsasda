@@ -8,7 +8,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** Registers the Dispatch tab payloads. Handlers run on the main thread and re-check permissions there. */
 public final class FreightNetwork
 {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
 
     private FreightNetwork()
     {
@@ -37,5 +37,17 @@ public final class FreightNetwork
 
         registrar.playToClient(DispatchViewPayload.TYPE, DispatchViewPayload.CODEC, (payload, ctx) ->
             ctx.enqueueWork(() -> ClientPayloads.onView(payload)));
+
+        // Phase 6: the Deliveries tab of every hut.
+        registrar.playToServer(RequestHutViewPayload.TYPE, RequestHutViewPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> {
+                if (ctx.player() instanceof ServerPlayer player)
+                {
+                    HutViewService.sendView(player, payload.colonyId(), payload.dimension(), payload.building());
+                }
+            }));
+
+        registrar.playToClient(HutViewPayload.TYPE, HutViewPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> ClientPayloads.onHutView(payload)));
     }
 }

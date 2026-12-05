@@ -25,6 +25,21 @@ public final class FreightText
         return String.format(Locale.ROOT, "%.1f", ticks / 20.0);
     }
 
+    /** Phase 6: a short duration for ETAs: "45 s", "3 m 20 s", "1 h 5 m". */
+    public static String duration(final long ticks)
+    {
+        final long secs = Math.max(0, Math.round(ticks / 20.0));
+        if (secs < 60)
+        {
+            return secs + " s";
+        }
+        if (secs < 3600)
+        {
+            return (secs / 60) + " m" + (secs % 60 == 0 ? "" : " " + (secs % 60) + " s");
+        }
+        return (secs / 3600) + " h" + ((secs % 3600) / 60 == 0 ? "" : " " + (secs % 3600) / 60 + " m");
+    }
+
     public static Component citizenName(final IColony colony, final int id)
     {
         final ICitizenData c = colony.getCitizenManager().getCivilian(id);
@@ -43,6 +58,10 @@ public final class FreightText
         if (f.length < 4)
         {
             return name;
+        }
+        if ("manual".equals(f[0]))
+        {
+            return Component.translatable("colonyfreight.board.assigned_manual", name);
         }
         return Component.translatable("true".equals(f[3]) ? "colonyfreight.board.assigned_preempt" : "colonyfreight.board.assigned",
             name, Component.translatable("colonyfreight.spec." + f[0]), f[1], f[2]);

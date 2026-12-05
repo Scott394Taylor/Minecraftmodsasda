@@ -8,35 +8,57 @@
     <text id="dispatcher" pos="13 45" size="164 9" color="#303030" textscale="0.8"/>
     <text id="summary" pos="13 55" size="164 16" color="#303030" textscale="0.7" wrap="true"/>
 
-    <button id="page_board" pos="13 73" size="40 14" label="$(colonyfreight.gui.page.board)" textcolor="black" textscale="0.7"
+    <!-- Pages, two rows of four (Phase 6 adds KPIs, Rules, Zones and Map). -->
+    <button id="page_board" pos="13 72" size="40 13" label="$(colonyfreight.gui.page.board)" textcolor="black" textscale="0.65"
             source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
-    <button id="page_couriers" pos="54 73" size="40 14" label="$(colonyfreight.gui.page.couriers)" textcolor="black" textscale="0.7"
+    <button id="page_couriers" pos="54 72" size="40 13" label="$(colonyfreight.gui.page.couriers)" textcolor="black" textscale="0.65"
             source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
-    <button id="page_dispatcher" pos="95 73" size="41 14" label="$(colonyfreight.gui.page.dispatcher)" textcolor="black" textscale="0.7"
+    <button id="page_dispatcher" pos="95 72" size="41 13" label="$(colonyfreight.gui.page.dispatcher)" textcolor="black" textscale="0.65"
             source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
-    <button id="page_stock" pos="137 73" size="40 14" label="$(colonyfreight.gui.page.stock)" textcolor="black" textscale="0.7"
+    <button id="page_stock" pos="137 72" size="40 13" label="$(colonyfreight.gui.page.stock)" textcolor="black" textscale="0.65"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="page_kpis" pos="13 86" size="40 13" label="$(colonyfreight.gui.page.kpis)" textcolor="black" textscale="0.65"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="page_rules" pos="54 86" size="40 13" label="$(colonyfreight.gui.page.rules)" textcolor="black" textscale="0.65"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="page_zones" pos="95 86" size="41 13" label="$(colonyfreight.gui.page.zones)" textcolor="black" textscale="0.65"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="page_map" pos="137 86" size="40 13" label="$(colonyfreight.gui.page.map)" textcolor="black" textscale="0.65"
             source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
 
-    <text id="empty" pos="13 94" size="164 9" color="#606060" textscale="0.8" textalign="MIDDLE"/>
+    <!-- Page tools: the board filter, and "add a rule for the held item" on the Rules page. -->
+    <button id="filter" pos="13 101" size="90 12" textcolor="black" textscale="0.65"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="rule_add" pos="13 101" size="120 12" label="$(colonyfreight.gui.rules.add_held)" textcolor="black" textscale="0.65"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <text id="page_hint" pos="106 103" size="72 9" color="#606060" textscale="0.55"/>
 
-    <list id="board" pos="13 90" size="164 124">
+    <text id="empty" pos="13 120" size="164 9" color="#606060" textscale="0.8" textalign="MIDDLE"/>
+
+    <list id="board" pos="13 115" size="164 100">
         <box size="100% 21" linewidth="0">
-            <text id="cls" pos="0 1" size="36 9" textscale="0.7"/>
-            <text id="main" pos="36 1" size="124 9" color="black" textscale="0.7"/>
-            <text id="detail" pos="0 11" size="160 9" color="#505050" textscale="0.6"/>
+            <text id="cls" pos="0 1" size="30 9" textscale="0.65"/>
+            <text id="main" pos="30 1" size="88 9" color="black" textscale="0.65"/>
+            <button id="pin" pos="120 0" size="12 10" textcolor="black" textscale="0.6"
+                    source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+            <button id="reassign" pos="134 0" size="12 10" label="&gt;" textcolor="black" textscale="0.6"
+                    source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+            <button id="cancel" pos="148 0" size="12 10" textcolor="black" textscale="0.6"
+                    source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+            <text id="detail" pos="0 11" size="160 9" color="#505050" textscale="0.55"/>
         </box>
     </list>
 
-    <list id="couriers" pos="13 90" size="164 124">
+    <list id="couriers" pos="13 115" size="164 100">
         <box size="100% 21" linewidth="0">
             <text id="name" pos="0 1" size="100 9" color="black" textscale="0.8"/>
             <button id="role" pos="102 0" size="58 12" textcolor="black" textscale="0.7"
                     source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
-            <text id="cdetail" pos="0 12" size="160 9" color="#505050" textscale="0.6"/>
+            <text id="cdetail" pos="0 12" size="160 9" color="#505050" textscale="0.55"/>
         </box>
     </list>
 
-    <list id="candidates" pos="13 90" size="164 124">
+    <list id="candidates" pos="13 115" size="164 100">
         <box size="100% 21" linewidth="0">
             <text id="cname" pos="0 1" size="110 9" color="black" textscale="0.8"/>
             <button id="seat" pos="114 0" size="46 12" textcolor="black" textscale="0.7"
@@ -45,11 +67,40 @@
         </box>
     </list>
 
-    <list id="stock" pos="13 90" size="164 124">
+    <list id="stock" pos="13 115" size="164 100">
         <box size="100% 18" linewidth="0">
             <text id="sline" pos="0 1" size="160 17" color="black" textscale="0.65" wrap="true"/>
         </box>
     </list>
+
+    <list id="kpis" pos="13 115" size="164 100">
+        <box size="100% 12" linewidth="0">
+            <text id="kline" pos="0 1" size="160 11" color="black" textscale="0.65"/>
+        </box>
+    </list>
+
+    <list id="rules" pos="13 115" size="164 100">
+        <box size="100% 16" linewidth="0">
+            <text id="rtext" pos="0 1" size="102 15" color="black" textscale="0.6" wrap="true"/>
+            <button id="rb1" pos="104 1" size="22 11" textcolor="black" textscale="0.55"
+                    source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+            <button id="rb2" pos="127 1" size="20 11" textcolor="black" textscale="0.55"
+                    source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+            <button id="rremove" pos="148 1" size="12 11" label="x" textcolor="black" textscale="0.6"
+                    source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+        </box>
+    </list>
+
+    <list id="zones" pos="13 115" size="164 100">
+        <box size="100% 13" linewidth="0">
+            <text id="ztext" pos="0 1" size="144 12" color="black" textscale="0.6"/>
+            <button id="zclear" pos="148 0" size="12 11" label="x" textcolor="black" textscale="0.6"
+                    source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+        </box>
+    </list>
+
+    <!-- The Network Map itself is drawn by ui.NetworkMapPane, added in code at the same place as the lists. -->
+    <text id="map_legend" pos="13 205" size="164 11" color="#303030" textscale="0.55" wrap="true"/>
 
     <button id="mode" pos="13 218" size="100 16" textcolor="black" textscale="0.8"
             source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>

@@ -3,9 +3,12 @@ package com.aexm.colonyfreight.config;
 import com.aexm.colonyfreight.dispatch.AgingModel;
 import com.aexm.colonyfreight.dispatch.AssignmentScorer;
 import com.aexm.colonyfreight.dispatch.Batcher;
+import com.aexm.colonyfreight.dispatch.PriorityClass;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Server (per-world) settings: saves/&lt;world&gt;/serverconfig/colonyfreight-server.toml.
@@ -25,6 +28,10 @@ public final class FreightConfig
     public static final ModConfigSpec.BooleanValue BOOST_CRITICAL;
     public static final ModConfigSpec.DoubleValue STARVING_SATURATION;
     public static final ModConfigSpec.IntValue KPI_SAMPLES;
+    public static final ModConfigSpec.ConfigValue<List<? extends Integer>> ON_TIME_TARGETS;
+    public static final ModConfigSpec.DoubleValue COURIER_MAX_SPEED;
+    public static final ModConfigSpec.IntValue PIN_BONUS;
+    public static final ModConfigSpec.IntValue MAP_LINES;
 
     // Phase 2: assignment
     public static final ModConfigSpec.BooleanValue ASSIGN_COURIERS;
@@ -215,8 +222,16 @@ public final class FreightConfig
         b.pop();
 
         b.push("kpi");
-        KPI_SAMPLES = b.comment("Finished tasks kept per colony for lead-time KPIs.")
-            .defineInRange("samples", 2048, 64, 65536);
+        KPI_SAMPLES = b.comment("Finished tasks kept per colony for lead-time KPIs and ETAs. Phase 6: 8192 covers 7 days at about 1100 tasks a day.")
+            .defineInRange("samples", 8192, 64, 65536);
+        ON_TIME_TARGETS = b.comment("On-time targets in seconds for Critical, High, Normal, Low (KPI panel on-time rate).")
+            .defineList("onTimeTargetSeconds", List.of(30, 120, 300, 1200), o -> o instanceof Integer i && i > 0 && i <= 86400);
+        COURIER_MAX_SPEED = b.comment("Distance KPI: a courier moving more than this many blocks per tick between samples teleported; that jump is not counted.")
+            .defineInRange("courierMaxBlocksPerTick", 0.6, 0.1, 10.0);
+        PIN_BONUS = b.comment("Effective priority a pinned task gets on top of its class and aging (Dispatch tab pin button).")
+            .defineInRange("pinBonus", 500, 0, 5000);
+        MAP_LINES = b.comment("Network Map: how many of the busiest delivery routes of the last 7 days are drawn.")
+            .defineInRange("mapLines", 40, 0, 200);
         b.pop();
         SPEC = b.build();
     }
@@ -228,6 +243,19 @@ public final class FreightConfig
     public static boolean loaded()
     {
         return SPEC.isLoaded();
+    }
+
+    /** On-time targets in ticks per class (Critical, High, Normal, Low); defaults when the list is malformed. */
+    public static Map<PriorityClass, Long> onTimeTargets()
+    {
+        final List<? extends Integer> t = ON_TIME_TARGETS.get();
+        final List<Integer> secs = t.size() == 4 ? List.copyOf(t) : List.of(30, 120, 300, 1200);
+        final Map<PriorityClass, Long> out = new EnumMap<>(PriorityClass.class);
+        out.put(PriorityClass.CRITICAL, secs.get(0) * 20L);
+        out.put(PriorityClass.HIGH, secs.get(1) * 20L);
+        out.put(PriorityClass.NORMAL, secs.get(2) * 20L);
+        out.put(PriorityClass.LOW, secs.get(3) * 20L);
+        return out;
     }
 
     public static AssignmentScorer.Weights weights()

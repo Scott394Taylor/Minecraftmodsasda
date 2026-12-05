@@ -137,12 +137,12 @@ public final class TaskBoard
             final long lead = Math.max(0, now - r.firstSeen);
             if (failedIds.contains(r.id))
             {
-                kpis.recordFailure(now, r.classification.priorityClass());
+                kpis.recordFailure(now, r.classification.priorityClass(), r.hutPos);
                 events.add(new Event(EventType.FAILED, r, lead));
             }
             else
             {
-                kpis.recordCompletion(now, lead, r.classification.priorityClass());
+                kpis.recordCompletion(now, lead, r.classification.priorityClass(), r.hutPos);
                 events.add(new Event(EventType.COMPLETED, r, lead));
             }
         }

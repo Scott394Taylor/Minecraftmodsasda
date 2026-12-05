@@ -15,8 +15,13 @@ import java.util.List;
  */
 public final class KpiWindow
 {
-    public record Sample(long completedTick, long leadTicks, PriorityClass priorityClass, boolean failed)
+    /** {@code hut} = the task's hut position ({@code BlockPos#asLong}), 0 when unknown (Phase 6, for hut ETAs). */
+    public record Sample(long completedTick, long leadTicks, PriorityClass priorityClass, boolean failed, long hut)
     {
+        public Sample(final long completedTick, final long leadTicks, final PriorityClass priorityClass, final boolean failed)
+        {
+            this(completedTick, leadTicks, priorityClass, failed, 0L);
+        }
     }
 
     public record Summary(int completed, int failed, double meanLeadTicks, long p90LeadTicks)
@@ -33,12 +38,22 @@ public final class KpiWindow
 
     public void recordCompletion(final long now, final long leadTicks, final PriorityClass c)
     {
-        add(new Sample(now, leadTicks, c, false));
+        recordCompletion(now, leadTicks, c, 0L);
+    }
+
+    public void recordCompletion(final long now, final long leadTicks, final PriorityClass c, final long hut)
+    {
+        add(new Sample(now, leadTicks, c, false, hut));
     }
 
     public void recordFailure(final long now, final PriorityClass c)
     {
-        add(new Sample(now, 0, c, true));
+        recordFailure(now, c, 0L);
+    }
+
+    public void recordFailure(final long now, final PriorityClass c, final long hut)
+    {
+        add(new Sample(now, 0, c, true, hut));
     }
 
     public void add(final Sample s)
