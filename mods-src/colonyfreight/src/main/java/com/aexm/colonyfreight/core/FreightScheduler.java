@@ -72,6 +72,19 @@ public final class FreightScheduler
                     ColonyFreight.LOGGER.error("[colonyfreight] stock scan failed for colony {}", colony.getID(), e);
                 }
             }
+            if (data.districtsDirty || now >= data.nextDistrictTick)
+            {
+                try
+                {
+                    DistrictService.rebuild(colony, data, now);
+                }
+                catch (final RuntimeException e)
+                {
+                    data.districtsDirty = false;
+                    data.nextDistrictTick = now + FreightConfig.DISTRICT_RECOMPUTE_TICKS.get();
+                    ColonyFreight.LOGGER.error("[colonyfreight] district rebuild failed for colony {}", colony.getID(), e);
+                }
+            }
             if (now < data.nextScanTick)
             {
                 continue;

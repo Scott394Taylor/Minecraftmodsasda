@@ -7,11 +7,15 @@ work) with a Dispatch tab in its window; the Dispatch Office hut and the Courier
 
 ## How blueprints are made (Q5, decided by Claude)
 
-1. A small generator script (`tools/blueprints/`, Phase 4) writes each level from the tables below as a
-   Structurize `.blueprint` file (compressed NBT: size, block palette, block array, hut block entity). One style
-   first: "Colony Freight Timber" (oak, spruce, cobblestone; fits the default MineColonies look).
-2. Before relying on it, the format is checked against the Structurize source the pack uses (1.0.840) and one
-   generated file is loaded in Scott's test world with the build tool. Until then this is **UNVERIFIED**.
+1. **Done for the Depot (Phase 4).** `tools/blueprints/gen_blueprints.py` writes each level from the tables below
+   as a Structurize `.blueprint` file (gzip NBT: size, block palette, block array, hut block entity), into the jar's
+   style pack `src/main/resources/blueprints/colonyfreight/freight/` (pack name "Colony Freight", folder
+   `logistics/`, files `depot1` to `depot5`). Oak, spruce and cobblestone; fits the default MineColonies look.
+   Output is deterministic; CI runs `gen_blueprints.py . --check` and fails if the committed files differ from
+   the generator.
+2. The format was checked against the Structurize 1.0.840 source and a real MineColonies blueprint (docs/00
+   section 11), and each generated file was decoded again with an independent NBT reader. **Not yet loaded in
+   game**: whether the build tool lists the pack and places the Depot is **UNVERIFIED** until Scott tries it.
 3. If Structurize rejects generated files, fallback: Scott builds level 1 of each building once in a test world
    from the tables and saves it with the Scan Tool; the script then only adds the per-level differences.
 
@@ -25,13 +29,20 @@ Rules shared by every building, so style-pack authors can add their own:
 
 ## Depot
 
-| Level | Footprint | Required blocks | Capacity |
+| Level | Footprint (x, z, y) | Required blocks | Capacity |
 | --- | --- | --- | --- |
-| 1 | 7 x 7 x 5 | hut block, 2 racks | 2 racks, 1 Depot Keeper |
+| 1 | 7 x 7 x 5 | hut block, 2 racks | 2 racks + hut inventory |
 | 2 | 7 x 9 x 5 | + 2 racks | 4 racks |
-| 3 | 9 x 9 x 6 | + 2 racks, 1 barrel | 6 racks, 2 Depot Keepers |
+| 3 | 9 x 9 x 6 | + 2 racks, 1 barrel | 6 racks |
 | 4 | 9 x 11 x 6 | + 4 racks | 10 racks |
-| 5 | 11 x 11 x 7 | + 4 racks | 14 racks, 3 Depot Keepers |
+| 5 | 11 x 11 x 7 | + 4 racks | 14 racks |
+
+As generated: cobblestone floor, spruce log corner posts, oak plank walls, a flat spruce plank roof with one
+glowstone light, a two-block door opening (no door block) in the north wall at x = 3, one glass window in each
+side wall, hut block at (1, 1, 1) facing north (the door side). Racks stand on the floor along the walls; each
+level grows only towards +x and +z, so every level contains the one below (positions in `RACKS` in the script). The Depot Keeper column of the first spec is gone: the Depot has no worker (docs/09 D13). Recipe for the
+hut block: planks around a gold build tool (`structurize:sceptergold`) and a MineColonies rack, like MineColonies'
+own huts.
 
 ## Freight Dock
 

@@ -1,6 +1,11 @@
 package com.aexm.colonyfreight.net;
 
+import com.aexm.colonyfreight.building.BuildingDepot;
+import com.aexm.colonyfreight.building.DepotModule;
 import com.aexm.colonyfreight.config.FreightConfig;
+import com.aexm.colonyfreight.core.DepotService;
+import com.aexm.colonyfreight.network.DistrictPlanner;
+import com.aexm.colonyfreight.network.Replenishment;
 import com.aexm.colonyfreight.core.DispatchService;
 import com.aexm.colonyfreight.core.FreightActions;
 import com.aexm.colonyfreight.core.FreightState;
@@ -154,7 +159,7 @@ public final class DispatchViewService
             day.completed(), FreightText.seconds(day.meanLeadTicks()), FreightText.seconds(day.p90LeadTicks()));
 
         return new DispatchViewPayload(wh.getPosition(), canManage, data.enabled, status, dispatcherLine, summary,
-            board(colony, data, now), couriers(wh, data), candidates(colony, data), stock(data));
+            board(colony, data, now), couriers(wh, data), candidates(colony, data), stock(colony, data));
     }
 
     private static List<DispatchViewPayload.BoardLine> board(final IColony colony, final ColonyFreightData data, final long now)
@@ -184,11 +189,28 @@ public final class DispatchViewService
         return out;
     }
 
-    private static List<Component> stock(final ColonyFreightData data)
+    private static List<Component> stock(final IColony colony, final ColonyFreightData data)
     {
         final List<Component> out = new ArrayList<>();
         final StockAdvice.Report r = data.stockReport;
         out.add(r == null ? Component.translatable("colonyfreight.command.stock.pending") : FreightText.stockSummary(r));
+        // Phase 4: one line per district with its Depot (docs/04; the full Network Map window is Phase 6).
+        final List<DistrictPlanner.District> districts = data.districtPlan.districts();
+        if (!districts.isEmpty())
+        {
+            out.add(Component.translatable("colonyfreight.stock.network_header"));
+            final Map<String, BuildingDepot> active = DepotService.active(colony, data);
+            for (final DistrictPlanner.District d : districts)
+            {
+                final BuildingDepot depot = active.get(d.name());
+                final DepotModule m = depot == null ? null : depot.depotModule();
+                final Component depotText = m == null
+                    ? Component.translatable("colonyfreight.stock.network_none")
+                    : Component.translatable("colonyfreight.stock.network_depot", depot.getBuildingLevel(), m.lines().size(),
+                        m.lines().stream().filter(l -> l.urgent() || l.action() == Replenishment.Action.WAIT_STOCK).count());
+                out.add(Component.translatable("colonyfreight.stock.network_line", d.name(), d.huts().size(), depotText));
+            }
+        }
         for (final ColonyFreightData.ReservationIssue i : data.reservationIssues)
         {
             out.add(FreightText.reservationIssue(i));

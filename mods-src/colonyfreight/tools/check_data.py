@@ -15,12 +15,15 @@ import sys
 CLASSES = ["critical", "high", "normal", "low"]
 KINDS = ["delivery", "pickup", "replenishment", "put_away", "transfer", "consolidation", "cycle_count", "freight", "player_order"]
 REASONS = ["rule_hut", "rule_item", "rule_building", "raid_guard", "starving", "healer", "player_action",
-           "default_building", "pickup", "routine"]
+           "default_building", "pickup", "routine", "restock", "restock_urgent"]
 MODES = ["dispatch", "vanilla", "disabled_server"]
 SPECS = ["generalist", "runner", "hauler", "collector", "stocker", "depot_keeper"]
 COURIER_STATES = ["working", "resting", "asleep"]
 ZONES = ["bulk", "pick", "tools", "food", "intermediates", "overflow"]
 ADVICE = ["overflow", "slot_a", "misplaced", "dead_stock"]
+DEPOT_STATES = ["stocked", "in_transit", "wait_stock", "order"]
+# Keys MineColonies builds from our registry names (block item name, BuildingEntry#getTranslationKey + ".desc").
+FIXED_KEYS = ["block.colonyfreight.blockhutdepot", "com.colonyfreight.building.depot", "com.colonyfreight.building.depot.desc"]
 
 
 def main(root: pathlib.Path) -> int:
@@ -45,8 +48,9 @@ def main(root: pathlib.Path) -> int:
     for f in (root / "src/main/java").rglob("*.java"):
         used.update(re.findall(r'"(colonyfreight\.[a-z0-9_.]+[a-z0-9_])"', f.read_text(encoding="utf-8")))
     for prefix, values in (("class", CLASSES), ("kind", KINDS), ("reason", REASONS), ("mode", MODES), ("spec", SPECS), ("courier_state", COURIER_STATES),
-                             ("zone", ZONES), ("advice", ADVICE)):
+                             ("zone", ZONES), ("advice", ADVICE), ("depot.state", DEPOT_STATES)):
         used.update(f"colonyfreight.{prefix}.{v}" for v in values)
+    used.update(FIXED_KEYS)
     for key in sorted(used):
         if key not in lang:
             errors.append(f"missing translation key {key}")

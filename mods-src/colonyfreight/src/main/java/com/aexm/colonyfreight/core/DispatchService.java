@@ -1,5 +1,8 @@
 package com.aexm.colonyfreight.core;
 
+import com.aexm.colonyfreight.building.BuildingDepot;
+import com.aexm.colonyfreight.building.DepotModule;
+
 import com.aexm.colonyfreight.ColonyFreight;
 import com.aexm.colonyfreight.api.FreightTaskView;
 import com.aexm.colonyfreight.api.event.FreightTaskEvent;
@@ -166,8 +169,11 @@ public final class DispatchService
         // Phase 3: reservations against Warehouse rack stock.
         final boolean reserve = assign && FreightConfig.RESERVE_STOCK.get();
         final Set<BlockPos> containers = StockService.warehouseContainers(colony);
+        // Phase 4: Depot racks are reserved the same way (deliveries out of a Depot start at its rack).
+        final Set<BlockPos> stockContainers = new HashSet<>(containers);
+        stockContainers.addAll(DepotService.containers(colony));
         final Map<RackKey, Integer> rackCounts = new HashMap<>();
-        final ReservationBook<RackKey> book = reserve ? reservations(colony, data, rm, containers, rackCounts, now) : null;
+        final ReservationBook<RackKey> book = reserve ? reservations(colony, data, rm, stockContainers, rackCounts, now) : null;
         final long shortHold = FreightConfig.SHORT_HOLD_TICKS.get();
 
         final List<TaskBoard.Observed> observed = new ArrayList<>();
@@ -277,7 +283,7 @@ public final class DispatchService
                     {
                         final boolean due = !(req.getRequest() instanceof Pickup p) || p.getDay() <= colonyDay;
                         planTasks.add(new PlanTask(id, facts.kind() != TaskKind.PICKUP, pos(target), eff, c.priorityClass(), due, idx));
-                        if (reserve && req.getRequest() instanceof Delivery d && containers.contains(d.getStart().getInDimensionLocation()))
+                        if (reserve && req.getRequest() instanceof Delivery d && stockContainers.contains(d.getStart().getInDimensionLocation()))
                         {
                             needs.put(id, new Need(new RackKey(d.getStart().getInDimensionLocation().asLong(), new ItemStorage(d.getStack())),
                                 d.getStack().getCount()));
@@ -682,6 +688,7 @@ public final class DispatchService
             nativePriority = p.getPriority();
         }
         String buildingType = null;
+        boolean urgentRestock = false;
         if (hut != null)
         {
             final IBuilding b = colony.getServerBuildingManager().getBuilding(hut);
@@ -692,9 +699,16 @@ public final class DispatchService
                 {
                     kind = TaskKind.PLAYER_ORDER;
                 }
+                else if (kind == TaskKind.DELIVERY && b instanceof BuildingDepot depot)
+                {
+                    // Phase 4: Warehouse to Depot is replenishment (Low, Normal when the Depot runs low).
+                    kind = TaskKind.REPLENISHMENT;
+                    final DepotModule module = depot.depotModule();
+                    urgentRestock = module != null && itemId != null && module.isUrgent(itemId);
+                }
             }
         }
-        return new TaskFacts(kind, buildingType, hut == null ? 0 : hut.asLong(), itemId, food, nativePriority, raid, starving);
+        return new TaskFacts(kind, buildingType, hut == null ? 0 : hut.asLong(), itemId, food, nativePriority, raid, starving, urgentRestock);
     }
 
     private static TaskBoard.Observed observe(final String id, final TaskFacts f, final Classification c, final TaskBoard.Status status,

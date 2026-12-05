@@ -128,4 +128,18 @@ public final class FreightText
         return Component.translatable("colonyfreight.ledger.move", ago, e.qty(), itemName(e.item()), from, place(colony, e.to()),
             e.courier() < 0 ? Component.literal("-") : citizenName(colony, e.courier()));
     }
+
+    /** Depot tab and command row, first line: item and state ("Oak Planks: order placed (urgent)"). */
+    public static Component depotMain(final com.aexm.colonyfreight.building.DepotModule.Line l)
+    {
+        final Component state = Component.translatable("colonyfreight.depot.state." + l.action().name().toLowerCase(Locale.ROOT));
+        return Component.translatable(l.urgent() ? "colonyfreight.depot.main_urgent" : "colonyfreight.depot.main", itemName(l.item()), state);
+    }
+
+    /** Second line: "On hand 100 / min 128 / max 640, ordered 576 (player rule)". */
+    public static Component depotDetail(final com.aexm.colonyfreight.building.DepotModule.Line l)
+    {
+        return Component.translatable("colonyfreight.depot.detail", l.onHand(), l.min(), l.max(), l.inTransit(),
+            Component.translatable(l.manual() ? "colonyfreight.depot.rule.manual" : "colonyfreight.depot.rule.auto"));
+    }
 }

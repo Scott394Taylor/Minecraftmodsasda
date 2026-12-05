@@ -48,6 +48,22 @@ public final class FreightConfig
     public static final ModConfigSpec.IntValue DEAD_STOCK_DAYS;
     public static final ModConfigSpec.DoubleValue OVERFLOW_FILL;
 
+    public static final ModConfigSpec.IntValue HUTS_PER_DISTRICT;
+    public static final ModConfigSpec.IntValue KMEANS_ITERATIONS;
+    public static final ModConfigSpec.DoubleValue DISTRICT_MATCH_RADIUS;
+    public static final ModConfigSpec.IntValue DISTRICT_RECOMPUTE_TICKS;
+    public static final ModConfigSpec.BooleanValue DEPOTS_SERVE;
+    public static final ModConfigSpec.BooleanValue DEPOTS_RESTOCK;
+    public static final ModConfigSpec.IntValue DEPOT_TICKS;
+    public static final ModConfigSpec.IntValue DEMAND_DAYS;
+    public static final ModConfigSpec.DoubleValue DEPOT_COVER_DAYS;
+    public static final ModConfigSpec.DoubleValue DEPOT_MIN_DAILY;
+    public static final ModConfigSpec.IntValue DEPOT_MAX_AUTO_ITEMS;
+    public static final ModConfigSpec.DoubleValue DEPOT_FILL_LIMIT;
+    public static final ModConfigSpec.DoubleValue DEPOT_SAFETY_Z;
+    public static final ModConfigSpec.BooleanValue DEPOT_ROUND_UP;
+    public static final ModConfigSpec.DoubleValue DEPOT_DEFAULT_LEAD_DAYS;
+
     static
     {
         final ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -121,6 +137,39 @@ public final class FreightConfig
             .defineInRange("deadStockDays", 7, 1, 60);
         OVERFLOW_FILL = b.comment("Warn when this share of Warehouse rack slots is used.")
             .defineInRange("overflowFill", 0.85, 0.1, 1.0);
+        b.pop();
+
+        b.push("network");
+        HUTS_PER_DISTRICT = b.comment("Phase 4 districts: automatic districts get about this many buildings each (k = ceil(buildings / this)).")
+            .defineInRange("hutsPerDistrict", 12, 1, 256);
+        KMEANS_ITERATIONS = b.comment("Rounds of k-means when districts are rebuilt.")
+            .defineInRange("kMeansIterations", 8, 1, 50);
+        DISTRICT_MATCH_RADIUS = b.comment("An automatic district keeps its name when its centre moved less than this many blocks.")
+            .defineInRange("districtMatchRadius", 64.0, 0.0, 1024.0);
+        DISTRICT_RECOMPUTE_TICKS = b.comment("How often districts are rebuilt from the colony's buildings (player changes apply at once).")
+            .defineInRange("districtRecomputeTicks", 6000, 200, 240000);
+        DEPOTS_SERVE = b.comment("Depots serve item requests of buildings in their district from their racks before the Warehouse does.")
+            .define("depotsServe", true);
+        DEPOTS_RESTOCK = b.comment("Depots order forward stock from the Warehouses.")
+            .define("depotsRestock", true);
+        DEPOT_TICKS = b.comment("How often a Depot checks its forward stock.")
+            .defineInRange("depotTicks", 200, 20, 24000);
+        DEMAND_DAYS = b.comment("District demand (daily items per item) is averaged over this many in-game days of the ledger.")
+            .defineInRange("demandDays", 3, 1, 30);
+        DEPOT_COVER_DAYS = b.comment("Automatic forward stock: max = demand over this many days (rounded up to stacks), min = half of it.")
+            .defineInRange("depotCoverDays", 0.5, 0.05, 10.0);
+        DEPOT_MIN_DAILY = b.comment("Automatic forward stock only for items the district receives at least this many of per day.")
+            .defineInRange("depotMinDaily", 16.0, 0.0, 100000.0);
+        DEPOT_MAX_AUTO_ITEMS = b.comment("At most this many automatic forward-stock items per Depot.")
+            .defineInRange("depotMaxAutoItems", 12, 0, 200);
+        DEPOT_FILL_LIMIT = b.comment("Forward stock may plan up to this share of a Depot's slots.")
+            .defineInRange("depotFillLimit", 0.75, 0.1, 1.0);
+        DEPOT_SAFETY_Z = b.comment("Safety factor z in reorderPoint = d * L + z * sqrt(L) * sigma.")
+            .defineInRange("depotSafetyZ", 1.0, 0.0, 5.0);
+        DEPOT_ROUND_UP = b.comment("Round replenishment orders up to whole stacks (false: down).")
+            .define("depotRoundUp", true);
+        DEPOT_DEFAULT_LEAD_DAYS = b.comment("Lead time L (days) a Depot assumes until it has measured one order.")
+            .defineInRange("depotDefaultLeadDays", 0.25, 0.0, 10.0);
         b.pop();
 
         b.push("kpi");

@@ -107,6 +107,7 @@ public final class FreightCommands
         root.then(Commands.literal("count").executes(FreightCommands::countHistory));
         root.then(Commands.literal("ledger").executes(ctx -> ledger(ctx, 10))
             .then(Commands.argument("count", IntegerArgumentType.integer(1, 50)).executes(ctx -> ledger(ctx, IntegerArgumentType.getInteger(ctx, "count")))));
+        NetworkCommands.attach(root);
         event.getDispatcher().register(root);
     }
 
@@ -561,7 +562,7 @@ public final class FreightCommands
         return 1;
     }
 
-    private static IColony colonyHere(final CommandContext<CommandSourceStack> ctx, final ServerPlayer player, final Action needed)
+    static IColony colonyHere(final CommandContext<CommandSourceStack> ctx, final ServerPlayer player, final Action needed)
     {
         final IColony colony = IColonyManager.getInstance().getColonyByPosFromWorld(player.level(), player.blockPosition());
         if (colony == null)
