@@ -14,6 +14,21 @@ In-house NeoForge 1.21.1 addon for MineColonies in the Arcanus Ex Machina pack.
    partner's warehouse to receive, set amounts and press **Trade**. Items move directly between the two
    warehouses (hut block + racks). A trade is all-or-nothing: stock and free space on both sides are checked first.
 
+3. **Passive supply routes with caravans.** On the Trade page, **Routes** opens the Supply Routes page. Switch on a
+   route from another of your colonies and choose what it covers (**Build** materials, **Gear** = tools/weapons/armour,
+   **Food** and fuel). Every minute the route looks at what this colony's workers are waiting for (MineColonies requests
+   it could not fill itself, i.e. the ones that would otherwise land in your hands), loads whatever the supplier's
+   warehouse has of it onto one caravan (no carrying limit) and sends it off. One caravan per route is on the road at a time.
+   - Travel time: one Minecraft day per 1000 blocks between the town halls, proportional (500 blocks = half a day).
+     Sleeping through the night moves caravans forward too.
+   - Route type (land, sea, or land and sea) is worked out from the biomes on the line between the two town halls,
+     without loading chunks.
+   - A Caravan Trader walks out of the sending town hall towards the destination, and another walks into the
+     receiving town hall on arrival, wherever those areas are loaded. The journey itself is simulated and saved with
+     the world (`data/colonytrade_supply.dat`), so it keeps going when you're far away or quit.
+   - On arrival the cargo goes into the receiver's warehouse and MineColonies is told, so its couriers take it to
+     whoever asked. Anything that doesn't fit is left at the town hall.
+
 Both colonies need a warehouse. Warehouse chunks of the partner colony are loaded on demand, so distant
 colonies can trade. Every trade and founding is written to `logs/latest.log` with the `[colonytrade]` prefix.
 
@@ -27,6 +42,12 @@ colonies can trade. Every trade and founding is written to `logs/latest.log` wit
 | `trading.maxTradeDistance` | 0 | Max blocks between town halls, 0 = unlimited |
 | `trading.transportLossPercent` | 0 | Percent of each shipment lost in transit |
 | `trading.maxListedItems` | 300 | Item types listed per warehouse in the window |
+| `supplyRoutes.enableSupplyRoutes` | true | Allow passive supply routes |
+| `supplyRoutes.blocksPerDay` | 1000 | Caravan speed in blocks per Minecraft day |
+| `supplyRoutes.minTravelSeconds` | 30 | Shortest trip, for very close colonies |
+| `supplyRoutes.dispatchIntervalSeconds` | 60 | How often a route checks for open requests |
+| `supplyRoutes.showCaravanNpc` | true | Show the walking Caravan Trader |
+| `supplyRoutes.notifyOwner` | true | Chat message on departure and arrival |
 
 ## How it hooks into MineColonies
 
@@ -42,6 +63,9 @@ Known limits:
 - MineColonies features that look up "the player's colony" (e.g. `/mc home`, hut-item tooltips outside a colony)
   use whichever owned colony MineColonies finds first.
 - Items reserved by pending MineColonies requests can be traded away; the request system then re-requests them.
+  A supplier colony can also ship items its own workers would have wanted.
+- The caravan is not physically walked across the whole map (that would mean keeping every chunk on the way
+  loaded); only its departure and arrival are shown. Supply routes work within one dimension.
 - The page layout lives at `assets/minecolonies/gui/townhall/colonytrade_layouttrade.xml` because MineColonies
   loads town hall pages from its own namespace.
 
