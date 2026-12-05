@@ -23,6 +23,13 @@ public final class FreightScheduler
 {
     private static final Deque<IColony> QUEUE = new ArrayDeque<>();
 
+    /** Total time spent in {@link #onServerTick} since start (nanoseconds); read by the benchmark harness. */
+    private static long totalNanos;
+    /** Server ticks counted in {@link #totalNanos}. */
+    private static long ticks;
+    /** Slowest single tick seen (nanoseconds). */
+    private static long maxNanos;
+
     private FreightScheduler()
     {
     }
@@ -32,7 +39,36 @@ public final class FreightScheduler
         QUEUE.clear();
     }
 
+    /** {total nanos, ticks, max nanos} spent by Colony Freight on the server thread since the last reset. */
+    public static long[] cost()
+    {
+        return new long[] {totalNanos, ticks, maxNanos};
+    }
+
+    public static void resetCost()
+    {
+        totalNanos = 0;
+        ticks = 0;
+        maxNanos = 0;
+    }
+
     public static void onServerTick(final ServerTickEvent.Post event)
+    {
+        final long t = System.nanoTime();
+        try
+        {
+            tick(event);
+        }
+        finally
+        {
+            final long dt = System.nanoTime() - t;
+            totalNanos += dt;
+            ticks++;
+            maxNanos = Math.max(maxNanos, dt);
+        }
+    }
+
+    private static void tick(final ServerTickEvent.Post event)
     {
         if (!FreightConfig.loaded() || !FreightConfig.ENABLED.get())
         {

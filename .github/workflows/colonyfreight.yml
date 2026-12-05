@@ -34,8 +34,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.14.3"
-      - name: Build and unit tests
-        run: gradle --no-daemon --stacktrace build
+      - name: Build and unit tests (and compile the in-game tests)
+        run: gradle --no-daemon --stacktrace build compileGametestJava
       - name: Upload test report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -49,3 +49,32 @@ jobs:
           name: colonyfreight-jar
           path: mods-src/colonyfreight/build/libs/*.jar
           if-no-files-found: error
+
+  gametest:
+    name: In-game tests (GameTest server with MineColonies)
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mods-src/colonyfreight
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Run GameTests
+        run: gradle --no-daemon --stacktrace runGameTestServer
+      - name: Upload test logs and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: colonyfreight-gametest-logs
+          path: |
+            mods-src/colonyfreight/run/logs/
+            mods-src/colonyfreight/run/benchmark/
+          if-no-files-found: ignore

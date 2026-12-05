@@ -12,6 +12,19 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// In-game tests and the benchmark harness live in their own source set, so they never ship in the mod jar.
+sourceSets {
+    gametest
+}
+
+configurations {
+    // Mods needed to run the game in dev (MineColonies and its required libraries); never published.
+    localRuntime
+    gametestCompileOnly.extendsFrom compileOnly
+    gametestImplementation.extendsFrom implementation
+    gametestRuntimeClasspath.extendsFrom localRuntime
+}
+
 repositories {
     exclusiveContent {
         forRepository {
@@ -38,16 +51,24 @@ neoForge {
         }
         gameTestServer {
             type = 'gameTestServer'
+            sourceSet = sourceSets.gametest
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // -Pbench=vanilla|dispatch runs the 10-day benchmark instead of the tests; -PbenchDays=N shortens it.
+            systemProperty 'colonyfreight.bench', (project.findProperty('bench') ?: 'off').toString()
+            systemProperty 'colonyfreight.benchDays', (project.findProperty('benchDays') ?: '10').toString()
+            jvmArgument '-Xmx6G'
         }
     }
 
     mods {
         "${mod_id}" {
             sourceSet(sourceSets.main)
+            sourceSet(sourceSets.gametest)
         }
     }
 }
+
+neoForge.addModdingDependenciesTo(sourceSets.gametest)
 
 dependencies {
     // MineColonies and the libraries its API exposes. Compile only: the pack already ships these jars.
@@ -55,6 +76,14 @@ dependencies {
     compileOnly "curse.maven:blockui-522992:${blockui_file}"
     compileOnly "curse.maven:structurize-298744:${structurize_file}"
     compileOnly "curse.maven:domum-ornamentum-527361:${domum_file}"
+
+    // Runtime only, for the gameTestServer run (GameTests and benchmark). MineColonies 1.1.1420 requires these three
+    // libraries in its neoforge.mods.toml; multi-piston and towntalk are listed on CurseForge but not required there.
+    localRuntime "curse.maven:minecolonies-245506:${minecolonies_file}"
+    localRuntime "curse.maven:blockui-522992:${blockui_file}"
+    localRuntime "curse.maven:structurize-298744:${structurize_file}"
+    localRuntime "curse.maven:domum-ornamentum-527361:${domum_file}"
+    gametestImplementation sourceSets.main.output
 
     // Plain JUnit tests for the pure-Java dispatch models (classifier, aging, planner, task board, KPIs).
     testImplementation platform('org.junit:junit-bom:5.10.2')

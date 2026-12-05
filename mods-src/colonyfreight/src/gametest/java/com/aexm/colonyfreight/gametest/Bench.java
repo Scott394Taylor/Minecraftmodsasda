@@ -1,0 +1,477 @@
+package com.aexm.colonyfreight.gametest;
+
+import com.aexm.colonyfreight.ColonyFreight;
+import com.aexm.colonyfreight.config.FreightConfig;
+import com.aexm.colonyfreight.core.DispatchService;
+import com.aexm.colonyfreight.core.FreightActions;
+import com.aexm.colonyfreight.core.FreightScheduler;
+import com.aexm.colonyfreight.core.FreightState;
+import com.aexm.colonyfreight.data.ColonyFreightData;
+import com.aexm.colonyfreight.dispatch.DispatcherProfile;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.colony.requestsystem.manager.IRequestManager;
+import com.minecolonies.api.colony.requestsystem.request.IRequest;
+import com.minecolonies.api.colony.requestsystem.request.RequestState;
+import com.minecolonies.api.colony.requestsystem.requestable.Stack;
+import com.minecolonies.api.colony.requestsystem.token.IToken;
+import com.minecolonies.api.entity.citizen.Skill;
+import com.minecolonies.api.tileentities.AbstractTileEntityRack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Drives a {@link Workload} against a ready {@link TestColony} and measures what the benchmark spec asks for: mean and
+ * 90th-percentile lead time, courier distance per stack, stockouts and tick cost. Everything is measured here,
+ * independently of Colony Freight's own KPIs, so the vanilla run (addon master switch off) is measured the same way.
+ * <p>
+ * Lead time = ticks from {@code IBuilding#createRequest} to the request reaching COMPLETED (all deliveries done).
+ */
+final class Bench
+{
+    enum Mode
+    {
+        VANILLA,
+        DISPATCH
+    }
+
+    /** What the warehouse stocks and the huts order. */
+    static final List<Item> ITEMS = List.of(Items.COBBLESTONE, Items.OAK_PLANKS, Items.OAK_LOG, Items.STONE_BRICKS, Items.GLASS,
+        Items.TORCH, Items.BREAD, Items.COAL, Items.IRON_INGOT, Items.WHEAT, Items.STRING, Items.LEATHER, Items.WHITE_WOOL, Items.SAND,
+        Items.GRAVEL, Items.BRICKS);
+    /** Stacks of each item the warehouse is topped up to at the start of every day. */
+    static final int STOCK_STACKS = 6;
+    private static final int POLL = 20;
+    private static final double MAX_STEP = 40.0;
+
+    private record Open(long created, int hut, int stacks, boolean builder)
+    {
+    }
+
+    final TestColony tc;
+    final Mode mode;
+    final List<Workload.Order> orders;
+    final int days;
+    final long seed;
+    long start = -1;
+    int nextOrder;
+    final Map<IToken<?>, Open> open = new LinkedHashMap<>();
+    final List<Long> leads = new ArrayList<>();
+    final List<Long> builderLeads = new ArrayList<>();
+    final List<List<Long>> leadsByDay = new ArrayList<>();
+    int created;
+    int failed;
+    int stacksDelivered;
+    double courierDistance;
+    final Set<IToken<?>> stockouts = new HashSet<>();
+    final Map<Integer, Vec3> lastPos = new HashMap<>();
+    String dispatcher = "none";
+    boolean done;
+
+    // Tick cost of the whole server tick while the run is active.
+    private static Bench active;
+    private static long tickStart;
+    private static boolean listening;
+    long tickTotal;
+    long tickCount;
+    final List<Long> tickSamples = new ArrayList<>();
+    long wallStart;
+
+    Bench(final TestColony tc, final Mode mode, final int days, final long seed)
+    {
+        this.tc = tc;
+        this.mode = mode;
+        this.days = days;
+        this.seed = seed;
+        this.orders = Workload.schedule(seed, days, tc.consumers.size(), ITEMS.size());
+        for (int d = 0; d < days; d++)
+        {
+            leadsByDay.add(new ArrayList<>());
+        }
+    }
+
+    static void listen()
+    {
+        if (listening)
+        {
+            return;
+        }
+        listening = true;
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, e -> tickStart = System.nanoTime());
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
+            final Bench b = active;
+            if (b != null && !b.done)
+            {
+                final long dt = System.nanoTime() - tickStart;
+                b.tickTotal += dt;
+                b.tickCount++;
+                b.tickSamples.add(dt);
+            }
+        });
+    }
+
+    /** Sets the addon mode, the dispatcher seat and stock; call once when the colony is ready. */
+    void begin(final long now)
+    {
+        listen();
+        final ColonyFreightData data = FreightState.data(tc.colony);
+        if (mode == Mode.VANILLA)
+        {
+            FreightConfig.ENABLED.set(false);
+        }
+        else
+        {
+            FreightConfig.ENABLED.set(true);
+            ICitizenData best = null;
+            int bestScore = -1;
+            for (final ICitizenData c : tc.others)
+            {
+                final int s = c.getCitizenSkillHandler().getLevel(Skill.Intelligence) + c.getCitizenSkillHandler().getLevel(Skill.Adaptability);
+                if (s > bestScore)
+                {
+                    bestScore = s;
+                    best = c;
+                }
+            }
+            if (best != null && data != null)
+            {
+                FreightActions.setDispatcher(tc.colony, data, best.getId());
+                FreightActions.setEnabled(data, true);
+                final DispatcherProfile p = DispatchService.profile(tc.colony, data);
+                dispatcher = "citizen " + best.getId() + (p == null ? "" : ", plan every " + p.intervalTicks() + " ticks");
+            }
+            tc.note("dispatcher: " + dispatcher + ", dispatch active " + (data != null && DispatchService.dispatchActive(tc.colony, data)));
+        }
+        // Start the clock at dawn so every run sees the same day/night pattern.
+        tc.level.setDayTime((tc.level.getDayTime() / Workload.DAY + 1) * Workload.DAY);
+        topUp();
+        feed();
+        start = now;
+        wallStart = System.nanoTime();
+        FreightScheduler.resetCost();
+        active = this;
+        tc.note("run started: " + mode + ", " + days + " days, " + orders.size() + " orders, seed " + seed);
+    }
+
+    long elapsed(final long now)
+    {
+        return now - start;
+    }
+
+    void tick(final long now)
+    {
+        if (done || start < 0)
+        {
+            return;
+        }
+        final long t = elapsed(now);
+        while (nextOrder < orders.size() && orders.get(nextOrder).tick() <= t)
+        {
+            place(orders.get(nextOrder++), now);
+        }
+        if (t > 0 && t % Workload.DAY == 0)
+        {
+            topUp();
+        }
+        if (t % 2400 == 0)
+        {
+            feed();
+        }
+        if (t % POLL == 0)
+        {
+            poll(now);
+            sampleCouriers();
+        }
+        if (t >= days * Workload.DAY)
+        {
+            done = true;
+            active = null;
+        }
+    }
+
+    private void place(final Workload.Order o, final long now)
+    {
+        if (o.hut() >= tc.consumers.size())
+        {
+            return;
+        }
+        final IBuilding hut = tc.consumers.get(o.hut());
+        final ItemStack stack = new ItemStack(ITEMS.get(o.item()), 1);
+        // canBeResolvedByBuilding = false: the hut's own inventory never satisfies the order, a courier always delivers.
+        final Stack req = new Stack(stack, true, true, ItemStack.EMPTY, o.count(), o.count(), false);
+        final IToken<?> token = hut.createRequest(req, false);
+        created++;
+        open.put(token, new Open(now, o.hut(), (o.count() + 63) / 64, o.builder()));
+    }
+
+    private void poll(final long now)
+    {
+        final IRequestManager rm = tc.colony.getRequestManager();
+        try
+        {
+            stockouts.addAll(rm.getPlayerResolver().getAllAssignedRequests());
+        }
+        catch (final RuntimeException ignored)
+        {
+            // keep going: stockouts are a secondary measure
+        }
+        final Iterator<Map.Entry<IToken<?>, Open>> it = open.entrySet().iterator();
+        while (it.hasNext())
+        {
+            final Map.Entry<IToken<?>, Open> e = it.next();
+            IRequest<?> r;
+            try
+            {
+                r = rm.getRequestForToken(e.getKey());
+            }
+            catch (final IllegalArgumentException ex)
+            {
+                r = null;
+            }
+            final RequestState state = r == null ? RequestState.RECEIVED : r.getState();
+            if (state == RequestState.COMPLETED || state == RequestState.RECEIVED)
+            {
+                final Open o = e.getValue();
+                final long lead = now - o.created();
+                leads.add(lead);
+                if (o.builder())
+                {
+                    builderLeads.add(lead);
+                }
+                final int day = (int) Math.min(days - 1, Math.max(0, (o.created() - start) / Workload.DAY));
+                leadsByDay.get(day).add(lead);
+                stacksDelivered += o.stacks();
+                it.remove();
+                if (r != null && state == RequestState.COMPLETED)
+                {
+                    try
+                    {
+                        rm.updateRequestState(e.getKey(), RequestState.RECEIVED);
+                    }
+                    catch (final RuntimeException ignored)
+                    {
+                        // the request may already be gone
+                    }
+                }
+                consume(tc.consumers.get(o.hut()));
+            }
+            else if (state == RequestState.CANCELLED || state == RequestState.FAILED)
+            {
+                failed++;
+                it.remove();
+            }
+        }
+    }
+
+    /** The hut "uses" what was delivered, so its inventory never fills up and never answers a later order. */
+    private static void consume(final IBuilding hut)
+    {
+        final IItemHandler inv = hut.getItemHandlerCap();
+        if (inv == null)
+        {
+            return;
+        }
+        for (int i = 0; i < inv.getSlots(); i++)
+        {
+            while (!inv.getStackInSlot(i).isEmpty())
+            {
+                if (inv.extractItem(i, 64, false).isEmpty())
+                {
+                    break;
+                }
+            }
+        }
+    }
+
+    private void sampleCouriers()
+    {
+        for (final ICitizenData c : tc.couriers)
+        {
+            c.getEntity().ifPresent(e -> {
+                final Vec3 p = e.position();
+                final Vec3 last = lastPos.put(c.getId(), p);
+                if (last != null)
+                {
+                    final double d = last.distanceTo(p);
+                    if (d <= MAX_STEP)
+                    {
+                        courierDistance += d;
+                    }
+                }
+            });
+        }
+    }
+
+    /** Tops the warehouse racks up to {@link #STOCK_STACKS} stacks of every item. */
+    void topUp()
+    {
+        final Map<Item, Integer> have = new HashMap<>();
+        final List<AbstractTileEntityRack> racks = new ArrayList<>();
+        for (final BlockPos pos : tc.warehouse.getContainers())
+        {
+            final BlockEntity be = tc.level.getBlockEntity(pos);
+            if (be instanceof AbstractTileEntityRack rack)
+            {
+                racks.add(rack);
+                final IItemHandler inv = rack.getInventory();
+                for (int i = 0; i < inv.getSlots(); i++)
+                {
+                    final ItemStack s = inv.getStackInSlot(i);
+                    if (!s.isEmpty())
+                    {
+                        have.merge(s.getItem(), s.getCount(), Integer::sum);
+                    }
+                }
+            }
+        }
+        int added = 0;
+        for (final Item item : ITEMS)
+        {
+            int missing = STOCK_STACKS * 64 - have.getOrDefault(item, 0);
+            while (missing > 0)
+            {
+                ItemStack rest = new ItemStack(item, Math.min(64, missing));
+                final int before = rest.getCount();
+                for (final AbstractTileEntityRack rack : racks)
+                {
+                    rest = ItemHandlerHelper.insertItemStacked(rack.getInventory(), rest, false);
+                    if (rest.isEmpty())
+                    {
+                        break;
+                    }
+                }
+                final int put = before - rest.getCount();
+                if (put <= 0)
+                {
+                    break;
+                }
+                added += put;
+                missing -= put;
+            }
+        }
+        tc.note("stock top-up: " + added + " items into " + racks.size() + " racks");
+    }
+
+    /** Keeps every citizen fed so hunger never decides a run (both modes get the same treatment). */
+    private void feed()
+    {
+        for (final ICitizenData c : tc.colony.getCitizenManager().getCitizens())
+        {
+            c.setSaturation(20.0);
+        }
+    }
+
+    static double mean(final List<Long> v)
+    {
+        return v.isEmpty() ? Double.NaN : v.stream().mapToLong(Long::longValue).average().orElse(Double.NaN);
+    }
+
+    static double percentile(final List<Long> v, final double q)
+    {
+        if (v.isEmpty())
+        {
+            return Double.NaN;
+        }
+        final long[] a = v.stream().mapToLong(Long::longValue).toArray();
+        Arrays.sort(a);
+        final int idx = (int) Math.ceil(q * a.length) - 1;
+        return a[Math.max(0, Math.min(a.length - 1, idx))];
+    }
+
+    private static double sec(final double ticks)
+    {
+        return Math.round(ticks / 20.0 * 10.0) / 10.0;
+    }
+
+    private static double ms(final double nanos)
+    {
+        return Math.round(nanos / 1e6 * 1000.0) / 1000.0;
+    }
+
+    JsonObject report()
+    {
+        final JsonObject o = new JsonObject();
+        o.addProperty("mode", mode.name().toLowerCase());
+        o.addProperty("days", days);
+        o.addProperty("seed", seed);
+        o.addProperty("citizens", tc.colony.getCitizenManager().getCitizens().size());
+        o.addProperty("couriers", tc.couriers.size());
+        o.addProperty("warehouseLevel", tc.warehouse.getBuildingLevel());
+        o.addProperty("consumerHuts", tc.consumers.size());
+        o.addProperty("dispatcher", dispatcher);
+        o.addProperty("requestsCreated", created);
+        o.addProperty("requestsCompleted", leads.size());
+        o.addProperty("requestsOpenAtEnd", open.size());
+        o.addProperty("requestsFailedOrCancelled", failed);
+        o.addProperty("leadMeanSeconds", sec(mean(leads)));
+        o.addProperty("leadP90Seconds", sec(percentile(leads, 0.9)));
+        o.addProperty("builderLeadMeanSeconds", sec(mean(builderLeads)));
+        o.addProperty("stacksDelivered", stacksDelivered);
+        o.addProperty("courierDistanceBlocks", Math.round(courierDistance));
+        o.addProperty("distancePerStack", stacksDelivered == 0 ? Double.NaN : Math.round(courierDistance / stacksDelivered * 10.0) / 10.0);
+        o.addProperty("stockoutRequests", stockouts.size());
+        o.addProperty("serverTicks", tickCount);
+        o.addProperty("tickMeanMs", tickCount == 0 ? Double.NaN : ms((double) tickTotal / tickCount));
+        o.addProperty("tickP99Ms", ms(percentile(tickSamples, 0.99)));
+        final long[] cost = FreightScheduler.cost();
+        o.addProperty("colonyFreightMeanMsPerTick", cost[1] == 0 ? 0.0 : ms((double) cost[0] / cost[1]));
+        o.addProperty("colonyFreightMaxMs", ms(cost[2]));
+        o.addProperty("wallSeconds", Math.round((System.nanoTime() - wallStart) / 1e9));
+        final JsonArray perDay = new JsonArray();
+        for (final List<Long> d : leadsByDay)
+        {
+            final JsonObject day = new JsonObject();
+            day.addProperty("completed", d.size());
+            day.addProperty("leadMeanSeconds", sec(mean(d)));
+            day.addProperty("leadP90Seconds", sec(percentile(d, 0.9)));
+            perDay.add(day);
+        }
+        o.add("perDay", perDay);
+        final JsonArray log = new JsonArray();
+        tc.log.forEach(log::add);
+        o.add("setupLog", log);
+        return o;
+    }
+
+    void write(final String name)
+    {
+        final JsonObject r = report();
+        final String json = new GsonBuilder().setPrettyPrinting().serializeSpecialFloatingPointValues().create().toJson(r);
+        ColonyFreight.LOGGER.info("[colonyfreight-bench] {}", json);
+        try
+        {
+            final Path dir = Path.of("benchmark");
+            Files.createDirectories(dir);
+            Files.writeString(dir.resolve(name + ".json"), json, StandardCharsets.UTF_8);
+        }
+        catch (final IOException e)
+        {
+            ColonyFreight.LOGGER.error("[colonyfreight-bench] could not write the report", e);
+        }
+    }
+}
