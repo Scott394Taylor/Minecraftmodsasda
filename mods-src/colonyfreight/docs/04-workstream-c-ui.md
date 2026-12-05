@@ -7,7 +7,16 @@ Couriers and Dispatcher pages) is described in docs/03 section 1.1. It covers mo
 roles, the task board, the lead-time summary and (Phase 3) a Stock page; priority rules stay command-only until the Priority Rules
 editor (Phase 6).
 
-## Phases 1-2 (implemented): commands
+## Phase 4 (implemented): Depot window
+
+The Depot uses MineColonies' standard hut window (`EmptyView`) with one Colony Freight tab, "Depot"
+(`ui/WindowDepot`, `gui/depot.xml`): district, whether this Depot is the active one, automatic stock on/off, lead
+time, and one line per stocked item (min, max, on hand, in transit, state: stocked /
+order placed / order on the way / low, the Warehouse has none; marked urgent when below half of min). It is
+read-only and redraws every second from the building data MineColonies syncs; changes go through
+`/colonyfreight depot ...`. The Dispatch tab's Stock page lists districts and Depots too.
+
+## Phases 1-4 (implemented): commands
 
 All commands act on the colony you stand in. Viewing needs MineColonies' ACCESS_HUTS permission; changing needs
 MANAGE_HUTS.
@@ -28,6 +37,11 @@ MANAGE_HUTS.
 | `/colonyfreight stock` | Fill, ABC counts, storage advice, over-reserved racks (Phase 3) |
 | `/colonyfreight count` | Recent daily cycle-count findings (Phase 3) |
 | `/colonyfreight ledger [n]` | Last n logged movements (Phase 3) |
+| `/colonyfreight district list` / `here` / `rebuild` | Districts with their huts and active Depot; the district you stand in; rebuild now (Phase 4) |
+| `/colonyfreight district set <name> <corner> <corner>` / `remove <name>` | Add a box to a player district / remove the district (Phase 4) |
+| `/colonyfreight depot info` | The Depot you look at (or the nearest within 24 blocks): district, active or not, stock lines (Phase 4) |
+| `/colonyfreight depot stock <min> <max>` / `unstock` / `include` | Stock rule for the item in your main hand; keep it out of / allow it back into automatic stock (Phase 4) |
+| `/colonyfreight depot auto on` / `off` | Automatic forward stock for that Depot (Phase 4) |
 
 ## Phase 6 (design): more BlockUI windows
 

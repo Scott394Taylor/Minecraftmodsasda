@@ -47,8 +47,8 @@ flowchart LR
     CQ --> AI[MineColonies courier AI, unchanged]
     S -->|rest, Phase 1 order| Q
     CQ -->|resting courier / vanilla mode: unstarted tasks| Q
-    DC[Distribution Center zones, Phase 3] -->|replenishment| DP[Depot forward stock, Phase 4]
-    DP --> DK[Depot Keeper runs]
+    DC[Distribution Center zones, Phase 3] -->|replenishment Stack request| DP[Depot forward stock, Phase 4]
+    DP -->|DepotRequestResolver, priority 151| HUTS[Huts in the same district]
     FD[Freight Dock, Phase 5] -->|put-away| DC
     NAT[Nations caravans] --> FD
 ```
@@ -72,14 +72,17 @@ Removing the jar: couriers simply work through the tasks already in their queues
 | `courier` | `Specialization` (roles), `CourierQueues` (Phase 2) |
 | `ui`, `net` | Warehouse Dispatch tab: `DispatchModules` (adds the view-only module), `DispatchModuleView`, `WindowDispatch`; payloads and `DispatchViewService` (Phase 2, docs/09 Q2) |
 | `storage` | Phase 3, pure Java: `Zone`, `ReservationBook`, `Ledger`, `Abc`, `StockFlow`, `StockAdvice`; MineColonies side in `core.StockService` |
-| `network`, `building` | Package docs only; filled in Phases 4-5 |
+| `network` | Phase 4, pure Java: `Box`, `DistrictPlanner` (boxes + k-means), `DemandStats`, `Replenishment`, `ForwardStockPlanner`, `RunLengthModel` (benchmark model); MineColonies side in `core.DistrictService`, `core.DepotService` |
+| `building` | Phase 4 Depot: `FreightBuildings` (registries), `BlockHutDepot`, `BuildingDepot`, `DepotModules`, `DepotModule` (forward stock, orders, resolver), `DepotRequestResolver` + factory; window `ui.WindowDepot` / `ui.DepotModuleView`; commands `command.NetworkCommands` |
 | `mixin` | Intentionally empty |
 
 ## 5. Persistence
 
 `<world>/data/colonyfreight.dat`, `{schema, colonies: {"<dim>|<id>": {...}}}`. Per colony: vanilla toggle,
 Dispatcher citizen id, player priority rules (hut/item/building), board records (id, first seen, kind, class,
-reason) so aging survives restarts, KPI samples. `FreightSavedData.migrate` upgrades step by step; unknown or
+reason) so aging survives restarts, KPI samples, and (Phase 4) player district boxes and automatic district
+centres. Each Depot's own settings (stock rules, excluded items, auto on/off, measured lead time) are saved in
+the Depot building by MineColonies, through its module (`DepotModule#serializeNBT`). `FreightSavedData.migrate` upgrades step by step; unknown or
 broken colony entries are reset with a log line, never crash the load.
 
 ## 6. Public API roadmap

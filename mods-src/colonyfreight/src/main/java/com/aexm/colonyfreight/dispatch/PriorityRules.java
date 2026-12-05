@@ -16,6 +16,7 @@ import java.util.Set;
  *     <li>player rule for this item</li>
  *     <li>player rule for this building type</li>
  *     <li>rules registered by other mods through the API</li>
+ *     <li>Phase 4: Depot replenishment: Low, or Normal when the Depot is below half its minimum (docs/02 section 3)</li>
  *     <li>built-in Critical conditions: raid + guard building, food while citizens starve, hospital supplies</li>
  *     <li>MineColonies player action (native priority 15, "pick up now" button): High</li>
  *     <li>datapack default for the building type ({@code data/<ns>/colonyfreight/priority_rules/*.json})</li>
@@ -83,6 +84,13 @@ public final class PriorityRules
             {
                 return ext;
             }
+        }
+
+        if (f.kind() == TaskKind.REPLENISHMENT)
+        {
+            return f.urgentRestock()
+                ? new Classification(PriorityClass.NORMAL, "restock_urgent")
+                : new Classification(PriorityClass.LOW, "restock");
         }
 
         final boolean delivery = f.kind() != TaskKind.PICKUP;

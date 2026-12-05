@@ -99,4 +99,17 @@ class PriorityRulesTest
         assertEquals(PriorityClass.CRITICAL, PriorityClass.parse(" Critical "));
         assertEquals(null, PriorityClass.parse("urgent"));
     }
+
+    @Test
+    void depotReplenishmentIsLowUnlessUrgent()
+    {
+        final TaskFacts calm = new TaskFacts(TaskKind.REPLENISHMENT, "colonyfreight:depot", 9L, "minecraft:oak_planks", false, 10, false, 0, false);
+        final TaskFacts urgent = new TaskFacts(TaskKind.REPLENISHMENT, "colonyfreight:depot", 9L, "minecraft:oak_planks", false, 10, false, 0, true);
+        assertEquals(new Classification(PriorityClass.LOW, "restock"), PriorityRules.defaults().classify(calm));
+        assertEquals(new Classification(PriorityClass.NORMAL, "restock_urgent"), PriorityRules.defaults().classify(urgent));
+        // A player rule for the Depot still wins.
+        final PriorityRules.Builder b = new PriorityRules.Builder();
+        b.hutRules.put(9L, PriorityClass.HIGH);
+        assertEquals(PriorityClass.HIGH, b.build().classify(calm).priorityClass());
+    }
 }

@@ -15,6 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * @param nativePriority     MineColonies' own priority on the request (0..15, 15 = player action)
  * @param raidActive         colony is being raided right now
  * @param starvingCitizens   citizens at or below the starving threshold
+ * @param urgentRestock      Phase 4: a replenishment for a Depot that holds less than half its minimum of the item
  */
 public record TaskFacts(
     TaskKind kind,
@@ -24,8 +25,16 @@ public record TaskFacts(
     boolean food,
     int nativePriority,
     boolean raidActive,
-    int starvingCitizens)
+    int starvingCitizens,
+    boolean urgentRestock)
 {
+    /** Phase 1-3 shape: not an urgent restock. */
+    public TaskFacts(final TaskKind kind, @Nullable final String hutBuildingType, final long hutPos, @Nullable final String itemId,
+                     final boolean food, final int nativePriority, final boolean raidActive, final int starvingCitizens)
+    {
+        this(kind, hutBuildingType, hutPos, itemId, food, nativePriority, raidActive, starvingCitizens, false);
+    }
+
     /** MineColonies' PLAYER_ACTION_PRIORITY (AbstractDeliverymanRequestable, 1.1.1420). */
     public static final int NATIVE_PLAYER_ACTION_PRIORITY = 15;
 }

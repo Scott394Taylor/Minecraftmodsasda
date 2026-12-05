@@ -150,8 +150,70 @@ Courier pick score (section 2), parallel deliveries `1 + Adaptability/5`, carry 
 | 6b | A courier's own task queue: token read from `JobDeliveryman#serializeNBT` (public) under `NbtTagConstants.TAG_RS_DMANJOB_DATASTORE`, store fetched with `IRequestManager#getDataStoreManager().get(token, TypeConstants.REQUEST_SYSTEM_DELIVERY_MAN_JOB_DATA_STORE)` (API types), then `IRequestSystemDeliveryManJobDataStore#getQueue()` | public API types, but relies on an NBT key of a core class | Phase 2 |
 | 7 | View-only module appended to the Warehouse's `BuildingEntry#getModuleProducers()` list (public getter on an API class, mutable list; not a documented extension point) | public API, undocumented use | Dispatch tab (Q2) |
 | 7b | BlockUI window/tab injection via `ScreenEvent.Init.Post` | client event | fallback for rank 7; other windows in Phase 6 |
+| 4a | Own building in `minecolonies:buildings` (`BuildingEntry.Builder`), own hut block (`AbstractBlockHut`), own block entity type built on `TileEntityColonyBuilding` | public API + public constructor of a core class | Phase 4 Depot (section 11) |
+| 4b | Module implementing `ICreatesResolversModule`; resolver factory registered with `StandardFactoryController#registerNewFactory` | public API | Phase 4 Depot resolver (section 11) |
+| 4c | Building-level `Stack` request (`IBuilding#createRequest`) | public API | Phase 4 replenishment |
+| 4d | Style pack inside the mod jar (`blueprints/colonyfreight/freight/`) | Structurize loader feature | Phase 4 Depot blueprints |
 | 8 | Changing courier AI, carry capacity or speed formulas | would need reflection or Mixin | **not used** |
 
 Ranks 6 and 6b are the fragile ones: core classes can change between MineColonies versions. It is isolated in
 `core/DispatchService.java`, and the CI build compiles against the exact MineColonies jar, so a signature change
 fails the build instead of the game.
+
+## 11. Phase 4 verified facts (Depot building)
+
+Checked against MineColonies 1.1.1420 (tag `v1.21.1-1.1.1420`) and Structurize 1.0.840 (tag `v1.21.1-1.0.840`,
+the pack's file 9680037). Paths are relative to each repository's `src/main/java`.
+
+**Registering a building**
+- The building registry key is `minecolonies:buildings` (`com/minecolonies/apiimp/CommonMinecoloniesAPIImpl.java`,
+  constant `BUILDINGS`); MineColonies itself fills it with a `DeferredRegister<BuildingEntry>`. An addon can use its
+  own `DeferredRegister` on the same key.
+- `com/minecolonies/api/colony/buildings/registry/BuildingEntry.java`: `Builder#setBuildingBlock`,
+  `setBuildingProducer(BiFunction<IColony, BlockPos, IBuilding>)`, `setBuildingViewProducer(Supplier<BiFunction<IColonyView, BlockPos, IBuildingView>>)`,
+  `setRegistryName`, `addBuildingModuleProducer`, `createBuildingEntry()`. The display name key is
+  `com.<namespace>.building.<path>`.
+- `com/minecolonies/api/tileentities/MinecoloniesTileEntities.java`: the shared `colonybuilding` block entity type
+  accepts only MineColonies' own huts (`ModBlocks.getHuts()`), so an addon hut needs its own type.
+  `com/minecolonies/core/tileentities/TileEntityColonyBuilding.java` has a public constructor that takes the type,
+  and its `registryName` field is public. `com/minecolonies/api/blocks/AbstractBlockHut.java#getRegistryName` is
+  overridable; `com/minecolonies/core/event/ClientEventHandler.java#getFullBuildingName` reads the hut's namespace
+  for the mod name, so addon huts are anticipated.
+- `AbstractBlockHut#setup` places the hut and takes the level from the blueprint name (`<name><level>.blueprint`).
+- Unknown building type on load (mod removed): `com/minecolonies/core/colony/buildings/registry/BuildingDataManager.java`
+  logs "Unknown building type" and skips that building; the colony loads.
+- Racks inside a building become its containers (`com/minecolonies/core/colony/buildings/AbstractBuildingContainer.java#registerBlockPosition`);
+  `getContainers()` includes the hut itself (the hut block entity extends `TileEntityRack`).
+- A building with no worker can use `com/minecolonies/core/colony/buildings/views/EmptyView.java`, whose window
+  (`com/minecolonies/core/client/gui/WindowHutMinPlaceholder.java`) shows module tabs.
+
+**How a request finds its resolver**
+- `com/minecolonies/core/colony/requestsystem/management/handlers/RequestHandler.java` sorts resolvers by
+  `-getPriority()` and stops at the first priority level that resolves. Constants in
+  `com/minecolonies/api/util/constant/RSConstants.java`: default 100, building 200, Warehouse 150, crafting 125,
+  retrying 50.
+- `com/minecolonies/core/colony/requestsystem/resolvers/WarehouseRequestResolver.java` returns an empty list
+  (nothing to wait for) when the Warehouse holds enough, then creates one `Delivery` per rack stack (start = rack)
+  in `getFollowupRequestForCompletion`. It casts to `TileEntityWareHouse`, which is why a Depot cannot reuse it.
+- Buildings get resolvers from modules implementing `ICreatesResolversModule`
+  (`com/minecolonies/api/colony/buildings/modules/ICreatesResolversModule.java`).
+- Factories: `com/minecolonies/api/colony/requestsystem/StandardFactoryController.java#registerNewFactory` throws
+  `IllegalArgumentException` "Cannot register two factories with the same serialization id!" on a clash.
+  MineColonies' own ids run from 1 to 60; the Depot resolver factory uses 31401.
+- A resolver whose factory is missing on load (mod removed): `StandardRequestManager#executeDeserializationStepOrMarkForUpdate`
+  sets the manager's version to -1, and `UpdateHandler` runs MineColonies' reset steps (`ResetRSTo...`) on that load.
+- Building-level requests: `IBuilding#createRequest(requested, false)` stores them under citizen id -1;
+  `Stack` has a public 7-argument constructor (stack, matchDamage, matchNBT, result, count, minCount, canBeResolvedByBuilding).
+
+**Blueprints and style packs (Structurize)**
+- `com/ldtteam/structurize/storage/ServerStructurePackLoader.java` and `ClientStructurePackLoader.java` list
+  `blueprints/<modid>/` inside every mod jar and load each folder with a `pack.json` as an immutable pack
+  (`StructurePacks#discoverPackAtPath`). `pack.json` keys (`StructurePackMeta.java`): name, icon, authors, desc,
+  mods, version, pack-format (1).
+- Blueprint file (`com/ldtteam/structurize/blueprints/v1/BlueprintUtil.java`): gzip-compressed NBT with version
+  (byte 1), size_x/size_y/size_z (short), palette (block states), blocks (int array, two palette indexes per int,
+  order y, z, x), tile_entities (with x/y/z shorts), entities, required_mods, name, architects, mcversion, and
+  `optional_data.structurize.primary_offset` (the anchor, i.e. the hut).
+- A real MineColonies hut block entity in a blueprint (medievaloak `warehouse1`) carries `blueprintDataProvider`
+  (schematicName, corner1, corner2 relative to the hut, pack, path, posTagMap), `type`, `pack` and `path`. The
+  Colony Freight generator writes the same keys (docs/05).

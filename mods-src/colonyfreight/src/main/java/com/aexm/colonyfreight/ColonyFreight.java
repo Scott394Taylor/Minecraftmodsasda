@@ -4,6 +4,8 @@ import com.aexm.colonyfreight.api.ColonyFreightApi;
 import com.aexm.colonyfreight.api.FreightTaskView;
 import com.aexm.colonyfreight.api.IColonyFreightApi;
 import com.aexm.colonyfreight.api.IPriorityRule;
+import com.aexm.colonyfreight.building.DepotRequestResolverFactory;
+import com.aexm.colonyfreight.building.FreightBuildings;
 import com.aexm.colonyfreight.command.FreightCommands;
 import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.courier.CourierQueues;
@@ -41,6 +43,7 @@ import java.util.List;
  * says it does not support addons that patch its internals. Colony Freight reads MineColonies' request system,
  * reorders the Warehouse request queue and fills couriers' own queues through public methods, and adds a
  * Dispatch tab to the Warehouse window through the building-module list; see docs/00-ground-truth.md.
+ * Phase 4 adds one building, the Depot, through MineColonies' own building registry (docs/02, docs/05).
  */
 @Mod(ColonyFreight.MOD_ID)
 public final class ColonyFreight
@@ -59,6 +62,8 @@ public final class ColonyFreight
         modBus.addListener(ColonyFreight::onCommonSetup);
         modBus.addListener(ColonyFreight::onLoadComplete);
         modBus.addListener(FreightNetwork::register);
+        // Phase 4: the Depot hut, block entity type and building entry (MineColonies' building registry).
+        FreightBuildings.register(modBus);
 
         NeoForge.EVENT_BUS.addListener(FreightScheduler::onServerTick);
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, PriorityRulesLoader::register);
@@ -75,6 +80,8 @@ public final class ColonyFreight
             CompatDetector.logFindings();
             // Warehouse window "Dispatch" tab (docs/09 Q2): a view-only MineColonies module, nothing saved.
             DispatchModules.attachToWarehouse();
+            // Phase 4: lets MineColonies save and sync the Depot's request resolver.
+            DepotRequestResolverFactory.register();
         });
     }
 

@@ -5,7 +5,7 @@
 | Decision | Default used |
 | --- | --- |
 | Distribution Center: Warehouse upgrade or new building | The MineColonies Warehouse itself, with a Dispatch tab in its window (Q2) |
-| Districts | Auto clustering with manual override |
+| Districts | Auto clustering with manual override (Phase 4: k-means plus player boxes drawn by command) |
 | Courier capacity | Native MineColonies capacity (roles change routing only); the Courier Lodge was dropped (Q8) |
 | Dispatcher required | Optional; without one, native first-come behaviour |
 
@@ -54,3 +54,13 @@ All answered on 2026-12-05.
   MineColonies, so their items appear in the count as "arrived".
 - **D8** Specializations are routing roles; they do not change native carry capacity or speed. Stocker and Depot
   Keeper wait for Phases 3-4. The Courier Lodge was dropped (Q8).
+- **D13** No Depot Keeper. Couriers fill the Depot and deliver from it, like the Warehouse. A Depot worker would
+  need an addon job and AI for work MineColonies' couriers already do.
+- **D14** Districts are drawn with `/colonyfreight district set <name> <corner> <corner>` instead of a zone tool
+  item; the mod still adds no tools.
+- **D15** "One Depot per district" is not blocked at placement (MineColonies has no hook there); only one Depot
+  per district is active (highest level, then lowest position).
+- **D16** The Phase 4 benchmark is a model (`RunLengthModel`), not a game run; the Depot GameTest is still open
+  (docs/08).
+- **D17** Replenishment never asks for more than the Warehouses hold, so a Depot never makes crafters craft or
+  asks the player; it waits instead.

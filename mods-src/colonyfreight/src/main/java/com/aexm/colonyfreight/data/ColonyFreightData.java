@@ -8,6 +8,8 @@ import com.aexm.colonyfreight.dispatch.PriorityRules;
 import com.aexm.colonyfreight.dispatch.TaskBoard;
 import com.aexm.colonyfreight.dispatch.TaskKind;
 import com.aexm.colonyfreight.config.FreightConfig;
+import com.aexm.colonyfreight.network.Box;
+import com.aexm.colonyfreight.network.DistrictPlanner;
 import com.aexm.colonyfreight.storage.Ledger;
 import com.aexm.colonyfreight.storage.StockAdvice;
 import com.aexm.colonyfreight.storage.Zone;
@@ -16,11 +18,14 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * Everything Colony Freight keeps for one colony. Nothing here is needed for the colony to work:
@@ -65,6 +70,10 @@ public final class ColonyFreightData
     {
     }
 
+    // Phase 4: districts drawn by the player (name -> boxes) and the last automatic centroids (stable names).
+    public final Map<String, List<Box>> manualDistricts = new TreeMap<>();
+    public final Map<String, double[]> autoCentroids = new HashMap<>();
+
     public static final int MAX_COUNT_HISTORY = 40;
     public static final int MAX_RESERVATION_ISSUES = 20;
 
@@ -86,6 +95,10 @@ public final class ColonyFreightData
     public StockAdvice.Report stockReport;
     public long nextStockTick;
     public long lastStockNanos;
+    // Phase 4 runtime: the current district plan, rebuilt on a timer or when the player changes a district.
+    public DistrictPlanner.Plan districtPlan = DistrictPlanner.Plan.empty();
+    public long nextDistrictTick;
+    public boolean districtsDirty = true;
 
     private static int ledgerCapacity()
     {
@@ -208,6 +221,31 @@ public final class ColonyFreightData
             history.add(t);
         }
         tag.put("countHistory", history);
+
+        final ListTag districts = new ListTag();
+        manualDistricts.forEach((name, boxes) -> {
+            final CompoundTag t = new CompoundTag();
+            t.putString("name", name);
+            final ListTag bl = new ListTag();
+            for (final Box b : boxes)
+            {
+                final CompoundTag bt = new CompoundTag();
+                bt.putIntArray("b", new int[] {b.minX(), b.minZ(), b.maxX(), b.maxZ()});
+                bl.add(bt);
+            }
+            t.put("boxes", bl);
+            districts.add(t);
+        });
+        tag.put("districts", districts);
+        final ListTag autos = new ListTag();
+        autoCentroids.forEach((name, c) -> {
+            final CompoundTag t = new CompoundTag();
+            t.putString("name", name);
+            t.putDouble("x", c[0]);
+            t.putDouble("z", c[1]);
+            autos.add(t);
+        });
+        tag.put("autoDistricts", autos);
         return tag;
     }
 
@@ -318,6 +356,33 @@ public final class ColonyFreightData
         {
             final CompoundTag t = history.getCompound(i);
             d.addCountLine(new CountLine(t.getInt("day"), t.getString("item"), t.getInt("delta")));
+        }
+
+        // Phase 4 keys; absent in older saves.
+        final ListTag districts = tag.getList("districts", Tag.TAG_COMPOUND);
+        for (int i = 0; i < districts.size(); i++)
+        {
+            final CompoundTag t = districts.getCompound(i);
+            final List<Box> boxes = new ArrayList<>();
+            final ListTag bl = t.getList("boxes", Tag.TAG_COMPOUND);
+            for (int j = 0; j < bl.size(); j++)
+            {
+                final int[] b = bl.getCompound(j).getIntArray("b");
+                if (b.length == 4)
+                {
+                    boxes.add(Box.of(b[0], b[1], b[2], b[3]));
+                }
+            }
+            if (!t.getString("name").isEmpty() && !boxes.isEmpty())
+            {
+                d.manualDistricts.put(t.getString("name"), boxes);
+            }
+        }
+        final ListTag autos = tag.getList("autoDistricts", Tag.TAG_COMPOUND);
+        for (int i = 0; i < autos.size(); i++)
+        {
+            final CompoundTag t = autos.getCompound(i);
+            d.autoCentroids.put(t.getString("name"), new double[] {t.getDouble("x"), t.getDouble("z")});
         }
         return d;
     }
