@@ -1,0 +1,63 @@
+<!-- Colony Trade: the Trade page of the town hall (file lives in the minecolonies namespace because
+     MineColonies' town hall window loads its pages from minecolonies:gui/townhall/). -->
+<window size="524 243">
+    <layout source="minecolonies:gui/townhall/windowtownhall.xml"/>
+    <layout source="colonytrade:gui/townhall_trade_tab.xml"/>
+
+    <button id="colonytrade1" size="204 17" pos="58 43" source="minecolonies:textures/gui/bookmark_ribbon_05.png" visible="false"
+            label="$(colonytrade.gui.tab)"
+            textalign="MIDDLE_LEFT" textoffset="35 2" textcolor="White" textdisabledcolor="DarkGray"/>
+
+    <!-- ===== left page: partner colony + what this colony sends ===== -->
+    <text id="partnerheader" pos="100 63" size="160 10" color="black" label="$(colonytrade.gui.partners)"/>
+    <list id="partnerlist" pos="100 74" size="160 44">
+        <box size="100% 22" linewidth="1">
+            <text id="pname" pos="3 2" size="112 10" color="black" textscale="0.8"/>
+            <text id="pinfo" pos="3 12" size="112 9" color="DarkGray" textscale="0.7"/>
+            <button id="selectpartner" pos="118 3" size="38 15" label="$(colonytrade.gui.select)"
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+        </box>
+    </list>
+
+    <text id="giveheader" pos="100 121" size="160 10" color="black" label="$(colonytrade.gui.give)"/>
+    <input id="givesearch" pos="100 131" size="160 15" maxlength="40"/>
+    <list id="givelist" pos="100 149" size="160 54">
+        <box size="100% 18" linewidth="1">
+            <itemicon id="icon" pos="1 1" size="16 16"/>
+            <text id="name" pos="20 1" size="96 9" color="black" textscale="0.7"/>
+            <text id="count" pos="20 9" size="96 9" color="DarkGray" textscale="0.7"/>
+            <button id="pickgive" pos="120 1" size="34 15" label="$(colonytrade.gui.pick)"
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+        </box>
+    </list>
+    <itemicon id="giveicon" pos="100 206" size="16 16"/>
+    <input id="giveamount" pos="120 206" size="40 15" maxlength="6"/>
+    <button id="givemax" pos="164 206" size="28 15" label="$(colonytrade.gui.max)"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+    <button id="giveclear" pos="195 206" size="28 15" label="$(colonytrade.gui.clear)"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+
+    <!-- ===== right page: what the partner sends back + confirm ===== -->
+    <text id="recvheader" pos="268 25" size="160 10" color="black" label="$(colonytrade.gui.receive)"/>
+    <input id="recvsearch" pos="268 35" size="160 15" maxlength="40"/>
+    <list id="recvlist" pos="268 53" size="160 90">
+        <box size="100% 18" linewidth="1">
+            <itemicon id="icon" pos="1 1" size="16 16"/>
+            <text id="name" pos="20 1" size="96 9" color="black" textscale="0.7"/>
+            <text id="count" pos="20 9" size="96 9" color="DarkGray" textscale="0.7"/>
+            <button id="pickrecv" pos="120 1" size="34 15" label="$(colonytrade.gui.pick)"
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+        </box>
+    </list>
+    <itemicon id="recvicon" pos="268 147" size="16 16"/>
+    <input id="recvamount" pos="288 147" size="40 15" maxlength="6"/>
+    <button id="recvmax" pos="332 147" size="28 15" label="$(colonytrade.gui.max)"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+    <button id="recvclear" pos="363 147" size="28 15" label="$(colonytrade.gui.clear)"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+
+    <text id="summary" pos="268 168" size="160 26" color="black" textscale="0.7" wrap="true"/>
+    <button id="confirmtrade" pos="284 196" size="129 17" label="$(colonytrade.gui.trade)"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium_large.png" color="black"/>
+    <text id="status" pos="268 216" size="160 22" color="black" textscale="0.7" wrap="true"/>
+</window>
