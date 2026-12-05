@@ -27,6 +27,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
 
@@ -59,7 +60,8 @@ public final class ColonyMinds
         NeoForge.EVENT_BUS.addListener(HazardListener::onCitizenDamaged);
         NeoForge.EVENT_BUS.addListener(HazardListener::onBlockBroken);
         NeoForge.EVENT_BUS.addListener(HazardListener::onBlockPlaced);
-        NeoForge.EVENT_BUS.addListener(TextDataLoader::register);
+        // Explicit event class: TextDataLoader is generic, so the method reference alone can't infer the event type.
+        NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, TextDataLoader::register);
         NeoForge.EVENT_BUS.addListener(ColonyMindsCommands::register);
         NeoForge.EVENT_BUS.addListener(ColonyMinds::onServerStopped);
 
