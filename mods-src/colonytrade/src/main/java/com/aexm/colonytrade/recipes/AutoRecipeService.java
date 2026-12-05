@@ -240,16 +240,18 @@ public final class AutoRecipeService
     }
 
     /**
-     * Vanilla (and modded, datapack) crafting and smelting recipes whose result satisfies the request,
+     * Crafting and smelting recipes from the allowed mods (vanilla Minecraft and MineColonies by default) whose
+     * result satisfies the request,
      * simplest first. Recipes that use their own result as an ingredient, or that turn one storage block back
      * into items, are skipped so huts don't waste slots on loops.
      */
     private static List<IGenericRecipe> recipesFor(final ServerLevel level, final IDeliverable wanted)
     {
+        final List<? extends String> allowedMods = ColonyTradeConfig.AUTO_LEARN_RECIPE_MODS.get();
         final List<IGenericRecipe> out = new ArrayList<>();
         for (final Candidate candidate : allRecipes(level))
         {
-            if (!wanted.matches(candidate.result()))
+            if (!allowedMods.contains(candidate.holder().id().getNamespace()) || !wanted.matches(candidate.result()))
             {
                 continue;
             }

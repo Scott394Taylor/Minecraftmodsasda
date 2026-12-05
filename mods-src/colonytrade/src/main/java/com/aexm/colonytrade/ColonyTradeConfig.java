@@ -26,6 +26,7 @@ public final class ColonyTradeConfig
     public static final ModConfigSpec.BooleanValue AUTO_LEARN_RECIPES;
     public static final ModConfigSpec.IntValue     AUTO_LEARN_INTERVAL_SECONDS;
     public static final ModConfigSpec.IntValue     AUTO_LEARN_MAX_PER_ROUND;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> AUTO_LEARN_RECIPE_MODS;
 
     static
     {
@@ -86,6 +87,10 @@ public final class ColonyTradeConfig
         AUTO_LEARN_MAX_PER_ROUND = b
             .comment("Most recipes one colony learns per check.")
             .defineInRange("autoLearnMaxPerRound", 3, 1, 64);
+        AUTO_LEARN_RECIPE_MODS = b
+            .comment("Only recipes whose id comes from these mods (namespaces) are learned, e.g. minecraft:oak_stairs.")
+            .defineListAllowEmpty("allowedRecipeMods", java.util.List.of("minecraft", "minecolonies"), () -> "minecraft",
+                o -> o instanceof String str && !str.isBlank());
         b.pop();
 
         SPEC = b.build();

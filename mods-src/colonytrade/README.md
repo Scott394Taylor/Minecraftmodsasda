@@ -34,6 +34,7 @@ In-house NeoForge 1.21.1 addon for MineColonies in the Arcanus Ex Machina pack.
    adds it to a crafter hut that accepts it (the same check MineColonies uses when you teach a recipe) and still has a
    free recipe slot. When all suitable huts are full, nothing more is added and you get a chat message.
    Learned recipes are normal player-style recipes: they show in the hut's recipe list and can be removed there.
+   Only vanilla Minecraft and MineColonies recipes are used (by recipe id, see `allowedRecipeMods`).
    Recipes that use their own result as an ingredient, or that break a storage block back into items, are skipped.
    For ingredients with options (e.g. any planks) the hut uses whichever option the colony's warehouse holds
    the most of (the first option if it has none).
@@ -60,6 +61,7 @@ colonies can trade. Every trade and founding is written to `logs/latest.log` wit
 | `autoRecipes.autoLearnRecipes` | true | Let crafter huts teach themselves needed recipes |
 | `autoRecipes.autoLearnIntervalSeconds` | 30 | How often each colony checks |
 | `autoRecipes.autoLearnMaxPerRound` | 3 | Most recipes learned per colony per check |
+| `autoRecipes.allowedRecipeMods` | `["minecraft", "minecolonies"]` | Only recipes from these mods are learned |
 
 ## How it hooks into MineColonies
 
