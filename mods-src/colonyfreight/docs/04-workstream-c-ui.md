@@ -1,6 +1,6 @@
 # 04 — Workstream C: player tools and UI
 
-## Phase 1 (implemented): commands
+## Phases 1-2 (implemented): commands
 
 All commands act on the colony you stand in. Viewing needs MineColonies' ACCESS_HUTS permission; changing needs
 MANAGE_HUTS.
@@ -15,6 +15,8 @@ MANAGE_HUTS.
 | `/colonyfreight rule building <id> <class or default>` | e.g. `minecolonies:builder high` |
 | `/colonyfreight rule item <id> <class or default>` | e.g. `minecraft:torch high` |
 | `/colonyfreight rule list` | Show your rules |
+| `/colonyfreight couriers` | Courier roster: role, tasks queued, deliveries per trip, working/resting/asleep (Phase 2) |
+| `/colonyfreight courier <citizenId> runner/hauler/collector/generalist` | Set a courier's role (Phase 2) |
 
 ## Phase 6 (design): BlockUI windows
 

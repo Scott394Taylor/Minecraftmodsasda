@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | 0 | Ground truth (docs/00) | Done: every MineColonies class used is cited with a path; extension points ranked |
 | **1 (this PR)** | Task board, Dispatcher seat, priority classes + aging, player rules, datapack defaults, vanilla toggle, KPIs (lead time), API v1 + events, commands | CI green (build + 32 JUnit tests). **Still open:** in-game check in Scott's world: board matches the Warehouse window's request list; `mode vanilla` stops reordering; removing the jar leaves the colony working; scan time < 200 microseconds |
-| 2 | Courier Lodge + Lodge courier job, specializations, Freight resolver, batching, backhaul, large-order waves, assignment score + greedy/local-improvement solver | Lodge couriers take Critical work first regardless of distance; no request lost when toggling vanilla mid-batch (GameTest) |
-| 3 | Dispatch Office building (real Dispatcher job), zones, reservations, ABC slotting, ledger, cycle counts, first blueprint style | No double allocation across couriers (GameTest); discrepancies reported, never auto-deleted |
+| **2 (this PR)** | Dispatcher assigns batches to MineColonies' own couriers, courier roles (Runner, Hauler, Collector), batching, backhaul, pickup loops, large-order waves, assignment score + greedy/swap solver, Critical rush-in, hand-back for resting couriers and vanilla mode | CI green (build + JUnit). **Still open:** in game, Critical work goes next regardless of distance; `mode vanilla` mid-batch hands back unstarted tasks and every request still resolves; no FAILED spike at night |
+| 3 | Dispatch Office building (real Dispatcher job), Courier Lodge (moved from Phase 2), zones, reservations, ABC slotting, ledger, cycle counts, first blueprint style | No double allocation across couriers (GameTest); discrepancies reported, never auto-deleted |
 | 4 | Districts (auto k-means + zone tool), Depots, forward stock, replenishment | Depot replenishment GameTest; district runs shorter than DC runs in benchmark |
 | 5 | Freight Dock; Colony Minds / Relations / Nations integrations | Each companion optional; caravan freight staged and put away |
 | 6 | BlockUI windows, KPI trends, benchmark, balance pass | Benchmark report with real numbers |
@@ -15,13 +15,13 @@
 ## Benchmark harness (Phase 6, design)
 
 - Fixed seed, superflat world, a colony placed from a saved Structurize scan: Town Hall, Warehouse L3, 8 Courier's
-  Huts (or 2 Lodges in addon mode), 60 citizens, builder + 6 crafters + cook + farms + mines.
+  Huts, 60 citizens, builder + 6 crafters + cook + farms + mines.
 - Workload: builder upgrading a large building (includes a 2000+ block order), crafter chains, daily food.
 - Run 10 in-game days with `mode vanilla`, then the same save with `mode dispatch`. Record: mean and p90 lead time
   (`KpiWindow`), courier distance per stack, stockouts (requests reaching the player), tick cost (scan nanos +
   server MSPT).
 - Target: >= 30% lower mean lead time, no tick-cost increase beyond the 1 ms budget. Real numbers are reported
-  even if the target is missed. Phase 1 alone is **not expected** to reach 30% (docs/03 3.1).
+  even if the target is missed. Phase 1 alone is **not expected** to reach 30% (docs/03 3.1); Phase 2 is the first phase that could.
 
 ## GameTests (planned, need a running game)
 
@@ -33,5 +33,6 @@
 | Addon removal: save, remove jar, load; all items in racks or courier inventories, colony ticks | 1/2 |
 | Depot replenishment: stock below reorder point creates exactly one replenishment task of the right size | 4 |
 
-Phase 1 ships JUnit tests for all pure logic: `AgingModelTest`, `PriorityRulesTest`, `DispatcherProfileTest`,
-`QueuePlannerTest` (including the native pick formula example), `TaskBoardTest`, `KpiWindowTest`.
+JUnit tests cover all pure logic: Phase 1 `AgingModelTest`, `PriorityRulesTest`, `DispatcherProfileTest`,
+`QueuePlannerTest` (including the native pick formula example), `TaskBoardTest`, `KpiWindowTest`; Phase 2
+`BatcherTest`, `AssignmentScorerTest` (docs worked example), `SolverTest`.

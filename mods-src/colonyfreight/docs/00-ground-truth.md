@@ -55,6 +55,14 @@ chosen one get `incrementPriorityDueToAging()` (+1, max 14).
 - The "huts visited before returning" description of Adaptability on the wiki matches the parallel-delivery
   limit above, which only batches tasks with the **same target**.
 
+**Courier queue facts used by Phase 2** (verified): a courier never looks at the Warehouse queue while its own
+queue is non-empty; `getTaskListWithSameDestination` groups same-destination deliveries from anywhere in its
+queue (up to `getMaxParallelDeliveries` per trip); `decide()` handles a delivery or pickup at the head of the queue
+in order. When a courier is not working for `getInactivityLimit()` (600) citizen updates,
+`JobDeliveryman#triggerActivityChangeAction(false)` marks **every** task in its queue FAILED
+(`CitizenData` line ~1681). A dead token (request gone) at the head of a courier's queue makes `decide()` loiter
+forever, because only `finishRequest` removes it.
+
 ## 3. Warehouse
 
 | Piece | Where |
@@ -124,9 +132,10 @@ Courier pick score (section 2), parallel deliveries `1 + Adaptability/5`, carry 
 | 4 | Register new buildings/jobs in MineColonies registries; building `createResolvers()`; `onProviderAddedToColony` | public API, supported addon path | Phase 2-5 |
 | 5 | `AbstractDeliverymanRequestable.incrementPriorityDueToAging()` | public method, writes MineColonies data (same write MineColonies' aging makes) | Phase 1, config `boostCritical` |
 | 6 | `WarehouseRequestQueueModule.getMutableRequestList()` reorder + `markDirty()`; `CourierAssignmentModule.getAssignedCitizen()`; `JobDeliveryman.getTaskQueue()` | public methods on **core** (non-API) classes | Phase 1 |
+| 6b | A courier's own task queue: token read from `JobDeliveryman#serializeNBT` (public) under `NbtTagConstants.TAG_RS_DMANJOB_DATASTORE`, store fetched with `IRequestManager#getDataStoreManager().get(token, TypeConstants.REQUEST_SYSTEM_DELIVERY_MAN_JOB_DATA_STORE)` (API types), then `IRequestSystemDeliveryManJobDataStore#getQueue()` | public API types, but relies on an NBT key of a core class | Phase 2 |
 | 7 | BlockUI window/tab injection via `ScreenEvent.Init.Post` | client event | Phase 6 |
-| 8 | Writing a courier's private task queue, changing courier AI | would need reflection or Mixin | **not used** |
+| 8 | Changing courier AI, carry capacity or speed formulas | would need reflection or Mixin | **not used** |
 
-Rank 6 is the fragile one: core classes can change between MineColonies versions. It is isolated in
+Ranks 6 and 6b are the fragile ones: core classes can change between MineColonies versions. It is isolated in
 `core/DispatchService.java`, and the CI build compiles against the exact MineColonies jar, so a signature change
 fails the build instead of the game.

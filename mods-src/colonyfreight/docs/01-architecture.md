@@ -37,28 +37,26 @@ flowchart LR
     end
 ```
 
-## 3. Target data flow (Phases 2-5)
+## 3. Data flow with Phase 2 assignment, and the target for Phases 3-5
 
 ```mermaid
 flowchart LR
-    REQ[MineColonies request] --> RM[Request manager]
-    RM -->|higher-priority resolver when enabled| FR[Freight resolver at Distribution Center]
-    RM -->|otherwise| NAT[Native Warehouse + couriers]
-    FR --> TB[Task board]
-    TB --> DS[Dispatcher solver: greedy + local improvement]
-    DS --> BT[Batches by district and corridor, backhaul]
-    BT --> LC[Lodge couriers: Runner / Hauler / Collector / Stocker]
-    BT --> DK[Depot Keeper: local runs]
-    DC[Distribution Center zones] -->|replenishment| DP[Depot forward stock]
-    DP --> DK
-    FD[Freight Dock] -->|put-away| DC
-    NAT2[Nations caravans] --> FD
+    Q[(Warehouse request queue)] --> B[Batcher: same destination, backhaul, loops, waves]
+    B --> S[Solver: greedy + swaps over the assignment score]
+    S -->|move tokens| CQ[Each courier's own MineColonies queue]
+    CQ --> AI[MineColonies courier AI, unchanged]
+    S -->|rest, Phase 1 order| Q
+    CQ -->|resting courier / vanilla mode: unstarted tasks| Q
+    DC[Distribution Center zones, Phase 3] -->|replenishment| DP[Depot forward stock, Phase 4]
+    DP --> DK[Depot Keeper runs]
+    FD[Freight Dock, Phase 5] -->|put-away| DC
+    NAT[Nations caravans] --> FD
 ```
 
-Vanilla toggle in Phases 2+: the Freight resolver's `canResolveRequest` returns false and its open requests are
-handed back with `reassignRequest`, so MineColonies' own resolvers take them; items held by Lodge couriers are
-dumped into the Distribution Center (which is still a MineColonies Warehouse). Native Courier's Huts keep working
-throughout.
+Phase 2 keeps every task inside MineColonies' request system: it only moves tokens between the Warehouse queue
+and couriers' own queues, as MineColonies itself does. Vanilla toggle: the next scan hands every task the
+Dispatcher queued and the courier has not started back to the Warehouse queue; started tasks finish normally.
+Removing the jar: couriers simply work through the tasks already in their queues.
 
 ## 4. Packages
 

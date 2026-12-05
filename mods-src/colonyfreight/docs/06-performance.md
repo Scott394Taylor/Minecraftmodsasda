@@ -13,6 +13,14 @@ Rough expected numbers for the target colony (estimate, **not measured yet**): Q
 with <= 5 tasks each, 150 citizens: ~135 task lookups + 150 citizen reads + a 60-element sort, roughly tens of
 microseconds on a desktop CPU. Scans happen once per 22-200 ticks per colony, not every tick.
 
+## Phase 2 cost model
+
+Per Warehouse per Dispatcher interval: batching O(Q log Q + P * Q) for P pickups (nearest-pickup search is a
+linear scan), scoring B batches x C couriers, greedy O(B * C), swaps O(passes * A^2) for A <= managed (<= 11)
+assignments. Target colony estimate (**not measured**): Q <= 60, C = 15, B <= 30: about 450 scores plus at most
+2 x 121 swap checks, each a few dozen floating-point operations. Reading a courier's queue token costs one
+`serializeNBT` of the job the first time per job object, then it is cached.
+
 ## Budget enforcement
 
 `FreightScheduler` spends at most `tickBudgetMicros` (default 1000) per server tick across colonies, round-robin.

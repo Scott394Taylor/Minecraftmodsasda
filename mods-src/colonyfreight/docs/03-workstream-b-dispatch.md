@@ -1,6 +1,6 @@
 # 03 — Workstream B: dispatch and delegation
 
-Sections 1-3 are implemented in Phase 1. Sections 4-8 are the design for Phase 2.
+Sections 1-3 were implemented in Phase 1, sections 4-7 in Phase 2. Section 8 is partly done.
 
 ## 1. Dispatcher (implemented, Phase 1 form)
 
@@ -91,59 +91,106 @@ Manhattan distance 25..81 and one Critical at 400.
 
 So in Phase 1 the Dispatcher wins for nearby and mid-range work and for long queues, but **a far Critical task in
 a short queue can still lose to nearby routine work**. This is the main Phase 1 limit; it is not fixable without
-owning courier assignment, which is what Phase 2 does with Lodge couriers (section 6). It is stated in the PR and
+owning courier assignment, which is what Phase 2 does (section 4). It is stated in the PR and
 in docs/07 R1.
 
-## 4. Assignment score (Phase 2 design)
+## 4. Assignment (implemented, Phase 2)
 
-For each (courier c, batch b), higher is better, weights in config:
+How work reaches a courier without patching MineColonies: an idle MineColonies courier only looks at the
+Warehouse queue when its own queue is empty. The Dispatcher therefore keeps each working courier's own queue
+filled up to `2 * maxParallel + backhaulMax` tasks (the trip in progress plus one planned trip), by moving tokens
+from the Warehouse queue into the courier's queue, exactly as MineColonies' `getCurrentTask` does (docs/00
+section 10, rank 6b). Couriers then run MineColonies' own AI on those tasks. Whatever the Dispatcher does not
+assign stays in the Warehouse queue in Phase 1 order, so the colony never depends on the Dispatcher.
+
+Per Warehouse, every Dispatcher interval:
+1. Clean dead tokens out of courier queues (fixes the native "loiter forever" case, docs/00 section 2).
+2. Couriers that are asleep or not working hand back every task after the first that is not being gathered
+   (`pullBackResting`): MineColonies would otherwise fail them all after the inactivity limit.
+3. Batch the Warehouse queue (section 5), score every (working courier, batch), solve, move tokens.
+4. Reorder what is left (Phase 1).
+
+### 4.1 Score
+
+For each (courier c, batch b), higher is better, weights in config `assignment.scoreWeights`:
 
 ```
-score = w_pri * P(b)/1000
-      - w_travel * T(c, b)/100
-      + w_fit * fit(c, b)
-      + w_spec * spec(c, b)
-      - w_load * queued(c)
-      - w_fatigue * (1 - saturation(c)/20)
-      + w_skill * (Agility(c) + Adaptability(c) + Strength(c)) / 297
-      + w_pair * pairing(crew)
-      + w_district * [c's district == b's district]
-defaults: w_pri 1.0, w_travel 1.0, w_fit 0.5, w_spec 0.5, w_load 0.2, w_fatigue 0.3, w_skill 0.3, w_pair 0.1, w_district 0.3
+score = w_pri * P/1000 - w_travel * T/100 + w_fit * fit + w_spec * spec - w_load * queued
+      - w_fatigue * (1 - saturation/20) + w_skill * (Agility + Adaptability + Strength) / 297
+defaults: w_pri 1.0, w_travel 1.0, w_fit 0.5, w_spec 0.5, w_load 0.2, w_fatigue 0.3, w_skill 0.3
 ```
 
-- `P(b)` = sum of effective priorities in the batch. `T` = route cost in blocks (Colony Minds `RouteCostProvider`
-  when installed: hazards and roads; else straight line) from courier to first pickup plus the loop.
-- `fit` = 1 - |stacks(b) - capacity(c)| / capacity(c), clamped 0..1; 0 if the batch does not fit.
-- `spec` = 1 for the matching specialization (Runner for Critical/High singles, Hauler for >= 8 stacks, Collector
-  for pickup loops), 0.5 for Depot Keeper outside its district, 0 otherwise.
-- `pairing` from Colony Relations: +1 friends/spouses, never pair rivals (score = -infinity).
+- What the courier takes: for a delivery batch, up to `min(free slots, maxParallel)` deliveries (MineColonies'
+  `1 + Adaptability/5`), then backhaul pickups while slots remain; for a pickup loop, as many stops as fit.
+- `P` = sum of effective priorities of the tasks it takes.
+- `T` = route in blocks, straight lines: start (where the courier stands if its queue is empty, else the Warehouse,
+  where couriers return between trips), to the Warehouse racks (deliveries), to each stop, back to the Warehouse.
+- `fit` = tasks taken / tasks in the batch.
+- `spec`: Runner 1 for Critical/High deliveries of at most 2 tasks; Hauler 1 for 3+ deliveries, 0.5 for other
+  deliveries; Collector 1 for pickup loops, 0.5 for deliveries with backhaul; Generalist 0.5 always; otherwise 0.
+- Later phases add: route costs from Colony Minds (`RouteCostProvider`), crew pairing from Colony Relations
+  (rivals never paired), district affinity (Phase 4).
 
-Worked example: a High builder batch, P = 2 x 2050 = 4100, 6 stacks, route 180 blocks.
-Hauler H (capacity 8 stacks, 1 queued task, saturation 18, skills 30/25/40, same district):
-4.1 - 1.8 + 0.5(1 - 2/8 = 0.75 -> 0.375) + 0.5(1) - 0.2 - 0.3(0.1) + 0.3(95/297 = 0.32 -> 0.096) + 0 + 0.3 = **3.34**.
-Runner R (capacity 3 stacks): batch does not fit, fit = 0: 4.1 - 1.2 (120 blocks) + 0 + 0 - 0 - 0.03 + 0.08 + 0 + 0 = 2.95,
-and a non-fitting batch is only allowed if split (section 5). H wins.
+Worked example (unit test `AssignmentScorerTest#docsWorkedExample`): Warehouse at (0, 64, 0), builder at
+(100, 64, 0), a batch of 3 High builder deliveries with effective priority 2050 each.
 
-Solver per interval: greedy (best score pair first) over at most `managed` couriers, then up to 2 passes of
-pairwise swap improvement, stopped by the tick budget. Not an exact vehicle-routing solver (spec constraint).
+| | Hauler H | Runner R |
+| --- | --- | --- |
+| Stands at | Warehouse, queue empty | (0, 64, 50), queue empty |
+| maxParallel (Adaptability) | 4 (15) | 2 (5) |
+| Takes | 3 tasks, P = 6150 | 2 tasks, P = 4100 |
+| Route | 0 + 100 + 100 = 200 | 50 + 100 + 100 = 250 |
+| Priority | +6.150 | +4.100 |
+| Travel | -2.000 | -2.500 |
+| Fit | +0.5 x 3/3 = +0.500 | +0.5 x 2/3 = +0.333 |
+| Role | +0.5 x 1 = +0.500 | +0.5 x 0 = 0 |
+| Load | 0 | 0 |
+| Fatigue (saturation 18 / 20) | -0.3 x 0.1 = -0.030 | 0 |
+| Skill (30+15+40 / 40+5+10) | +0.3 x 85/297 = +0.086 | +0.3 x 55/297 = +0.056 |
+| **Score** | **5.206** | **1.989** |
 
-## 5. Batching, backhaul, large-order waves (Phase 2)
+### 4.2 Solver
 
-- Group open tasks by target district, then by corridor (angle bucket of 45 degrees from the Distribution Center).
-- Backhaul: a delivery batch to district D adds Low pickups from D whose huts are within 16 blocks of the route.
-- Large orders: a request bigger than one Hauler load is split into waves of
-  `wave = max(1 stack, builderConsumptionPerMinute * leadTimeMinutes * 1.5)`; the next wave is released when the
-  builder's stock of that item falls below 50% of a wave. Example: builder places 120 glass/min, lead time 2 min
-  -> wave = 360 glass (6 stacks); a 4000-glass order (63 stacks) goes out as 12 waves sized to what the builder actually uses, instead of all 63 stacks being queued at once.
-- Commitments: a started batch is preempted only by Critical work; preempted items stay reserved and return to
-  the Distribution Center, never deleted (GameTest planned, docs/08).
+1. Batches in urgency order (highest effective priority first). Each goes to the free courier with the best score.
+   One batch per courier per pass; at most `managed` batches per pass (the Dispatcher's skill).
+2. Up to `swapPasses` (2) passes of pairwise swaps: two assignments trade couriers when the sum of their scores rises.
+3. Critical rush-in: a Critical task that found no courier (all queues full) goes to the best-scoring working
+   courier anyway, inserted **right after the task it is doing now**. MineColonies' courier cannot be interrupted
+   mid-task without patching its AI, so "preemption" means "next", never "drop what you carry"; nothing is ever
+   returned or lost (deviation D7).
 
-## 6. Specializations and the Courier Lodge (Phase 2)
+Greedy + swaps is not an exact vehicle-routing solver (spec constraint).
 
-Lodge couriers are an **addon job** registered in MineColonies' job registry, housed several per Courier Lodge
-(new building, docs/05). Their tasks come from a Freight resolver at the Distribution Center with a higher
-resolver priority than MineColonies' courier resolvers, so they own assignment. Native couriers and Courier's
-Huts are untouched and keep taking whatever the Freight resolver does not claim.
+## 5. Batching, backhaul, large-order waves (implemented, Phase 2)
+
+`Batcher`, in this order:
+1. Sort the Warehouse queue by effective priority.
+2. **Waves:** per destination, at most `waveStacks` (8) deliveries may be in couriers' queues at once. Critical
+   deliveries are never held, but count toward the wave. Example (unit test): 13 deliveries for one builder, 5
+   already on their way: 3 may go now (the Critical one + 2 High), 10 wait in the Warehouse queue.
+   MineColonies' Warehouse turns a big request into one Delivery per stack it finds, so a 4000-glass builder order
+   becomes about 63 deliveries; with waves, at most 8 stacks are in flight and the rest stay free for other work.
+   (Spec asked for waves matched to the builder's consumption rate; MineColonies exposes no consumption rate, so a
+   fixed in-flight cap is used: deviation D6.)
+3. **Same-destination groups**, `batchCap` per batch (the largest `maxParallel` of the working couriers).
+4. **Backhaul:** each delivery batch takes up to `backhaulMax` (2) pickups within `backhaulRadius` (16) blocks of
+   its destination, nearest first. Pickups MineColonies has scheduled for a later day may ride along this way.
+5. **Pickup loops:** remaining due pickups, most urgent first, then the nearest unused stop within `loopRadius`
+   (24) of the last one, up to `loopMax` (3) stops.
+
+Districts and corridors (spec) come with Districts in Phase 4.
+
+## 6. Specializations (implemented as roles) and the Courier Lodge (moved to Phase 3)
+
+Phase 2 found a safer route than the planned addon courier job: the Dispatcher assigns work to MineColonies'
+**own** couriers (section 4), so no new AI, job or building was needed. Specializations are therefore **routing
+roles**: `/colonyfreight courier <citizenId> runner|hauler|collector|generalist`. The role changes which work the
+Dispatcher prefers to give that courier (the `spec` term). It does not change carry capacity or speed, which
+MineColonies computes inside its courier AI (deviation D8). Stocker and Depot Keeper need the Distribution Center
+zones and Depots (Phases 3-4).
+
+The Courier Lodge (several couriers per building) and the capacity table below need an addon job and building
+with blueprints; they move to Phase 3 together with the Dispatch Office:
 
 | Specialization | Capacity (stacks) by Lodge level 1..5 | Speed modifier |
 | --- | --- | --- |
@@ -157,10 +204,13 @@ No level is unlimited (spec default). Pack animals and carts: entity feasibility
 
 ## 7. Re-planning
 
-Triggers: new Critical task, courier incapacitated (citizen sick/dead events), route blocked (Colony Minds hazard
-report), raid start. Only batches touching the affected courier, district or route are re-planned.
+Implemented: every Dispatcher interval re-plans the Warehouse queue; resting/asleep couriers hand back unstarted
+work; Critical work is rushed in; a courier that leaves the job loses its queue the native way. Started trips are
+never re-planned (commitments). Planned: route blocked (Colony Minds hazard reports) and raid start as immediate
+triggers instead of waiting for the next interval.
 
 ## 8. Explanations
 
-Every assignment stores a reason key plus arguments (e.g. "nearest Hauler with capacity; avoids flooded path near
-the mine"). Phase 1 shows the classification reason on `/colonyfreight board`.
+`/colonyfreight board` shows why a task has its class (e.g. "food while citizens are starving") and, for
+Dispatcher assignments, who got it and why in short form: "Mara (Hauler, 3 stops, 182 blocks)" or "rushed in
+next". Hazard-aware explanations ("avoids flooded path near the mine") come with the Colony Minds integration.
