@@ -12,6 +12,6 @@ None of these mods is in Arcanus Ex Machina (checked `pack/manifest.json`). Note
 | **War 'N Taxes** | unverified | Modrinth lists 1.20.x Forge only; I cannot confirm a 1.21.1 NeoForge build. If one exists: its vassal/tribute could hook into `HostilityEvent`. |
 | **Tensura x MineColonies** (GPL-3, 11 Mixins) | conflicts in theme | Also spawns faction villages and its own diplomacy tiers; running both doubles NPC towns. It pins MineColonies 1.1.1368. Not supported together. |
 | **Dynasty** | unknown, no source | Self-building NPC villages and diplomacy; would overlap heavily. Not supported together. |
-| **ColonyAutopilot** (GPL-3, 36 Mixins incl. Town Hall window) | possible UI clash | It mixes into the Town Hall window; our tab is added after Init and should survive, but untested. It must not be pointed at AI colonies (it would manage colonies it does not own only if their owner asks, and our owner is a fake player). |
+| **ColonyAutopilot** (GPL-3, 36 Mixins incl. Town Hall window) | possible UI clash | It mixes into the Town Hall window; our tab is added after Init and should survive, but this is untested. |
 | **Stylecolonies** (in pack) | works | Its packs appear in `StructurePacks`; cultures could list them in a datapack override. |
 | **Xaero's maps** (in pack) | works | Colonies show as normal MineColonies colonies. |
