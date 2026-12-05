@@ -97,7 +97,7 @@ public final class ClientEvents
 
         try
         {
-            final BuildingTownHall.View townHall = window instanceof WindowTradePage page ? page.getTownHall() : resolveTownHall();
+            final BuildingTownHall.View townHall = window instanceof TradeDataListener page ? page.getTownHall() : resolveTownHall();
             TownHallTabs.install(window, townHall);
         }
         catch (final RuntimeException e)

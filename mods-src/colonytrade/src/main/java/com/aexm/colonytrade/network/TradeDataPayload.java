@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
 /**
- * Server sends the trade overview: this colony's warehouse stock and every partner colony.
+ * Server sends the trade overview: this colony's warehouse stock, every partner colony and caravans on the road.
  *
  * @param colonyId      the colony the town hall belongs to.
  * @param dimension     its dimension.
@@ -19,21 +19,33 @@ import java.util.List;
  * @param lossPercent   transport loss setting, shown to the player.
  * @param ownStock      this colony's warehouse stock.
  * @param partners      the player's other colonies.
+ * @param caravans      caravans travelling to or from this colony.
+ * @param routesEnabled whether supply routes are switched on in the server config.
  */
 public record TradeDataPayload(int colonyId, ResourceLocation dimension, String tradeBlocked, int lossPercent,
-                               List<StockEntry> ownStock, List<PartnerColony> partners) implements CustomPacketPayload
+                               List<StockEntry> ownStock, List<PartnerColony> partners, List<CaravanInfo> caravans,
+                               boolean routesEnabled) implements CustomPacketPayload
 {
     public static final Type<TradeDataPayload> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(ColonyTrade.MOD_ID, "trade_data"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, TradeDataPayload> CODEC = StreamCodec.composite(
-        ByteBufCodecs.VAR_INT, TradeDataPayload::colonyId,
-        ResourceLocation.STREAM_CODEC, TradeDataPayload::dimension,
-        ByteBufCodecs.STRING_UTF8, TradeDataPayload::tradeBlocked,
-        ByteBufCodecs.VAR_INT, TradeDataPayload::lossPercent,
-        StockEntry.CODEC.apply(ByteBufCodecs.list()), TradeDataPayload::ownStock,
-        PartnerColony.CODEC.apply(ByteBufCodecs.list()), TradeDataPayload::partners,
-        TradeDataPayload::new);
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<StockEntry>>    STOCK    = StockEntry.CODEC.apply(ByteBufCodecs.list());
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<PartnerColony>> PARTNERS = PartnerColony.CODEC.apply(ByteBufCodecs.list());
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<CaravanInfo>>   CARAVANS = CaravanInfo.CODEC.apply(ByteBufCodecs.list());
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, TradeDataPayload> CODEC = StreamCodec.of(
+        (buf, p) -> {
+            buf.writeVarInt(p.colonyId);
+            buf.writeResourceLocation(p.dimension);
+            buf.writeUtf(p.tradeBlocked);
+            buf.writeVarInt(p.lossPercent);
+            STOCK.encode(buf, p.ownStock);
+            PARTNERS.encode(buf, p.partners);
+            CARAVANS.encode(buf, p.caravans);
+            buf.writeBoolean(p.routesEnabled);
+        },
+        buf -> new TradeDataPayload(buf.readVarInt(), buf.readResourceLocation(), buf.readUtf(), buf.readVarInt(),
+            STOCK.decode(buf), PARTNERS.decode(buf), CARAVANS.decode(buf), buf.readBoolean()));
 
     @Override
     public @NotNull Type<? extends CustomPacketPayload> type()

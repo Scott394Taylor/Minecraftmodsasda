@@ -16,6 +16,13 @@ public final class ColonyTradeConfig
     public static final ModConfigSpec.IntValue     TRANSPORT_LOSS_PERCENT;
     public static final ModConfigSpec.IntValue     MAX_LISTED_ITEMS;
 
+    public static final ModConfigSpec.BooleanValue ENABLE_SUPPLY_ROUTES;
+    public static final ModConfigSpec.IntValue     BLOCKS_PER_DAY;
+    public static final ModConfigSpec.IntValue     MIN_TRAVEL_SECONDS;
+    public static final ModConfigSpec.IntValue     DISPATCH_INTERVAL_SECONDS;
+    public static final ModConfigSpec.BooleanValue SHOW_CARAVAN_NPC;
+    public static final ModConfigSpec.BooleanValue NOTIFY_OWNER;
+
     static
     {
         final ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -42,6 +49,27 @@ public final class ColonyTradeConfig
         MAX_LISTED_ITEMS = b
             .comment("Most distinct item types listed per warehouse in the trade window (largest stacks first).")
             .defineInRange("maxListedItems", 300, 16, 2000);
+        b.pop();
+
+        b.push("supplyRoutes");
+        ENABLE_SUPPLY_ROUTES = b
+            .comment("Allow passive supply routes: a partner colony automatically sends a caravan with what this colony's workers are waiting for.")
+            .define("enableSupplyRoutes", true);
+        BLOCKS_PER_DAY = b
+            .comment("Caravan speed: blocks travelled per Minecraft day (24000 ticks). Travel time is proportional to the distance.")
+            .defineInRange("blocksPerDay", 1000, 50, 100_000);
+        MIN_TRAVEL_SECONDS = b
+            .comment("Shortest possible trip in real seconds, for colonies that are very close together.")
+            .defineInRange("minTravelSeconds", 30, 1, 3600);
+        DISPATCH_INTERVAL_SECONDS = b
+            .comment("How often (real seconds) each route checks for open requests and sends a caravan if none is on the road.")
+            .defineInRange("dispatchIntervalSeconds", 60, 5, 3600);
+        SHOW_CARAVAN_NPC = b
+            .comment("Show the caravan trader leaving and arriving at town halls (only where the area is loaded).")
+            .define("showCaravanNpc", true);
+        NOTIFY_OWNER = b
+            .comment("Tell the colony owner in chat when a caravan departs and arrives.")
+            .define("notifyOwner", true);
         b.pop();
 
         SPEC = b.build();

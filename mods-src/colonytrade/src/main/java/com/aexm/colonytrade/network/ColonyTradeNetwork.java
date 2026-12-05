@@ -12,7 +12,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  */
 public final class ColonyTradeNetwork
 {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
 
     private ColonyTradeNetwork()
     {
@@ -43,6 +43,14 @@ public final class ColonyTradeNetwork
                 if (ctx.player() instanceof ServerPlayer player)
                 {
                     ColonyFounding.found(player, payload);
+                }
+            }));
+
+        registrar.playToServer(SetSupplyRoutePayload.TYPE, SetSupplyRoutePayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> {
+                if (ctx.player() instanceof ServerPlayer player)
+                {
+                    TradeService.setSupplyRoute(player, payload);
                 }
             }));
 

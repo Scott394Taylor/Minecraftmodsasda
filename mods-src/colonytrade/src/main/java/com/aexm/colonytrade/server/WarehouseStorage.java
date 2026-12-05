@@ -3,6 +3,7 @@ package com.aexm.colonytrade.server;
 import com.aexm.colonytrade.network.StockEntry;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.buildings.workerbuildings.IWareHouse;
+import com.minecolonies.api.colony.requestsystem.requestable.IDeliverable;
 import com.minecolonies.api.tileentities.AbstractTileEntityRack;
 import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenCustomHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -19,6 +20,7 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Reads and moves items in a colony's warehouses (the warehouse hut block plus all its racks).
@@ -162,6 +164,58 @@ public final class WarehouseStorage
             }
         }
         return out;
+    }
+
+    /**
+     * Removes up to {@code amount} items accepted by the filter (any item type).
+     */
+    public List<ItemStack> extractMatching(final Predicate<ItemStack> filter, final int amount)
+    {
+        final List<ItemStack> out = new ArrayList<>();
+        int remaining = amount;
+        for (final IItemHandler handler : handlers)
+        {
+            for (int slot = 0; slot < handler.getSlots() && remaining > 0; slot++)
+            {
+                final ItemStack inSlot = handler.getStackInSlot(slot);
+                if (inSlot.isEmpty() || !filter.test(inSlot))
+                {
+                    continue;
+                }
+                final ItemStack taken = handler.extractItem(slot, Math.min(remaining, inSlot.getCount()), false);
+                if (!taken.isEmpty())
+                {
+                    remaining -= taken.getCount();
+                    out.add(taken);
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Tells MineColonies' request system that these items just arrived in the colony's warehouse, so requests
+     * waiting on them are re-assigned to the warehouse (MineColonies only does this itself for items put in by hand).
+     */
+    public static void announceArrival(final IColony colony, final List<ItemStack> arrived)
+    {
+        if (arrived.isEmpty())
+        {
+            return;
+        }
+        colony.getRequestManager().onColonyUpdate(request -> {
+            if (request.getRequest() instanceof IDeliverable deliverable)
+            {
+                for (final ItemStack stack : arrived)
+                {
+                    if (deliverable.matches(stack))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        });
     }
 
     /**

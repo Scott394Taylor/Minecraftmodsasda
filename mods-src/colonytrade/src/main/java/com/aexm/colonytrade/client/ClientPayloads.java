@@ -16,7 +16,7 @@ public final class ClientPayloads
 
     public static void onTradeData(final TradeDataPayload payload)
     {
-        final WindowTradePage page = openTradePage();
+        final TradeDataListener page = openTradePage();
         if (page != null)
         {
             page.onTradeData(payload);
@@ -25,7 +25,7 @@ public final class ClientPayloads
 
     public static void onTradeResult(final TradeResultPayload payload)
     {
-        final WindowTradePage page = openTradePage();
+        final TradeDataListener page = openTradePage();
         if (page != null)
         {
             page.onTradeResult(payload);
@@ -36,8 +36,8 @@ public final class ClientPayloads
         }
     }
 
-    private static WindowTradePage openTradePage()
+    private static TradeDataListener openTradePage()
     {
-        return Minecraft.getInstance().screen instanceof BOScreen screen && screen.getWindow() instanceof WindowTradePage page ? page : null;
+        return Minecraft.getInstance().screen instanceof BOScreen screen && screen.getWindow() instanceof TradeDataListener page ? page : null;
     }
 }

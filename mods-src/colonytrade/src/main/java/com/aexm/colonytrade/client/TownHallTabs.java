@@ -58,7 +58,7 @@ public final class TownHallTabs
         layout(window);
 
         final Pane tab = window.findPaneByID(TAB_ID);
-        if (tab instanceof Button button && !(window instanceof WindowTradePage))
+        if (tab instanceof Button button && !(window instanceof TradeDataListener))
         {
             if (townHall == null)
             {

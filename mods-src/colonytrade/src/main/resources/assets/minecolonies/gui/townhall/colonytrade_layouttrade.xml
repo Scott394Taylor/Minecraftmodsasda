@@ -38,7 +38,9 @@
             source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
 
     <!-- ===== right page: what the partner sends back + confirm ===== -->
-    <text id="recvheader" pos="268 25" size="160 10" color="black" label="$(colonytrade.gui.receive)"/>
+    <text id="recvheader" pos="268 25" size="98 10" color="black" label="$(colonytrade.gui.receive)"/>
+    <button id="openroutes" pos="368 21" size="60 15" label="$(colonytrade.gui.routes)"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
     <input id="recvsearch" pos="268 35" size="160 15" maxlength="40"/>
     <list id="recvlist" pos="268 53" size="160 90">
         <box size="100% 18" linewidth="1">

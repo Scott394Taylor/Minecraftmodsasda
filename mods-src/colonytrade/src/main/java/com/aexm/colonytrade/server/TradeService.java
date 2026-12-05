@@ -3,7 +3,16 @@ package com.aexm.colonytrade.server;
 import com.aexm.colonytrade.ColonyTrade;
 import com.aexm.colonytrade.ColonyTradeConfig;
 import com.aexm.colonytrade.OwnedColonies;
+import com.aexm.colonytrade.network.CaravanInfo;
 import com.aexm.colonytrade.network.ExecuteTradePayload;
+import com.aexm.colonytrade.network.SetSupplyRoutePayload;
+import com.aexm.colonytrade.supply.Caravan;
+import com.aexm.colonytrade.supply.ColonyKey;
+import com.aexm.colonytrade.supply.RoutePlanner;
+import com.aexm.colonytrade.supply.SupplyCategory;
+import com.aexm.colonytrade.supply.SupplyData;
+import com.aexm.colonytrade.supply.SupplyRoute;
+import com.aexm.colonytrade.supply.SupplyService;
 import com.aexm.colonytrade.network.PartnerColony;
 import com.aexm.colonytrade.network.StockEntry;
 import com.aexm.colonytrade.network.TradeDataPayload;
@@ -71,6 +80,8 @@ public final class TradeService
             }
         }
 
+        final SupplyData supply = SupplyData.get(player.server);
+        final ColonyKey here = ColonyKey.of(colony);
         final List<PartnerColony> partners = new ArrayList<>();
         for (final IColony other : OwnedColonies.of(player.getUUID()))
         {
@@ -94,12 +105,44 @@ public final class TradeService
                 }
             }
 
+            final int dist = distance(colony, other);
+            final SupplyRoute route = supply.find(ColonyKey.of(other), here);
             partners.add(new PartnerColony(other.getID(), other.getDimension().location(), other.getName(),
-                distance(colony, other), partnerBlocked, stock));
+                dist, partnerBlocked, stock,
+                route != null && route.enabled,
+                route == null ? SupplyCategory.ALL : route.categories,
+                route == null ? "" : route.type.name(),
+                dist < 0 ? 0 : RoutePlanner.travelTicks(route == null ? dist : route.distance)));
+        }
+
+        final List<CaravanInfo> caravans = new ArrayList<>();
+        for (final Caravan c : supply.caravans)
+        {
+            if (c.supplier.equals(here) || c.receiver.equals(here))
+            {
+                caravans.add(new CaravanInfo(c.supplierName, c.receiverName, c.itemCount(), c.type.name(), Math.max(0, c.remainingTicks), c.totalTicks));
+            }
         }
 
         PacketDistributor.sendToPlayer(player, new TradeDataPayload(colony.getID(), colony.getDimension().location(), blocked,
-            ColonyTradeConfig.TRANSPORT_LOSS_PERCENT.get(), ownStock, partners));
+            ColonyTradeConfig.TRANSPORT_LOSS_PERCENT.get(), ownStock, partners, caravans, ColonyTradeConfig.ENABLE_SUPPLY_ROUTES.get()));
+    }
+
+    // ------------------------------------------------------------------ supply routes
+
+    public static void setSupplyRoute(final ServerPlayer player, final SetSupplyRoutePayload p)
+    {
+        final IColony receiver = findColony(p.colonyId(), p.dimension());
+        final IColony supplier = findColony(p.supplierId(), p.supplierDimension());
+        if (receiver == null || supplier == null)
+        {
+            PacketDistributor.sendToPlayer(player, new TradeResultPayload(false, Component.translatable("colonytrade.trade.unknown_colony")));
+            return;
+        }
+        final Component error = SupplyService.configure(player, receiver, supplier, p.enabled(), p.categories());
+        PacketDistributor.sendToPlayer(player, new TradeResultPayload(error == null, error != null ? error
+            : Component.translatable(p.enabled() ? "colonytrade.route.on" : "colonytrade.route.off", supplier.getName(), receiver.getName())));
+        sendTradeData(player, p.colonyId(), p.dimension());
     }
 
     // ------------------------------------------------------------------ trade
@@ -205,6 +248,14 @@ public final class TradeService
 
         deliver(outbound, giveDelivered, partnerStore, hereStore, here, player);
         deliver(inbound, receiveDelivered, hereStore, partnerStore, partner, player);
+        if (!give.isEmpty())
+        {
+            WarehouseStorage.announceArrival(partner, List.of(give));
+        }
+        if (!receive.isEmpty())
+        {
+            WarehouseStorage.announceArrival(here, List.of(receive));
+        }
 
         ColonyTrade.LOGGER.info("[colonytrade] {} traded {}x {} from '{}' (#{}) for {}x {} from '{}' (#{}), loss {}%",
             player.getGameProfile().getName(),

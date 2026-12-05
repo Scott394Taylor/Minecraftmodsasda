@@ -1,0 +1,40 @@
+<!-- Colony Trade: the Supply Routes page of the town hall (opened from the Trade page). -->
+<window size="524 243">
+    <layout source="minecolonies:gui/townhall/windowtownhall.xml"/>
+    <layout source="colonytrade:gui/townhall_trade_tab.xml"/>
+
+    <button id="colonytrade1" size="204 17" pos="58 43" source="minecolonies:textures/gui/bookmark_ribbon_05.png" visible="false"
+            label="$(colonytrade.gui.routes_tab)"
+            textalign="MIDDLE_LEFT" textoffset="35 2" textcolor="White" textdisabledcolor="DarkGray"/>
+
+    <!-- ===== left page: which colonies supply this one ===== -->
+    <text id="routesheader" pos="100 63" size="160 10" color="black" label="$(colonytrade.gui.routes_into)"/>
+    <text id="routeshelp" pos="100 74" size="160 28" color="DarkGray" textscale="0.7" wrap="true" label="$(colonytrade.gui.routes_help)"/>
+    <list id="routelist" pos="100 104" size="160 120">
+        <box size="100% 40" linewidth="1">
+            <text id="rname" pos="3 2" size="150 10" color="black" textscale="0.8"/>
+            <text id="rinfo" pos="3 12" size="150 9" color="DarkGray" textscale="0.7"/>
+            <button id="rtoggle" pos="3 22" size="38 15"
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+            <button id="rmat" pos="44 22" size="36 15"
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+            <button id="rgear" pos="82 22" size="36 15"
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+            <button id="rfood" pos="120 22" size="36 15"
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+        </box>
+    </list>
+
+    <!-- ===== right page: caravans on the road ===== -->
+    <text id="caravanheader" pos="268 25" size="160 10" color="black" label="$(colonytrade.gui.caravans)"/>
+    <list id="caravanlist" pos="268 37" size="160 150">
+        <box size="100% 32" linewidth="1">
+            <text id="croute" pos="3 2" size="152 10" color="black" textscale="0.8"/>
+            <text id="citems" pos="3 12" size="152 9" color="black" textscale="0.7"/>
+            <text id="ceta" pos="3 21" size="152 9" color="DarkGray" textscale="0.7"/>
+        </box>
+    </list>
+    <button id="backtotrade" pos="284 196" size="129 17" label="$(colonytrade.gui.back_to_trade)"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium_large.png" color="black"/>
+    <text id="status" pos="268 216" size="160 22" color="black" textscale="0.7" wrap="true"/>
+</window>

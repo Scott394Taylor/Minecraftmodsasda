@@ -28,7 +28,7 @@ import java.util.Locale;
  * The town hall's Trade page. Left page: pick a partner colony and what this colony sends.
  * Right page: what the partner sends back, then confirm. Either side may be left empty.
  */
-public class WindowTradePage extends AbstractWindowTownHall
+public class WindowTradePage extends AbstractWindowTownHall implements TradeDataListener
 {
     private final BuildingTownHall.View townHall;
 
@@ -69,6 +69,7 @@ public class WindowTradePage extends AbstractWindowTownHall
         registerButton("giveclear", () -> clear(true));
         registerButton("recvclear", () -> clear(false));
         registerButton("confirmtrade", this::confirm);
+        registerButton("openroutes", () -> new WindowSupplyRoutes(townHall).open());
 
         giveSearch.setHandler(input -> refreshItemLists());
         recvSearch.setHandler(input -> refreshItemLists());
@@ -101,6 +102,7 @@ public class WindowTradePage extends AbstractWindowTownHall
         PacketDistributor.sendToServer(new RequestTradeDataPayload(townHall.getColony().getID(), townHall.getColony().getDimension().location()));
     }
 
+    @Override
     public BuildingTownHall.View getTownHall()
     {
         return townHall;
@@ -114,7 +116,8 @@ public class WindowTradePage extends AbstractWindowTownHall
 
     // ------------------------------------------------------------------ server data
 
-    void onTradeData(final TradeDataPayload payload)
+    @Override
+    public void onTradeData(final TradeDataPayload payload)
     {
         if (payload.colonyId() != townHall.getColony().getID())
         {
@@ -159,7 +162,8 @@ public class WindowTradePage extends AbstractWindowTownHall
         updateSelection();
     }
 
-    void onTradeResult(final TradeResultPayload payload)
+    @Override
+    public void onTradeResult(final TradeResultPayload payload)
     {
         setStatus(payload.message(), !payload.success());
         if (payload.success())
