@@ -1,0 +1,120 @@
+package com.aexm.colonynations.api;
+
+import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.diplomacy.Relations;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Settlement;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/** Holder and implementation of {@link INationsApi}. */
+public final class NationsApi implements INationsApi
+{
+    private static final NationsApi INSTANCE = new NationsApi();
+    private static volatile boolean installed;
+
+    private NationsApi()
+    {
+    }
+
+    public static void install()
+    {
+        installed = true;
+    }
+
+    /** The API, or empty if Colony Nations has not finished constructing. */
+    public static Optional<INationsApi> get()
+    {
+        return installed ? Optional.of(INSTANCE) : Optional.empty();
+    }
+
+    private static Optional<WorldState> state()
+    {
+        return NationsService.current().map(NationsService::state);
+    }
+
+    @Override
+    public List<NationInfo> nations()
+    {
+        return state().map(s -> s.nations.values().stream().map(NationsApi::info).toList()).orElse(List.of());
+    }
+
+    @Override
+    public Optional<NationInfo> nation(final String nationId)
+    {
+        return state().map(s -> s.nation(nationId)).map(NationsApi::info);
+    }
+
+    @Override
+    public Optional<NationInfo> nationOfColony(final String dimension, final int colonyId)
+    {
+        return state().flatMap(s -> findColony(s, dimension, colonyId).map(st -> s.nation(st.nation))).map(NationsApi::info);
+    }
+
+    @Override
+    public Optional<SettlementInfo> settlementOfColony(final String dimension, final int colonyId)
+    {
+        return state().flatMap(s -> findColony(s, dimension, colonyId)).map(NationsApi::info);
+    }
+
+    @Override
+    public List<SettlementInfo> settlements(final String nationId)
+    {
+        return state().map(s -> {
+            final Nation n = s.nation(nationId);
+            if (n == null)
+            {
+                return List.<SettlementInfo>of();
+            }
+            final List<SettlementInfo> out = new ArrayList<>();
+            for (final String id : n.settlements)
+            {
+                final Settlement st = s.settlement(id);
+                if (st != null)
+                {
+                    out.add(info(st));
+                }
+            }
+            return List.copyOf(out);
+        }).orElse(List.of());
+    }
+
+    @Override
+    public Optional<Double> opinion(final String nationA, final String nationB)
+    {
+        return state().flatMap(s -> Optional.ofNullable(s.relation(nationA, nationB)).map(r -> Relations.opinion(r, s.day)));
+    }
+
+    @Override
+    public Optional<String> standing(final String nationA, final String nationB)
+    {
+        return state().flatMap(s -> Optional.ofNullable(s.relation(nationA, nationB)).map(r -> Relations.standing(r, s.day).id()));
+    }
+
+    @Override
+    public List<String> activeTreaties(final String nationA, final String nationB)
+    {
+        return state().map(s -> s.treaties.stream().filter(t -> t.between(nationA, nationB) && (t.expiresDay < 0 || t.expiresDay > s.day))
+            .map(t -> t.type).toList()).orElse(List.of());
+    }
+
+    static Optional<Settlement> findColony(final WorldState s, final String dimension, final int colonyId)
+    {
+        return s.settlements.values().stream().filter(st -> st.colonyId == colonyId && dimension.equals(st.dimension)).findFirst();
+    }
+
+    static NationInfo info(final Nation n)
+    {
+        return n == null ? null : new NationInfo(n.id, n.name, n.isAi(), n.culture, n.government, List.copyOf(n.personalities), n.capital,
+            List.copyOf(n.settlements), n.ownerUuid);
+    }
+
+    static SettlementInfo info(final Settlement s)
+    {
+        return new SettlementInfo(s.id, s.nation, s.name, s.tier.id(), s.state.name().toLowerCase(java.util.Locale.ROOT), s.dimension, s.x, s.y, s.z,
+            s.colonyId, s.population, s.playerOwned);
+    }
+}

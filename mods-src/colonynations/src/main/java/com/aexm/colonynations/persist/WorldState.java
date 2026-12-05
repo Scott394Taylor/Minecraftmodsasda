@@ -26,6 +26,10 @@ public final class WorldState
     public int schema = SCHEMA_VERSION;
     /** Simulation day (one in-game day = 24000 ticks of overworld game time). */
     public long day;
+    /** Last overworld day number seen on the clock (dayTime / 24000); -1 before the first tick. Lets /time set backwards never rewind {@link #day}. */
+    public long clockDay = -1;
+    /** Overworld game time when Colony Nations first ran in this world; -1 before. Used by existingWorldMode NEW_WORLDS_ONLY. */
+    public long installedGameTime = -1;
     public long nextId = 1;
     public Map<String, Nation> nations = new LinkedHashMap<>();
     public Map<String, Settlement> settlements = new LinkedHashMap<>();

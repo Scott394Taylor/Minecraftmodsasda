@@ -31,7 +31,7 @@ public final class SitePlanner
     {
         public String regionKey(final String dimension)
         {
-            return dimension + "|" + regionX + "|" + regionZ;
+            return SitePlanner.regionKey(dimension, regionX, regionZ);
         }
     }
 
@@ -47,6 +47,11 @@ public final class SitePlanner
     public Settings settings()
     {
         return settings;
+    }
+
+    public static String regionKey(final String dimension, final int rx, final int rz)
+    {
+        return dimension + "|" + rx + "|" + rz;
     }
 
     public static int regionOf(final int blockCoord, final int regionSize)

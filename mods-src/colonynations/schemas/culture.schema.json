@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "stylePacks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "biomeTags": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "avoidBiomeTags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "resourceBonus": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "food",
+          "wood",
+          "stone",
+          "ore",
+          "goods",
+          "luxury"
+        ]
+      },
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "governments": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "personalities": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "weight": {
+      "type": "number",
+      "minimum": 0
+    },
+    "names": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "stylePacks",
+    "biomeTags",
+    "governments",
+    "personalities",
+    "names"
+  ],
+  "additionalProperties": false
+}

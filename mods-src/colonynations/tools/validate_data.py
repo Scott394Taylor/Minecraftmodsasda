@@ -1,0 +1,112 @@
+"""Validates Colony Nations datapack files against schemas/ and checks cross references.
+
+Run: python3 -I tools/validate_data.py <mod dir>   (needs the jsonschema package)
+Checks: schema validity of every folder; references between folders (culture -> names/governments/personalities,
+template -> building profiles, project -> treaty, treaty -> treaties); event effect types; every lang key the data
+uses exists in en_us.json; at least 20 leader dialogue lines per culture and standing; lang placeholders are %N$s only.
+"""
+import glob
+import json
+import os
+import re
+import sys
+
+import jsonschema
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "textgen"))
+from events import EFFECT_TYPES  # noqa: E402
+
+FOLDERS = {
+    "cultures": "culture", "governments": "government", "personalities": "personality", "treaties": "treaty",
+    "events": "event", "projects": "project", "trade_goods": "trade_good", "building_profiles": "building_profile",
+    "settlement_templates": "settlement_template", "name_lists": "name_list",
+}
+STANDINGS = ["hostile", "cold", "neutral", "cordial", "friendly", "allied"]
+
+
+def load(path):
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def main(mod_dir):
+    res = os.path.join(mod_dir, "src", "main", "resources")
+    data_dir = os.path.join(res, "data", "colonynations", "colonynations")
+    lang = load(os.path.join(res, "assets", "colonynations", "lang", "en_us.json"))
+    errors = []
+    data = {}
+    for folder, schema_name in FOLDERS.items():
+        schema = load(os.path.join(mod_dir, "schemas", schema_name + ".schema.json"))
+        data[folder] = {}
+        for path in sorted(glob.glob(os.path.join(data_dir, folder, "*.json"))):
+            doc = load(path)
+            try:
+                jsonschema.validate(doc, schema)
+            except jsonschema.ValidationError as e:
+                errors.append(f"{path}: {e.message}")
+            data[folder][os.path.basename(path)[:-5]] = doc
+
+    def need(cond, msg):
+        if not cond:
+            errors.append(msg)
+
+    for cid, c in data["cultures"].items():
+        need(c["names"] in data["name_lists"], f"culture {cid}: unknown name list {c['names']}")
+        for g in c["governments"]:
+            need(g in data["governments"], f"culture {cid}: unknown government {g}")
+        for p in c["personalities"]:
+            need(p in data["personalities"], f"culture {cid}: unknown personality {p}")
+        need(f"colonynations.culture.{cid}" in lang, f"culture {cid}: no lang name")
+        for st in STANDINGS:
+            n = sum(1 for k in lang if k.startswith(f"colonynations.dialogue.{cid}.{st}."))
+            need(n >= 20, f"culture {cid}: only {n} dialogue lines for {st} (spec: at least 20)")
+    for pid, p in data["personalities"].items():
+        for other in p.get("likes", []) + p.get("dislikes", []):
+            need(other in data["personalities"], f"personality {pid}: unknown personality {other}")
+    for gid, g in data["governments"].items():
+        for t in g.get("allowedTreaties", []):
+            need(t in data["treaties"], f"government {gid}: unknown treaty {t}")
+    for tid, t in data["treaties"].items():
+        for other in t.get("includes", []) + t.get("requiresTreaties", []):
+            need(other in data["treaties"], f"treaty {tid}: unknown treaty {other}")
+        need(f"colonynations.treaty.{tid}" in lang, f"treaty {tid}: no lang name")
+    for pid, p in data["projects"].items():
+        if "requiresTreaty" in p:
+            need(p["requiresTreaty"] in data["treaties"], f"project {pid}: unknown treaty {p['requiresTreaty']}")
+        need(f"colonynations.project.{pid}" in lang, f"project {pid}: no lang name")
+    for tid, t in data["settlement_templates"].items():
+        for b in t["buildings"]:
+            need(b["type"] in data["building_profiles"], f"template {tid}: unknown building {b['type']}")
+        need(any(b["type"] == "townhall" for b in t["buildings"]), f"template {tid}: no town hall")
+    for nid, n in data["name_lists"].items():
+        for form in n["nationForms"]:
+            need(form in lang, f"name list {nid}: missing lang key {form}")
+    if len(data["events"]) < 12:
+        errors.append(f"only {len(data['events'])} events (spec: at least 12)")
+    for eid, e in data["events"].items():
+        ids = [c["id"] for c in e["choices"]]
+        need(e["defaultChoice"] in ids, f"event {eid}: default choice {e['defaultChoice']} is not a choice")
+        for key in (f"colonynations.event.{eid}.title", f"colonynations.event.{eid}.text"):
+            need(key in lang, f"event {eid}: missing lang key {key}")
+        for c in e["choices"]:
+            need(f"colonynations.event.{eid}.choice.{c['id']}" in lang, f"event {eid}: missing lang for choice {c['id']}")
+            for eff in c["effects"]:
+                need(eff["type"] in EFFECT_TYPES, f"event {eid}/{c['id']}: unknown effect type {eff['type']}")
+                if "reason" in eff:
+                    need(eff["reason"] in lang, f"event {eid}/{c['id']}: missing lang key {eff['reason']}")
+    for key, text in lang.items():
+        for ph in re.findall(r"%[^%\s]*?[a-zA-Z]", text):
+            need(re.fullmatch(r"%\d+\$s", ph) is not None, f"lang {key}: placeholder {ph} (use %N$s)")
+
+    counts = ", ".join(f"{k}={len(v)}" for k, v in data.items())
+    if errors:
+        print(f"{len(errors)} problem(s):")
+        for e in errors:
+            print("  " + e)
+        return 1
+    print(f"data ok: {counts}, lang keys={len(lang)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "."))

@@ -77,6 +77,17 @@ public final class HandOff
     /** Copies the real colony into the abstract record (on sleep, and after materialization). */
     public static void sync(final Settlement s, final RealSnapshot real)
     {
+        syncBuildings(s, real);
+        s.population = real.population();
+    }
+
+    /**
+     * Real wins for buildings: every real building replaces the placed abstract ones. Abstract buildings that were
+     * never placed (they did not fit when the colony was founded, or were planned while it slept) are kept, so
+     * Phase 2 can still place them.
+     */
+    public static void syncBuildings(final Settlement s, final RealSnapshot real)
+    {
         final List<BuildingRecord> next = new ArrayList<>();
         for (final RealBuilding r : real.buildings())
         {
@@ -86,7 +97,13 @@ public final class HandOff
             b.placed = true;
             next.add(b);
         }
+        for (final BuildingRecord b : s.buildings)
+        {
+            if (!b.placed)
+            {
+                next.add(b);
+            }
+        }
         s.buildings = next;
-        s.population = real.population();
     }
 }

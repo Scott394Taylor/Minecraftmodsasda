@@ -97,4 +97,18 @@ class HandOffTest
         assertEquals(4, s.buildings.size());
         assertEquals(7, s.population);
     }
+
+    @Test
+    void syncBuildingsKeepsUnplacedRecords()
+    {
+        final Settlement s = sample();
+        s.buildings.get(0).placed = true;
+        s.buildings.get(1).placed = true;
+        final HandOff.RealSnapshot real = new HandOff.RealSnapshot(4, List.of(new HandOff.RealBuilding("townhall", 3, 0, 0),
+            new HandOff.RealBuilding("residence", 2, 20, 0)));
+        HandOff.syncBuildings(s, real);
+        assertEquals(9, s.population, "population is not copied by syncBuildings");
+        assertEquals(List.of("farmer:2", "lumberjack:1", "residence:1", "residence:2", "townhall:3"), signature(s));
+        assertEquals(2, s.buildings.stream().filter(b -> b.placed).count());
+    }
 }

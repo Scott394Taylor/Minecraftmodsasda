@@ -40,6 +40,8 @@ public final class Settlement
     public int colonyId = -1;
     /** Player-nation settlements wrap an existing player colony and are never simulated. */
     public boolean playerOwned;
+    /** Why this planned settlement cannot be founded where it is (terrain, a colony moved in, ...); null if it can. */
+    public String blockedReason;
 
     public long foundedDay;
     public long lastSimDay = -1;
