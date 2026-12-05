@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "category": "complaint",
+  "trigger": {
+    "type": "colonyminds:random_tick"
+  },
+  "conditions": {
+    "speaker": {
+      "happiness": {
+        "max": 5.0
+      }
+    }
+  },
+  "weight": 10,
+  "cooldown_ticks": 24000,
+  "text_pools": [
+    "colonyminds:complaint/{job_group}",
+    "colonyminds:complaint/general"
+  ]
+}

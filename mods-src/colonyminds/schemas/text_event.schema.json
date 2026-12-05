@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "colonyminds/text_event.schema.json",
+  "title": "Colony Minds text event (data/<ns>/colonyminds/text_events/*.json)",
+  "description": "Mirrors TextEventDefinition.CODEC. Unknown fields are ignored by the game but rejected here to catch typos.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "category", "trigger", "text_pools"],
+  "properties": {
+    "format": {"const": 1},
+    "category": {"type": "string", "description": "Free-form grouping, e.g. greeting, grief. Used for docs and filtering only."},
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {"$ref": "#/$defs/id", "description": "Trigger id, e.g. colonyminds:random_tick. Other mods can register more."},
+        "to": {"$ref": "#/$defs/id", "description": "state_changed only: the new relationship state."}
+      }
+    },
+    "participants": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "other": {"enum": ["none", "nearby", "trigger", "deceased"], "default": "none"}
+      }
+    },
+    "conditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "speaker": {"$ref": "#/$defs/citizen"},
+        "other": {"$ref": "#/$defs/citizen"},
+        "pair": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "state": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+            "values": {
+              "type": "object",
+              "propertyNames": {"enum": ["familiarity", "affinity", "trust", "rivalry", "romance"]},
+              "additionalProperties": {"$ref": "#/$defs/range"}
+            }
+          }
+        },
+        "world": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "time_of_day": {"type": "array", "items": {"enum": ["morning", "day", "evening", "night"]}},
+            "weather": {"type": "array", "items": {"enum": ["clear", "rain", "thunder"]}}
+          }
+        }
+      }
+    },
+    "weight": {"type": "integer", "minimum": 1, "default": 10},
+    "cooldown_ticks": {"type": "integer", "minimum": 0, "default": 6000},
+    "pair_cooldown_ticks": {"type": "integer", "minimum": 0, "default": 0},
+    "text_pools": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "string", "pattern": "^[a-z0-9_.-]+:[a-z0-9_./{}-]+$"},
+      "description": "Pool ids. {job_group} is replaced by the speaker's job group (child, general, builder, ...)."
+    },
+    "display": {"type": "array", "items": {"enum": ["log", "bubble", "chat"]}, "description": "Overrides the colony setting."},
+    "effects": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "relationship": {
+          "type": "object",
+          "propertyNames": {"enum": ["familiarity", "affinity", "trust", "rivalry", "romance"]},
+          "additionalProperties": {"type": "number", "minimum": -20, "maximum": 20}
+        },
+        "happiness": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "value"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+            "value": {"type": "number", "minimum": -2, "maximum": 2},
+            "days": {"type": "integer", "minimum": 1, "maximum": 14, "default": 1}
+          }
+        },
+        "satisfies": {"type": "array", "items": {"enum": ["social", "leisure"]}}
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"},
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {"min": {"type": "number"}, "max": {"type": "number"}}
+    },
+    "citizen": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "job": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "job_group": {"type": "array", "items": {"type": "string"}},
+        "gender": {"enum": ["any", "male", "female"]},
+        "age_group": {"enum": ["any", "adult", "child"]},
+        "traits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "all_of": {"type": "array", "items": {"$ref": "#/$defs/trait"}},
+            "any_of": {"type": "array", "items": {"$ref": "#/$defs/trait"}},
+            "none_of": {"type": "array", "items": {"$ref": "#/$defs/trait"}}
+          }
+        },
+        "happiness": {"$ref": "#/$defs/range"}
+      }
+    },
+    "trait": {"enum": ["ambitious", "lazy", "cautious", "bold", "sociable", "reserved", "diligent", "easygoing", "curious", "irritable"]}
+  }
+}

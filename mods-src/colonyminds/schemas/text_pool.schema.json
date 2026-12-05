@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "colonyminds/text_pool.schema.json",
+  "title": "Colony Minds text pool (data/<ns>/colonyminds/text_pools/**/*.json)",
+  "description": "Mirrors TextPool.CODEC. Each entry is a translation key, or male/female/neutral variants of one line.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "entries"],
+  "properties": {
+    "format": {"const": 1},
+    "gender_subject": {"enum": ["speaker", "other"], "default": "speaker",
+      "description": "Whose gender picks the variant: the speaker's or the other citizen's."},
+    "entries": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "key": {"type": "string"},
+          "variants": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["neutral"],
+            "properties": {"male": {"type": "string"}, "female": {"type": "string"}, "neutral": {"type": "string"}}
+          },
+          "weight": {"type": "number", "exclusiveMinimum": 0, "default": 1.0}
+        },
+        "oneOf": [{"required": ["key"]}, {"required": ["variants"]}]
+      }
+    }
+  }
+}

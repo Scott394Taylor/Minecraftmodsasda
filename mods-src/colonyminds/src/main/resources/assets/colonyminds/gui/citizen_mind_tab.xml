@@ -1,0 +1,8 @@
+<!-- The Mind bookmark added below MineColonies' own citizen-window tabs (nav.xml ends at y 196 + 26).
+     Position is a best guess from nav.xml; it has not been checked in game yet (docs/09-open-questions.md). -->
+<window>
+    <button id="colonymindsTab" size="32 22" pos="0 222"
+            source="minecolonies:textures/gui/modules/tab_left_side4.png"/>
+    <button id="colonymindsIcon" size="18 18" pos="6 224"
+            source="minecolonies:textures/gui/modules/stats.png"/>
+</window>

@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "category": "greeting",
+  "trigger": {
+    "type": "colonyminds:random_tick"
+  },
+  "participants": {
+    "other": "nearby"
+  },
+  "conditions": {
+    "world": {
+      "time_of_day": [
+        "morning"
+      ]
+    }
+  },
+  "weight": 20,
+  "cooldown_ticks": 24000,
+  "pair_cooldown_ticks": 24000,
+  "text_pools": [
+    "colonyminds:greeting/general"
+  ],
+  "effects": {
+    "relationship": {
+      "familiarity": 1.0
+    },
+    "satisfies": [
+      "social"
+    ]
+  }
+}

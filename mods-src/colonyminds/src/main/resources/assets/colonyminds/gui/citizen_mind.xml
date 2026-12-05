@@ -1,0 +1,17 @@
+<window size="210 244" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd">
+    <layout source="minecolonies:gui/citizen/nav.xml"/>
+    <layout source="colonyminds:gui/citizen_mind_tab.xml"/>
+
+    <text id="title" pos="35 12" size="165 11" color="black" textalign="MIDDLE"/>
+    <text id="status" pos="35 25" size="165 11" color="black" textalign="MIDDLE"/>
+
+    <list id="rows" pos="35 38" size="168 198">
+        <box size="100% 24" linewidth="0">
+            <text id="rowtext" pos="0 1" size="128 22" color="black"/>
+            <button id="approve" pos="130 3" size="17 17" label="+" textcolor="black"
+                    source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+            <button id="deny" pos="148 3" size="17 17" label="-" textcolor="black"
+                    source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+        </box>
+    </list>
+</window>

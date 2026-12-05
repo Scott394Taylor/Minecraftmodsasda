@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "category": "smalltalk",
+  "trigger": {
+    "type": "colonyminds:random_tick"
+  },
+  "participants": {
+    "other": "nearby"
+  },
+  "weight": 15,
+  "cooldown_ticks": 6000,
+  "text_pools": [
+    "colonyminds:smalltalk/general",
+    "colonyminds:smalltalk/{job_group}"
+  ],
+  "effects": {
+    "relationship": {
+      "familiarity": 0.5
+    },
+    "satisfies": [
+      "social"
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "colonyminds/job_group.schema.json",
+  "title": "Colony Minds job group (data/<ns>/colonyminds/job_groups/<group>.json)",
+  "description": "Mirrors JobGroup.CODEC. The file name is the group name used for {job_group} in pool ids.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "jobs"],
+  "properties": {
+    "format": {"const": 1},
+    "jobs": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"}}
+  }
+}
