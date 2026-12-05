@@ -1,0 +1,364 @@
+package com.aexm.colonyfreight.command;
+
+import com.aexm.colonyfreight.config.FreightConfig;
+import com.aexm.colonyfreight.core.DispatchService;
+import com.aexm.colonyfreight.core.FreightState;
+import com.aexm.colonyfreight.data.ColonyFreightData;
+import com.aexm.colonyfreight.dispatch.DispatcherProfile;
+import com.aexm.colonyfreight.dispatch.KpiWindow;
+import com.aexm.colonyfreight.dispatch.PriorityClass;
+import com.aexm.colonyfreight.dispatch.TaskBoard;
+import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.IColonyManager;
+import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.colony.permissions.Action;
+import com.minecolonies.api.entity.citizen.Skill;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.BiFunction;
+
+/**
+ * {@code /colonyfreight} commands for the colony the player stands in. Viewing needs MineColonies' ACCESS_HUTS
+ * permission, changing anything needs MANAGE_HUTS, so they work for non-op colony officers too.
+ * Phase 1 has no window yet (the Dispatch Board UI is Phase 6); these commands are the player tools.
+ */
+public final class FreightCommands
+{
+    private static final long TICKS_PER_DAY = 24000L;
+
+    private FreightCommands()
+    {
+    }
+
+    public static void register(final RegisterCommandsEvent event)
+    {
+        final var root = Commands.literal("colonyfreight");
+        root.then(Commands.literal("status").executes(FreightCommands::status));
+        root.then(Commands.literal("board").executes(ctx -> board(ctx, 10))
+            .then(Commands.argument("count", IntegerArgumentType.integer(1, 50)).executes(ctx -> board(ctx, IntegerArgumentType.getInteger(ctx, "count")))));
+        root.then(Commands.literal("mode")
+            .then(Commands.literal("dispatch").executes(ctx -> setEnabled(ctx, true)))
+            .then(Commands.literal("vanilla").executes(ctx -> setEnabled(ctx, false))));
+
+        root.then(Commands.literal("dispatcher")
+            .then(Commands.literal("candidates").executes(FreightCommands::candidates))
+            .then(Commands.literal("clear").executes(ctx -> setDispatcher(ctx, -1)))
+            .then(Commands.literal("set").then(Commands.argument("citizenId", IntegerArgumentType.integer(1))
+                .executes(ctx -> setDispatcher(ctx, IntegerArgumentType.getInteger(ctx, "citizenId"))))));
+
+        final var rule = Commands.literal("rule");
+        rule.then(Commands.literal("list").executes(FreightCommands::listRules));
+        rule.then(Commands.literal("hut").then(withClasses(Commands.argument("pos", BlockPosArgument.blockPos()), FreightCommands::setHutRule)));
+        rule.then(Commands.literal("building").then(withClasses(Commands.argument("id", ResourceLocationArgument.id()), (ctx, c) -> setMapRule(ctx, c, true))));
+        rule.then(Commands.literal("item").then(withClasses(Commands.argument("id", ResourceLocationArgument.id()), (ctx, c) -> setMapRule(ctx, c, false))));
+        root.then(rule);
+        event.getDispatcher().register(root);
+    }
+
+    /**
+     * Adds "critical|high|normal|low|default" literals under a rule argument. "default" removes the player's rule.
+     */
+    private static <T extends ArgumentBuilder<CommandSourceStack, T>> T withClasses(
+        final T arg,
+        final BiFunction<CommandContext<CommandSourceStack>, PriorityClass, Integer> action)
+    {
+        for (final PriorityClass c : PriorityClass.values())
+        {
+            arg.then(Commands.literal(c.key()).executes(ctx -> action.apply(ctx, c)));
+        }
+        arg.then(Commands.literal("default").executes(ctx -> action.apply(ctx, null)));
+        return arg;
+    }
+
+    private static int status(final CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException
+    {
+        final ServerPlayer player = ctx.getSource().getPlayerOrException();
+        final IColony colony = colonyHere(ctx, player, Action.ACCESS_HUTS);
+        final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return 0;
+        }
+        final CommandSourceStack src = ctx.getSource();
+        final String mode = !FreightConfig.ENABLED.get() ? "disabled_server" : data.enabled ? "dispatch" : "vanilla";
+        src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.header", colony.getName(),
+            Component.translatable("colonyfreight.mode." + mode)), false);
+
+        final ICitizenData d = DispatchService.dispatcher(colony, data);
+        if (d == null)
+        {
+            src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.no_dispatcher"), false);
+        }
+        else
+        {
+            final DispatcherProfile p = DispatchService.profile(colony, data);
+            src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.dispatcher", d.getName(), d.getId(),
+                p.intervalTicks(), p.managedCouriers(), p.lookahead()), false);
+            if (!DispatchService.dispatchActive(colony, data) && data.enabled)
+            {
+                src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.no_office",
+                    FreightConfig.DISPATCH_OFFICE_MIN_WAREHOUSE_LEVEL.get()), false);
+            }
+        }
+
+        final Map<PriorityClass, Integer> backlog = data.board.backlogByClass();
+        src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.backlog",
+            backlog.get(PriorityClass.CRITICAL), backlog.get(PriorityClass.HIGH), backlog.get(PriorityClass.NORMAL), backlog.get(PriorityClass.LOW)), false);
+
+        final long now = colony.getWorld().getGameTime();
+        final KpiWindow.Summary day = data.board.kpis().summary(now, TICKS_PER_DAY, null);
+        final KpiWindow.Summary week = data.board.kpis().summary(now, 7 * TICKS_PER_DAY, null);
+        src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.kpi_day", day.completed(), day.failed(),
+            seconds(day.meanLeadTicks()), seconds(day.p90LeadTicks())), false);
+        src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.kpi_week", week.completed(), week.failed(),
+            seconds(week.meanLeadTicks()), seconds(week.p90LeadTicks())), false);
+        src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.cost", data.lastScanNanos / 1000L, data.lastReorders), false);
+        return 1;
+    }
+
+    private static String seconds(final double ticks)
+    {
+        return String.format(Locale.ROOT, "%.1f", ticks / 20.0);
+    }
+
+    private static int board(final CommandContext<CommandSourceStack> ctx, final int count) throws CommandSyntaxException
+    {
+        final ServerPlayer player = ctx.getSource().getPlayerOrException();
+        final IColony colony = colonyHere(ctx, player, Action.ACCESS_HUTS);
+        final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return 0;
+        }
+        final List<TaskBoard.Record> records = new ArrayList<>(data.board.records());
+        records.sort(Comparator.comparingInt((TaskBoard.Record r) -> -r.effective).thenComparingLong(r -> r.firstSeen));
+        if (records.isEmpty())
+        {
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.board.empty"), false);
+            return 1;
+        }
+        final long now = colony.getWorld().getGameTime();
+        for (final TaskBoard.Record r : records.subList(0, Math.min(count, records.size())))
+        {
+            final BlockPos hut = BlockPos.of(r.hutPos);
+            final Component who = r.courierId < 0
+                ? Component.translatable("colonyfreight.board.queued")
+                : courierName(colony, r.courierId);
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.board.line",
+                Component.translatable("colonyfreight.class." + r.classification.priorityClass().key()),
+                Component.translatable("colonyfreight.kind." + r.kind.name().toLowerCase(Locale.ROOT)),
+                r.item.isEmpty() ? "-" : r.count + "x " + r.item,
+                hut.getX() + " " + hut.getY() + " " + hut.getZ(),
+                who,
+                seconds(now - r.firstSeen),
+                r.effective,
+                Component.translatable("colonyfreight.reason." + r.classification.reason())), false);
+        }
+        return 1;
+    }
+
+    private static Component courierName(final IColony colony, final int id)
+    {
+        final ICitizenData c = colony.getCitizenManager().getCivilian(id);
+        return Component.literal(c == null ? "#" + id : c.getName());
+    }
+
+    private static int setEnabled(final CommandContext<CommandSourceStack> ctx, final boolean enabled) throws CommandSyntaxException
+    {
+        final ServerPlayer player = ctx.getSource().getPlayerOrException();
+        final IColony colony = colonyHere(ctx, player, Action.MANAGE_HUTS);
+        final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return 0;
+        }
+        data.enabled = enabled;
+        FreightState.markDirty();
+        ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.mode_set", colony.getName(),
+            Component.translatable("colonyfreight.mode." + (enabled ? "dispatch" : "vanilla"))), true);
+        return 1;
+    }
+
+    private static int candidates(final CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException
+    {
+        final ServerPlayer player = ctx.getSource().getPlayerOrException();
+        final IColony colony = colonyHere(ctx, player, Action.ACCESS_HUTS);
+        if (colony == null)
+        {
+            return 0;
+        }
+        final List<ICitizenData> all = new ArrayList<>(colony.getCitizenManager().getCitizens());
+        all.sort(Comparator.comparingInt(FreightCommands::dispatchSkill).reversed());
+        for (final ICitizenData c : all.subList(0, Math.min(8, all.size())))
+        {
+            final DispatcherProfile p = DispatcherProfile.fromSkills(
+                c.getCitizenSkillHandler().getLevel(Skill.Intelligence), c.getCitizenSkillHandler().getLevel(Skill.Adaptability));
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.candidate", c.getId(), c.getName(),
+                c.getCitizenSkillHandler().getLevel(Skill.Intelligence), c.getCitizenSkillHandler().getLevel(Skill.Adaptability),
+                p.intervalTicks(), p.managedCouriers()), false);
+        }
+        return 1;
+    }
+
+    private static int dispatchSkill(final ICitizenData c)
+    {
+        return c.getCitizenSkillHandler().getLevel(Skill.Intelligence) + c.getCitizenSkillHandler().getLevel(Skill.Adaptability);
+    }
+
+    private static int setDispatcher(final CommandContext<CommandSourceStack> ctx, final int citizenId) throws CommandSyntaxException
+    {
+        final ServerPlayer player = ctx.getSource().getPlayerOrException();
+        final IColony colony = colonyHere(ctx, player, Action.MANAGE_HUTS);
+        final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return 0;
+        }
+        if (citizenId < 0)
+        {
+            data.dispatcherId = -1;
+            FreightState.markDirty();
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.dispatcher_cleared"), true);
+            return 1;
+        }
+        final ICitizenData c = colony.getCitizenManager().getCivilian(citizenId);
+        if (c == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonyfreight.command.no_citizen", citizenId));
+            return 0;
+        }
+        data.dispatcherId = citizenId;
+        data.nextScanTick = 0;
+        FreightState.markDirty();
+        ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.dispatcher_set", c.getName()), true);
+        return 1;
+    }
+
+    private static int listRules(final CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException
+    {
+        final ServerPlayer player = ctx.getSource().getPlayerOrException();
+        final IColony colony = colonyHere(ctx, player, Action.ACCESS_HUTS);
+        final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return 0;
+        }
+        if (data.rules.hutRules.isEmpty() && data.rules.itemRules.isEmpty() && data.rules.buildingRules.isEmpty())
+        {
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.rules.none"), false);
+            return 1;
+        }
+        data.rules.hutRules.forEach((pos, c) -> {
+            final BlockPos p = BlockPos.of(pos);
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.rules.hut", p.getX() + " " + p.getY() + " " + p.getZ(),
+                Component.translatable("colonyfreight.class." + c.key())), false);
+        });
+        data.rules.buildingRules.forEach((id, c) -> ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.rules.building", id,
+            Component.translatable("colonyfreight.class." + c.key())), false));
+        data.rules.itemRules.forEach((id, c) -> ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.rules.item", id,
+            Component.translatable("colonyfreight.class." + c.key())), false));
+        return 1;
+    }
+
+    private static int setHutRule(final CommandContext<CommandSourceStack> ctx, final PriorityClass c)
+    {
+        try
+        {
+            final ServerPlayer player = ctx.getSource().getPlayerOrException();
+            final IColony colony = colonyHere(ctx, player, Action.MANAGE_HUTS);
+            final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+            if (data == null)
+            {
+                return 0;
+            }
+            final BlockPos pos = BlockPosArgument.getBlockPos(ctx, "pos");
+            final IBuilding b = colony.getServerBuildingManager().getBuilding(pos);
+            if (b == null)
+            {
+                ctx.getSource().sendFailure(Component.translatable("colonyfreight.command.no_hut"));
+                return 0;
+            }
+            if (c == null)
+            {
+                data.rules.hutRules.remove(pos.asLong());
+            }
+            else
+            {
+                data.rules.hutRules.put(pos.asLong(), c);
+            }
+            FreightState.markDirty();
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.rule_set"), true);
+            return 1;
+        }
+        catch (final CommandSyntaxException e)
+        {
+            ctx.getSource().sendFailure(Component.literal(e.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int setMapRule(final CommandContext<CommandSourceStack> ctx, final PriorityClass c, final boolean building)
+    {
+        try
+        {
+            final ServerPlayer player = ctx.getSource().getPlayerOrException();
+            final IColony colony = colonyHere(ctx, player, Action.MANAGE_HUTS);
+            final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+            if (data == null)
+            {
+                return 0;
+            }
+            final String id = ResourceLocationArgument.getId(ctx, "id").toString();
+            final Map<String, PriorityClass> map = building ? data.rules.buildingRules : data.rules.itemRules;
+            if (c == null)
+            {
+                map.remove(id);
+            }
+            else
+            {
+                map.put(id, c);
+            }
+            FreightState.markDirty();
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.rule_set"), true);
+            return 1;
+        }
+        catch (final CommandSyntaxException e)
+        {
+            ctx.getSource().sendFailure(Component.literal(e.getMessage()));
+            return 0;
+        }
+    }
+
+    private static IColony colonyHere(final CommandContext<CommandSourceStack> ctx, final ServerPlayer player, final Action needed)
+    {
+        final IColony colony = IColonyManager.getInstance().getColonyByPosFromWorld(player.level(), player.blockPosition());
+        if (colony == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonyfreight.command.no_colony"));
+            return null;
+        }
+        if (!colony.getPermissions().hasPermission(player, needed))
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonyfreight.command.no_permission"));
+            return null;
+        }
+        return colony;
+    }
+}
