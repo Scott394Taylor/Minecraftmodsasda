@@ -112,4 +112,19 @@ class PriorityRulesTest
         b.hutRules.put(9L, PriorityClass.HIGH);
         assertEquals(PriorityClass.HIGH, b.build().classify(calm).priorityClass());
     }
+
+    @Test
+    void freightDockPutAwayIsNormalAndHighWhenTheDockIsFull()
+    {
+        final TaskFacts calm = new TaskFacts(TaskKind.PUT_AWAY, "colonyfreight:freightdock", 11L, null, false, 100, false, 0, false, false);
+        final TaskFacts full = new TaskFacts(TaskKind.PUT_AWAY, "colonyfreight:freightdock", 11L, null, false, 100, false, 0, false, true);
+        assertEquals(new Classification(PriorityClass.NORMAL, "put_away"), PriorityRules.defaults().classify(calm));
+        assertEquals(new Classification(PriorityClass.HIGH, "dock_full"), PriorityRules.defaults().classify(full));
+        // A pickup is not a delivery: a starving colony does not make put-away Critical.
+        final TaskFacts starving = new TaskFacts(TaskKind.PUT_AWAY, "colonyfreight:freightdock", 11L, null, false, 100, false, 3, false, false);
+        assertEquals(PriorityClass.NORMAL, PriorityRules.defaults().classify(starving).priorityClass());
+        final PriorityRules.Builder b = new PriorityRules.Builder();
+        b.buildingRules.put("colonyfreight:freightdock", PriorityClass.LOW);
+        assertEquals(PriorityClass.LOW, b.build().classify(full).priorityClass());
+    }
 }

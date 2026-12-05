@@ -1,7 +1,8 @@
 """Generates Colony Freight's Structurize blueprints (docs/05-blueprints.md, "How blueprints are made").
 
 Writes src/main/resources/blueprints/colonyfreight/freight/:
-  pack.json, icon.png, logistics/depot1.blueprint .. depot5.blueprint
+  pack.json, icon.png, logistics/depot1.blueprint .. depot5.blueprint (Phase 4),
+  logistics/freightdock1.blueprint .. freightdock5.blueprint (Phase 5)
 
 The .blueprint format is Structurize 1.0.840's BlueprintUtil.writeBlueprintToNBT: gzip-compressed NBT with
 version 1, size_x/y/z, palette (block states), blocks (two palette indices per int, order y, z, x), tile_entities,
@@ -23,7 +24,6 @@ import zlib
 PACK_NAME = "Colony Freight"
 PACK_DIR = "freight"
 MC_DATA_VERSION = 3955  # Minecraft 1.21.1, as in MineColonies 1.1.1420's own blueprints
-HUT = "colonyfreight:blockhutdepot"
 RACK = "minecolonies:blockminecoloniesrack"
 
 # docs/05 Depot table: footprint (x, z, height) per level. Racks are added per level and never move.
@@ -45,6 +45,37 @@ RACKS = {                    # (x, z) at y = 1, added at that level
 }
 BARREL = (3, (1, 5))         # level 3 adds one barrel at (x, z)
 RACK_COUNT = {1: 2, 2: 4, 3: 6, 4: 10, 5: 14}
+
+# docs/05 Freight Dock table. The front wall (z = 0) has a 3-wide, 3-high loading bay instead of a door.
+DOCK_LEVELS = {
+    1: (9, 9, 6),
+    2: (9, 13, 6),
+    3: (11, 13, 7),
+    4: (13, 15, 8),
+    5: (15, 17, 9),
+}
+DOCK_BAY = (3, 5, 3)          # x from, x to, height of the loading bay opening in the front wall
+DOCK_RACKS = {                # (x, z) at y = 1, added at that level, along the walls of that level
+    1: [(7, 1), (7, 2), (7, 3), (7, 4)],
+    2: [(1, 11), (2, 11), (3, 11), (4, 11)],
+    3: [(9, 1), (9, 2), (9, 3), (9, 4)],
+    4: [(1, 13), (2, 13), (3, 13), (4, 13), (5, 13), (6, 13)],
+    5: [(13, 1), (13, 2), (13, 3), (13, 4), (13, 5), (13, 6), (13, 7), (13, 8)],
+}
+DOCK_RACK_COUNT = {1: 4, 2: 8, 3: 12, 4: 18, 5: 26}
+
+# name -> hut block, block entity type, levels, racks, expected rack count, front opening (x from, x to, height),
+# extra blocks (level, (x, z), block state).
+BUILDINGS = {
+    "depot": {
+        "hut": "colonyfreight:blockhutdepot", "type": "colonyfreight:depot", "levels": LEVELS, "racks": RACKS,
+        "rack_count": RACK_COUNT, "opening": (DOOR_X, DOOR_X, 2), "extra": [(BARREL[0], BARREL[1], ("minecraft:barrel", (("facing", "up"), ("open", "false"))))],
+    },
+    "freightdock": {
+        "hut": "colonyfreight:blockhutfreightdock", "type": "colonyfreight:freightdock", "levels": DOCK_LEVELS, "racks": DOCK_RACKS,
+        "rack_count": DOCK_RACK_COUNT, "opening": DOCK_BAY, "extra": [],
+    },
+}
 
 
 # ---------------------------------------------------------------- minimal NBT writer
@@ -118,8 +149,9 @@ def state(name, **props):
     return (name, tuple(sorted(props.items())))
 
 
-def depot_blocks(level):
-    w, d, h = LEVELS[level]
+def building_blocks(name, level):
+    spec = BUILDINGS[name]
+    w, d, h = spec["levels"][level]
     blocks = {}
     for x in range(w):
         for z in range(d):
@@ -134,27 +166,30 @@ def depot_blocks(level):
                     blocks[(x, y, z)] = state("minecraft:oak_planks")
                 else:
                     blocks[(x, y, z)] = state("minecraft:air")
-    # Door gap and side windows.
-    blocks[(DOOR_X, 1, 0)] = state("minecraft:air")
-    blocks[(DOOR_X, 2, 0)] = state("minecraft:air")
+    # Door gap (Depot) or loading bay (Freight Dock) in the front wall, and side windows.
+    x_from, x_to, opening_h = spec["opening"]
+    for x in range(x_from, x_to + 1):
+        for y in range(1, opening_h + 1):
+            blocks[(x, y, 0)] = state("minecraft:air")
     for x in (0, w - 1):
         blocks[(x, 2, d // 2)] = state("minecraft:glass")
     blocks[(w // 2, h - 1, d // 2)] = state("minecraft:glowstone")
     # Hut, racks and barrel from this level and every level below.
     hx, hy, hz = HUT_POS
-    blocks[(hx, hy, hz)] = state(HUT, facing="north")
+    blocks[(hx, hy, hz)] = state(spec["hut"], facing="north")
     for lv in range(1, level + 1):
-        for (x, z) in RACKS[lv]:
+        for (x, z) in spec["racks"][lv]:
             blocks[(x, 1, z)] = state(RACK, facing="north", variant="blockrackemptysingle")
-    if level >= BARREL[0]:
-        bx, bz = BARREL[1]
-        blocks[(bx, 1, bz)] = state("minecraft:barrel", facing="up", open="false")
+    for (from_level, (bx, bz), block) in spec["extra"]:
+        if level >= from_level:
+            blocks[(bx, 1, bz)] = block
     return blocks
 
 
-def blueprint(level):
-    w, d, h = LEVELS[level]
-    blocks = depot_blocks(level)
+def blueprint(name, level):
+    spec = BUILDINGS[name]
+    w, d, h = spec["levels"][level]
+    blocks = building_blocks(name, level)
     palette = []
     index = {}
     for key in [state("minecraft:air")] + sorted(set(blocks.values())):
@@ -174,16 +209,16 @@ def blueprint(level):
         ints.append(v - (1 << 32) if v >= (1 << 31) else v)
 
     pal = NbtList(10, [])
-    for name, props in palette:
-        entry = {"Name": name}
+    for block_name, props in palette:
+        entry = {"Name": block_name}
         if props:
             entry["Properties"] = {k: v for k, v in props}
         pal.append(entry)
 
     hx, hy, hz = HUT_POS
-    path = f"logistics/depot{level}.blueprint"
+    path = f"logistics/{name}{level}.blueprint"
     data_provider = {
-        "schematicName": f"depot{level}",
+        "schematicName": f"{name}{level}",
         "corner1": pos(-hx, -hy, -hz),
         "corner2": pos(w - 1 - hx, h - 1 - hy, d - 1 - hz),
         "pack": PACK_NAME,
@@ -191,9 +226,9 @@ def blueprint(level):
         "posTagMap": NbtList(10, []),
     }
     hut_te = {
-        "id": "colonyfreight:depot",
+        "id": spec["type"],
         "x": Short(hx), "y": Short(hy), "z": Short(hz),
-        "type": "colonyfreight:depot",
+        "type": spec["type"],
         "pack": PACK_NAME,
         "path": path,
         "blueprintDataProvider": data_provider,
@@ -206,7 +241,7 @@ def blueprint(level):
         "tile_entities": NbtList(10, [hut_te]),
         "entities": NbtList(10, []),
         "required_mods": NbtList(8, ["minecolonies", "colonyfreight"]),
-        "name": f"depot{level}.blueprint",
+        "name": f"{name}{level}.blueprint",
         "architects": NbtList(8, ["Colony Freight generator"]),
         "mcversion": Int(MC_DATA_VERSION),
         "optional_data": {"structurize": {"primary_offset": pos(hx, hy, hz)}},
@@ -240,7 +275,7 @@ PACK_JSON = """{
   "name": "Colony Freight",
   "icon": "icon.png",
   "authors": ["Colony Freight generator"],
-  "desc": "Colony Freight buildings: the Depot (forward stock for a district). Generated by tools/blueprints/gen_blueprints.py.",
+  "desc": "Colony Freight buildings: the Depot (forward stock for a district) and the Freight Dock (receives caravan freight). Generated by tools/blueprints/gen_blueprints.py.",
   "mods": ["structurize", "minecolonies", "colonyfreight"],
   "version": "1",
   "pack-format": "1"
@@ -250,12 +285,32 @@ PACK_JSON = """{
 
 def outputs():
     files = {"pack.json": PACK_JSON.encode("utf-8"), "icon.png": icon_png()}
-    for level in LEVELS:
-        data, racks = blueprint(level)
-        if racks != RACK_COUNT[level]:
-            raise SystemExit(f"depot{level}: {racks} racks, docs/05 says {RACK_COUNT[level]}")
-        files[f"logistics/depot{level}.blueprint"] = data
+    for name, spec in BUILDINGS.items():
+        for level in spec["levels"]:
+            check_containment(name, level)
+            data, racks = blueprint(name, level)
+            if racks != spec["rack_count"][level]:
+                raise SystemExit(f"{name}{level}: {racks} racks, docs/05 says {spec['rack_count'][level]}")
+            files[f"logistics/{name}{level}.blueprint"] = data
     return files
+
+
+def check_containment(name, level):
+    """Every rack, the hut and extra blocks of the level below stand at the same place, inside the walls."""
+    spec = BUILDINGS[name]
+    w, d, h = spec["levels"][level]
+    blocks = building_blocks(name, level)
+    for lv in range(1, level + 1):
+        for (x, z) in spec["racks"][lv]:
+            if not (1 <= x <= w - 2 and 1 <= z <= d - 2):
+                raise SystemExit(f"{name}{level}: rack {(x, z)} from level {lv} is not inside the walls")
+            if blocks[(x, 1, z)][0] != RACK:
+                raise SystemExit(f"{name}{level}: rack {(x, z)} from level {lv} was overwritten")
+    x_from, x_to, _ = spec["opening"]
+    for lv in range(1, level + 1):
+        for (x, z) in spec["racks"][lv]:
+            if z == 1 and x_from <= x <= x_to:
+                raise SystemExit(f"{name}{level}: rack {(x, z)} blocks the front opening")
 
 
 def canonical(rel, data):

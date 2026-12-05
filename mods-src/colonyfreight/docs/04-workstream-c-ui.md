@@ -16,7 +16,14 @@ order placed / order on the way / low, the Warehouse has none; marked urgent whe
 read-only and redraws every second from the building data MineColonies syncs; changes go through
 `/colonyfreight depot ...`. The Dispatch tab's Stock page lists districts and Depots too.
 
-## Phases 1-4 (implemented): commands
+## Phase 5 (implemented): Freight Dock window
+
+The Freight Dock also uses the standard hut window with one tab, "Freight Dock" (`ui/WindowDock`, `gui/dock.xml`):
+rack slots used of total (marked nearly full at `dockUrgentFill`), how many items are staged and whether a
+put-away pickup is open, the staged items (largest first, up to 24 lines), and the last 8 arrivals (how long ago,
+from where, how many items, how many did not fit). Read-only, redrawn every second.
+
+## Phases 1-5 (implemented): commands
 
 All commands act on the colony you stand in. Viewing needs MineColonies' ACCESS_HUTS permission; changing needs
 MANAGE_HUTS.
@@ -42,6 +49,8 @@ MANAGE_HUTS.
 | `/colonyfreight depot info` | The Depot you look at (or the nearest within 24 blocks): district, active or not, stock lines (Phase 4) |
 | `/colonyfreight depot stock <min> <max>` / `unstock` / `include` | Stock rule for the item in your main hand; keep it out of / allow it back into automatic stock (Phase 4) |
 | `/colonyfreight depot auto on` / `off` | Automatic forward stock for that Depot (Phase 4) |
+| `/colonyfreight dock info` | Every Freight Dock of the colony: slots, staged items, put-away state, recent arrivals, and which companion links are live (Phase 5) |
+| `/colonyfreight dock receive` | Hands the stack in your main hand to the Docks as inbound freight (source "player"), the same path a caravan uses; what does not fit stays in your hand. Needs hut-management permission (Phase 5) |
 
 ## Phase 6 (design): more BlockUI windows
 
@@ -50,7 +59,7 @@ Built with BlockUI XML like the native windows, reached from the Warehouse's Dis
 - **Dispatch tab additions**: filters, ETA, manual reassign, pin (+500 effective priority), cancel (cancels the
   MineColonies request through `updateRequestState`); Couriers page adds current batch, utilization and distance
   today.
-- **Network Map**: districts, depots, Distribution Center, dock, route heat lines; hazard overlay from Colony Minds.
+- **Network Map**: districts, depots, Distribution Center, Freight Docks, route heat lines; hazard overlay from Colony Minds.
 - **Stock Rules**, **Zones and Slotting**, **Priority Rules editor**.
 - **KPI panel** with 7-day trends:
 

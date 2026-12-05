@@ -63,17 +63,17 @@ Removing the jar: couriers simply work through the tasks already in their queues
 | Package | Phase 1 content |
 | --- | --- |
 | `api` | `IColonyFreightApi` (v1), `IPriorityRule`, `FreightTaskView`, events `FreightTaskEvent.Created/Assigned/Completed/Failed` |
-| `dispatch` | Pure Java, unit tested: `PriorityClass`, `AgingModel`, `PriorityRules`, `DispatcherProfile`, `QueuePlanner`, `TaskBoard`, `KpiWindow`, `NativePickModel` |
+| `dispatch` | Pure Java, unit tested: `RouteMetric` (Phase 5), `PriorityClass`, `AgingModel`, `PriorityRules`, `DispatcherProfile`, `QueuePlanner`, `TaskBoard`, `KpiWindow`, `NativePickModel` |
 | `core` | `DispatchService` (the only class touching MineColonies queues), `FreightScheduler`, `FreightState`, `FreightActions` (player changes shared by commands and the tab), `FreightText` |
 | `data` | `FreightSavedData` (versioned, migrations), `ColonyFreightData`, `PriorityRulesLoader` (datapack) |
 | `config` | `FreightConfig` (server config) |
 | `command` | `/colonyfreight` |
-| `integration` | `CompatDetector`, narrow companion interfaces `RouteCostProvider`, `CrewAffinityProvider`, `PlannedDemandSource` |
+| `integration` | `CompatDetector`; Phase 5 `Companions` (IMC links, docs/07 "Companion protocol") and the pure `CrewAffinityProvider` |
 | `courier` | `Specialization` (roles), `CourierQueues` (Phase 2) |
 | `ui`, `net` | Warehouse Dispatch tab: `DispatchModules` (adds the view-only module), `DispatchModuleView`, `WindowDispatch`; payloads and `DispatchViewService` (Phase 2, docs/09 Q2) |
-| `storage` | Phase 3, pure Java: `Zone`, `ReservationBook`, `Ledger`, `Abc`, `StockFlow`, `StockAdvice`; MineColonies side in `core.StockService` |
-| `network` | Phase 4, pure Java: `Box`, `DistrictPlanner` (boxes + k-means), `DemandStats`, `Replenishment`, `ForwardStockPlanner`, `RunLengthModel` (benchmark model); MineColonies side in `core.DistrictService`, `core.DepotService` |
-| `building` | Phase 4 Depot: `FreightBuildings` (registries), `BlockHutDepot`, `BuildingDepot`, `DepotModules`, `DepotModule` (forward stock, orders, resolver), `DepotRequestResolver` + factory; window `ui.WindowDepot` / `ui.DepotModuleView`; commands `command.NetworkCommands` |
+| `storage` | Phase 3, pure Java: `PlannedDemand` (Phase 5), `Zone`, `ReservationBook`, `Ledger`, `Abc`, `StockFlow`, `StockAdvice`; MineColonies side in `core.StockService` |
+| `network` | Phase 4-5, pure Java: `DockPlanner` (Phase 5), `Box`, `DistrictPlanner` (boxes + k-means), `DemandStats`, `Replenishment`, `ForwardStockPlanner`, `RunLengthModel` (benchmark model); MineColonies side in `core.DistrictService`, `core.DepotService` |
+| `building` | Phase 4 Depot: `FreightBuildings` (registries), `BlockHutDepot`, `BuildingDepot`, `DepotModules`, `DepotModule` (forward stock, orders, resolver), `DepotRequestResolver` + factory; window `ui.WindowDepot` / `ui.DepotModuleView`; commands `command.NetworkCommands`. Phase 5 Freight Dock: `BlockHutFreightDock`, `BuildingFreightDock`, `DockModules`, `DockModule` (staging + put-away); `core.DockService` (receiving); window `ui.WindowDock` / `ui.DockModuleView`; commands `command.DockCommands` |
 | `mixin` | Intentionally empty |
 
 ## 5. Persistence
@@ -90,3 +90,15 @@ broken colony entries are reset with a log line, never crash the load.
 v1 (now): priority rules, board view, dispatch state, task events. Added later without breaking v1: task type
 registry, scoring terms, storage zone categories, external storage providers (Create/AE2/RS bridges), network
 stock query (on-hand / reserved / available), stockout, overflow and discrepancy events.
+
+## 7. Phase 5 data flow
+
+- **Inbound freight**: a caravan mod (over IMC), the API (`IColonyFreightApi#receiveFreight`) or
+  `/colonyfreight dock receive` calls `DockService.receive(colony, cargo, source)`. It fills the colony's Docks
+  (`DockPlanner.receivingOrder`), logs `IN` ledger lines, notes the arrival on the Dock and returns what did not fit;
+  the caller keeps its own fallback for that.
+- **Put-away**: `DockModule` (a ticking building module) sees staged items and asks MineColonies for a pickup.
+  `DispatchService` shows that pickup on the board as `PUT_AWAY` (High when the Dock is `dockUrgentFill` full)
+  and assigns it like any other pickup.
+- **Scoring**: `DispatchService` builds the `AssignmentScorer` with `Companions.routeMetric(colony)` and
+  `Companions.crew(colony)`; `StockService` adds `Companions.plannedDemand(colony)` to ABC and dead-stock counts.

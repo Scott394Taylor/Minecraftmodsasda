@@ -145,8 +145,7 @@ defaults: w_pri 1.0, w_travel 1.0, w_fit 0.5, w_spec 0.5, w_load 0.2, w_fatigue 
 - `fit` = tasks taken / tasks in the batch.
 - `spec`: Runner 1 for Critical/High deliveries of at most 2 tasks; Hauler 1 for 3+ deliveries, 0.5 for other
   deliveries; Collector 1 for pickup loops, 0.5 for deliveries with backhaul; Generalist 0.5 always; otherwise 0.
-- Later phases add: route costs from Colony Minds (`RouteCostProvider`), crew pairing from Colony Relations
-  (rivals never paired), district affinity (Phase 4).
+- Phase 5 adds a pairing term `+ wPair x pair` and lets a companion change how `T` is measured (section 4.3).
 
 Worked example (unit test `AssignmentScorerTest#docsWorkedExample`): Warehouse at (0, 64, 0), builder at
 (100, 64, 0), a batch of 3 High builder deliveries with effective priority 2050 each.
@@ -178,6 +177,33 @@ Worked example (unit test `AssignmentScorerTest#docsWorkedExample`): Warehouse a
 
 Greedy + swaps is not an exact vehicle-routing solver (spec constraint).
 
+### 4.3 Route costs and crew pairing (implemented, Phase 5)
+
+**Route metric.** `T` (section 4.1) is the sum of leg costs from a `RouteMetric`. Default: straight lines. When a
+companion sends `route_cost` over IMC (docs/07; meant for Colony Minds' hazard and road costs) and `routeCosts` is
+on, each leg costs what the companion says, kept between the straight line and `routeCostMaxFactor` (4) times it,
+and memoized for one planning pass. NaN, infinity or an exception falls back to the straight line; a companion that
+throws is switched off until restart.
+
+**Crew pairing.** For a delivery batch, `pair` = the mean affinity (each clamped to -1..1) between the courier and
+every *other* courier already working one of the batch's destinations (from their queued deliveries, plus
+assignments made earlier in the same pass). Pickup loops and destinations nobody else works give 0. A rival
+(affinity negative infinity) makes the whole score negative infinity, so rivals are never sent to the same
+destination. Affinity comes from:
+1. a companion's `crew_affinity` (Colony Relations: Friends and spouses positive, Rivals negative infinity), else
+2. MineColonies' own partner link: spouses get `nativePartnerAffinity` (0.5), everyone else 0, else
+3. neutral (0), or when `crewAffinity` is off.
+
+Example (unit test `CrewPairingTest#solverPrefersTheSpouseAndNeverSendsTheRival`): courier 1 has a builder
+delivery queued; couriers 2 (spouse of 1, affinity 0.8 in the test) and 3 (rival of 1) are otherwise identical.
+A new builder delivery goes to courier 2 (`+0.3 x 0.8 = +0.24`). If courier 1's queue is full and only courier 3 is
+free, nobody gets it and the task waits for the next pass; with courier 1 not working the builder at all, courier 3
+may take it.
+
+The spec asks for "a small efficiency bonus when paired". MineColonies computes courier speed and capacity inside
+its courier AI, so Colony Freight cannot make a pair walk faster or carry more without patching it. Pairing is a
+**preference** in the assignment score instead (docs/09 D20).
+
 ## 5. Batching, backhaul, large-order waves (implemented, Phase 2)
 
 `Batcher`, in this order:
@@ -208,8 +234,8 @@ zones and Depots (Phases 3-4).
 
 The Courier Lodge (several couriers per building, with its own capacity and speed table) was dropped by Scott
 (docs/09 Q8): native Courier's Huts plus routing roles cover it, and it would have needed an addon courier AI.
-Native carry capacity stays (`2^(L-1)+1` stacks by Courier's Hut level). Pack animals and carts for Haulers are
-to be researched with the Freight Dock in Phase 5 (docs/09 Q7); not verified yet.
+Native carry capacity stays (`2^(L-1)+1` stacks by Courier's Hut level). Pack animals and carts for Haulers were
+researched in Phase 5 (section 9): not built.
 
 ## 7. Re-planning
 
@@ -223,3 +249,22 @@ triggers instead of waiting for the next interval.
 `/colonyfreight board` shows why a task has its class (e.g. "food while citizens are starving") and, for
 Dispatcher assignments, who got it and why in short form: "Mara (Hauler, 3 stops, 182 blocks)" or "rushed in
 next". Hazard-aware explanations ("avoids flooded path near the mine") come with the Colony Minds integration.
+
+## 9. Pack animals and carts (research, Q7)
+
+Question (docs/09 Q7): can a Hauler lead a pack animal or pull a cart for more capacity, without patching
+MineColonies' courier AI?
+
+What the pack has (`pack/manifest.json` on branch `chore/repo-scaffold`, 390 files, searched by name):
+- No cart mod (no Astikor Carts or similar).
+- Vanilla donkeys, mules, llamas and camels; Alex's Mobs; Create 6.0.10 (trains), Create Aeronautics, Small Ships.
+
+What MineColonies does (1.1.1420): a courier stops picking up when `cannotHoldMoreItems()` is true, which counts
+its own citizen inventory against the limit from its Courier's Hut level (docs/00 section 2). Nothing in the
+courier AI looks at a leashed animal or a nearby container, and the API has no hook to add carrying capacity.
+
+Result: real extra capacity from an animal or cart needs changes inside MineColonies' courier AI (a Mixin), which
+this addon does not use (docs/00 section 10). A cosmetic animal that only follows a Hauler would be possible but
+adds pathing and despawn risks for no gain. **Not built.** Bulk freight is served instead by the Freight Dock plus
+the player's own automation (a Create train or funnels unloading into the Dock's racks). How leads work on
+citizens in MC 1.21.1 was not tested; I cannot confirm whether a citizen can hold a lead at all.

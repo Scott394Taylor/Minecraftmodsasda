@@ -112,7 +112,7 @@ public final class DistrictService
         final long since = now - days * DemandStats.TICKS_PER_DAY;
         for (final Ledger.Entry e : data.ledger.entries())
         {
-            if (e.tick() < since || skip.contains(e.to()) || e.kind() == Ledger.Kind.COUNT)
+            if (e.tick() < since || skip.contains(e.to()) || e.kind() == Ledger.Kind.COUNT || e.kind() == Ledger.Kind.IN)
             {
                 continue;
             }

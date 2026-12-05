@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "colonyfreight:block/blockhutfreightdock",
+      "y": 0
+    },
+    "facing=south": {
+      "model": "colonyfreight:block/blockhutfreightdock",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "colonyfreight:block/blockhutfreightdock",
+      "y": 180
+    },
+    "facing=north": {
+      "model": "colonyfreight:block/blockhutfreightdock",
+      "y": 270
+    }
+  }
+}

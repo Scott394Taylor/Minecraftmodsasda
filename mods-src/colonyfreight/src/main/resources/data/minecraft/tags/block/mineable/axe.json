@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "colonyfreight:blockhutdepot"
+    "colonyfreight:blockhutdepot",
+    "colonyfreight:blockhutfreightdock"
   ]
 }

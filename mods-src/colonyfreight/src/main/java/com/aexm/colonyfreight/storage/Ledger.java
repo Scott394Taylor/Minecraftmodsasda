@@ -23,7 +23,9 @@ public final class Ledger
         /** A finished delivery between other buildings. */
         MOVE,
         /** Cycle count: unexplained change found by the daily count (signed quantity). */
-        COUNT
+        COUNT,
+        /** Phase 5: freight received at a Freight Dock ({@code task} holds the source, {@code to} the Dock). */
+        IN
     }
 
     public record Entry(long tick, Kind kind, String item, int qty, long from, long to, String task, int courier)

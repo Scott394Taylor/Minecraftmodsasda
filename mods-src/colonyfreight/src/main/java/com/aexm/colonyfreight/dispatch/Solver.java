@@ -1,8 +1,10 @@
 package com.aexm.colonyfreight.dispatch;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -41,6 +43,15 @@ public final class Solver
         final List<Assignment> out = new ArrayList<>();
         final Set<Integer> busy = new HashSet<>();
         final List<Batch> unassigned = new ArrayList<>();
+        // Phase 5 crew pairing: who already works each delivery destination (queues first, then this plan).
+        final Map<Pos, Set<Integer>> serving = new HashMap<>();
+        for (final CourierState c : couriers)
+        {
+            for (final Pos p : c.serving())
+            {
+                serving.computeIfAbsent(p, k -> new HashSet<>()).add(c.id());
+            }
+        }
         for (final Batch b : batches)
         {
             if (out.size() >= maxAssignments)
@@ -56,7 +67,7 @@ public final class Solver
                 {
                     continue;
                 }
-                final AssignmentScorer.Scored s = scorer.score(c, b, warehouse);
+                final AssignmentScorer.Scored s = scorer.score(c, b, warehouse, serving);
                 if (s.score() == Double.NEGATIVE_INFINITY)
                 {
                     continue;
@@ -74,9 +85,19 @@ public final class Solver
             }
             busy.add(best.id());
             out.add(new Assignment(best, b, bestScore));
+            if (b.kind() == Batch.Kind.DELIVERY)
+            {
+                for (final PlanTask t : bestScore.taken())
+                {
+                    if (t.delivery())
+                    {
+                        serving.computeIfAbsent(t.target(), k -> new HashSet<>()).add(best.id());
+                    }
+                }
+            }
         }
 
-        improve(out, warehouse, scorer, swapPasses);
+        improve(out, warehouse, scorer, swapPasses, serving);
 
         final List<Preemption> preemptions = new ArrayList<>();
         final Set<Integer> preempted = new HashSet<>();
@@ -99,7 +120,7 @@ public final class Solver
                         continue;
                     }
                     // Ignore the queue-depth limit: one Critical task always fits.
-                    final AssignmentScorer.Scored s = scorer.score(c, single, warehouse, 1);
+                    final AssignmentScorer.Scored s = scorer.score(c, single, warehouse, 1, serving);
                     if (s.score() > bestScore)
                     {
                         best = c;
@@ -117,7 +138,12 @@ public final class Solver
         return new Result(List.copyOf(out), List.copyOf(preemptions));
     }
 
-    private static void improve(final List<Assignment> out, final Pos warehouse, final AssignmentScorer scorer, final int passes)
+    /**
+     * Pairwise swaps. {@code serving} still lists the couriers of the greedy plan, so a swap that would put a
+     * courier next to a rival scores negative infinity and is skipped (conservative).
+     */
+    private static void improve(final List<Assignment> out, final Pos warehouse, final AssignmentScorer scorer, final int passes,
+                                final Map<Pos, Set<Integer>> serving)
     {
         for (int pass = 0; pass < passes; pass++)
         {
@@ -128,8 +154,8 @@ public final class Solver
                 {
                     final Assignment a = out.get(i);
                     final Assignment b = out.get(j);
-                    final AssignmentScorer.Scored ab = scorer.score(a.courier(), b.batch(), warehouse);
-                    final AssignmentScorer.Scored ba = scorer.score(b.courier(), a.batch(), warehouse);
+                    final AssignmentScorer.Scored ab = scorer.score(a.courier(), b.batch(), warehouse, serving);
+                    final AssignmentScorer.Scored ba = scorer.score(b.courier(), a.batch(), warehouse, serving);
                     if (ab.score() == Double.NEGATIVE_INFINITY || ba.score() == Double.NEGATIVE_INFINITY)
                     {
                         continue;

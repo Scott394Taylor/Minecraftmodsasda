@@ -2,13 +2,30 @@
 
 ## Companion addons (in this repo)
 
-| Addon | Phase 1 | Later (narrow interface in `integration`) |
-| --- | --- | --- |
-| Colony Minds (`colonyminds`) | Detected and logged only | `RouteCostProvider`: hazard and road costs for travel in the assignment score; Dispatcher avoids hazard zones; courier specialization requests through the autonomy layer; assignment reasons shown in Colony Minds' explanation UI |
-| Colony Relations (`colonyrelations`) | Detected and logged only | `CrewAffinityProvider`: friends/spouses pairing bonus, rivals never paired; Loyalty affects reliability at night/raids; logistics can raise relationship events ("blame for a lost shipment") |
-| Colony Nations (`colonynations`) | Detected and logged only | `PlannedDemandSource`: trade-contract and joint-project quantities as planned demand; caravans staged at the Freight Dock |
+All are `optional` in `neoforge.mods.toml`; Colony Freight works with none of them. Since Phase 5 the links use
+NeoForge InterModComms (IMC, docs/00 section 12), so neither mod needs the other on its compile classpath: messages
+carry only JDK functional types, Minecraft types and MineColonies API types.
 
-All three are `optional` in `neoforge.mods.toml`. Colony Freight works with none of them.
+| Addon | What Colony Freight does with it | What the companion must add (not done yet) |
+| --- | --- | --- |
+| Colony Trade (`colonytrade`) | Sends it `freight_dock` | Read the message in its own `InterModProcessEvent` handler and send arriving caravan goods through it before its Warehouse fallback |
+| Colony Minds (`colonyminds`) | Uses its `route_cost` if sent | Send `route_cost` built from its hazard map and road preference (it has no route API yet; Phase 0 skeleton on main) |
+| Colony Relations (`colonyrelations`) | Uses its `crew_affinity` if sent; without it, MineColonies spouses pair at `nativePartnerAffinity` | Send `crew_affinity` (Friends and spouses positive, Rivals negative infinity) |
+| Colony Nations (`colonynations`) | Sends it `freight_dock`; uses its `planned_demand` if sent | Read `freight_dock` for future item caravans (its Phase 1 has travel math only); send `planned_demand` from trade contracts and joint projects |
+
+### Companion protocol (IMC)
+
+| Method | Direction | Payload (the `Supplier` returns this) | Meaning |
+| --- | --- | --- | --- |
+| `freight_dock` | Colony Freight -> `colonytrade`, `colonynations` (sent in `InterModEnqueueEvent` only when the target is loaded) | `BiFunction<IColony, List<ItemStack>, List<ItemStack>>` | Hand cargo to the colony's Freight Docks; returns copies of what did not fit (all of it when there is no Dock). Server thread only; the caller's stacks are not changed |
+| `route_cost` | companion -> Colony Freight | `Function<IColony, ToDoubleBiFunction<BlockPos, BlockPos>>` | Travel cost in blocks between two points; must be cheap. Bounded to [straight, `routeCostMaxFactor` x straight] |
+| `crew_affinity` | companion -> Colony Freight | `Function<IColony, ToDoubleBiFunction<Integer, Integer>>` | Affinity of two citizen ids in -1..1; negative infinity = never pair |
+| `planned_demand` | companion -> Colony Freight | `Function<IColony, Map<String, Integer>>` | Item id (`namespace:path`) to items per day |
+
+The first message per method wins (a second is logged and ignored). A provider that throws is logged once and
+switched off until restart. `/colonyfreight dock info` lists which links are live. The API
+(`IColonyFreightApi#receiveFreight`, `#hasFreightDock`) offers the same receiving path to mods that compile
+against Colony Freight.
 
 ## Overlapping third-party addons
 
@@ -49,3 +66,8 @@ None is in the pack (docs/00 section 8); their mod ids in `CompatDetector` are U
 | R20 | Generated blueprints are not loaded in game yet | Medium | Medium | Format checked against Structurize source and re-decoded (docs/05); CI checks they match the generator. Fallback if the build tool rejects them: scan one copy in game (docs/05 step 3) |
 | R21 | The Depot uses core classes: `AbstractBuilding`, `TileEntityColonyBuilding`, `EmptyView`, `AbstractModuleWindow` | Medium | Medium | Same classes every MineColonies building uses; CI compiles against the exact jar, so a change fails the build. Isolated in the `building` package |
 | R22 | Two requests accepted against the same Depot stack in one moment | Low | Low | Same as the Warehouse: the second courier fails at the rack and MineColonies asks again; reservations (Phase 3) reduce it when a Dispatcher is seated |
+| R23 | Companion links do nothing until each companion adds its side of the IMC protocol | Certain (today) | Low | Colony Freight works alone; the native partner fallback gives pairing without Colony Relations. The companion changes are small and listed above |
+| R24 | Removing the mod (or deconstructing a Dock) while freight is staged | Medium | Medium | Racks and their items stay in the world (as R19); only items in the hut block itself are lost. Empty the Dock first; `/colonyfreight dock info` shows what is staged |
+| R25 | The Dock raises its own MineColonies pickup priority to the maximum once | Certain (by design) | Low | Needed so pickups are due the same day (docs/00 section 12). Done once per Dock and saved, so a player who lowers it keeps their choice. `dockForcePickup=false` keeps the request priority normal |
+| R26 | Freight Dock blueprints not loaded in game yet | Medium | Medium | Same generator and checks as the Depot (R20); fallback is an in-game scan |
+| R27 | A companion's route cost is slow | Low | Medium | Memoized per planning pass; bounded; a throwing provider is switched off; `routeCosts=false` turns it off |
