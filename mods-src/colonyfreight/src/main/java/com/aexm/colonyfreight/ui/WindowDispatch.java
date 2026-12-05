@@ -19,8 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Warehouse window's Dispatch tab: status, Dispatcher, backlog and lead time, then three pages (task board,
- * this Warehouse's couriers with their roles, Dispatcher candidates). Every value comes from the server; buttons
+ * The Warehouse window's Dispatch tab: status, Dispatcher, backlog and lead time, then four pages (task board,
+ * this Warehouse's couriers with their roles, Dispatcher candidates, Stock: fill, ABC, advice, cycle counts). Every value comes from the server; buttons
  * send {@link DispatchActionPayload} and the server answers with a fresh view. While open it refreshes every 2 s.
  */
 public class WindowDispatch extends AbstractModuleWindow<DispatchModuleView>
@@ -31,10 +31,12 @@ public class WindowDispatch extends AbstractModuleWindow<DispatchModuleView>
     private static final String PAGE_BOARD = "board";
     private static final String PAGE_COURIERS = "couriers";
     private static final String PAGE_DISPATCHER = "candidates";
+    private static final String PAGE_STOCK = "stock";
 
     private final List<DispatchViewPayload.BoardLine> board = new ArrayList<>();
     private final List<DispatchViewPayload.CourierLine> couriers = new ArrayList<>();
     private final List<DispatchViewPayload.CandidateLine> candidates = new ArrayList<>();
+    private final List<Component> stock = new ArrayList<>();
 
     private String page = PAGE_BOARD;
     private boolean canManage;
@@ -49,6 +51,7 @@ public class WindowDispatch extends AbstractModuleWindow<DispatchModuleView>
         registerButton("page_board", () -> showPage(PAGE_BOARD));
         registerButton("page_couriers", () -> showPage(PAGE_COURIERS));
         registerButton("page_dispatcher", () -> showPage(PAGE_DISPATCHER));
+        registerButton("page_stock", () -> showPage(PAGE_STOCK));
         registerButton("mode", () -> send(dispatchOn ? DispatchActionPayload.MODE_VANILLA : DispatchActionPayload.MODE_DISPATCH, 0, ""));
         registerButton("clear_seat", () -> send(DispatchActionPayload.CLEAR_SEAT, 0, ""));
         registerButton("role", this::roleClicked);
@@ -113,6 +116,21 @@ public class WindowDispatch extends AbstractModuleWindow<DispatchModuleView>
             }
         });
 
+        findPaneOfTypeByID(PAGE_STOCK, ScrollingList.class).setDataProvider(new ScrollingList.DataProvider()
+        {
+            @Override
+            public int getElementCount()
+            {
+                return stock.size();
+            }
+
+            @Override
+            public void updateElement(final int index, final Pane row)
+            {
+                row.findPaneOfTypeByID("sline", Text.class).setText(stock.get(index));
+            }
+        });
+
         text("status", Component.translatable("colonyfreight.gui.loading"));
         text("dispatcher", Component.empty());
         text("summary", Component.empty());
@@ -164,13 +182,15 @@ public class WindowDispatch extends AbstractModuleWindow<DispatchModuleView>
         couriers.addAll(p.couriers());
         candidates.clear();
         candidates.addAll(p.candidates());
+        stock.clear();
+        stock.addAll(p.stock());
         showPage(page);
     }
 
     private void showPage(final String which)
     {
         page = which;
-        for (final String id : new String[] {PAGE_BOARD, PAGE_COURIERS, PAGE_DISPATCHER})
+        for (final String id : new String[] {PAGE_BOARD, PAGE_COURIERS, PAGE_DISPATCHER, PAGE_STOCK})
         {
             final ScrollingList list = findPaneOfTypeByID(id, ScrollingList.class);
             list.setVisible(id.equals(which));
@@ -180,6 +200,7 @@ public class WindowDispatch extends AbstractModuleWindow<DispatchModuleView>
         {
             case PAGE_COURIERS -> couriers.size();
             case PAGE_DISPATCHER -> candidates.size();
+            case PAGE_STOCK -> stock.size();
             default -> board.size();
         };
         final Pane empty = findPaneByID("empty");
@@ -188,6 +209,7 @@ public class WindowDispatch extends AbstractModuleWindow<DispatchModuleView>
         {
             case PAGE_COURIERS -> "colonyfreight.gui.empty.couriers";
             case PAGE_DISPATCHER -> "colonyfreight.gui.empty.candidates";
+            case PAGE_STOCK -> "colonyfreight.command.stock.pending";
             default -> "colonyfreight.gui.empty.board";
         }));
     }

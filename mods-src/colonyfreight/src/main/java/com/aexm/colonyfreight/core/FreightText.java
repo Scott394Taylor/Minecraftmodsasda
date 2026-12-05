@@ -1,8 +1,15 @@
 package com.aexm.colonyfreight.core;
 
+import com.aexm.colonyfreight.data.ColonyFreightData;
+import com.aexm.colonyfreight.storage.Ledger;
+import com.aexm.colonyfreight.storage.StockAdvice;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.buildings.IBuilding;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.Locale;
 
@@ -39,5 +46,86 @@ public final class FreightText
         }
         return Component.translatable("true".equals(f[3]) ? "colonyfreight.board.assigned_preempt" : "colonyfreight.board.assigned",
             name, Component.translatable("colonyfreight.spec." + f[0]), f[1], f[2]);
+    }
+
+    /** The item's display name for a registry id, or the id itself when unknown. */
+    public static Component itemName(final String id)
+    {
+        final ResourceLocation rl = id == null ? null : ResourceLocation.tryParse(id);
+        if (rl == null)
+        {
+            return Component.literal(String.valueOf(id));
+        }
+        return BuiltInRegistries.ITEM.getOptional(rl).map(item -> (Component) item.getDescription()).orElse(Component.literal(id));
+    }
+
+    public static Component place(final IColony colony, final long pos)
+    {
+        if (pos == 0L)
+        {
+            return Component.literal("-");
+        }
+        final IBuilding b = colony.getServerBuildingManager().getBuilding(BlockPos.of(pos));
+        return b != null ? Component.translatable(b.getBuildingDisplayName()) : Component.literal(BlockPos.of(pos).toShortString());
+    }
+
+    /** "Racks: 12, 82% full; A 4, B 6, C 30 items". */
+    public static Component stockSummary(final StockAdvice.Report r)
+    {
+        int a = 0;
+        int b = 0;
+        int c = 0;
+        for (final char k : r.abc().values())
+        {
+            if (k == 'A')
+            {
+                a++;
+            }
+            else if (k == 'B')
+            {
+                b++;
+            }
+            else
+            {
+                c++;
+            }
+        }
+        return Component.translatable("colonyfreight.stock.summary", r.racks(), r.fillPercent(), r.totals().size(), a, b, c);
+    }
+
+    public static Component advice(final StockAdvice.Advice a)
+    {
+        final String key = "colonyfreight.advice." + a.type().name().toLowerCase(java.util.Locale.ROOT);
+        return switch (a.type())
+        {
+            case OVERFLOW -> Component.translatable(key, a.qty());
+            case DEAD_STOCK -> Component.translatable(key, a.qty(), itemName(a.item()));
+            default -> Component.translatable(key, a.qty(), itemName(a.item()), Component.translatable("colonyfreight.zone." + a.zone().key()));
+        };
+    }
+
+    public static Component reservationIssue(final ColonyFreightData.ReservationIssue i)
+    {
+        return Component.translatable("colonyfreight.stock.over_reserved", BlockPos.of(i.rack()).toShortString(), i.shortBy(), itemName(i.item()));
+    }
+
+    public static Component countLine(final ColonyFreightData.CountLine l)
+    {
+        return Component.translatable(l.delta() < 0 ? "colonyfreight.count.missing" : "colonyfreight.count.arrived", l.day(),
+            Math.abs(l.delta()), itemName(l.item()));
+    }
+
+    public static Component ledgerLine(final IColony colony, final Ledger.Entry e, final long now)
+    {
+        final String ago = seconds(now - e.tick());
+        if (e.kind() == Ledger.Kind.COUNT)
+        {
+            return Component.translatable("colonyfreight.ledger.count", ago, e.qty(), itemName(e.item()));
+        }
+        final Component from = e.kind() == Ledger.Kind.OUT
+            ? Component.translatable("colonyfreight.ledger.rack", BlockPos.of(e.from()).toShortString())
+            : place(colony, e.from());
+        return Component.translatable("colonyfreight.ledger.move", ago, e.qty(), itemName(e.item()), from, place(colony, e.to()),
+            e.courier() < 0 ? Component.literal("-") : citizenName(colony, e.courier()));
     }
 }

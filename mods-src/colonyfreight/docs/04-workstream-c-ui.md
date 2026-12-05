@@ -4,7 +4,7 @@
 
 Scott's answer to Q2: the Dispatch Center is a function of the Warehouse window. The tab (header, Tasks,
 Couriers and Dispatcher pages) is described in docs/03 section 1.1. It covers mode, Dispatcher seat, courier
-roles, the task board and the lead-time summary; priority rules stay command-only until the Priority Rules
+roles, the task board, the lead-time summary and (Phase 3) a Stock page; priority rules stay command-only until the Priority Rules
 editor (Phase 6).
 
 ## Phases 1-2 (implemented): commands
@@ -24,6 +24,10 @@ MANAGE_HUTS.
 | `/colonyfreight rule list` | Show your rules |
 | `/colonyfreight couriers` | Courier roster: role, tasks queued, deliveries per trip, working/resting/asleep (Phase 2) |
 | `/colonyfreight courier <citizenId> runner/hauler/collector/generalist` | Set a courier's role (Phase 2) |
+| `/colonyfreight zone <zone>` / `zone clear` / `zone list` | Tag the Warehouse rack you look at with a zone (Phase 3) |
+| `/colonyfreight stock` | Fill, ABC counts, storage advice, over-reserved racks (Phase 3) |
+| `/colonyfreight count` | Recent daily cycle-count findings (Phase 3) |
+| `/colonyfreight ledger [n]` | Last n logged movements (Phase 3) |
 
 ## Phase 6 (design): more BlockUI windows
 

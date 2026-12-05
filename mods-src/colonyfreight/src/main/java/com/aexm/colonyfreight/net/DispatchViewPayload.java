@@ -25,14 +25,16 @@ import java.util.List;
  * @param board      the task board, most urgent first (capped).
  * @param couriers   the couriers of this colony's Warehouses with role and load.
  * @param candidates the best Dispatcher candidates (seated one included and flagged).
+ * @param stock      the Stock page: summary, storage advice, over-reserved racks and recent cycle-count findings.
  */
 public record DispatchViewPayload(BlockPos warehouse, boolean canManage, boolean dispatchOn, Component status, Component dispatcher,
                                   Component summary, List<BoardLine> board, List<CourierLine> couriers,
-                                  List<CandidateLine> candidates) implements CustomPacketPayload
+                                  List<CandidateLine> candidates, List<Component> stock) implements CustomPacketPayload
 {
     public static final int MAX_BOARD = 40;
     public static final int MAX_COURIERS = 32;
     public static final int MAX_CANDIDATES = 8;
+    public static final int MAX_STOCK_LINES = 48;
 
     public static final Type<DispatchViewPayload> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(ColonyFreight.MOD_ID, "dispatch_view"));
@@ -73,6 +75,8 @@ public record DispatchViewPayload(BlockPos warehouse, boolean canManage, boolean
     private static final StreamCodec<RegistryFriendlyByteBuf, List<CourierLine>> COURIERS = CourierLine.CODEC.apply(ByteBufCodecs.list(MAX_COURIERS));
     private static final StreamCodec<RegistryFriendlyByteBuf, List<CandidateLine>> CANDIDATES =
         CandidateLine.CODEC.apply(ByteBufCodecs.list(MAX_CANDIDATES + 1));
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<Component>> STOCK =
+        ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_STOCK_LINES));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DispatchViewPayload> CODEC = StreamCodec.of(
         (buf, p) -> {
@@ -85,6 +89,7 @@ public record DispatchViewPayload(BlockPos warehouse, boolean canManage, boolean
             BOARD.encode(buf, p.board);
             COURIERS.encode(buf, p.couriers);
             CANDIDATES.encode(buf, p.candidates);
+            STOCK.encode(buf, p.stock);
         },
         buf -> new DispatchViewPayload(
             BlockPos.STREAM_CODEC.decode(buf),
@@ -95,7 +100,8 @@ public record DispatchViewPayload(BlockPos warehouse, boolean canManage, boolean
             ComponentSerialization.STREAM_CODEC.decode(buf),
             BOARD.decode(buf),
             COURIERS.decode(buf),
-            CANDIDATES.decode(buf)));
+            CANDIDATES.decode(buf),
+            STOCK.decode(buf)));
 
     @Override
     public @NotNull Type<? extends CustomPacketPayload> type()

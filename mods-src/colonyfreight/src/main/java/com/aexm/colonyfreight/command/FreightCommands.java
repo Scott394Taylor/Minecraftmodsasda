@@ -5,6 +5,13 @@ import com.aexm.colonyfreight.core.DispatchService;
 import com.aexm.colonyfreight.core.FreightActions;
 import com.aexm.colonyfreight.core.FreightState;
 import com.aexm.colonyfreight.core.FreightText;
+import com.aexm.colonyfreight.core.StockService;
+import com.aexm.colonyfreight.storage.Ledger;
+import com.aexm.colonyfreight.storage.StockAdvice;
+import com.aexm.colonyfreight.storage.Zone;
+import com.minecolonies.api.tileentities.AbstractTileEntityRack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import com.aexm.colonyfreight.data.ColonyFreightData;
 import com.aexm.colonyfreight.courier.Specialization;
 import com.aexm.colonyfreight.dispatch.DispatcherProfile;
@@ -86,6 +93,20 @@ public final class FreightCommands
         rule.then(Commands.literal("building").then(withClasses(Commands.argument("id", ResourceLocationArgument.id()), (ctx, c) -> setMapRule(ctx, c, true))));
         rule.then(Commands.literal("item").then(withClasses(Commands.argument("id", ResourceLocationArgument.id()), (ctx, c) -> setMapRule(ctx, c, false))));
         root.then(rule);
+
+        // Phase 3: storage
+        final var zone = Commands.literal("zone");
+        for (final Zone z : Zone.values())
+        {
+            zone.then(Commands.literal(z.key()).executes(ctx -> setZone(ctx, z)));
+        }
+        zone.then(Commands.literal("clear").executes(ctx -> setZone(ctx, null)));
+        zone.then(Commands.literal("list").executes(FreightCommands::listZones));
+        root.then(zone);
+        root.then(Commands.literal("stock").executes(FreightCommands::stock));
+        root.then(Commands.literal("count").executes(FreightCommands::countHistory));
+        root.then(Commands.literal("ledger").executes(ctx -> ledger(ctx, 10))
+            .then(Commands.argument("count", IntegerArgumentType.integer(1, 50)).executes(ctx -> ledger(ctx, IntegerArgumentType.getInteger(ctx, "count")))));
         event.getDispatcher().register(root);
     }
 
@@ -397,6 +418,147 @@ public final class FreightCommands
             ctx.getSource().sendFailure(Component.literal(e.getMessage()));
             return 0;
         }
+    }
+
+    /** Tags the Warehouse rack the player is looking at (both halves of a double rack) with a zone, or clears it. */
+    private static int setZone(final CommandContext<CommandSourceStack> ctx, final Zone z) throws CommandSyntaxException
+    {
+        final ServerPlayer player = ctx.getSource().getPlayerOrException();
+        final IColony colony = colonyHere(ctx, player, Action.MANAGE_HUTS);
+        final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return 0;
+        }
+        final HitResult hit = player.pick(6.0D, 1.0F, false);
+        if (!(hit instanceof BlockHitResult bhr) || hit.getType() != HitResult.Type.BLOCK)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonyfreight.command.zone.look"));
+            return 0;
+        }
+        final BlockPos pos = bhr.getBlockPos();
+        if (!StockService.warehouseContainers(colony).contains(pos)
+            || !(player.level().getBlockEntity(pos) instanceof AbstractTileEntityRack rack))
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonyfreight.command.zone.not_rack"));
+            return 0;
+        }
+        final List<BlockPos> targets = new ArrayList<>();
+        targets.add(pos);
+        if (rack.getOtherChest() != null)
+        {
+            targets.add(rack.getOtherChest().getBlockPos());
+        }
+        for (final BlockPos p : targets)
+        {
+            if (z == null)
+            {
+                data.rackZones.remove(p.asLong());
+            }
+            else
+            {
+                data.rackZones.put(p.asLong(), z);
+            }
+        }
+        data.nextStockTick = 0;
+        FreightState.markDirty();
+        ctx.getSource().sendSuccess(() -> z == null
+            ? Component.translatable("colonyfreight.command.zone.cleared")
+            : Component.translatable("colonyfreight.command.zone.set", Component.translatable("colonyfreight.zone." + z.key())), true);
+        return 1;
+    }
+
+    private static int listZones(final CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException
+    {
+        final ServerPlayer player = ctx.getSource().getPlayerOrException();
+        final IColony colony = colonyHere(ctx, player, Action.ACCESS_HUTS);
+        final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return 0;
+        }
+        final Map<Zone, Integer> counts = new java.util.EnumMap<>(Zone.class);
+        data.rackZones.values().forEach(z -> counts.merge(z, 1, Integer::sum));
+        if (counts.isEmpty())
+        {
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.zone.none"), false);
+            return 1;
+        }
+        counts.forEach((z, n) -> ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.zone.line",
+            Component.translatable("colonyfreight.zone." + z.key()), n), false));
+        return 1;
+    }
+
+    private static int stock(final CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException
+    {
+        final ServerPlayer player = ctx.getSource().getPlayerOrException();
+        final IColony colony = colonyHere(ctx, player, Action.ACCESS_HUTS);
+        final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return 0;
+        }
+        final StockAdvice.Report r = data.stockReport;
+        if (r == null)
+        {
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.stock.pending"), false);
+            return 1;
+        }
+        ctx.getSource().sendSuccess(() -> FreightText.stockSummary(r), false);
+        for (final StockAdvice.Advice a : r.advice().subList(0, Math.min(10, r.advice().size())))
+        {
+            ctx.getSource().sendSuccess(() -> FreightText.advice(a), false);
+        }
+        for (final ColonyFreightData.ReservationIssue i : data.reservationIssues)
+        {
+            ctx.getSource().sendSuccess(() -> FreightText.reservationIssue(i), false);
+        }
+        return 1;
+    }
+
+    private static int countHistory(final CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException
+    {
+        final ServerPlayer player = ctx.getSource().getPlayerOrException();
+        final IColony colony = colonyHere(ctx, player, Action.ACCESS_HUTS);
+        final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return 0;
+        }
+        if (data.countHistory.isEmpty())
+        {
+            ctx.getSource().sendSuccess(() -> Component.translatable(data.countBaseline == null
+                ? "colonyfreight.command.count.first" : "colonyfreight.command.count.clean"), false);
+            return 1;
+        }
+        for (final ColonyFreightData.CountLine l : data.countHistory)
+        {
+            ctx.getSource().sendSuccess(() -> FreightText.countLine(l), false);
+        }
+        return 1;
+    }
+
+    private static int ledger(final CommandContext<CommandSourceStack> ctx, final int n) throws CommandSyntaxException
+    {
+        final ServerPlayer player = ctx.getSource().getPlayerOrException();
+        final IColony colony = colonyHere(ctx, player, Action.ACCESS_HUTS);
+        final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return 0;
+        }
+        final List<Ledger.Entry> latest = data.ledger.latest(n);
+        if (latest.isEmpty())
+        {
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonyfreight.command.ledger.empty"), false);
+            return 1;
+        }
+        final long now = colony.getWorld().getGameTime();
+        for (final Ledger.Entry e : latest)
+        {
+            ctx.getSource().sendSuccess(() -> FreightText.ledgerLine(colony, e, now), false);
+        }
+        return 1;
     }
 
     private static IColony colonyHere(final CommandContext<CommandSourceStack> ctx, final ServerPlayer player, final Action needed)

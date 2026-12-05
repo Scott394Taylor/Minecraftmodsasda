@@ -1,7 +1,7 @@
 """Checks Colony Freight's data files without Minecraft.
 
 1. Every JSON file under src/main/resources parses.
-2. Priority rule files only use known classes.
+2. Priority rule files only use known classes; zone category files only use known zones.
 3. Every "colonyfreight.*" translation key written literally in Java exists in en_us.json,
    and every key built from an enum ("colonyfreight.class." + ..., kind., reason.) exists for all values.
 
@@ -19,6 +19,8 @@ REASONS = ["rule_hut", "rule_item", "rule_building", "raid_guard", "starving", "
 MODES = ["dispatch", "vanilla", "disabled_server"]
 SPECS = ["generalist", "runner", "hauler", "collector", "stocker", "depot_keeper"]
 COURIER_STATES = ["working", "resting", "asleep"]
+ZONES = ["bulk", "pick", "tools", "food", "intermediates", "overflow"]
+ADVICE = ["overflow", "slot_a", "misplaced", "dead_stock"]
 
 
 def main(root: pathlib.Path) -> int:
@@ -34,11 +36,16 @@ def main(root: pathlib.Path) -> int:
         for building, cls in data.get("buildings", {}).items():
             if cls.lower() not in CLASSES:
                 errors.append(f"{f}: unknown class {cls!r} for {building}")
+    for f in (res / "data").rglob("zone_categories/*.json"):
+        data = json.loads(f.read_text(encoding="utf-8"))
+        if str(data.get("zone", "")).lower() not in ZONES:
+            errors.append(f"{f}: unknown zone {data.get('zone')!r}")
     lang = json.loads((res / "assets/colonyfreight/lang/en_us.json").read_text(encoding="utf-8"))
     used = set()
     for f in (root / "src/main/java").rglob("*.java"):
         used.update(re.findall(r'"(colonyfreight\.[a-z0-9_.]+[a-z0-9_])"', f.read_text(encoding="utf-8")))
-    for prefix, values in (("class", CLASSES), ("kind", KINDS), ("reason", REASONS), ("mode", MODES), ("spec", SPECS), ("courier_state", COURIER_STATES)):
+    for prefix, values in (("class", CLASSES), ("kind", KINDS), ("reason", REASONS), ("mode", MODES), ("spec", SPECS), ("courier_state", COURIER_STATES),
+                             ("zone", ZONES), ("advice", ADVICE)):
         used.update(f"colonyfreight.{prefix}.{v}" for v in values)
     for key in sorted(used):
         if key not in lang:

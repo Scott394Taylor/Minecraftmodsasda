@@ -73,6 +73,10 @@ forever, because only `finishRequest` removes it.
 | Courier assignment | `core/colony/buildings/modules/CourierAssignmentModule.java` (`getAssignedCitizen()`; auto-hire of couriers that have no Warehouse) |
 | Couriers per level | `WAREHOUSE_COURIERS` module; the per-level maximum was not traced to a constant (**UNVERIFIED**, wiki: 2 per level) |
 | Minimum stock | `core/colony/buildings/modules/MinimumStockModule.java` |
+| Where Warehouse deliveries start (Phase 3) | `AbstractWarehouseRequestResolver#getFollowupRequestForCompletion` creates one `Delivery` per matching stack, with **start = the rack position** (`TileEntityWareHouse#getMatchingItemStacksInWarehouse` returns stack + container pos) and the stack copy as quantity. Nothing is reserved: two requests resolved close together can both point at the same stack |
+| What a courier does at the rack | `EntityAIWorkDeliveryman#prepareDelivery` walks to `Delivery#getStart()`, calls `addConcurrentDelivery` and `gatherIfInTileEntity`, which only takes items when `rack.getCount(new ItemStorage(stack)) >= stack.getCount()` (per rack half). Otherwise `JobDeliveryman#finishRequest(false)` sets the request FAILED, which `StandardRequestManager` handles like a cancel (`onRequestCancelled`) |
+| Rack API | `api/tileentities/AbstractTileEntityRack`: `getCount(ItemStorage)`, `getFreeSlots()`, `getInventory()`, `getOtherChest()`. Each half of a double rack has its own inventory and is its own entry in `getContainers()` |
+| Put-away | `TileEntityWareHouse#dumpInventoryIntoWareHouse` chooses the rack; there is no hook to choose it from outside, so zones and slotting can only advise (docs/02 section 4) |
 | Multiple warehouses | `IRegisteredStructureManager#getWareHouses()` returns a list; couriers only use the Warehouse they are assigned to (`JobDeliveryman#findWareHouse`). The config switch that allows more than one was **not found** in `ServerConfiguration` (**UNVERIFIED**) |
 
 ## 4. Postbox and Stash
