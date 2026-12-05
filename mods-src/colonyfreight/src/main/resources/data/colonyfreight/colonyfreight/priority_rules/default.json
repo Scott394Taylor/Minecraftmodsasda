@@ -1,0 +1,8 @@
+{
+  "buildings": {
+    "minecolonies:builder": "high",
+    "minecolonies:hospital": "critical",
+    "minecolonies:cook": "normal",
+    "minecolonies:postbox": "normal"
+  }
+}

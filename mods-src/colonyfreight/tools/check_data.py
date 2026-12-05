@@ -1,0 +1,53 @@
+"""Checks Colony Freight's data files without Minecraft.
+
+1. Every JSON file under src/main/resources parses.
+2. Priority rule files only use known classes.
+3. Every "colonyfreight.*" translation key written literally in Java exists in en_us.json,
+   and every key built from an enum ("colonyfreight.class." + ..., kind., reason.) exists for all values.
+
+Usage: python3 -I tools/check_data.py <mod dir>
+"""
+import json
+import pathlib
+import re
+import sys
+
+CLASSES = ["critical", "high", "normal", "low"]
+KINDS = ["delivery", "pickup", "replenishment", "put_away", "transfer", "consolidation", "cycle_count", "freight", "player_order"]
+REASONS = ["rule_hut", "rule_item", "rule_building", "raid_guard", "starving", "healer", "player_action",
+           "default_building", "pickup", "routine"]
+MODES = ["dispatch", "vanilla", "disabled_server"]
+SPECS = ["generalist", "runner", "hauler", "collector", "stocker", "depot_keeper"]
+COURIER_STATES = ["working", "resting", "asleep"]
+
+
+def main(root: pathlib.Path) -> int:
+    errors = []
+    res = root / "src/main/resources"
+    for f in res.rglob("*.json"):
+        try:
+            json.loads(f.read_text(encoding="utf-8"))
+        except ValueError as e:
+            errors.append(f"{f}: {e}")
+    for f in (res / "data").rglob("priority_rules/*.json"):
+        data = json.loads(f.read_text(encoding="utf-8"))
+        for building, cls in data.get("buildings", {}).items():
+            if cls.lower() not in CLASSES:
+                errors.append(f"{f}: unknown class {cls!r} for {building}")
+    lang = json.loads((res / "assets/colonyfreight/lang/en_us.json").read_text(encoding="utf-8"))
+    used = set()
+    for f in (root / "src/main/java").rglob("*.java"):
+        used.update(re.findall(r'"(colonyfreight\.[a-z0-9_.]+[a-z0-9_])"', f.read_text(encoding="utf-8")))
+    for prefix, values in (("class", CLASSES), ("kind", KINDS), ("reason", REASONS), ("mode", MODES), ("spec", SPECS), ("courier_state", COURIER_STATES)):
+        used.update(f"colonyfreight.{prefix}.{v}" for v in values)
+    for key in sorted(used):
+        if key not in lang:
+            errors.append(f"missing translation key {key}")
+    for e in errors:
+        print("ERROR", e)
+    print(f"checked {len(used)} keys, {len(errors)} problem(s)")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")))
