@@ -74,3 +74,13 @@ All answered on 2026-12-05.
   companions send or read their messages, only the native spouse pairing and `/colonyfreight dock receive` work.
 - **D22** No rail or train-station block in the level 3 Dock blueprint; Create stations or rails can be placed by
   the player next to the loading bay.
+- **D23** Manual reassign moves a task to the next courier of its Warehouse (by citizen id) on each click instead of
+  opening a courier picker: one button per row fits the 190-pixel window; three clicks reach the fourth courier.
+- **D24** No hazard overlay on the Network Map: Colony Minds has no hazard API yet (docs/07).
+- **D25** In the window, Depot stock rules can be raised, lowered by 16 or removed, and an item priority rule can be
+  added for the held item; new Depot rules, hut and building rules and zones are still set by command (they need a
+  position or an item, which commands get from where the player looks or what they hold).
+- **D26** "Accept/apply slotting suggestions" is not possible: MineColonies chooses the rack at put-away (D11), so
+  the Zones page shows zones and ABC classes as advice only.
+- **D27** Per-courier "today" numbers (utilization, blocks) are kept in memory and start over after a server restart;
+  the colony-wide KPI history is saved.
