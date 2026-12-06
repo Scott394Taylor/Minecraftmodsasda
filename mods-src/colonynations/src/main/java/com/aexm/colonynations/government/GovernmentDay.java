@@ -1,0 +1,118 @@
+package com.aexm.colonynations.government;
+
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.util.Rng;
+
+import java.util.List;
+import java.util.SplittableRandom;
+import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
+
+/**
+ * One day of government for every faction (Phase 2; docs/government/design.md sections 11 to 13). Pure: the caller
+ * passes the Town Hall level and, for player factions, Popular Support, which come from MineColonies.
+ * <ul>
+ *   <li>Stats drift and Influence is earned ({@link GovStats}).</li>
+ *   <li>AI rulers name an heir; every {@link #POLICY_REVIEW} days (staggered by faction) an AI faction reviews its
+ *       policies ({@link Policies#aiReview}).</li>
+ *   <li>Player factions keep only the policies their Town Hall level has slots for, and their staffed ministries
+ *       review their policies under the player's delegation levels ({@link Delegation}).</li>
+ * </ul>
+ * Successions and the Polis's elections run with the other leader changes ({@code nation/Succession#day}).
+ * Random draws use their own seeds (faction id, leader seed and day), so they do not disturb other systems' rolls.
+ */
+public final class GovernmentDay
+{
+    public static final int POLICY_REVIEW = 10;
+    private static final long HEIR_SALT = 0x4E1A7L;
+    private static final long POLICY_SALT = 0x9071C1L;
+    private static final long DELEGATION_SALT = 0xDE1E6L;
+
+    /** {@code policies}: policies switched on; {@code stats}: daily stat change switched on. */
+    public record Settings(boolean policies, boolean stats, int electionDays)
+    {
+        public static Settings defaults()
+        {
+            return new Settings(true, true, 120);
+        }
+    }
+
+    private GovernmentDay()
+    {
+    }
+
+    public static SplittableRandom rng(final Nation n, final long day, final long salt)
+    {
+        return new SplittableRandom(Rng.mix((n.id == null ? 0 : n.id.hashCode()) * 0x9E3779B97F4A7C15L ^ n.leaderSeed ^ day * 31 ^ salt));
+    }
+
+    /** Town Hall level an AI faction counts with: its capital's tier (hamlet 1, village 2, town 3, city 4). */
+    public static int aiTownHall(final WorldState state, final Nation n)
+    {
+        final Settlement cap = state.settlement(n.capital);
+        return cap == null ? 1 : cap.tier.minTownHallLevel;
+    }
+
+    /** Every {@link #POLICY_REVIEW} days, staggered by faction id. */
+    public static boolean reviewDay(final Nation n, final long day)
+    {
+        return Math.floorMod(day + (n.id == null ? 0 : n.id.hashCode()), POLICY_REVIEW) == 0;
+    }
+
+    public static boolean famine(final WorldState state, final Nation n)
+    {
+        for (final String id : n.settlements)
+        {
+            final Settlement s = state.settlement(id);
+            if (s != null && s.famineDays > 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Runs the day. {@code player} describes a player faction's capital colony (Town Hall level, -1 when not loaded:
+     * then nothing is pruned or delegated; staffed seats; owner online); {@code playerSupport} its Popular Support 0..100.
+     */
+    public static void run(final WorldState state, final Content content, final long day, final Settings cfg,
+                           final Function<Nation, Delegation.Context> player, final ToDoubleFunction<Nation> playerSupport)
+    {
+        for (final Nation n : List.copyOf(state.nations.values()))
+        {
+            if (n.ended() || n.gov == null || n.government == null || !content.governments.containsKey(n.government))
+            {
+                continue;
+            }
+            final boolean ai = n.isAi();
+            if (cfg.stats())
+            {
+                GovStats.day(content, n, ai ? Successions.aiSupport(state, n) : playerSupport.applyAsDouble(n));
+            }
+            if (ai)
+            {
+                Successions.designateHeir(content, n, day, rng(n, day, HEIR_SALT));
+                if (cfg.policies() && reviewDay(n, day))
+                {
+                    Policies.aiReview(content, n, aiTownHall(state, n), day, famine(state, n), rng(n, day, POLICY_SALT));
+                }
+            }
+            else if (cfg.policies())
+            {
+                final Delegation.Context ctx = player.apply(n);
+                if (ctx != null && ctx.townHall() >= 0)
+                {
+                    Policies.prune(content, n, ctx.townHall());
+                    if (reviewDay(n, day))
+                    {
+                        Delegation.review(content, n, day, ctx, rng(n, day, DELEGATION_SALT));
+                    }
+                }
+            }
+        }
+    }
+}

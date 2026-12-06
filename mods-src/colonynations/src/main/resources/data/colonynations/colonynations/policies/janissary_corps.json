@@ -1,0 +1,14 @@
+{
+  "effects": {
+    "warSupport": 8,
+    "authority": 5,
+    "influence": -0.4
+  },
+  "cost": 20,
+  "goals": {
+    "hegemony": 0.5
+  },
+  "ministry": "leader",
+  "government": "sultanate",
+  "basis": "basis-sultanate S4"
+}

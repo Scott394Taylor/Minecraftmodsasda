@@ -13,6 +13,8 @@ import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Relations;
 import com.aexm.colonynations.diplomacy.Treaties;
 import com.aexm.colonynations.diplomacy.Treaty;
+import com.aexm.colonynations.government.GovernmentDay;
+import com.aexm.colonynations.government.Successions;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 
@@ -39,10 +41,16 @@ public final class Succession
 {
     public static final double KEEP_UTILITY = -3;
 
-    /** A succession: who ruled before, the traits before and after, and treaties the new ruler ended. */
-    public record Change(Nation nation, String oldLeader, List<String> oldTraits, List<Treaties.Change> ended)
+    /**
+     * A succession: who ruled before, the traits before and after, treaties the new ruler ended, and the outcome of
+     * the government's succession rule (Government Phase 2; null for a nation without a government).
+     */
+    public record Change(Nation nation, String oldLeader, List<String> oldTraits, List<Treaties.Change> ended, String outcome)
     {
     }
+
+    private static final long OUTCOME_SALT = 0x5ECC5L;
+    private static final long ELECTION_SALT = 0xE1EC7L;
 
     private Succession()
     {
@@ -57,16 +65,41 @@ public final class Succession
         return Math.max(0, gov.successionChance) / Math.max(1, gov.decisionIntervalDays);
     }
 
-    /** One day: every AI nation rolls; returns the changes. */
+    /** One day: every AI nation rolls; returns the changes. Polis elections every 120 days (the default). */
     public static List<Change> day(final WorldState state, final Content content, final long day, final SplittableRandom rng,
                                    final AiDiplomacy.Settings s)
+    {
+        return day(state, content, day, rng, s, com.aexm.colonynations.government.GovernmentDay.Settings.defaults().electionDays());
+    }
+
+    /**
+     * One day: every AI nation rolls for a leader change; a Polis whose generals are due for election holds one
+     * (the incumbent is re-elected with {@code Successions.reelection}, otherwise a new leader is elected).
+     */
+    public static List<Change> day(final WorldState state, final Content content, final long day, final SplittableRandom rng,
+                                   final AiDiplomacy.Settings s, final int electionDays)
     {
         final List<Change> out = new ArrayList<>();
         for (final Nation n : List.copyOf(state.nations.values()))
         {
-            if (n.isAi() && !n.ended() && rng.nextDouble() < dailyChance(content.governments.get(n.government)))
+            if (!n.isAi() || n.ended())
+            {
+                continue;
+            }
+            if (rng.nextDouble() < dailyChance(content.governments.get(n.government)))
             {
                 out.add(succeed(state, content, n, day, rng, s));
+            }
+            else if (Successions.electionDue(content, n, day, electionDays))
+            {
+                if (GovernmentDay.rng(n, day, ELECTION_SALT).nextDouble() < Successions.reelection(n.gov))
+                {
+                    Successions.reelected(n, day);
+                }
+                else
+                {
+                    out.add(succeed(state, content, n, day, rng, s));
+                }
             }
         }
         return out;
@@ -80,6 +113,9 @@ public final class Succession
         final List<String> oldTraits = List.copyOf(n.personalities);
         final CultureDef culture = content.cultures.get(n.culture);
         final NameList names = culture == null ? null : content.nameLists.get(culture.names);
+        // Government Phase 2: the succession rule decides first (own seed, so the shared rolls below stay the same).
+        final Successions.Outcome outcome = n.gov == null || n.government == null ? null
+            : Successions.decide(content, n, day, GovernmentDay.rng(n, day, OUTCOME_SALT));
         if (names != null)
         {
             String name = Names.leader(names, rng);
@@ -88,6 +124,12 @@ public final class Succession
                 name = Names.leader(names, rng);
             }
             n.leaderName = name;
+        }
+        if (outcome != null && outcome.heirName() != null)
+        {
+            // The heir (or the heir who won the contest) takes the throne; the roll above still happens, so the
+            // shared random sequence is the same as before Phase 2.
+            n.leaderName = outcome.heirName();
         }
         n.leaderSeed = rng.nextLong();
         n.leaderSince = day;
@@ -98,6 +140,10 @@ public final class Succession
         }
         // Government v2: the new ruler's personal traits follow from the new leader seed (no extra roll here).
         com.aexm.colonynations.government.Governments.newLeader(n, content);
+        if (outcome != null)
+        {
+            Successions.apply(n, outcome, day);
+        }
         final Settlement capital = state.settlement(n.capital);
         if (capital != null)
         {
@@ -141,6 +187,6 @@ public final class Succession
                 ended.addAll(Treaties.withdraw(state, content, t, n.id, day, s.ledgerCap()));
             }
         }
-        return new Change(n, old, oldTraits, ended);
+        return new Change(n, old, oldTraits, ended, outcome == null ? null : outcome.id());
     }
 }

@@ -1,0 +1,13 @@
+{
+  "effects": {
+    "build": 0.25,
+    "production": -0.05
+  },
+  "cost": 20,
+  "goals": {
+    "monumental_legacy": 1.5,
+    "provisioning_and_infrastructure": 1.0,
+    "civic_prestige": 0.5
+  },
+  "ministry": "works"
+}

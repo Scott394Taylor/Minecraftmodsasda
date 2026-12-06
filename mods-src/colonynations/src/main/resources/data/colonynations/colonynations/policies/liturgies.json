@@ -1,0 +1,14 @@
+{
+  "effects": {
+    "build": 0.2,
+    "legitimacy": 3,
+    "influence": 0.2
+  },
+  "cost": 20,
+  "goals": {
+    "civic_prestige": 1.0
+  },
+  "ministry": "leader",
+  "government": "polis",
+  "basis": "basis-polis S4"
+}

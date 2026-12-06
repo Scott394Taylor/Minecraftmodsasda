@@ -41,6 +41,10 @@ deity or holy figure appears as a character; no tradition is mocked or ranked.
   with 40 days' notice. By the 12th century general taxation already required baronial counsel. [S6]
 - Ransom: Richard I was captured in December 1192, held by Emperor Henry VI and released for 150,000 marks (plus
   surrendering England as a fief). [S7] In the later Hundred Years' War, prisoners of all ranks were ransomed. [S8]
+- Succession: in 1170 Henry II had his son crowned king in his own lifetime, "theoretically to rule in association
+  with his father"; the young king got no share of real power. [S9] In 1199 Richard I "was succeeded by his brother
+  John", while many in Anjou and elsewhere regarded Arthur of Brittany, the son of John's elder brother, as Richard's
+  rightful heir. [S10] Primogeniture "was not yet established". [S11, no inline citation in the article]
 
 **Mechanics and their basis**
 
@@ -49,7 +53,7 @@ deity or holy figure appears as a character; no tradition is mocked or ranked.
 | Royal Decrees under the Chancellor's seal | S2 |
 | Fealty: vassal settlements owe levies (40-day service, scutage alternative) | S4 |
 | Royal Progress: the ruler's visit raises Stability | S1 (itinerant court) |
-| Hereditary succession | general (see R-G2) |
+| Hereditary succession: the ruler names an heir from the family; a rival claimant can contest it | S9, S10, S11 (S11 labeled: no inline citation) |
 | Baronial Council: taxes and levies above a threshold need council consent | S6 |
 | Labour dues on demesne (serf labour) | S5 |
 | Ransom of captured nobles (diplomacy only) | S7, S8 |
@@ -74,6 +78,9 @@ chief royal chaplain (S2), so the spiritual seat is called "Royal chaplain".
 - S7 Britannica, "Richard I: Imprisonment". https://www.britannica.com/biography/Richard-I-king-of-England/Imprisonment
 - S8 R. Ambühl, *Prisoners of War in the Hundred Years War* (Cambridge UP, 2013); University of Southampton news
   release. https://www.southampton.ac.uk/news/2013/01/soliders-in-the-late-middle-ages.page
+- S9 Britannica, "Henry the Young King". https://www.britannica.com/biography/Henry-the-Young-King
+- S10 Britannica, "United Kingdom: John (1199–1216)". https://www.britannica.com/place/United-Kingdom/John-1199-1216
+- S11 Wikipedia, "Arthur I, Duke of Brittany" (the sentence quoted has no inline citation). https://en.wikipedia.org/wiki/Arthur_I,_Duke_of_Brittany
 
 ---
 
@@ -94,6 +101,10 @@ chief royal chaplain (S2), so the spiritual seat is called "Royal chaplain".
 - Thralls were taken in raids made for that purpose or as prisoners of war; the *Rígsþula* shows them fixing
   fences, dunging fields, tending pigs and goats and digging peat. Owners could free them at any time; self-purchase
   was rare; freed people stayed bound to former owners and were never fully equal to the freeborn. [S7]
+- Raiding fitted around the farm year: in the *Orkneyinga saga* (ch. 105) Sveinn Ásleifarson sows in spring, goes
+  raiding, is home for the hay and grain harvest in midsummer, then raids again until winter; Egill and Þórólfur,
+  raiding in Kúrland one summer, call a truce and trade with their former victims. [S8, labeled: a popular-history
+  site retelling sagas written down centuries later]
 
 **Mechanics and their basis**
 
@@ -106,6 +117,7 @@ chief royal chaplain (S2), so the spiritual seat is called "Royal chaplain".
 | Skald: Legitimacy and Influence | S4 |
 | Feud compensation instead of war | S5, S6 |
 | Captive labour: farm work only; manumission exit; freed keep an obligation | S7 |
+| Raiding and Trading Season (policy): crews raid and trade between sowing and harvest | S8 (labeled), S7 |
 
 - **Labeled simplification:** jarls were usually earls under kings; here a jarl may head an independent faction
   (spec).
@@ -128,6 +140,7 @@ chief royal chaplain (S2), so the spiritual seat is called "Royal chaplain".
   (American Society for Legal History, 1983), notes 7 and 81. https://cambridge.org/core/journals/law-and-history-review/article/choosing-the-avenger-some-aspects-of-the-bloodfeud-in-medieval-iceland-and-england/9D280501C2531E72AE8A8540CF56D51A
 - S7 N. Price, "The Little-Known Role of Slavery in Viking Society", *Smithsonian Magazine*, adapted from *Children of
   Ash and Elm* (2020). https://www.smithsonianmag.com/history/little-known-role-slavery-viking-society-180975597/
+- S8 W. R. Short, "Viking Raids", Hurstwic (retelling *Orkneyinga saga* ch. 105 and *Egils saga*). https://hurstwic.org/history/articles/society/text/raids.htm
 
 ---
 
@@ -147,6 +160,9 @@ chief royal chaplain (S2), so the spiritual seat is called "Royal chaplain".
 - Status order: samurai status was hereditary and samurai were barred from owning land or engaging in business;
   merchants were socially inferior. Since about 1995 scholars treat peasants, artisans and merchants as a
   classification rather than a ranking. [S6]
+- The "powerless but prestigious imperial court" appointed Ieyasu shogun in 1603, "thereby acknowledging that this
+  most powerful daimyo in Japan was the man officially authorized"; in 1605 he had the title assigned to his son
+  Hidetada, "intending thereby to assure that the title was recognized as a hereditary Tokugawa prerogative". [S7]
 
 **Mechanics and their basis**
 
@@ -156,7 +172,8 @@ chief royal chaplain (S2), so the spiritual seat is called "Royal chaplain".
 | Rice Assessment (taxes and levies set by farm output) | S2 |
 | Elder Council (rōjū) and magistrate seats | S3, S4 |
 | Closed Ports (foreign trade through designated partners only) | S5 |
-| Ceremonial Throne (imperial court supplies Legitimacy) | `UNVERIFIED` (R-G2) |
+| Succession hereditary in the ruling house | S7 |
+| Ceremonial Throne (imperial court supplies Legitimacy) | S7 (labeled simplification: the court's appointment of the shogun is modelled as a Legitimacy gain) |
 | Status order: guards (samurai) cannot take trade jobs | S6 |
 
 - **Corrected:** the spec's "rigid status limits job changes" becomes "samurai status is hereditary and samurai may
@@ -174,6 +191,7 @@ Temple official (jisha-bugyō): **confirmed** (S3, S4). "Senior retainer" as mar
 - S4 Wikipedia, "Bugyō". https://en.wikipedia.org/wiki/Bugy%C5%8D
 - S5 Britannica, "national isolation (sakoku)". https://www.britannica.com/topic/sakoku
 - S6 Wikipedia, "Edo society". https://en.wikipedia.org/wiki/Edo_society
+- S7 C. D. Totman, "Tokugawa Ieyasu: Mastery of Japan", Britannica. https://www.britannica.com/biography/Tokugawa-Ieyasu/Mastery-of-Japan
 
 ---
 
@@ -192,6 +210,10 @@ Temple official (jisha-bugyō): **confirmed** (S3, S4). "Senior retainer" as mar
 - Foreign prisoners of war were enslaved (sqr-ꜥnḫ) in the Old Kingdom; the general population was drawn into
   corvée, with exemptions for religious service. [S5] Stadelmann's reading (quoted by Scalf) is that captured people
   from the Nubian and Libyan campaigns were "presumably settled in the thirty-five crown estates". [S6]
+- "The descent of kingship was usually from father to son"; ideally the successor was the king's son by the chief
+  royal wife; there were occasional coregencies. [S7] "Most pharaohs were the sons of the previous king"; when the
+  line broke, a new family or dynasty took over. [S8] Both describe Egyptian kingship in general, not the Old
+  Kingdom alone (labeled).
 
 **Mechanics and their basis**
 
@@ -202,6 +224,7 @@ Temple official (jisha-bugyō): **confirmed** (S3, S4). "Senior retainer" as mar
 | Ration Economy (wages in food) | S4 |
 | Flood Measure (yearly harvest variance in river biomes) | S4 |
 | Temple-service exemption from corvée | S5 |
+| Hereditary succession: the king's son, ideally by the chief royal wife | S7, S8 (labeled: all periods) |
 | Captive labour: farm work on crown estates | S5; S6 **(labeled scholarly inference)** |
 
 **Spec items:** captives put to labour in the Old Kingdom: **confirmed** that POWs were enslaved (S5); the kind of
@@ -217,6 +240,9 @@ remain `UNVERIFIED` as exact titles (descriptive English labels).
 - S4 Royal Ontario Museum, Egyptian labour and the Inundation; "The Palermo Stone". https://www.rom.on.ca/en/node/9047 ; https://rom.on.ca/en/node/9041
 - S5 A. Loprieno, "Slavery and Servitude", *UCLA Encyclopedia of Egyptology* 1(1), 2012. https://escholarship.org/uc/item/8mx2073f
 - S6 F. Scalf, "Rereading the 7th Count of Snefru in the Palermo Stone", *Göttinger Miszellen* 220 (2009) 89–94. https://isac.uchicago.edu/sites/default/files/uploads/shared/docs/7th_count_of_sneferu_in_the_palermo_stone.pdf
+- S7 S. Allen, "Kings and Queens of Egypt", Heilbrunn Timeline of Art History, The Metropolitan Museum of Art
+  (October 2004). https://www.metmuseum.org/en/essays/kings-and-queens-of-egypt
+- S8 Royal Ontario Museum, "Kings". https://rom.on.ca/en/node/8994
 
 ---
 

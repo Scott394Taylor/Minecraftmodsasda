@@ -1,0 +1,14 @@
+{
+  "effects": {
+    "influence": 0.4,
+    "stability": -2
+  },
+  "cost": 20,
+  "goals": {
+    "maritime_commerce": 0.5,
+    "territorial_expansion": 0.5,
+    "faith_propagation": 1.0
+  },
+  "ministry": "envoy",
+  "group": "borders"
+}

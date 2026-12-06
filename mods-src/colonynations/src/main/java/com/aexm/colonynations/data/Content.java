@@ -18,14 +18,14 @@ import java.util.function.Consumer;
  * <p>
  * Folders under {@code data/<namespace>/colonynations/}: cultures, governments, personalities, treaties, events,
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
- * climates, settlement_roles, goals, goal_interactions. Ids are the file names; a later
+ * climates, settlement_roles, goals, goal_interactions, policies. Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
 public final class Content
 {
     public static final List<String> FOLDERS = List.of("cultures", "governments", "personalities", "treaties", "events",
         "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
-        "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions");
+        "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -49,6 +49,8 @@ public final class Content
     /** Factions module 02 Phase 4: faction goals and the goal interaction matrix, by id. */
     public final Map<String, GoalDef> goals;
     public final Map<String, GoalInteractionDef> goalInteractions;
+    /** Government module 01 Phase 2: policies, by id. */
+    public final Map<String, PolicyDef> policies;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -73,6 +75,7 @@ public final class Content
         roles = Collections.unmodifiableMap(b.roles);
         goals = Collections.unmodifiableMap(b.goals);
         goalInteractions = Collections.unmodifiableMap(b.goalInteractions);
+        policies = Collections.unmodifiableMap(b.policies);
         problems = List.copyOf(b.problems);
     }
 
@@ -100,6 +103,7 @@ public final class Content
         final Map<String, SettlementRoleDef> roles = new LinkedHashMap<>();
         final Map<String, GoalDef> goals = new LinkedHashMap<>();
         final Map<String, GoalInteractionDef> goalInteractions = new LinkedHashMap<>();
+        final Map<String, PolicyDef> policies = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -154,6 +158,12 @@ public final class Content
                         d.id = id;
                         if (d.target == null) d.target = "goal";
                         if (d.kind == null) d.kind = "conflict";
+                    });
+                    case "policies" -> put(policies, id, GSON.fromJson(json, PolicyDef.class), d -> {
+                        d.id = id;
+                        if (d.effects == null) d.effects = new LinkedHashMap<>();
+                        if (d.goals == null) d.goals = new LinkedHashMap<>();
+                        if (d.ministry == null || d.ministry.isEmpty() || d.unique()) d.ministry = PolicyDef.SOVEREIGN;
                     });
                     default -> problems.add("unknown folder " + folder + " for " + id);
                 }
@@ -280,6 +290,14 @@ public final class Content
                 if (bad)
                 {
                     problems.add("goal interaction " + d.id + ": unknown goal " + d.a + " or " + d.b);
+                }
+                return bad;
+            });
+            policies.values().removeIf(d -> {
+                final boolean bad = d.unique() && !governments.containsKey(d.government);
+                if (bad)
+                {
+                    problems.add("policy " + d.id + ": unknown government " + d.government);
                 }
                 return bad;
             });

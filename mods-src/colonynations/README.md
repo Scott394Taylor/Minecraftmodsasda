@@ -24,6 +24,12 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   seats as Town Hall jobs, and a Government bookmark on the Town Hall. History and sources:
   [docs/government/historical-basis.md](docs/government/historical-basis.md); open points:
   [docs/government/risks-and-questions.md](docs/government/risks-and-questions.md).
+  Government Phase 2 (design sections 11 to 15): 23 policies (10 shared, one unique per government, each unique one
+  citing its source) with slots by Town Hall level, Influence cost, decrees at Authority 60 or a council vote;
+  Stability, Legitimacy, Authority and War Support drift towards targets set by traits, policies and Popular Support;
+  succession follows each government's rule (heirs, contests, the Thing, elections, the Holy Lordship's Council Rule,
+  the Sultanate's contested throne); a player sets each ministry to Advisory, Delegated or Autonomous for its
+  policies, with an advisor feed. `/colonynations government <faction>` (operators) shows it all.
   Factions, module 02, Phase 1 ([docs/factions/design.md](docs/factions/design.md)): all of a player's colonies form
   one faction; invite other players (`/colonynations faction invite|accept|leave|stay`), who get Officer or Friend rank
   in every faction colony; leaving takes your colonies after 3 days; a lost capital passes to the next settlement by

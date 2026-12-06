@@ -1,0 +1,16 @@
+{
+  "effects": {
+    "stability": -6,
+    "legitimacy": -2,
+    "morale": -6,
+    "influence": 0.6
+  },
+  "cost": 20,
+  "goals": {
+    "hegemony": 1.0,
+    "territorial_expansion": 0.5,
+    "monumental_legacy": 0.5
+  },
+  "ministry": "steward",
+  "group": "tax"
+}

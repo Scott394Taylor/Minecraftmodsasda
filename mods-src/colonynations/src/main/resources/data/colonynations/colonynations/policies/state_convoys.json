@@ -1,0 +1,13 @@
+{
+  "effects": {
+    "production": 0.08,
+    "influence": 0.4
+  },
+  "cost": 20,
+  "goals": {
+    "maritime_commerce": 1.0
+  },
+  "ministry": "leader",
+  "government": "merchant_republic",
+  "basis": "basis-merchant_republic S5"
+}

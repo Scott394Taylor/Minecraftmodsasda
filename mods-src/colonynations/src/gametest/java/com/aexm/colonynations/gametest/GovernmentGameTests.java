@@ -10,7 +10,11 @@ import com.aexm.colonynations.council.CouncilSeatModule;
 import com.aexm.colonynations.council.JobCouncillor;
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.government.Council;
+import com.aexm.colonynations.government.Delegation;
+import com.aexm.colonynations.government.GovStats;
 import com.aexm.colonynations.government.Governments;
+import com.aexm.colonynations.government.Successions;
+import com.aexm.colonynations.nation.Succession;
 import com.aexm.colonynations.nation.Founding;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.NationKind;
@@ -42,6 +46,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.SplittableRandom;
 
 /**
  * In-game tests for Government v2, Phase 1 (docs/government/design.md).
@@ -108,6 +113,82 @@ public final class GovernmentGameTests
         catch (final IllegalStateException e)
         {
             throw new GameTestAssertException(e.getMessage());
+        }
+    }
+
+    /**
+     * Phase 2 exit criterion: a succession produces a valid leader for all 13 government types. For each type a
+     * stand-in AI faction is set up through the normal government set-up, rules for ten days (an heir-based ruler
+     * names an heir), then its ruler is replaced through the same path as {@code /colonynations leader}. The new ruler
+     * has a name, the outcome is one the succession table knows and has a text, the stats stay in 0..100, and an
+     * orderly heir-based succession puts the heir on the throne. The stand-ins are removed afterwards.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "colonynations_government_succession")
+    public static void successionGivesAValidLeaderForEveryGovernment(final GameTestHelper helper)
+    {
+        final NationsService svc = NationsService.of(helper.getLevel().getServer());
+        final Content content = svc.content();
+        final List<String> made = new ArrayList<>();
+        try
+        {
+            check(content.governments.size() == 13, "governments: " + content.governments.keySet());
+            final Set<String> outcomes = new HashSet<>(List.of("no_heir", "contested", "princes", "reelected"));
+            for (final Successions.Rule r : Successions.RULES.values())
+            {
+                outcomes.add(r.orderly());
+            }
+            final long day = svc.state().day;
+            final StringBuilder seen = new StringBuilder();
+            for (final String id : content.governments.keySet().stream().sorted().toList())
+            {
+                final String rule = content.governments.get(id).succession;
+                check("dual_mode".equals(rule) || Successions.RULES.containsKey(rule), id + ": succession rule " + rule + " has no entry in the table");
+                final Nation n = new Nation();
+                n.id = "gametest_succession_" + id;
+                n.kind = NationKind.AI;
+                n.name = "Succession " + id;
+                n.culture = content.cultures.keySet().iterator().next();
+                n.government = id;
+                n.leaderName = "First Ruler";
+                n.leaderSince = day - 20;
+                n.personalities = new ArrayList<>(List.of("peaceful", "mercantile"));
+                Governments.setUp(n, content, content.cultures.get(n.culture), "temperate", content.nameLists.get(content.cultures.get(n.culture).names),
+                    id.hashCode(), day - 20, true);
+                svc.state().nations.put(n.id, n);
+                made.add(n.id);
+                Successions.designateHeir(content, n, day, new SplittableRandom(id.hashCode()));
+                final String heir = n.gov.heir;
+                check(Successions.rule(content, n).heir() == (heir != null), id + ": heir " + heir + " for rule " + Successions.ruleId(content, n));
+                final Succession.Change c = svc.ai().forceSuccession(n);
+                check(n.leaderName != null && !n.leaderName.isBlank(), id + ": no new ruler");
+                check(c.outcome() != null && outcomes.contains(c.outcome()), id + ": outcome " + c.outcome());
+                check(c.outcome().equals(n.gov.lastSuccession), id + ": last succession " + n.gov.lastSuccession);
+                for (final String stat : List.of("stability", "legitimacy", "authority", "warSupport", "influence"))
+                {
+                    final double v = GovStats.get(n.gov, stat);
+                    check(v >= 0 && v <= 100, id + ": " + stat + " " + v);
+                }
+                if (heir != null && Successions.rule(content, n).orderly().equals(c.outcome()))
+                {
+                    check(heir.equals(n.leaderName), id + ": orderly succession but " + n.leaderName + " ruled, not the heir " + heir);
+                }
+                check(n.gov.heir == null, id + ": the old heir slot was not cleared");
+                seen.append(id).append('=').append(c.outcome()).append(' ');
+            }
+            ColonyNations.LOGGER.info("[colonynations-test] government: succession PASSED for {} types: {}", content.governments.size(), seen.toString().trim());
+            helper.succeed();
+        }
+        catch (final IllegalStateException e)
+        {
+            throw new GameTestAssertException(e.getMessage());
+        }
+        finally
+        {
+            for (final String id : made)
+            {
+                svc.state().nations.remove(id);
+            }
+            svc.markDirty();
         }
     }
 
@@ -330,11 +411,25 @@ public final class GovernmentGameTests
                     check(player.gov.traits.size() == 2 && player.gov.leaderTraits.isEmpty(), "player traits " + player.gov.traits + " / " + player.gov.leaderTraits);
                     gov.view(colony, player, "gov:adopt:" + eligible.get(eligible.size() - 1));
                     check(eligible.get(0).equals(player.government), "a second adoption changed the government");
-                    for (final String page : List.of("gov:overview", "gov:council", "gov:traits", "gov:institutions", "gov:basis", "gov:appoint:steward"))
+                    for (final String page : List.of("gov:overview", "gov:council", "gov:traits", "gov:institutions", "gov:basis", "gov:appoint:steward",
+                        "gov:policies", "gov:delegation"))
                     {
                         final NationsViewPayload v = gov.view(colony, player, page);
                         check(!v.right().isEmpty() && !v.left().isEmpty(), "page " + page + " is empty");
                     }
+                    // Phase 2: a decree (Authority 60+) costs Influence and takes a slot; repeal is free; delegation cycles.
+                    player.gov.authority = 70;
+                    player.gov.influence = 50;
+                    final String decreed = gov.view(colony, player, "gov:policy:light_taxes").status().getString();
+                    check(player.gov.policies.contains("light_taxes") && player.gov.influence == 30, "not decreed: " + decreed + ", influence "
+                        + player.gov.influence);
+                    final String again = gov.view(colony, player, "gov:policy:light_taxes").status().getString();
+                    check(player.gov.policies.size() == 1 && player.gov.influence == 30, "adopted twice: " + again);
+                    gov.view(colony, player, "gov:repeal:light_taxes");
+                    check(player.gov.policies.isEmpty(), "not repealed");
+                    gov.view(colony, player, "gov:delegate:steward");
+                    check(Delegation.DELEGATED.equals(Delegation.level(player.gov, Council.STEWARD)), "delegation did not change");
+                    note("policies: " + decreed + " / " + again + "; steward now " + Delegation.level(player.gov, Council.STEWARD));
                     note("player nation adopted " + player.government + " (eligible: " + eligible + "), climate " + gov.climateOf(colony) + ", style "
                         + colony.getStructurePack());
                     next(Stage.HOLD_SEAT);

@@ -23,6 +23,7 @@ FOLDERS = {
     "settlement_templates": "settlement_template", "name_lists": "name_list", "encounters": "encounter",
     "government_traits": "government_trait", "leader_traits": "leader_trait", "climates": "climate",
     "settlement_roles": "settlement_role", "goals": "goal", "goal_interactions": "goal_interaction",
+    "policies": "policy",
 }
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
 STANDINGS = ["hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"]
@@ -147,6 +148,38 @@ def goal_checks(mod_dir, data, lang, need):
         need(f"colonynations.goal_kind.{i['kind']}" in lang, f"goal interaction {iid}: missing lang for kind {i['kind']}")
 
 
+def policy_checks(mod_dir, data, lang, need):
+    """Government Phase 2: 20+ policies, one unique policy per government citing its Historical Basis, known ids, lang."""
+    basis_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
+    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    need(len(data["policies"]) >= 20, f"only {len(data['policies'])} policies (spec 01 deliverable: 20 or more)")
+    unique = set()
+    for pid, p in data["policies"].items():
+        for key in ("", ".desc", ".effects"):
+            need(f"colonynations.policy.{pid}{key}" in lang, f"policy {pid}: missing lang key colonynations.policy.{pid}{key}")
+        for g in p.get("goals", {}):
+            need(g in data["goals"], f"policy {pid}: unknown goal {g}")
+        gov = p.get("government")
+        if gov is None:
+            need("basis" not in p, f"policy {pid}: a shared policy makes no historical claim, so it has no basis")
+            need(p.get("ministry", "leader") != "leader", f"policy {pid}: a shared policy needs a ministry to handle it when delegated")
+            continue
+        need(p.get("ministry", "leader") == "leader", f"policy {pid}: a unique policy belongs to the sovereign (ministry leader)")
+        need(gov in data["governments"], f"policy {pid}: unknown government {gov}")
+        unique.add(gov)
+        need("basis" in p, f"policy {pid}: a unique policy is a historical claim and needs a Historical Basis source (spec 00 Rule 1)")
+        for one in p.get("basis", "").split("; "):
+            if " " not in one:
+                continue
+            anchor, label = one.split(" ")
+            mark = f'<a id="{anchor}"></a>'
+            section = basis.split(mark, 1)[1].split('<a id="basis-', 1)[0] if mark in basis else ""
+            need(section, f"policy {pid}: Historical Basis anchor {anchor} not found")
+            need(f"\n- {label} " in section, f"policy {pid}: {anchor} lists no source {label}")
+    for gov in data["governments"]:
+        need(gov in unique, f"government {gov}: no unique policy (spec 01 section 2.1)")
+
+
 def main(mod_dir):
     res = os.path.join(mod_dir, "src", "main", "resources")
     data_dir = os.path.join(res, "data", "colonynations", "colonynations")
@@ -184,6 +217,7 @@ def main(mod_dir):
     government_checks(mod_dir, data, lang, need)
     role_checks(data, lang, need)
     goal_checks(mod_dir, data, lang, need)
+    policy_checks(mod_dir, data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):
             need(other in data["treaties"], f"treaty {tid}: unknown treaty {other}")

@@ -118,8 +118,23 @@ public final class Economy
      * {@code extraMorale} carries morale effects from outside (treaties, festivals, projects): a flat bonus on the
      * morale target.
      */
+    /**
+     * Outside multipliers on a simulated day (Government Phase 2 policies, docs/government/design.md section 11):
+     * each is a fraction added to 1 (production 0.1 = +10% output; build = construction speed; consumption = food use).
+     */
+    public record Mods(double production, double build, double consumption)
+    {
+        public static final Mods NONE = new Mods(0, 0, 0);
+    }
+
     public static DayReport simulateDay(final Settlement s, final Content content, final CultureDef culture,
                                         final BuildPlanner planner, final double extraMorale)
+    {
+        return simulateDay(s, content, culture, planner, extraMorale, Mods.NONE);
+    }
+
+    public static DayReport simulateDay(final Settlement s, final Content content, final CultureDef culture,
+                                        final BuildPlanner planner, final double extraMorale, final Mods mods)
     {
         final DayReport report = new DayReport();
         report.tierBefore = s.tier;
@@ -133,8 +148,8 @@ public final class Economy
         boolean starving = false;
         for (final Resource r : Resource.values())
         {
-            final double p = prod.getOrDefault(r, 0.0) * mf;
-            final double c = cons.getOrDefault(r, 0.0);
+            final double p = prod.getOrDefault(r, 0.0) * mf * Math.max(0, 1 + mods.production());
+            final double c = cons.getOrDefault(r, 0.0) * (r == Resource.FOOD ? Math.max(0, 1 + mods.consumption()) : 1);
             double stock = s.stock(r) + p - c;
             if (r == Resource.FOOD && stock < 0)
             {
@@ -210,7 +225,7 @@ public final class Economy
         // Construction.
         if (s.state != SettlementState.RUIN && planner != null)
         {
-            construct(s, content, planner, report);
+            construct(s, content, planner, report, mods.build());
         }
 
         s.tier = tierFor(s, s.tier);
@@ -219,7 +234,7 @@ public final class Economy
         return report;
     }
 
-    private static void construct(final Settlement s, final Content content, final BuildPlanner planner, final DayReport report)
+    private static void construct(final Settlement s, final Content content, final BuildPlanner planner, final DayReport report, final double build)
     {
         if (s.building == null)
         {
@@ -239,7 +254,8 @@ public final class Economy
             return;
         }
         // Factions module 02 Phase 3: knowledge shared in the faction speeds building (0 without a network).
-        s.buildProgress += (BUILD_POINTS_BASE + BUILD_POINTS_PER_BUILDER_LEVEL * s.levelOf("builder")) * (1 + Math.max(0, s.knowledgeBonus));
+        s.buildProgress += (BUILD_POINTS_BASE + BUILD_POINTS_PER_BUILDER_LEVEL * s.levelOf("builder")) * (1 + Math.max(0, s.knowledgeBonus))
+            * Math.max(0, 1 + build);
         final int targetLevel = BuildPlanner.targetLevel(s, p);
         final double cost = p.buildPoints * targetLevel;
         if (s.buildProgress >= cost)

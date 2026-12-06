@@ -1,0 +1,13 @@
+{
+  "effects": {
+    "stability": 4,
+    "influence": 0.3
+  },
+  "cost": 20,
+  "goals": {
+    "homeland_defense": 0.5
+  },
+  "ministry": "leader",
+  "government": "clan_chiefdom",
+  "basis": "basis-clan_chiefdom S4"
+}

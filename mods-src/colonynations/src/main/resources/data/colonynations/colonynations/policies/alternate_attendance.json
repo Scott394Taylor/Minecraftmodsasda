@@ -1,0 +1,13 @@
+{
+  "effects": {
+    "stability": 8,
+    "influence": -0.3
+  },
+  "cost": 20,
+  "goals": {
+    "self_sufficient_seclusion": 0.5
+  },
+  "ministry": "leader",
+  "government": "shogunate",
+  "basis": "basis-shogunate S1"
+}

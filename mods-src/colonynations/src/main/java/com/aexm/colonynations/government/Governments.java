@@ -126,6 +126,21 @@ public final class Governments
 
     private static final List<String> STATS = List.of("stability", "legitimacy", "authority", "warSupport");
 
+    /**
+     * The resting point of a stat (Phase 2, design section 12): the starting value of section 5, recomputed for the
+     * current traits and leader. Stats drift towards it plus policy effects and Popular Support.
+     */
+    public static double resting(final GovState st, final GovernmentDef def, final Content content, final String stat)
+    {
+        double v = "warSupport".equals(stat) ? 50 : def == null ? 50 : def.stat(stat, 50);
+        for (final String t : st.traits)
+        {
+            final GovTraitDef d = content.govTraits.get(t);
+            v += d == null ? 0 : d.effect(stat);
+        }
+        return v + leaderEffect(content, st.leaderTraits, stat);
+    }
+
     static void applyStats(final GovState st, final GovernmentDef def, final Content content)
     {
         for (final String stat : STATS)

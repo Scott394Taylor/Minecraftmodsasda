@@ -1,0 +1,13 @@
+{
+  "effects": {
+    "warSupport": 8,
+    "stability": 2
+  },
+  "cost": 20,
+  "goals": {
+    "territorial_expansion": 0.5
+  },
+  "ministry": "leader",
+  "government": "military_order_state",
+  "basis": "basis-military_order_state S1"
+}

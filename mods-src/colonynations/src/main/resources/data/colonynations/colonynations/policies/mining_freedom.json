@@ -1,0 +1,13 @@
+{
+  "effects": {
+    "production": 0.1,
+    "stability": -2
+  },
+  "cost": 20,
+  "goals": {
+    "mineral_wealth": 1.0
+  },
+  "ministry": "leader",
+  "government": "mining_free_town",
+  "basis": "basis-mining_free_town S3"
+}

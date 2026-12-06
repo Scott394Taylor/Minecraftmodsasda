@@ -1,0 +1,13 @@
+{
+  "effects": {
+    "morale": 6,
+    "stability": 3,
+    "influence": -0.2
+  },
+  "cost": 20,
+  "goals": {
+    "civic_prestige": 1.0,
+    "faith_propagation": 0.5
+  },
+  "ministry": "spiritual"
+}

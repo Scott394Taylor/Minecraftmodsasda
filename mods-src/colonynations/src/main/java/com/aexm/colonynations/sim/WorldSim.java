@@ -3,6 +3,8 @@ package com.aexm.colonynations.sim;
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.CultureDef;
 import com.aexm.colonynations.data.PersonalityDef;
+import com.aexm.colonynations.government.GovState;
+import com.aexm.colonynations.government.Policies;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
@@ -46,11 +48,15 @@ public final class WorldSim
         long days = state.day - s.lastSimDay;
         days = Math.min(days, maxCatchUpDays);
         // Finished joint projects built with this town (Phase 5, docs/14): morale on the morale target, defense on top.
-        final double morale = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "morale");
+        final GovState gov = nation == null ? null : nation.gov;
+        // Government Phase 2: the faction's policies (docs/government/design.md section 11).
+        final double morale = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "morale") + Policies.effect(content, gov, "morale");
+        final Economy.Mods mods = new Economy.Mods(Policies.effect(content, gov, "production"), Policies.effect(content, gov, "build"),
+            Policies.effect(content, gov, "consumption"));
         final double defense = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "defense");
         for (long i = 0; i < days && s.state != SettlementState.RUIN; i++)
         {
-            reports.add(Economy.simulateDay(s, content, culture, planner, morale));
+            reports.add(Economy.simulateDay(s, content, culture, planner, morale, mods));
             s.defense += defense;
         }
         s.lastSimDay = state.day;

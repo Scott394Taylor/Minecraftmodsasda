@@ -1,0 +1,15 @@
+{
+  "effects": {
+    "production": 0.05,
+    "influence": 0.3,
+    "stability": -2
+  },
+  "cost": 20,
+  "goals": {
+    "maritime_commerce": 1.5,
+    "civic_prestige": 0.5,
+    "mineral_wealth": 0.5
+  },
+  "ministry": "steward",
+  "group": "trade"
+}

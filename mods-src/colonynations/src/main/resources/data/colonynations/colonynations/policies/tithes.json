@@ -1,0 +1,14 @@
+{
+  "effects": {
+    "influence": 0.4,
+    "legitimacy": 2,
+    "morale": -2
+  },
+  "cost": 20,
+  "goals": {
+    "faith_propagation": 1.0
+  },
+  "ministry": "leader",
+  "government": "ecclesiastical_principality",
+  "basis": "basis-ecclesiastical_principality S3"
+}

@@ -1,14 +1,15 @@
-# Government (Factions module 01): design, Phase 0 and Phase 1
+# Government (Factions module 01): design, Phases 0 to 2
 
 Spec: `01_Government_System_Subagent_Prompt_v2.md` (shared rules: `00_Shared_Project_Rules.md`). History:
 [historical-basis.md](historical-basis.md). Code facts: [ground-truth.md](ground-truth.md). Open points:
 [risks-and-questions.md](risks-and-questions.md). Plan: [roadmap.md](roadmap.md).
 
 Every number below is in a data file or a named constant, and each worked example is a unit test (named in
-brackets). The pure-Java tests (140, of which 23 are new) pass locally and in CI. The MineColonies-dependent parts
-compiled in CI on PR 21 and both government GameTests passed there in two runs (47632274642 and 47632859269). The
-Government tab itself has not been opened by a person yet: CI has no client, so the window layout and the bookmark
-spacing are unchecked until it is played.
+brackets). Phase 1: the pure-Java tests (140 then, 23 of them new) passed locally and in CI, and both government
+GameTests passed on PR 21 (runs 47632274642 and 47632859269). Phase 2 (sections 11 to 15) adds 30 pure tests
+(234 in all pass locally) and one GameTest; its CI run is recorded in the PR. The Government tab has not been
+opened by a person yet: CI has no client, so the window layout and the bookmark spacing are unchecked until it is
+played.
 
 ## 1. Where it lives
 
@@ -18,16 +19,16 @@ Town Hall page and its simulation. It has its own switch: config `government.ena
 
 | Package | Contents | Needs Minecraft |
 |---|---|---|
-| `data` | `GovernmentDef`, `GovTraitDef`, `LeaderTraitDef`, `ClimateDef`, loaded by `Content` | no |
-| `government` | `Climates`, `GovernmentSelector`, `TraitRoller`, `Governments`, `GovState`, `Council` (pure rules) | no |
+| `data` | `GovernmentDef`, `GovTraitDef`, `LeaderTraitDef`, `ClimateDef`, `PolicyDef` (Phase 2), loaded by `Content` | no |
+| `government` | `Climates`, `GovernmentSelector`, `TraitRoller`, `Governments`, `GovState`, `Council`; Phase 2: `Policies`, `GovStats`, `Successions`, `Delegation`, `GovernmentDay` (pure rules) | no |
 | `council` | six job entries, `CouncilSeatModule`, `JobCouncillor`, `EntityAICouncillor` | yes |
 | `core/GovernmentService` | server logic: state upkeep, player choice, appointments, the Government page | yes |
 | `ui` | `WindowGovernment`, the Government bookmark in `TownHallTabs` | client |
 | `api/event` | `GovernmentChangedEvent`, `LeaderChangedEvent` | yes |
 | `persist` | save schema 2 and its migration | no |
 
-No Mixins. The spec's other packages (`policy`, `ai`, `war`, `succession`, `integration`, `command`) arrive with
-their phases ([roadmap.md](roadmap.md)).
+No Mixins. The spec's `policy` and `succession` packages are classes in `government` (Phase 2); `ai`, `war` and
+`integration` arrive with their phases ([roadmap.md](roadmap.md)). The admin command is in `command`.
 
 ### Data flow
 
@@ -159,7 +160,8 @@ The per-trait numbers are in `government_traits/*.json` and `leader_traits/*.jso
 stat moves by the new leader traits' effect minus the old leader traits' effect
 [TraitRollerTest.aNewLeaderMovesTheStatsByTheTraitDifference].
 
-Stability, Legitimacy and Authority do not change over time in Phase 1. Their change rules are Phase 2.
+Stability, Legitimacy and Authority did not change over time in Phase 1. From Phase 2 they drift towards a target
+(section 12).
 
 ## 6. Council
 
@@ -217,8 +219,11 @@ Pages: overview (government, model and period, climate, traits, the five stats),
 holder, skills, E, appoint or dismiss), appoint (jobless adults with their E for the seat), traits (benefit and
 drawback text), institutions (name and what it does; the source of each is in the appendix), historical basis
 (model, period, the appendix section, and a note that departures from history are labeled there),
-choose and confirm (player colonies before a government is chosen). Foreign nations' government, traits and leader
-traits appear on the Nations page once the player has dealt with them.
+choose and confirm (player colonies before a government is chosen). Phase 2 adds: on the overview, Popular Support
+with the Stability target, the Holy Lordship's mode and the last succession; a Policies page (section 11) with the
+advisor feed (section 14); a Delegation page (section 14). Foreign nations' government, traits and leader traits
+appear on the Nations page once the player has dealt with them; with detail they now also show the heir and the
+policies in force.
 
 All text is in `en_us.json` under `colonynations.gov.*`, `colonynations.government.*`, `colonynations.office.*`,
 `colonynations.institution.*`, `colonynations.gov_trait.*`, `colonynations.leader_trait.*`,
@@ -227,7 +232,11 @@ All text is in `en_us.json` under `colonynations.gov.*`, `colonynations.governme
 ## 8. Save data and migration
 
 `Nation.gov` (`GovState`): climate, seed, since-day, the two government traits, the two leader traits, stability,
-legitimacy, authority, influence, war support, council names, and whether a player has chosen.
+legitimacy, authority, influence, war support, council names, and whether a player has chosen. Phase 2 adds
+`policies`, `rejectedUntil`, `heir`, `heirSince`, `mode`, `electedDay`, `lastSuccession`, `support`, and for
+player factions `delegation`, `reserve` and `advice`. All are additive fields with defaults (an older schema 2 save
+loads with no policies, no heir and Advisory ministries), so the save schema stays at 2 and no migration is
+needed; `GovState.repair` fills missing collections.
 
 Save schema goes from 1 to 2 (`persist/WorldStateJson.migrate1to2`):
 
@@ -261,6 +270,9 @@ the same nations in the same places as before (all earlier simulation and soak t
 | `councilJobs` | true | council seats can be staffed |
 | `councilAutoFill` | false | MineColonies may hire jobless citizens into open seats by itself |
 | `playerAnyGovernment` | false | the player may choose any of the 13 governments |
+| `policies` | true | Phase 2: policies, the AI's policy reviews, delegation and the Policies and Delegation pages; off, policies in force have no effect (they work again when switched back on) |
+| `statChange` | true | Phase 2: the daily drift of the stats and Influence income (section 12) |
+| `electionDays` | 120 (10 to 3650) | Phase 2: days between the Polis's elections of generals (section 13) |
 
 With `enabled` false the seat modules are still present on the Town Hall (the module list must be the same on
 client and server and is fixed at startup), but nobody can be appointed. AI nations keep a government and its state
@@ -275,6 +287,184 @@ either way, because Colony Nations' diplomacy reads its decision numbers from th
 - Data validation in CI: `tools/validate_data.py` repeats the content rules on the JSON files and the appendix.
 - GameTests (CI only): `GovernmentGameTests.councilJobsAndContentAreRegistered` (jobs in the registry, six modules
   on the Town Hall, content loaded) and `governmentAndCouncilInARealTown` (found a town, adopt a government,
-  appoint a citizen to a seat, the citizen holds the job, the Town Hall still has no resolvers).
+  appoint a citizen to a seat, the citizen holds the job, the Town Hall still has no resolvers; Phase 2: the
+  Policies and Delegation pages build, a decree costs 20 Influence, a policy cannot be adopted twice, repeal works,
+  delegation cycles).
+- Phase 2 unit tests: `PoliciesTest` (10), `GovStatsTest` (5), `SuccessionsTest` (8), `DelegationTest` (7); the
+  Phase 5 faction soak (`FactionSoakTest`) now runs the government day too (section 15).
+- Phase 2 GameTest: `GovernmentGameTests.successionGivesAValidLeaderForEveryGovernment` (batch
+  `colonynations_government_succession`): for each of the 13 types a stand-in AI faction names an heir if its rule
+  has one and is given a new ruler through the server's own path (`AiService.forceSuccession`, as
+  `/colonynations leader`); the ruler has a name, the outcome is in the table, stats stay in 0 to 100 and an
+  orderly heir-based succession crowns the heir. Spec exit criterion of Phase 2.
 
-The spec's remaining GameTests (succession, war, block damage, 200-day soak) belong to their phases.
+The spec's remaining GameTests (war, block damage, 200-day soak) belong to their phases.
+
+## 11. Policies (Phase 2)
+
+Spec 01 section 2.1: policies and decrees with slots, costs and approval. 23 policies (`policies/*.json`, generated
+from `tools/textgen/policies.py`): 10 shared ones, which are game mechanics and make no historical claim, and one
+unique policy per government, which is a historical claim and cites its source in the Historical Basis (the
+validator fails a unique policy whose `basis` does not name a source listed in that government's section).
+
+| Unique policy | Government | Source |
+|---|---|---|
+| Royal Decrees | Monarchy | basis-monarchy S2 |
+| Raiding and Trading Season | Jarldom | basis-jarldom S8, S7 |
+| Alternate Attendance | Shogunate | basis-shogunate S1 |
+| Inundation Corvée | Pharaonic Throne | basis-pharaonic_throne S3, S4 |
+| Labour Tribute | Sapa Empire | basis-sapa_empire S1 |
+| Liturgies | Polis | basis-polis S4 |
+| State Convoys | Merchant Republic | basis-merchant_republic S5 |
+| Fosterage | Clan Chiefdom | basis-clan_chiefdom S4 |
+| Monument Records | Holy Lordship | basis-holy_lordship S5 |
+| Tithes | Ecclesiastical Principality | basis-ecclesiastical_principality S3 |
+| Mining Freedom | Mining Free Town | basis-mining_free_town S3 |
+| Recruitment | Military Order State | basis-military_order_state S1 |
+| Janissary Corps | Sultanate | basis-sultanate S4 |
+
+The effect sizes of every policy (unique ones included) are game balance, not historical claims. Jizya and
+devshirme stay with Phase 7 (spec section 1.5) and are not policies here.
+
+```
+slots          = 1, 1, 2, 2, 3, 4 for Town Hall level 0..5        (an AI faction counts its capital's tier: hamlet 1 .. city 4)
+cost           = 20 Influence (every policy)
+decree         : Authority >= 60, the leader adopts at once
+council vote   : p = clamp(0.5 + (Legitimacy - 50) / 100 + (Stability - 50) / 200, 0.2, 0.95)
+rejected       : half the cost comes back; the same policy cannot be put again for 10 days
+groups         : tax (light/heavy), trade (open markets/protectionism), borders (open/closed): one per group;
+                 a policy of the same group replaces the old one and needs no free slot
+repeal         : free
+effects        : stability, legitimacy, authority, warSupport shift the stat's target (section 12);
+                 influence is points a day; morale, production, build, consumption act on simulated (AI) towns
+```
+
+Worked examples [PoliciesTest]: Stability 40, Legitimacy 60, Authority 50: `0.5 + 0.10 − 0.05 = 0.55`, and 4,000
+votes pass 55% ± 3%. Legitimacy 0, Stability 0: `0.5 − 0.5 − 0.25 = −0.25`, clamped to 0.2. A decree with 30
+Influence leaves 10. A rejected vote with 30 Influence leaves `30 − 20 + 10 = 20`, and the policy is heard again on
+the tenth day. With one slot, Light Taxes then Heavy Taxes leaves only Heavy Taxes.
+
+A player's policies apply to the government's stats and Influence only. MineColonies colonies have no hook for
+morale, output, building speed or food use that this mod can set without Mixins, so those four effects reach the
+simulated AI towns only (`sim/WorldSim`, `sim/Economy`); the Policies page says so (R-G12).
+
+**AI policy review**, every 10 days per faction (staggered by faction id):
+
+```
+score(p) = 1 + goals[primary] + 0.5 × goals[secondary] + 2 (own unique policy)
+           ± 1 when Stability < 40 (sign of the policy's Stability effect) + 2 for rationing during a famine
+```
+
+It puts the best affordable policy it lacks to its council; when its slots are full it first repeals its worst
+policy, but only if that scores below two thirds of the best one. Worked example [PoliciesTest]: a Monarchy with
+primary goal Hegemony and secondary Territorial Expansion scores Heavy Taxes `1 + 1.0 + 0.5 × 0.5 = 2.25` and
+Royal Decrees `1 + 0.5 + 2 = 3.5`; with Stability 30 Heavy Taxes drops to 1.25.
+
+## 12. How the stats change (Phase 2)
+
+```
+resting(stat)  = section 5 for the current traits and leader (government base + trait effects)
+target(stat)   = clamp(0, 100, resting + policy effects + (stat = Stability ? (support − 50) × 0.2 : 0))
+each day       : stat += clamp((target − stat) × 0.05, −1, +1)
+Influence      : += 0.5 + Legitimacy / 100 + policy influence effects, capped at 100
+support        : Popular Support 0..100. AI: population-weighted mean morale of its towns.
+                 Player: MineColonies overall happiness (IColony#getOverallHappiness, 1 to 10) × 10, averaged over loaded colonies
+```
+
+A shock (a succession, below) moves a stat at once; the drift closes 5% of the gap a day, so half of a shock is
+gone after `ln 2 / 0.05 ≈ 13.9` days.
+
+Worked examples [GovStatsTest]: a gap of 10 closes by 0.5 on the first day; a gap of 40 by 1 (the cap). After a
+−20 shock, `20 × 0.95^14 = 9.76` is left after 14 days. Legitimacy 60 earns `0.5 + 0.6 = 1.1` Influence a day, 0.8
+with Light Taxes (−0.3). The Shogunate of section 5 (resting Stability 78) with support 70 has target
+`78 + (70 − 50) × 0.2 = 82`; with Alternate Attendance (+8) 90, so from 78 it rises `(90 − 78) × 0.05 = 0.6` on
+the first day.
+
+All rates and caps are game balance (labeled), not historical claims. Config `government.statChange` switches the
+drift and Influence income off.
+
+## 13. Succession (Phase 2)
+
+Who rules next follows each government's succession rule, which is in its data and sourced in the Historical
+Basis (R-G2 resolved: Monarchy S9 to S11, Shogunate S7, Pharaonic Throne S7 and S8; see that file for the labels).
+How much a succession shakes the stats is game balance.
+
+| Rule | Governments | Heir | Contested | Contested S / L | Orderly S / L | No heir S / L | Orderly outcome |
+|---|---|---|---|---|---|---|---|
+| hereditary | Monarchy, Pharaonic Throne, Sapa Empire | yes | 10% | −10 / −10 | −2 / 0 | −15 / −15 | the heir took the throne |
+| hereditary_ceremonial | Shogunate | yes | 5% | −10 / −10 | −2 / +5 | −15 / −10 | the heir succeeded, confirmed by the throne |
+| thing_confirmed | Jarldom | no | 30% | −8 / −5 | 0 / +5 | | the Thing confirmed the successor |
+| elected_yearly | Polis | no | | | 0 / +5 | | elected |
+| elected_life | Merchant Republic | no | | | −3 / +5 | | elected |
+| tanistry | Clan Chiefdom | yes | 30% | −10 / −5 | −2 / 0 | −15 / −10 | the heir took the throne |
+| dual_mode, Divine Kingship | Holy Lordship | yes | 15% | −10 / −10 | −2 / 0 | −15 / −15 | the heir took the throne |
+| dual_mode, Council Rule | Holy Lordship | no | | | 0 / −3 | | chosen by the council |
+| chapter_election | Ecclesiastical Principality, Military Order State | no | | | 0 / +5 | | elected |
+| council_election | Mining Free Town | no | | | 0 / +3 | | elected |
+| open_dynastic | Sultanate | no | always | −10 / 0 | | | the princes contested the throne |
+
+- An heir-based ruler names an heir 10 days into the reign. A contested succession puts the heir on the throne
+  half the time, a rival the other half. With no heir named, the succession is a crisis.
+- A Holy Lordship whose Stability is below 25 when its ruler dies turns from Divine Kingship to Council Rule (the
+  overview shows the mode).
+- The Sultanate's open succession is always contested among princes. It is resolved without any killing: rival
+  princes are set aside (spec 01: a killing is never an NPC action).
+- The Polis elects its generals every `government.electionDays` days (120 by default, a game compression of the
+  yearly election). The leading general is elected again with chance
+  `clamp(0.25 + support / 200 + (Legitimacy − 50) / 200, 0.1, 0.9)` (Legitimacy +3); otherwise a new general is
+  elected (a succession).
+- How often a ruler dies stays the government's `successionChance` per decision interval, as before Phase 2.
+
+Worked examples [SuccessionsTest]: a Monarchy with no heir gives the crisis outcome with −15 / −15; with an heir,
+20,000 successions are contested 10% ± 1% of the time and the heir wins half the contests. Support 60 and
+Legitimacy 50 give a re-election chance of `0.25 + 0.3 + 0 = 0.55`. A Holy Lordship at Stability 20 switches to
+Council Rule and names no heir afterwards. Every one of the 13 types gives a named ruler and a known outcome over
+20 seeds each.
+
+Player factions have no succession: the player is the sovereign (spec section 4).
+
+## 14. Player delegation (Phase 2)
+
+Spec 01 section 4: the player is the sovereign; each ministry acts according to a delegation level; a Regent runs
+Delegated ministries while the player is offline. In Phase 2 policies are the only government action, so delegation
+covers policies; the same levels will govern diplomacy, trade and war as those ministries start acting (Phases 3
+to 5).
+
+Each shared policy belongs to a ministry by subject (a game-design assignment, not a historical claim): Steward
+(taxes, rationing, trade), Envoy (borders), Marshal (conscription), Works (public works), Spiritual (festivals). A
+government's unique policy belongs to the sovereign and is never delegated. Every 10 days each staffed, open
+ministry picks a candidate:
+
+```
+candidate : a policy of the ministry, not in force, that raises a stat below 40 and lowers none
+score     = Σ over stats below 40 of effect(stat) × (40 − stat)
+Advisory  : proposes it in the advisor feed (Adopt button); the player decides. Not repeated within 30 days.
+Delegated : puts it to the council (same cost and vote as the player) if Influence − cost ≥ reserve, while the
+            owner is online or a citizen holds the leader's seat (the Regent); otherwise proposes
+Autonomous: puts it to the council whenever it can pay
+```
+
+Ministries never repeal. A vacant or closed seat does nothing. The reserve steps through 0, 20, 40 (default), 60,
+80. The advisor feed keeps the last 8 entries; the Policies page shows the newest 5.
+
+Worked examples [DelegationTest]: Stability 30: the Steward scores Light Taxes `4 × (40 − 30) = 40` and
+Protectionism `3 × 10 = 30`, and excludes Heavy Taxes and Open Markets (they lower Stability). With 70 Influence and
+reserve 40 a Delegated Steward decrees Light Taxes (`70 − 20 = 50 ≥ 40`); with 50 it only proposes
+(`30 < 40`); offline with no Regent it proposes; with a Regent it acts.
+
+Smarter Citizens' autonomy model (spec section 4) is not used: Colony Minds' autonomy levels apply to citizens'
+work, not to government decisions, so the three levels above are this module's own (D-G10).
+
+## 15. Phase 2 soak
+
+`FactionSoakTest` (10 AI factions, 100 days, seeds 1 to 3) now runs the government day after the AI's leader
+changes. Results (local run): 58 policies adopted and 15 rejected by councils; 15 different policies held at day
+100; 3 successions (2 elections, 1 confirmed heir; successions are rare at the governments' chances); mean
+Stability 71.8, Legitimacy 60.9, Authority 60.5, War Support 58.2, Influence 67.5; Stability ranged from 54.6 to
+99.0 across factions. Mean day 2.41 ms, worst of days 2 to 100 12.64 ms (day 1 31.88 ms with class loading).
+Earlier faction results barely moved (expansion 24 against seclusion 4 settlements, unchanged; complementary
+treaties 0.85 per 100 pair-days against 0.88 before, because policies change towns' morale and output).
+
+Influence accumulates faster than the AI spends it and one faction reached Stability 99: both are left for the
+Phase 6 balance pass (R-G13). The test asserts at least 30 adoptions, at least 5 different policies, and mean
+Stability and Legitimacy between 20 and 90.

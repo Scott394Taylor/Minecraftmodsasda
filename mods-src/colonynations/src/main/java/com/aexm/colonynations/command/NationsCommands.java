@@ -8,7 +8,15 @@ import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Relations;
 import com.aexm.colonynations.diplomacy.Reputation;
 import com.aexm.colonynations.diplomacy.Reputations;
+import com.aexm.colonynations.data.GovernmentDef;
 import com.aexm.colonynations.faction.Goals;
+import com.aexm.colonynations.government.Council;
+import com.aexm.colonynations.government.Delegation;
+import com.aexm.colonynations.government.GovState;
+import com.aexm.colonynations.government.GovStats;
+import com.aexm.colonynations.government.GovernmentDay;
+import com.aexm.colonynations.government.Policies;
+import com.aexm.colonynations.government.Successions;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.BuildingRecord;
@@ -157,6 +165,8 @@ public final class NationsCommands
         // Factions 02 Phase 5 test tooling: an AI faction's goals, their scores and factors; review them now.
         root.then(admin("goals").then(nationArg().executes(c -> goals(c, false))
             .then(Commands.literal("review").executes(c -> goals(c, true)))));
+        // Government spec 01 Phase 2 test tooling: a faction's stats, their targets, policies and succession.
+        root.then(admin("government").then(nationArg().executes(NationsCommands::government)));
         root.then(admin("perf").executes(c -> perf(c, false))
             .then(Commands.literal("reset").executes(c -> perf(c, true))));
         event.getDispatcher().register(root);
@@ -334,6 +344,55 @@ public final class NationsCommands
     private static Component goalName(final String id)
     {
         return Component.translatable(id == null ? "colonynations.goal.none" : "colonynations.goal." + id);
+    }
+
+    /**
+     * {@code /colonynations government <nation>}: the faction's government stats, the targets they drift to, Popular
+     * Support, its policies and slots, its succession rule, heir and last succession (docs/government/design.md
+     * sections 11 to 13).
+     */
+    private static int government(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        if (!NationsConfig.government())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.government.off"));
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "nation");
+        final Nation n = svc.state().nation(id);
+        final GovState st = n == null ? null : n.gov;
+        final GovernmentDef def = n == null || n.government == null ? null : svc.content().governments.get(n.government);
+        if (n == null || n.ended() || st == null || def == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+            return 0;
+        }
+        final double support = st.support >= 0 ? st.support
+            : n.isAi() ? Successions.aiSupport(svc.state(), n) : svc.governments().playerSupport(n);
+        say(ctx, "colonynations.command.government.header", n.name, Component.translatable("colonynations.government." + def.id),
+            MathUtil.round2(st.stability), MathUtil.round2(st.legitimacy), MathUtil.round2(st.authority), MathUtil.round2(st.warSupport),
+            MathUtil.round2(st.influence));
+        say(ctx, "colonynations.command.government.targets", MathUtil.round2(GovStats.target(svc.content(), n, "stability", support)),
+            MathUtil.round2(GovStats.target(svc.content(), n, "legitimacy", support)), MathUtil.round2(GovStats.target(svc.content(), n, "authority",
+                support)), MathUtil.round2(GovStats.target(svc.content(), n, "warSupport", support)), MathUtil.round2(support));
+        final int level = n.isAi() ? GovernmentDay.aiTownHall(svc.state(), n) : Math.max(0, svc.governments().playerTownHall(n));
+        say(ctx, "colonynations.command.government.policies", st.policies.size(), Policies.slots(level),
+            st.policies.isEmpty() ? "-" : String.join(", ", st.policies));
+        say(ctx, "colonynations.command.government.succession", Successions.ruleId(svc.content(), n), st.heir == null ? "-" : st.heir,
+            st.lastSuccession == null ? "-" : st.lastSuccession);
+        if (!n.isAi())
+        {
+            final String levels = Council.MINISTRIES.stream().map(m -> m + "=" + Delegation.level(st, m)).collect(Collectors.joining(", "));
+            final String advice = st.advice.isEmpty() ? "-" : st.advice.stream().map(a -> a.day + " " + a.ministry + " " + a.kind + " " + a.policy)
+                .collect(Collectors.joining("; "));
+            say(ctx, "colonynations.command.government.delegation", levels, MathUtil.round2(st.reserve), advice);
+        }
+        return 1;
     }
 
     /** {@code /colonynations leader <nation>}: a new ruler for that AI nation now. */
