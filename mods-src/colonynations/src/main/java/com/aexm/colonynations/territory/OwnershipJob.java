@@ -56,9 +56,15 @@ public final class OwnershipJob
     private final Grid.Bytes visited = new Grid.Bytes();
     private final List<Change> changes = new ArrayList<>();
     private final List<Long> newlyContested = new ArrayList<>();
+    /** Indices into {@link #fields} of the fields that reach each region, so a region only looks at those. */
+    private final Map<Long, int[]> regionFields = new HashMap<>();
     private Stage stage = Stage.RAW;
     private int cursor;
     private int cellCursor;
+    private static final int[] NONE = new int[0];
+    private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    /** Cells per step between deadline checks (a region is 1024 cells). */
+    static final int CELL_STEP = 128;
 
     /**
      * @param forced faction index (plus one) a chunk must belong to: settlement centres and colony claims
@@ -85,6 +91,15 @@ public final class OwnershipJob
         }
         area.addAll(forced.regionKeys());
         this.regions = new ArrayList<>(area);
+        final Map<Long, List<Integer>> reach = new HashMap<>();
+        for (int f = 0; f < fields.size(); f++)
+        {
+            for (final long rk : fields.get(f).regionKeys())
+            {
+                reach.computeIfAbsent(rk, k -> new ArrayList<>()).add(f);
+            }
+        }
+        reach.forEach((rk, list) -> regionFields.put(rk, list.stream().mapToInt(Integer::intValue).toArray()));
     }
 
     public List<Change> changes()
@@ -121,39 +136,53 @@ public final class OwnershipJob
                 continue;
             }
             final long rk = regions.get(cursor);
+            final int to = Math.min(Grid.CELLS, cellCursor + CELL_STEP);
             switch (stage)
             {
-                case RAW -> { raw(rk); cursor++; }
-                case SMOOTH -> { smooth(rk); cursor++; }
+                case RAW -> { raw(rk, cellCursor, to); step(to); }
+                case SMOOTH -> { smooth(rk, cellCursor, to); step(to); }
                 case ENCLAVE -> { if (enclaves(rk, deadline)) { cursor++; cellCursor = 0; } }
-                case COMMIT -> { commit(rk); cursor++; }
+                case COMMIT -> { commit(rk, cellCursor, to); step(to); }
                 default -> { }
             }
         }
         return true;
     }
 
-    private void raw(final long rk)
+    /** Moves the cell cursor to {@code to}, and to the next region once the region is done. */
+    private void step(final int to)
+    {
+        cellCursor = to;
+        if (cellCursor >= Grid.CELLS)
+        {
+            cursor++;
+            cellCursor = 0;
+        }
+    }
+
+    private void raw(final long rk, final int from, final int to)
     {
         final int rx = Grid.x(rk);
         final int rz = Grid.z(rk);
-        final float[][] inf = new float[fields.size()][];
-        final byte[][] wet = new byte[fields.size()][];
-        for (int f = 0; f < fields.size(); f++)
+        final int[] here = regionFields.getOrDefault(rk, NONE);
+        final float[][] inf = new float[here.length][];
+        final byte[][] wet = new byte[here.length][];
+        for (int j = 0; j < here.length; j++)
         {
-            inf[f] = fields.get(f).region(rk);
-            wet[f] = fields.get(f).wetRegion(rk);
+            inf[j] = fields.get(here[j]).region(rk);
+            wet[j] = fields.get(here[j]).wetRegion(rk);
         }
         final double iMin = params.minInfluence();
-        for (int i = 0; i < Grid.CELLS; i++)
+        for (int i = from; i < to; i++)
         {
             final int x = Grid.cellX(rx, i);
             final int z = Grid.cellZ(rz, i);
+            // best and next are positions in "here"; fieldIndex[here[best]] is the faction's map index.
             int best = -1;
             int next = -1;
             float bI = 0;
             float nI = 0;
-            for (int f = 0; f < fields.size(); f++)
+            for (int f = 0; f < here.length; f++)
             {
                 final float v = inf[f] == null ? 0f : inf[f][i];
                 if (v > bI)
@@ -169,12 +198,12 @@ public final class OwnershipJob
                     nI = v;
                 }
             }
-            int owner = best >= 0 && bI >= iMin ? fieldIndex[best] : 0;
+            int owner = best >= 0 && bI >= iMin ? fieldIndex[here[best]] : 0;
             boolean fix = false;
             if (owner != 0 && next >= 0 && nI >= iMin && nI >= params.snapShare() * bI
                 && wet[best] != null && wet[best][i] != 0 && (wet[next] == null || wet[next][i] == 0))
             {
-                owner = fieldIndex[next];
+                owner = fieldIndex[here[next]];
                 fix = true;
             }
             final int f0 = forced.get(x, z);
@@ -194,7 +223,7 @@ public final class OwnershipJob
             if (next >= 0 && nI > 0)
             {
                 secondI.set(x, z, nI);
-                runner.set(x, z, (short) fieldIndex[next]);
+                runner.set(x, z, (short) fieldIndex[here[next]]);
             }
             if (f0 == 0 && owner != 0 && next >= 0 && nI >= iMin && nI >= (1 - params.contestedMargin()) * bI)
             {
@@ -217,13 +246,13 @@ public final class OwnershipJob
         return rules.water(rule) != TerrainRules.WATER_NONE || rules.cost(rule, terrain.slope(x, z), false, false) >= params.barrierCost();
     }
 
-    private void smooth(final long rk)
+    private void smooth(final long rk, final int from, final int to)
     {
         final int rx = Grid.x(rk);
         final int rz = Grid.z(rk);
         final int[] ids = new int[8];
         final int[] counts = new int[8];
-        for (int i = 0; i < Grid.CELLS; i++)
+        for (int i = from; i < to; i++)
         {
             final int x = Grid.cellX(rx, i);
             final int z = Grid.cellZ(rz, i);
@@ -300,8 +329,7 @@ public final class OwnershipJob
                 {
                     anchored = true;
                 }
-                final int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-                for (final int[] d : sides)
+                for (final int[] d : SIDES)
                 {
                     final int nx = cx + d[0];
                     final int nz = cz + d[1];
@@ -333,12 +361,12 @@ public final class OwnershipJob
         return true;
     }
 
-    private void commit(final long rk)
+    private void commit(final long rk, final int from, final int to)
     {
         final int rx = Grid.x(rk);
         final int rz = Grid.z(rk);
         final double margin = 1 + params.hysteresisMargin();
-        for (int i = 0; i < Grid.CELLS; i++)
+        for (int i = from; i < to; i++)
         {
             final int x = Grid.cellX(rx, i);
             final int z = Grid.cellZ(rz, i);

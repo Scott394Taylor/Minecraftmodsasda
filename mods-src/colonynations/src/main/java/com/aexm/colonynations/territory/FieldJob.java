@@ -160,7 +160,7 @@ public final class FieldJob
         }
         while (!heap.isEmpty())
         {
-            if ((++pops & 255) == 0 && System.nanoTime() > deadline)
+            if ((++pops & 31) == 0 && System.nanoTime() > deadline)
             {
                 return false;
             }
