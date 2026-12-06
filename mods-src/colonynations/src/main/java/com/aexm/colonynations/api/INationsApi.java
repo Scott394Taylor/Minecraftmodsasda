@@ -41,6 +41,15 @@ public interface INationsApi
      */
     double projectDefense(String dimension, int colonyId);
 
+    /** Factions (spec 02): the faction a player belongs to (at most one), if any. */
+    Optional<NationInfo> factionOfPlayer(java.util.UUID player);
+
+    /** Factions (spec 02): player members of a faction and their rank (SOVEREIGN, LORD, MEMBER). Empty for AI factions. */
+    java.util.Map<java.util.UUID, String> factionMembers(String factionId);
+
+    /** Factions (spec 02): true once the faction has ended (no settlement left, or merged into another). */
+    boolean factionEnded(String factionId);
+
     /** {@code stage}: negotiating, funding, building, complete, decaying. */
     record ProjectInfo(String id, String type, String nationA, String nationB, String stage, double condition) {}
 

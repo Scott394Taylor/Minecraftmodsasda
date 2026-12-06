@@ -1,0 +1,594 @@
+package com.aexm.colonynations.faction;
+
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.nation.NationKind;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Faction membership, holdings and the capital rule (spec 02 section 1, spec 08 section 1.3; docs/factions/design.md).
+ * Pure logic on {@link WorldState}: no Minecraft classes, so it is unit-tested. Every change is returned as a
+ * {@link Change} so {@code core/FactionService} can post the matching events and write colony ranks.
+ * <p>
+ * A faction is a {@link Nation} (spec 00: "Faction replaces nation"). The Java class keeps its old name so saves and
+ * the public API stay compatible; player-facing text says "faction".
+ */
+public final class Factions
+{
+    public static final int HISTORY_CAP = 64;
+
+    /** What changed. {@code faction} is the faction id; {@code other} a settlement or faction id; {@code who} a player. */
+    public record Change(Type type, String faction, String other, String who)
+    {
+    }
+
+    public enum Type
+    {
+        FOUNDED,
+        ENDED,
+        MEMBER_JOINED,
+        MEMBER_LEFT,
+        SETTLEMENT_JOINED,
+        SETTLEMENT_LEFT,
+        CAPITAL_CHANGED
+    }
+
+    /** Result of a player's request (invite, accept, leave). */
+    public enum Outcome
+    {
+        OK,
+        NOT_A_MEMBER,
+        NOT_ALLOWED,
+        ALREADY_MEMBER,
+        NO_INVITE,
+        INVITE_EXPIRED,
+        IN_OTHER_FACTION,
+        SOVEREIGN_MUST_STAY,
+        SOLE_MEMBER,
+        ALREADY_LEAVING,
+        NOT_LEAVING
+    }
+
+    private Factions()
+    {
+    }
+
+    // ------------------------------------------------------------------------------------------------ queries
+
+    /** The faction a player belongs to (spec 02 open decision: one faction per player), or null. */
+    public static Nation factionOf(final WorldState state, final String uuid)
+    {
+        if (uuid == null)
+        {
+            return null;
+        }
+        for (final Nation n : state.nations.values())
+        {
+            if (!n.ended() && n.members.containsKey(uuid))
+            {
+                return n;
+            }
+        }
+        return null;
+    }
+
+    public static FactionRank rankOf(final Nation n, final String uuid)
+    {
+        return n == null || uuid == null ? null : n.members.get(uuid);
+    }
+
+    /** The faction's Sovereign, or null (AI factions have none). */
+    public static String sovereign(final Nation n)
+    {
+        for (final Map.Entry<String, FactionRank> e : n.members.entrySet())
+        {
+            if (e.getValue() == FactionRank.SOVEREIGN)
+            {
+                return e.getKey();
+            }
+        }
+        return null;
+    }
+
+    /** Settlements of the faction that still stand (not ruins). */
+    public static List<Settlement> holdings(final WorldState state, final Nation n)
+    {
+        final List<Settlement> out = new ArrayList<>();
+        for (final String id : n.settlements)
+        {
+            final Settlement s = state.settlement(id);
+            if (s != null && s.state != SettlementState.RUIN)
+            {
+                out.add(s);
+            }
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------------------------------------ identity
+
+    public static void record(final Nation n, final long day, final String type, final String a, final String b)
+    {
+        n.history.add(new FactionEvent(day, type, a, b));
+        while (n.history.size() > HISTORY_CAP)
+        {
+            n.history.remove(0);
+        }
+    }
+
+    /**
+     * A colour from the faction id (golden-ratio hue steps, so factions founded one after another differ):
+     * hue = frac(h * 0.618033988749895) where h is the id's hash, saturation 0.65, brightness 0.90.
+     */
+    public static int colorFor(final String id)
+    {
+        final double h = ((id == null ? 0 : id.hashCode()) & 0x7fffffff) * 0.618033988749895;
+        return hsbToRgb((float) (h - Math.floor(h)), 0.65f, 0.90f);
+    }
+
+    /** HSB to 0xRRGGBB (the same formula as {@code java.awt.Color.HSBtoRGB}, without AWT). */
+    static int hsbToRgb(final float hue, final float sat, final float bri)
+    {
+        int r;
+        int g;
+        int b;
+        final float h = (hue - (float) Math.floor(hue)) * 6.0f;
+        final float f = h - (float) Math.floor(h);
+        final float p = bri * (1.0f - sat);
+        final float q = bri * (1.0f - sat * f);
+        final float t = bri * (1.0f - (sat * (1.0f - f)));
+        switch ((int) h)
+        {
+            case 0 -> { r = (int) (bri * 255 + 0.5f); g = (int) (t * 255 + 0.5f); b = (int) (p * 255 + 0.5f); }
+            case 1 -> { r = (int) (q * 255 + 0.5f); g = (int) (bri * 255 + 0.5f); b = (int) (p * 255 + 0.5f); }
+            case 2 -> { r = (int) (p * 255 + 0.5f); g = (int) (bri * 255 + 0.5f); b = (int) (t * 255 + 0.5f); }
+            case 3 -> { r = (int) (p * 255 + 0.5f); g = (int) (q * 255 + 0.5f); b = (int) (bri * 255 + 0.5f); }
+            case 4 -> { r = (int) (t * 255 + 0.5f); g = (int) (p * 255 + 0.5f); b = (int) (bri * 255 + 0.5f); }
+            default -> { r = (int) (bri * 255 + 0.5f); g = (int) (p * 255 + 0.5f); b = (int) (q * 255 + 0.5f); }
+        }
+        return (r << 16) | (g << 8) | b;
+    }
+
+    /**
+     * Fills what older saves lack (idempotent; runs when the world loads and every day): a colour, a "founded" line,
+     * the owner as Sovereign of a player faction, and each player settlement's owner.
+     */
+    public static void ensureDefaults(final WorldState state)
+    {
+        for (final Nation n : state.nations.values())
+        {
+            if (n.members == null) n.members = new LinkedHashMap<>();
+            if (n.invites == null) n.invites = new LinkedHashMap<>();
+            if (n.leaving == null) n.leaving = new LinkedHashMap<>();
+            if (n.history == null) n.history = new ArrayList<>();
+            if (n.color < 0)
+            {
+                n.color = colorFor(n.id);
+            }
+            if (n.history.isEmpty())
+            {
+                record(n, n.foundedDay, FactionEvent.FOUNDED, n.name, null);
+            }
+            if (!n.isAi() && n.ownerUuid != null && n.members.isEmpty() && !n.ended())
+            {
+                n.members.put(n.ownerUuid, FactionRank.SOVEREIGN);
+            }
+            for (final String id : n.settlements)
+            {
+                final Settlement s = state.settlement(id);
+                if (s != null && s.playerOwned && s.ownerUuid == null)
+                {
+                    s.ownerUuid = n.ownerUuid;
+                }
+                if (s != null && s.grantedRanks == null)
+                {
+                    s.grantedRanks = new LinkedHashMap<>();
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ membership
+
+    /** Lords own at least one standing settlement of the faction; other non-Sovereign members are Members. */
+    public static void refreshLords(final WorldState state, final Nation n)
+    {
+        for (final Map.Entry<String, FactionRank> e : n.members.entrySet())
+        {
+            if (e.getValue() == FactionRank.SOVEREIGN)
+            {
+                continue;
+            }
+            boolean owns = false;
+            for (final Settlement s : holdings(state, n))
+            {
+                owns |= e.getKey().equals(s.ownerUuid);
+            }
+            e.setValue(owns ? FactionRank.LORD : FactionRank.MEMBER);
+        }
+    }
+
+    /** The Sovereign or a Lord invites a player (spec 02 section 1.2). */
+    public static Outcome invite(final WorldState state, final Nation n, final String inviter, final String invitee, final long day)
+    {
+        final FactionRank r = rankOf(n, inviter);
+        if (r == null)
+        {
+            return Outcome.NOT_A_MEMBER;
+        }
+        if (r == FactionRank.MEMBER)
+        {
+            return Outcome.NOT_ALLOWED;
+        }
+        if (n.members.containsKey(invitee))
+        {
+            return Outcome.ALREADY_MEMBER;
+        }
+        n.invites.put(invitee, day);
+        return Outcome.OK;
+    }
+
+    /**
+     * A player accepts an invitation. A player who is the only member of their own faction brings its settlements
+     * along and that faction ends; a player in a faction with other members must leave it first.
+     */
+    public static Outcome accept(final WorldState state, final Nation n, final String uuid, final long day, final int inviteDays,
+                                 final List<Change> changes)
+    {
+        final Long invited = n.invites.get(uuid);
+        if (invited == null)
+        {
+            return Outcome.NO_INVITE;
+        }
+        if (day - invited > inviteDays)
+        {
+            n.invites.remove(uuid);
+            return Outcome.INVITE_EXPIRED;
+        }
+        final Nation old = factionOf(state, uuid);
+        if (old == n)
+        {
+            n.invites.remove(uuid);
+            return Outcome.ALREADY_MEMBER;
+        }
+        if (old != null && old.members.size() > 1)
+        {
+            return Outcome.IN_OTHER_FACTION;
+        }
+        n.invites.remove(uuid);
+        if (old != null)
+        {
+            for (final String id : List.copyOf(old.settlements))
+            {
+                moveSettlement(state, old, n, id, day, changes);
+            }
+            old.members.clear();
+            old.leaving.clear();
+            end(old, day, changes);
+        }
+        n.members.put(uuid, FactionRank.MEMBER);
+        refreshLords(state, n);
+        record(n, day, FactionEvent.JOINED, uuid, null);
+        changes.add(new Change(Type.MEMBER_JOINED, n.id, null, uuid));
+        return Outcome.OK;
+    }
+
+    /** A member asks to leave; they go with their settlements once the cooldown has passed ({@link #dailyLeaves}). */
+    public static Outcome requestLeave(final WorldState state, final String uuid, final long day)
+    {
+        final Nation n = factionOf(state, uuid);
+        if (n == null)
+        {
+            return Outcome.NOT_A_MEMBER;
+        }
+        if (n.members.size() == 1)
+        {
+            return Outcome.SOLE_MEMBER;
+        }
+        if (n.members.get(uuid) == FactionRank.SOVEREIGN)
+        {
+            return Outcome.SOVEREIGN_MUST_STAY;
+        }
+        if (n.leaving.containsKey(uuid))
+        {
+            return Outcome.ALREADY_LEAVING;
+        }
+        n.leaving.put(uuid, day);
+        return Outcome.OK;
+    }
+
+    public static Outcome cancelLeave(final WorldState state, final String uuid)
+    {
+        final Nation n = factionOf(state, uuid);
+        if (n == null)
+        {
+            return Outcome.NOT_A_MEMBER;
+        }
+        return n.leaving.remove(uuid) == null ? Outcome.NOT_LEAVING : Outcome.OK;
+    }
+
+    /**
+     * Completes leaves whose cooldown has passed. The leaver takes every standing settlement they own into a new
+     * faction of their own (they become its Sovereign); the faction left loses {@code stabilityPenalty} Stability
+     * (spec 02 section 1.2).
+     */
+    public static List<Change> dailyLeaves(final WorldState state, final long day, final int cooldownDays, final double stabilityPenalty)
+    {
+        final List<Change> changes = new ArrayList<>();
+        for (final Nation n : List.copyOf(state.nations.values()))
+        {
+            if (n.ended() || n.leaving.isEmpty())
+            {
+                continue;
+            }
+            for (final Map.Entry<String, Long> e : List.copyOf(n.leaving.entrySet()))
+            {
+                if (day - e.getValue() < cooldownDays)
+                {
+                    continue;
+                }
+                final String uuid = e.getKey();
+                n.leaving.remove(uuid);
+                n.members.remove(uuid);
+                record(n, day, FactionEvent.LEFT, uuid, null);
+                changes.add(new Change(Type.MEMBER_LEFT, n.id, null, uuid));
+                if (n.gov != null)
+                {
+                    n.gov.stability = Math.max(0, Math.min(100, n.gov.stability - stabilityPenalty));
+                }
+                final List<Settlement> owned = new ArrayList<>();
+                for (final Settlement s : holdings(state, n))
+                {
+                    if (uuid.equals(s.ownerUuid))
+                    {
+                        owned.add(s);
+                    }
+                }
+                if (!owned.isEmpty())
+                {
+                    final Nation fresh = newPlayerFaction(state, owned.get(0), uuid, day, changes);
+                    for (final Settlement s : owned)
+                    {
+                        if (!s.id.equals(owned.get(0).id))
+                        {
+                            moveSettlement(state, n, fresh, s.id, day, changes);
+                        }
+                        else
+                        {
+                            n.settlements.remove(s.id);
+                            record(n, day, FactionEvent.LOST, s.name, fresh.id);
+                            changes.add(new Change(Type.SETTLEMENT_LEFT, n.id, s.id, uuid));
+                        }
+                    }
+                }
+                refreshLords(state, n);
+            }
+        }
+        return changes;
+    }
+
+    /** A new player faction around {@code first}, with {@code uuid} as Sovereign; {@code first} joins it. */
+    public static Nation newPlayerFaction(final WorldState state, final Settlement first, final String uuid, final long day,
+                                          final List<Change> changes)
+    {
+        final Nation n = new Nation();
+        n.id = state.newId("n");
+        n.kind = NationKind.PLAYER;
+        n.name = first.name;
+        n.ownerUuid = uuid;
+        n.capital = first.id;
+        n.foundedDay = day;
+        n.color = colorFor(n.id);
+        if (uuid != null)
+        {
+            n.members.put(uuid, FactionRank.SOVEREIGN);
+        }
+        state.nations.put(n.id, n);
+        first.nation = n.id;
+        n.settlements.add(first.id);
+        record(n, day, FactionEvent.FOUNDED, n.name, null);
+        changes.add(new Change(Type.FOUNDED, n.id, null, uuid));
+        changes.add(new Change(Type.SETTLEMENT_JOINED, n.id, first.id, uuid));
+        return n;
+    }
+
+    /** Moves a settlement between factions (membership changes and grouping). */
+    public static void moveSettlement(final WorldState state, final Nation from, final Nation to, final String id, final long day,
+                                      final List<Change> changes)
+    {
+        final Settlement s = state.settlement(id);
+        from.settlements.remove(id);
+        if (s == null)
+        {
+            return;
+        }
+        s.nation = to.id;
+        if (!to.settlements.contains(id))
+        {
+            to.settlements.add(id);
+        }
+        record(from, day, FactionEvent.LOST, s.name, to.id);
+        record(to, day, FactionEvent.GAINED, s.name, from.id);
+        changes.add(new Change(Type.SETTLEMENT_LEFT, from.id, id, s.ownerUuid));
+        changes.add(new Change(Type.SETTLEMENT_JOINED, to.id, id, s.ownerUuid));
+    }
+
+    /**
+     * A settlement is gone for good (its colony was deleted; the record is already out of the state). If it was the
+     * capital, spec 08 section 1.3 picks the next one with {@code s} as the old capital; with none left the faction
+     * ends.
+     */
+    public static void loseSettlement(final WorldState state, final Nation n, final Settlement s, final long day, final List<Change> changes)
+    {
+        n.settlements.remove(s.id);
+        record(n, day, FactionEvent.LOST, s.name, null);
+        changes.add(new Change(Type.SETTLEMENT_LEFT, n.id, s.id, s.ownerUuid));
+        if (s.id.equals(n.capital) && !n.ended())
+        {
+            final Settlement next = nextCapital(state, n, s);
+            if (next == null)
+            {
+                end(n, day, changes);
+            }
+            else
+            {
+                n.capital = next.id;
+                record(n, day, FactionEvent.CAPITAL, next.name, s.name);
+                changes.add(new Change(Type.CAPITAL_CHANGED, n.id, next.id, s.id));
+            }
+        }
+        refreshLords(state, n);
+    }
+
+    /**
+     * Spec 02 section 1.2, "a player's colonies now form one faction": a player who is Sovereign of more than one
+     * faction (older saves made one per colony) keeps the oldest; the others' settlements move into it and they end.
+     */
+    public static List<Change> groupPlayerFactions(final WorldState state, final long day)
+    {
+        final List<Change> changes = new ArrayList<>();
+        final Map<String, Nation> keep = new LinkedHashMap<>();
+        final List<Nation> sorted = new ArrayList<>(state.nations.values());
+        sorted.sort(Comparator.comparingLong((Nation n) -> n.foundedDay).thenComparing(n -> n.id));
+        for (final Nation n : sorted)
+        {
+            if (n.isAi() || n.ended())
+            {
+                continue;
+            }
+            final String sov = sovereign(n);
+            if (sov == null)
+            {
+                continue;
+            }
+            final Nation first = keep.putIfAbsent(sov, n);
+            if (first == null)
+            {
+                continue;
+            }
+            for (final String id : List.copyOf(n.settlements))
+            {
+                moveSettlement(state, n, first, id, day, changes);
+            }
+            for (final Map.Entry<String, FactionRank> m : n.members.entrySet())
+            {
+                if (!first.members.containsKey(m.getKey()))
+                {
+                    first.members.put(m.getKey(), FactionRank.MEMBER);
+                    changes.add(new Change(Type.MEMBER_JOINED, first.id, null, m.getKey()));
+                }
+            }
+            n.members.clear();
+            n.leaving.clear();
+            end(n, day, changes);
+            refreshLords(state, first);
+        }
+        return changes;
+    }
+
+    // ------------------------------------------------------------------------------------------------ capital
+
+    /**
+     * Spec 08 section 1.3: when the capital is lost (gone, a ruin, or no longer the faction's), capital status moves
+     * at once to the next available settlement; with none left the faction ends.
+     */
+    public static List<Change> checkCapitals(final WorldState state, final long day)
+    {
+        final List<Change> changes = new ArrayList<>();
+        for (final Nation n : List.copyOf(state.nations.values()))
+        {
+            if (n.ended())
+            {
+                continue;
+            }
+            final Settlement cap = state.settlement(n.capital);
+            final boolean held = cap != null && n.settlements.contains(cap.id) && cap.state != SettlementState.RUIN && n.id.equals(cap.nation);
+            if (held)
+            {
+                continue;
+            }
+            final Settlement next = nextCapital(state, n, cap);
+            if (next == null)
+            {
+                end(n, day, changes);
+                continue;
+            }
+            final String old = n.capital;
+            n.capital = next.id;
+            record(n, day, FactionEvent.CAPITAL, next.name, cap == null ? null : cap.name);
+            changes.add(new Change(Type.CAPITAL_CHANGED, n.id, next.id, old));
+        }
+        return changes;
+    }
+
+    /**
+     * Spec 08 section 1.3 order: highest tier, then highest population, then (connectivity: spec 02 Phase 3, not yet
+     * computed, so skipped) shortest distance to the old capital, then the oldest settlement, then id.
+     */
+    public static Settlement nextCapital(final WorldState state, final Nation n, final Settlement old)
+    {
+        Settlement best = null;
+        for (final Settlement s : holdings(state, n))
+        {
+            if (!n.id.equals(s.nation) || (old != null && s.id.equals(old.id)))
+            {
+                continue;
+            }
+            if (best == null || CAPITAL_ORDER.compare(s, best, old) < 0)
+            {
+                best = s;
+            }
+        }
+        return best;
+    }
+
+    /** Comparison with the old capital as context (negative when {@code a} is the better capital). */
+    private interface CapitalOrder
+    {
+        int compare(Settlement a, Settlement b, Settlement old);
+    }
+
+    private static final CapitalOrder CAPITAL_ORDER = (a, b, old) -> {
+        int c = Integer.compare(b.tier.ordinal(), a.tier.ordinal());
+        if (c != 0) return c;
+        c = Integer.compare(b.population, a.population);
+        if (c != 0) return c;
+        c = Long.compare(distanceSq(a, old), distanceSq(b, old));
+        if (c != 0) return c;
+        c = Long.compare(a.foundedDay, b.foundedDay);
+        return c != 0 ? c : a.id.compareTo(b.id);
+    };
+
+    static long distanceSq(final Settlement s, final Settlement old)
+    {
+        if (old == null || !old.dimension.equals(s.dimension))
+        {
+            return Long.MAX_VALUE;
+        }
+        final long dx = s.x - old.x;
+        final long dz = s.z - old.z;
+        return dx * dx + dz * dz;
+    }
+
+    /** The faction ends: kept on record (relations and history stay), no longer acts or appears as a live faction. */
+    static void end(final Nation n, final long day, final List<Change> changes)
+    {
+        if (n.ended())
+        {
+            return;
+        }
+        n.endedDay = day;
+        // The capital id is kept: older code reads a nation's capital without a null check, and the record shows
+        // where the faction last ruled from.
+        n.invites.clear();
+        record(n, day, FactionEvent.ENDED, n.name, null);
+        changes.add(new Change(Type.ENDED, n.id, null, null));
+    }
+}

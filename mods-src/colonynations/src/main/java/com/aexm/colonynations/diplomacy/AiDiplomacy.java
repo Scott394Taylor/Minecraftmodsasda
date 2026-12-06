@@ -138,7 +138,7 @@ public final class AiDiplomacy
         int ai = 0;
         for (final Nation n : state.nations.values())
         {
-            if (n.isAi())
+            if (n.isAi() && !n.ended())
             {
                 ai++;
                 if (day - n.lastDecisionDay >= interval(content, n, s.decisionMultiplier()))

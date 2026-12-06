@@ -64,7 +64,7 @@ public final class Succession
         final List<Change> out = new ArrayList<>();
         for (final Nation n : List.copyOf(state.nations.values()))
         {
-            if (n.isAi() && rng.nextDouble() < dailyChance(content.governments.get(n.government)))
+            if (n.isAi() && !n.ended() && rng.nextDouble() < dailyChance(content.governments.get(n.government)))
             {
                 out.add(succeed(state, content, n, day, rng, s));
             }

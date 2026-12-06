@@ -12,10 +12,13 @@ import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.eventbus.EventBus;
 import com.minecolonies.api.eventbus.events.colony.ColonyCreatedModEvent;
+import com.aexm.colonynations.faction.Factions;
 import com.minecolonies.api.eventbus.events.colony.ColonyDeletedModEvent;
 import com.minecolonies.api.eventbus.events.colony.ColonyNameChangedModEvent;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -39,7 +42,14 @@ public final class MineColoniesHooks
             if (!e.getColony().getWorld().isClientSide())
             {
                 NationsService.current().ifPresent(svc -> {
-                    PlayerNations.colonyDeleted(svc.state(), e.getColony().getDimension().location().toString(), e.getColony().getID());
+                    final boolean factions = NationsConfig.factions();
+                    final List<Factions.Change> changes = PlayerNations.colonyDeleted(svc.state(),
+                        e.getColony().getDimension().location().toString(), e.getColony().getID(), factions);
+                    if (factions)
+                    {
+                        changes.addAll(Factions.checkCapitals(svc.state(), svc.state().day));
+                        svc.factions().post(changes);
+                    }
                     svc.markDirty();
                 });
             }
@@ -77,7 +87,7 @@ public final class MineColoniesHooks
         }
     }
 
-    static void registerPlayerColony(final NationsService svc, final IColony colony)
+    public static void registerPlayerColony(final NationsService svc, final IColony colony)
     {
         final WorldState state = svc.state();
         final UUID owner = colony.getPermissions().getOwner();
@@ -90,8 +100,11 @@ public final class MineColoniesHooks
         {
             return;
         }
+        final List<Factions.Change> changes = new ArrayList<>();
         PlayerNations.register(state, dim, colony.getID(), colony.getName(), colony.getCenter().getX(), colony.getCenter().getY(),
-            colony.getCenter().getZ(), owner == null ? null : owner.toString(), NationsConfig.loaded() && NationsConfig.GROUP_PLAYER_COLONIES.get());
+            colony.getCenter().getZ(), owner == null ? null : owner.toString(), NationsConfig.factions() && NationsConfig.PLAYER_ONE_FACTION.get(),
+            changes);
+        svc.factions().post(changes);
         svc.markDirty();
     }
 

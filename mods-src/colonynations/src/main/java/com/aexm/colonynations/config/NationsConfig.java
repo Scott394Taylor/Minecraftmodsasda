@@ -109,6 +109,12 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue TOOL_MAX_LEVEL;
     public static final ModConfigSpec.BooleanValue AI_PLANTING;
     public static final ModConfigSpec.BooleanValue CURE_SICK;
+    public static final ModConfigSpec.BooleanValue FACTIONS;
+    public static final ModConfigSpec.BooleanValue PLAYER_ONE_FACTION;
+    public static final ModConfigSpec.BooleanValue SYNC_COLONY_RANKS;
+    public static final ModConfigSpec.IntValue LEAVE_COOLDOWN_DAYS;
+    public static final ModConfigSpec.DoubleValue LEAVE_STABILITY_PENALTY;
+    public static final ModConfigSpec.IntValue INVITE_DAYS;
     public static final ModConfigSpec.IntValue FIELDS_PER_FARMER;
     public static final ModConfigSpec.IntValue PROVISION_INTERVAL;
 
@@ -165,7 +171,7 @@ public final class NationsConfig
             .defineInRange("aggressiveness", 1.0, 0.25, 4.0);
         PROPOSAL_PREVIEW = b.comment("How much the proposal composer reveals about the AI's likely answer: FULL, HINTS or HIDDEN.")
             .defineEnum("proposalPreview", Preview.HINTS);
-        GROUP_PLAYER_COLONIES = b.comment("One nation per player instead of one per colony (spec default: no).").define("groupPlayerColonies", false);
+        GROUP_PLAYER_COLONIES = b.comment("Replaced by factions.playerColoniesFormOneFaction (spec 02) and no longer read.").define("groupPlayerColonies", false);
         MAP_HOSTILE_RANK = b.comment("Give players with Hostile standing MineColonies' Hostile rank in AI colonies. Off by default:",
                 "that rank makes guards attack, which is war (out of scope); Hostile standing then means Neutral rank + closed borders.")
             .define("mapHostileRank", false);
@@ -264,6 +270,21 @@ public final class NationsConfig
             .define("playerAnyGovernment", false);
         b.pop();
 
+        b.push("factions");
+        FACTIONS = b.comment("Factions module 02 (factions, members and ranks). Off: no invitations, no colony ranks written for members, no",
+                "capital transfer and no grouping; the faction records stay as they are.").define("enabled", true);
+        PLAYER_ONE_FACTION = b.comment("All colonies of a player form one faction (spec 02). Off: one faction per colony, as before 0.8.0.")
+            .define("playerColoniesFormOneFaction", true);
+        SYNC_COLONY_RANKS = b.comment("Give faction members a MineColonies rank in every faction colony they do not own: Sovereign and Lords",
+                "become Officer, Members become Friend. Only ranks written by Colony Nations are ever changed or removed again.")
+            .define("syncColonyRanks", true);
+        LEAVE_COOLDOWN_DAYS = b.comment("Days between asking to leave a faction and leaving with your settlements.")
+            .defineInRange("leaveCooldownDays", 3, 0, 60);
+        LEAVE_STABILITY_PENALTY = b.comment("Stability the faction loses when a member leaves (0-100 scale, spec 01).")
+            .defineInRange("leaveStabilityPenalty", 5.0, 0.0, 50.0);
+        INVITE_DAYS = b.comment("Days an invitation to join a faction stays valid.").defineInRange("inviteDays", 7, 1, 60);
+        b.pop();
+
         SPEC = b.build();
     }
 
@@ -274,6 +295,12 @@ public final class NationsConfig
     public static boolean loaded()
     {
         return SPEC.isLoaded();
+    }
+
+    /** Factions module (spec 02) on (also false while the config is not loaded yet). */
+    public static boolean factions()
+    {
+        return SPEC.isLoaded() && ENABLED.get() && FACTIONS.get();
     }
 
     /** Government module on (also false while the config is not loaded yet). */

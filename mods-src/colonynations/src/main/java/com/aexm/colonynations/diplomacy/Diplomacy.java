@@ -82,6 +82,12 @@ public final class Diplomacy
         return insight(n, who) >= 0;
     }
 
+    /**
+     * Called once whenever someone (a player UUID or a nation id) first learns of a faction: spec 02's "faction met"
+     * event. Set by {@code core/FactionService}; a no-op in unit tests.
+     */
+    public static volatile java.util.function.BiConsumer<Nation, String> onFirstContact = (n, who) -> { };
+
     /** Raises {@code who}'s insight about {@code n} to at least {@code level}. Returns true when it went up. */
     public static boolean learn(final Nation n, final String who, final int level)
     {
@@ -96,6 +102,10 @@ public final class Diplomacy
         }
         n.knownBy.add(who);
         n.insight.put(who, Math.max(HEARD, Math.min(TRUSTED, level)));
+        if (before < 0)
+        {
+            onFirstContact.accept(n, who);
+        }
         return true;
     }
 
@@ -112,8 +122,16 @@ public final class Diplomacy
             r.base = Relations.base(self, other, content);
         }
         r.lastContactDay = day;
-        self.knownBy.add(other.id);
-        other.knownBy.add(self.id);
+        final boolean selfNew = self.knownBy.add(other.id);
+        final boolean otherNew = other.knownBy.add(self.id);
+        if (selfNew)
+        {
+            onFirstContact.accept(self, other.id);
+        }
+        if (otherNew)
+        {
+            onFirstContact.accept(other, self.id);
+        }
         return r;
     }
 
@@ -142,7 +160,7 @@ public final class Diplomacy
         final List<Nation> out = new ArrayList<>();
         for (final Nation n : state.nations.values())
         {
-            if (!n.isAi() && player != null && player.equals(n.ownerUuid))
+            if (!n.isAi() && !n.ended() && player != null && player.equals(n.ownerUuid))
             {
                 out.add(n);
             }

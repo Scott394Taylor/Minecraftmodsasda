@@ -58,6 +58,7 @@ public final class NationsService
     private final AiService ai = new AiService(this, diplomacy);
     private final EventService events = new EventService(this, diplomacy, trade, projects);
     private final GovernmentService governments = new GovernmentService(this);
+    private final FactionService factions = new FactionService(this);
     private final TickStats stats = new TickStats();
     private long ticks;
     private boolean coloniesSynced;
@@ -179,6 +180,11 @@ public final class NationsService
         return governments;
     }
 
+    public FactionService factions()
+    {
+        return factions;
+    }
+
     public EventService events()
     {
         return events;
@@ -246,6 +252,7 @@ public final class NationsService
         projects.tick(ticks);
         events.tick(ticks);
         governments.tick(ticks);
+        factions.tick(ticks);
         if (NationsConfig.SPAWNING.get())
         {
             if (ticks % 40 == 0)
@@ -333,6 +340,7 @@ public final class NationsService
         trade.onNewDay(state.day);
         projects.onNewDay(state.day);
         events.onNewDay(state.day);
+        factions.onNewDay(state.day);
         markDirty();
     }
 

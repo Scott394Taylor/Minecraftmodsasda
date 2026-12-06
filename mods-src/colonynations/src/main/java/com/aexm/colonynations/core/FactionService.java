@@ -1,0 +1,372 @@
+package com.aexm.colonynations.core;
+
+import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.api.event.CapitalChangedEvent;
+import com.aexm.colonynations.api.event.FactionEndedEvent;
+import com.aexm.colonynations.api.event.FactionFoundedEvent;
+import com.aexm.colonynations.api.event.FactionMemberEvent;
+import com.aexm.colonynations.api.event.FactionMetEvent;
+import com.aexm.colonynations.api.event.SettlementFactionEvent;
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.diplomacy.Diplomacy;
+import com.aexm.colonynations.faction.FactionRank;
+import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Settlement;
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.permissions.IPermissions;
+import com.minecolonies.api.colony.permissions.Rank;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.NeoForge;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Factions module 02, Phase 1 (docs/factions/design.md): runs {@link Factions} on the live world, posts the faction
+ * events, writes faction members' MineColonies ranks into every faction colony, and answers the player commands
+ * {@code /colonynations faction ...}.
+ * <ul>
+ *   <li>World load: older saves get their defaults, and a player's factions are grouped into one.</li>
+ *   <li>Every day: leaves whose cooldown is over are completed, lost capitals pass on, ranks are written.</li>
+ *   <li>Every minute: ranks are written (a member may have come online, or a colony loaded).</li>
+ * </ul>
+ * Ranks: only loaded colonies are touched; each grant is recorded on the settlement, so a rank the owner set by hand is
+ * never changed and a grant is taken back only while it is still the rank Colony Nations wrote.
+ */
+public final class FactionService
+{
+    static final int RANK_SYNC_TICKS = 1200;
+
+    private final NationsService service;
+    private boolean started;
+
+    FactionService(final NationsService service)
+    {
+        this.service = service;
+    }
+
+    private WorldState state()
+    {
+        return service.state();
+    }
+
+    void tick(final long ticks)
+    {
+        if (!started)
+        {
+            started = true;
+            Diplomacy.onFirstContact = (n, who) -> NeoForge.EVENT_BUS.post(new FactionMetEvent(n.id, who));
+            if (NationsConfig.factions())
+            {
+                Factions.ensureDefaults(state());
+                if (NationsConfig.PLAYER_ONE_FACTION.get())
+                {
+                    post(Factions.groupPlayerFactions(state(), state().day));
+                }
+                post(Factions.checkCapitals(state(), state().day));
+                service.markDirty();
+            }
+        }
+        if (NationsConfig.factions() && ticks % RANK_SYNC_TICKS == 0)
+        {
+            syncRanks();
+        }
+    }
+
+    void onNewDay(final long day)
+    {
+        if (!NationsConfig.factions())
+        {
+            return;
+        }
+        final WorldState state = state();
+        Factions.ensureDefaults(state);
+        post(Factions.dailyLeaves(state, day, NationsConfig.LEAVE_COOLDOWN_DAYS.get(), NationsConfig.LEAVE_STABILITY_PENALTY.get()));
+        post(Factions.checkCapitals(state, day));
+        for (final Nation n : state.nations.values())
+        {
+            if (!n.ended() && !n.members.isEmpty())
+            {
+                Factions.refreshLords(state, n);
+            }
+        }
+        syncRanks();
+        service.markDirty();
+    }
+
+    /** Posts one NeoForge event per change (spec 02, "Public API: NeoForge events"). */
+    public void post(final List<Factions.Change> changes)
+    {
+        for (final Factions.Change c : changes)
+        {
+            switch (c.type())
+            {
+                case FOUNDED -> NeoForge.EVENT_BUS.post(new FactionFoundedEvent(c.faction(), c.who()));
+                case ENDED -> NeoForge.EVENT_BUS.post(new FactionEndedEvent(c.faction()));
+                case MEMBER_JOINED -> NeoForge.EVENT_BUS.post(new FactionMemberEvent(c.faction(), c.who(), true));
+                case MEMBER_LEFT -> NeoForge.EVENT_BUS.post(new FactionMemberEvent(c.faction(), c.who(), false));
+                case SETTLEMENT_JOINED -> NeoForge.EVENT_BUS.post(new SettlementFactionEvent(c.other(), c.faction(), true));
+                case SETTLEMENT_LEFT -> NeoForge.EVENT_BUS.post(new SettlementFactionEvent(c.other(), c.faction(), false));
+                case CAPITAL_CHANGED -> NeoForge.EVENT_BUS.post(new CapitalChangedEvent(c.faction(), c.who(), c.other()));
+            }
+        }
+        if (!changes.isEmpty())
+        {
+            service.markDirty();
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ colony ranks
+
+    /** Writes and takes back members' colony ranks in every loaded faction colony. Returns ranks changed. */
+    public int syncRanks()
+    {
+        if (!NationsConfig.SYNC_COLONY_RANKS.get())
+        {
+            return 0;
+        }
+        int changed = 0;
+        final WorldState state = state();
+        for (final Nation n : state.nations.values())
+        {
+            for (final String id : n.settlements)
+            {
+                final Settlement s = state.settlement(id);
+                if (s == null || s.colonyId < 0)
+                {
+                    continue;
+                }
+                if (s.grantedRanks.isEmpty() && (n.members.isEmpty() || n.ended()))
+                {
+                    continue;
+                }
+                final IColony colony = RealColonies.colony(s);
+                if (colony == null)
+                {
+                    continue;
+                }
+                try
+                {
+                    changed += sync(s, n.ended() ? Map.of() : n.members, colony);
+                }
+                catch (final RuntimeException e)
+                {
+                    ColonyNations.LOGGER.warn("[colonynations] faction ranks for {} failed: {}", s.name, e.toString());
+                }
+            }
+        }
+        if (changed > 0)
+        {
+            service.markDirty();
+        }
+        return changed;
+    }
+
+    private int sync(final Settlement s, final Map<String, FactionRank> members, final IColony colony)
+    {
+        final IPermissions perms = colony.getPermissions();
+        final UUID owner = perms.getOwner();
+        int changed = 0;
+        for (final Map.Entry<String, FactionRank> m : members.entrySet())
+        {
+            final UUID id = uuid(m.getKey());
+            if (id == null || id.equals(owner))
+            {
+                continue;
+            }
+            final FactionRank.ColonyRank wantName = m.getValue().colonyRank();
+            final Rank want = rank(perms, wantName);
+            final String granted = s.grantedRanks.get(m.getKey());
+            if (!perms.getPlayers().containsKey(id))
+            {
+                // MineColonies stores a name with each player; one that never logged in has none known, so the UUID stands in.
+                final String name = playerName(id);
+                if (perms.addPlayer(id, name == null ? id.toString() : name, want))
+                {
+                    s.grantedRanks.put(m.getKey(), wantName.name());
+                    changed++;
+                }
+            }
+            else if (granted != null && !granted.equals(wantName.name())
+                && perms.getRank(id).getId() == rank(perms, FactionRank.ColonyRank.valueOf(granted)).getId())
+            {
+                // Still the rank we wrote: move it to the new one (a Member became a Lord, or the other way).
+                perms.setPlayerRank(id, want, colony.getWorld());
+                s.grantedRanks.put(m.getKey(), wantName.name());
+                changed++;
+            }
+        }
+        for (final Map.Entry<String, String> g : List.copyOf(s.grantedRanks.entrySet()))
+        {
+            if (members.containsKey(g.getKey()))
+            {
+                continue;
+            }
+            final UUID id = uuid(g.getKey());
+            s.grantedRanks.remove(g.getKey());
+            if (id != null && !id.equals(owner) && perms.getPlayers().containsKey(id)
+                && perms.getRank(id).getId() == rank(perms, FactionRank.ColonyRank.valueOf(g.getValue())).getId())
+            {
+                perms.removePlayer(id);
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    private static Rank rank(final IPermissions perms, final FactionRank.ColonyRank r)
+    {
+        return r == FactionRank.ColonyRank.OFFICER ? perms.getRankOfficer() : perms.getRankFriend();
+    }
+
+    private String playerName(final UUID id)
+    {
+        final ServerPlayer online = service.server().getPlayerList().getPlayer(id);
+        if (online != null)
+        {
+            return online.getGameProfile().getName();
+        }
+        final var cache = service.server().getProfileCache();
+        return cache == null ? null : cache.get(id).map(GameProfile::getName).orElse(null);
+    }
+
+    private static UUID uuid(final String s)
+    {
+        try
+        {
+            return s == null ? null : UUID.fromString(s);
+        }
+        catch (final IllegalArgumentException e)
+        {
+            return null;
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ commands
+
+    /** {@code /colonynations faction}: the player's faction, members and holdings. */
+    public List<Component> info(final ServerPlayer player)
+    {
+        final List<Component> out = new ArrayList<>();
+        final Nation n = Factions.factionOf(state(), player.getStringUUID());
+        if (n == null)
+        {
+            out.add(Component.translatable("colonynations.faction.none"));
+            for (final Nation inv : state().nations.values())
+            {
+                if (!inv.ended() && inv.invites.containsKey(player.getStringUUID()))
+                {
+                    out.add(Component.translatable("colonynations.faction.invited", inv.name, inv.id));
+                }
+            }
+            return out;
+        }
+        final Settlement cap = state().settlement(n.capital);
+        out.add(Component.translatable("colonynations.faction.info", n.name, Component.translatable("colonynations.faction.rank."
+            + Factions.rankOf(n, player.getStringUUID()).name().toLowerCase(java.util.Locale.ROOT)), cap == null ? "-" : cap.name,
+            Factions.holdings(state(), n).size(), n.members.size()));
+        for (final Map.Entry<String, FactionRank> m : n.members.entrySet())
+        {
+            final UUID id = uuid(m.getKey());
+            final String name = id == null ? m.getKey() : playerName(id);
+            out.add(Component.translatable("colonynations.faction.member", name == null ? m.getKey() : name,
+                Component.translatable("colonynations.faction.rank." + m.getValue().name().toLowerCase(java.util.Locale.ROOT)),
+                n.leaving.containsKey(m.getKey()) ? Component.translatable("colonynations.faction.member.leaving") : Component.empty()));
+        }
+        return out;
+    }
+
+    public Component invite(final ServerPlayer inviter, final ServerPlayer invitee)
+    {
+        if (!NationsConfig.factions())
+        {
+            return Component.translatable("colonynations.faction.off");
+        }
+        final Nation n = Factions.factionOf(state(), inviter.getStringUUID());
+        if (n == null)
+        {
+            return Component.translatable("colonynations.faction.outcome.not_a_member");
+        }
+        final Factions.Outcome o = Factions.invite(state(), n, inviter.getStringUUID(), invitee.getStringUUID(), state().day);
+        if (o == Factions.Outcome.OK)
+        {
+            service.markDirty();
+            invitee.sendSystemMessage(Component.translatable("colonynations.faction.invitation", inviter.getGameProfile().getName(), n.name, n.id));
+            return Component.translatable("colonynations.faction.invite.sent", invitee.getGameProfile().getName(), n.name);
+        }
+        return outcome(o);
+    }
+
+    public Component accept(final ServerPlayer player, final String factionId)
+    {
+        if (!NationsConfig.factions())
+        {
+            return Component.translatable("colonynations.faction.off");
+        }
+        final Nation n = state().nation(factionId);
+        if (n == null || n.ended())
+        {
+            return Component.translatable("colonynations.faction.outcome.no_invite");
+        }
+        final List<Factions.Change> changes = new ArrayList<>();
+        final Factions.Outcome o = Factions.accept(state(), n, player.getStringUUID(), state().day, NationsConfig.INVITE_DAYS.get(), changes);
+        post(changes);
+        if (o == Factions.Outcome.OK)
+        {
+            syncRanks();
+            return Component.translatable("colonynations.faction.joined", n.name);
+        }
+        return outcome(o);
+    }
+
+    public Component leave(final ServerPlayer player)
+    {
+        if (!NationsConfig.factions())
+        {
+            return Component.translatable("colonynations.faction.off");
+        }
+        final Factions.Outcome o = Factions.requestLeave(state(), player.getStringUUID(), state().day);
+        if (o == Factions.Outcome.OK)
+        {
+            service.markDirty();
+            return Component.translatable("colonynations.faction.leaving", NationsConfig.LEAVE_COOLDOWN_DAYS.get());
+        }
+        return outcome(o);
+    }
+
+    public Component stay(final ServerPlayer player)
+    {
+        final Factions.Outcome o = Factions.cancelLeave(state(), player.getStringUUID());
+        if (o == Factions.Outcome.OK)
+        {
+            service.markDirty();
+            return Component.translatable("colonynations.faction.staying");
+        }
+        return outcome(o);
+    }
+
+    /** Faction ids that invited this player (command suggestions). */
+    public List<String> invitesFor(final String uuid)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final Nation n : state().nations.values())
+        {
+            if (!n.ended() && n.invites.containsKey(uuid))
+            {
+                out.add(n.id);
+            }
+        }
+        return out;
+    }
+
+    private static Component outcome(final Factions.Outcome o)
+    {
+        return Component.translatable("colonynations.faction.outcome." + o.name().toLowerCase(java.util.Locale.ROOT));
+    }
+}

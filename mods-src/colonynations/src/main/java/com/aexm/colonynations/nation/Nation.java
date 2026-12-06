@@ -47,6 +47,26 @@ public final class Nation
     /** How much each player has learned (0 name only .. 3 everything), drives gradual reveal in the UI. */
     public Map<String, Integer> insight = new LinkedHashMap<>();
 
+    // ---------------------------------------------------------------- Factions (spec 02 section 1, docs/factions)
+
+    /** Player members and their rank (player UUID -> rank). AI factions have none: their leader is an NPC. */
+    public Map<String, com.aexm.colonynations.faction.FactionRank> members = new LinkedHashMap<>();
+    /** Players invited to join (UUID -> day of the invitation). */
+    public Map<String, Long> invites = new LinkedHashMap<>();
+    /** Members who asked to leave (UUID -> day they asked); they leave with their settlements after the cooldown. */
+    public Map<String, Long> leaving = new LinkedHashMap<>();
+    /** Faction colour as 0xRRGGBB (also the map border colour, spec 03); -1 until assigned. */
+    public int color = -1;
+    /** Key events, oldest first, at most {@code Factions.HISTORY_CAP}. */
+    public List<com.aexm.colonynations.faction.FactionEvent> history = new ArrayList<>();
+    /** Day the faction ended (no settlement left, spec 08 section 1.3); -1 while it exists. */
+    public long endedDay = -1;
+
+    public boolean ended()
+    {
+        return endedDay >= 0;
+    }
+
     /** Reputation memory (spec A1): treaties this nation kept and broke, with anyone. */
     public int treatiesKept;
     public int treatiesBroken;

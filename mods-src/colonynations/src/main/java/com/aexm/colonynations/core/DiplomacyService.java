@@ -682,7 +682,7 @@ public final class DiplomacyService
             final Set<String> open = new LinkedHashSet<>();
             for (final Nation p : state.nations.values())
             {
-                if (!p.isAi() && p.ownerUuid != null && Treaties.covers(state, content(), p.id, ai.id, "open_borders", day))
+                if (!p.isAi() && !p.ended() && p.ownerUuid != null && Treaties.covers(state, content(), p.id, ai.id, "open_borders", day))
                 {
                     open.add(p.ownerUuid);
                 }
@@ -736,7 +736,7 @@ public final class DiplomacyService
         final long day = day();
         for (final Nation p : state.nations.values())
         {
-            if (p.isAi())
+            if (p.isAi() || p.ended())
             {
                 continue;
             }
@@ -869,7 +869,7 @@ public final class DiplomacyService
         int known = 0;
         for (final Nation ai : state.nations.values())
         {
-            if (!ai.isAi() || !(Diplomacy.knows(ai, player.getStringUUID()) || state.relation(self.id, ai.id) != null))
+            if (!ai.isAi() || ai.ended() || !(Diplomacy.knows(ai, player.getStringUUID()) || state.relation(self.id, ai.id) != null))
             {
                 continue;
             }
