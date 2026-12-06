@@ -24,9 +24,16 @@ paths:
   `government`: `enabled`, `councilJobs`, `councilAutoFill` (false), `playerAnyGovernment` (false).
 - Docs: `mods-src/colonynations/docs/government/` (historical-basis, ground-truth, design with all formulas and
   worked examples, risks-and-questions R-G1..R-G11 and D-G1..D-G9, roadmap with phases 0 to 7).
-- Next: Government Phase 2 (policies and decrees, Stability and Legitimacy change, succession per type, player
-  delegation). R-G2 needs a cited source for Monarchy hereditary succession first. Issue #24 (failing
-  `toolsandplanting` GameTest) is addressed by PR #26.
+- Government Phase 2 (0.13.0-government2, PR from `claude/project-thread-y3grm8`): design sections 11 to 15.
+  Pure classes in `government/`: `Policies` (slots 1,1,2,2,3,4 by Town Hall level, cost 20, decree at Authority 60,
+  else council vote, groups, AI review every 10 days), `GovStats` (target = resting + policies + support shift; 5%
+  of the gap a day, max 1; Influence 0.5 + L/100 + policies, cap 100), `Successions` (rule table per government;
+  heirs after 10 days; Holy Lordship turns to Council Rule below Stability 25; Polis elections every
+  `government.electionDays`), `Delegation` (player ministries Advisory/Delegated/Autonomous for their policies,
+  Influence reserve, Regent = leader seat), `GovernmentDay` (runs it daily from `NationsService.newDay`).
+  Policies come from `tools/textgen/policies.py`: a unique policy must cite `basis-<gov> S<n>` (validator), shared
+  ones make no claim and name a ministry. A player's policies change stats and Influence only (R-G12). R-G2 is
+  resolved; 13 `UNVERIFIED` items remain (R-G1). Admin command `/colonynations government <faction>`.
 - 2026-12-06 09:48 UTC Scott granted full permission for 00 to 08 (all phases, no stop between phases, merge green
   PRs, install with a backup). Order chosen: spec 02 Factions next, then Government Phases 2 to 7, then 03 to 08.
 - Spec 02 docs: `mods-src/colonynations/docs/factions/` (ground-truth, design with formulas and worked examples,
@@ -53,12 +60,13 @@ paths:
   section 14); the validator and `GoalsTest` check it. 2.0 = documented main aim, 1.5 = secondary/partial/debated,
   0.5 = documented opposition. Spec 02's Sultanate faith fit is unsourced and stays 1 (R-F22). Only AI factions have
   goals. "Build core building" and "fortify" are build-planner needs, not actions. Config `factions.goals`.
-- Phase 5 (0.12.0-factions5, PR from `claude/project-thread-y3grm8`), the last of spec 02: design section 14.
+- Phase 5 (0.12.0-factions5, PR #31, merge 8d0498b, CI 47645962984 green), the last of spec 02: design section 14.
   `FactionSoakTest` (pure, 10 AI factions, 100 days, 3 seeds) meets the spec's three checks; wars are 0 because war is
   not built (raids, embargoes and Hostile pairs reported instead). `GoalBalanceTest` keeps every goal between 3% and
   20% of new factions' primary goals (Q-F17, a project target). `LangKeysTest` checks the code's lang keys. Admin
   command `/colonynations goals <faction> [review]`. Package names differ from spec deliverable 4 (map in 14.5).
   `build.gradle` shows test output in CI. No weight changed.
-- Next: Government Phase 2 (see above; R-G2 first).
+- Next: Government Phase 3 (ministries drive the simulation, leader portraits, conversation window, 30 leader lines
+  per type), then Phases 4 to 7, then specs 03 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
