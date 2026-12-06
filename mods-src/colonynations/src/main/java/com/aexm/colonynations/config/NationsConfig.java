@@ -101,6 +101,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue GOV_POLICIES;
     public static final ModConfigSpec.BooleanValue GOV_STAT_CHANGE;
     public static final ModConfigSpec.IntValue GOV_ELECTION_DAYS;
+    public static final ModConfigSpec.BooleanValue GOV_MINISTRIES;
     // Player relations and town life
     public static final ModConfigSpec.BooleanValue PLAYER_RELATIONS;
     public static final ModConfigSpec.BooleanValue TOWN_LIFE;
@@ -306,6 +307,8 @@ public final class NationsConfig
                 "Influence is earned. Off: the stats stay where they are.").define("statChange", true);
         GOV_ELECTION_DAYS = b.comment("Phase 2: days between a Polis's elections of generals (the historical term was one year; game time is",
                 "compressed).").defineInRange("electionDays", 120, 10, 3650);
+        GOV_MINISTRIES = b.comment("Phase 3: council seat effectiveness changes outcomes, and AI councils choose a focus every 10 days. Off: no",
+                "ministry effect (seats can still be staffed).").define("ministries", true);
         b.pop();
 
         b.push("factions");
@@ -421,7 +424,7 @@ public final class NationsConfig
     public static com.aexm.colonynations.government.GovernmentDay.Settings governmentDay()
     {
         return new com.aexm.colonynations.government.GovernmentDay.Settings(government() && GOV_POLICIES.get(), government() && GOV_STAT_CHANGE.get(),
-            GOV_ELECTION_DAYS.get());
+            GOV_ELECTION_DAYS.get(), government() && GOV_MINISTRIES.get());
     }
 
     /** Government module on (also false while the config is not loaded yet). */

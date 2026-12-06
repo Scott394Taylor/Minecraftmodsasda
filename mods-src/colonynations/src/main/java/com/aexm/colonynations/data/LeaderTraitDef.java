@@ -16,6 +16,8 @@ public final class LeaderTraitDef
     public Map<String, Double> benefits = new LinkedHashMap<>();
     public Map<String, Double> drawbacks = new LinkedHashMap<>();
     public List<String> excludes = new ArrayList<>();
+    /** Government Phase 3: how much this trait favours a ministry's plan when the leader arbitrates (missing = 1). */
+    public Map<String, Double> ministries = new LinkedHashMap<>();
 
     public double effect(final String key)
     {

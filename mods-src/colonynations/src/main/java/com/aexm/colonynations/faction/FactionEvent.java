@@ -31,6 +31,8 @@ public final class FactionEvent
     public static final String POLICY = "policy";
     /** Government Phase 2: a = the heir's name, b = null. */
     public static final String HEIR = "heir";
+    /** Government Phase 3: the council's focus changed; a = ministry, b = reason (famine, food, housing, threat, ...). */
+    public static final String COUNCIL = "council";
 
     public long day;
     public String type;

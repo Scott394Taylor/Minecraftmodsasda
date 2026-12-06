@@ -60,7 +60,7 @@ class FactionSoakTest
 
     record Report(Map<String, Integer> foundedByGoal, Map<String, Integer> goalDays, int expansionJoins, int seclusionJoins, int unclaimed, Map<String, Integer> signedByClass,
                   Map<String, Long> pairDaysByClass, int conflicts, int cooperative, int raids, int embargoes, int hostilePairs, double firstMs, double worstMs, double totalMs, String goals,
-                  Map<String, Integer> successions, Map<String, Integer> policyEvents, Map<String, Integer> policiesHeld, double[] statMeans, double[] statRange)
+                  Map<String, Integer> successions, Map<String, Integer> policyEvents, Map<String, Integer> policiesHeld, double[] statMeans, double[] statRange, Map<String, Integer> councils, double[] eRange, Map<Integer, Integer> townHalls)
     {
         double rate(final String cls)
         {
@@ -252,8 +252,12 @@ class FactionSoakTest
         final Map<String, Integer> held = new TreeMap<>();
         final double[] means = new double[5];
         final double[] range = {100, 0};
+        final Map<String, Integer> councils = new TreeMap<>();
+        final double[] eRange = {2, 0};
+        final Map<Integer, Integer> townHalls = new TreeMap<>();
         for (final Nation n : factions)
         {
+            townHalls.merge(GovernmentDay.aiTownHall(state, n), 1, Integer::sum);
             goals.append(String.format("%n  %-28s %-26s %-30s %d settlements; S %.1f L %.1f A %.1f W %.1f I %.1f; policies %s", n.government, n.goal, n.goal2,
                 n.settlements.size(), n.gov.stability, n.gov.legitimacy, n.gov.authority, n.gov.warSupport, n.gov.influence, n.gov.policies));
             for (final FactionEvent e : n.history)
@@ -266,6 +270,15 @@ class FactionSoakTest
                 {
                     policyEvents.merge(e.b, 1, Integer::sum);
                 }
+                else if (FactionEvent.COUNCIL.equals(e.type))
+                {
+                    councils.merge(e.a + ":" + e.b, 1, Integer::sum);
+                }
+            }
+            for (final double e : n.gov.effectiveness.values())
+            {
+                eRange[0] = Math.min(eRange[0], e);
+                eRange[1] = Math.max(eRange[1], e);
             }
             n.gov.policies.forEach(p -> held.merge(p, 1, Integer::sum));
             for (int i = 0; i < 4; i++)
@@ -277,7 +290,7 @@ class FactionSoakTest
             range[1] = Math.max(range[1], n.gov.stability);
         }
         return new Report(foundedByGoal, goalDays, expansion, seclusion, unclaimed, signedByClass, pairDays, conflicts, cooperative, raids, embargoes, hostile, first / 1e6, worst / 1e6,
-            total / 1e6, goals.toString(), successions, policyEvents, held, means, range);
+            total / 1e6, goals.toString(), successions, policyEvents, held, means, range, councils, eRange, townHalls);
     }
 
     @Test
@@ -299,6 +312,9 @@ class FactionSoakTest
         final Map<String, Integer> successions = new TreeMap<>();
         final Map<String, Integer> policyEvents = new TreeMap<>();
         final Map<String, Integer> held = new TreeMap<>();
+        final Map<String, Integer> councils = new TreeMap<>();
+        final double[] eRange = {2, 0};
+        final Map<Integer, Integer> townHalls = new TreeMap<>();
         final double[] means = new double[5];
         double minStability = 100;
         double maxStability = 0;
@@ -308,6 +324,10 @@ class FactionSoakTest
             r.successions().forEach((k, v) -> successions.merge(k, v, Integer::sum));
             r.policyEvents().forEach((k, v) -> policyEvents.merge(k, v, Integer::sum));
             r.policiesHeld().forEach((k, v) -> held.merge(k, v, Integer::sum));
+            r.councils().forEach((k, v) -> councils.merge(k, v, Integer::sum));
+            r.townHalls().forEach((k, v) -> townHalls.merge(k, v, Integer::sum));
+            eRange[0] = Math.min(eRange[0], r.eRange()[0]);
+            eRange[1] = Math.max(eRange[1], r.eRange()[1]);
             for (int i = 0; i < 5; i++)
             {
                 means[i] += r.statMeans()[i] / 3;
@@ -346,7 +366,13 @@ class FactionSoakTest
         System.out.printf("[factions] 3 seeds, government at day 100: successions by outcome %s; policy decisions %s; policies held %s; "
             + "mean Stability %.1f, Legitimacy %.1f, Authority %.1f, War Support %.1f, Influence %.1f; Stability range %.1f to %.1f%n", successions, policyEvents,
             held, means[0], means[1], means[2], means[3], means[4], minStability, maxStability);
+        System.out.printf("[factions] 3 seeds, ministries: council focus changes by ministry:reason %s; seat effectiveness E from %.2f to %.2f; "
+            + "factions by capital Town Hall level at day 100 %s%n", councils, eRange[0], eRange[1], townHalls);
         assertTrue(worst < 50, "a day of 10 factions costs under one 50 ms tick: " + worst);
+        // Within 100 days most soak capitals reach only Town Hall 2 (the Steward alone; local run: 27 of 30, the other 3 at
+        // level 3 with the Envoy), so few factions have a choice of ministries; MinistriesTest covers the arbitration.
+        assertTrue(councils.keySet().stream().map(k -> k.split(":")[0]).distinct().count() >= 2, "councils pick different ministries: " + councils);
+        assertTrue(eRange[0] < eRange[1], "ministers differ in effectiveness");
         assertTrue(policyEvents.getOrDefault("adopted", 0) >= 30, "AI factions adopt policies: " + policyEvents);
         assertTrue(held.size() >= 5, "they choose different policies: " + held);
         assertTrue(means[0] > 20 && means[0] < 90, "Stability neither collapses nor saturates on average: " + means[0]);

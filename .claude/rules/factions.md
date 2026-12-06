@@ -23,8 +23,8 @@ paths:
   modules on the Town Hall, and a Government bookmark. Data comes from `tools/textgen/government.py`. Config section
   `government`: `enabled`, `councilJobs`, `councilAutoFill` (false), `playerAnyGovernment` (false).
 - Docs: `mods-src/colonynations/docs/government/` (historical-basis, ground-truth, design with all formulas and
-  worked examples, risks-and-questions R-G1..R-G11 and D-G1..D-G9, roadmap with phases 0 to 7).
-- Government Phase 2 (0.13.0-government2, PR from `claude/project-thread-y3grm8`): design sections 11 to 15.
+  worked examples, risks-and-questions R-G1..R-G16 and D-G1..D-G12, roadmap with phases 0 to 7).
+- Government Phase 2 (0.13.0-government2, PR #32, merge a9fa618, CI green): design sections 11 to 15.
   Pure classes in `government/`: `Policies` (slots 1,1,2,2,3,4 by Town Hall level, cost 20, decree at Authority 60,
   else council vote, groups, AI review every 10 days), `GovStats` (target = resting + policies + support shift; 5%
   of the gap a day, max 1; Influence 0.5 + L/100 + policies, cap 100), `Successions` (rule table per government;
@@ -66,7 +66,13 @@ paths:
   20% of new factions' primary goals (Q-F17, a project target). `LangKeysTest` checks the code's lang keys. Admin
   command `/colonynations goals <faction> [review]`. Package names differ from spec deliverable 4 (map in 14.5).
   `build.gradle` shows test output in CI. No weight changed.
-- Next: Government Phase 3 (ministries drive the simulation, leader portraits, conversation window, 30 leader lines
-  per type), then Phases 4 to 7, then specs 03 to 08.
+- Government Phase 3 part 1 (0.14.0-government3, PR #33): design section 16. `government/Ministries` (pure): seat
+  effectiveness E stored per ministry each day (AI ministers' skills 15-75 rolled from seed + ministry + name; Wise
+  +0.1; vacant open seat 0.5; closed seat 1); always-on effects of E (production, building, morale, Legitimacy,
+  War Support, Influence, AI proposal chance); AI council every 10 days: score = need x government weight (through
+  goals) x leader weight (leader traits' `ministries` data) x E - cost, course recorded as history event `council`
+  (shown with insight Dealt). Config `government.ministries`. Player factions have no course (D-G12). New R-G15, R-G16.
+- Next: Government Phase 3 part 2 (leader portraits, conversation window, 30 leader lines per type), then Phases 4
+  to 7, then specs 03 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

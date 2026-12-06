@@ -36,7 +36,7 @@ public final class GovStats
     {
         final GovState st = n.gov;
         final GovernmentDef def = content.governments.get(n.government);
-        double t = Governments.resting(st, def, content, stat) + Policies.effect(content, st, stat);
+        double t = Governments.resting(st, def, content, stat) + Policies.effect(content, st, stat) + Ministries.effect(st, stat);
         if ("stability".equals(stat))
         {
             t += (support - 50) * SUPPORT_WEIGHT;
@@ -46,7 +46,7 @@ public final class GovStats
 
     public static double influencePerDay(final Content content, final GovState st)
     {
-        return INFLUENCE_BASE + st.legitimacy / 100.0 + Policies.effect(content, st, "influence");
+        return INFLUENCE_BASE + st.legitimacy / 100.0 + Policies.effect(content, st, "influence") + Ministries.effect(st, "influence");
     }
 
     /** One day for one faction. {@code support} is its Popular Support (0..100). */

@@ -455,7 +455,9 @@ public final class AiDiplomacy
     /** Chance to make a proposal on a day: {@link #PROPOSE_CHANCE} x the propose_trade goal weight, within 0.05 to 0.95. */
     public static double proposeChance(final Content content, final Nation n)
     {
-        return MathUtil.clamp(PROPOSE_CHANCE * Goals.action(content, n, "propose_trade"), 0.05, 0.95);
+        // Government Phase 3: the Envoy's effectiveness and an envoy focus (government/Ministries).
+        return MathUtil.clamp(PROPOSE_CHANCE * Goals.action(content, n, "propose_trade") * com.aexm.colonynations.government.Ministries.proposeMultiplier(
+            n == null ? null : n.gov), 0.05, 0.95);
     }
 
     /** {@link #badChance}, raised by {@code n}'s raid weight when {@code other} is the weaker faction. */

@@ -30,6 +30,10 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   succession follows each government's rule (heirs, contests, the Thing, elections, the Holy Lordship's Council Rule,
   the Sultanate's contested throne); a player sets each ministry to Advisory, Delegated or Autonomous for its
   policies, with an advisor feed. `/colonynations government <faction>` (operators) shows it all.
+  Government Phase 3 part 1 (design section 16): ministers' effectiveness changes outcomes (production, building,
+  morale, Legitimacy, War Support, Influence, AI proposals), and every 10 days an AI faction's council picks a course
+  from its ministries' needs, its goals and its leader's traits, logged in the faction's history with the reason
+  (visible once you have dealt with that faction). Config `government.ministries`.
   Factions, module 02, Phase 1 ([docs/factions/design.md](docs/factions/design.md)): all of a player's colonies form
   one faction; invite other players (`/colonynations faction invite|accept|leave|stay`), who get Officer or Friend rank
   in every faction colony; leaving takes your colonies after 3 days; a lost capital passes to the next settlement by

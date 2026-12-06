@@ -8,5 +8,8 @@
   },
   "excludes": [
     "cautious"
-  ]
+  ],
+  "ministries": {
+    "marshal": 1.3
+  }
 }

@@ -445,6 +445,23 @@ LEADER_TRAITS = {
                      benefits={"happiness": 0.5, "loyalty": 5}, drawbacks={"upkeep": 0.1}, excludes=["greedy", "cruel"]),
 }
 
+# Government Phase 3 (design section 16): how much each leader trait favours a ministry when the leader arbitrates
+# between the council's plans. Leader traits are personal and fictional (spec 01 section 1.4), so these are game
+# design, not historical claims. A missing ministry counts as 1.
+LEADER_MINISTRIES = {
+    "brave": {"marshal": 1.3},
+    "greedy": {"steward": 1.3, "spiritual": 0.8},
+    "cruel": {"marshal": 1.2, "spiritual": 0.8},
+    "charismatic": {"envoy": 1.2, "spiritual": 1.2},
+    "paranoid": {"marshal": 1.3, "envoy": 0.7},
+    "honorable": {"envoy": 1.2},
+    "cunning": {"envoy": 1.3},
+    "pious_leader": {"spiritual": 1.4},
+    "ambitious": {"works": 1.3, "marshal": 1.1},
+    "cautious": {"steward": 1.2, "marshal": 0.8},
+    "generous": {"spiritual": 1.2, "steward": 0.9},
+}
+
 # Culture -> government weights (replaces the five Phase-1 Nations governments). A missing government has weight 0.
 CULTURE_GOVERNMENTS = {
     "northfolk": {"jarldom": 4, "clan_chiefdom": 2, "military_order_state": 1, "monarchy": 1},
@@ -561,6 +578,24 @@ GOV_LANG = {
     "colonynations.gov.ai_government": "%1$s (modelled on %2$s). Ruler: %3$s %4$s.",
     "colonynations.gov.ai_traits": "Government traits: %1$s. Leader traits: %2$s.",
     "colonynations.ministry.leader": "Regent",
+    # Government Phase 3: ministries drive the simulation (docs/government/design.md section 16).
+    "colonynations.gov.council_effects": "Your council's effect now: Legitimacy target %1$s, War Support target %2$s, Influence %3$s a day.",
+    "colonynations.gov.council_effects_note": "Effectiveness above 1.00 helps and below 1.00 hurts. An open seat left vacant counts 0.50; a seat the Town Hall has not opened counts 1.00.",
+    "colonynations.gov.ai_focus": "Council course: %1$s, because %2$s (since day %3$s).",
+    "colonynations.gov.ai_focus_none": "Council course: nothing pressing.",
+    "colonynations.faction.history.council": "The council set its course: %1$s, because %2$s",
+    "colonynations.command.government.council": "  Council: E %1$s. Focus: %2$s (%3$s, need %4$s, day %5$s)",
+}
+
+# Why an AI council chose its course (Ministries.need); shown after "because".
+COUNCIL_REASONS = {
+    "famine": "towns are starving",
+    "food": "food stores are short",
+    "housing": "towns are crowded",
+    "threat": "a hostile neighbour is strong",
+    "treaties": "few neighbours are bound by treaty",
+    "morale": "spirits are low",
+    "legitimacy": "the ruler's right to rule is questioned",
 }
 
 
@@ -576,6 +611,8 @@ def write(data, lang, write_json):
     for sid, text in SUCCESSION_NAMES.items():
         lang[f"colonynations.succession.{sid}"] = text
     lang.update(GOV_LANG)
+    for rid, text in COUNCIL_REASONS.items():
+        lang[f"colonynations.council_reason.{rid}"] = text
     for cid, c in CLIMATES.items():
         write_json(os.path.join(data, "climates", cid + ".json"), {"priority": c["priority"], "tags": c["tags"]})
         lang[f"colonynations.climate.{cid}"] = c["name"]
@@ -615,6 +652,8 @@ def write(data, lang, write_json):
     for tid, t in LEADER_TRAITS.items():
         body = {"weight": t.get("weight", 1.0), "benefits": t["benefits"], "drawbacks": t["drawbacks"],
                 "excludes": t.get("excludes", [])}
+        if tid in LEADER_MINISTRIES:
+            body["ministries"] = LEADER_MINISTRIES[tid]
         write_json(os.path.join(data, "leader_traits", tid + ".json"), body)
         lang[f"colonynations.leader_trait.{tid}"] = t["name"]
         lang[f"colonynations.leader_trait.{tid}.benefit"] = t["benefit"]

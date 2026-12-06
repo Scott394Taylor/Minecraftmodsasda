@@ -296,9 +296,18 @@ public final class FactionPanelService
         if (!n.history.isEmpty())
         {
             rows.add(Row.line(Component.translatable("colonynations.panel.history_header"), NationsViewPayload.HEADER));
-            for (int i = n.history.size() - 1; i >= Math.max(0, n.history.size() - HISTORY_ROWS); i--)
+            // Council decisions show only with diplomatic insight (spec 01 section 3.2).
+            final boolean councils = mine || insight >= Diplomacy.DEALT;
+            int shown = 0;
+            for (int i = n.history.size() - 1; i >= 0 && shown < HISTORY_ROWS; i--)
             {
-                rows.add(Row.line(historyLine(n.history.get(i))));
+                final FactionEvent e = n.history.get(i);
+                if (!councils && FactionEvent.COUNCIL.equals(e.type))
+                {
+                    continue;
+                }
+                rows.add(Row.line(historyLine(n, e)));
+                shown++;
             }
         }
     }
@@ -572,7 +581,7 @@ public final class FactionPanelService
             : Component.translatable("colonynations.government." + n.government);
     }
 
-    private Component historyLine(final FactionEvent e)
+    private Component historyLine(final Nation n, final FactionEvent e)
     {
         final Object a;
         final Object b;
@@ -586,6 +595,13 @@ public final class FactionPanelService
             // Government Phase 2: a = policy id, b = adopted / repealed / rejected.
             a = Component.translatable("colonynations.policy." + e.a);
             b = Component.translatable("colonynations.policy_change." + (e.b == null ? "adopted" : e.b));
+        }
+        else if (FactionEvent.COUNCIL.equals(e.type))
+        {
+            // Government Phase 3: a = ministry, b = the need behind the council's course.
+            a = n.government == null || e.a == null ? Component.translatable("colonynations.ministry." + e.a)
+                : Component.translatable("colonynations.office." + n.government + "." + e.a);
+            b = Component.translatable("colonynations.council_reason." + (e.b == null ? "food" : e.b));
         }
         else if (FactionEvent.SUCCESSION.equals(e.type))
         {

@@ -7,5 +7,9 @@
   "drawbacks": {
     "successionShock": 0.2
   },
-  "excludes": []
+  "excludes": [],
+  "ministries": {
+    "envoy": 1.2,
+    "spiritual": 1.2
+  }
 }

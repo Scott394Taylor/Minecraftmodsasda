@@ -10,5 +10,9 @@
   "excludes": [
     "greedy",
     "cruel"
-  ]
+  ],
+  "ministries": {
+    "spiritual": 1.2,
+    "steward": 0.9
+  }
 }
