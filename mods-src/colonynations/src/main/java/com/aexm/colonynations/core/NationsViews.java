@@ -240,7 +240,7 @@ final class NationsViews
         final List<Nation> out = new ArrayList<>();
         for (final Nation n : state().nations.values())
         {
-            if (n.isAi() && (Diplomacy.knows(n, uuid) || Diplomacy.knows(n, self.ownerUuid)))
+            if (n.isAi() && !n.ended() && (Diplomacy.knows(n, uuid) || Diplomacy.knows(n, self.ownerUuid)))
             {
                 out.add(n);
             }

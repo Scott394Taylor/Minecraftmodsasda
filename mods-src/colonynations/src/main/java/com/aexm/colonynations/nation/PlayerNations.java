@@ -1,13 +1,19 @@
 package com.aexm.colonynations.nation;
 
+import com.aexm.colonynations.faction.FactionEvent;
+import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.settlement.SettlementTier;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * Player colonies take part in diplomacy as nations (spec A1). Spec default (open decision 2): one nation per colony;
- * with {@code groupPlayerColonies} all colonies of one owner form one nation. Player colonies are only recorded here;
+ * Player colonies take part in diplomacy as factions (spec A1, spec 02 section 1.2). Spec 02 replaced the old default
+ * of one nation per colony: with {@code factions.playerColoniesFormOneFaction} (default on) all colonies of a player
+ * form one faction. Player colonies are only recorded here;
  * Colony Nations never changes them except through agreed mechanics (treaties, trades, projects).
  */
 public final class PlayerNations
@@ -32,6 +38,18 @@ public final class PlayerNations
     public static Settlement register(final WorldState state, final String dimension, final int colonyId, final String colonyName,
                                       final int x, final int y, final int z, final String ownerUuid, final boolean group)
     {
+        return register(state, dimension, colonyId, colonyName, x, y, z, ownerUuid, group, new ArrayList<>());
+    }
+
+    /**
+     * Records a player colony (idempotent). With {@code group} (spec 02: "a player's colonies now form one faction")
+     * the colony joins the faction its owner belongs to, whatever their rank; otherwise, or if the owner has none, it
+     * founds a new faction with the owner as Sovereign. Changes are added to {@code changes}.
+     */
+    public static Settlement register(final WorldState state, final String dimension, final int colonyId, final String colonyName,
+                                      final int x, final int y, final int z, final String ownerUuid, final boolean group,
+                                      final List<Factions.Change> changes)
+    {
         final Settlement known = find(state, dimension, colonyId);
         if (known != null)
         {
@@ -40,12 +58,16 @@ public final class PlayerNations
         Nation nation = null;
         if (group && ownerUuid != null)
         {
-            for (final Nation n : state.nations.values())
+            nation = Factions.factionOf(state, ownerUuid);
+            if (nation == null)
             {
-                if (!n.isAi() && ownerUuid.equals(n.ownerUuid))
+                for (final Nation n : state.nations.values())
                 {
-                    nation = n;
-                    break;
+                    if (!n.isAi() && !n.ended() && ownerUuid.equals(n.ownerUuid))
+                    {
+                        nation = n;
+                        break;
+                    }
                 }
             }
         }
@@ -58,24 +80,22 @@ public final class PlayerNations
         s.z = z;
         s.colonyId = colonyId;
         s.playerOwned = true;
+        s.ownerUuid = ownerUuid;
         s.state = SettlementState.REAL;
         s.tier = SettlementTier.HAMLET;
         s.foundedDay = state.day;
         s.lastSimDay = state.day;
+        state.settlements.put(s.id, s);
         if (nation == null)
         {
-            nation = new Nation();
-            nation.id = state.newId("n");
-            nation.kind = NationKind.PLAYER;
-            nation.name = colonyName;
-            nation.ownerUuid = ownerUuid;
-            nation.capital = s.id;
-            nation.foundedDay = state.day;
-            state.nations.put(nation.id, nation);
+            Factions.newPlayerFaction(state, s, ownerUuid, state.day, changes);
+            return s;
         }
         s.nation = nation.id;
         nation.settlements.add(s.id);
-        state.settlements.put(s.id, s);
+        Factions.record(nation, state.day, FactionEvent.GAINED, s.name, null);
+        Factions.refreshLords(state, nation);
+        changes.add(new Factions.Change(Factions.Type.SETTLEMENT_JOINED, nation.id, s.id, ownerUuid));
         return s;
     }
 
@@ -85,26 +105,45 @@ public final class PlayerNations
      */
     public static void colonyDeleted(final WorldState state, final String dimension, final int colonyId)
     {
+        colonyDeleted(state, dimension, colonyId, false);
+    }
+
+    /**
+     * A colony was deleted. AI settlements become ruins (the capital rule then runs in
+     * {@link Factions#checkCapitals}). A player settlement is removed; with {@code factionRules} its faction follows
+     * spec 08 section 1.3 (the capital moves to the next settlement, or the faction ends when none is left), otherwise
+     * the old rule applies (first remaining settlement, the nation is kept without settlements).
+     */
+    public static List<Factions.Change> colonyDeleted(final WorldState state, final String dimension, final int colonyId, final boolean factionRules)
+    {
+        final List<Factions.Change> changes = new ArrayList<>();
         final Settlement s = find(state, dimension, colonyId);
         if (s == null)
         {
-            return;
+            return changes;
         }
         if (!s.playerOwned)
         {
             s.state = SettlementState.RUIN;
             s.colonyId = -1;
-            return;
-        }
-        final Nation n = state.nation(s.nation);
-        if (n != null)
-        {
-            n.settlements.remove(s.id);
-            if (s.id.equals(n.capital))
-            {
-                n.capital = n.settlements.isEmpty() ? null : n.settlements.get(0);
-            }
+            return changes;
         }
         state.settlements.remove(s.id);
+        final Nation n = state.nation(s.nation);
+        if (n == null)
+        {
+            return changes;
+        }
+        if (factionRules)
+        {
+            Factions.loseSettlement(state, n, s, state.day, changes);
+            return changes;
+        }
+        n.settlements.remove(s.id);
+        if (s.id.equals(n.capital))
+        {
+            n.capital = n.settlements.isEmpty() ? null : n.settlements.get(0);
+        }
+        return changes;
     }
 }

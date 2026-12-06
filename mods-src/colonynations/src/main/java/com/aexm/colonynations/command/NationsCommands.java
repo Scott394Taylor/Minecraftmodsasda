@@ -25,6 +25,8 @@ import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -77,6 +79,17 @@ public final class NationsCommands
         root.then(Commands.literal("event").requires(CommandSourceStack::isPlayer)
             .then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("choice", StringArgumentType.word()).executes(NationsCommands::eventChoose))));
+        // Player-facing: factions (spec 02 section 1.2): your faction, invitations, leaving.
+        root.then(Commands.literal("faction").requires(CommandSourceStack::isPlayer).executes(NationsCommands::factionInfo)
+            .then(Commands.literal("invite").then(Commands.argument("player", EntityArgument.player())
+                .executes(c -> factionDo(c, "invite"))))
+            .then(Commands.literal("accept").then(Commands.argument("faction", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(NationsService.current()
+                    .map(x -> x.factions().invitesFor(c.getSource().getPlayer() == null ? "" : c.getSource().getPlayer().getStringUUID()))
+                    .orElse(List.of()), b))
+                .executes(c -> factionDo(c, "accept"))))
+            .then(Commands.literal("leave").executes(c -> factionDo(c, "leave")))
+            .then(Commands.literal("stay").executes(c -> factionDo(c, "stay"))));
         // Admin and test tooling (op level 2).
         root.then(admin("status").executes(NationsCommands::status));
         root.then(admin("list").executes(NationsCommands::listNations)
@@ -143,6 +156,42 @@ public final class NationsCommands
         root.then(admin("perf").executes(c -> perf(c, false))
             .then(Commands.literal("reset").executes(c -> perf(c, true))));
         event.getDispatcher().register(root);
+    }
+
+    /** {@code /colonynations faction}: your faction, your rank, its members (core/FactionService). */
+    private static int factionInfo(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        if (svc == null || player == null)
+        {
+            return 0;
+        }
+        for (final Component line : svc.factions().info(player))
+        {
+            ctx.getSource().sendSuccess(() -> line, false);
+        }
+        return 1;
+    }
+
+    /** {@code /colonynations faction invite|accept|leave|stay}. */
+    private static int factionDo(final CommandContext<CommandSourceStack> ctx, final String what) throws CommandSyntaxException
+    {
+        final NationsService svc = service(ctx);
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        if (svc == null || player == null)
+        {
+            return 0;
+        }
+        final Component reply = switch (what)
+        {
+            case "invite" -> svc.factions().invite(player, EntityArgument.getPlayer(ctx, "player"));
+            case "accept" -> svc.factions().accept(player, StringArgumentType.getString(ctx, "faction"));
+            case "leave" -> svc.factions().leave(player);
+            default -> svc.factions().stay(player);
+        };
+        ctx.getSource().sendSuccess(() -> reply, false);
+        return 1;
     }
 
     /** {@code /colonynations event <id> <choice>}: what a choice line of an event's chat card runs. */

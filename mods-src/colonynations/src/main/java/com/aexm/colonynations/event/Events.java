@@ -210,7 +210,7 @@ public final class Events
         }
         for (final Nation n : state.nations.values())
         {
-            if (!n.isAi() || Diplomacy.insight(n, player.ownerUuid) < Diplomacy.MET || openWith(state, player.id, n.id) != null)
+            if (!n.isAi() || n.ended() || Diplomacy.insight(n, player.ownerUuid) < Diplomacy.MET || openWith(state, player.id, n.id) != null)
             {
                 continue;
             }
@@ -366,7 +366,7 @@ public final class Events
                 double worst = Double.MAX_VALUE;
                 for (final Nation o : state.nations.values())
                 {
-                    if (o == n || !o.isAi() || !Diplomacy.knows(o, player.ownerUuid))
+                    if (o == n || !o.isAi() || o.ended() || !Diplomacy.knows(o, player.ownerUuid))
                     {
                         continue;
                     }
@@ -1020,7 +1020,7 @@ public final class Events
         final List<Nation> out = new ArrayList<>();
         for (final Nation x : state.nations.values())
         {
-            if (!x.isAi() || x == them || x.id.equals(third) || state.relation(us.id, x.id) == null)
+            if (!x.isAi() || x.ended() || x == them || x.id.equals(third) || state.relation(us.id, x.id) == null)
             {
                 continue;
             }

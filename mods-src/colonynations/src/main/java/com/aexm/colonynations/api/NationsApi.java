@@ -37,6 +37,36 @@ public final class NationsApi implements INationsApi
     }
 
     @Override
+    public Optional<NationInfo> factionOfPlayer(final java.util.UUID player)
+    {
+        return state().map(s -> com.aexm.colonynations.faction.Factions.factionOf(s, player == null ? null : player.toString()))
+            .map(NationsApi::info);
+    }
+
+    @Override
+    public java.util.Map<java.util.UUID, String> factionMembers(final String factionId)
+    {
+        final java.util.Map<java.util.UUID, String> out = new java.util.LinkedHashMap<>();
+        state().map(s -> s.nation(factionId)).ifPresent(n -> n.members.forEach((k, v) -> {
+            try
+            {
+                out.put(java.util.UUID.fromString(k), v.name());
+            }
+            catch (final IllegalArgumentException ignored)
+            {
+                // not a player UUID; skip
+            }
+        }));
+        return out;
+    }
+
+    @Override
+    public boolean factionEnded(final String factionId)
+    {
+        return state().map(s -> s.nation(factionId)).map(n -> n.ended()).orElse(false);
+    }
+
+    @Override
     public List<NationInfo> nations()
     {
         return state().map(s -> s.nations.values().stream().map(NationsApi::info).toList()).orElse(List.of());

@@ -647,6 +647,43 @@ STATIC_LANG.update({
     "colonynations.command.perf_reset": "Counters reset.",
 })
 
+# Factions module 02 (docs/factions): membership commands and history.
+STATIC_LANG.update({
+    "colonynations.faction.off": "Factions are turned off on this server.",
+    "colonynations.faction.none": "You are not in a faction. Found a colony to found one, or accept an invitation.",
+    "colonynations.faction.invited": "%1$s invited you: /colonynations faction accept %2$s",
+    "colonynations.faction.info": "%1$s: you are its %2$s. Capital %3$s, %4$s settlement(s), %5$s member(s).",
+    "colonynations.faction.member": "  %1$s, %2$s%3$s",
+    "colonynations.faction.member.leaving": " (leaving)",
+    "colonynations.faction.rank.sovereign": "Sovereign",
+    "colonynations.faction.rank.lord": "Lord",
+    "colonynations.faction.rank.member": "Member",
+    "colonynations.faction.invitation": "%1$s invites you to join %2$s. Your colonies would come with you. Accept: /colonynations faction accept %3$s",
+    "colonynations.faction.invite.sent": "Invitation sent to %1$s to join %2$s.",
+    "colonynations.faction.joined": "You joined %1$s. Its members now have a rank in your colonies, and you in theirs.",
+    "colonynations.faction.leaving": "You will leave in %1$s day(s), taking the colonies you own. The faction loses some Stability. Changed your mind: /colonynations faction stay",
+    "colonynations.faction.staying": "You stay in your faction.",
+    "colonynations.faction.outcome.ok": "Done.",
+    "colonynations.faction.outcome.not_a_member": "You are not in a faction.",
+    "colonynations.faction.outcome.not_allowed": "Only the Sovereign or a Lord can invite.",
+    "colonynations.faction.outcome.already_member": "That player is already in this faction.",
+    "colonynations.faction.outcome.no_invite": "You have no invitation from that faction.",
+    "colonynations.faction.outcome.invite_expired": "That invitation has expired.",
+    "colonynations.faction.outcome.in_other_faction": "Leave your faction first: it has other members.",
+    "colonynations.faction.outcome.sovereign_must_stay": "The Sovereign cannot leave a faction that has other members.",
+    "colonynations.faction.outcome.sole_member": "You are its only member; there is nobody to leave.",
+    "colonynations.faction.outcome.already_leaving": "You are already leaving.",
+    "colonynations.faction.outcome.not_leaving": "You were not leaving.",
+    "colonynations.faction.history.founded": "%1$s was founded",
+    "colonynations.faction.history.ended": "%1$s came to an end",
+    "colonynations.faction.history.joined": "A new member joined",
+    "colonynations.faction.history.left": "A member left",
+    "colonynations.faction.history.gained": "%1$s joined the faction",
+    "colonynations.faction.history.lost": "%1$s left the faction",
+    "colonynations.faction.history.capital": "The capital moved to %1$s",
+})
+
+
 def write_json(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:

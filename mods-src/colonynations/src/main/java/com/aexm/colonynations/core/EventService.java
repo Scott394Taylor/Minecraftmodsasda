@@ -148,7 +148,7 @@ public final class EventService
         final long seed = service.server().overworld().getSeed();
         for (final Nation n : List.copyOf(state().nations.values()))
         {
-            if (n.isAi() || n.ownerUuid == null || online(n.ownerUuid) == null)
+            if (n.isAi() || n.ended() || n.ownerUuid == null || online(n.ownerUuid) == null)
             {
                 continue;
             }

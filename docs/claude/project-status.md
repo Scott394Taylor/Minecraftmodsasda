@@ -1,4 +1,4 @@
-# Project status snapshot (2026-12-06, 09:45 UTC)
+# Project status snapshot (2026-12-06, updated 11:30 UTC)
 
 Written at the handoff from Claude cloud sessions to Claude Code on Scott's PC. It goes stale: check the live state
 with `gh pr list`, `gh issue list` and the instance's `mods` folder, and update this file when something changes.
@@ -11,21 +11,23 @@ Per-addon detail (next phases, open questions): `handoff.md`.
 | #6 | `chore/repo-scaffold` | Charter repo layout: `pack/` snapshot of configs, issue and PR templates, `checks.yml` (JSON/TOML parse, no JARs/logs/saves/secrets), `docs/` (CHANGELOG, CONTRIBUTING, CREDITS, DECISIONS, KNOWN_ISSUES), `.gitignore` | Open since 2026-12-02. It has no check runs at all: they never started during that day's GitHub Actions outage. Its `build-mods` job only builds folders that have a `gradlew`, and no addon has one. Closes #4. |
 | #8 | `claude/project-thread-wubf2u` | Colony Trade 0.1.0 | Open. Scott tested trading in game: OK. |
 | #18 | `claude/project-thread-7dtlq4` | Colony Freight Dispatcher fix | Open, ready for review, CI green |
-| #26 | `claude/project-thread-y3grm8` | Colony Nations 0.7.1-cures: sick AI-town citizens get their cure (issue #24) | Open, opened 2026-12-06 by the Factions thread |
+| #27 | `claude/project-thread-y3grm8` | Colony Nations 0.8.0-factions1: Factions spec 02 Phase 1 (faction membership, colony ranks, capital transfer) | Open, opened 2026-12-06 by the Factions thread; merged by it when CI is green (Scott's full permission for specs 00-08) |
 
 Merged (all by Scott): #9 Colony Minds Phase 0; #10, #20 Colony Relations Phases 0 to 4; #11, #19 Colony Nations
-Phases 0 to 6 and 6.1; #23 Government v2 Phase 0 and 1 (Factions 01); #12 to #17 Colony Freight Phases 0 to 6b;
+Phases 0 to 6 and 6.1; #23 Government v2 Phase 0 and 1 (Factions 01); #26 the issue #24 fix (merged by the
+Factions thread under Scott's full permission); #12 to #17 Colony Freight Phases 0 to 6b;
 #22 the first version of these Claude Code docs. #21 (Government v2) was merged into PR #19's branch
 `claude/project-thread-y09okx` nine seconds after #19 itself, so it never reached `main` directly; #23 carried the
 same work to `main`. Don't reuse `claude/project-thread-y09okx`.
 
-No cloud session is working on the repo any more: every thread was stopped with its work pushed.
+The cloud project thread "Build faction government modules" works on the Factions specs again (branch
+`claude/project-thread-y3grm8`); the local Claude Code migration was reversed at 09:42 UTC.
 
 ## CI on `main`
 
 | Workflow | Last run on `main` | Result |
 |---|---|---|
-| colonynations | 47633419377 (f488a42, Government merge) | Build + JUnit green; in-game tests 7 of 8, `toolsandplanting` failed (issue #24) |
+| colonynations | 47636894961 (6c14dac, PR #26 merge) | Green (build, JUnit, all GameTests) |
 | colonyrelations | 47633134582 (0e336e6, PR #20 merge) | Green |
 | colonyfreight | 47595859287 (17dcbcd, PR #17 merge) | Green |
 | colonyminds | 47596794058 (5359fd0) | Green |
@@ -40,7 +42,6 @@ No cloud session is working on the repo any more: every thread was stopped with 
 | 4 | chore, P1 | Snapshot the instance into the repo (manifest, configs, docs, CI) | PR #6 |
 | 5 | chore, P2 | Add read-only instance audit script | Not started |
 | 7 | crash, P0 | Crash at launch: Sentry Mechanical Arm 1.3.7 mixin fails on TaCZ 1.2.0 | The audit disabled Sentry Mechanical Arm and a duplicate TaCZ 1.1.8 jar |
-| 24 | bug, P2 | Colony Nations GameTest toolsandplanting fails on main (R-G11) | PR #26 closes it |
 
 Issues #1 to #7 all date from the 2026-12-02 audit, which worked around most of them in the instance without closing
 them. Ask Scott whether to close or update them.
@@ -52,7 +53,7 @@ them. Ask Scott whether to close or update them.
 | colonytrade | PR #8 build | 2026-12-05 | PR #8 CI | Not on `main` | Trading tested OK |
 | colonyminds | 0.0.1-design | 2026-12-05 | run 47508542570 (be9a265) | No: `main` adds the switch-off when Colony Relations is loaded | No |
 | colonyrelations | 0.4.0-phase4 | 2026-12-05 | run 47614313586 (6b19fe3) | Yes (only docs differ) | Not on 0.4.0 |
-| colonynations | 0.6.1-tools | 2026-12-05 | run 47616098571 (2f67c96) | No: `main` is 0.7.0-government1 | No |
+| colonynations | 0.6.1-tools | 2026-12-05 | run 47616098571 (2f67c96) | No: `main` is 0.7.1-cures | No |
 | colonyfreight | 0.6.0-phase6 | 2026-12-05 | run 47585802392 (59318bb) | Gameplay yes; `main` adds benchmark counters | No |
 
 ## Waiting on Scott
@@ -60,7 +61,7 @@ them. Ask Scott whether to close or update them.
 - Review or merge PRs #6, #8, #18.
 - Backups: the charter says keep the last 5; the backups folder had 23 entries at the last count and none were
   pruned, because pruning was raised with Scott and not answered. Don't delete backups without his OK.
-- Whether to install Colony Nations 0.7.0 (Government, one-way save change) and a fresh Colony Minds build.
+- Whether to install Colony Nations 0.7.x or later (Government, one-way save change to schema 2) and a fresh Colony Minds build.
 - Colony Freight: don't seat a Dispatcher until PR #18 lands; whether to accept the missed 30% target.
 - The open questions per addon in `handoff.md` (Nations Q1-Q18, Government D-G1 to D-G9, Relations Q12-Q18,
   Minds Q1-Q10, including Q10's "design only until you say go").

@@ -77,11 +77,11 @@ Always:
 | `colonytrade` | Several colonies per player, Trade tab in the Town Hall, supply caravans, self-taught recipes | not merged | #8 | PR #8 build, trading tested OK |
 | `colonyminds` | Hazard-aware pathing, autonomy, explainable decisions (Phase 0 design + skeleton) | 0.0.1-design | none | 0.0.1-design (older build), not tested |
 | `colonyrelations` | Friendship, courtship, marriage, family, player romance, colony events (Phases 0-4) | 0.4.0-phase4 | none | 0.4.0-phase4, not played yet |
-| `colonynations` | AI nations, diplomacy, trade, joint projects; home of the Factions modules (Government v2 Phase 0-1) | 0.7.0-government1 | #26 (0.7.1-cures) | 0.6.1-tools, not played yet |
+| `colonynations` | AI nations, diplomacy, trade, joint projects; home of the Factions modules (Government v2 Phase 0-1, Factions 02 Phase 1 in PR) | 0.7.1-cures | #27 (0.8.0-factions1) | 0.6.1-tools, not played yet |
 | `colonyfreight` | Logistics: task board, Dispatcher, reservations, Depot, Freight Dock, KPIs | 0.6.0-phase6 | #18 (Dispatcher fix) | 0.6.0-phase6, not played yet |
 
-Colony Nations' in-game test `toolsandplanting` failed on `main` (issue #24); PR #26 fixes the most likely cause
-(sick citizens in AI towns); see `docs/claude/handoff.md`.
+Colony Nations' in-game test `toolsandplanting` failed on `main` (issue #24); PR #26 (merged) fixed the most likely
+cause (sick citizens in AI towns); see `docs/claude/handoff.md`.
 
 Per-addon notes (status, Scott's decisions, verified MineColonies facts, gotchas) are in `.claude/rules/<modid>.md`.
 They load automatically when you open a file under that addon; read them before changing an addon.

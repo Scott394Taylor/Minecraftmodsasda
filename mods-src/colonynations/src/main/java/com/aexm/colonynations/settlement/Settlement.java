@@ -46,6 +46,13 @@ public final class Settlement
     public int colonyId = -1;
     /** Player-nation settlements wrap an existing player colony and are never simulated. */
     public boolean playerOwned;
+    /** Player settlements: the MineColonies owner's UUID (the faction Lord of this settlement, spec 02 section 1.2). */
+    public String ownerUuid;
+    /**
+     * MineColonies ranks Colony Nations wrote into this colony for faction members (player UUID -> rank name, see
+     * {@code FactionRank.ColonyRank}). Only these are ever changed or removed again; ranks the owner set stay.
+     */
+    public Map<String, String> grantedRanks = new LinkedHashMap<>();
     /** Why this planned settlement cannot be founded where it is (terrain, a colony moved in, ...); null if it can. */
     public String blockedReason;
     /** Day {@link #blockedReason} was set; the site is tried again a day later. -1 = never (older saves retry at once). */

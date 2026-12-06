@@ -161,7 +161,7 @@ public final class Founding
         long bestDist = Long.MAX_VALUE;
         for (final Nation n : state.nations.values())
         {
-            if (!n.isAi() || !culture.equals(n.culture) || n.settlements.size() >= settings.maxSettlements())
+            if (!n.isAi() || n.ended() || !culture.equals(n.culture) || n.settlements.size() >= settings.maxSettlements())
             {
                 continue;
             }

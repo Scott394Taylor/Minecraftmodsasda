@@ -138,7 +138,7 @@ public final class AiService
         final long day = state().day;
         for (final Nation p : List.copyOf(state().nations.values()))
         {
-            if (p.isAi() || p.ownerUuid == null || !Diplomacy.knows(a, p.ownerUuid) || !Diplomacy.knows(b, p.ownerUuid))
+            if (p.isAi() || p.ended() || p.ownerUuid == null || !Diplomacy.knows(a, p.ownerUuid) || !Diplomacy.knows(b, p.ownerUuid))
             {
                 continue;
             }
@@ -177,7 +177,7 @@ public final class AiService
         }
         for (final Nation p : List.copyOf(state().nations.values()))
         {
-            if (p.isAi() || p.ownerUuid == null || !Diplomacy.knows(n, p.ownerUuid))
+            if (p.isAi() || p.ended() || p.ownerUuid == null || !Diplomacy.knows(n, p.ownerUuid))
             {
                 continue;
             }
@@ -229,7 +229,7 @@ public final class AiService
         final List<AiDiplomacy.News> all = new ArrayList<>();
         for (final Nation n : List.copyOf(state().nations.values()))
         {
-            if (n.isAi())
+            if (n.isAi() && !n.ended())
             {
                 all.addAll(AiDiplomacy.decideNow(state(), content(), n, day, s, rng));
             }
