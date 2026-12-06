@@ -47,6 +47,10 @@ Accept if U ≥ 0. The refusal reason is the weakest component (shown as a hint 
 
 **Worked examples** (`DiplomacyTest`): a mercantile + opportunistic Sunreach nation offered a trade agreement: terms 16.24, relation 5, needs 4, risk 2, U = 17.24, accepted. An isolationist + proud Stonehold council offered open borders: U = −10.26, refused with "want better terms".
 
+### Built in Phase 3
+
+Meeting and insight, the opinion an AI nation has of a player's colony (which adds what its towns think of the player), the treaty lifecycle (sign, renew, expire, break, lapse, withdraw, cooldown), envoys, gifts, embargo and the ledger are specified with worked examples in [12-phase-3.md](12-phase-3.md). The formula above is used unchanged.
+
 ## B4. Trade prices (`trade/Prices`)
 
 - `market = clamp(1 + e × need − e × surplusShare, 0.5, 2)`, `surplusShare = min(1, surplus / (14·use + 1))`, `e` = the good's elasticity

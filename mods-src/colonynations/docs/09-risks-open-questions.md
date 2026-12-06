@@ -13,6 +13,8 @@
 | R7 | Save growth from rejected-region records | low | small | one short string per region; could be compacted later |
 | R8 | Chunk loads during a paste if the player leaves mid-founding | low | brief load | one founding at a time; Structurize finishes in seconds |
 | R9 | Unexplored check misses chunks a player only flew over | by design | a settlement may appear in land seen from far | threshold is time spent (1 minute), as Scott chose |
+| R10 | The Nations page extends MineColonies' `AbstractWindowTownHall` (a core class, not API) and loads into its book layout | medium on updates | the tab or page stops opening | every hook is wrapped so a failure only logs and MineColonies' own window keeps working; `/colonynations diplomacy` and talking in person do not need the page |
+| R11 | Friend rank from open borders is MineColonies' stock Friend rank (includes hitting citizens) | low | a player with open borders can hurt townsfolk | hurting townsfolk still costs standing ([10](10-player-relations.md)), which ends the treaty when it falls far enough |
 
 ## Open questions for Scott
 
@@ -22,6 +24,9 @@
 - **Q4 Marriage alliances.** Colony Relations handles relationships inside one colony. A marriage between your leader and an AI leader needs cross-colony support there. Build that in Colony Relations (Phase 3 here), or drop marriage alliances?
 - **Q5 Hostile rank.** Keep `mapHostileRank` off (hostile nations only embargo and protest, guards never attack you), or turn it on?
 - **Q6 Currency.** Emeralds (spec default) unless Trade Post is added.
+- **Q7 Letters.** The spec has a second channel, letters through a Messenger building or Postbox. Phase 3 has envoys from the Town Hall and talking in person. Build the Postbox (a new block), or leave it out?
+- **Q8 Map.** The spec's world map of known nations is not built. Options: a nations layer on MineColonies' colony map, Xaero waypoints for known towns, or neither.
+- **Q9 Envoy as a citizen.** Envoys are abstract (travel time and road risk, no citizen leaves). A real citizen could be marked "away" for the trip without walking. Wanted?
 
 ## Unverified
 
