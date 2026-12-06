@@ -68,6 +68,9 @@
   ],
   "captiveLabor": {
     "work": "farm",
+    "jobs": [
+      "farmer"
+    ],
     "exits": [
       "manumission",
       "ransom",

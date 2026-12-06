@@ -197,7 +197,7 @@ public final class Construction
 
     private boolean start(final NationsService service, final Settlement s, final IColony colony, final ServerLevel level, final long now)
     {
-        final List<HandOff.Step> steps = HandOff.ordered(HandOff.plan(s, RealColonies.snapshot(colony, s)));
+        final List<HandOff.Step> steps = HandOff.ordered(HandOff.plan(s, RealColonies.snapshot(service.state(), colony, s)));
         if (steps.isEmpty())
         {
             return false;

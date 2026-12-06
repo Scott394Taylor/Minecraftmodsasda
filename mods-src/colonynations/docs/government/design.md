@@ -447,7 +447,8 @@ target(stat)   = clamp(0, 100, resting + policy effects + (stat = Stability ? (s
 each day       : stat += clamp((target − stat) × 0.05, −1, +1)
 Influence      : += 0.5 + Legitimacy / 100 + policy influence effects, capped at 100
 support        : Popular Support 0..100. AI: population-weighted mean morale of its towns.
-                 Player: MineColonies overall happiness (IColony#getOverallHappiness, 1 to 10) × 10, averaged over loaded colonies
+                 Player: MineColonies overall happiness (IColony#getOverallHappiness, 1 to 10) × 10, averaged over loaded colonies;
+                 since Phase 7 part 3 the mean happiness of the franchise only (adults who are not captives, section 25.6)
 ```
 
 A shock (a succession, below) moves a stat at once; the drift closes 5% of the gap a day, so half of a shock is
@@ -1682,3 +1683,110 @@ Two jizya disputes (the AI kept the old rate) and one resistance to the levy (th
 over, Loyalty climbs to 100 and no revolt happens; a levy takes someone only every few hundred days. The tests assert
 that a Sultanate collects the jizya, the corps stays below 100 and the levy takes someone in 3 × 200 days. The forced-war
 soak (section 23.8) is unchanged: no Sultanate captive reached a fifth.
+
+## 25. Captives as real citizens, and the franchise (Phase 7, part 3a)
+
+Spec 01 section 1.5 "Captive labor": "Representation: real MineColonies citizens with a captive status when loaded; an
+abstract count in the AI simulation", "Captives cannot serve as guards and work below free citizens' efficiency",
+"Captive status excludes courtship, romance, and marriage", "Labeled departure: child citizens are never given captive
+status"; hard constraint on the franchise ("configurable (default: all adult citizens)"). Code: `war/CaptiveCitizens`
+and `war/CaptiveMark` (pure, `CaptiveCitizensTest` 12 tests), `core/CaptiveKeeper` (applies it to a colony),
+`government/Franchise` (pure, `FranchiseTest` 2), `integration/RelationsLink` (tells Colony Relations), and Colony
+Relations 0.5.0 (`integration/Vetoes`, rule 1b of `RomanceGate`). Every number here is game balance (R-G28).
+
+The abstract count of section 23 stays the truth. Real citizens show it while they can be seen, and the real world
+wins when it differs (a captive citizen who died or was removed is gone from the count).
+
+### 25.1 Where captives live, and how many
+
+```
+site     = the holder's capital, if it is a real colony (state REAL, a colony id); none otherwise
+when     = every 40 ticks, while that colony is loaded and active (an AI capital: awake, a player is near)
+how many = AI capital : min(held, floor(beds x 0.25))           captives take up to a quarter of the beds
+           player     : min(held, beds - free citizens)          only free beds: no citizen of yours moves out
+order    = home factions with the most captives first; at most `town_life.newCitizensPerRun` arrive per check
+```
+
+An AI capital's free people take the rest of its beds: Town life (`TownKeeper`) now fills it to
+`min(population, beds - captives wanted)` free citizens and counts free citizens as `citizens - captive citizens`; its
+moving out never removes a captive, and it never trains one. A real colony's population, as written back to the
+abstract record (`RealColonies.snapshot`: when an AI town falls asleep, and for player towns before each day's war), counts free citizens only.
+Worked examples [CaptiveCitizensTest]: an AI capital with 20 beds holding 9: `floor(20 x 0.25) = 5` live there; with
+11 beds `floor(2.75) = 2`; a player's colony with 20 beds and 16 citizens takes `20 - 16 = 4`, a full one none.
+Holding 2 of faction d and 4 of e with 5 wanted: 3 of e arrive at the first check (3 per check), then 1 of e and 1 of d.
+
+### 25.2 Captive status
+
+- Stored in this mod's save (`WorldState.captiveCitizens`: settlement, citizen id, UUID, holder, home, since), because
+  MineColonies has no addon slot on a citizen (ground truth section 9). Keyed by **UUID**: MineColonies reuses free
+  citizen ids for newcomers (`CitizenManager#createAndRegisterCivilianData`, lines 327-337: "This ensures that citizen
+  IDs are getting reused"), so an id alone could mark the wrong person.
+- **Never a child** (labeled departure): a new captive citizen is an adult (MineColonies' new civilians start with
+  `isChild = false`, `CitizenData.java:141`, and `initForNewCivilian` does not change it), a child's mark is dropped
+  (`CaptiveCitizensTest#theRealWorldWins`), and a child born in the colony is free.
+- **No courtship, romance or marriage**: each check clears a captive's MineColonies partner on both sides
+  (`ICitizenData#setPartner(0)`, as MineColonies' own `RelationshipRewardTemplate` parts a couple). Colony Relations
+  0.5.0 refuses romance to a citizen another mod reports as unfree (IMC `romance_veto`, a `BiPredicate<IColony,
+  Integer>`; Colony Nations sends it when Colony Relations is loaded): rule 1b of its `RomanceGate`, right after the
+  child rule and before any setting, so romance stats, romantic states and marriage are all refused, and the gate's
+  re-check on every read parts a couple. Not stopped: MineColonies' own births may still pick a captive as a parent
+  (`ReproductionManager#trySpawnChild` has no hook; R-G28).
+- **No office**: a captive cannot be appointed to a council seat and is not offered on the appointment page.
+
+### 25.3 Work (only where the model documents it)
+
+```
+jobs     = the government data's captiveLabor.jobs (Jarldom farmer, Pharaonic Throne farmer, Polis miner); none when
+           the model documents no captive labour or enableCaptiveLabor is off
+each check: a guard job, or any job not in `jobs`, is taken away (IAssignsCitizen#removeCitizen);
+            a jobless captive is put into a built building of one of `jobs` that has room (IAssignsJob#assignCitizen)
+skills   = each skill at most max(1, floor(0.5 x the colony's free adults' average of that skill))
+```
+
+The skill cap is how "work below free citizens' efficiency" reaches real citizens (in simulated towns it is the 0.5
+rate of 23.3). The validator checks that `jobs` are the MineColonies job ids of the work (farm: `farmer`, mine:
+`miner`, build: `builder`; `ModJobs.java` lines 13-17). MineColonies hires jobless adults by itself every 500 ticks,
+so a captive without a documented job (a Monarchy's, or a Jarldom's when every farm is full) may be hired into any job,
+a guard tower included, and is taken off it at the next check, up to 2 seconds later (R-G28).
+Worked example [CaptiveCitizensTest]: free adults average 12 in a skill: a captive keeps at most 6; average 13.9: 6.
+
+### 25.4 Leaving
+
+| What happened | Real citizens |
+|---|---|
+| Ransom, exchange, release, flight, revolt (the count of a home falls) | that many leave the colony, newest first (removed, never killed) |
+| Manumission (Jarldom S7) | those living as citizens stay where they are, now free (their town's population + 1 each); the rest join the largest simulated town as before |
+| The capital moves, captives or `realCitizens` are switched off | all leave; they arrive at the new site when it is a real colony |
+| A captive citizen died or was removed | the count of that home falls by one (real wins) |
+| The settlement became a ruin or lost its colony | the marks are dropped; the count stays (held abstractly) |
+
+Worked examples [CaptiveCitizensTest]: 3 living, 2 ransomed: the two newest leave; a Jarldom frees 3 of whom 2 live in
+its capital of 20: the capital counts 22 and one joins the largest simulated town.
+
+### 25.5 What players see
+
+- The Captives page adds "N of them live in <capital> as citizens with captive status ..." or that they are held as
+  a count.
+- In the colony they are ordinary-looking citizens; Colony Relations shows no romance options for them.
+- Config `government.captives.realCitizens` (true). Off: captives stay a count and captive citizens leave.
+- GameTest `GovernmentGameTests` (step "real captives"): 2 captives arrive as adults with no partner and no
+  undocumented job, the romance veto names them and no free citizen, a second check changes nothing, and a release
+  sends them away.
+
+### 25.6 The franchise
+
+Popular Support of a player faction (section 12) is now the mean happiness of the citizens in its franchise, per
+loaded colony (each citizen's `ICitizenHappinessHandler#getHappiness`, the values MineColonies averages for
+`getOverallHappiness`), times 10, averaged over colonies; 50 when none counts.
+
+```
+counts(citizen) = adult and not a captive, and, with polisFranchise = HISTORICAL in a Polis, a man
+```
+
+- Default `government.polisFranchise = ALL_ADULTS`: every adult citizen who is not a captive (spec default; a
+  labeled departure for the Polis). Children never count (before part 3 they did, through
+  `getOverallHappiness`). Captives never count: they are not citizens of the faction that holds them (D-G24).
+- `HISTORICAL`: a Polis counts adult men only, as the Athenian Assembly was "the body of male citizens 18 years of
+  age or over" (Historical Basis section 6, S8). Foreigners (metics) have no in-game counterpart. Other governments
+  have no documented franchise in this mod and are unchanged.
+- `FranchiseTest` is the validator rule of deliverable 9 "Franchise defaults to all adult citizens".

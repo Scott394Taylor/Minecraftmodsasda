@@ -3,7 +3,7 @@
 Friendship, courtship, marriage and family for MineColonies citizens, with player relationships and
 player-resolved colony events. Personal build for the Arcanus Ex Machina pack (MC 1.21.1, NeoForge, MineColonies 1.1.1420).
 
-**Status: Phase 4 (full events and colony view), version 0.4.1 (new default keys: Talk = mouse button 4, Journal = Shift + Left Alt).** Built from Scott's spec, phase by phase. See `docs/`.
+**Status: Phase 4 (full events and colony view), version 0.5.0 (unfree citizens: Colony Nations' war captives never court, love or marry; 0.4.1 set the default keys Talk = mouse button 4, Journal = Shift + Left Alt).** Built from Scott's spec, phase by phase. See `docs/`.
 
 | Doc | What |
 |---|---|
@@ -79,6 +79,11 @@ player-resolved colony events. Personal build for the Arcanus Ex Machina pack (M
 
 * Romance only between two adults who aren't family, and never configurable (`core/RomanceGate.java`, unit-tested over every
   combination of settings). Re-checked on every read, so old saves or other mods can't leave a child in a romantic state.
+* Never an unfree citizen (0.5.0): a mod may report citizens who may not court, love or marry over NeoForge IMC (method
+  `romance_veto`, a `BiPredicate<IColony, Integer>`, read by `integration/Vetoes`). Colony Nations 0.23.0 and later report
+  its war captives (its Factions spec 01 section 1.5). The gate refuses them right after the child check, whatever the
+  settings, and the same re-check on every read parts any couple one of them is in. A veto that throws is logged and
+  switched off until restart.
 * No Mixins. Its own save file per colony (`<world>/<dimension>/data/colonyrelations_<id>.dat`): removing the mod leaves
   MineColonies' colonies untouched.
 

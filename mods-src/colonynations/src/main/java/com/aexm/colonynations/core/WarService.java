@@ -187,7 +187,7 @@ public final class WarService
             final IColony colony = RealColonies.colony(s);
             if (colony != null)
             {
-                HandOff.sync(s, RealColonies.snapshot(colony, s));
+                HandOff.sync(s, RealColonies.snapshot(state(), colony, s));
                 s.defense = MathUtil.round2(Economy.defense(s, content()));
             }
         }

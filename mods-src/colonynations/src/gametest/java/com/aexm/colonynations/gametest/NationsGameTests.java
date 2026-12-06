@@ -248,7 +248,7 @@ public final class NationsGameTests
                     a.buildings.add(new BuildingRecord("residence", 1));
                     a.population = Math.max(a.population, 5);
                     svc.markDirty();
-                    note("A grew while away: " + HandOff.plan(a, RealColonies.snapshot(colonyA, a)).size() + " step(s) pending");
+                    note("A grew while away: " + HandOff.plan(a, RealColonies.snapshot(svc.state(), colonyA, a)).size() + " step(s) pending");
                     next(Stage.VISIT);
                 }
                 case VISIT -> {
@@ -257,7 +257,7 @@ public final class NationsGameTests
                     next(Stage.WAIT_GROWTH);
                 }
                 case WAIT_GROWTH -> {
-                    final List<HandOff.Step> left = HandOff.plan(a, RealColonies.snapshot(colonyA, a));
+                    final List<HandOff.Step> left = HandOff.plan(a, RealColonies.snapshot(svc.state(), colonyA, a));
                     final IBuilding hall = colonyA.getServerBuildingManager().getTownHall();
                     final int residences = count(colonyA, "residence");
                     final int citizens = colonyA.getCitizenManager().getCurrentCitizenCount();

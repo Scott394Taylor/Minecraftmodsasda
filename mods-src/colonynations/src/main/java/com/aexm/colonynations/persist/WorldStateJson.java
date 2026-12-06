@@ -180,6 +180,8 @@ public final class WorldStateJson
         s.demands.removeIf(x -> x == null || x.id == null || x.from == null || x.to == null || x.goal == null);
         if (s.captives == null) s.captives = d.captives;
         s.captives.removeIf(g -> g == null || g.holder == null || g.home == null || g.count <= 0);
+        if (s.captiveCitizens == null) s.captiveCitizens = d.captiveCitizens;
+        s.captiveCitizens.removeIf(m -> m == null || m.settlement == null || m.uuid == null || m.holder == null || m.home == null);
         if (s.plannedRegions == null) s.plannedRegions = d.plannedRegions;
         if (s.rejectedRegions == null) s.rejectedRegions = d.rejectedRegions;
         s.settlements.values().forEach(st -> {

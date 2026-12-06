@@ -43,6 +43,7 @@ client/     Relationships bookmark (ScreenEvent + BlockUI Loader), WindowCitizen
             Phase 3: WindowDialogue, WindowJournal, ClientKeys (Talk G, Journal J)
             Phase 4: SocialTab (Town Hall bookmark), WindowSocial (Town Hall page), WindowSocialBook (stand-alone),
             SocialLists, WindowFamilyTree
+integration/ 0.5.0: Vetoes (IMC method `romance_veto`: other mods name unfree citizens, read by RomanceGate's rule 1b)
 command/    /colonyrelations
 config/     server config (all spec keys)
 ```

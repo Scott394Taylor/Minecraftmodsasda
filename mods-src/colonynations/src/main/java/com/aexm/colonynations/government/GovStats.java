@@ -14,8 +14,9 @@ import java.util.List;
  *                    + (stat = stability ? (support - 50) x 0.2 : 0)
  *   each day       : stat += clamp((target - stat) x 0.05, -1, +1), then clamp to 0..100
  *   influence      : += 0.5 + legitimacy / 100 + policies(influence), clamped to 0..100
- *   support        = Popular Support 0..100: mean morale of the faction's simulated towns, or MineColonies overall
- *                    happiness x 10 for real colonies (computed by the caller)
+ *   support        = Popular Support 0..100: mean morale of the faction's simulated towns, or for a player faction the
+ *                    mean happiness x 10 of the citizens in its franchise (Phase 7 part 3, design 25.6; computed by
+ *                    the caller)
  * </pre>
  * Shocks (a succession crisis, a leaving member, a cut-off settlement) move a stat at once; the drift then brings it
  * back towards its target, 5% of the gap a day, so a shock fades with a half-life of about 14 days (ln 2 / 0.05).

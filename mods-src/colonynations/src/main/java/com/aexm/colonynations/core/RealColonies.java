@@ -35,8 +35,11 @@ public final class RealColonies
         return IColonyManager.getInstance().getColonyByDimension(s.colonyId, dimension(s.dimension));
     }
 
-    /** What the colony really has, relative to the settlement centre (input of {@link HandOff#sync}). */
-    public static HandOff.RealSnapshot snapshot(final IColony colony, final Settlement s)
+    /**
+     * What the colony really has, relative to the settlement centre (input of {@link HandOff#sync}). Its population counts
+     * free citizens only: captive citizens (Government Phase 7 part 3, design 25.1) are held, not the town's people.
+     */
+    public static HandOff.RealSnapshot snapshot(final com.aexm.colonynations.persist.WorldState state, final IColony colony, final Settlement s)
     {
         final List<HandOff.RealBuilding> buildings = new ArrayList<>();
         for (final IBuilding b : colony.getServerBuildingManager().getBuildings().values())
@@ -48,6 +51,7 @@ public final class RealColonies
             buildings.add(new HandOff.RealBuilding(b.getBuildingType().getRegistryName().getPath(), b.getBuildingLevel(),
                 b.getPosition().getX() - s.x, b.getPosition().getZ() - s.z));
         }
-        return new HandOff.RealSnapshot(colony.getCitizenManager().getCurrentCitizenCount(), buildings);
+        final int captives = com.aexm.colonynations.war.CaptiveCitizens.count(state, s.id);
+        return new HandOff.RealSnapshot(Math.max(0, colony.getCitizenManager().getCurrentCitizenCount() - captives), buildings);
     }
 }

@@ -65,6 +65,9 @@
   ],
   "captiveLabor": {
     "work": "farm",
+    "jobs": [
+      "farmer"
+    ],
     "exits": [
       "exchange"
     ]

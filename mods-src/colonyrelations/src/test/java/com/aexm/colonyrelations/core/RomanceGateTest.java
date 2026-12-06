@@ -42,6 +42,39 @@ class RomanceGateTest
         }
     }
 
+    /** Colony Nations' war captives (its spec 01 section 1.5): an unfree citizen never passes, whatever the settings. */
+    @Test
+    void unfreeCitizensNeverPassWhateverTheSettings()
+    {
+        final RomanceGate.Party[] free = {RomanceGate.Party.ofPlayer(), RomanceGate.Party.ofCitizen(false, true), RomanceGate.Party.ofCitizen(false, false)};
+        final RomanceGate.Party[] unfree = {RomanceGate.Party.ofCitizen(false, true, true), RomanceGate.Party.ofCitizen(false, false, true)};
+        for (final boolean romance : BOOLS)
+        {
+            for (final boolean player : BOOLS)
+            {
+                for (final RomanceGate.Pool pool : RomanceGate.Pool.values())
+                {
+                    final RomanceGate.Settings s = new RomanceGate.Settings(romance, player, pool);
+                    for (final RomanceGate.Party captive : unfree)
+                    {
+                        for (final RomanceGate.Party other : free)
+                        {
+                            assertFalse(RomanceGate.canRomance(captive, other, false, s));
+                            assertFalse(RomanceGate.canRomance(other, captive, false, s));
+                        }
+                        for (final RomanceGate.Party other : unfree)
+                        {
+                            assertFalse(RomanceGate.canRomance(captive, other, false, s));
+                        }
+                    }
+                }
+            }
+        }
+        // The same two adults pass once neither is unfree.
+        assertTrue(RomanceGate.canRomance(RomanceGate.Party.ofCitizen(false, true, false), RomanceGate.Party.ofCitizen(false, false, false), false,
+            RomanceGate.Settings.DEFAULT));
+    }
+
     @Test
     void adultCitizensCanRomanceUnlessRelatedOrDisabled()
     {

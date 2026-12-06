@@ -82,6 +82,14 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   Janissary corps; a devshirme levy every 60 days takes subject people from towns that are not major cities into the
   corps and palace service; the corps is paid, wants an accession donative from each new ruler and revolts when
   unpaid; a fifth of the Sultanate's war captives joins it. Config `government.sultanate.enabled`, `protectedShare`.
+  Government Phase 7 part 3a (design section 25): while a faction's capital is a loaded colony, its captives live there
+  as real citizens with captive status (an AI capital gives them up to a quarter of its beds; your colony only free
+  beds, so none of your citizens moves out). They are always adults, never guards, only do the documented work
+  (farmer or miner), keep half the skill of your free adults, have no partner, and Colony Relations 0.5.0 or later
+  refuses them courtship, romance and marriage. They leave when ransomed, exchanged, released or when they flee;
+  freed thralls stay as free citizens. Popular Support now counts the franchise: adult citizens who are not captives
+  (`government.polisFranchise = HISTORICAL` counts a Polis's adult men only, as Athens did). Config
+  `government.captives.realCitizens`.
   Factions, module 02, Phase 1 ([docs/factions/design.md](docs/factions/design.md)): all of a player's colonies form
   one faction; invite other players (`/colonynations faction invite|accept|leave|stay`), who get Officer or Friend rank
   in every faction colony; leaving takes your colonies after 3 days; a lost capital passes to the next settlement by

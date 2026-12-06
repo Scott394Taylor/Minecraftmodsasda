@@ -439,6 +439,7 @@ public final class GovernmentGameTests
                     events(gov, player);
                     captives(svc, gov, player);
                     sultanate(svc, gov);
+                    realCaptives(svc);
                     note("player nation adopted " + player.government + " (eligible: " + eligible + "), climate " + gov.climateOf(colony) + ", style "
                         + colony.getStructurePack());
                     next(Stage.HOLD_SEAT);
@@ -624,6 +625,68 @@ public final class GovernmentGameTests
                 svc.state().nations.remove(watcher.id);
                 svc.state().ledgers.remove(s.id);
                 svc.state().ledgers.remove(watcher.id);
+            }
+        }
+
+        /**
+         * Phase 7 part 3 (design section 25): the hamlet's faction holds 2 captives of a test faction. The keeper brings them
+         * into its capital as adult captive citizens with no partner and no job the government does not document; the
+         * romance veto Colony Relations reads names them and nobody else; when they are released, they leave the colony.
+         */
+        private void realCaptives(final NationsService svc)
+        {
+            final com.aexm.colonynations.persist.WorldState state = svc.state();
+            check(town.id.equals(aiNation.capital), "the hamlet is not its faction's capital: " + aiNation.capital);
+            final Nation home = new Nation();
+            home.id = "gametest_captive_home";
+            home.kind = NationKind.AI;
+            home.name = "Captive Home Test";
+            state.nations.put(home.id, home);
+            com.aexm.colonynations.core.CaptiveKeeper.wantedOverride = 2;
+            try
+            {
+                com.aexm.colonynations.war.Captives.add(state, aiNation.id, home.id, null, 2, state.day);
+                final int before = colony.getCitizenManager().getCurrentCitizenCount();
+                com.aexm.colonynations.core.CaptiveKeeper.runSafely(svc, town);
+                final List<com.aexm.colonynations.war.CaptiveMark> marks = com.aexm.colonynations.war.CaptiveCitizens.in(state, town.id);
+                check(marks.size() == 2, marks.size() + " captive citizens, expected 2");
+                check(colony.getCitizenManager().getCurrentCitizenCount() == before + 2, "citizens " + before + " -> "
+                    + colony.getCitizenManager().getCurrentCitizenCount());
+                final List<String> jobs = com.aexm.colonynations.war.CaptiveCitizens.jobs(svc.content(), aiNation);
+                for (final com.aexm.colonynations.war.CaptiveMark m : marks)
+                {
+                    final ICitizenData c = colony.getCitizenManager().getCivilian(m.citizen);
+                    check(c != null && m.uuid.equals(c.getUUID().toString()), "captive citizen " + m.citizen + " is missing");
+                    check(!c.isChild(), c.getName() + " is a child with captive status");
+                    check(c.getPartner() == null, c.getName() + " has a partner");
+                    check(c.getJob() == null || com.aexm.colonynations.war.CaptiveCitizens.jobAllowed(jobs,
+                        c.getJob().getJobRegistryEntry().getKey().getPath(), c.getJob().isGuard()), c.getName() + " holds " + c.getJob());
+                    check(com.aexm.colonynations.integration.RelationsLink.unfree(colony, c.getId()), "the romance veto does not name " + c.getName());
+                }
+                for (final ICitizenData c : colony.getCitizenManager().getCitizens())
+                {
+                    if (marks.stream().noneMatch(m -> m.citizen == c.getId()))
+                    {
+                        check(!com.aexm.colonynations.integration.RelationsLink.unfree(colony, c.getId()), "the romance veto names free " + c.getName());
+                    }
+                }
+                // A second check changes nothing; then they are released and leave.
+                com.aexm.colonynations.core.CaptiveKeeper.runSafely(svc, town);
+                check(com.aexm.colonynations.war.CaptiveCitizens.count(state, town.id) == 2, "a second check changed the captives");
+                com.aexm.colonynations.war.Captives.release(state, aiNation, home.id, state.day);
+                com.aexm.colonynations.core.CaptiveKeeper.runSafely(svc, town);
+                check(com.aexm.colonynations.war.CaptiveCitizens.count(state, town.id) == 0, "captive marks left after release");
+                check(colony.getCitizenManager().getCurrentCitizenCount() == before, "after release " + colony.getCitizenManager().getCurrentCitizenCount()
+                    + " citizens, expected " + before);
+                note("real captives: 2 arrived in " + town.name + " (jobs allowed " + jobs + "), named by the romance veto, left on release");
+            }
+            finally
+            {
+                com.aexm.colonynations.core.CaptiveKeeper.wantedOverride = -1;
+                state.captives.removeIf(g -> home.id.equals(g.home));
+                state.captiveCitizens.removeIf(m -> home.id.equals(m.home));
+                state.nations.remove(home.id);
+                state.ledgers.remove(home.id);
             }
         }
 
