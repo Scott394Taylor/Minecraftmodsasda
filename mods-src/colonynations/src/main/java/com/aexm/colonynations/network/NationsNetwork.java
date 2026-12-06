@@ -3,6 +3,7 @@ package com.aexm.colonynations.network;
 import com.aexm.colonynations.core.DiplomacyService;
 import com.aexm.colonynations.core.FactionPanelService;
 import com.aexm.colonynations.ui.ClientPayloads;
+import com.aexm.colonynations.ui.TerritoryClient;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -55,5 +56,11 @@ public final class NationsNetwork
             ctx.enqueueWork(() -> ClientPayloads.onFactionList(payload)));
         registrar.playToClient(FactionDetailViewPayload.TYPE, FactionDetailViewPayload.CODEC, (payload, ctx) ->
             ctx.enqueueWork(() -> ClientPayloads.onFactionDetail(payload)));
+
+        // Territory layer (spec 03 Phase 2): server to client only; the server sends nothing an unmet faction owns.
+        registrar.playToClient(TerritoryPalettePayload.TYPE, TerritoryPalettePayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> TerritoryClient.onPalette(payload)));
+        registrar.playToClient(TerritoryRegionPayload.TYPE, TerritoryRegionPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> TerritoryClient.onRegion(payload)));
     }
 }

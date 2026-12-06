@@ -133,6 +133,97 @@ public final class Factions
         return hsbToRgb((float) (h - Math.floor(h)), 0.65f, 0.90f);
     }
 
+    /** Blocks around a faction's capital within which another faction's colour counts as "nearby" (spec 03). */
+    public static final int COLOR_RADIUS = 2000;
+    /** Smallest hue distance (a twelfth of the colour wheel, 30 degrees) a new faction keeps from nearby ones. */
+    public static final double MIN_HUE_GAP = 1.0 / 12.0;
+
+    /**
+     * Spec 03 open decision "faction colour: chosen at founding, with collision avoidance against nearby factions"
+     * (docs/territory/design.md section 8.5). Starts at {@link #colorFor}'s hue and steps by the golden ratio (at most
+     * 24 steps) until the hue is at least {@link #MIN_HUE_GAP} from every faction whose capital lies within
+     * {@link #COLOR_RADIUS} blocks in the same dimension; if none is, takes the step with the widest gap. With no faction
+     * nearby this is exactly {@link #colorFor}, so existing colours do not change.
+     */
+    public static int colorAvoiding(final WorldState state, final Nation n)
+    {
+        final Settlement home = state.settlement(n.capital);
+        final List<Double> near = new ArrayList<>();
+        if (home != null)
+        {
+            for (final Nation o : state.nations.values())
+            {
+                if (o == n || o.ended() || o.color < 0)
+                {
+                    continue;
+                }
+                final Settlement c = state.settlement(o.capital);
+                if (c != null && home.dimension.equals(c.dimension)
+                    && (long) (c.x - home.x) * (c.x - home.x) + (long) (c.z - home.z) * (c.z - home.z) <= (long) COLOR_RADIUS * COLOR_RADIUS)
+                {
+                    near.add(hueOf(o.color));
+                }
+            }
+        }
+        final double h = ((n.id == null ? 0 : n.id.hashCode()) & 0x7fffffff) * 0.618033988749895;
+        double best = h - Math.floor(h);
+        double bestGap = -1;
+        for (int k = 0; k < 24; k++)
+        {
+            final double hue = frac(h + k * 0.618033988749895);
+            double gap = 1;
+            for (final double o : near)
+            {
+                final double d = Math.abs(hue - o);
+                gap = Math.min(gap, Math.min(d, 1 - d));
+            }
+            if (gap >= MIN_HUE_GAP)
+            {
+                return hsbToRgb((float) hue, 0.65f, 0.90f);
+            }
+            if (gap > bestGap)
+            {
+                bestGap = gap;
+                best = hue;
+            }
+        }
+        return hsbToRgb((float) best, 0.65f, 0.90f);
+    }
+
+    private static double frac(final double v)
+    {
+        return v - Math.floor(v);
+    }
+
+    /** Hue (0 to 1) of a 0xRRGGBB colour (the inverse of the hue step in {@link #hsbToRgb}). */
+    static double hueOf(final int rgb)
+    {
+        final double r = ((rgb >> 16) & 0xFF) / 255.0;
+        final double g = ((rgb >> 8) & 0xFF) / 255.0;
+        final double b = (rgb & 0xFF) / 255.0;
+        final double max = Math.max(r, Math.max(g, b));
+        final double min = Math.min(r, Math.min(g, b));
+        final double d = max - min;
+        if (d <= 0)
+        {
+            return 0;
+        }
+        final double hue;
+        if (max == r)
+        {
+            hue = ((g - b) / d) / 6.0;
+        }
+        else if (max == g)
+        {
+            hue = ((b - r) / d + 2) / 6.0;
+        }
+        else
+        {
+            hue = ((r - g) / d + 4) / 6.0;
+        }
+        return frac(hue);
+    }
+
     /** HSB to 0xRRGGBB (the same formula as {@code java.awt.Color.HSBtoRGB}, without AWT). */
     static int hsbToRgb(final float hue, final float sat, final float bri)
     {
@@ -170,7 +261,7 @@ public final class Factions
             if (n.history == null) n.history = new ArrayList<>();
             if (n.color < 0)
             {
-                n.color = colorFor(n.id);
+                n.color = colorAvoiding(state, n);
             }
             if (n.history.isEmpty())
             {
@@ -385,7 +476,6 @@ public final class Factions
         n.ownerUuid = uuid;
         n.capital = first.id;
         n.foundedDay = day;
-        n.color = colorFor(n.id);
         if (uuid != null)
         {
             n.members.put(uuid, FactionRank.SOVEREIGN);
@@ -393,6 +483,7 @@ public final class Factions
         state.nations.put(n.id, n);
         first.nation = n.id;
         n.settlements.add(first.id);
+        n.color = colorAvoiding(state, n);
         record(n, day, FactionEvent.FOUNDED, n.name, null);
         changes.add(new Change(Type.FOUNDED, n.id, null, uuid));
         changes.add(new Change(Type.SETTLEMENT_JOINED, n.id, first.id, uuid));

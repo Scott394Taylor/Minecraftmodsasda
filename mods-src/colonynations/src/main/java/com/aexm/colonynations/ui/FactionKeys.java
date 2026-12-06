@@ -5,7 +5,9 @@ import com.aexm.colonynations.network.RequestFactionListPayload;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
@@ -26,6 +28,14 @@ public final class FactionKeys
     public static final KeyMapping PANEL = new KeyMapping("key.colonynations.panel", KeyConflictContext.IN_GAME,
         InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_COMMA, CATEGORY);
 
+    /** Spec 03 section 3.1: the territory layer's own key (not K or J). Semicolon was free in Scott's options.txt. */
+    public static final KeyMapping TERRITORY_LAYER = new KeyMapping("key.colonynations.territory_layer", KeyConflictContext.IN_GAME,
+        InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_SEMICOLON, CATEGORY);
+
+    /** Spec 03 Phase 2: the schematic territory map, for players without Xaero's World Map. F6 was free there too. */
+    public static final KeyMapping TERRITORY_MAP = new KeyMapping("key.colonynations.territory_map", KeyConflictContext.IN_GAME,
+        InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6, CATEGORY);
+
     private static boolean checked;
 
     private FactionKeys()
@@ -37,11 +47,15 @@ public final class FactionKeys
     {
         modBus.addListener(FactionKeys::register);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, FactionKeys::onClientTick);
+        // Nothing of a world's territory stays on the client after leaving it.
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> TerritoryClient.clear());
     }
 
     private static void register(final RegisterKeyMappingsEvent event)
     {
         event.register(PANEL);
+        event.register(TERRITORY_LAYER);
+        event.register(TERRITORY_MAP);
     }
 
     private static void onClientTick(final ClientTickEvent.Post event)
@@ -61,6 +75,15 @@ public final class FactionKeys
             WindowFactions.requestOpen();
             PacketDistributor.sendToServer(RequestFactionListPayload.INSTANCE);
         }
+        while (TERRITORY_LAYER.consumeClick())
+        {
+            final boolean on = TerritoryClient.toggleLayer();
+            mc.player.displayClientMessage(Component.translatable(on ? "colonynations.territory.layer_on" : "colonynations.territory.layer_off"), true);
+        }
+        while (TERRITORY_MAP.consumeClick())
+        {
+            mc.setScreen(new ScreenTerritoryMap());
+        }
     }
 
     private static void logConflicts(final Minecraft mc)
@@ -69,10 +92,13 @@ public final class FactionKeys
         {
             for (final KeyMapping other : mc.options.keyMappings)
             {
-                if (other != PANEL && !PANEL.isUnbound() && other.same(PANEL))
+                for (final KeyMapping own : new KeyMapping[] {PANEL, TERRITORY_LAYER, TERRITORY_MAP})
                 {
-                    ColonyNations.LOGGER.warn("[colonynations] the Faction panel key ({}) is also bound to {} ({}); change one under Options, Controls",
-                        PANEL.getTranslatedKeyMessage().getString(), other.getName(), other.getCategory());
+                    if (other != own && !own.isUnbound() && other.same(own))
+                    {
+                        ColonyNations.LOGGER.warn("[colonynations] the {} key ({}) is also bound to {} ({}); change one under Options, Controls",
+                            own.getName(), own.getTranslatedKeyMessage().getString(), other.getName(), other.getCategory());
+                    }
                 }
             }
         }

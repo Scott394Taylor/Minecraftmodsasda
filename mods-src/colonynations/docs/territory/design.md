@@ -5,7 +5,7 @@ Factions module 03 inside Colony Nations, package `com.aexm.colonynations.territ
 answers: [ground-truth.md](ground-truth.md). Risks, readings and open decisions: [risks-and-questions.md](risks-and-questions.md).
 All numbers here are game balance unless a row cites the Historical Basis (expansion drive only, section 4).
 
-## 1. What Phase 1 builds
+## 1. What Phase 1 builds (Phase 2: section 8)
 
 Per-chunk political territory for every faction, computed on the server from settlements, terrain and roads, saved per
 dimension, queried through the API and events, and checked with commands. Nothing is drawn yet (Xaero layer = Phase 2),
@@ -205,7 +205,7 @@ D_max = 8 ln(20 / 0.25) = 8 ln 80 = **35.1**.
   (I = 20 e^(-31/8) = 0.415). a holds the strait and the far shore up to x = 20 (D = 35, I = 0.252). **Coasts become
   borders unless the faction has naval capacity**, which lets coastal factions hold islands and opposite shores.
 
-## 7. Tests
+## 7. Tests (Phases 1 and 2)
 
 - Unit (`src/test/.../territory/TerritoryTest.java`, 16 tests): grid packing, the terrain table, the strength example,
   every government's drive, flat midpoint, ridge (6.1), strait (6.2), river snap (3.3), hysteresis (3 evaluations, no
@@ -216,3 +216,129 @@ D_max = 8 ln(20 / 0.25) = 8 ln 80 = **35.1**.
   round trip, no chunk holder created for any estimated chunk after every slice, and slice times (95th percentile under
   2 ms with the 500 microsecond budget). The ridge, strait and hysteresis cases need terrain the superflat GameTest
   world does not have, so they run on synthetic worlds in the unit tests.
+- Phase 2 unit (`TerritorySyncTest`, 9 tests): region code round trip and size (empty region 3 bytes), malformed
+  codes rejected, the viewer filter (unmet holder blank, unmet challenger hidden), client store versions, colours (fill,
+  outline only on outer edges, stripes, overrides, Xaero channel order), repaint hash, byte budget over a minute, the
+  planner (palette first, unmet regions never sent, only changes resent, emptied regions forgotten, regions left behind
+  forgotten, budget kept). `FactionsTest#colourAvoidsNearbyFactions` (section 8.5).
+- Phase 2 in game (same GameTest, step 6): a viewer who has met only one of the three factions is simulated through
+  the real palette rule, planner and config: the palette holds that faction only, every chunk it holds is sent, no
+  chunk of the other two reaches the payload and no challenger shows; bytes and ticks until steady state are logged;
+  after meeting the second faction both appear and contested chunks between them carry both colours.
+- Not testable in CI: the Xaero drawing itself (no client in CI). In-game checks for Scott: R-T11 edge order, R-T13
+  draw order, the layer key, the schematic map.
+
+## 8. Phase 2: the layer on the client (spec 03 section 3)
+
+Phase 2 sends each player the part of the territory they may see and draws it on Xaero's World Map and on a built-in
+schematic map. The server stays the only place territory is computed (spec 03 section 3.4: "the server owns territory").
+
+### 8.1 Who sees what (spec 03 section 3.3)
+
+- **Palette.** For each player the server lists the factions whose land they may see: their own faction and every
+  faction they have met (`FactionDirectory.insight` at least `MET`; having only *heard of* a faction is not enough,
+  the same line the Faction panel draws between a name and a card). Server config `territory.sync.visibility`:
+  `known` (default) or `everything` (every faction; admins and creative play). Ended factions are never listed.
+- **Filter.** `TerritoryView.cells` turns a region into what one viewer sees: a chunk held by a faction outside the
+  palette reads as empty, and a chunk is shown contested only when the viewer knows both the holder and the challenger,
+  so the layer never reveals that an unmet faction exists. The GameTest checks this on the payload contents.
+- **Explored only.** Xaero's highlighter is registered with `coveringOutsideDiscovered = false`, so Xaero never draws or
+  tooltips the layer over a chunk the player has not explored (ground-truth.md section 1). The schematic map shows
+  every chunk the server sent. A server-side "explored only" mode is Phase 3 (fog of war).
+- **Markers.** The palette carries the settlement markers of its factions in the player's dimension: name, capital or
+  not, tier. The position is exact for the player's own faction or once the player's faction has visited the
+  settlement, otherwise rounded to 250 blocks and marked "~", as on the Faction panel (spec 02).
+
+### 8.2 Sync (spec 03 section 3.4)
+
+- **Payloads.** `TerritoryPalettePayload` (dimension, factions in index order with colour, name, government and the
+  player's relation, markers) and `TerritoryRegionPayload` (dimension, region x and z, code; empty code = forget the
+  region). Registered as optional server-to-client payloads; the server sends only to clients that have the channel
+  (`NetworkRegistry.hasChannel`).
+- **Region code** (`RegionCodec`): a cell is the holder's palette index (12 bits, 0 = nobody) plus, for a contested
+  chunk the viewer may see as contested, the challenger's index in the next 12 bits. The 1024 cells of a region in
+  row order are written as (cell, run length) pairs of unsigned LEB128 varints. Worked example: a region held whole by
+  faction 1 is one pair, (1, 1024) = 1 + 2 = **3 bytes**; a region split by a north-south border at column 10 has two
+  runs per row, (1, 10) and (2, 22), so 64 pairs of 2 bytes = **128 bytes**. Worst case (every cell different and
+  contested) 1024 x (4 + 1) = 5,120 bytes; the payload accepts up to 8,192.
+- **Snapshots, then deltas** (`SyncPlanner`, one per online player, pure and unit-tested). The palette goes first; when
+  the palette changes (a faction met, a colour, name or relation changed, another dimension) the client drops its
+  regions and the server resends them. A region is sent when its code differs from the one sent last (compared by
+  hash), so only changed regions travel. What is checked: regions the engine changed this tick first, then a sweep of
+  the regions within `territory.sync.radiusRegions` (16 regions = 8,192 blocks) of the player, nearest first, which
+  also catches contested flags and a player who moved; after a full sweep the planner rests 100 ticks. Regions that
+  leave the radius or have nothing left to show are sent as "forget". At most `checksPerTick` (8) regions are looked
+  at per player per tick.
+- **Bandwidth budget.** A token bucket per player (`ByteBudget`): **8 KB per second in steady state**
+  (`territory.sync.bytesPerSecond` 8192) with a burst of 64 KB (`burstBytes`) for joining or meeting a faction. A
+  message is counted as its code plus 48 bytes. Steady state with nothing changing sends **0 bytes per second**; a
+  border change sends the changed regions once (typically 3 to 300 bytes each). The figure measured in the GameTest is
+  in the PR and section 7.
+- Config section `territory.sync`: `enabled`, `visibility`, `radiusRegions`, `bytesPerSecond`, `burstBytes`,
+  `checksPerTick`.
+
+### 8.3 Client store
+
+`ClientTerritoryStore` (pure, unit-tested) holds the palette and the regions per dimension. Xaero reads it from its
+render and writer threads, so reads take no lock: a region is an immutable array replaced whole and carries a version
+number; the palette is an immutable array swapped whole. `ui/TerritoryClient` feeds it from the payloads and drops
+everything when the player leaves the world. A malformed region is dropped and logged (at most 5 lines).
+
+### 8.4 The FTB-style look on Xaero's World Map (spec 03 sections 3.1 and 3.2)
+
+`integration/xaero/WorldMapTerritoryHighlighter` extends Xaero's `ChunkHighlighter`. Colours come from
+`TerritoryColors` (pure, shared with the schematic map):
+
+- **Fill:** the holder's colour at `fillOpacity` (client config, default 30 percent, alpha 77 of 255).
+- **Outline:** each side of a chunk that borders a chunk the same faction does not hold (another faction, nobody, or
+  a region the client has not received) gets the holder's colour at `borderOpacity` (default 90 percent); sides inside
+  the territory get the fill colour, so there are no inner lines. Xaero takes five colours per chunk: centre, north
+  (z - 1), east (x + 1), south (z + 1), west (x - 1), each packed `blue << 24 | green << 16 | red << 8 | alpha`. The
+  edge order is from one addon's source (`mapzones`) and is checked in game (R-T11).
+- **Contested:** the fill alternates by chunk, (x + z) even in the holder's colour and odd in the challenger's
+  (`showContested`, default on).
+- **Repaint:** Xaero repaints a region when `calculateRegionHash` changes. The hash covers the region's version, its
+  four side neighbours' versions (their cells decide this region's outer edges), the palette version, the style and
+  the layer switch, so a border change repaints exactly the regions whose pixels can change.
+- **Tooltip** (`showTooltips`): Xaero shows one line per highlighter at the cursor: faction name and government, the
+  player's relation with it, the nearest settlement of that faction (spec 03 section 3.2) and "Contested with X".
+- **Draw order:** the highlighter is registered at `HighlighterRegistry.end()` HEAD, after Open Parties and Claims'
+  highlighters when that mod is present. Whether a later highlighter draws above or below is `UNVERIFIED` (R-T13); the
+  fill is translucent so claim layers stay readable either way. Claim layers of other mods (FTB Chunks x Xaero's
+  Compat, Xaero's World Map x MineColonies) are left to them (spec 03 section 3.1).
+- **What Xaero does not allow without more Mixins:** the outline width on Xaero is Xaero's own (one map pixel per
+  chunk edge), and the fill cannot fade with Xaero's zoom, because the highlighter is not told the zoom (R-T12). Both
+  work on the schematic map. Settlement markers on Xaero would need its waypoint or GUI internals, a third Mixin Scott
+  did not allow, so they are on the schematic map only (R-T12).
+- **Registration:** the one Mixin for this map, `mixin/worldmap/WorldMapHighlighterRegistryMixin`
+  (`colonynations.worldmap.mixins.json`, client only, `requiredMods = ["xaeroworldmap"]`, `required: false`), injects
+  at `HighlighterRegistry.end()` HEAD and calls `register` once (Scott's decision D-T1). Errors inside the
+  highlighter are caught and logged once; Xaero keeps working. Xaero's World Map is compile-only (the pack's file
+  9067277, version 1.47.0); nothing of it is shipped.
+
+### 8.5 Faction colours (spec 03 open decision: "chosen at founding, with collision avoidance")
+
+`Factions.colorAvoiding`: a new faction starts at `colorFor`'s hue (golden-ratio steps from its id) and steps by the
+golden ratio (at most 24 steps) until its hue is at least 30 degrees (1/12 of the wheel) from every faction whose
+capital lies within 2,000 blocks in the same dimension; if no step is, it takes the step with the widest gap.
+Saturation 0.65 and brightness 0.90 as before. With no faction nearby it is exactly `colorFor`, so colours already
+saved do not change. Players can still override any faction's colour for themselves (client `colorOverrides`).
+Worked example (unit test `colourAvoidsNearbyFactions`): a neighbour whose capital is 300 blocks away already wears
+exactly the colour `colorFor` gives the newcomer's id; the newcomer gets a colour at least 30 degrees of hue away. With
+the neighbour moved 5,000 blocks off, the newcomer keeps `colorFor`.
+
+### 8.6 Client config (`colonynations-client.toml`, section `territory`)
+
+`showLayer` (true), `showContested` (true), `showMarkers` (true), `showTooltips` (true), `fillOpacity` (30),
+`borderOpacity` (90), `outlineWidth` (2 pixels, schematic map), `mapChunkPixels` (6, schematic map start zoom),
+`colorOverrides` (list of `faction_id=#RRGGBB`). Keys (docs/factions/keybinds.md): semicolon toggles the layer for the
+session (spec 03 section 3.1: "own keybind, not K or J"), F6 opens the schematic map.
+
+### 8.7 Schematic map without Xaero (`ui/ScreenTerritoryMap`)
+
+A plain Minecraft screen: chunks as squares in the faction colour (rows drawn as runs), a solid outline
+(`outlineWidth`, at most half a chunk wide) on every edge to land of another holder, contested stripes, settlement
+markers (capital: gold frame; approximate: hollow and "~"), the player, a legend of the factions on the palette, and
+the same tooltip with block coordinates. Drag to move, mouse wheel to zoom (1 to 32 pixels per chunk), R to centre.
+The fill fades below 4 pixels per chunk (alpha x pixels / 4) so the outlines stay readable when zoomed out
+(spec 03 section 3.2). It reads only what the server sent, so it shows nothing an unmet faction holds.

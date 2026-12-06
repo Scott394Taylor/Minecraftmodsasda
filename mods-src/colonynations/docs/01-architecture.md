@@ -71,7 +71,11 @@ flowchart LR
 
 ## 6. Mixins
 
-None. The `mixin` package is empty on purpose. A future Mixin must be listed here with target, reason and the upstream API request.
+None into MineColonies. A Mixin must be listed here with target, reason and the upstream API request.
+
+| Mixin | Target | Why | Since |
+|---|---|---|---|
+| `mixin/worldmap/WorldMapHighlighterRegistryMixin` (config `colonynations.worldmap.mixins.json`, client only, `requiredMods = ["xaeroworldmap"]`, not required) | Xaero's World Map `xaero.map.highlight.HighlighterRegistry#end`, HEAD: registers `integration/xaero/WorldMapTerritoryHighlighter` | Xaero has no API or event for third-party map layers; `end()` makes the highlighter list unmodifiable (docs/territory/ground-truth.md section 1). Scott allowed exactly this and one for the Minimap (decision D-T1, 2026-12-06). Upstream request: none filed yet | 0.27.0-territory2 |
 
 ## 7. Colony Trade overlap
 
@@ -79,4 +83,4 @@ Colony Trade (PR #8) does trade routes and caravans between a player's own colon
 
 ## 8. Packages
 
-`api` (query API, events), `nation`, `settlement` (records, hand-off, materializer), `worldgen` (site planner, watcher, terrain probe), `sim`, `diplomacy`, `trade`, `project`, `event` (Phase 6 runtime), `ui` and `network` (Phase 3), `data` (datapack loader), `mixin` (empty), `config`, `command`, plus `core` (service, hooks) and `persist` (save).
+`api` (query API, events), `nation`, `settlement` (records, hand-off, materializer), `worldgen` (site planner, watcher, terrain probe), `sim`, `diplomacy`, `trade`, `project`, `event` (Phase 6 runtime), `ui` and `network` (Phase 3), `data` (datapack loader), `mixin` (one client Mixin into Xaero's World Map, section 6), `config`, `command`, plus `core` (service, hooks) and `persist` (save).

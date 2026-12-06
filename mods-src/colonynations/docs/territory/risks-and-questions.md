@@ -23,11 +23,16 @@
 Open decisions of the spec, defaults kept and flagged:
 - **What adjacency also influences** (the author's unfinished sentence): default relations, conflict likelihood,
   trade and religious spread (Phase 4).
-- **Visibility mode default:** known factions only (Phase 3).
+- **Visibility mode default:** known factions only (built in Phase 2 with `everything` for admins; "explored only" is
+  Phase 3).
 - **Do borders restrict anything physically?** Default no: territory never touches MineColonies claims or protection
   (Phase 1 holds to it).
-- **Faction colour:** factions already have a colour (`Factions.colorFor`, chosen at founding from the id). Collision
-  avoidance against nearby factions is Phase 2.
+- **Faction colour:** chosen at founding from the id, stepped away from factions within 2,000 blocks (Phase 2,
+  [design.md](design.md) section 8.5); players can override colours for themselves.
+- **D-T7 Bandwidth figure (spec 03 section 3.4 "state the figure").** 8 KB per second per player in steady state,
+  64 KB burst; both are server config. Measured: see the PR and the GameTest log.
+- **D-T8 Met, not heard of.** The layer shows factions the player has *met* (`insight` at least `MET`). A faction the
+  player has only heard of stays off the map, as it has no card on the Faction panel either.
 
 ## Risks
 
@@ -42,4 +47,9 @@ Open decisions of the spec, defaults kept and flagged:
 | R-T7 | MineColonies 1.1.1420 has no building that marks a port or harbour (`UNVERIFIED`; not checked) | Naval capacity from drive and Seafaring trait (D-T4); Phase 5 revisits |
 | R-T8 | Tick cost with many factions | 500 microsecond budget per tick shared by dimensions; GameTest logs slice times; Phase 5 report with 20 factions and 60 settlements |
 | R-T9 | Save grows with explored area (terrain cache per sampled chunk) | Only footprint chunks are sampled; GameTest logs the save size |
-| R-T10 | Pack's Xaero, FTB Chunks and claim-map addons and their versions are `UNVERIFIED` | Read the instance's `mods` folder before Phase 2 |
+| R-T10 | Pack's Xaero, FTB Chunks and claim-map addons and their versions | Resolved in Phase 2 from the pack manifest (2026-12-02 snapshot): World Map 1.47.0, Minimap 26.6.0, FTB Chunks 2101.1.24, FTB Chunks x Xaero's Compat 1.4.0; no MineColonies map addon. Re-check after a pack update |
+| R-T11 | Xaero's edge order of the five chunk colours (north, east, south, west) is read from one addon's source, not from Xaero | In-game check: a territory's outline must sit on its outer edge; if lines appear inside instead, swap the order in `TerritoryColors.DX/DZ` |
+| R-T12 | On Xaero the outline width is Xaero's own and the fill cannot fade with zoom (the highlighter is not told the zoom); settlement markers would need a third Mixin | Both done on the schematic map; Xaero shows fill, outline, stripes and tooltip. Ask Scott before any further Xaero Mixin |
+| R-T13 | Draw order against claim layers (FTB Chunks x Xaero's Compat, OPAC) is `UNVERIFIED` | Territory is translucent (30 percent) so claims stay readable either way; in-game check |
+| R-T14 | `requiredMods` support in the pack's NeoForge 21.1.268 is `UNVERIFIED` (ground-truth section 1) | Mixin config is client-only and not required; without Xaero the target class never loads and Mixin only logs it |
+| R-T15 | A palette change (meeting a faction, a relation step) resends every region in the radius | Bounded by the burst and budget; regions are small (3 to 300 bytes typically) |

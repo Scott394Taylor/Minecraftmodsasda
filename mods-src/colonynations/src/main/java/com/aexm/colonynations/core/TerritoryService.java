@@ -55,6 +55,7 @@ public final class TerritoryService
 
     private final NationsService svc;
     private final Map<String, Dim> dims = new LinkedHashMap<>();
+    private final TerritorySync sync;
     private long lastDay = Long.MIN_VALUE;
     private long lastRefresh;
     private int errors;
@@ -81,6 +82,13 @@ public final class TerritoryService
     TerritoryService(final NationsService svc)
     {
         this.svc = svc;
+        this.sync = new TerritorySync(svc);
+    }
+
+    /** Phase 2: what players are sent of the layer (docs/territory/design.md section 8.2). */
+    public TerritorySync sync()
+    {
+        return sync;
     }
 
     /** NeoForge {@link ChunkEvent.Load} listener: notes the chunk for the next tick (may run off the server thread). */
@@ -134,16 +142,16 @@ public final class TerritoryService
                 lastDay = state.day;
             }
             drainLoaded();
-            if (dims.isEmpty())
+            if (!dims.isEmpty())
             {
-                return;
+                final long budget = NationsConfig.TERRITORY_BUDGET_MICROS.get() * 1000L / dims.size();
+                for (final Dim d : dims.values())
+                {
+                    d.engine.step(budget, (x, z, cache) -> sample(d.level, x, z, cache, d.engine.rules()));
+                    publish(d);
+                }
             }
-            final long budget = NationsConfig.TERRITORY_BUDGET_MICROS.get() * 1000L / dims.size();
-            for (final Dim d : dims.values())
-            {
-                d.engine.step(budget, (x, z, cache) -> sample(d.level, x, z, cache, d.engine.rules()));
-                publish(d);
-            }
+            sync.tick(dims);
         }
         catch (final RuntimeException e)
         {
@@ -347,10 +355,12 @@ public final class TerritoryService
             byRegion.computeIfAbsent(Grid.regionKey(x, z), k -> new ArrayList<>()).add(ChunkPos.asLong(x, z));
         }
         byRegion.forEach((rk, list) -> NeoForge.EVENT_BUS.post(new TerritoryChangedEvent(d.id, Grid.x(rk), Grid.z(rk), list)));
+        sync.noteChanged(d.id, byRegion.keySet());
         for (final long k : contested)
         {
             final int x = Grid.x(k);
             final int z = Grid.z(k);
+            sync.noteChanged(d.id, List.of(Grid.regionKey(x, z)));
             final String holder = d.engine.map.ownerAt(x, z);
             final String challenger = d.engine.map.runnerUpAt(x, z);
             if (holder != null && challenger != null)

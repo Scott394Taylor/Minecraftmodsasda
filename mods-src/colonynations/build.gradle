@@ -73,6 +73,9 @@ dependencies {
     compileOnly "curse.maven:blockui-522992:${blockui_file}"
     compileOnly "curse.maven:structurize-298744:${structurize_file}"
     compileOnly "curse.maven:domum-ornamentum-527361:${domum_file}"
+    // Xaero's World Map, the pack's file, for the territory layer (spec 03 Phase 2). Compile only, never shipped or run in
+    // the tests: the layer's classes load only on a client that has the map (see colonynations.worldmap.mixins.json).
+    compileOnly "curse.maven:xaeros-world-map-317780:${xaero_worldmap_file}"
 
     // Runtime only, for the gameTestServer run. MineColonies 1.1.1420 requires these three libraries in its
     // neoforge.mods.toml (the same four jars Colony Freight's in-game tests run with).

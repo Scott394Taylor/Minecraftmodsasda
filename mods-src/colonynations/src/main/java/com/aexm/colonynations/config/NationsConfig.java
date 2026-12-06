@@ -54,6 +54,13 @@ public final class NationsConfig
     public static final ModConfigSpec.DoubleValue TERRITORY_BARRIER_COST;
     public static final ModConfigSpec.IntValue TERRITORY_SMOOTHING_MAJORITY;
     public static final ModConfigSpec.BooleanValue TERRITORY_REFINE;
+    /** Factions module 03 Phase 2 (docs/territory/design.md section 8): section {@code territory.sync}. */
+    public static final ModConfigSpec.BooleanValue TERRITORY_SYNC;
+    public static final ModConfigSpec.ConfigValue<String> TERRITORY_VISIBILITY;
+    public static final ModConfigSpec.IntValue TERRITORY_SYNC_RADIUS;
+    public static final ModConfigSpec.IntValue TERRITORY_SYNC_BYTES_PER_SECOND;
+    public static final ModConfigSpec.IntValue TERRITORY_SYNC_BURST;
+    public static final ModConfigSpec.IntValue TERRITORY_SYNC_CHECKS;
 
     public static final ModConfigSpec.BooleanValue ENABLED;
     // Spawning
@@ -543,6 +550,22 @@ public final class NationsConfig
             .defineInRange("smoothingMajority", 6, 5, 8);
         TERRITORY_REFINE = b.comment("Replace the generator's terrain estimate with the real heightmap when a chunk loads.")
             .define("refineOnLoad", true);
+        b.push("sync");
+        TERRITORY_SYNC = b.comment("Send the territory layer to players' clients, for Xaero's World Map and the schematic map (spec 03 section 3.4).")
+            .define("enabled", true);
+        TERRITORY_VISIBILITY = b.comment("Whose territory a player is sent (spec 03 section 3.3): \"known\" = their own faction and factions they",
+                "have met (default; an unmet faction's land never reaches the client), \"everything\" = every faction (admins, creative play).",
+                "Xaero's map draws territory only over chunks the player has explored, in both modes.")
+            // Arrays.asList, not List.of: NeoForge tests a missing value (null) with contains(), which List.of refuses.
+            .defineInList("visibility", "known", java.util.Arrays.asList("known", "everything"));
+        TERRITORY_SYNC_RADIUS = b.comment("Regions of 32 x 32 chunks around the player that are sent, in each direction (16 = 8192 blocks).")
+            .defineInRange("radiusRegions", 16, 1, 128);
+        TERRITORY_SYNC_BYTES_PER_SECOND = b.comment("Bandwidth budget per player in steady state, in bytes per second (spec 03 section 3.4).")
+            .defineInRange("bytesPerSecond", 8192, 512, 1048576);
+        TERRITORY_SYNC_BURST = b.comment("Bytes a player may receive at once when joining or after meeting a faction, above the steady rate.")
+            .defineInRange("burstBytes", 65536, 1024, 4194304);
+        TERRITORY_SYNC_CHECKS = b.comment("Most regions checked for changes per player per tick.").defineInRange("checksPerTick", 8, 1, 256);
+        b.pop();
         b.pop();
 
         SPEC = b.build();
