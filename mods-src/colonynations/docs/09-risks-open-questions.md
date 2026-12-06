@@ -15,6 +15,8 @@
 | R9 | Unexplored check misses chunks a player only flew over | by design | a settlement may appear in land seen from far | threshold is time spent (1 minute), as Scott chose |
 | R10 | The Nations page extends MineColonies' `AbstractWindowTownHall` (a core class, not API) and loads into its book layout | medium on updates | the tab or page stops opening | every hook is wrapped so a failure only logs and MineColonies' own window keeps working; `/colonynations diplomacy` and talking in person do not need the page |
 | R11 | Friend rank from open borders is MineColonies' stock Friend rank (includes hitting citizens) | low | a player with open borders can hurt townsfolk | hurting townsfolk still costs standing ([10](10-player-relations.md)), which ends the treaty when it falls far enough |
+| R12 | Caravans put goods straight into warehouse racks (Phase 4); MineColonies' warehouse bookkeeping might not see them until its next scan | low | couriers notice delivered goods late | the request system is told after each arrival (`onColonyUpdate`); racks are the same blocks couriers fill |
+| R13 | An AI town trades from its abstract stock, also while its real colony is awake (its real warehouse is never stocked, R3) | by design | what you see in their warehouse does not match the market | the market page shows the abstract stock's effect directly (available lots, room); `/colonynations trade market <town>` prints the stock |
 
 ## Open questions for Scott
 
@@ -27,6 +29,9 @@
 - **Q7 Letters.** The spec has a second channel, letters through a Messenger building or Postbox. Phase 3 has envoys from the Town Hall and talking in person. Build the Postbox (a new block), or leave it out?
 - **Q8 Map.** The spec's world map of known nations is not built. Options: a nations layer on MineColonies' colony map, Xaero waypoints for known towns, or neither.
 - **Q9 Envoy as a citizen.** Envoys are abstract (travel time and road risk, no citizen leaves). A real citizen could be marked "away" for the trip without walking. Wanted?
+- **Q10 Visible caravans.** Caravans are abstract (whole days on the road, loss rolled when they leave). Show a cart or pack animals near your colony when one arrives, or keep them abstract?
+- **Q11 Barter.** Phase 4 trades for currency only. Add swapping goods for goods at the two prices, or leave it out?
+- **Q12 Trade Post coins.** Trade Post is not in the pack and its coin's item id could not be confirmed, so `tradePostCoinItem` is empty and emeralds are the currency. Add Trade Post, or stay with emeralds?
 
 ## Unverified
 

@@ -89,6 +89,7 @@ Every MineColonies/Structurize call Colony Nations makes:
 | `IColonyManager#deleteColonyByDimension(id, false, dimension)` | Removal (REMOVE mode) |
 | `IPermissions#getRank(UUID), getRank(Player), getRankFriend, getRankNeutral, addPlayer(UUID, name, Rank), removePlayer(UUID)`, `Rank#getId, isColonyManager` | DiplomacyService (Phase 3: who may use the Nations page; Friend rank under open borders) |
 | `IColonyConnectionManager#getDirectlyConnectedColonies, getIndirectlyConnectedColonies, getColonyDiplomacyStatus, triggerConnectionEvent(new ConnectionEvent(id, name, ALLY_CONFIRMED or NEUTRAL_SET))` | DiplomacyService (native alliance mirroring; only for colonies joined by gate houses, item 3) |
+| `IColony#getServerBuildingManager().getWareHouses()`, `IWareHouse#getID, getContainers`, `AbstractTileEntityRack#getInventory` (racks and the warehouse hut itself), `IColony#getRequestManager().onColonyUpdate(IDeliverable#matches)`, `IColony#getCenter, getName, getDimension` | core/WarehouseStore, TradeService (Phase 4: caravans unload into and contracts take from the warehouse) |
 | `IColonyManager#getBuildingView, getColonyView`, `IColonyView#getClientBuildingManager().getTownHall`, `ITownHallView` (client) | ui/ClientEvents |
 | `AbstractWindowTownHall`, `BuildingTownHall.View` (**core classes**, client) and BlockUI `Loader, BOScreen, BOWindow, Pane, Button, Text, ScrollingList` | ui/TownHallTabs, ui/WindowNations (the Nations page, built like Colony Trade's Trade page) |
 

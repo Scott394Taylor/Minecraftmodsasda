@@ -1,6 +1,6 @@
 # 06 Test plan
 
-## Unit tests (JUnit, run in CI on every push: 70 tests)
+## Unit tests (JUnit, run in CI on every push: 76 tests)
 
 | Test | What it proves |
 |---|---|
@@ -9,6 +9,7 @@
 | `diplomacy/DiplomacyTest` | base opinion, trust changes, accept and refuse worked examples (B1, B3) |
 | `diplomacy/DiplomacyCoreTest` | Phase 3: opinion blended with the towns' view, proposal answers, treaty lifecycle (break, lapse, renew, expire, withdraw), embargo, envoys, gifts, hearsay ([12](12-phase-3.md)) |
 | `trade/TradeTest` | prices, embargo, caravans (B4, B5) |
+| `trade/MarketTest` | Phase 4: stock, keep and room, quotes and refusals, purse, trade opinion, caravans (merge, loss, payment), contracts (deliver, miss, break, short, complete, limit, lapse), save ([13](13-phase-4.md)) |
 | `project/FundingTest` | funding and reneging (04) |
 | `worldgen/SitePlannerTest` | deterministic sites, spawn distance, neighbour rule |
 | `nation/FoundingTest`, `nation/PlayerNationsTest` | culture choice, joining, player nations, colony deletion |
@@ -44,6 +45,19 @@ Data: `tools/validate_data.py` (JSON schemas, cross references, lang keys, at le
 5. With open borders, MineColonies' permission list of their Town Hall is not visible to you, but you can now open their huts; break the treaty (Break, then confirm) and you cannot.
 6. Right-click a townsperson, choose [Diplomacy]: proposals and gifts are answered at once.
 7. The ledger lists all of it, newest first.
+
+## GameTests (Phase 4)
+
+`TradeGameTests#tradeLifecycle`, same CI job: a village founded by the pipeline (with a real warehouse) is handed to a player; an AI village 2000 blocks away is the market. Prices match B4 recomputed from the town's stock; a caravan reaches the warehouse on the computed day and not before; selling, a lost caravan, buying in person, contracts (refused without an agreement, deliveries, cancel, missed payments, lapse), the page codec and the embargo. Details in [13-phase-4.md](13-phase-4.md) section 9.
+
+## In-game checks for Phase 4 (manual)
+
+1. Open a met nation's page in the Nations bookmark: a Trade section lists its towns with a Market button.
+2. The market shows the route (days, chance of loss), the town's purse and a Buy and Sell row per good; the lot toggle switches between 16 and 64 items. `/colonynations trade market <town>` prints the town's stock and its prices at Neutral standing.
+3. Buy a lot: the price leaves your inventory (or the warehouse), the trade board shows the caravan; after the stated days (`/colonynations advance 1` per day) chat says it arrived and the goods are in the warehouse racks.
+4. Sell a lot: the goods leave the warehouse at once and you are paid.
+5. With a Trade Agreement (`/colonynations diplomacy opinion <nation> 100`, `trust <nation> 100`, then propose it), sign a supply contract on the Contracts page; deliveries come every 7 days. Cancel it from the trade board: the confirmation shows the cost.
+6. Right-click a townsperson, choose [Trade], press [x1]: the goods are in your inventory at once.
 
 ## 100-day soak in game (Phase 6)
 

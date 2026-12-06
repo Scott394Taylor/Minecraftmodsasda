@@ -66,6 +66,10 @@ Meeting and insight, the opinion an AI nation has of a player's colony (which ad
 
 Worked example (`TradeTest`): 2500 blocks without a road = 2.5 days, risk 0.05; on a road 1.67 days, risk 0.01.
 
+### Built in Phase 4
+
+Markets per town (keep a week's use, sell the rest, buy into free storage, pay from a purse), caravans that carry goods to and from the player's warehouse after whole days on the road, weekly contracts under a Trade Agreement, and the opinion that trade earns are specified with worked examples in [13-phase-4.md](13-phase-4.md). The B4 prices and the B5 risk formula are used unchanged; caravans round days up to whole days (no roads before Phase 5).
+
 ## B6. Events
 
 14 datapack events (aid request, border dispute, refugees, caravan attacked, envoy insulted, festival invitation, project overrun, take sides, smuggling, scholar exchange, treaty renewal, leader change, plague rumor, gift received), each with 3-4 choices that all have a cost and a benefit, and a default choice if the player does not answer within `responseDays`. Effect types are listed in `tools/textgen/events.py` and checked by `tools/validate_data.py`.

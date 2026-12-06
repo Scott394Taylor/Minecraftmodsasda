@@ -18,6 +18,7 @@ import com.aexm.colonynations.diplomacy.Treaties;
 import com.aexm.colonynations.diplomacy.Treaty;
 import com.aexm.colonynations.nation.Founding;
 import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.nation.PlayerNations;
 import com.aexm.colonynations.network.NationsViewPayload;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Resource;
@@ -25,6 +26,7 @@ import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.settlement.SettlementTier;
 import com.aexm.colonynations.trade.Caravan;
+import com.aexm.colonynations.trade.Caravans;
 import com.aexm.colonynations.trade.Contract;
 import com.aexm.colonynations.trade.Contracts;
 import com.aexm.colonynations.trade.Market;
@@ -61,7 +63,7 @@ import java.util.Locale;
  *   <li><b>Market</b>: the nation page links the town's market; the market offers bread at the price B4 gives,
  *       recomputed here from the town's stock (need, surplus, standing).</li>
  *   <li><b>Buying</b>: emeralds leave the inventory, the town's stock falls, two purchases share one caravan, and the
- *       caravan reaches the warehouse on day 2 (2000 blocks at 1000 a day), not before.</li>
+ *       caravan reaches the warehouse after the days computed from the distance (about 2000 blocks at 1000 a day), not before.</li>
  *   <li><b>Selling</b>: bread leaves the warehouse at once, the emeralds are paid, and the town's caravan delivers.</li>
  *   <li><b>Loss</b>: a lost caravan delivers nothing and is in the ledger.</li>
  *   <li><b>In person</b>: buying at the town gives the goods at once and makes the town like the player more.</li>
@@ -242,6 +244,12 @@ public final class TradeGameTests
             town.purse = 200;
             town.purseDay = state.day;
             final Nation ai = state.nation(town.nation);
+            // The founded village's centre is one of several candidates near (9000, 9000), so the distance is about 2000.
+            final Settlement homeRecord = PlayerNations.find(state, dim.toString(), home.getID());
+            final double distance = DiplomacyService.distance(homeRecord, town);
+            final int days = Caravans.days(distance, NationsConfig.CARAVAN_BLOCKS_PER_DAY.get());
+            check(days >= 2, "the market is only " + Math.round(distance) + " blocks from the colony");
+            note("route: " + Math.round(distance) + " blocks, " + days + " days on the road");
             dip.meetPlayer(player, uuid, ai, Diplomacy.MET);
             dip.adminSet(player, self, ai, 20.0, 50.0);
             view = dip.view(player, home.getID(), dim, "nation:" + ai.id);
@@ -264,7 +272,7 @@ public final class TradeGameTests
                 + MathUtil.round2(surplusShare) + ", 16 bread = " + breadTotal + " emeralds (B4: " + bread.basePrice + " x " + MathUtil.round2(market)
                 + " x " + Prices.relationMultiplier(terms.standing()) + " = " + unit + " each)");
 
-            // 2. Buying: two purchases, one caravan, arrives on day 2.
+            // 2. Buying: two purchases, one caravan, arrives after the computed days.
             player.getInventory().add(new ItemStack(Items.EMERALD, 64));
             final int emeralds0 = player.getInventory().countItem(Items.EMERALD);
             final double food0 = town.stock(Resource.FOOD);
@@ -281,22 +289,22 @@ public final class TradeGameTests
             check(mine.size() == 1 && mine.get(0).kind == Caravan.Kind.BUY && mine.get(0).cargo.size() == 2,
                 "expected one caravan with bread and wheat, got " + mine.size());
             final Caravan c = mine.get(0);
-            check(c.arriveDay == state.day + 2, "the caravan arrives on day " + c.arriveDay + ", expected " + (state.day + 2));
+            check(c.arriveDay == state.day + days, "the caravan arrives on day " + c.arriveDay + ", expected " + (state.day + days));
             c.lost = false;
             final ItemStack breadStack = new ItemStack(Items.BREAD);
             final ItemStack wheatStack = new ItemStack(Items.WHEAT);
             final ItemStack emeraldStack = new ItemStack(Items.EMERALD);
             final int bread0 = store.count(breadStack);
             final int wheat0 = store.count(wheatStack);
-            svc.advanceDays(1);
+            advance(svc, days - 1);
             check(trade.warehouse(home).count(breadStack) == bread0, "the bread arrived a day early");
             svc.advanceDays(1);
             check(trade.warehouse(home).count(breadStack) == bread0 + 16 && trade.warehouse(home).count(wheatStack) == wheat0 + 64,
-                "after 2 days the warehouse has " + trade.warehouse(home).count(breadStack) + " bread and " + trade.warehouse(home).count(wheatStack)
+                "after " + days + " days the warehouse has " + trade.warehouse(home).count(breadStack) + " bread and " + trade.warehouse(home).count(wheatStack)
                     + " wheat");
             check(caravans(state, self).isEmpty(), "the caravan is still on the road");
             check(ledgerKeys(state, self, ai).contains("colonynations.ledger.caravan_arrived"), "the arrival is not in the ledger");
-            note("bought 16 bread + 64 wheat for " + (breadTotal + wheatTotal) + " emeralds; one caravan, 2000 blocks, arrived on day 2 with "
+            note("bought 16 bread + 64 wheat for " + (breadTotal + wheatTotal) + " emeralds; one caravan, " + Math.round(distance) + " blocks, arrived on day " + days + " with "
                 + Math.round(c.risk * 100) + "% risk");
 
             // 3. Selling from the warehouse.
@@ -309,8 +317,7 @@ public final class TradeGameTests
             final Caravan sold = caravans(state, self).get(0);
             check(sold.kind == Caravan.Kind.SELL, "no caravan carries the sold bread");
             sold.lost = false;
-            svc.advanceDays(1);
-            svc.advanceDays(1);
+            advance(svc, days);
             check(ledgerKeys(state, self, ai).contains("colonynations.ledger.caravan_delivered") && caravans(state, self).isEmpty(),
                 "the sold bread was not delivered to the town");
             note("sold 16 bread for " + sq.total() + " (" + view.status().getString() + ")");
@@ -320,8 +327,7 @@ public final class TradeGameTests
             final Caravan lost = caravans(state, self).get(0);
             lost.lost = true;
             final int cod0 = trade.warehouse(home).count(new ItemStack(Items.COD));
-            svc.advanceDays(1);
-            svc.advanceDays(1);
+            advance(svc, days);
             check(trade.warehouse(home).count(new ItemStack(Items.COD)) == cod0, "a lost caravan delivered");
             check(ledgerKeys(state, self, ai).contains("colonynations.ledger.caravan_lost"), "the loss is not in the ledger");
             note("a lost caravan delivered nothing");
@@ -353,10 +359,9 @@ public final class TradeGameTests
                 - trade.warehouse(home).count(emeraldStack)) + " from the warehouse, expected " + price);
             check(supply.done == 1 && caravans(state, self).size() == 1, "no caravan for the first delivery");
             caravans(state, self).get(0).lost = false;
-            svc.advanceDays(1);
-            svc.advanceDays(1);
+            advance(svc, days);
             check(trade.warehouse(home).count(breadStack) == breadBefore + 16, "the contract's bread did not arrive");
-            note("supply contract: " + price + " emeralds from the warehouse, 16 bread delivered 2 days later");
+            note("supply contract: " + price + " emeralds from the warehouse, 16 bread delivered " + days + " days later");
 
             final int sellPrice = Market.quoteSell(bread, "bread", town, trade.terms(self, ai, state.day), 1, state.day).total();
             dip.view(player, home.getID(), dim, "contract:" + town.id + ":sell:bread:1");
@@ -424,6 +429,14 @@ public final class TradeGameTests
         private static List<Caravan> caravans(final WorldState state, final Nation self)
         {
             return state.caravans.stream().filter(c -> c.playerNation.equals(self.id)).toList();
+        }
+
+        private static void advance(final NationsService svc, final int days)
+        {
+            for (int i = 0; i < days; i++)
+            {
+                svc.advanceDays(1);
+            }
         }
 
         private static List<String> actions(final List<NationsViewPayload.Row> rows)

@@ -4,7 +4,7 @@
 
 A **Nations** tab on the Town Hall, added like Colony Trade's and Colony Relations' tabs: `ScreenEvent.Init.Post` on the Town Hall window, a bookmark button and a BlockUI window loaded with the public `Loader`. The listener runs at `EventPriority.LOWEST` and re-spaces the bookmark column (ids actions, infopage, permissions, citizens, happiness, alliances, settings, colonytrade, colonynations; first y 73, last at most 225) so the tabs never overlap.
 
-Built in Phase 3 ([12](12-phase-3.md), section 8): the left page lists known nations with standing and opinion; the right page is the selected nation (who they are, standing with every modifier and its days left, treaties with Break and Renew, the proposal composer with an acceptance hint per `proposalPreview`, gifts), the diplomatic ledger, or the confirmation before breaking a treaty. Still to come: Phase 4 market, Phase 5 projects, Phase 6 event cards.
+Built in Phase 3 ([12](12-phase-3.md), section 8): the left page lists known nations with standing and opinion; the right page is the selected nation (who they are, standing with every modifier and its days left, treaties with Break and Renew, the proposal composer with an acceptance hint per `proposalPreview`, gifts), the diplomatic ledger, or the confirmation before breaking a treaty. Built in Phase 4 ([13](13-phase-4.md), section 7): a Trade section on each nation's page, the market and contracts pages of a town, the trade board and the cancel confirmation, all as rows of the same payload. Still to come: Phase 5 projects, Phase 6 event cards.
 
 The window (`ui/WindowNations`) extends MineColonies' `AbstractWindowTownHall` and only lays out rows the server built; text longer than three lines continues on the next row.
 
