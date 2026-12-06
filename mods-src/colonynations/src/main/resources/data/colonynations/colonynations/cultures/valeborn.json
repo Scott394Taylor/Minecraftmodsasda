@@ -39,6 +39,7 @@
     "boasting": -0.8,
     "mockery": -1.0
   },
+  "raidType": "barbarian_raid",
   "weight": 1.2,
   "names": "valeborn",
   "governments": {

@@ -63,6 +63,8 @@ public final class WorldState
     /** Government Phase 4: wars, running and recently ended (oldest first), and the casus belli factions hold. */
     public List<com.aexm.colonynations.war.War> wars = new ArrayList<>();
     public List<com.aexm.colonynations.war.Grievance> grievances = new ArrayList<>();
+    /** Government Phase 5: ultimatums waiting for a player's answer (design 19.2). */
+    public List<com.aexm.colonynations.war.Demand> demands = new ArrayList<>();
 
     public String newId(final String prefix)
     {

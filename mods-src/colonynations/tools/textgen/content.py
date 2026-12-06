@@ -7,6 +7,9 @@ balance pass.
 # ---------------------------------------------------------------------------------------------------------------
 # Cultures. stylePacks are Structurize pack *names* (pack.json "name"), tried in order per building.
 # The first group are packs shipped inside MineColonies 1.1.1420; any Stylecolonies pack can be added by name.
+# raidType (Government Phase 5, design 19.3): which MineColonies raider theme a war raid by this culture uses (a ground
+# raid type id at MineColonies 1.1.1420: barbarian_raid, egyptian_raid, amazon_raid, norsemen_raid, pirate_raid). It is a
+# look and feel choice for these invented cultures, not a historical claim.
 # ---------------------------------------------------------------------------------------------------------------
 CULTURES = {
     "valeborn": dict(
@@ -17,6 +20,7 @@ CULTURES = {
         resourceBonus={"food": 1.15, "wood": 1.1},
         personalities={"peaceful": 1.5, "mercantile": 1.2, "pious": 1.0, "proud": 0.8},
         virtues={"generosity": 1.0, "humility": 0.8, "tradition": 0.6, "piety": 0.4, "honesty": 0.3, "thrift": -0.4, "haste": -0.6, "boasting": -0.8, "mockery": -1.0},
+        raidType="barbarian_raid",
         weight=1.2),
     "northfolk": dict(
         name="Northfolk", desc="Hardy clans of the pine and snow country.",
@@ -26,6 +30,7 @@ CULTURES = {
         resourceBonus={"wood": 1.2, "ore": 1.1, "food": 0.9},
         personalities={"proud": 1.4, "expansionist": 1.2, "isolationist": 1.1, "pious": 0.8},
         virtues={"courage": 1.0, "honesty": 1.0, "boasting": 0.4, "thrift": 0.2, "humility": -0.3, "mockery": -0.4, "flattery": -1.0},
+        raidType="norsemen_raid",
         weight=1.0),
     "sunreach": dict(
         name="Sunreach", desc="Caravan cities of the hot, dry lands.",
@@ -35,6 +40,7 @@ CULTURES = {
         resourceBonus={"goods": 1.2, "luxury": 1.2, "food": 0.85},
         personalities={"mercantile": 1.8, "opportunistic": 1.2, "scholarly": 1.0, "pious": 0.8},
         virtues={"thrift": 1.0, "curiosity": 0.6, "flattery": 0.4, "generosity": 0.3, "honesty": 0.2, "tradition": -0.2, "haste": -0.4, "mockery": -1.0},
+        raidType="egyptian_raid",
         weight=1.0),
     "jadecourt": dict(
         name="Jadecourt", desc="Terraced towns of the wet, green south.",
@@ -44,6 +50,7 @@ CULTURES = {
         resourceBonus={"food": 1.1, "luxury": 1.15},
         personalities={"scholarly": 1.6, "pious": 1.3, "peaceful": 1.1, "isolationist": 0.9},
         virtues={"tradition": 1.0, "humility": 1.0, "piety": 0.6, "flattery": 0.2, "haste": -1.0, "boasting": -1.0, "mockery": -1.0},
+        raidType="amazon_raid",
         weight=0.9),
     "stonehold": dict(
         name="Stonehold", desc="Fortress towns built into hills and mountains.",
@@ -53,6 +60,7 @@ CULTURES = {
         resourceBonus={"stone": 1.3, "ore": 1.25, "food": 0.85},
         personalities={"proud": 1.5, "isolationist": 1.3, "scholarly": 1.0, "expansionist": 0.8},
         virtues={"tradition": 0.8, "honesty": 0.8, "thrift": 0.6, "courage": 0.4, "curiosity": -0.4, "haste": -0.5, "flattery": -0.8},
+        raidType="barbarian_raid",
         weight=0.9),
 }
 

@@ -37,6 +37,7 @@
     "boasting": -1.0,
     "mockery": -1.0
   },
+  "raidType": "amazon_raid",
   "weight": 0.9,
   "names": "jadecourt",
   "governments": {

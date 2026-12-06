@@ -32,4 +32,9 @@ public final class CultureDef
     public double weight = 1.0;
     /** How this culture judges behaviour in conversations, -1..1 per virtue (event/Encounters). */
     public Map<String, Double> virtues = new LinkedHashMap<>();
+    /**
+     * Government Phase 5 (design 19.3): the MineColonies ground raid type (barbarian_raid, egyptian_raid, amazon_raid,
+     * norsemen_raid, pirate_raid) of this culture's war raids. A look and feel choice, not a historical claim.
+     */
+    public String raidType = "barbarian_raid";
 }

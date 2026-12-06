@@ -128,8 +128,9 @@ public final class TradeService
     {
         final Diplomacy.View v = Diplomacy.view(state(), self, ai, day);
         final Relation r = state().relation(self.id, ai.id);
+        // Government Phase 5: no trade with a faction one is at war with (it counts as an embargo).
         return new Market.Terms(v.standing(), Treaties.covers(state(), content(), self.id, ai.id, Contracts.TREATY, day), thirdParty(self, ai, day),
-            r != null && r.embargo, Projects.fair(state(), content(), self.id, ai.id, day));
+            r != null && r.embargo || com.aexm.colonynations.war.Wars.atWar(state(), self.id, ai.id), Projects.fair(state(), content(), self.id, ai.id, day));
     }
 
     /** Price terms in person: what this town thinks of the player, with the treaties and embargoes of the player's nations. */
@@ -149,7 +150,7 @@ public final class TradeService
             {
                 agreement |= Treaties.covers(state, content(), mine.id, ai.id, Contracts.TREATY, day);
                 final Relation r = state.relation(mine.id, ai.id);
-                embargo |= r != null && r.embargo;
+                embargo |= r != null && r.embargo || com.aexm.colonynations.war.Wars.atWar(state, mine.id, ai.id);
                 third |= thirdParty(mine, ai, day);
                 fair = Math.min(fair, Projects.fair(state, content(), mine.id, ai.id, day));
             }
@@ -674,6 +675,12 @@ public final class TradeService
             else if (c.kind == Caravan.Kind.FUND)
             {
                 diplomacy.tell(c.player, Component.translatable("colonynations.project.delivery_lost", cargo(c), townName(c.town))
+                    .withStyle(ChatFormatting.RED));
+            }
+            if (c.interceptedBy != null)
+            {
+                // Government Phase 5 (design 19.4): the enemy took it.
+                diplomacy.tell(c.player, Component.translatable("colonynations.trade.caravan_intercepted", DiplomacyService.name(state.nation(c.interceptedBy)))
                     .withStyle(ChatFormatting.RED));
             }
             return;

@@ -176,6 +176,8 @@ public final class WorldStateJson
         s.wars.forEach(com.aexm.colonynations.war.War::repair);
         if (s.grievances == null) s.grievances = d.grievances;
         s.grievances.removeIf(g -> g == null || g.holder == null || g.target == null || g.casusBelli == null);
+        if (s.demands == null) s.demands = d.demands;
+        s.demands.removeIf(x -> x == null || x.id == null || x.from == null || x.to == null || x.goal == null);
         if (s.plannedRegions == null) s.plannedRegions = d.plannedRegions;
         if (s.rejectedRegions == null) s.rejectedRegions = d.rejectedRegions;
         s.settlements.values().forEach(st -> {

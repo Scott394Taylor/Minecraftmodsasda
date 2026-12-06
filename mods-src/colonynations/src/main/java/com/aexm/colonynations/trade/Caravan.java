@@ -67,6 +67,10 @@ public final class Caravan
     public double risk;
     /** Rolled when the caravan leaves (like envoys): a lost caravan is reported on its arrival day. */
     public boolean lost;
+    /** Government Phase 5 (design 19.4): the enemy faction that intercepted it (it is then lost), or null. */
+    public String interceptedBy;
+    /** Whether the war's interdiction roll has been made for this caravan. */
+    public boolean interdictionChecked;
     /** Day it first found the warehouse full (it waits and tries again daily); -1 when not waiting. */
     public long waitingSince = -1;
 

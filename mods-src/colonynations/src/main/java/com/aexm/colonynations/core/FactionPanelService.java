@@ -213,6 +213,13 @@ public final class FactionPanelService
             status = audience(player, uuid, own, n, tab.substring(AUDIENCE.length()));
             tab = "diplomacy";
         }
+        else if (tab.startsWith(WarRoom.PREFIX))
+        {
+            // Government Phase 5: War Room actions, checked again in WarService.act (Sovereign, this faction, the rules).
+            status = mine ? Component.translatable("colonynations.war.refused.invalid")
+                : service.wars().act(player, uuid, own, n, tab.substring(WarRoom.PREFIX.length()));
+            tab = "diplomacy";
+        }
         if (!tabs.contains(tab))
         {
             tab = "overview";
@@ -493,6 +500,7 @@ public final class FactionPanelService
     private void diplomacy(final List<Row> rows, final ServerPlayer player, final String uuid, final Nation own, final Nation n)
     {
         final WorldState state = state();
+        WarRoom.rows(service, rows, uuid, own, n);
         if (n.isAi())
         {
             audienceRows(rows, player, uuid, own, n);

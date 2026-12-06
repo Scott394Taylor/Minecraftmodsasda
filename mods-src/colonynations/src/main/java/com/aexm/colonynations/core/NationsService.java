@@ -266,6 +266,7 @@ public final class NationsService
         projects.tick(ticks);
         events.tick(ticks);
         governments.tick(ticks);
+        wars.tick(ticks);
         factions.tick(ticks);
         if (NationsConfig.SPAWNING.get())
         {

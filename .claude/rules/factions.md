@@ -81,7 +81,7 @@ paths:
   Sovereign/Lords only). War/demand/peace lines speak since Phase 4; threaten lines wait for Phase 5. D-G13, R-G17 (no council portraits), R-G18.
   R-G19 / issue #35: a Colonial-style founding placed only the town hall; founding GameTests pin their style because
   settlement ids share `WorldState.newId` with envoys, treaties and events.
-- Government Phase 4 (0.16.0-government4, PR #36): design section 18. Package `war` (pure `Wars`, saved `War` and
+- Government Phase 4 (0.16.0-government4, PR #36, merge 726edef, CI 47660304518 green): design section 18. Package `war` (pure `Wars`, saved `War` and
   `Grievance` in `WorldState.wars/grievances`, `Relation.truceUntil`, `GovState.warWeariness`), `core/WarService`
   (daily run, news to players who met both sides, leader war/demand/peace lines, API events WarDeclared/
   BattleResolved/PeaceSigned, HostilityEvent kind `war` can cancel), data `casus_belli/`, `war_goals/`,
@@ -91,7 +91,20 @@ paths:
   truce 60 days binds both sides. AI vs AI only (players: Phase 5). Config `government.war`. `/colonynations war`.
   `WarsTest` (11), GameTest `WarGameTests` (batch `colonynations_war`), soak reports wars. R-G6 updated, R-G20 (war
   frequency: 1 war + 1 ultimatum in 3,000 soak faction-days), D-G14 (reading of the declaration formula).
-- Next: Government Phase 5 (AI-vs-player war: raids, interdiction, objective sieges, War Room), then Phases 6 and 7,
-  then specs 03 to 08.
+- Government Phase 5 part 1 (0.17.0-government5, PR #37): design section 19. Config `government.war.againstPlayers`
+  is OFF by default (spec 01: AI-vs-player war "only when enabled"; D-G15); also `playerVsPlayer` (off; refused while
+  a war addon is loaded), `raidsMayBreakBlocks` (off), `interdictRadius` 600, `ultimatumDays` 3. An AI never declares
+  on a player's faction without an ultimatum (`war/Demand`, `WorldState.demands`). AI-vs-player engagements alternate
+  raids and battles, never sieges. A raid uses MineColonies' `IRaiderManager#raiderEvent` (culture `raidType`, no
+  ships, spawn point most toward the enemy of 5 tries) only while MineColonies' `raidersbreakblocks` and
+  `raidersbreakdoors` are false (both default true) or `raidsMayBreakBlocks` is on; otherwise it is abstract and the
+  colony is untouched. Raid outcome: deaths counted while raided, end by polling `isRaided()` (R-G21). Caravans:
+  seized when bound for the enemy, else intercepted with 0.5 x P along roads within 600 blocks; trade with an enemy
+  counts as embargo. Peace with a player: AI offers wait for the player; player proposals answered at once
+  (`Wars.acceptanceFor`). War Room (`core/WarRoom`) on a foreign faction's Diplomacy tab, Sovereign only (D-G16),
+  actions `war:...` re-checked in `WarService.act`. `PlayerWarsTest` (11), GameTest `PlayerWarGameTests` (batch
+  `colonynations_playerwar`: default config refuses; no block or citizen change under MineColonies' default config).
+- Next: Government Phase 5 part 2 (sieges of objectives on contested joint projects; capturing an AI settlement by
+  holding its Town Hall area; D-G17), then Phases 6 and 7, then specs 03 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

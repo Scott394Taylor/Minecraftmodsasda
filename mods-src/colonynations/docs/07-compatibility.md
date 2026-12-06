@@ -9,10 +9,20 @@ None of these mods is in Arcanus Ex Machina (checked `pack/manifest.json`). Note
 | **Colony Minds** (in-house, merged) | no overlap | none |
 | **Trade Post** (GPL-3, NeoForge 1.21.1, no Mixins) | optional | `useTradePostCoins`: use its coins as currency when installed. Both add Town Hall tabs via ScreenEvent; our re-layout includes unknown bookmarks only if they use the same column. |
 | **Colonies at War** (GPL-3, no Mixins) | complementary | Colony Nations stops at hostility. `HostilityEvent` and `INationsApi` let a bridge declare wars from our standings. Its own standing per colony pair would duplicate ours; a bridge should pick one. |
-| **War 'N Taxes** | detected (Government Phase 4) | A NeoForge 1.21.1 build exists on CurseForge (project 1129258, file 8532793, `WarNTaxes-NeoForge-5.0.3.jar`). Colony Nations detects its mod id `minecolonytax` (read from the jar's `neoforge.mods.toml` in CI run 47659708905 and checked on every run, `war/WarAddons`) and logs it. Spec 01: it owns player-vs-player war and taxation when present; Colony Nations' Phase 4 wars are AI against AI only, so nothing overlaps yet. Phase 5 keeps player-vs-player war off while it is loaded. |
+| **War 'N Taxes** | detected (Government Phase 4) | A NeoForge 1.21.1 build exists on CurseForge (project 1129258, file 8532793, `WarNTaxes-NeoForge-5.0.3.jar`). Colony Nations detects its mod id `minecolonytax` (read from the jar's `neoforge.mods.toml` in CI run 47659708905 and checked on every run, `war/WarAddons`) and logs it. Spec 01: it owns player-vs-player war and taxation when present. Since Government Phase 5, player-vs-player war in Colony Nations (`government.war.playerVsPlayer`) is refused and running ones end while it is loaded; AI-versus-player war (`againstPlayers`, off by default) still runs. |
 | **Fyrd 'N Fealty** | unverified | Spec 01 names it (faction realms with taxes, wars and spies). No download or mod id found. Its id can be added to config `government.war.addonModIds` to be treated like War 'N Taxes. |
 | **Tensura x MineColonies** (GPL-3, 11 Mixins) | conflicts in theme | Also spawns faction villages and its own diplomacy tiers; running both doubles NPC towns. It pins MineColonies 1.1.1368. Not supported together. |
 | **Dynasty** | unknown, no source | Self-building NPC villages and diplomacy; would overlap heavily. Not supported together. |
 | **ColonyAutopilot** (GPL-3, 36 Mixins incl. Town Hall window) | possible UI clash | It mixes into the Town Hall window; our tab is added after Init and should survive, but this is untested. |
 | **Stylecolonies** (in pack) | works | Its packs appear in `StructurePacks`; cultures could list them in a datapack override. |
 | **Xaero's maps** (in pack) | works | Colonies show as normal MineColonies colonies. |
+
+## MineColonies raids (Government Phase 5)
+
+With `government.war.againstPlayers` on, an AI faction at war with a player's faction raids the player's colony through
+MineColonies' own raid manager (`IRaiderManager#raiderEvent`, raider type from the AI culture, no ships), but only while
+MineColonies' server config has `raidersbreakblocks = false` and `raidersbreakdoors = false` (both true by default),
+or Colony Nations' `government.war.raidsMayBreakBlocks` is on. Otherwise the raid is settled without raiders and the
+colony is not touched. MineColonies' own refusals apply too (Peaceful difficulty, `enableColonyRaids` off, nobody
+important near, colony too small). A war raid counts as the colony's raid for MineColonies' raid timer. CustomRaids is
+not in the pack and is not used.
