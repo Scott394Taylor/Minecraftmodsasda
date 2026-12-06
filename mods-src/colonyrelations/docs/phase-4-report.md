@@ -4,7 +4,12 @@
 children, Reputation profile."
 **Exit criterion:** "every event triggerable by a debug command and resolvable."
 
-**Status: code complete. CI: build and 67 unit tests green; in-game test: see below. Not yet played by Scott.**
+**Status: code complete; CI green on 6b19fe3 (run 47614313586): build, 67 of 67 unit tests, and both in-game tests
+("All 2 required tests passed"). Not yet played by Scott.**
+
+**Exit criterion: met on CI.** All 16 events were raised through the debug command's path and all 55 of their choices
+were answered: 50 applied, the 5 expected ones stayed locked (they need a warehouse or a Residence), and no effect
+failed, then or in the 6 colony days after.
 
 ## Exit criterion result
 
