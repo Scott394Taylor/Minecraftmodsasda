@@ -65,7 +65,7 @@ class FactionSoakTest
                   Map<String, Long> pairDaysByClass, int conflicts, int cooperative, int raids, int embargoes, int hostilePairs, double firstMs, double worstMs, double totalMs, String goals,
                   Map<String, Integer> successions, Map<String, Integer> policyEvents, Map<String, Integer> policiesHeld, double[] statMeans, double[] statRange, Map<String, Integer> councils, double[] eRange, Map<Integer, Integer> townHalls,
                   Map<String, Integer> wars, double[] warScore, Map<String, Integer> reforms, Map<String, Integer> events, double lowestStability,
-                  int unrestDays, Map<String, Integer> captives, int maxHeld, double maxRatio)
+                  int unrestDays, Map<String, Integer> captives, int maxHeld, double maxRatio, Map<String, Double> sultanate)
     {
         double rate(final String cls)
         {
@@ -185,6 +185,8 @@ class FactionSoakTest
         final Map<String, Integer> takenByWar = new HashMap<>();
         int maxHeld = 0;
         double maxRatio = 0;
+        // Government Phase 7 part 2 (design section 24): the Sultanate's jizya, levies, corps and revolts.
+        final Map<String, Double> sultanate = new TreeMap<>();
         long first = 0;
         long worst = 0;
         long total = 0;
@@ -297,6 +299,23 @@ class FactionSoakTest
                 captives.merge(c.kind().name().toLowerCase(java.util.Locale.ROOT), c.count(), Integer::sum);
                 dailyOut += c.count();
             }
+            for (final com.aexm.colonynations.government.Sultanate.News sn : govDay.sultanate())
+            {
+                sultanate.merge(sn.kind().name().toLowerCase(java.util.Locale.ROOT), 1.0, Double::sum);
+                if (sn.kind() == com.aexm.colonynations.government.Sultanate.Kind.LEVY)
+                {
+                    sultanate.merge("levied", (double) sn.count(), Double::sum);
+                }
+            }
+            for (final Nation n : factions)
+            {
+                if (n.gov.janissaries >= 0)
+                {
+                    sultanate.merge("jizya", n.gov.jizyaToday, Double::sum);
+                    sultanate.merge("lowest loyalty", n.gov.janissaryLoyalty, Math::min);
+                    sultanate.merge("most janissaries", (double) n.gov.janissaries, Math::max);
+                }
+            }
             final int heldAfterDay = heldCaptives(state);
             captives.merge("by events", heldAfterWars - dailyOut - heldAfterDay, Integer::sum);
             maxHeld = Math.max(maxHeld, heldAfterDay);
@@ -390,9 +409,20 @@ class FactionSoakTest
             range[1] = Math.max(range[1], n.gov.stability);
         }
         captives.put("still held", heldCaptives(state));
+        for (final Nation n : factions)
+        {
+            if (n.gov.janissaries >= 0)
+            {
+                sultanate.put("janissaries at the end", (double) n.gov.janissaries);
+                sultanate.put("loyalty at the end", n.gov.janissaryLoyalty);
+                sultanate.put("arrears at the end", n.gov.janissaryArrears);
+                sultanate.put("treasury at the end", n.treasury.getOrDefault("currency", 0.0));
+            }
+        }
+        sultanate.replaceAll((k, v) -> Math.round(v * 100) / 100.0);
         return new Report(foundedByGoal, goalDays, expansion, seclusion, unclaimed, signedByClass, pairDays, conflicts, cooperative, raids, embargoes, hostile, first / 1e6, worst / 1e6,
             total / 1e6, goals.toString(), successions, policyEvents, held, means, range, councils, eRange, townHalls, wars, warScore, reforms, fired, lowest,
-            unrestDays, captives, maxHeld, maxRatio);
+            unrestDays, captives, maxHeld, maxRatio, sultanate);
     }
 
     private static int heldCaptives(final WorldState state)
@@ -519,6 +549,7 @@ class FactionSoakTest
         final Map<String, Integer> captives = new TreeMap<>();
         int maxHeld = 0;
         double maxRatio = 0;
+        double levies = 0;
         for (final long seed : new long[] {1, 2, 3})
         {
             final Report r = run(seed, 200, true);
@@ -539,6 +570,10 @@ class FactionSoakTest
             meanLegitimacy += r.statMeans()[1] / 3;
             System.out.printf("[gov-soak] seed %d captives: %s; most held at once %d; highest captive ratio %.3f%n", seed, r.captives(), r.maxHeld(),
                 r.maxRatio());
+            System.out.printf("[gov-soak] seed %d Sultanate: %s%n", seed, r.sultanate());
+            assertTrue(r.sultanate().getOrDefault("jizya", 0.0) > 0, "a Sultanate collects the jizya: " + r.sultanate());
+            assertTrue(r.sultanate().getOrDefault("most janissaries", 0.0) < 100, "the corps stays a corps: " + r.sultanate());
+            levies += r.sultanate().getOrDefault("levied", 0.0);
             r.captives().forEach((k, v) -> captives.merge(k, v, Integer::sum));
             maxHeld = Math.max(maxHeld, r.maxHeld());
             maxRatio = Math.max(maxRatio, r.maxRatio());
@@ -566,6 +601,8 @@ class FactionSoakTest
             "captives never appear from nowhere: " + captives);
         assertTrue(captives.getOrDefault("still held", 0) < captives.getOrDefault("taken", 0), "most captives leave their holders: " + captives);
         assertTrue(maxRatio < 0.5, "no faction holds as many captives as half its people: " + maxRatio);
+        // Government Phase 7 part 2 (design section 24.7).
+        assertTrue(levies >= 1, "the devshirme levy takes someone in 3 x 200 days: " + levies);
     }
 
     /**
@@ -585,8 +622,8 @@ class FactionSoakTest
         {
             final Report r = run(seed, 200, true, true);
             System.out.printf("[captive-soak] seed %d: wars %s; captives %s; most held at once %d; highest captive ratio %.3f; lowest Stability %.1f, "
-                + "faction-days below 35: %d; worst of days 2-200 %.2f ms%s%n", seed, r.wars(), r.captives(), r.maxHeld(), r.maxRatio(), r.lowestStability(),
-                r.unrestDays(), r.worstMs(), r.goals());
+                + "faction-days below 35: %d; worst of days 2-200 %.2f ms; Sultanate %s%s%n", seed, r.wars(), r.captives(), r.maxHeld(), r.maxRatio(),
+                r.lowestStability(), r.unrestDays(), r.worstMs(), r.sultanate(), r.goals());
             r.captives().forEach((k, v) -> captives.merge(k, v, Integer::sum));
             r.wars().forEach((k, v) -> wars.merge(k, v, Integer::sum));
             maxHeld = Math.max(maxHeld, r.maxHeld());

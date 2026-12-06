@@ -66,6 +66,9 @@ public final class GovEvents
     /** Phase 7: an AI values freeing its captives (labour lost) at -2 and a ransom (emeralds) at +3. */
     public static final double FREE_CAPTIVES_VALUE = -2;
     public static final double RANSOM_VALUE = 3;
+    /** Phase 7 part 2: a jizya rate change, per unit of rate and day (+0.25 for 60 days = 3); skipping a levy. */
+    public static final double JIZYA_VALUE = 0.2;
+    public static final double SKIP_LEVY_VALUE = -2;
     /** Outcomes of rulers brought in by force: their day is not a succession event's day. */
     public static final Set<String> FORCED = Set.of(Reforms.REVOLUTION_OUTCOME, Reforms.COUP_OUTCOME);
     public static final Set<String> CONTESTED = Set.of("contested", "princes");
@@ -273,6 +276,9 @@ public final class GovEvents
             // Phase 7 (design section 23.6): captives at work; captives whose own faction can pay a ransom.
             case "captives" -> Captives.labours(content, n) && Captives.held(state, n.id) > 0;
             case "ransom" -> Captives.ransomable(state, content, n, state.day);
+            // Phase 7 part 2 (design section 24.5): the jizya is collected; a devshirme levy is due within 10 days.
+            case "jizya" -> Sultanate.applies(content, n) && st.jizyaToday > 0;
+            case "levy_due" -> Sultanate.applies(content, n) && Sultanate.levyDue(state, content, n, state.day);
             default -> false;
         };
     }
@@ -401,6 +407,8 @@ public final class GovEvents
                 case "ruler" -> st.legitimacy < LOW_LEGITIMACY ? RULER_LOW_LEGITIMACY_VALUE : RULER_VALUE;
                 case "free_captives" -> FREE_CAPTIVES_VALUE;
                 case "ransom" -> RANSOM_VALUE;
+                case "jizya" -> e.amount * e.days * JIZYA_VALUE;
+                case "skip_levy" -> SKIP_LEVY_VALUE;
                 default -> 0;
             };
         }
@@ -489,6 +497,14 @@ public final class GovEvents
                 case "captives_flee" -> Captives.flee(state, n, e.amount, day);
                 case "free_captives" -> Captives.freeAll(state, content, n, day);
                 case "ransom" -> Captives.ransomLargest(state, content, n, day);
+                // Phase 7 part 2 (design section 24.5): the jizya rate for some days; the coming levy is skipped.
+                case "jizya" -> {
+                    if (e.days > 0)
+                    {
+                        st.mods.add(new Mod(Sultanate.JIZYA, e.amount, day + e.days, def.id));
+                    }
+                }
+                case "skip_levy" -> st.mods.add(new Mod("levy", -1, Sultanate.nextLevyDay(n, day) + 1, def.id));
                 case "ruler" -> {
                     // A player is the sovereign and is never replaced (D-G1, D-G19); AI-only choices are never offered to them.
                     if (n.isAi() && cfg.ai() != null && out == null)

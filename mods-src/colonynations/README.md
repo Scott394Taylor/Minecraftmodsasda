@@ -77,6 +77,11 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   work, in simulated towns, at half rate. They leave by ransom (12 emeralds each, paid by their faction; yours arrive
   by payment caravan), exchange at peace, manumission (Jarldom) or release. Captives are never items. Captives page on
   the Government tab. Config `government.captives.enabled`, `enableCaptiveLabor`.
+  Government Phase 7 part 2 (design section 24): the Sultanate's institutions in AI factions' simulated towns. The
+  jizya, a per-head tax on people of a protected religion (a stand-in share until the Religion module), pays the
+  Janissary corps; a devshirme levy every 60 days takes subject people from towns that are not major cities into the
+  corps and palace service; the corps is paid, wants an accession donative from each new ruler and revolts when
+  unpaid; a fifth of the Sultanate's war captives joins it. Config `government.sultanate.enabled`, `protectedShare`.
   Factions, module 02, Phase 1 ([docs/factions/design.md](docs/factions/design.md)): all of a player's colonies form
   one faction; invite other players (`/colonynations faction invite|accept|leave|stay`), who get Officer or Friend rank
   in every faction colony; leaving takes your colonies after 3 days; a lost capital passes to the next settlement by

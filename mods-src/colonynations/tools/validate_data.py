@@ -319,7 +319,7 @@ def gov_event_checks(mod_dir, data, lang, need):
                 if x["type"] == "council_rule":
                     need(govs == ["holy_lordship"], f"government event {eid}: council_rule is a Holy Lordship mode")
         for x in e.get("effects", []):
-            need(x["type"] not in ("ruler", "repeal", "council_rule", "new_heir", "free_captives", "ransom"),
+            need(x["type"] not in ("ruler", "repeal", "council_rule", "new_heir", "free_captives", "ransom", "skip_levy"),
                  f"government event {eid}: {x['type']} must be a choice")
         if e["trigger"] == "divine_low":
             need(govs == ["holy_lordship"], f"government event {eid}: divine_low is a Holy Lordship trigger")
@@ -332,6 +332,14 @@ def gov_event_checks(mod_dir, data, lang, need):
         if e["trigger"] == "ransom" or "ransom" in effects:
             need(govs and all("ransom" in captive_exits(data["governments"][g]) for g in govs),
                  f"government event {eid}: ransom only for governments whose captives can be ransomed")
+        # Government Phase 7 part 2 (design section 24.5): jizya and levy events only for governments whose data lists
+        # the jizya or the devshirme (the Sultanate; spec 01 section 1.5: the jizya applies only to the Sultanate).
+        def has_inst(g, inst):
+            return any(i["id"] == inst for i in data["governments"][g].get("institutions", []))
+        if e["trigger"] == "jizya" or "jizya" in effects:
+            need(govs and all(has_inst(g, "jizya") for g in govs), f"government event {eid}: the jizya exists only for the Sultanate")
+        if e["trigger"] == "levy_due" or "skip_levy" in effects:
+            need(govs and all(has_inst(g, "devshirme") for g in govs), f"government event {eid}: the devshirme levy exists only for the Sultanate")
 
 
 def main(mod_dir):

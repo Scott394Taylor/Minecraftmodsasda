@@ -5,9 +5,9 @@ Writes government_events/<id>.json and the lang keys. Spec 00 Rule 1:
   sections ("basis-<government> S<n>"), and its note says what the source documents and what is a game situation.
   tools/validate_data.py checks every cited source exists in that section.
 - An event for any government (holy_day, corruption_scandal, ...) makes no historical claim and cites nothing.
-- Events that need a later phase (the jizya, the devshirme levy: Phase 7 part 2) are written now with
-  "available": false and "needs", and never fire until that phase exists. Captives flee and the ransom offer came
-  with Phase 7 part 1 (design section 23).
+- An event that needs a later phase is written with "available": false and "needs" and never fires until that phase
+  exists. Captives flee and the ransom offer came with Phase 7 part 1 (design section 23); the jizya exemption
+  dispute and resistance to the levy with Phase 7 part 2 (design section 24).
 Every number (chances, effects, days) is game balance, not a historical claim. The effect text shown to players
 is generated from the effects below, so it always matches the data.
 """
@@ -64,6 +64,16 @@ def free_captives():
 def ransom():
     """Government Phase 7: the faction's largest group of captives is ransomed, as far as their faction can pay."""
     return {"type": "ransom"}
+
+
+def jizya(amount, days):
+    """Government Phase 7 part 2: the Sultanate's jizya rate changes by this share for some days."""
+    return {"type": "jizya", "amount": amount, "days": days}
+
+
+def skip_levy():
+    """Government Phase 7 part 2: the coming devshirme levy is not made (a choice only)."""
+    return {"type": "skip_levy"}
 
 
 # Emeralds per captive (game balance). Must equal war/Captives.RANSOM_PRICE; CaptivesTest checks the lang text.
@@ -373,7 +383,7 @@ EVENTS = {
     },
     # ------------------------------------------------------------------ need Government Phase 7 (section 1.5)
     "jizya_dispute": {
-        "governments": ["sultanate"], "trigger": "review", "available": False, "needs": "Government Phase 7: the jizya",
+        "governments": ["sultanate"], "trigger": "jizya",
         "basis": ["basis-sultanate S1", "basis-sultanate S2"],
         "title": "A jizya exemption dispute",
         "text": "Villagers dispute an increase of the jizya and who among them is exempt.",
@@ -383,11 +393,11 @@ EVENTS = {
         "default": "confirm_exemptions",
         "choices": [
             choice("confirm_exemptions", "Confirm the exemptions and the old rate", [stat("stability", 4), stat("authority", -2)]),
-            choice("enforce_increase", "Enforce the increase", [stat("authority", 4), stat("stability", -6, 30)]),
+            choice("enforce_increase", "Enforce the increase", [stat("authority", 4), stat("stability", -6, 30), jizya(0.25, 60)]),
         ],
     },
     "devshirme_resistance": {
-        "governments": ["sultanate"], "trigger": "review", "available": False, "needs": "Government Phase 7: the devshirme levy",
+        "governments": ["sultanate"], "trigger": "levy_due",
         "basis": ["basis-sultanate S3", "basis-sultanate S2"],
         "title": "Resistance to the levy",
         "text": "Families resist the levy and some leave their villages before the officials arrive.",
@@ -397,7 +407,7 @@ EVENTS = {
         "default": "respect_exemptions",
         "choices": [
             choice("respect_exemptions", "Respect every exemption", [stat("stability", 4), stat("authority", -3)]),
-            choice("skip_levy", "Skip this levy", [stat("legitimacy", -3), stat("stability", 6)]),
+            choice("skip_levy", "Skip this levy", [stat("legitimacy", -3), stat("stability", 6), skip_levy()]),
         ],
     },
     "captives_flee": {
@@ -441,6 +451,8 @@ TRIGGER_TEXT = {
     "succession_contested": "after a contested succession",
     "captives": "while captives work for the faction",
     "ransom": "while the faction holds captives whose own faction can pay a ransom",
+    "jizya": "while the jizya is collected",
+    "levy_due": "when a devshirme levy is due within 10 days",
 }
 
 
@@ -476,6 +488,10 @@ def effects_text(effects):
             parts.append("the remaining captives are freed")
         elif t == "ransom":
             parts.append(f"the largest group of captives goes home for {RANSOM_PRICE} emeralds each, as far as their faction can pay")
+        elif t == "jizya":
+            parts.append(f"jizya {round(e['amount'] * 100):+d}% for {e['days']} days")
+        elif t == "skip_levy":
+            parts.append("the coming levy is not made")
     return "; ".join(parts) if parts else "no further effect"
 
 

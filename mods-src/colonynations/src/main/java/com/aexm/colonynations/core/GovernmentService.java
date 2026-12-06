@@ -27,6 +27,7 @@ import com.aexm.colonynations.government.GovernmentDay;
 import com.aexm.colonynations.government.GovernmentSelector;
 import com.aexm.colonynations.government.LeaderLines;
 import com.aexm.colonynations.government.Governments;
+import com.aexm.colonynations.government.Sultanate;
 import com.aexm.colonynations.government.Ministries;
 import com.aexm.colonynations.government.Policies;
 import com.aexm.colonynations.government.Reforms;
@@ -106,6 +107,8 @@ public final class GovernmentService
         Ministries.active = cfg.ministries();
         Captives.active = NationsConfig.captives();
         Captives.labourActive = NationsConfig.captiveLabour();
+        Sultanate.active = NationsConfig.sultanate();
+        Sultanate.protectedShare = NationsConfig.protectedShare();
         if (ticks % ENSURE_INTERVAL == 1)
         {
             ensureAll();
@@ -210,8 +213,45 @@ public final class GovernmentService
                 ColonyNations.LOGGER.error("[colonynations] could not announce captives {} of {}", c.kind(), c.holder(), e);
             }
         }
+        for (final Sultanate.News s : result.sultanate())
+        {
+            try
+            {
+                announce(s, day);
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.error("[colonynations] could not announce {} of {}", s.kind(), s.faction(), e);
+            }
+        }
         deliverRansoms(day);
         service.markDirty();
+    }
+
+    /**
+     * Design section 24.6: news of an AI Sultanate's levy, accession donative and Janissary revolt, for the player
+     * factions that know it (public events, like a rising).
+     */
+    public void announce(final Sultanate.News s, final long day)
+    {
+        final Nation n = s == null ? null : state().nation(s.faction());
+        if (n == null)
+        {
+            return;
+        }
+        final String key = "colonynations.news.sultanate." + s.kind().name().toLowerCase(Locale.ROOT);
+        final String paid = String.valueOf((int) Math.round(s.emeralds()));
+        final List<String> args = List.of(Ledger.nation(n.id), String.valueOf(s.count()), paid);
+        final Component text = Component.translatable(key, DiplomacyService.name(n), String.valueOf(s.count()), paid).withStyle(ChatFormatting.GRAY);
+        for (final Nation p : List.copyOf(state().nations.values()))
+        {
+            if (p.isAi() || p.ended() || p.ownerUuid == null || !Diplomacy.knows(n, p.ownerUuid))
+            {
+                continue;
+            }
+            state().log(new LedgerEntry(day, p.id, n.id, key, args), DiplomacyService.cap());
+            service.diplomacy().tell(p.ownerUuid, text);
+        }
     }
 
     // ------------------------------------------------------------------------------------------------ Phase 7: captives
@@ -1222,6 +1262,11 @@ public final class GovernmentService
             rows.add(Row.line(Component.translatable("colonynations.gov.captives.held", String.valueOf(held), fmt(st.captiveRatio),
                 fmt(Captives.stability(st))), NationsViewPayload.WARN));
         }
+        // Phase 7 part 2 (design 24.6): a player's Sultanate has its institutions in name; they act in simulated towns.
+        if (Sultanate.has(content(), self, Sultanate.JIZYA))
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.sultanate.player")));
+        }
     }
 
     private void councilPage(final List<Row> rows, final IColony colony, final Nation self)
@@ -1662,6 +1707,12 @@ public final class GovernmentService
             if (held > 0 || lost > 0)
             {
                 rows.add(Row.line(Component.translatable("colonynations.gov.captives_ai", String.valueOf(held), String.valueOf(lost))));
+            }
+            // Phase 7 part 2: a Sultanate's Janissary corps and jizya (public knowledge, like its army).
+            if (Sultanate.applies(content(), ai) && st.janissaries >= 0)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.sultanate_ai", String.valueOf(st.janissaries), fmt(st.janissaryLoyalty),
+                    fmt(st.jizyaToday)), st.janissaryLoyalty < Sultanate.REVOLT_LOYALTY + 10 ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
             }
         }
         if (!detail || st == null)

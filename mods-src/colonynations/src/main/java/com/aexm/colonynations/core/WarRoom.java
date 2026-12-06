@@ -117,6 +117,12 @@ final class WarRoom
         // Government Phase 7 (design section 23): captives between the two sides, whatever war they were taken in.
         rows.add(Row.line(Component.translatable("colonynations.war_room.captives", String.valueOf(Captives.held(state, own.id, n.id)),
             String.valueOf(Captives.held(state, n.id, own.id)))));
+        // Phase 7 part 2 (design 24.3): a Sultanate's Janissary corps counts in its strength.
+        if (n.gov != null && n.gov.janissaries > 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.war_room.janissaries", String.valueOf(n.gov.janissaries),
+                String.format(Locale.ROOT, "%.0f", n.gov.janissaryLoyalty))));
+        }
         final List<String> ours = attacker ? w.attackerAllies : w.defenderAllies;
         final List<String> theirs = attacker ? w.defenderAllies : w.attackerAllies;
         final double mine = Wars.side(state, content, own, ours);

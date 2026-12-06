@@ -403,7 +403,8 @@ public final class Wars
                 total += power(s);
             }
         }
-        return total * factor(content, n);
+        // Phase 7 part 2 (design 24.3): the Sultanate's Janissary corps fights wherever the faction does.
+        return (total + com.aexm.colonynations.government.Sultanate.power(n)) * factor(content, n);
     }
 
     public static boolean occupied(final WorldState state, final String settlementId)
@@ -927,14 +928,14 @@ public final class Wars
                 w.score = clampScore(w.score + delta);
                 final int lost = casualties(state, d, target, LOSER_CASUALTIES);
                 w.casualtiesDefender += lost;
-                Captives.take(state, w, a, d, lost, day);
+                Captives.take(state, content, w, a, d, lost, day);
                 log(w, day, "siege_won", target.id, delta);
                 return new News(Kind.SIEGE_WON, w, a.id, d.id, target.id, delta);
             }
             w.score = clampScore(w.score + SIEGE_LOST);
             final int lost = casualties(state, a, largest(state, a), LOSER_CASUALTIES);
             w.casualtiesAttacker += lost;
-            Captives.take(state, w, d, a, lost, day);
+            Captives.take(state, content, w, d, a, lost, day);
             log(w, day, "siege_lost", target.id, SIEGE_LOST);
             return new News(Kind.SIEGE_LOST, w, a.id, d.id, target.id, SIEGE_LOST);
         }
@@ -948,7 +949,7 @@ public final class Wars
         final int won = casualties(state, winner, largest(state, winner), WINNER_CASUALTIES);
         w.casualtiesAttacker += attackerWins ? won : lost;
         w.casualtiesDefender += attackerWins ? lost : won;
-        Captives.take(state, w, winner, loser, lost, day);
+        Captives.take(state, content, w, winner, loser, lost, day);
         if (!attackerWins)
         {
             delta = -delta;
@@ -993,7 +994,7 @@ public final class Wars
         return 1 - CLIMATE_PENALTY * Math.max(0, 1 + govTraits(content, a, "climateStrain"));
     }
 
-    static Settlement largest(final WorldState state, final Nation n)
+    public static Settlement largest(final WorldState state, final Nation n)
     {
         return Factions.holdings(state, n).stream().filter(s -> s.state != SettlementState.REAL)
             .max(Comparator.comparingInt((Settlement s) -> s.population).thenComparing(s -> s.id)).orElse(null);
@@ -1366,7 +1367,7 @@ public final class Wars
             {
                 w.casualtiesDefender += lost;
             }
-            Captives.take(state, w, player, ai, lost, day);
+            Captives.take(state, content, w, player, ai, lost, day);
         }
         final double delta = (won ? RAID_WON : RAID_LOST) * (ai == a ? 1 : -1);
         w.score = clampScore(w.score + delta);

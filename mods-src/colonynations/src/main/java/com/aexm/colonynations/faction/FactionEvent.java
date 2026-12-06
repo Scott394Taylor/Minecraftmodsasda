@@ -53,6 +53,12 @@ public final class FactionEvent
      */
     public static final String CAPTIVES = "captives";
 
+    /**
+     * Government Phase 7 part 2 (design section 24): the Sultanate's institutions. a = levy, donative or revolt;
+     * b = "levied:n", "skipped:0", "paid:emeralds" or "short:emeralds".
+     */
+    public static final String SULTANATE = "sultanate";
+
     public long day;
     public String type;
     public String a;

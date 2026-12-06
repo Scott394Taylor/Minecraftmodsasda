@@ -438,6 +438,7 @@ public final class GovernmentGameTests
                     reform(svc, gov, player, eligible);
                     events(gov, player);
                     captives(svc, gov, player);
+                    sultanate(svc, gov);
                     note("player nation adopted " + player.government + " (eligible: " + eligible + "), climate " + gov.climateOf(colony) + ", style "
                         + colony.getStructurePack());
                     next(Stage.HOLD_SEAT);
@@ -582,6 +583,48 @@ public final class GovernmentGameTests
                 svc.state().nations.remove(owed.id);
             }
             note("captives (" + player.government + "): " + said + " / " + released + "; ransom delivery by PAY caravan");
+        }
+
+        /**
+         * Phase 7 part 2 (design section 24): a new AI Sultanate founds its Janissary corps on its first day (no towns, no
+         * jizya, no money: the corps goes unpaid), and news of its corps reaches a player faction that knows it.
+         */
+        private void sultanate(final NationsService svc, final GovernmentService gov)
+        {
+            final Nation s = new Nation();
+            s.id = "gametest_sultanate";
+            s.kind = NationKind.AI;
+            s.name = "Sultanate Test";
+            s.government = "sultanate";
+            s.gov = new com.aexm.colonynations.government.GovState();
+            final Nation watcher = new Nation();
+            watcher.id = "gametest_watcher";
+            watcher.kind = NationKind.PLAYER;
+            watcher.name = "Watcher Test";
+            watcher.ownerUuid = java.util.UUID.randomUUID().toString();
+            s.knownBy.add(watcher.ownerUuid);
+            svc.state().nations.put(s.id, s);
+            svc.state().nations.put(watcher.id, watcher);
+            try
+            {
+                final long day = svc.state().day;
+                com.aexm.colonynations.government.Sultanate.day(svc.state(), svc.content(), s, day);
+                check(s.gov.janissaries == com.aexm.colonynations.government.Sultanate.STARTING_MIN, "corps " + s.gov.janissaries);
+                check(Math.abs(s.gov.janissaryLoyalty - (com.aexm.colonynations.government.Sultanate.START_LOYALTY
+                    - com.aexm.colonynations.government.Sultanate.LOYALTY_UNPAID)) < 1e-6, "loyalty " + s.gov.janissaryLoyalty);
+                gov.announce(new com.aexm.colonynations.government.Sultanate.News(com.aexm.colonynations.government.Sultanate.Kind.REVOLT, s.id, 2, 0),
+                    day);
+                final List<com.aexm.colonynations.diplomacy.LedgerEntry> ledger = svc.state().ledgers.get(watcher.id);
+                check(ledger != null && ledger.stream().anyMatch(e -> "colonynations.news.sultanate.revolt".equals(e.key)), "no revolt news in the ledger");
+                note("sultanate: corps " + s.gov.janissaries + ", Loyalty " + s.gov.janissaryLoyalty + ", revolt news in the watcher's ledger");
+            }
+            finally
+            {
+                svc.state().nations.remove(s.id);
+                svc.state().nations.remove(watcher.id);
+                svc.state().ledgers.remove(s.id);
+                svc.state().ledgers.remove(watcher.id);
+            }
         }
 
         /** Phase 6 part 2: an AI faction's ruler answers an event at once. */

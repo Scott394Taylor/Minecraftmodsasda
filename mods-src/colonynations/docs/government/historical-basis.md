@@ -637,6 +637,12 @@ Britannica, but the Britannica entry read for this appendix only calls it a mode
 
 - **Labeled simplification (spec):** the levy applies only to citizens at the moment they come of age; the mechanic
   never acts on child citizens.
+- **Built (Government Phase 7 part 2, design section 24):** jizya, devshirme levy, Janissary corps (pay, Loyalty,
+  accession donative, revolt for pay) and the ruler's fifth, in towns Colony Nations simulates. **Stand-in until the
+  Religion module (07):** the share of a town's people of a protected religion is a game number
+  (`government.sultanate.protectedShare`), not a historical figure. "Major cities were exempt" (S3) is read as the
+  capital and City-tier towns. Payers' exemption from the guard levy and conversion ending the payment wait for real
+  citizens (part 3) and module 07.
 - **Codex only (Rule 1):** fratricide is recorded, never performed by an NPC; succession contests resolve as
   political events.
 - **Event basis:** "Jizya exemption dispute" and "Resistance to the devshirme levy" draw on S2 (1585 revolt, fugitives)
@@ -686,14 +692,13 @@ feud, burden of war, hunger in the towns) make no claim and cite nothing. `tools
 | The divine king's standing fails | Holy Lordship | Holy Lordship S1–S3 | shift toward council rule (spec sources, checked by the spec's author) |
 | A disputed chapter election | Ecclesiastical Principality, Military Order State | Ecclesiastical S1, Military Order S1 | elections by chapters; a dispute is a game situation |
 | The deep mines flood | Mining Free Town | Mining S1 | flooding of the deepest mines in the 1530s |
-| A jizya exemption dispute (Phase 7) | Sultanate | Sultanate S1, S2 | exemptions; the 1585 revolt near Debar over an increase |
-| Resistance to the levy (Phase 7) | Sultanate | Sultanate S3, S2 | devshirme exemptions; fugitives in the 1686 register |
+| A jizya exemption dispute | Sultanate | Sultanate S1, S2 | exemptions; the 1585 revolt near Debar over an increase |
+| Resistance to the levy | Sultanate | Sultanate S3, S2 | devshirme exemptions; fugitives in the 1686 register |
 | Captives flee | Jarldom, Polis, Pharaonic Throne | Jarldom S7, Polis S7, Pharaonic S5 | captive labour in each model (see the table below) |
 | A ransom offer | Monarchy | Monarchy S7, S8 | Richard I's ransom; ransom at all ranks later (labeled later period) |
 
-Captives flee and the ransom offer happen since Phase 7 part 1 (design section 23.6). The jizya exemption dispute and
-resistance to the levy are in the data with `"available": false` and never fire until the jizya and the devshirme
-levy exist (Phase 7 part 2).
+Captives flee and the ransom offer happen since Phase 7 part 1 (design section 23.6), the jizya exemption dispute and
+resistance to the levy since part 2 (design section 24.5).
 
 ## Captive labour: which governments may use it (section 1.5)
 
@@ -712,7 +717,8 @@ Only where the model documents it, and only the documented work:
 Rule 1 limits apply in every row: never children (labeled departure), never items or listings, never courtship,
 romance or marriage, no graphic depiction. Config `government.captives.enableCaptiveLabor` (default on) switches the
 labour off; `government.captives.enabled` switches captives off altogether. Phase 7 part 1 builds these rows for the
-abstract captives of simulated towns (design section 23); the Sultanate row is part 2.
+abstract captives of simulated towns (design section 23); part 2 builds the Sultanate row (the ruler's fifth joins the
+Janissary corps, design section 24.4).
 
 ## Source quality notes
 

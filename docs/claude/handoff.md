@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.4.1-keys (new default keys, PR #28) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.20.0-government6b | 0.6.1-tools (no Government yet) | #41 Government Phase 7 part 1 (0.21.0-government7) | Government Phase 7 parts 2 and 3, then Factions 03-08 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
+| Colony Nations | 0.21.0-government7 | 0.6.1-tools (no Government yet) | #42 Government Phase 7 part 2 (0.22.0-government7b) | Government Phase 7 part 3, then Factions 03-08 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -146,16 +146,17 @@ check every addon still needs.
   `tools/textgen/gov_events.py`), 20 that could happen then; historical ones cite Historical Basis sources; the
   player's Events page; 200-day soak (3 seeds): 3 wars, 108 treaties, 0 government changes, 98 events, lowest
   Stability 46.9 (D-G21: AI governments at peace do not fall; R-G24, R-G25).
-- Open: Government Phase 7 part 1 (PR #41, branch `claude/project-thread-y3grm8`, 0.21.0-government7), design
-  section 23: war captives as an abstract count taken from casualties by war score; Stability, flight, revolt and
-  opinion costs; documented labour in simulated towns only (Jarldom farms, Polis mines, Pharaonic crown estates);
-  ransom (12 emeralds, a player's by payment caravan), exchange and ransom clauses at every peace, manumission
-  (Jarldom), release; events captives flee and ransom offer; Captives page; config `government.captives.enabled`,
-  `enableCaptiveLabor`; `/colonynations government <f> captives <from> <count>`. Soak with five forced wars: 52 taken,
-  highest ratio 0.33 (D-G22, R-G26). No save schema change (additive fields).
-- Next: Government Phase 7 part 2 (Sultanate jizya, devshirme levy, Janissary loyalty, the ruler's fifth), part 3
-  (captive status on real citizens of loaded towns, never children, no romance, never guards; the institution audit;
-  R-G3), then specs 03 to 08 (`docs/government/roadmap.md`).
+- Government Phase 7 part 1 (PR #41, merged a750ad1 by the Factions thread; CI green after one re-run of the flaky
+  `toolsandplanting`; 0.21.0-government7), design section 23: war captives as an abstract count (taking by war score,
+  Stability, flight, revolt and opinion costs, documented labour, ransom, exchange, manumission, release, peace
+  clauses, Captives page; D-G22, R-G26).
+- Open: Government Phase 7 part 2 (PR #42, branch `claude/project-thread-y3grm8`, 0.22.0-government7b), design
+  section 24: the Sultanate's jizya, devshirme levy, Janissary corps (pay, Loyalty, donative, revolt) and the ruler's
+  fifth, for AI factions in simulated towns, on a stand-in share of protected people until the Religion module
+  (config `government.sultanate.protectedShare` 0.3; D-G23, R-G27). All 24 government events can now happen. No save
+  schema change (additive fields).
+- Next: Government Phase 7 part 3 (captive status on real citizens of loaded towns, never children, no romance, never
+  guards; the institution audit; R-G3), then specs 03 to 08 (`docs/government/roadmap.md`).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

@@ -1568,3 +1568,117 @@ No captive fled, revolted or was freed in these runs: AI holders ransom most cap
 groups stay small and short-lived. The tests assert: wars take captives, captives never appear from nowhere, most
 leave their holders, no faction holds half its population, and (forced wars) every day under 50 ms. Captives taking
 Trust moves AI diplomacy slightly: the section 22.8 soak now forms 107 treaties instead of 108.
+
+## 24. The Sultanate's institutions (Phase 7, part 2)
+
+Spec 01 section 1.2 "Sultanate" (mechanics: jizya, devshirme levy, Janissary corps, timar grants) and section 1.5
+"Taxes on religious minorities" ("The jizya applies only to the Sultanate"); Historical Basis section 13. Code:
+`government/Sultanate` (pure, `SultanateTest` 12 tests), `government/Treasury` (an AI faction's emeralds: treasury
+currency, then its capital's market purse; shared with the ransom of section 23), `GovState` fields, the ruler's
+fifth in `war/Captives.take`, the corps in `Wars.strength`, two events made available, `core/GovernmentService`
+(news, rows). Each mechanic belongs to an institution in the government data (`jizya`, `devshirme`, `janissaries`,
+`rulers_fifth`), so only a government whose data lists it has it; the validator keeps the jizya on the Sultanate
+alone. Every number in this section is game balance (R-G27).
+
+Part 2 acts on **AI factions and the towns Colony Nations simulates**. Nobody in the game has a faith until the
+Religion module (07), so "people of a protected religion" are a stand-in (D-G23): a share of each simulated
+Sultanate town, config `government.sultanate.protectedShare` (0.3), a game number and not a historical figure.
+Citizens of real colonies (a player's Sultanate, or a loaded AI town) pay no jizya and are never levied until module
+07 gives them a faith; their statuses come with part 3.
+
+### 24.1 Jizya (S1, S2)
+
+```
+payers  = population x protected share x 0.25     per simulated town; the quarter stands in for "men of means":
+                                                    the poor, the elderly, women and religious functionaries are
+                                                    exempt (S1), and abstract towns have no ages, sexes or wealth
+jizya   = payers x 0.15 emeralds a day x (1 + event modifiers), into the treasury's currency
+```
+
+Worked example [SultanateTest]: two towns of 40: `80 x 0.3 x 0.25 = 6` payers, `6 x 0.15 = 0.9` emeralds a day; a real
+colony adds nothing; with a +0.5 modifier it is `0.9 x 1.5 = 1.35` (the dispute's "enforce the increase" gives +0.25
+for 60 days).
+Not built, with reasons: "exempt from the guard levy" (the simulation has no guard levy; part 3 for real citizens);
+"conversion ends the payment" (labeled inference in the Historical Basis; conversion is module 07).
+
+### 24.2 Devshirme levy (S3)
+
+```
+when     : every 60 days, spread by faction (S3: every 3-4 years, sometimes yearly; game time is compressed)
+who      : 0.05 of the protected people of every town that is not a major city (S3: "the major cities were
+           exempt", read as the capital and every City-tier town); fractions carry to the next levy; towns with
+           the most protected people first; never a town's last person
+where to : four in five to the Janissary corps, every fifth to palace service (Authority +1 each) (S3: trained for
+           the Janissary infantry or palace duties)
+costs    : Stability -2; morale -5 in each town levied ("Opinion and Stability fall among subject-faith citizens");
+           relations with factions of their religion wait for module 07
+skipped  : an answer to "Resistance to the levy" skips the coming levy
+```
+
+Labeled simplification (spec): the documented levy took boys; the abstract levy takes no one in particular, and on
+real citizens (part 3) it will act only at the moment a citizen comes of age, never on a child. Worked example
+[SultanateTest]: a capital of 40 and two towns of 200: `400 x 0.3 x 0.05 = 6` taken from the first town (ties by id),
+5 to the corps, 1 to the palace (Authority 50 → 51), Stability 50 → 48, that town's morale −5; the capital is untouched.
+With the second town a City: only the first town's `194 x 0.3 x 0.05 = 2.91` → 2, 0.91 carried.
+
+### 24.3 Janissary corps (S4)
+
+```
+founded    : on the faction's first day with the institution: max(2, round(0.05 x its people)), Loyalty 70
+pay        : 0.2 emeralds a Janissary a day (S4: salaried), from the treasury, then the capital's purse
+Loyalty    : + 1 x share paid - 3 x share unpaid a day (0..100); unpaid pay is arrears
+donative   : a new ruler owes 5 emeralds a Janissary (S4: accession donatives); Loyalty -30 x the unpaid share
+revolt     : Loyalty below 25 after the day's pay (S4: first revolted for pay in 1449): Stability -10, Authority -5,
+             Legitimacy -5; arrears paid as far as funds go, then forgotten; Loyalty 50
+retirement : 0.005 of the corps a day joins the largest simulated town (a game number, so the corps renews)
+in war     : strength + 3 a Janissary x (0.5 + Loyalty / 200), before the faction factor (section 18.3)
+```
+
+Worked examples [SultanateTest]: a faction of 80 founds 4 Janissaries; jizya 0.9 pays 0.8, Loyalty 70 → 71, 0.1 left;
+unpaid: 68; half paid: 67; Loyalty 23.5 with 1 emerald: today's 0.8 paid (24.5), then a revolt pays 0.2 of the 1.2
+arrears (Stability 50 → 40). A new ruler with 10 emeralds against a donative of 20: Loyalty −15. Four Janissaries at
+Loyalty 70 add `4 x 3 x 0.85 = 10.2` strength.
+
+### 24.4 The ruler's fifth (S4)
+
+```
+fifth = floor(carry + captives taken x 0.2)     joins the corps instead of being held (AI factions with the institution)
+```
+
+S4: the state took one fifth of slaves captured in war, and the first Janissary units came from prisoners of war.
+Worked example [SultanateTest]: 10 lost at lead 0: 5 taken, 1 to the corps, 4 held; then 1 taken: 0.2 carried.
+
+### 24.5 Events
+
+| Event | Trigger | Answers |
+|---|---|---|
+| A jizya exemption dispute (Sultanate S1, S2) | review day, the jizya was collected today | confirm the exemptions and the old rate (Stability +4, Authority −2); enforce the increase (Authority +4, Stability target −6 for 30 days, jizya +25% for 60 days) |
+| Resistance to the levy (Sultanate S3, S2) | review day, a levy is due within 10 days | respect every exemption (Stability +4, Authority −3); skip this levy (Legitimacy −3, Stability +6, the coming levy is not made) |
+
+AI utility: jizya `amount x days x 0.2`, skipping a levy −2 (section 22.4). Every one of the 24 events can now happen.
+
+### 24.6 What players see
+
+- News in chat and the ledger, for player factions that know the Sultanate: a levy, an accession donative (paid or
+  short), a Janissary revolt. Faction history `sultanate`.
+- Foreign faction card: Janissaries, their Loyalty (warning colour below 35) and the jizya a day. War Room: the
+  enemy's corps and Loyalty. A player's own Sultanate: an Overview line saying where the institutions act.
+- Operators: `/colonynations government <faction>` adds a Sultanate line (corps, Loyalty, arrears, jizya, last levy,
+  revolts).
+- Config `government.sultanate.enabled` (true), `government.sultanate.protectedShare` (0.3).
+
+### 24.7 Soak
+
+Local run (cloud sandbox, pure Java, as built), the 200-day soak of section 22.8 (one Sultanate among 10 factions):
+
+| Seed | Jizya collected | Levies (people) | Corps (most / at day 200) | Lowest Loyalty | Treasury at day 200 |
+|---|---|---|---|---|---|
+| 1 | 160.2 | 1 (1) | 2 / 2 | 71 | 102.0 |
+| 2 | 66.8 | 0 | 2 / 1 | 71 | 28.2 |
+| 3 | 57.8 | 0 | 2 / 1 | 71 | 29.7 |
+
+Two jizya disputes (the AI kept the old rate) and one resistance to the levy (the AI skipped it) happened among the
+98 events. Finding: the soak's Sultanate is small (towns of a few dozen people), so the jizya pays its corps about twice
+over, Loyalty climbs to 100 and no revolt happens; a levy takes someone only every few hundred days. The tests assert
+that a Sultanate collects the jizya, the corps stays below 100 and the levy takes someone in 3 × 200 days. The forced-war
+soak (section 23.8) is unchanged: no Sultanate captive reached a fifth.

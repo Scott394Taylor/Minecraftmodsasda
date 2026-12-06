@@ -77,7 +77,7 @@ Always:
 | `colonytrade` | Several colonies per player, Trade tab in the Town Hall, supply caravans, self-taught recipes | not merged | #8 | PR #8 build, trading tested OK |
 | `colonyminds` | Hazard-aware pathing, autonomy, explainable decisions (Phase 0 design + skeleton) | 0.0.1-design | none | 0.0.1-design (older build), not tested |
 | `colonyrelations` | Friendship, courtship, marriage, family, player romance, colony events (Phases 0-4) | 0.4.1-keys | none | 0.4.0-phase4, not played yet |
-| `colonynations` | AI nations, diplomacy, trade, joint projects; home of the Factions modules (Government v2 Phases 0-6, Factions 02 complete; Government Phase 7 part 1 in PR) | 0.20.0-government6b | #41 Government Phase 7 part 1: war captives (0.21.0-government7) | 0.6.1-tools, not played yet |
+| `colonynations` | AI nations, diplomacy, trade, joint projects; home of the Factions modules (Government v2 Phases 0-7 part 1, Factions 02 complete; Government Phase 7 part 2 in PR) | 0.21.0-government7 | #42 Government Phase 7 part 2: the Sultanate's institutions (0.22.0-government7b) | 0.6.1-tools, not played yet |
 | `colonyfreight` | Logistics: task board, Dispatcher, reservations, Depot, Freight Dock, KPIs | 0.6.0-phase6 | #18 (Dispatcher fix) | 0.6.0-phase6, not played yet |
 
 Colony Nations' in-game test `toolsandplanting` failed on `main` (issue #24); PR #26 (merged) fixed the most likely

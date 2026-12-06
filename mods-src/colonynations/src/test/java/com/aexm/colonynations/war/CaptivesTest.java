@@ -77,23 +77,23 @@ class CaptivesTest
         final Nation d = faction(state, "d", "monarchy", 20);
         final War w = war(state, a, d, 0);
         // captives = min(lost, round(lost x 0.5 x (1 + lead / 100)))
-        assertEquals(1, Captives.take(state, w, a, d, 1, DAY), "1 x 0.5 x 1.0 = 0.5, rounds to 1");
+        assertEquals(1, Captives.take(state, C, w, a, d, 1, DAY), "1 x 0.5 x 1.0 = 0.5, rounds to 1");
         w.score = 20;
-        assertEquals(2, Captives.take(state, w, a, d, 4, DAY), "4 x 0.5 x 1.2 = 2.4");
+        assertEquals(2, Captives.take(state, C, w, a, d, 4, DAY), "4 x 0.5 x 1.2 = 2.4");
         w.score = 60;
-        assertEquals(8, Captives.take(state, w, a, d, 10, DAY), "10 x 0.5 x 1.6 = 8");
+        assertEquals(8, Captives.take(state, C, w, a, d, 10, DAY), "10 x 0.5 x 1.6 = 8");
         w.score = 100;
-        assertEquals(3, Captives.take(state, w, a, d, 3, DAY), "3 x 0.5 x 2 = 3, never more than were lost");
+        assertEquals(3, Captives.take(state, C, w, a, d, 3, DAY), "3 x 0.5 x 2 = 3, never more than were lost");
         w.score = -50;
-        assertEquals(1, Captives.take(state, w, a, d, 2, DAY), "the lead counts from the taker's side, at least 0: 2 x 0.5 = 1");
-        assertEquals(0, Captives.take(state, w, a, d, 0, DAY));
+        assertEquals(1, Captives.take(state, C, w, a, d, 2, DAY), "the lead counts from the taker's side, at least 0: 2 x 0.5 = 1");
+        assertEquals(0, Captives.take(state, C, w, a, d, 0, DAY));
         assertEquals(15, Captives.held(state, a.id, d.id));
         assertEquals(1, state.captives.size(), "one group per holder, home and war");
         assertEquals(15, w.captivesAttacker);
         assertEquals(15, Captives.heldFrom(state, d.id));
         assertEquals(50 - 5 * 2, state.relation(a.id, d.id).trust, 1e-9, "trust -2 for each of the five takings");
         Captives.active = false;
-        assertEquals(0, Captives.take(state, w, a, d, 5, DAY), "captives switched off");
+        assertEquals(0, Captives.take(state, C, w, a, d, 5, DAY), "captives switched off");
     }
 
     @Test
@@ -103,10 +103,10 @@ class CaptivesTest
         final Nation a = faction(state, "a", "holy_lordship", 20);
         final Nation d = faction(state, "d", "monarchy", 20);
         a.gov.legitimacy = 50;
-        Captives.take(state, war(state, a, d, 0), a, d, 2, DAY);
+        Captives.take(state, C, war(state, a, d, 0), a, d, 2, DAY);
         assertEquals(50, a.gov.legitimacy, 1e-9, "no policy, no record");
         a.gov.policies.add(Captives.MONUMENT_POLICY);
-        Captives.take(state, state.wars.get(0), a, d, 2, DAY);
+        Captives.take(state, C, state.wars.get(0), a, d, 2, DAY);
         assertEquals(51, a.gov.legitimacy, 1e-9, "Monument Records: captures raise Legitimacy +1 (Holy Lordship S5)");
     }
 

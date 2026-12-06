@@ -15,7 +15,6 @@ import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Resource;
 import com.aexm.colonynations.settlement.Settlement;
-import com.aexm.colonynations.trade.Market;
 import com.aexm.colonynations.util.MathUtil;
 
 import java.util.ArrayList;
@@ -245,16 +244,10 @@ public final class Captives
         return held <= 0 ? 0 : LABOUR_EFFICIENCY * Math.min(1.0, (double) held / Math.max(1, s.population));
     }
 
-    /** Emeralds the faction can pay now: its treasury's currency plus its capital's purse. */
+    /** Emeralds the faction can pay now: its treasury's currency plus its capital's purse ({@link Treasury#funds}). */
     public static double funds(final WorldState state, final Nation n, final long day)
     {
-        double f = Math.max(0, n.treasury.getOrDefault(com.aexm.colonynations.event.Events.CURRENCY, 0.0));
-        final Settlement cap = state.settlement(n.capital);
-        if (cap != null && !cap.playerOwned)
-        {
-            f += Math.max(0, Market.purse(cap, day));
-        }
-        return f;
+        return com.aexm.colonynations.government.Treasury.funds(state, n, day);
     }
 
     /** Whether some captives {@code holder} holds belong to an AI faction that can pay a ransom for one of them. */
@@ -282,7 +275,8 @@ public final class Captives
      * taken captive (formula above). Returns how many. Trust between the two falls by 2; a Holy Lordship with Monument
      * Records gains 1 Legitimacy (captures recorded on monuments, Holy Lordship S5).
      */
-    public static int take(final WorldState state, final War w, final Nation holder, final Nation home, final int lost, final long day)
+    public static int take(final WorldState state, final Content content, final War w, final Nation holder, final Nation home, final int lost,
+                           final long day)
     {
         if (!active || lost <= 0 || holder == null || home == null || holder.id.equals(home.id))
         {
@@ -294,7 +288,9 @@ public final class Captives
         {
             return 0;
         }
-        add(state, holder.id, home.id, w == null ? null : w.id, n, day);
+        // Phase 7 part 2 (design 24.4): a Sultanate's fifth goes to the Janissary corps instead of being held.
+        final int fifth = com.aexm.colonynations.government.Sultanate.fifth(content, holder, n);
+        add(state, holder.id, home.id, w == null ? null : w.id, n - fifth, day);
         Relations.agreementBroken(state.relationOrCreate(holder.id, home.id), TAKE_TRUST);
         if (holder.gov != null && holder.gov.policies.contains(MONUMENT_POLICY))
         {
@@ -311,6 +307,10 @@ public final class Captives
                 w.captivesDefender += n;
             }
             Wars.log(w, day, "captives", home.id + "|" + n, 0);
+            if (fifth > 0)
+            {
+                Wars.log(w, day, "fifth", String.valueOf(fifth), 0);
+            }
         }
         return n;
     }
@@ -388,7 +388,7 @@ public final class Captives
             return null;
         }
         final int price = n * RANSOM_PRICE;
-        pay(state, home, price, day);
+        com.aexm.colonynations.government.Treasury.spend(state, home, price, day);
         if (holder.isAi())
         {
             holder.treasury.merge(com.aexm.colonynations.event.Events.CURRENCY, (double) price, Double::sum);
@@ -417,24 +417,6 @@ public final class Captives
             }
         }
         return null;
-    }
-
-    private static void pay(final WorldState state, final Nation payer, final int price, final long day)
-    {
-        double left = price;
-        final double cur = Math.max(0, payer.treasury.getOrDefault(com.aexm.colonynations.event.Events.CURRENCY, 0.0));
-        final double fromTreasury = Math.min(cur, left);
-        if (fromTreasury > 0)
-        {
-            payer.treasury.put(com.aexm.colonynations.event.Events.CURRENCY, MathUtil.round2(cur - fromTreasury));
-            left -= fromTreasury;
-        }
-        final Settlement cap = state.settlement(payer.capital);
-        if (left > 0 && cap != null)
-        {
-            Market.purse(cap, day);
-            cap.purse = MathUtil.round2(Math.max(0, cap.purse - left));
-        }
     }
 
     /** {@code holder} lets {@code home}'s people go (always possible). */

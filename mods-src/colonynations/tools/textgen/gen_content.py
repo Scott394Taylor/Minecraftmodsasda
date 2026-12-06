@@ -20,6 +20,7 @@ import war as W  # noqa: E402
 import reforms as R  # noqa: E402
 import gov_events as GE  # noqa: E402
 import captives as CA  # noqa: E402
+import sultanate as SU  # noqa: E402
 
 STATIC_LANG = {
     # Standings and tiers
@@ -818,6 +819,7 @@ def main(mod_dir):
     R.write(data, lang, write_json)
     GE.write(data, lang, write_json)
     CA.write(data, lang, write_json)
+    SU.write(data, lang, write_json)
     for pid, p in C.PERSONALITIES.items():
         write_json(os.path.join(data, "personalities", pid + ".json"), {k: v for k, v in p.items() if k != "name"})
         lang[f"colonynations.personality.{pid}"] = p["name"]
