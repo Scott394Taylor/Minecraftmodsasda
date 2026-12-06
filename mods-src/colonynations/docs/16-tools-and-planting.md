@@ -105,6 +105,15 @@ seeded, saplings, and what the field layout is doing.
   none), seeded and claimed by the farmer; crops must grow on it, with at least one seed request filled; with oak trees
   grown next to the forester, the forester must be handed a sapling of the tree it fells.
 
+Results (CI run 47616098571, commit 2f67c96; all 6 GameTests passed): the Caledonia village's workers carried farmer
+iron hoe, builder iron pickaxe/shovel/axe (level-2 huts), forester stone axe, miner stone pickaxe and shovel, guard
+stone sword (level-1 huts), fisher fishing rod; the forester's shears request was filled in 199 ticks; nothing for the
+town marked player-owned; FieldPlots laid out Caledonia's own field_big1 (39 x 26) next to the farmer, its scarecrow
+registered itself during the paste and was seeded with wheat; the farmer tilled and planted it (first crop after
+23203 ticks, one seed request filled); with 7 oaks grown next to the forester's hut, it was handed a sapling 189 ticks
+later. The first run (2175b0a) showed the same, but FieldPlots wrongly reported "no scarecrow" for a field that
+worked (it only counted fields it registered itself), which put the town on the 1-hour cooldown; fixed in 2f67c96.
+
 ## 5. Known limits
 
 - Tools are free. Citizens can drop their inventory when they die, so a player could farm AI towns for tools; that is
