@@ -1,4 +1,4 @@
-# Project status snapshot (2026-12-06, updated 16:32 UTC)
+# Project status snapshot (2026-12-06, updated 16:49 UTC)
 
 Written at the handoff from Claude cloud sessions to Claude Code on Scott's PC. It goes stale: check the live state
 with `gh pr list`, `gh issue list` and the instance's `mods` folder, and update this file when something changes.
@@ -11,11 +11,11 @@ Per-addon detail (next phases, open questions): `handoff.md`.
 | #6 | `chore/repo-scaffold` | Charter repo layout: `pack/` snapshot of configs, issue and PR templates, `checks.yml` (JSON/TOML parse, no JARs/logs/saves/secrets), `docs/` (CHANGELOG, CONTRIBUTING, CREDITS, DECISIONS, KNOWN_ISSUES), `.gitignore` | Open since 2026-12-02. It has no check runs at all: they never started during that day's GitHub Actions outage. Its `build-mods` job only builds folders that have a `gradlew`, and no addon has one. Closes #4. |
 | #8 | `claude/project-thread-wubf2u` | Colony Trade 0.1.0 | Open. Scott tested trading in game: OK. |
 | #18 | `claude/project-thread-7dtlq4` | Colony Freight Dispatcher fix | Open, ready for review, CI green |
-| #41 | `claude/project-thread-y3grm8` | Colony Nations 0.21.0-government7: Government (Factions 01) Phase 7 part 1: war captives (taking, costs, documented labour, ransom, exchange, manumission, release, peace clauses, Captives page) | Opened 2026-12-06 by the Factions thread; merged by it when CI is green (Scott's full permission for specs 00-08) |
+| #42 | `claude/project-thread-y3grm8` | Colony Nations 0.22.0-government7b: Government (Factions 01) Phase 7 part 2: the Sultanate's jizya, devshirme levy, Janissary corps and ruler's fifth | Opened 2026-12-06 by the Factions thread; merged by it when CI is green (Scott's full permission for specs 00-08) |
 
 Merged (all by Scott): #9 Colony Minds Phase 0; #10, #20 Colony Relations Phases 0 to 4; #11, #19 Colony Nations
 Phases 0 to 6 and 6.1; #23 Government v2 Phase 0 and 1 (Factions 01); #26 the issue #24 fix and #27 Factions 02 Phase 1
-#28 Factions 02 Phase 2, #29 Phase 3, #30 Phase 4, #31 Phase 5, #32 Government Phase 2, #33 Phase 3 part 1, #34 Phase 3 part 2, #36 Phase 4, #37 Phase 5 part 1, #38 Phase 5 part 2, #39 Phase 6 part 1 and #40 Phase 6 part 2 (all fourteen merged by the Factions thread under Scott's full permission); #12 to #17 Colony Freight Phases 0 to 6b;
+#28 Factions 02 Phase 2, #29 Phase 3, #30 Phase 4, #31 Phase 5, #32 Government Phase 2, #33 Phase 3 part 1, #34 Phase 3 part 2, #36 Phase 4, #37 Phase 5 part 1, #38 Phase 5 part 2, #39 Phase 6 part 1, #40 Phase 6 part 2 and #41 Phase 7 part 1 (all fifteen merged by the Factions thread under Scott's full permission); #12 to #17 Colony Freight Phases 0 to 6b;
 #22 the first version of these Claude Code docs. #21 (Government v2) was merged into PR #19's branch
 `claude/project-thread-y09okx` nine seconds after #19 itself, so it never reached `main` directly; #23 carried the
 same work to `main`. Don't reuse `claude/project-thread-y09okx`.
@@ -27,7 +27,7 @@ The cloud project thread "Build faction government modules" works on the Faction
 
 | Workflow | Last run on `main` | Result |
 |---|---|---|
-| colonynations | 47670746524 (64266c9, PR #40 merge) | Green |
+| colonynations | PR #41's run 47673777154 (1065518, green on re-run; merged as a750ad1) | Green |
 | colonyrelations | 47640562532 (6b9597c, PR #28 merge) | Green |
 | colonyfreight | 47595859287 (17dcbcd, PR #17 merge) | Green |
 | colonyminds | 47596794058 (5359fd0) | Green |

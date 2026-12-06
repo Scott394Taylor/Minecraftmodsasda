@@ -2,7 +2,7 @@
   "governments": [
     "sultanate"
   ],
-  "trigger": "review",
+  "trigger": "jizya",
   "defaultChoice": "confirm_exemptions",
   "effects": [],
   "choices": [
@@ -34,6 +34,11 @@
           "stat": "stability",
           "amount": -6,
           "days": 30
+        },
+        {
+          "type": "jizya",
+          "amount": 0.25,
+          "days": 60
         }
       ]
     }
@@ -41,7 +46,5 @@
   "basis": [
     "basis-sultanate S1",
     "basis-sultanate S2"
-  ],
-  "available": false,
-  "needs": "Government Phase 7: the jizya"
+  ]
 }

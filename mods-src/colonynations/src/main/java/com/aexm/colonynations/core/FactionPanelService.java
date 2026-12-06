@@ -735,6 +735,13 @@ public final class FactionPanelService
             a = e.a == null ? "-" : e.a;
             b = Component.translatable("colonynations.captives.history." + k[0], k.length > 1 ? k[1] : "0");
         }
+        else if (FactionEvent.SULTANATE.equals(e.type))
+        {
+            // Government Phase 7 part 2: a = levy, donative or revolt; b = "kind:number".
+            final String[] k = (e.b == null ? "paid:0" : e.b).split(":", 2);
+            a = "-";
+            b = Component.translatable("colonynations.sultanate.history." + (e.a == null ? "levy" : e.a) + "." + k[0], k.length > 1 ? k[1] : "0");
+        }
         else
         {
             a = FactionEvent.JOINED.equals(e.type) || FactionEvent.LEFT.equals(e.type) ? playerName(e.a) : e.a == null ? "-" : e.a;

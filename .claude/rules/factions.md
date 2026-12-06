@@ -141,7 +141,7 @@ paths:
   `GovStats.target` and `WorldSim`. History `gov_event`. `/colonynations government <f> event <id>`. 200-day soak
   (`FactionSoakTest#twoHundredDays...`): 3 wars, 108 treaties, 0 government changes, 98 events, lowest Stability 46.9:
   D-G21 (AI governments at peace do not fall; Scott may want otherwise), R-G24, R-G25.
-- Government Phase 7 part 1 (0.21.0-government7, PR #41): design section 23. `war/Captives` + `war/CaptiveGroup` (pure,
+- Government Phase 7 part 1 (0.21.0-government7, PR #41, merge a750ad1, CI green on one re-run of the flaky `toolsandplanting`): design section 23. `war/Captives` + `war/CaptiveGroup` (pure,
   `CaptivesTest` 16), `WorldState.captives` (holder, home, war, count, since). Taken in `Wars` (battle, settlement
   siege won/lost, abstract raid lost by the AI) and `Sieges` (objective taken/held): `min(lost, round(lost x 0.5 x
   (1 + lead/100)))`; only simulated towns lose people, so players only hold captives. Costs: Stability target
@@ -155,8 +155,19 @@ paths:
   Captives page (`gov:captives`, `gov:captive_release|free|ransom:<home>`), config `government.captives.enabled`,
   `enableCaptiveLabor`, `/colonynations government <f> captives <from> <count>`. Soak with 5 forced wars
   (`twoHundredDaysWithFiveForcedWarsAndCaptives`): 52 taken, highest ratio 0.33. D-G22 readings, R-G26 balance.
-- Next: Government Phase 7 part 2 (Sultanate jizya, devshirme levy, Janissary loyalty, ruler's fifth), part 3
-  (captive status on real citizens: never children, no romance, never guards; institution audit; R-G3), then specs
-  03 to 08.
+- Government Phase 7 part 2 (0.22.0-government7b, PR #42): design section 24. `government/Sultanate` (pure,
+  `SultanateTest` 12) and `government/Treasury` (AI emeralds: treasury currency, then capital `Market.purse`; ransom
+  uses it too). Mechanics belong to institutions in the government data (`jizya`, `devshirme`, `janissaries`,
+  `rulers_fifth`), AI factions and simulated towns only. Jizya = population x `protectedShare` (config, 0.3, a stand-in
+  until module 07) x 0.25 x 0.15/day into treasury currency. Levy every 60 days (`levyDay`), 0.05 of protected people
+  of towns that are not the capital or City tier, 4/5 corps, 1/5 palace (Authority +1), Stability -2, morale -5.
+  Corps (`GovState.janissaries`, -1 = not founded): founded max(2, 5% of people), pay 0.2/day, Loyalty +1 paid / -3
+  unpaid, accession donative 5 each (`donativeFor`), revolt below 25 (S -10, A -5, L -5, arrears paid, Loyalty 50),
+  retire 0.005/day, war strength 3 x (0.5 + L/200) in `Wars.strength`. Ruler's fifth in `Captives.take` (signature now
+  takes Content). Events jizya_dispute (trigger `jizya`, effect `jizya` mod) and devshirme_resistance (trigger
+  `levy_due`, effect `skip_levy` = mod `levy` -1) available: all 24 events can happen. Config `government.sultanate`
+  (`enabled`, `protectedShare`). History `sultanate`, news `colonynations.news.sultanate.*`. D-G23 readings, R-G27.
+- Next: Government Phase 7 part 3 (captive status on real citizens: never children, no romance, never guards;
+  institution audit; validator rules of deliverable 9; R-G3), then specs 03 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

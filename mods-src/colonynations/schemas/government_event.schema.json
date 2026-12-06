@@ -6,7 +6,7 @@
     "effect": {
       "type": "object",
       "properties": {
-        "type": {"enum": ["stat", "influence", "production", "morale", "repeal", "council_rule", "ruler", "new_heir", "captives_flee", "free_captives", "ransom"]},
+        "type": {"enum": ["stat", "influence", "production", "morale", "repeal", "council_rule", "ruler", "new_heir", "captives_flee", "free_captives", "ransom", "jizya", "skip_levy"]},
         "stat": {"enum": ["stability", "legitimacy", "authority", "warSupport"]},
         "amount": {"type": "number"},
         "days": {"type": "integer", "minimum": 1, "maximum": 120},
@@ -17,7 +17,7 @@
       "allOf": [
         {"if": {"properties": {"type": {"const": "stat"}}}, "then": {"required": ["stat", "amount"]}},
         {"if": {"properties": {"type": {"const": "influence"}}}, "then": {"required": ["amount"]}},
-        {"if": {"properties": {"type": {"enum": ["production", "morale"]}}}, "then": {"required": ["amount", "days"]}},
+        {"if": {"properties": {"type": {"enum": ["production", "morale", "jizya"]}}}, "then": {"required": ["amount", "days"]}},
         {"if": {"properties": {"type": {"const": "repeal"}}}, "then": {"required": ["policy"]}},
         {"if": {"properties": {"type": {"const": "ruler"}}}, "then": {"required": ["outcome"]}},
         {"if": {"properties": {"type": {"const": "captives_flee"}}}, "then": {"required": ["amount"], "properties": {"amount": {"exclusiveMinimum": 0, "maximum": 1}}}}
@@ -27,7 +27,7 @@
   },
   "properties": {
     "governments": {"type": "array", "items": {"type": "string"}},
-    "trigger": {"enum": ["review", "famine", "war", "heir", "divine_low", "succession", "succession_contested", "captives", "ransom"]},
+    "trigger": {"enum": ["review", "famine", "war", "heir", "divine_low", "succession", "succession_contested", "captives", "ransom", "jizya", "levy_due"]},
     "policies": {"type": "array", "items": {"type": "string"}},
     "requires": {"type": "array", "items": {"type": "string"}},
     "weight": {"type": "number", "minimum": 0},

@@ -112,6 +112,9 @@ public final class NationsConfig
     /** Government Phase 7 (design section 23): section {@code government.captives}. */
     public static final ModConfigSpec.BooleanValue CAPTIVES;
     public static final ModConfigSpec.BooleanValue CAPTIVE_LABOUR;
+    /** Government Phase 7 part 2 (design section 24): section {@code government.sultanate}. */
+    public static final ModConfigSpec.BooleanValue SULTANATE;
+    public static final ModConfigSpec.DoubleValue PROTECTED_SHARE;
     // Government Phase 4: war (design section 18)
     public static final ModConfigSpec.BooleanValue WAR;
     public static final ModConfigSpec.IntValue WAR_TRUCE_DAYS;
@@ -395,6 +398,14 @@ public final class NationsConfig
                 "state mines, Pharaonic Throne crown estates), in simulated towns. On by default because historical accuracy is mandatory;",
                 "off: captives are held, ransomed or exchanged but never work.").define("enableCaptiveLabor", true);
         b.pop();
+        b.push("sultanate");
+        SULTANATE = b.comment("Phase 7 part 2 (design section 24): an AI Sultanate collects the jizya, makes the devshirme levy and pays its",
+                "Janissary corps, and a fifth of its captives joins the corps (spec 01 section 1.2, Historical Basis section 13). Only in",
+                "towns Colony Nations simulates. Off: none of it happens.").define("enabled", true);
+        PROTECTED_SHARE = b.comment("Share of each simulated Sultanate town's people who follow a protected religion (they pay the jizya and",
+                "are levied). A stand-in until the Religion module (07) gives settlements faiths: a game number, not a historical figure.")
+            .defineInRange("protectedShare", 0.3, 0.0, 1.0);
+        b.pop();
         b.pop();
 
         b.push("factions");
@@ -555,6 +566,18 @@ public final class NationsConfig
     public static boolean captiveLabour()
     {
         return !SPEC.isLoaded() || CAPTIVE_LABOUR.get();
+    }
+
+    /** Government Phase 7 part 2: the Sultanate's institutions run ({@code government.sultanate.enabled}). */
+    public static boolean sultanate()
+    {
+        return !SPEC.isLoaded() || SULTANATE.get();
+    }
+
+    /** Government Phase 7 part 2: stand-in share of protected-religion people ({@code government.sultanate.protectedShare}). */
+    public static double protectedShare()
+    {
+        return SPEC.isLoaded() ? PROTECTED_SHARE.get() : com.aexm.colonynations.government.Sultanate.DEFAULT_PROTECTED_SHARE;
     }
 
     public static SitePlanner.Settings siteSettings()

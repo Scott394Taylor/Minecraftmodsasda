@@ -2,7 +2,7 @@
   "governments": [
     "sultanate"
   ],
-  "trigger": "review",
+  "trigger": "levy_due",
   "defaultChoice": "respect_exemptions",
   "effects": [],
   "choices": [
@@ -33,6 +33,9 @@
           "type": "stat",
           "stat": "stability",
           "amount": 6
+        },
+        {
+          "type": "skip_levy"
         }
       ]
     }
@@ -40,7 +43,5 @@
   "basis": [
     "basis-sultanate S3",
     "basis-sultanate S2"
-  ],
-  "available": false,
-  "needs": "Government Phase 7: the devshirme levy"
+  ]
 }

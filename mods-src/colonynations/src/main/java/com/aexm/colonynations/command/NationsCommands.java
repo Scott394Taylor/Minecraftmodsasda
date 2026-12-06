@@ -451,6 +451,12 @@ public final class NationsCommands
         // Government Phase 7: captives held, the ratio, its own people held elsewhere, ransom owed to a player.
         say(ctx, "colonynations.command.government.captives_status", com.aexm.colonynations.war.Captives.held(svc.state(), n.id),
             MathUtil.round2(st.captiveRatio), com.aexm.colonynations.war.Captives.heldFrom(svc.state(), n.id), MathUtil.round2(st.ransomDue));
+        // Government Phase 7 part 2: the Sultanate's corps, jizya and levy.
+        if (st.janissaries >= 0)
+        {
+            say(ctx, "colonynations.command.government.sultanate_status", st.janissaries, MathUtil.round2(st.janissaryLoyalty),
+                MathUtil.round2(st.janissaryArrears), MathUtil.round2(st.jizyaToday), st.lastLevy, st.lastLevyDay, st.janissaryRevolts);
+        }
         return 1;
     }
 

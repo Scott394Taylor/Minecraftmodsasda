@@ -97,6 +97,22 @@ public final class GovState
     /** The last event and the day it happened (-1 = none yet). */
     public String lastEvent;
     public long lastEventDay = -1;
+    /**
+     * Phase 7 part 2 (design section 24, Sultanate institutions; AI factions only): Janissaries in the corps (-1 = not
+     * founded yet), their Loyalty and unpaid pay, the fractions of the ruler's fifth, the levy and retirements carried
+     * to the next day, the last levy, today's jizya, the ruler whose accession donative was settled and revolts so far.
+     */
+    public int janissaries = -1;
+    public double janissaryLoyalty = Sultanate.START_LOYALTY;
+    public double janissaryArrears;
+    public double fifthCarry;
+    public double levyCarry;
+    public double retireCarry;
+    public long lastLevyDay = -1;
+    public int lastLevy;
+    public double jizyaToday;
+    public long donativeFor = -1;
+    public int janissaryRevolts;
     /** Lasting effects of events: stat targets, town output and morale, each until its day. */
     public List<GovEvents.Mod> mods = new ArrayList<>();
 
