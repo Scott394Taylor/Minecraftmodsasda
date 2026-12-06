@@ -56,6 +56,8 @@ neoForge {
             // -Pbench=vanilla|dispatch runs the 10-day benchmark instead of the tests; -PbenchDays=N shortens it.
             systemProperty 'colonyfreight.bench', (project.findProperty('bench') ?: 'off').toString()
             systemProperty 'colonyfreight.benchDays', (project.findProperty('benchDays') ?: '10').toString()
+            // -PbenchLoad=normal|heavy: 3 or 6 orders per consumer hut per day (Workload.java).
+            systemProperty 'colonyfreight.benchLoad', (project.findProperty('benchLoad') ?: 'normal').toString()
             jvmArgument '-Xmx6G'
         }
     }

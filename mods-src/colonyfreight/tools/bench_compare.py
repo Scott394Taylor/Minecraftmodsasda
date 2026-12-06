@@ -45,19 +45,10 @@ def fmt(v, unit):
     return f"{text} {unit}".strip()
 
 
-def main():
-    root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
-    reports = {}
-    for p in sorted(root.rglob("bench-*.json")):
-        data = json.loads(p.read_text(encoding="utf-8"))
-        reports[data.get("mode", p.stem)] = data
-    print("## Colony Freight benchmark\n")
-    if not reports:
-        print("No benchmark report was produced. Check the run logs.")
-        return
-    van, dis = reports.get("vanilla"), reports.get("dispatch")
+def table(van, dis):
     any_report = dis or van
-    print(f"{any_report['days']} in-game days, seed {any_report['seed']}, {any_report['citizens']} citizens, "
+    print(f"{any_report['days']} in-game days, seed {any_report['seed']}, "
+          f"{any_report.get('ordersPerHutPerDay', '?')} orders per consumer hut per day, {any_report['citizens']} citizens, "
           f"{any_report['couriers']} couriers, Warehouse level {any_report['warehouseLevel']}, "
           f"{any_report['consumerHuts']} consumer huts.\n")
     print("| Measure | Vanilla (addon off) | Dispatch | Change |")
@@ -83,6 +74,22 @@ def main():
             print(f"Target of at least 30% lower: **{verdict}**.")
     if dis:
         print(f"\nDispatcher: {dis.get('dispatcher')}")
+
+
+def main():
+    root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+    reports = {}
+    for p in sorted(root.rglob("bench-*.json")):
+        data = json.loads(p.read_text(encoding="utf-8"))
+        reports[(data.get("load", "heavy"), data.get("mode", p.stem))] = data
+    print("## Colony Freight benchmark\n")
+    if not reports:
+        print("No benchmark report was produced. Check the run logs.")
+        return
+    for load in sorted({k[0] for k in reports}, key=lambda x: (x != "normal", x)):
+        print(f"### {load.capitalize()} load\n")
+        table(reports.get((load, "vanilla")), reports.get((load, "dispatch")))
+        print()
 
 
 if __name__ == "__main__":

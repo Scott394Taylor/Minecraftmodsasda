@@ -132,7 +132,8 @@ public final class ScenarioTests
                     return;
                 }
                 final long done = orders.stream().filter(o -> Scenario.delivered(state(o))).count();
-                tc.note("delivered " + done + "/2; MineColonies created deliveries for up to " + worstCreated
+                tc.note("delivered " + done + "/2 (states " + orders.stream().map(o -> state(o).name()).toList()
+                    + ", courier queues " + queueSizes() + "); MineColonies created deliveries for up to " + worstCreated
                     + "; Colony Freight assigned a cobblestone delivery: " + addonAssigned
                     + "; worst Colony Freight allocation vs Warehouse stock " + worstExcess + " (" + worstAt + ")"
                     + "; most cobblestone couriers took by themselves (not Colony Freight) " + worstNative);

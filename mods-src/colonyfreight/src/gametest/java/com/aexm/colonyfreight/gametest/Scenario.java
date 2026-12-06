@@ -96,6 +96,8 @@ abstract class Scenario
             if (readyAt < 0)
             {
                 readyAt = now;
+                // Start at dawn: couriers sleep at night, and a test that began late in the day would stall at dusk.
+                level.setDayTime((level.getDayTime() / Workload.DAY + 1) * Workload.DAY);
                 start(now);
                 return;
             }

@@ -8,8 +8,8 @@ import java.util.Random;
 /**
  * The benchmark's request schedule, fixed by a seed so the vanilla and the dispatch run get exactly the same orders.
  * <p>
- * Every consumer hut asks for {@link #PER_HUT_PER_DAY} stacks a day on average (Poisson arrivals) during the working
- * window, for a random item and size. On {@link #BUILDER_DAYS} the first consumer hut (the builder) also places one
+ * Every consumer hut places {@code perHutPerDay} orders a day on average (Poisson arrivals) during the working
+ * window, for a random item and size ({@link #NORMAL_LOAD} or {@link #HEAVY_LOAD}). On {@link #BUILDER_DAYS} the first consumer hut (the builder) also places one
  * large order of {@link #BUILDER_ORDER} stacks at once, which is what a builder does when it starts a new building.
  */
 final class Workload
@@ -18,7 +18,13 @@ final class Workload
     /** Working window: MineColonies citizens wake around tick 0 and go to bed around 12500. */
     static final long WINDOW_START = 1000;
     static final long WINDOW_END = 10000;
-    static final double PER_HUT_PER_DAY = 6.0;
+    /**
+     * Orders per consumer hut per day. Heavy (6) was the first design; the first valid 10-day runs showed 8 level-1
+     * couriers finish about 65 orders a day, so heavy (about 81 a day with builder orders) never catches up and lead
+     * time is mostly backlog. Normal (3, about 45 a day) keeps couriers at roughly 70% of that capacity.
+     */
+    static final double NORMAL_LOAD = 3.0;
+    static final double HEAVY_LOAD = 6.0;
     static final int[] SIZES = {8, 16, 32, 64};
     static final int[] BUILDER_DAYS = {1, 4, 7};
     static final long BUILDER_TIME = 2000;
@@ -33,7 +39,7 @@ final class Workload
     {
     }
 
-    static List<Order> schedule(final long seed, final int days, final int huts, final int items)
+    static List<Order> schedule(final long seed, final int days, final int huts, final int items, final double perHutPerDay)
     {
         final Random rng = new Random(seed);
         final List<Order> out = new ArrayList<>();
@@ -41,7 +47,7 @@ final class Workload
         {
             for (int hut = 0; hut < huts; hut++)
             {
-                final int n = poisson(rng, PER_HUT_PER_DAY);
+                final int n = poisson(rng, perHutPerDay);
                 for (int i = 0; i < n; i++)
                 {
                     final long t = day * DAY + WINDOW_START + (long) (rng.nextDouble() * (WINDOW_END - WINDOW_START));

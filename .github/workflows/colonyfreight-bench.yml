@@ -21,13 +21,15 @@ jobs:
   bench:
     # On push, only when the commit message asks for it: "[bench]" (10 days), "[bench-short]" (1 day) or "[bench-N]" (N days).
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[bench')
-    name: Benchmark (${{ matrix.mode }})
+    name: Benchmark (${{ matrix.mode }}, ${{ matrix.load }} load)
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
       fail-fast: false
       matrix:
         mode: [vanilla, dispatch]
+        # normal: 3 orders per consumer hut per day; heavy: 6 (more than 8 level-1 couriers can keep up with).
+        load: [normal, heavy]
     defaults:
       run:
         working-directory: mods-src/colonyfreight
@@ -53,12 +55,12 @@ jobs:
           if [ -n "$n" ]; then days=$n; fi
           echo "days=$days" >> "$GITHUB_OUTPUT"
       - name: Run the benchmark
-        run: gradle --no-daemon --stacktrace runGameTestServer -Pbench=${{ matrix.mode }} -PbenchDays=${{ steps.days.outputs.days }}
+        run: gradle --no-daemon --stacktrace runGameTestServer -Pbench=${{ matrix.mode }} -PbenchLoad=${{ matrix.load }} -PbenchDays=${{ steps.days.outputs.days }}
       - name: Upload report and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: colonyfreight-bench-${{ matrix.mode }}
+          name: colonyfreight-bench-${{ matrix.mode }}-${{ matrix.load }}
           path: |
             mods-src/colonyfreight/run/benchmark/
             mods-src/colonyfreight/run/logs/latest.log

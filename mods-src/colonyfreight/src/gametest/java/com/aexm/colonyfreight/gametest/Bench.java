@@ -82,6 +82,7 @@ final class Bench
     final List<Workload.Order> orders;
     final int days;
     final long seed;
+    final double perHutPerDay;
     long start = -1;
     int nextOrder;
     final Map<IToken<?>, Open> open = new LinkedHashMap<>();
@@ -114,13 +115,14 @@ final class Bench
     final List<Long> tickSamples = new ArrayList<>();
     long wallStart;
 
-    Bench(final TestColony tc, final Mode mode, final int days, final long seed)
+    Bench(final TestColony tc, final Mode mode, final int days, final long seed, final double perHutPerDay)
     {
         this.tc = tc;
         this.mode = mode;
         this.days = days;
         this.seed = seed;
-        this.orders = Workload.schedule(seed, days, tc.consumers.size(), ITEMS.size());
+        this.perHutPerDay = perHutPerDay;
+        this.orders = Workload.schedule(seed, days, tc.consumers.size(), ITEMS.size(), perHutPerDay);
         for (int d = 0; d < days; d++)
         {
             leadsByDay.add(new ArrayList<>());
@@ -558,8 +560,10 @@ final class Bench
     {
         final JsonObject o = new JsonObject();
         o.addProperty("mode", mode.name().toLowerCase());
+        o.addProperty("load", perHutPerDay == Workload.HEAVY_LOAD ? "heavy" : perHutPerDay == Workload.NORMAL_LOAD ? "normal" : "custom");
         o.addProperty("days", days);
         o.addProperty("seed", seed);
+        o.addProperty("ordersPerHutPerDay", perHutPerDay);
         o.addProperty("citizens", tc.colony.getCitizenManager().getCitizens().size());
         o.addProperty("couriers", tc.couriers.size());
         o.addProperty("warehouseLevel", tc.warehouse.getBuildingLevel());

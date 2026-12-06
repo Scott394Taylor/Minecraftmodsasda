@@ -117,7 +117,7 @@ public final class FreightGameTests
                 switch (phase[0])
                 {
                     case 0 -> {
-                        bench[0] = new Bench(tc, Bench.Mode.DISPATCH, 1, 6060);
+                        bench[0] = new Bench(tc, Bench.Mode.DISPATCH, 1, 6060, Workload.HEAVY_LOAD);
                         bench[0].begin(now);
                         t0[0] = now;
                         phase[0] = 1;
@@ -178,6 +178,7 @@ public final class FreightGameTests
         }
         final Bench.Mode mode = "vanilla".equals(m) ? Bench.Mode.VANILLA : Bench.Mode.DISPATCH;
         final int days = Integer.getInteger("colonyfreight.benchDays", 10);
+        final String load = "heavy".equals(System.getProperty("colonyfreight.benchLoad")) ? "heavy" : "normal";
         final ServerLevel level = helper.getLevel();
         final TestColony tc = new TestColony(level, new TestColony.Spec("CF Bench", 2000, 2000, 4, 8,
             List.of("builder", "bakery", "blacksmith", "sawmill", "cookery", "fletcher", "dyer", "glassblower", "mechanic", "composter",
@@ -202,14 +203,14 @@ public final class FreightGameTests
                 }
                 if (bench[0] == null)
                 {
-                    bench[0] = new Bench(tc, mode, days, 6060);
+                    bench[0] = new Bench(tc, mode, days, 6060, "heavy".equals(load) ? Workload.HEAVY_LOAD : Workload.NORMAL_LOAD);
                     bench[0].begin(now);
                     return;
                 }
                 bench[0].tick(now);
                 if (bench[0].done)
                 {
-                    bench[0].write("bench-" + m);
+                    bench[0].write("bench-" + m + "-" + load);
                     outcome[0] = "ok";
                     FreightConfig.ENABLED.set(true);
                     stop(this);
