@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "planks": "minecraft:block/oak_planks",
+    "log": "minecraft:block/stripped_oak_log",
+    "particle": "minecraft:block/oak_planks"
+  },
+  "elements": [
+    { "from": [0, 6, 0], "to": [16, 8, 16],
+      "faces": {
+        "north": { "texture": "#planks" }, "south": { "texture": "#planks" }, "east": { "texture": "#planks" },
+        "west": { "texture": "#planks" }, "up": { "texture": "#planks" }, "down": { "texture": "#planks" } } },
+    { "from": [0, 8, 13], "to": [16, 16, 15],
+      "faces": {
+        "north": { "texture": "#planks" }, "south": { "texture": "#planks" }, "east": { "texture": "#planks" },
+        "west": { "texture": "#planks" }, "up": { "texture": "#planks" } } },
+    { "from": [1, 0, 1], "to": [3, 6, 3],
+      "faces": {
+        "north": { "texture": "#log" }, "south": { "texture": "#log" }, "east": { "texture": "#log" },
+        "west": { "texture": "#log" }, "down": { "texture": "#log", "cullface": "down" } } },
+    { "from": [13, 0, 1], "to": [15, 6, 3],
+      "faces": {
+        "north": { "texture": "#log" }, "south": { "texture": "#log" }, "east": { "texture": "#log" },
+        "west": { "texture": "#log" }, "down": { "texture": "#log", "cullface": "down" } } },
+    { "from": [1, 0, 13], "to": [3, 6, 15],
+      "faces": {
+        "north": { "texture": "#log" }, "south": { "texture": "#log" }, "east": { "texture": "#log" },
+        "west": { "texture": "#log" }, "down": { "texture": "#log", "cullface": "down" } } },
+    { "from": [13, 0, 13], "to": [15, 6, 15],
+      "faces": {
+        "north": { "texture": "#log" }, "south": { "texture": "#log" }, "east": { "texture": "#log" },
+        "west": { "texture": "#log" }, "down": { "texture": "#log", "cullface": "down" } } }
+  ]
+}

@@ -1,7 +1,11 @@
 package com.aexm.colonyrelations.config;
 
 import com.aexm.colonyrelations.core.RomanceGate;
+import com.aexm.colonyrelations.core.life.LifeTuning;
 import net.neoforged.neoforge.common.ModConfigSpec;
+
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Server config, {@code saves/<world>/serverconfig/colonyrelations-server.toml}. Keys and defaults from spec
@@ -39,6 +43,19 @@ public final class RelationsConfig
     public static final ModConfigSpec.IntValue PROXIMITY_RANGE;
     public static final ModConfigSpec.BooleanValue LOG_COLONY_EVENTS;
 
+    public static final ModConfigSpec.EnumValue<LifeTuning.Pairing> CITIZEN_PAIRING;
+    public static final ModConfigSpec.ConfigValue<String> LEISURE_HOURS;
+    public static final ModConfigSpec.IntValue RING_WAIT_DAYS;
+    public static final ModConfigSpec.BooleanValue RINGLESS_PROPOSALS;
+    public static final ModConfigSpec.IntValue DATE_HOURS;
+    public static final ModConfigSpec.IntValue JEALOUSY_RANGE;
+    public static final ModConfigSpec.IntValue AWAY_DAYS;
+    public static final ModConfigSpec.BooleanValue STEWARD_REPORTS;
+    public static final ModConfigSpec.BooleanValue RING_REQUESTS;
+    public static final ModConfigSpec.IntValue WEDDING_HOUR;
+    public static final ModConfigSpec.BooleanValue AUTO_HOUSING;
+    public static final ModConfigSpec.BooleanValue ANNOUNCE_LIFE;
+
     static
     {
         final ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -61,7 +78,8 @@ public final class RelationsConfig
         EVENT_PREVIEW = b.comment("Phase 2+. Choice previews in event windows: FULL, HINTS or HIDDEN.").defineEnum("eventPreview", Preview.HINTS);
         EVENT_FREQUENCY = b.comment("Phase 2+. Multiplier on how often colony events fire.").defineInRange("eventFrequency", 1.0, 0.0, 10.0);
         GRIEF_DAYS = b.comment("Phase 2. Days of mourning after a spouse dies.").defineInRange("griefDays", 10, 1, 60);
-        NEGLECT_DAYS = b.comment("Phase 3. Days without attention before a player's spouse feels neglected.").defineInRange("neglectDays", 5, 1, 60);
+        NEGLECT_DAYS = b.comment("Phase 3. Days without a social action before a spouse (a player's or a citizen's) loses 3 Romance a day.")
+            .defineInRange("neglectDays", 5, 1, 60);
         b.pop();
 
         b.push("social");
@@ -73,6 +91,33 @@ public final class RelationsConfig
             .defineInRange("interactRange", 16, 2, 64);
         PROXIMITY_RANGE = b.comment("Citizens this close to each other slowly get to know each other.")
             .defineInRange("proximityRange", 6, 1, 32);
+        b.pop();
+
+        b.push("life");
+        CITIZEN_PAIRING = b.comment("Who citizens court on their own: OPPOSITE (a man and a woman) or ANY (any two adults). Adults only, always.")
+            .defineEnum("citizenPairing", LifeTuning.Pairing.OPPOSITE);
+        LEISURE_HOURS = b.comment("Clock hours (0-23) in which each adult citizen takes one social action. Fewer hours = slower romances.")
+            .define("leisureHours", "6,7,12,13,17,18,19,20");
+        RINGLESS_PROPOSALS = b.comment("Phase 3 shared rule: off means a citizen, like a player, only proposes with a real Wedding Ring.",
+                "On: after ringWaitDays without a ring they propose anyway, at a lower chance (the Phase 2 behaviour).")
+            .define("ringlessProposals", false);
+        RING_WAIT_DAYS = b.comment("With ringlessProposals on: days a citizen waits for a Wedding Ring before proposing without one.")
+            .defineInRange("ringWaitDays", 2, 0, 30);
+        RING_REQUESTS = b.comment("File a normal colony request at the Town Hall when a citizen needs a Wedding Ring.")
+            .define("ringRequests", true);
+        WEDDING_HOUR = b.comment("Clock hour of wedding ceremonies.").defineInRange("weddingHour", 12, 0, 23);
+        AUTO_HOUSING = b.comment("Married couples move into one home by themselves when a home has room.").define("autoHousing", true);
+        ANNOUNCE_LIFE = b.comment("Tell the colony's players about courtships, engagements, weddings and separations in chat.")
+            .define("announceLifeEvents", true);
+        b.pop();
+
+        b.push("player_romance");
+        DATE_HOURS = b.comment("Phase 3. How long a date lasts in colony hours, unless you end it sooner.").defineInRange("dateHours", 3, 1, 12);
+        JEALOUSY_RANGE = b.comment("Phase 3. Flirting with someone else this close to your spouse can make them jealous.")
+            .defineInRange("jealousyRange", 16, 0, 128);
+        AWAY_DAYS = b.comment("Phase 3. Days away from the colony before your spouse starts to miss you (-1 happiness a day).")
+            .defineInRange("awayDays", 7, 1, 60);
+        STEWARD_REPORTS = b.comment("Phase 3. A spouse who is your Steward sends you a short report each morning.").define("stewardReports", true);
         b.pop();
 
         b.push("debug");
@@ -90,6 +135,43 @@ public final class RelationsConfig
     public static boolean loaded()
     {
         return SPEC.isLoaded();
+    }
+
+    /** The life-path numbers for this server: spec defaults plus the switches above. */
+    public static LifeTuning lifeTuning()
+    {
+        final LifeTuning t = LifeTuning.defaults();
+        if (!loaded())
+        {
+            return t;
+        }
+        t.enableRomance = ENABLE_ROMANCE.get();
+        t.enableMarriage = ENABLE_MARRIAGE.get();
+        t.enableBreakups = ENABLE_BREAKUPS.get();
+        t.pairing = CITIZEN_PAIRING.get();
+        t.griefDays = GRIEF_DAYS.get();
+        t.actionsPerDay = DAILY_SOCIAL_ACTIONS.get();
+        t.neglectDays = NEGLECT_DAYS.get();
+        t.ringlessProposals = RINGLESS_PROPOSALS.get();
+        t.eventFrequency = EVENT_FREQUENCY.get();
+        final Set<Integer> hours = new HashSet<>();
+        for (final String part : LEISURE_HOURS.get().split(","))
+        {
+            try
+            {
+                final int h = Integer.parseInt(part.trim());
+                if (h >= 0 && h <= 23)
+                {
+                    hours.add(h);
+                }
+            }
+            catch (final NumberFormatException ignored)
+            {
+                // A bad entry is skipped; the rest still apply.
+            }
+        }
+        t.leisureHours = hours;
+        return t;
     }
 
     public static RomanceGate.Settings gateSettings()

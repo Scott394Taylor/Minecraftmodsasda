@@ -1,0 +1,32 @@
+<!-- Colony Relations: the Social page of the town hall (Phase 4, spec 10). The file lives in the minecolonies namespace
+     because MineColonies' town hall window loads its pages from minecolonies:gui/townhall/. Same structure as Colony
+     Nations' page: every row is built by the server (core/SocialViews); a row is up to three lines of text and an
+     optional button. -->
+<window size="524 243">
+    <layout source="minecolonies:gui/townhall/windowtownhall.xml"/>
+    <layout source="colonyrelations:gui/townhall_social_tab.xml"/>
+
+    <button id="colonyrelations1" size="204 17" pos="58 43" source="minecolonies:textures/gui/bookmark_ribbon_02.png" visible="false"
+            label="$(colonyrelations.social.tab)"
+            textalign="MIDDLE_LEFT" textoffset="35 2" textcolor="White" textdisabledcolor="DarkGray"/>
+
+    <!-- ===== left page: couples, decisions, coming up ===== -->
+    <text id="lefttitle" pos="100 63" size="160 10" color="black"/>
+    <list id="leftlist" pos="100 74" size="160 160">
+        <box size="100% 24" linewidth="1">
+            <text id="text" pos="2 2" size="116 20" color="black" textscale="0.7" wrap="true"/>
+            <button id="lact" pos="120 4" size="36 15" label=""
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+        </box>
+    </list>
+
+    <!-- ===== right page: reputation, happiness, household ===== -->
+    <text id="righttitle" pos="268 25" size="160 10" color="black"/>
+    <list id="rightlist" pos="268 37" size="160 196">
+        <box size="100% 24" linewidth="1">
+            <text id="text" pos="2 2" size="116 20" color="black" textscale="0.7" wrap="true"/>
+            <button id="ract" pos="120 4" size="36 15" label=""
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+        </box>
+    </list>
+</window>

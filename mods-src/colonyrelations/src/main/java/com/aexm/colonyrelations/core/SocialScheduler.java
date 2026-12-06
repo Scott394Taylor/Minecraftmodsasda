@@ -7,12 +7,17 @@ import com.aexm.colonyrelations.api.Stat;
 import com.aexm.colonyrelations.api.Trait;
 import com.aexm.colonyrelations.config.RelationsConfig;
 import com.aexm.colonyrelations.content.JobGroup;
+import com.aexm.colonyrelations.core.life.LifePaths;
+import com.aexm.colonyrelations.core.romance.Dates;
+import com.aexm.colonyrelations.core.romance.PlayerMarriage;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.buildings.IBuilding;
 import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
@@ -24,8 +29,9 @@ import java.util.Optional;
  * Citizen ↔ citizen familiarity (spec section 11 performance model): once per second, each colony evaluates 1/60
  * of its citizens, so every citizen gets one turn per minute.
  * <p>
- * Phase 1 only builds acquaintance: a citizen near others gains Familiarity toward them; coworkers and housemates
- * get a daily bonus. Courtship, dates and the other life paths use this same turn from Phase 2 on.
+ * This turn only builds acquaintance: a citizen near others gains Familiarity toward them; coworkers and housemates
+ * get a daily bonus. Courtship, dates and the other life paths (Phase 2) run from the same once-a-second pass but on
+ * their own in-game clock, one step per in-game hour: see {@link LifePaths}.
  * Measured cost is reported by {@code /colonyrelations debug perf}.
  */
 public final class SocialScheduler
@@ -58,6 +64,8 @@ public final class SocialScheduler
             {
                 runColony(colony);
             }
+            // Phase 3: player dates end on time, when either side is gone, or when the player walks away.
+            Dates.tick(event.getServer());
         }
         catch (final RuntimeException e)
         {
@@ -86,6 +94,21 @@ public final class SocialScheduler
         {
             return;
         }
+        final RelationsService svc = RelationsService.of(colony);
+        // Phase 2: the hourly life paths (courtship, weddings, events, moods) keep their own in-game clock.
+        LifePaths.tick(svc);
+        // Phase 3: a player standing in the colony is "home" for their spouse (the Away rule counts days since then).
+        if (colony.getWorld() instanceof ServerLevel level)
+        {
+            for (final ServerPlayer player : level.players())
+            {
+                if (colony.isCoordInColony(level, player.blockPosition()))
+                {
+                    PlayerMarriage.seen(svc, player);
+                }
+            }
+        }
+
         final List<ICitizenData> citizens = colony.getCitizenManager().getCitizens();
         final int n = citizens.size();
         if (n < 2)
@@ -95,7 +118,6 @@ public final class SocialScheduler
         final String key = colony.getDimension().location() + "|" + colony.getID();
         final int perRun = (n + SLICES - 1) / SLICES;
         int cursor = CURSORS.getOrDefault(key, 0);
-        final RelationsService svc = RelationsService.of(colony);
         for (int i = 0; i < perRun; i++)
         {
             cursor = (cursor + 1) % n;

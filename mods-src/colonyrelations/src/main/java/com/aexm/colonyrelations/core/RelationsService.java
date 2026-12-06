@@ -15,6 +15,8 @@ import com.aexm.colonyrelations.api.event.RelationshipStatChangeEvent;
 import com.aexm.colonyrelations.api.event.RelationshipStateChangeEvent;
 import com.aexm.colonyrelations.config.RelationsConfig;
 import com.aexm.colonyrelations.content.TraitWeight;
+import com.aexm.colonyrelations.core.life.LifeClock;
+import com.aexm.colonyrelations.core.romance.PlayerMarriage;
 import com.aexm.colonyrelations.data.ColonyRelationsSavedData;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
@@ -87,10 +89,22 @@ public final class RelationsService implements IRelationshipManager
         }
     }
 
-    /** Current in-game day (day/night cycle, so sleeping through the night advances it). */
+    /**
+     * Current day on the colony's own clock ({@link LifeClock}). It equals the world's day count (day/night cycle, so
+     * sleeping through the night advances it) until the world clock is set back or far forward, or the colony goes
+     * inactive; from then on it simply keeps counting, so nothing stamped with a day ever ends up in the future.
+     */
     public long today()
     {
-        return Math.floorDiv(colony.getWorld().getDayTime(), 24000L);
+        final long clock = book().mark(LifeClock.CLOCK, Long.MIN_VALUE);
+        return clock == Long.MIN_VALUE ? Math.floorDiv(colony.getWorld().getDayTime(), 24000L) : LifeClock.dayOf(clock);
+    }
+
+    /** Current hour on the colony's own clock. */
+    public long nowHour()
+    {
+        final long clock = book().mark(LifeClock.CLOCK, Long.MIN_VALUE);
+        return clock == Long.MIN_VALUE ? Math.floorDiv(colony.getWorld().getDayTime(), 1000L) : clock;
     }
 
     @Nullable
@@ -120,7 +134,7 @@ public final class RelationsService implements IRelationshipManager
         final ICitizenData cb = citizen(b);
         if (ca != null && cb != null)
         {
-            related = ca.isRelatedTo(cb) || cb.isRelatedTo(ca);
+            related = Kin.related(ca, cb);
         }
         return RomanceGate.canRomance(pa, pb, related, RelationsConfig.gateSettings());
     }
@@ -325,8 +339,20 @@ public final class RelationsService implements IRelationshipManager
             // Records only exist once two parties know each other (spec section 11).
             rec.set(Stat.FAMILIARITY, 1f);
         }
+        float gain = event.getAmount();
+        if (stat == Stat.LOYALTY && gain > 0f && from.isCitizen() && to.isPlayer())
+        {
+            // Spec 6: a married player gains Loyalty 25% faster from their spouse's family.
+            final ICitizenData owner = citizen(from);
+            if (owner != null && PlayerMarriage.familyOfSpouse(this, owner, to.playerId()))
+            {
+                gain *= 1.25f;
+            }
+            // Phase 4 (spec 4): citizens whose traits favour the player's top Reputation profile gain Loyalty faster.
+            gain *= Reputation.loyaltyMultiplier(ownerTraits(from), Reputation.points(to.playerId()));
+        }
         final float current = rec.get(stat);
-        final float applied = StatMath.applied(event.getAmount(), StatMath.traitMultiplier(ownerTraits(from), stat, event.getAmount()), current, stat);
+        final float applied = StatMath.applied(gain, StatMath.traitMultiplier(ownerTraits(from), stat, gain), current, stat);
         final float real = rec.change(stat, applied, reason.id(), today());
         if (stat == Stat.ROMANCE)
         {
@@ -335,6 +361,30 @@ public final class RelationsService implements IRelationshipManager
         prepare(rec, from, to);
         markDirty();
         return real;
+    }
+
+    /**
+     * Sets a stat outright (no trait multiplier or diminishing returns), for facts rather than gains: a newborn's
+     * bond with its parents, an event that says "Tension drops to 20". Still goes through RomanceGate.
+     */
+    public void setStat(final PartyRef from, final PartyRef to, final Stat stat, final float value, final Reason reason)
+    {
+        if (from.equals(to) || (stat == Stat.ROMANCE && !canRomance(from, to)) || (stat == Stat.LOYALTY && !(from.isCitizen() && to.isPlayer())))
+        {
+            return;
+        }
+        final RelationshipRecord rec = getOrCreate(from, to);
+        if (rec.get(Stat.FAMILIARITY) <= 0f && stat != Stat.FAMILIARITY)
+        {
+            rec.set(Stat.FAMILIARITY, 1f);
+        }
+        rec.change(stat, stat.clamp(value) - rec.get(stat), reason.id(), today());
+        if (stat == Stat.ROMANCE)
+        {
+            updateInterest(rec, from, to);
+        }
+        prepare(rec, from, to);
+        markDirty();
     }
 
     /** Interested is the only automatic romantic state: Romance ≥ 20 enters it, &lt; 10 leaves it. */

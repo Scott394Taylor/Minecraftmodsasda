@@ -3,8 +3,9 @@ package com.aexm.colonyrelations.core;
 import java.util.Locale;
 
 /**
- * Player social actions available so far (spec section 6). Each one spends one of the player's daily actions on
- * that citizen. Flirt, dates, courting and leader actions arrive in Phases 3 and 4.
+ * The four everyday player actions (spec section 6), on the Relationships tab and in the dialogue window. Each spends
+ * one of the player's daily actions on that citizen. The romance answers (flirt, date, court, propose, comfort) live
+ * in the dialogue window ({@code PlayerRomance}); leader actions arrive in Phase 4.
  */
 public enum SocialAction
 {

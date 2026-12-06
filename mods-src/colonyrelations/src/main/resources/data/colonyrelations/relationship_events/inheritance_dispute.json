@@ -1,0 +1,80 @@
+{
+  "title": "event.colonyrelations.inheritance_dispute.title",
+  "text": "event.colonyrelations.inheritance_dispute.text",
+  "window_days": 2,
+  "third_role": "heir1",
+  "needs": [
+    "a",
+    "b"
+  ],
+  "choices": [
+    {
+      "id": "all_to_spouse",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": 10
+        },
+        {
+          "type": "stat",
+          "stat": "affinity",
+          "from": [
+            "heirs"
+          ],
+          "to": [
+            "a"
+          ],
+          "add": -6
+        }
+      ]
+    },
+    {
+      "id": "split",
+      "default": true,
+      "implicit_downside": true,
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "trust",
+          "from": [
+            "a",
+            "heirs"
+          ],
+          "to": "leader",
+          "add": 3
+        },
+        {
+          "type": "reputation",
+          "profile": "just",
+          "add": 2
+        }
+      ]
+    },
+    {
+      "id": "warehouse",
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "a",
+            "heirs"
+          ],
+          "to": "leader",
+          "add": -10
+        },
+        {
+          "type": "reputation",
+          "profile": "strict",
+          "add": 2
+        }
+      ]
+    }
+  ]
+}

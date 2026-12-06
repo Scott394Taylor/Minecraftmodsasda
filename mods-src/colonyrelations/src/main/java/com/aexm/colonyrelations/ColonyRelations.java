@@ -4,6 +4,7 @@ import com.aexm.colonyrelations.api.ColonyRelationsAPI;
 import com.aexm.colonyrelations.api.IColonyRelationsAPI;
 import com.aexm.colonyrelations.api.IRelationshipManager;
 import com.aexm.colonyrelations.api.PartyRef;
+import com.aexm.colonyrelations.client.ClientKeys;
 import com.aexm.colonyrelations.command.RelationsCommands;
 import com.aexm.colonyrelations.config.RelationsConfig;
 import com.aexm.colonyrelations.content.DataLoader;
@@ -11,17 +12,23 @@ import com.aexm.colonyrelations.content.Dialogue;
 import com.aexm.colonyrelations.core.MineColoniesHooks;
 import com.aexm.colonyrelations.core.RelationsService;
 import com.aexm.colonyrelations.core.SocialScheduler;
+import com.aexm.colonyrelations.core.life.LifePaths;
+import com.aexm.colonyrelations.core.romance.Dates;
+import com.aexm.colonyrelations.events.EventService;
 import com.aexm.colonyrelations.network.RelationsNetwork;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.mojang.logging.LogUtils;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
 
@@ -43,6 +50,8 @@ public final class ColonyRelations
     {
         container.registerConfig(ModConfig.Type.SERVER, RelationsConfig.SPEC);
 
+        ModItems.register(modBus);
+        ModBlocks.register(modBus);
         modBus.addListener(RelationsNetwork::register);
         modBus.addListener(ColonyRelations::onCommonSetup);
 
@@ -50,6 +59,12 @@ public final class ColonyRelations
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, DataLoader::register);
         NeoForge.EVENT_BUS.addListener(RelationsCommands::register);
         NeoForge.EVENT_BUS.addListener(ColonyRelations::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(ColonyRelations::onLogin);
+        if (FMLEnvironment.dist.isClient())
+        {
+            // Talk and Journal keys (Phase 3). Only loaded on a client, so a dedicated server never touches client classes.
+            ClientKeys.init(modBus);
+        }
 
         ColonyRelationsAPI.install(new Api());
     }
@@ -59,10 +74,28 @@ public final class ColonyRelations
         event.enqueueWork(MineColoniesHooks::register);
     }
 
+    /** A leader who was away when a decision came up is told about it when they log in. */
+    private static void onLogin(final PlayerEvent.PlayerLoggedInEvent event)
+    {
+        if (event.getEntity() instanceof ServerPlayer player && RelationsConfig.loaded())
+        {
+            try
+            {
+                EventService.remind(player);
+            }
+            catch (final RuntimeException e)
+            {
+                LOGGER.error("[colonyrelations] could not list waiting decisions for {}", player.getGameProfile().getName(), e);
+            }
+        }
+    }
+
     private static void onServerStopped(final ServerStoppedEvent event)
     {
         RelationsService.clearCache();
         SocialScheduler.clear();
+        LifePaths.clear();
+        Dates.clear();
         Dialogue.invalidate();
     }
 

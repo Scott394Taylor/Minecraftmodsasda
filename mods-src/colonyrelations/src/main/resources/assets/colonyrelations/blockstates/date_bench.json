@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "colonyrelations:block/date_bench" },
+    "facing=east": { "model": "colonyrelations:block/date_bench", "y": 90 },
+    "facing=south": { "model": "colonyrelations:block/date_bench", "y": 180 },
+    "facing=west": { "model": "colonyrelations:block/date_bench", "y": 270 }
+  }
+}

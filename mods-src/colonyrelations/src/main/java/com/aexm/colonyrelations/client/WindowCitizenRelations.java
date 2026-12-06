@@ -5,7 +5,9 @@ import com.aexm.colonyrelations.api.Stat;
 import com.aexm.colonyrelations.api.Tier;
 import com.aexm.colonyrelations.network.CitizenSocialViewPayload;
 import com.aexm.colonyrelations.network.DialogueLinePayload;
+import com.aexm.colonyrelations.network.DialogueRequestPayload;
 import com.aexm.colonyrelations.network.PerformSocialActionPayload;
+import com.aexm.colonyrelations.network.SocialRequestPayload;
 import com.aexm.colonyrelations.network.RequestCitizenSocialPayload;
 import com.ldtteam.blockui.Pane;
 import com.ldtteam.blockui.PaneBuilders;
@@ -66,6 +68,22 @@ public class WindowCitizenRelations extends AbstractWindowCitizen
                 button.disable();
                 actionTips.put(action, PaneBuilders.tooltipBuilder().hoverPane(button).build());
             }
+        }
+        // Phase 3: "Talk…" opens the dialogue window; the server answers with the first view of it.
+        registerButton("open_dialogue", () -> PacketDistributor.sendToServer(
+            new DialogueRequestPayload(-1, colony.getID(), colony.getDimension().location(), view.getId(), "")));
+        final Pane talk = findPaneByID("open_dialogue");
+        if (talk != null)
+        {
+            PaneBuilders.tooltipBuilder().hoverPane(talk).build().setText(Component.translatable("colonyrelations.action.dialogue.desc"));
+        }
+        // Phase 4: the family tree around this citizen (built by the server, core/SocialViews).
+        registerButton("family_tree", () -> PacketDistributor.sendToServer(
+            new SocialRequestPayload(colony.getID(), colony.getDimension().location(), "family:c:" + view.getId())));
+        final Pane tree = findPaneByID("family_tree");
+        if (tree != null)
+        {
+            PaneBuilders.tooltipBuilder().hoverPane(tree).build().setText(Component.translatable("colonyrelations.family.open.desc"));
         }
         for (final String slot : BAR_SLOTS)
         {

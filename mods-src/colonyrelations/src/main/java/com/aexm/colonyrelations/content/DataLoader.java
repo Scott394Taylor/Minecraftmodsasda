@@ -1,6 +1,7 @@
 package com.aexm.colonyrelations.content;
 
 import com.aexm.colonyrelations.ColonyRelations;
+import com.aexm.colonyrelations.events.EventLoader;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -18,7 +19,7 @@ import java.util.Map;
 /**
  * Datapack definitions (spec section 11), reloaded with /reload. Bad files are logged and skipped, never fatal.
  * Directories: {@code data/<namespace>/traits}, {@code gift_tastes}, {@code dialogue}, {@code job_groups}.
- * ({@code relationship_events} arrives in Phase 2.)
+ * {@code relationship_events} (Phase 2) has its own loader, {@link EventLoader}, registered here with the others.
  */
 public final class DataLoader<T> extends SimpleJsonResourceReloadListener
 {
@@ -46,6 +47,7 @@ public final class DataLoader<T> extends SimpleJsonResourceReloadListener
         event.addListener(GIFT_TASTES);
         event.addListener(DIALOGUE);
         event.addListener(JOB_GROUPS);
+        event.addListener(EventLoader.INSTANCE);
     }
 
     @Override

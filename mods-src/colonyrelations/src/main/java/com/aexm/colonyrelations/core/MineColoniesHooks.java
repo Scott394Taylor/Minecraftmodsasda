@@ -2,6 +2,7 @@ package com.aexm.colonyrelations.core;
 
 import com.aexm.colonyrelations.ColonyRelations;
 import com.aexm.colonyrelations.config.RelationsConfig;
+import com.aexm.colonyrelations.core.life.LifePaths;
 import com.minecolonies.api.IMinecoloniesAPI;
 import com.minecolonies.api.colony.ICitizen;
 import com.minecolonies.api.colony.ICitizenData;
@@ -91,9 +92,9 @@ public final class MineColoniesHooks
         }));
 
         // MineColonies posts CitizenRemovedModEvent from EntityCitizen#remove, i.e. for every entity removal: chunk
-        // unloads, despawns, duplicate clean-up and deaths alike (verified in 1.1.1420, EntityCitizen line 1669). Only
-        // a citizen whose data MineColonies itself no longer holds has really left; a death removes the data first
-        // (EntityCitizen line 1654, then remove(KILLED)), so that case is still caught here.
+        // unloads, despawns, duplicate clean-up and deaths alike (verified in 1.1.1420, EntityCitizen line 1669). It
+        // says nothing about whether the citizen is gone, so a citizen is only forgotten here when MineColonies itself
+        // no longer holds their data (our own "depart" effect is the one case that reaches this).
         bus.subscribe(CitizenRemovedModEvent.class, e -> guarded("citizen removed", () -> {
             final IColony colony = e.getColony();
             if (colony == null || colony.getWorld() == null || colony.getWorld().isClientSide())
@@ -105,6 +106,26 @@ public final class MineColoniesHooks
                 return; // entity unloaded or was replaced; the citizen is still part of the colony
             }
             RelationsService.of(colony).forgetCitizen(e.getCitizenId());
+        }));
+
+        // A death, in the order EntityCitizen#die runs it (1.1.1420): remove(KILLED) at line 1589 (the data still
+        // exists, so the handler above keeps the records), removeCivilian at line 1654, then this event at line 1660.
+        // So this is the one reliable "the citizen is gone" signal: grief first (it reads the dead citizen's
+        // records), then forget them.
+        bus.subscribe(CitizenDiedModEvent.class, e -> guarded("citizen died", () -> {
+            if (e.getCitizen() instanceof ICitizenData dead && dead.getColony() != null && dead.getColony().getWorld() != null
+                && !dead.getColony().getWorld().isClientSide())
+            {
+                final RelationsService svc = RelationsService.of(dead.getColony());
+                try
+                {
+                    LifePaths.onDeath(svc, dead);
+                }
+                finally
+                {
+                    svc.forgetCitizen(dead.getId());
+                }
+            }
         }));
 
         bus.subscribe(ColonyDeletedModEvent.class, e -> guarded("colony deleted", () -> {
