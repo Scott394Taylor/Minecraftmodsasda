@@ -225,6 +225,35 @@ public final class NationsApi implements INationsApi
         return territory(dimension).map(m -> m.chunksOf(factionId).size()).orElse(0);
     }
 
+    private static Adjacency adjacencyOf(final com.aexm.colonynations.core.TerritoryAdjacency.View v)
+    {
+        return new Adjacency(v.counts().border(), v.counts().aContested(), v.counts().bContested(), v.capitalDistance(), v.outposts(),
+            v.crossingsPerDay(), v.proximity());
+    }
+
+    @Override
+    public Optional<Adjacency> territoryAdjacency(final String factionA, final String factionB)
+    {
+        if (factionA == null || factionB == null || factionA.equals(factionB) || !com.aexm.colonynations.config.NationsConfig.territory())
+        {
+            return Optional.empty();
+        }
+        return com.aexm.colonynations.core.NationsService.current().map(svc -> adjacencyOf(svc.territory().adjacency().view(factionA, factionB)));
+    }
+
+    @Override
+    public java.util.Map<String, Adjacency> territoryNeighbours(final String factionId)
+    {
+        final java.util.Map<String, Adjacency> out = new java.util.LinkedHashMap<>();
+        if (factionId == null || !com.aexm.colonynations.config.NationsConfig.territory())
+        {
+            return out;
+        }
+        com.aexm.colonynations.core.NationsService.current().ifPresent(svc -> svc.territory().adjacency().neighbours(factionId)
+            .forEach((k, v) -> out.put(k, adjacencyOf(v))));
+        return out;
+    }
+
     static Optional<Settlement> findColony(final WorldState s, final String dimension, final int colonyId)
     {
         return s.settlements.values().stream().filter(st -> st.colonyId == colonyId && dimension.equals(st.dimension)).findFirst();

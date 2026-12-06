@@ -202,18 +202,19 @@ TRADE_GOODS = {
 }
 
 # Joint projects (Phase 5, docs/14). cost and upkeep are resource units; factors and risk feed the B3 answer
-# (my estimates, tune here); fundingDays defaults to 28.
+# (my estimates, tune here); fundingDays defaults to 28. border=True: a border project (spec 03 section 4.1 "roads,
+# bridges, border markets"), worth more to an AI faction that shares a long border with the partner (territory Phase 4).
 PROJECTS = {
-    "trade_road": dict(name="Trade Road", desc="A paved road between the two settlements: faster, safer caravans.",
+    "trade_road": dict(border=True, name="Trade Road", desc="A paved road between the two settlements: faster, safer caravans.",
                        factors={"trade": 6, "peace": 1}, risk=3, requiresStanding="cordial",
                        cost={"stone": 120, "wood": 40}, buildDays=12, upkeepPerWeek={"stone": 4}, sites=["midpoint"],
                        benefits=[{"type": "caravan_speed", "multiplier": 1.5}, {"type": "caravan_risk", "multiplier": 0.25},
                                  {"type": "opinion", "amount": 10, "reason": "colonynations.modifier.shared_road"}]),
-    "bridge_harbor": dict(name="Bridge or Harbor", desc="Opens a route across water between the partners.",
+    "bridge_harbor": dict(border=True, name="Bridge or Harbor", desc="Opens a route across water between the partners.",
                           factors={"trade": 5, "expansion": 2}, risk=3, requiresStanding="cordial",
                           cost={"wood": 100, "stone": 80, "ore": 10}, buildDays=15, upkeepPerWeek={"wood": 3}, sites=["border", "either"],
                           benefits=[{"type": "route_water", "multiplier": 0.75}, {"type": "opinion", "amount": 8, "reason": "colonynations.modifier.shared_crossing"}]),
-    "market_fair": dict(name="Market Fair", desc="A seasonal fair: better prices and visiting traders.",
+    "market_fair": dict(border=True, name="Market Fair", desc="A seasonal fair: better prices and visiting traders.",
                         factors={"trade": 5, "prestige": 1}, risk=2, requiresStanding="neutral",
                         cost={"goods": 60, "food": 60, "luxury": 10}, buildDays=6, upkeepPerWeek={"food": 5}, sites=["either", "midpoint"],
                         benefits=[{"type": "price_multiplier", "multiplier": 0.9, "periodDays": 14, "durationDays": 3},

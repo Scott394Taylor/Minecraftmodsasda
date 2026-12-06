@@ -38,6 +38,7 @@ public final class TerritoryEngine
     private boolean evaluate;
     private final List<OwnershipJob.Change> changes = new ArrayList<>();
     private final List<Long> contested = new ArrayList<>();
+    private final java.util.Set<Long> adjacencyRegions = new java.util.LinkedHashSet<>();
     private long sampledTotal;
     private long sampleNanos;
     private long workNanos;
@@ -152,6 +153,7 @@ public final class TerritoryEngine
                     {
                         changes.addAll(ownershipJob.changes());
                         contested.addAll(ownershipJob.newlyContested());
+                        adjacencyRegions.addAll(ownershipJob.adjacencyRegions());
                         ownershipJob = null;
                         evaluations++;
                     }
@@ -266,6 +268,14 @@ public final class TerritoryEngine
     {
         final List<OwnershipJob.Change> out = new ArrayList<>(changes);
         changes.clear();
+        return out;
+    }
+
+    /** Regions whose border adjacency inputs (owner, contested flag, contested runner-up) changed since the last call. */
+    public List<Long> drainAdjacencyRegions()
+    {
+        final List<Long> out = new ArrayList<>(adjacencyRegions);
+        adjacencyRegions.clear();
         return out;
     }
 

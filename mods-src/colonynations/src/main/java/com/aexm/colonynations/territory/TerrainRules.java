@@ -71,6 +71,28 @@ public final class TerrainRules
         this.signature = Integer.toHexString(sig.toString().hashCode());
     }
 
+    /**
+     * The least cost any chunk can have (any rule's base or naval cost, or a road): a lower bound used by
+     * {@link CapitalPath}'s A* estimate, so the estimate never exceeds the true cost.
+     */
+    public double minCost()
+    {
+        double min = roadCost > 0 ? roadCost : Double.MAX_VALUE;
+        for (final TerrainCostDef d : classifiers)
+        {
+            min = Math.min(min, d.cost);
+            if (d.maxCost > 0)
+            {
+                min = Math.min(min, d.maxCost); // scaled() moves from cost towards maxCost
+            }
+            if (d.navalCost > 0)
+            {
+                min = Math.min(min, d.navalCost);
+            }
+        }
+        return min == Double.MAX_VALUE || min <= 0 ? 0.01 : min;
+    }
+
     /** Changes whenever the data changes; a cache classified under another signature is thrown away. */
     public String signature()
     {

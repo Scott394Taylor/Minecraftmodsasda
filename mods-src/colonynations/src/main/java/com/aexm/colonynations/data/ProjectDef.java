@@ -28,4 +28,6 @@ public final class ProjectDef
     public String requiresStanding = "neutral";
     /** Days both sides have to deliver their share after agreeing. */
     public int fundingDays = 28;
+    /** A border project (spec 03 section 4.1 "roads, bridges, border markets"): worth more between neighbours. */
+    public boolean border;
 }

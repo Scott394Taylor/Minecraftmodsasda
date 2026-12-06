@@ -81,6 +81,24 @@ public interface INationsApi
     /** Territory: how many chunks a faction holds in a dimension. */
     int territorySize(String factionId, String dimension);
 
+    /**
+     * Territory adjacency (spec 03 Public API "adjacency between factions"; docs/territory/design.md section 10), over
+     * every dimension, as seen from {@code factionA}: shared border in chunk edges, chunks of A that B contests, chunks of
+     * B that A contests, capital cost distance (infinity when unknown or far), B's outposts near A's border (0 until
+     * module 05), crossings per day over the last 7 days, and proximity 0..1 (how close B is to A; the geographic
+     * input of Balance of Power's threat). Empty if territory is off.
+     */
+    Optional<Adjacency> territoryAdjacency(String factionA, String factionB);
+
+    /** Territory: the factions sharing a border or contested land with a faction, with their adjacency. */
+    java.util.Map<String, Adjacency> territoryNeighbours(String factionId);
+
+    /** One pair's adjacency (see {@link #territoryAdjacency}). */
+    record Adjacency(int border, int contestedOfA, int contestedOfB, double capitalDistance, int outposts, double crossingsPerDay,
+                     double proximity)
+    {
+    }
+
     /** {@code stage}: negotiating, funding, building, complete, decaying. */
     record ProjectInfo(String id, String type, String nationA, String nationB, String stage, double condition) {}
 

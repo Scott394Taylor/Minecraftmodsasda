@@ -81,8 +81,20 @@ class ProjectsTest
     /** A context with fixed answers (no treaties, nothing needed, plenty in stock unless told). */
     private static Projects.Context ctx(final double spare, final boolean treaty)
     {
+        return ctx(spare, treaty, 0);
+    }
+
+    /** As above, with the value of a border project between neighbours (territory Phase 4). */
+    private static Projects.Context ctx(final double spare, final boolean treaty, final double border)
+    {
         return new Projects.Context()
         {
+            @Override
+            public double borderValue()
+            {
+                return border;
+            }
+
             @Override
             public boolean hasTreaty(final String type)
             {
@@ -119,6 +131,22 @@ class ProjectsTest
                 return false;
             }
         };
+    }
+
+    @Test
+    void aBorderProjectIsWorthMoreBetweenNeighbours()
+    {
+        // the cheap split of the test below: U = -1.5, refused; with 40 chunk edges of shared border the road is
+        // worth 4 x 40/64 = 2.5 more (docs/territory/design.md section 10.3): U = 1.0, accepted
+        assertTrue(road.border, "the trade road is a border project");
+        final Projects.Evaluation neighbours = Projects.evaluate(ai, road, 40, 12, 50, false, content, 1.0, ctx(1000, false, 2.5));
+        assertEquals(1.0, neighbours.utility(), 1e-9);
+        assertEquals(9.5, neighbours.terms(), 1e-9, "7 + 2.5");
+        assertTrue(neighbours.accepted());
+        final ProjectDef notBorder = content.projects.values().stream().filter(d -> !d.border).findFirst().orElseThrow();
+        assertEquals(Projects.evaluate(ai, notBorder, 50, 20, 50, false, content, 1.0, ctx(1000, false)).terms(),
+            Projects.evaluate(ai, notBorder, 50, 20, 50, false, content, 1.0, ctx(1000, false, 2.5)).terms(), 1e-9,
+            "only roads, bridges and border markets gain");
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.persist.TerritorySavedData;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.territory.Adjacency;
 import com.aexm.colonynations.territory.Grid;
 import com.aexm.colonynations.territory.OwnershipJob;
 import com.aexm.colonynations.territory.TerrainCache;
@@ -56,6 +57,7 @@ public final class TerritoryService
     private final NationsService svc;
     private final Map<String, Dim> dims = new LinkedHashMap<>();
     private final TerritorySync sync;
+    private final TerritoryAdjacency adjacency;
     private long lastDay = Long.MIN_VALUE;
     private long lastRefresh;
     private int errors;
@@ -69,6 +71,8 @@ public final class TerritoryService
         final TerritorySavedData saved;
         /** Factions whose field covers a chunk refined since their last field (recomputed at dawn). */
         final Set<String> refined = new LinkedHashSet<>();
+        /** Border adjacency counts of this dimension's map (Phase 4), kept current by {@link TerritoryAdjacency}. */
+        public final Adjacency adjacency = new Adjacency();
 
         Dim(final ServerLevel level, final String id, final TerritoryEngine engine, final TerritorySavedData saved)
         {
@@ -83,6 +87,7 @@ public final class TerritoryService
     {
         this.svc = svc;
         this.sync = new TerritorySync(svc);
+        this.adjacency = new TerritoryAdjacency(svc);
     }
 
     /** Phase 2: what players are sent of the layer (docs/territory/design.md section 8.2). */
@@ -118,6 +123,18 @@ public final class TerritoryService
         return dims.get(dimension);
     }
 
+    /** Border adjacency (Phase 4). */
+    public TerritoryAdjacency adjacency()
+    {
+        return adjacency;
+    }
+
+    /** Spec 03 section 4.1: caravans between neighbours are safer (TradeService). */
+    public com.aexm.colonynations.trade.Caravans.Route borderRoute(final String a, final String b, final com.aexm.colonynations.trade.Caravans.Route base)
+    {
+        return adjacency.borderRoute(a, b, base);
+    }
+
     void tick(final long ticks)
     {
         if (!NationsConfig.territory())
@@ -135,10 +152,15 @@ public final class TerritoryService
             }
             final WorldState state = svc.state();
             final boolean newDay = state.day != lastDay;
+            if (newDay && lastDay != Long.MIN_VALUE)
+            {
+                adjacency.day(dims, state.day); // the borders as they stood at the end of the day before
+            }
             if (newDay || ticks - lastRefresh >= 200)
             {
                 lastRefresh = ticks;
                 refresh(content, state, newDay);
+                adjacency.scanCaravans(state);
                 lastDay = state.day;
             }
             drainLoaded();
@@ -151,6 +173,7 @@ public final class TerritoryService
                     publish(d);
                 }
             }
+            adjacency.step();
             sync.tick(dims);
         }
         catch (final RuntimeException e)
@@ -190,11 +213,13 @@ public final class TerritoryService
                 }
                 d = new Dim(level, id, e, saved);
                 dims.put(id, d);
+                d.adjacency.rebuild(e.map);
             }
             else if (!d.engine.rules().signature().equals(rules.signature()))
             {
                 d.engine = rebuilt(d.engine, rules);
                 d.saved.attach(d.engine);
+                d.adjacency.rebuild(d.engine.map);
                 ColonyNations.LOGGER.info("[colonynations] territory {}: terrain_costs changed, terrain will be sampled again", id);
             }
             d.engine.setParams(NationsConfig.territoryParams());
@@ -341,6 +366,11 @@ public final class TerritoryService
     {
         final List<OwnershipJob.Change> changes = d.engine.drainChanges();
         final List<Long> contested = d.engine.drainContested();
+        final List<Long> adjacencyRegions = d.engine.drainAdjacencyRegions();
+        if (!adjacencyRegions.isEmpty())
+        {
+            adjacency.noteChanged(d, adjacencyRegions);
+        }
         if (changes.isEmpty() && contested.isEmpty())
         {
             return;

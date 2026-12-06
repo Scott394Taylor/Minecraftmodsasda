@@ -5,7 +5,7 @@ Factions module 03 inside Colony Nations, package `com.aexm.colonynations.territ
 answers: [ground-truth.md](ground-truth.md). Risks, readings and open decisions: [risks-and-questions.md](risks-and-questions.md).
 All numbers here are game balance unless a row cites the Historical Basis (expansion drive only, section 4).
 
-## 1. What Phase 1 builds (Phase 2: section 8)
+## 1. What Phase 1 builds (Phase 2: section 8; Phase 3: section 9; Phase 4: section 10)
 
 Per-chunk political territory for every faction, computed on the server from settlements, terrain and roads, saved per
 dimension, queried through the API and events, and checked with commands. Nothing is drawn yet (Xaero layer = Phase 2),
@@ -171,6 +171,8 @@ kept aside (`unreadable` tag) and territory starts empty; nothing else in the wo
 - `INationsApi#territoryOwner(dimension, chunkX, chunkZ)`, `territoryContested(...)`, `territorySize(faction, dimension)`.
 - NeoForge events: `TerritoryChangedEvent` (one per 32 x 32 region with the changed chunks), `ChunkOwnerChangedEvent`
   (from, to), `BorderContestedEvent` (holder, challenger). "Faction entered" is Phase 3 (toasts).
+- Phase 4 adds `territoryAdjacency`, `territoryNeighbours`, `BorderDisputeEvent` and `territory adjacency <faction>`
+  (section 10.4).
 - `/colonynations territory here | stats | faction <id> | recompute | now` (operators): owner, runner-up, influences,
   terrain rule, estimate or real, claim, pending challenger; engine statistics; a faction's size.
 - Config section `territory`: `enabled`, `budgetMicros`, `lambda`, `minInfluence`, `contestedMargin`,
@@ -205,7 +207,7 @@ D_max = 8 ln(20 / 0.25) = 8 ln 80 = **35.1**.
   (I = 20 e^(-31/8) = 0.415). a holds the strait and the far shore up to x = 20 (D = 35, I = 0.252). **Coasts become
   borders unless the faction has naval capacity**, which lets coastal factions hold islands and opposite shores.
 
-## 7. Tests (Phases 1 to 3)
+## 7. Tests (Phases 1 to 4)
 
 - Unit (`src/test/.../territory/TerritoryTest.java`, 16 tests): grid packing, the terrain table, the strength example,
   every government's drive, flat midpoint, ridge (6.1), strait (6.2), river snap (3.3), hysteresis (3 evaluations, no
@@ -232,6 +234,16 @@ D_max = 8 ln(20 / 0.25) = 8 ln 80 = **35.1**.
 - Phase 3 in game (same GameTest, step 6): the viewer who met one faction, in mode "explored", has been near the other
   colony's town hall only: no unexplored chunk is sent, every explored chunk with a holder is, the faction whose land
   they explored joins their palette, and the palette names no faction they neither met nor came near.
+- Phase 4 unit (`AdjacencyTest`, 15 tests): border and contested counts across region boundaries, contested flags
+  without another runner-up ignored, region-by-region upkeep equal to a full count over 40 rounds of random changes,
+  3 regions recounted per change, capital distance (flat, ridge, gap, unsampled, node limit, resumed after a deadline),
+  the worked example of section 10.3, the daily run (drift, Open Borders, fading, no relation created, disputes with
+  their casus belli and stacking, none between allies, with a player or when cancelled, an ended faction), crossing
+  traffic; `ProjectsTest#aBorderProjectIsWorthMoreBetweenNeighbours`.
+- Phase 4 in game (same GameTest, step 7): counts kept during the real run equal a full count and a count by hand
+  (border edges and contested chunks between the two colonies' factions; none with the town 50 chunks away), the API
+  agrees, the capital cost distance between the colonies is found from sampled chunks, caravan risk between them is
+  lower, and the player border event hook sees their contested chunks.
 - Not testable in CI: the Xaero drawing itself and the toast (no client in CI). In-game checks for Scott: R-T11 edge
   order, R-T13 draw order, the layer key, the schematic map, the Minimap layer and the toast (section 9).
 
@@ -419,3 +431,129 @@ The fill fades below 4 pixels per chunk (alpha x pixels / 4) so the outlines sta
 Server (`territory.sync`): `visibility` gains `explored`; `exploreRadius` (8 chunks, 1 to 32). Client
 (`colonynations-client.toml`, `territory`): `showOnMinimap` (true), `enteringToast` (true),
 `enteringToastCooldownSeconds` (30, 0 to 3600).
+
+## 10. Phase 4: border adjacency and what it does (spec 03 section 4)
+
+Adjacency is measured for every pair of factions in every dimension with territory. Every number in this section is
+game balance (server config `territory.adjacency`), not a historical claim. Effects go only through hooks of systems
+that already exist (relations, incidents and casus belli, caravans, joint projects) plus an API for the modules still
+to come (04 Balance of Power, 05 Outposts, 07 Religion).
+
+### 10.1 The metrics (`territory/Adjacency`, `territory/Traffic`, `core/TerritoryAdjacency`)
+
+| Metric (spec 03 section 4) | How it is measured |
+|---|---|
+| Shared border length L | Chunk edges between a chunk of A and a chunk of B (4 neighbours; 1 edge = 16 blocks of border), summed over dimensions |
+| Contested area C = C_A + C_B | C_A = chunks of A whose contested runner-up is B; C_B the other way round. Kept apart, so it is known who presses |
+| Capital proximity D_cap | Cost distance between the two capitals' chunks over the same terrain costs that shape influence (10.2) |
+| Outpost pressure O | B's outposts within reach of A's border: 0 until module 05 (Outposts) exists; its term is already in the formula |
+| Crossing traffic | Crossings per day, mean over the last 7 whole days: caravans sent between the two factions (each counted once, when first seen; checked every 200 ticks) and players who step from A's land straight into B's (the Phase 3 crossing check). Missionaries wait for module 07. No Colony Nations system moves a citizen between two factions' colonies, so there is nothing of theirs to count. Kept in memory only: a restart starts from zero, and no effect reads it yet |
+
+**Incremental upkeep (spec 03 Phase 4 exit "adjacency recomputed incrementally").** Each 32 x 32 region keeps its own
+counts, made of its chunks' east and south edges (an edge on a region boundary belongs to the region west or north of
+it) and its contested chunks. The ownership pass records every region where an owner, a contested flag or a contested
+chunk's runner-up changed (`OwnershipJob.adjacencyRegions`); that region and its west and north neighbours are counted
+again and the totals adjusted: 3 regions (3,072 chunks) per changed region, never the whole map. A full count runs only
+when a dimension's territory is loaded or its terrain rules change. Unit test: 40 rounds of 60 random changes over 3 x 3
+regions, including negative coordinates, give the same counts as a full count after every round; the GameTest checks
+the counts kept during a real run against a full count and a count by hand.
+
+### 10.2 Capital proximity (`territory/CapitalPath`)
+
+D_cap = the cheapest path from capital A's chunk to capital B's chunk, where a step to one of the 8 neighbours costs
+`step x (c(here) + c(next)) / 2` (step 1, or the square root of 2 diagonally), the same rule as influence (section
+3.2). `c` is the mean of the two factions' own costs for the chunk (each with its own naval capacity and roads), so
+the distance is the same both ways. On open plains (cost 1) D_cap is the octile distance in chunks.
+
+- **No chunk is loaded to find it (spec 03 hard constraint).** Only chunks the engine has already sampled are crossed;
+  a pair whose corridor was never sampled has no distance (infinity), and its capital term is 0.
+- **Search.** A* with the octile distance times the least chunk cost any rule allows (`TerrainRules.minCost`, 0.5 with
+  the shipped data: a road) as the estimate, which never overestimates, so the result equals Dijkstra's. At most
+  `pathMaxNodes` (20,000) chunks expanded, else infinity.
+- **When.** Once a day, for every pair of living factions whose capitals lie in one dimension within
+  `capitalPairChunks` (80) chunks of each other on either axis; the searches run `pathMicrosPerTick` (100) microseconds
+  per tick, resuming where they stopped. Distances are kept in memory.
+- **Examples (unit tests).** Flat land, 10 chunks east: 10; 10 east and 10 south: 14.14. A ridge of cost 10 across the
+  whole way at x = 5, capitals at x = 0 and 10: crossing costs (1 + 10)/2 in and out = 11, plus 8 steps of 1 = **19**.
+  With a gap in the ridge 3 chunks south: two legs of 3 diagonal and 2 straight steps, 2 x (3 x 1.414 + 2) = **12.49**,
+  so the path goes round.
+
+### 10.3 Effects (spec 03 section 4.1), formulas
+
+```
+a = min(1, L / borderFull)               borderFull 64 chunk edges (1,024 blocks of border)
+c = min(1, C / contestedFull)            contestedFull 16 chunks
+pressure = 0.5 a + 0.5 c                 0..1
+
+Opinion (one "Border" modifier B per pair that has met):
+  target T = -driftCap x pressure        (+driftCap x pressure with Open Borders or an Alliance in force)
+  each day B moves towards T:
+    growing away from 0 towards T:       by driftPerDay x pressure      (the daily drift; driftPerDay 0.5)
+    larger than T, or on the other side: by driftPerDay, stopping at 0 before it changes sign
+  driftCap 20; without a border (pressure 0, T = 0) B fades back to 0 by 0.5 a day
+
+Border Dispute (AI pairs): chance per day = min(disputeChanceMax, C x disputeChancePerChunk)  = min(0.025, 0.002 C)
+
+Proximity of B to A (Balance of Power's "geographic proximity", spec 04 section 2.2), 0..1:
+  proximity = (0.35 a + 0.25 c + 0.30 exp(-D_cap / 40) + 0.10 min(1, O / 4)) / (0.35 + 0.25 + 0.30 + 0.10)
+
+Caravans between A and B: risk x (1 - 0.25 a)
+Border project (trade road, bridge or harbour, market fair) with B: AI terms + 4 a
+```
+
+- **Relations.** The modifier is one opinion modifier per relation (reason `colonynations.modifier.border`, shown as
+  "Shared border" in the relation's breakdown) whose value moves each day, not a new modifier a day. It settles at a
+  size that grows with the border (a short border never ends at the cap). It is worked out at the change of day from
+  the borders as they stood at the end of the day before. Only pairs that have met (have a relation) are touched:
+  borders never create a relation. A faction that has ended has no border; its modifier fades.
+- **Border Disputes (spec 03 "contested chunks generate Border Dispute events"; spec 01 grievances).** Rolled per pair
+  of AI factions with contested chunks between them, not at war, not in a truce and not allied. The side contesting
+  more of the other's land presses (a tie: either). A dispute is the existing AI incident "border skirmish": opinion
+  -20 fading over 60 days, stacking at most twice; the victim gains the casus belli `border_dispute` (120 days) against
+  the side that pressed; a ledger line; NeoForge event `BorderDisputeEvent`. `HostilityEvent` kind `border_dispute` can
+  cancel it. With a player's faction the dispute is the player event "A Line in the Grass" (trigger `border_dispute`),
+  which until now needed a settlement within 2,000 blocks and now may also come when the two factions contest chunks;
+  its choices are unchanged.
+- **Threat.** Proximity is computed here and handed to module 04 through the API; nothing reads it yet.
+- **Conflict.** Disputes give casus belli (above); outpost pressure waits for module 05.
+- **Cooperation.** A caravan between two factions with a shared border is safer (`TradeService.route`, on top of any
+  trade road or bridge); an AI values a border project with a neighbour more (`Projects.evaluate`; `border: true` in
+  the project data, set by `tools/textgen/content.py`).
+- **Religion.** Spreading faith across borders is module 07's; it will read `territoryNeighbours`.
+- **Why these defaults.** The dispute ceiling 0.025 a day is the chance of any AI incident per pair per day
+  (`AiDiplomacy.INCIDENT_CHANCE` 1/40), so a border at most doubles a pair's incidents. The drift settles within 40
+  days at any pressure. Both are game balance (D-T12, R-T20).
+
+**Worked example.** A and B (AI factions that have met, no treaty) share L = 40 chunk edges (640 blocks); 2 chunks of A
+are contested by B and 4 of B by A (C = 6); their capitals are D_cap = 30 apart (30 chunks of open land); no
+outposts.
+
+- a = 40 / 64 = **0.625**; c = 6 / 16 = **0.375**; pressure = 0.5 x 0.625 + 0.5 x 0.375 = **0.5**.
+- Opinion: T = -20 x 0.5 = **-10**; B drifts -0.5 x 0.5 = **-0.25 a day** and reaches -10 after **40 days**, then stays.
+  If they sign Open Borders then, T = +10: B returns to 0 at 0.5 a day (20 days), then rises 0.25 a day to +10 (40
+  days). If the border shrinks to L = 8 with nothing contested, T = -20 x 0.5 x 8/64 = -1.25 and B shrinks to it at 0.5
+  a day.
+- Disputes: 6 x 0.002 = **0.012 a day**: about one every 83 days; the chance of at least one in 30 days is
+  1 - 0.988^30 = **0.30**. A presses (B has more chunks contested by A), so B gains the casus belli.
+- Proximity of B to A: 0.35 x 0.625 + 0.25 x 0.375 + 0.30 x exp(-30/40) + 0 = 0.21875 + 0.09375 + 0.30 x 0.47237
+  = **0.4542** (the weights sum to 1). Without a capital distance it would be 0.3125.
+- Caravans between them: risk x (1 - 0.25 x 0.625) = **x 0.84375**. A trade road with B: terms + 4 x 0.625 = **+2.5**,
+  which turns a refused road with utility -1.5 into an accepted one at +1.0 (unit test
+  `ProjectsTest#aBorderProjectIsWorthMoreBetweenNeighbours`).
+
+These numbers are unit tests (`AdjacencyTest#theWorkedExampleOfDesignSection10`).
+
+### 10.4 API, events, command, config
+
+- `INationsApi#territoryAdjacency(a, b)` gives, as seen from A: border (chunk edges), contested chunks of A and of B,
+  capital distance (infinity when unknown or too far), outposts (0), crossings per day and proximity;
+  `territoryNeighbours(faction)` lists every faction sharing a border or contested land with it.
+- Event `BorderDisputeEvent` (actor, victim, contested chunks).
+- `/colonynations territory adjacency <faction>`: each neighbour with border, contested both ways, capital distance,
+  crossings per day, proximity and today's border modifier, then disputes, capital searches and the time they took
+  since start.
+- Config `territory.adjacency`: `enabled`, `borderFull` 64, `contestedFull` 16, `driftPerDay` 0.5, `driftCap` 20,
+  `disputeChancePerChunk` 0.002, `disputeChanceMax` 0.025, `proximityBorderWeight` 0.35, `proximityContestedWeight`
+  0.25, `proximityCapitalWeight` 0.30, `proximityOutpostWeight` 0.10, `capitalScale` 40, `outpostsFull` 4,
+  `tradeRiskCut` 0.25, `borderProjectValue` 4, `capitalPairChunks` 80, `pathMicrosPerTick` 100, `pathMaxNodes` 20000.
+  With `enabled` false nothing here runs and every hook gives what it gave before.

@@ -254,7 +254,25 @@ paths:
   marked in every mode, `exploreRadius` 8), `TerritoryView` blanks unexplored chunks and reports unmet factions found
   on explored ones (`SyncPlanner.drainUnseen`) which join the palette. Config: server `exploreRadius`; client
   `showOnMinimap`, `enteringToast`, `enteringToastCooldownSeconds`. Tests `TerritorySyncTest` (13), GameTest step 6
-  mode explored. Risks R-T16..R-T19.
-- Next: Territory Phases 4 and 5 (adjacency; drive tuning and performance), then specs 04 to 08.
+  mode explored. Risks R-T16..R-T19. Merged as PR #48 (merge 744b9b5, CI green first try).
+- Territory Phase 4 (0.29.0-territory4): design section 10. Pure `territory/Adjacency` (per pair: border chunk edges
+  and contested chunks both ways; each 32 x 32 region counts its cells' east and south edges; the ownership pass
+  reports regions where an owner, contested flag or contested runner-up changed (`OwnershipJob.adjacencyRegions`,
+  `TerritoryEngine.drainAdjacencyRegions`) and that region plus its west and north neighbours are recounted; full
+  count only on load or new terrain rules), `CapitalPath` (A* over sampled chunks only, mean of both factions' costs,
+  estimate octile x `TerrainRules.minCost`, 20,000 nodes, 100 us a tick, pairs within 80 chunks, once a day),
+  `BorderEffects` (a = L/64, c = C/16, pressure = (a + c)/2; one "Shared border" opinion modifier per relation moving
+  towards -+20 x pressure by 0.5 x pressure a day, fading by 0.5; dispute chance min(0.025, 0.002 C); proximity
+  (0.35 a + 0.25 c + 0.30 e^(-Dcap/40) + 0.10 min(1, O/4)) for spec 04; caravan risk x (1 - 0.25 a); border project
+  terms + 4 a), `BorderDay` (daily; only pairs with a relation; disputes only between AI factions not at war/truce/
+  allied = incident `border_skirmish` + casus belli `border_dispute` for the victim, HostilityEvent kind
+  `border_dispute`), `Traffic` (caravans + player crossings, 7-day mean, memory only). Server `core/TerritoryAdjacency`.
+  Hooks: `TradeService.route/routeOf` via `TerritoryService.borderRoute`, `Projects.borderValue` + `ProjectDef.border`
+  (trade_road, bridge_harbor, market_fair), `Events.contestedWith` (player event "A Line in the Grass" also on
+  contested land). API `territoryAdjacency`, `territoryNeighbours`, `BorderDisputeEvent`; `/colonynations territory
+  adjacency <faction>`; config `territory.adjacency`. Tests `AdjacencyTest` (15), `ProjectsTest` (+1), GameTest step 7.
+  D-T11 readings, D-T12 defaults, R-T20..R-T22. Outposts (05) and religion (07) wait for their modules.
+- Next: Territory Phase 5 (drive tuning, performance report with 20 factions and 60 settlements, compatibility
+  notes), then specs 04 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

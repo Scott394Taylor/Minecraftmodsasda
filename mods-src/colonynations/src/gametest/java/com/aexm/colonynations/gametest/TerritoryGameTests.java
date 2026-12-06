@@ -17,12 +17,15 @@ import com.aexm.colonynations.nation.PlayerNations;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.event.Events;
+import com.aexm.colonynations.territory.Adjacency;
 import com.aexm.colonynations.territory.ExploredSet;
 import com.aexm.colonynations.territory.Grid;
 import com.aexm.colonynations.territory.RegionCodec;
 import com.aexm.colonynations.territory.SyncPlanner;
 import com.aexm.colonynations.territory.TerritoryCodec;
 import com.aexm.colonynations.territory.TerritoryEngine;
+import com.aexm.colonynations.trade.Caravans;
 import com.aexm.colonynations.worldgen.TerrainProbe;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
@@ -60,6 +63,9 @@ import java.util.Map;
  *   <li><b>Events and save</b>: owner-change and territory-change events were posted for both factions, and the save
  *       format gives back the same owners.</li>
  *   <li><b>Tick cost</b>: slice times are logged (the 95th percentile must stay under 2 ms with the 500 us budget).</li>
+ *   <li><b>Sync</b> (Phases 2 and 3): what a viewer who met one faction is sent, in modes known and explored.</li>
+ *   <li><b>Adjacency</b> (Phase 4): border and contested counts kept region by region equal a full count and a count
+ *       by hand; API, capital cost distance, caravan risk and the player border event hook.</li>
  * </ol>
  * The mountain ridge, ocean strait, river snap and hysteresis cases need terrain the superflat GameTest world does not
  * have; they run as unit tests on synthetic worlds (TerritoryTest). Lines starting with
@@ -408,6 +414,84 @@ public final class TerritoryGameTests
 
             // 6. Sync to clients (Phase 2): a viewer who has met only Westmarch's faction is sent only its land.
             sync(svc, engine, ax, tx, cz);
+
+            // 7. Border adjacency (Phase 4).
+            adjacency(svc, engine, ax, tx, cz);
+        }
+
+        /**
+         * Phase 4 (docs/territory/design.md section 10): the counts kept region by region as the engine changed the map
+         * equal a count of the whole map and a count by hand; the API answers; the capital cost distance is found
+         * without loading a chunk; caravans between the neighbours are safer; contested land makes the player's border
+         * event possible.
+         */
+        private void adjacency(final NationsService svc, final TerritoryEngine engine, final int ax, final int tx, final int cz)
+        {
+            final TerritoryService.Dim d = svc.territory().dim(dim);
+            final Adjacency fresh = new Adjacency();
+            fresh.rebuild(engine.map);
+            for (final String[] p : new String[][] {{fa, fb}, {fb, AI_NATION}, {fa, AI_NATION}})
+            {
+                final Adjacency.Counts kept = d.adjacency.between(engine.map, p[0], p[1]);
+                check(kept.equals(fresh.between(engine.map, p[0], p[1])), "adjacency " + p[0] + "/" + p[1] + " kept by changed regions " + kept
+                    + " differs from a full count " + fresh.between(engine.map, p[0], p[1]));
+            }
+            int edges = 0;
+            int contestedAB = 0;
+            for (int x = ax - 40; x <= tx + 40; x++)
+            {
+                for (int z = cz - 40; z <= cz + 40; z++)
+                {
+                    final String o = engine.map.ownerAt(x, z);
+                    if (o == null)
+                    {
+                        continue;
+                    }
+                    for (final String n : new String[] {engine.map.ownerAt(x + 1, z), engine.map.ownerAt(x, z + 1)})
+                    {
+                        if (n != null && (o.equals(fa) && n.equals(fb) || o.equals(fb) && n.equals(fa)))
+                        {
+                            edges++;
+                        }
+                    }
+                    final String r = engine.map.runnerUpAt(x, z);
+                    if (engine.map.contested(x, z) && r != null && (o.equals(fa) && r.equals(fb) || o.equals(fb) && r.equals(fa)))
+                    {
+                        contestedAB++;
+                    }
+                }
+            }
+            final Adjacency.Counts ab = d.adjacency.between(engine.map, fa, fb);
+            check(edges > 0 && ab.border() == edges, "shared border of the two colonies' factions: " + ab.border() + " edges counted, " + edges + " by hand");
+            check(ab.contested() == contestedAB, "contested between them: " + ab.contested() + " counted, " + contestedAB + " by hand");
+            check(!fresh.between(engine.map, fb, AI_NATION).any(), "the abstract town 50 chunks away touches " + fb + ": "
+                + fresh.between(engine.map, fb, AI_NATION));
+
+            final INationsApi api = NationsApi.get().orElseThrow();
+            svc.territory().adjacency().capitalDistancesNow();
+            final INationsApi.Adjacency view = api.territoryAdjacency(fa, fb).orElseThrow();
+            check(view.border() == ab.border() && view.contestedOfA() == ab.aContested() && view.contestedOfB() == ab.bContested(),
+                "API adjacency " + view + " is not the counts " + ab);
+            final double minCost = engine.rules().minCost();
+            check(!Double.isInfinite(view.capitalDistance()) && view.capitalDistance() >= 24 * minCost - 1e-6,
+                "capital cost distance between colonies 24 chunks apart: " + view.capitalDistance() + " (least chunk cost " + minCost + ")");
+            check(view.proximity() > 0 && view.proximity() <= 1, "proximity " + view.proximity());
+            check(api.territoryNeighbours(fa).containsKey(fb) && !api.territoryNeighbours(fb).containsKey(AI_NATION),
+                "neighbours of " + fa + ": " + api.territoryNeighbours(fa).keySet() + ", of " + fb + ": " + api.territoryNeighbours(fb).keySet());
+            final INationsApi.Adjacency far = api.territoryAdjacency(fb, AI_NATION).orElseThrow();
+
+            final double risk = svc.territory().borderRoute(fa, fb, Caravans.Route.PLAIN).risk();
+            check(risk < 1 && svc.territory().borderRoute(fb, AI_NATION, Caravans.Route.PLAIN).risk() == 1,
+                "caravan risk between neighbours x" + risk + ", between " + fb + " and the far town x"
+                    + svc.territory().borderRoute(fb, AI_NATION, Caravans.Route.PLAIN).risk());
+            check(Events.contestedWith.test(fa, fb) == ab.contested() > 0, "player border event hook says " + Events.contestedWith.test(fa, fb)
+                + " with " + ab.contested() + " contested chunks");
+            final long[] st = svc.territory().adjacency().stats();
+            note(String.format(Locale.ROOT, "adjacency: %s/%s share %d chunk edges, %d + %d contested chunks (by hand the same; region-by-region "
+                    + "counts equal a full count); capital cost distance %.2f (least chunk cost %.2f), proximity %.3f, caravan risk x%.3f; "
+                    + "%s and the far town: border %d, capital distance %.2f, proximity %.3f; %d capital searches in %d us",
+                fa, fb, ab.border(), ab.aContested(), ab.bContested(), view.capitalDistance(), minCost, view.proximity(), risk, fb,
+                far.border(), far.capitalDistance(), far.proximity(), st[1], st[2]));
         }
 
         private void sync(final NationsService svc, final TerritoryEngine engine, final int ax, final int tx, final int cz)

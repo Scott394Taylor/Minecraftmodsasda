@@ -1,4 +1,5 @@
 {
+  "border": true,
   "factors": {
     "trade": 6,
     "peace": 1

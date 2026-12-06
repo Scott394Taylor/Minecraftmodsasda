@@ -195,9 +195,22 @@ public final class Projects
 
     // ------------------------------------------------------------------------------------------------ proposal
 
+    /**
+     * Territory Phase 4 (spec 03 section 4.1 "adjacency makes joint projects (roads, bridges, border markets) more
+     * valuable"; docs/territory/design.md section 10.3): the extra value, in utility points, of a border project between
+     * two factions. Set by the territory service; 0 while territory is off.
+     */
+    public static volatile java.util.function.ToDoubleBiFunction<String, String> borderValue = (a, b) -> 0;
+
     /** What the evaluation needs to know about the world (built by {@link #context}). */
     public interface Context
     {
+        /** Extra value of a border project with this partner (shared border); 0 by default. */
+        default double borderValue()
+        {
+            return 0;
+        }
+
         boolean hasTreaty(String type);
 
         double neediest();
@@ -273,6 +286,12 @@ public final class Projects
             {
                 return Treaties.covers(state, content, self.id, ai.id, "alliance", day);
             }
+
+            @Override
+            public double borderValue()
+            {
+                return borderValue.applyAsDouble(self.id, ai.id);
+            }
         };
     }
 
@@ -312,7 +331,8 @@ public final class Projects
         {
             return refuse(CANNOT_AFFORD, threshold);
         }
-        final double terms = ProposalEvaluator.termsValue(ai, def.factors, content);
+        // terms include a border project's value between neighbours (territory Phase 4)
+        final double terms = ProposalEvaluator.termsValue(ai, def.factors, content) + (def.border ? ctx.borderValue() : 0);
         final double rel = ProposalEvaluator.relationValue(opinion, trust);
         final boolean helps = ProposalEvaluator.helpsNeeds(def.factors);
         final double needs = helps ? 8 * MathUtil.clamp(ctx.neediest(), 0, 1) : 0;

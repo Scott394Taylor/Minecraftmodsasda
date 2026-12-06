@@ -56,6 +56,8 @@ public final class OwnershipJob
     private final Grid.Bytes visited = new Grid.Bytes();
     private final List<Change> changes = new ArrayList<>();
     private final List<Long> newlyContested = new ArrayList<>();
+    /** Regions where an owner, a contested flag or a contested chunk's runner-up changed (border adjacency, Phase 4). */
+    private final java.util.Set<Long> adjacencyRegions = new java.util.LinkedHashSet<>();
     /** Indices into {@link #fields} of the fields that reach each region, so a region only looks at those. */
     private final Map<Long, int[]> regionFields = new HashMap<>();
     private Stage stage = Stage.RAW;
@@ -110,6 +112,12 @@ public final class OwnershipJob
     public List<Long> newlyContested()
     {
         return newlyContested;
+    }
+
+    /** Regions whose border adjacency counts may have changed ({@link Adjacency#update}). */
+    public java.util.Set<Long> adjacencyRegions()
+    {
+        return adjacencyRegions;
     }
 
     public boolean done()
@@ -421,10 +429,15 @@ public final class OwnershipJob
             {
                 newlyContested.add(Grid.key(x, z));
             }
+            final short runnerNow = runner.get(x, z);
+            if (now != held || isContested != wasContested || isContested && runnerNow != map.runnerUp.get(x, z))
+            {
+                adjacencyRegions.add(Grid.regionKey(x, z));
+            }
             map.flags.set(x, z, (byte) (isContested ? TerritoryMap.CONTESTED : 0));
             map.top.set(x, z, topI.get(x, z));
             map.second.set(x, z, secondI.get(x, z));
-            map.runnerUp.set(x, z, runner.get(x, z));
+            map.runnerUp.set(x, z, runnerNow);
         }
     }
 

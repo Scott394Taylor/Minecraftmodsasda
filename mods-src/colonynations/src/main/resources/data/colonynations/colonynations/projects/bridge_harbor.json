@@ -1,4 +1,5 @@
 {
+  "border": true,
   "factors": {
     "trade": 5,
     "expansion": 2

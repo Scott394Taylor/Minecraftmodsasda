@@ -170,6 +170,10 @@ public final class TerritorySync
         }
         entered++;
         NeoForge.EVENT_BUS.post(new FactionEnteredEvent(p, dim, cx, cz, c.from(), c.to()));
+        if (c.from() != null && c.to() != null)
+        {
+            svc.territory().adjacency().crossing(c.from(), c.to()); // crossing traffic (Phase 4)
+        }
         if (!send)
         {
             return;
