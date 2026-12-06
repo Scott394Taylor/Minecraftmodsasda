@@ -4,8 +4,10 @@ import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.FactionPanelService;
 import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.data.BopWeightsDef;
 import com.aexm.colonynations.diplomacy.Diplomacy;
 import com.aexm.colonynations.diplomacy.Envoys;
+import com.aexm.colonynations.diplomacy.Treaty;
 import com.aexm.colonynations.faction.FactionDirectory;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
@@ -14,6 +16,7 @@ import com.aexm.colonynations.network.FactionDetailViewPayload;
 import com.aexm.colonynations.network.FactionListViewPayload;
 import com.aexm.colonynations.network.NationsViewPayload;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.power.PowerRecord;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import io.netty.buffer.Unpooled;
@@ -123,6 +126,57 @@ public final class FactionPanelGameTests
             text.append('|').append(r.text().getString()).append('|').append(r.action());
         }
         return text.toString();
+    }
+
+    private static void power(final NationsService svc, final WorldState state, final FactionPanelService panel, final String uuid,
+                              final ServerPlayer player, final Nation own, final Nation met)
+    {
+        final int ranked = svc.power().computeNow(state.day);
+        check(ranked >= 4 && ranked == state.power.size(), "Balance of Power ranked " + ranked + " factions, " + state.power.size() + " records");
+        final BopWeightsDef w = svc.content().bopWeights();
+        final double sum = w.weight("military") + w.weight("diplomacy") + w.weight("economics");
+        final java.util.Set<Integer> ranks = new java.util.HashSet<>();
+        double worst = 0;
+        for (final PowerRecord r : state.power.values())
+        {
+            final double composite = (w.weight("military") * r.military + w.weight("diplomacy") * r.diplomacy + w.weight("economics") * r.economics) / sum;
+            worst = Math.max(worst, Math.abs(composite - r.bop));
+            check(Math.abs(composite - r.bop) <= 0.02, "BoP " + r.bop + " is not the weighted sum of its pillars, " + composite);
+            check(r.bop >= 0 && r.bop <= 100, "BoP out of 0..100: " + r.bop);
+            check(ranks.add(r.rank) && r.rank >= 1 && r.rank <= ranked && r.of == ranked, "rank " + r.rank + " of " + r.of);
+        }
+        final List<PowerRecord> byRank = new ArrayList<>(state.power.values());
+        byRank.sort(java.util.Comparator.comparingInt(r -> r.rank));
+        for (int i = 1; i < byRank.size(); i++)
+        {
+            check(byRank.get(i - 1).bop >= byRank.get(i).bop, "rank " + i + " has less BoP than rank " + (i + 1));
+        }
+        final String ownStats = plain(panel.detail(uuid, player, own.id, "statistics"));
+        check(ownStats.contains("colonynations.panel.stat_power_pillar") && !ownStats.contains("colonynations.panel.stat_power_hidden"),
+            "the own faction's Balance of Power is not shown: " + ownStats);
+        String metStats = plain(panel.detail(uuid, player, met.id, "statistics"));
+        check(metStats.contains("colonynations.panel.stat_power_hidden") && !metStats.contains("colonynations.panel.stat_power_pillar"),
+            "a faction without an alliance shows exact Balance of Power: " + metStats);
+        final Treaty alliance = new Treaty();
+        alliance.id = "cnpanel_alliance";
+        alliance.type = "alliance";
+        alliance.a = own.id;
+        alliance.b = met.id;
+        alliance.signedDay = state.day;
+        state.treaties.add(alliance);
+        try
+        {
+            metStats = plain(panel.detail(uuid, player, met.id, "statistics"));
+            check(metStats.contains("colonynations.panel.stat_power_pillar"), "an ally's Balance of Power is not shown: " + metStats);
+        }
+        finally
+        {
+            state.treaties.remove(alliance);
+        }
+        final PowerRecord top = byRank.get(0);
+        note(String.format(java.util.Locale.ROOT, "balance of power: %d factions ranked in %.2f ms; largest gap between BoP and the weighted pillars "
+            + "%.4f; rank 1 %s at %.2f; own faction exact, a met faction hidden until an Alliance", ranked, svc.power().lastNanos() / 1e6, worst,
+            state.power.entrySet().stream().filter(e -> e.getValue() == top).map(java.util.Map.Entry::getKey).findFirst().orElse("?"), top.bop));
     }
 
     /** Text of every row, title and status, as the server built them (translation keys and their arguments). */
@@ -251,6 +305,10 @@ public final class FactionPanelGameTests
             check(describe(forged.status()).contains("colonynations.diplomacy.not_now"), "a forged audience action ran: " + describe(forged.status()));
             roundTrip(level, dip);
             note("audience: " + propose.action() + " sent an envoy; the greeting came from the Polis's lines");
+
+            // 4c. Balance of Power, spec 04 Phase 1 (docs/power/design.md sections 3 and 7): composite math and ranks on
+            // the real world state, and exact numbers only for the player's own faction and an Alliance partner.
+            power(svc, state, panel, uuid, player, own, met);
 
             // 5. Pin and show on map.
             panel.detail(uuid, player, met.id, "pin");

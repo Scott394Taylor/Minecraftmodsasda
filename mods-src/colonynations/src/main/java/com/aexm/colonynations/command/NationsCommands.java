@@ -187,6 +187,7 @@ public final class NationsCommands
             .then(Commands.literal("reset").executes(c -> perf(c, true))));
         // Factions module 03: territory and borders (admin).
         root.then(TerritoryCommands.node());
+        root.then(PowerCommands.node());
         event.getDispatcher().register(root);
     }
 

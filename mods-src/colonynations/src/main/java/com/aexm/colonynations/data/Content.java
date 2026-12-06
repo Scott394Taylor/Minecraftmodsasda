@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  * Folders under {@code data/<namespace>/colonynations/}: cultures, governments, personalities, treaties, events,
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
  * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
- * government_events, terrain_costs, expansion_drive.
+ * government_events, terrain_costs, expansion_drive, bop_weights.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -28,7 +28,7 @@ public final class Content
     public static final List<String> FOLDERS = List.of("cultures", "governments", "personalities", "treaties", "events",
         "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
         "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines", "casus_belli", "war_goals", "peace_terms",
-        "government_events", "terrain_costs", "expansion_drive");
+        "government_events", "terrain_costs", "expansion_drive", "bop_weights");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -65,6 +65,8 @@ public final class Content
     /** Factions module 03 Phase 1: terrain cost rules and each government's expansion drive (by government id). */
     public final Map<String, TerrainCostDef> terrainCosts;
     public final Map<String, ExpansionDriveDef> expansionDrives;
+    /** Balance of Power (spec 04): weight sets by id; {@link #bopWeights()} is the one used. */
+    public final Map<String, BopWeightsDef> bopWeightSets;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -97,8 +99,18 @@ public final class Content
         govEvents = Collections.unmodifiableMap(b.govEvents);
         terrainCosts = Collections.unmodifiableMap(b.terrainCosts);
         expansionDrives = Collections.unmodifiableMap(b.expansionDrives);
+        bopWeightSets = Collections.unmodifiableMap(b.bopWeights);
         problems = List.copyOf(b.problems);
     }
+
+    /** The Balance of Power weights in use: the file {@code default}, else the shipped defaults. */
+    public BopWeightsDef bopWeights()
+    {
+        final BopWeightsDef d = bopWeightSets.get("default");
+        return d != null ? d : DEFAULT_BOP;
+    }
+
+    private static final BopWeightsDef DEFAULT_BOP = BopWeightsDef.defaults();
 
     public static Content empty()
     {
@@ -132,6 +144,7 @@ public final class Content
         final Map<String, GovEventDef> govEvents = new LinkedHashMap<>();
         final Map<String, TerrainCostDef> terrainCosts = new LinkedHashMap<>();
         final Map<String, ExpansionDriveDef> expansionDrives = new LinkedHashMap<>();
+        final Map<String, BopWeightsDef> bopWeights = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -230,6 +243,10 @@ public final class Content
                         d.id = id;
                         if (d.basis == null) d.basis = new java.util.ArrayList<>();
                         if (d.tier == null) d.tier = "moderate";
+                    });
+                    case "bop_weights" -> put(bopWeights, id, GSON.fromJson(json, BopWeightsDef.class), d -> {
+                        d.id = id;
+                        d.repair();
                     });
                     default -> problems.add("unknown folder " + folder + " for " + id);
                 }

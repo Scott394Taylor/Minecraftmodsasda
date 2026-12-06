@@ -151,6 +151,9 @@ public final class WorldStateJson
         if (s.moods == null) s.moods = d.moods;
         s.moods.removeIf(m -> m == null || m.dimension == null);
         if (s.researchBank == null) s.researchBank = d.researchBank;
+        if (s.power == null) s.power = d.power;
+        s.power.values().removeIf(java.util.Objects::isNull);
+        s.power.values().forEach(com.aexm.colonynations.power.PowerRecord::repair);
         s.relations.values().forEach(r -> {
             if (r.modifiers == null) r.modifiers = new java.util.ArrayList<>();
             if (r.proposals == null) r.proposals = new java.util.LinkedHashMap<>();

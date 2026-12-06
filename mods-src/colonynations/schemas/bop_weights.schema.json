@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "weights": {
+      "type": "object",
+      "properties": {
+        "military": {"type": "number", "minimum": 0, "maximum": 10},
+        "diplomacy": {"type": "number", "minimum": 0, "maximum": 10},
+        "economics": {"type": "number", "minimum": 0, "maximum": 10}
+      },
+      "required": ["military", "diplomacy", "economics"],
+      "additionalProperties": false
+    },
+    "latentShare": {"type": "number", "minimum": 0, "maximum": 1},
+    "treatyWeights": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}},
+    "guard": {
+      "type": "object",
+      "properties": {
+        "armorStep": {"type": "number", "minimum": 0, "maximum": 1},
+        "weaponStep": {"type": "number", "minimum": 0, "maximum": 1},
+        "referenceArmor": {"type": "number", "minimum": 0, "maximum": 5},
+        "referenceWeapon": {"type": "number", "minimum": 0, "maximum": 10},
+        "referenceLevel": {"type": "number", "minimum": 0, "maximum": 99},
+        "researchStep": {"type": "number", "minimum": 0, "maximum": 1},
+        "qualityMin": {"type": "number", "minimum": 0, "maximum": 1},
+        "qualityMax": {"type": "number", "minimum": 1, "maximum": 10}
+      },
+      "additionalProperties": false
+    },
+    "warRecord": {
+      "type": "object",
+      "properties": {
+        "days": {"type": "integer", "minimum": 1, "maximum": 3650},
+        "perWin": {"type": "number", "minimum": 0, "maximum": 1},
+        "perLoss": {"type": "number", "minimum": 0, "maximum": 1},
+        "perOccupied": {"type": "number", "minimum": 0, "maximum": 1},
+        "min": {"type": "number", "minimum": 0, "maximum": 1},
+        "max": {"type": "number", "minimum": 1, "maximum": 10}
+      },
+      "additionalProperties": false
+    },
+    "naval": {"type": "number", "minimum": 1, "maximum": 3},
+    "trend": {
+      "type": "object",
+      "properties": {
+        "days": {"type": "integer", "minimum": 1, "maximum": 365},
+        "threshold": {"type": "number", "minimum": 0, "maximum": 100}
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": ["weights", "latentShare", "treatyWeights"],
+  "additionalProperties": false
+}

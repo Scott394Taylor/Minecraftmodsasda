@@ -254,6 +254,44 @@ public final class NationsApi implements INationsApi
         return out;
     }
 
+    @Override
+    public Optional<PowerInfo> balanceOfPower(final String factionId)
+    {
+        if (factionId == null)
+        {
+            return Optional.empty();
+        }
+        return com.aexm.colonynations.core.NationsService.current().map(svc -> powerInfo(svc, factionId, svc.state().power.get(factionId)));
+    }
+
+    @Override
+    public List<PowerInfo> powerRanking()
+    {
+        final List<PowerInfo> out = new java.util.ArrayList<>();
+        com.aexm.colonynations.core.NationsService.current().ifPresent(svc -> svc.state().power.forEach((id, r) -> out.add(powerInfo(svc, id, r))));
+        out.removeIf(java.util.Objects::isNull);
+        out.sort(java.util.Comparator.comparingInt(PowerInfo::rank));
+        return out;
+    }
+
+    @Override
+    public void registerPowerInput(final com.aexm.colonynations.power.PowerInputs.Provider provider)
+    {
+        com.aexm.colonynations.core.PowerService.register(provider);
+    }
+
+    static PowerInfo powerInfo(final com.aexm.colonynations.core.NationsService svc, final String id, final com.aexm.colonynations.power.PowerRecord r)
+    {
+        if (r == null || r.day < 0)
+        {
+            return null;
+        }
+        final com.aexm.colonynations.data.BopWeightsDef.Trend t = svc.content().bopWeights().trend;
+        return new PowerInfo(id, r.day, r.bop, r.rank, r.of, r.military, r.militaryLatent, r.militaryMobilized, r.diplomacy, r.diplomacyLatent,
+            r.diplomacyMobilized, r.economics, r.economicsLatent, r.economicsMobilized, r.trend(t.days), r.trendDays(t.days),
+            r.trendId(t.days, t.threshold));
+    }
+
     static Optional<Settlement> findColony(final WorldState s, final String dimension, final int colonyId)
     {
         return s.settlements.values().stream().filter(st -> st.colonyId == colonyId && dimension.equals(st.dimension)).findFirst();

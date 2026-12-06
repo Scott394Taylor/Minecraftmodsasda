@@ -23,6 +23,7 @@ import captives as CA  # noqa: E402
 import sultanate as SU  # noqa: E402
 import institutions as IN  # noqa: E402
 import territory as TE  # noqa: E402
+import power as PW  # noqa: E402
 
 STATIC_LANG = {
     # Standings and tiers
@@ -824,6 +825,7 @@ def main(mod_dir):
     SU.write(data, lang, write_json)
     IN.write(data, lang, write_json)
     TE.write(data, lang, write_json)
+    PW.write(data, lang, write_json)
     for pid, p in C.PERSONALITIES.items():
         write_json(os.path.join(data, "personalities", pid + ".json"), {k: v for k, v in p.items() if k != "name"})
         lang[f"colonynations.personality.{pid}"] = p["name"]
