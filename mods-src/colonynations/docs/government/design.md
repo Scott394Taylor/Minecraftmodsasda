@@ -276,6 +276,14 @@ the same nations in the same places as before (all earlier simulation and soak t
 | `statChange` | true | Phase 2: the daily drift of the stats and Influence income (section 12) |
 | `electionDays` | 120 (10 to 3650) | Phase 2: days between the Polis's elections of generals (section 13) |
 | `ministries` | true | Phase 3: seat effectiveness E and the AI council's course change outcomes (section 16); off, they have no effect (kept in the save) |
+| `war.enabled` | true | Phase 4: AI factions declare war on each other and wars are fought (section 18); off, no new war is declared and running wars go on until peace (talks or `maxWarDays`) |
+| `war.truceDays` | 60 (0 to 3650) | Phase 4: days after a peace or an accepted ultimatum in which neither side may declare on the other |
+| `war.declareThreshold` | 8 (0 to 1000) | Phase 4: declaration value D an AI faction needs before it declares (section 18.4) |
+| `war.maxWarDays` | 120 (10 to 3650) | Phase 4: a war still running after this many days ends in a white peace |
+| `war.maxActiveWars` | 4 (0 to 100) | Phase 4: wars running at once in the world (0: none) |
+| `war.warDistance` | 4000 (100 to 100000) | Phase 4: blocks between capitals beyond which a rival is out of reach |
+| `war.battleIntervalDays` | 5 (2 to 60) | Phase 4: days between engagements of a war; peace talks fall halfway between |
+| `war.addonModIds` | empty | Phase 4: further mod ids that count as a war addon (R-G6), besides War 'N Taxes |
 
 With `enabled` false the seat modules are still present on the Town Hall (the module list must be the same on
 client and server and is fixed at startup), but nobody can be appointed. AI nations keep a government and its state
@@ -310,7 +318,19 @@ either way, because Colony Nations' diplomacy reads its decision numbers from th
   `/colonynations leader`); the ruler has a name, the outcome is in the table, stats stay in 0 to 100 and an
   orderly heir-based succession crowns the heir. Spec exit criterion of Phase 2.
 
-The spec's remaining GameTests (war, block damage, 200-day soak) belong to their phases.
+- Phase 4 unit tests: `WarsTest` (11): strength and the declaration value with the worked examples of 18.3 and 18.4,
+  truces, the honour rules, a declaration breaks treaties and gives the victim a casus belli, players stay out,
+  grievances from incidents and broken treaties, siege or battle (18.5), peace terms and acceptance (18.6), white
+  peace only for a side that wants out, the ultimatum, and save and load. The soak reports wars (18.8).
+- Phase 4 GameTest: `WarGameTests.warDeclarationRespectsTrucesAndHonour` (batch `colonynations_war`), the spec's
+  exit criterion, on the live save with the server config's rules: an honor-bound faction may not declare without a
+  casus belli, nor while a treaty binds it; with the treaty withdrawn and a casus belli it may; a white peace sets a
+  truce that refuses a new declaration from either side until it ends; a faction without the trait declares through
+  a trade agreement on the server's own path (`WarService.declare`: event bus, news), which breaks the treaty and
+  gives the victim a `broken_treaty` casus belli; a player faction is refused; a hostility hook that says no cancels;
+  the war and the truce survive a save round trip.
+
+The spec's remaining GameTests (block damage, 200-day soak) belong to their phases.
 
 ## 11. Policies (Phase 2)
 
@@ -648,9 +668,186 @@ Worked example [LeaderLinesTest]: a Jarl with the Paranoid trait answering 3000 
   leader's words. The server checks rank, insight, cooldowns and the action itself; a forged action is refused
   (GameTest). The leader's portrait is the one the Faction panel already shows at the top of the detail view (spec 02
   Phase 2: a MineColonies citizen model whose look comes from the leader's seed, so it changes with the leader).
-- Demand, threaten, war and peace lines are in the data and tested for coverage, but nothing speaks them yet: those
-  actions come with war (Phases 4 and 5).
+- Demand, threaten, war and peace lines are in the data and tested for coverage. Since Phase 4 the war lines speak
+  when a faction declares, the demand lines when an ultimatum is accepted and the peace lines when a peace is signed
+  (section 18.7); the threaten lines wait for the player's ultimatums and the War Room (Phase 5).
 
 The audience is a section of the Faction panel rather than a separate window (D-G13): it reuses the panel's
 server-built rows, portrait and packet, which are already tested, and the panel is where a player meets foreign
 factions. No new client code was needed.
+
+## 18. War between AI factions (Phase 4)
+
+Spec 01 section 3.4: Rivalry → Grievances (casus belli) → Ultimatum → Declaration → Active War → Peace or Truce;
+war goals; the declaration decision "expected value of the war goal × War Support × leader aggression − military
+strength gap − war weariness − treaty and honor penalties" with the formula shown; honor-bound governments need a valid
+casus belli; AI-vs-AI war resolved abstractly through campaigns, with reports to players who know both factions;
+peace through leaders, war score deciding the terms, truces blocking re-declaration. Phase 4 builds all of that for AI
+factions. A faction with a player in it is never at war in Phase 4 (`check` returns `player`); raids, interdiction and
+objective sieges against players, and the War Room, are Phase 5. Captives (section 1.5) are Phase 7.
+
+Code: `war/Wars` (pure: grievances, strength, declaration, campaign, peace), `war/War` and `war/Grievance` (saved in
+`WorldState.wars` and `WorldState.grievances`), `core/WarService` (the daily run, news, events, leader lines). Data:
+`casus_belli/`, `war_goals/`, `peace_terms/`, generated by `tools/textgen/war.py`. These are game rules, not historical
+claims, and every number below is game balance (constants in `Wars`, config `government.war`, section 9).
+
+### 18.1 Grievances and casus belli
+
+A grievance is a casus belli one faction holds against another until a set day. It comes from:
+
+| Casus belli | Lasts | Justification J | Goals it justifies | Source |
+|---|---|---|---|---|
+| Border dispute | 120 days | 0.6 | tribute, humiliation, border settlement | AI incident `border_skirmish` (the victim holds it) |
+| Broken treaty | 180 | 1.0 | tribute, resource concession, humiliation | any broken treaty (`Treaties.breakTreaty`), held by the other party |
+| Insult | 60 | 0.3 | humiliation | AI incident `insult` |
+| Raid | 90 | 0.7 | tribute, resource concession, humiliation | AI incident `raid_blamed` |
+| Claim | 365 | 0.8 | border settlement, capture of the capital | a lost settlement; nothing raises it yet (settlements change hands with modules 03, 05 and 08) |
+
+The incidents are the ones Colony Nations' AI diplomacy already rolls between rivals (`AiDiplomacy.BAD`); a
+`trade_quarrel` is not a casus belli. A second grievance of the same kind renews the first. A grievance is spent
+when a war fought on it ends or an ultimatum on it is met. Without any casus belli a faction may still declare for
+tribute or humiliation, at a price (18.4).
+
+### 18.2 War goals and peace terms
+
+| War goal | Value V | Score needed | Peace term | In Phase 4 |
+|---|---|---|---|---|
+| Tribute | 40 | 25 | Tribute: a fifth of each treasury entry moves to the winner | yes |
+| Resource concession | 35 | 20 | Reparations: a fifth of the loser capital's stock moves to the winner's capital | yes |
+| Humiliation | 30 | 15 | Humiliation: loser Legitimacy −10 and Influence −20, winner Legitimacy +5 | yes |
+| Border settlement | 50 | 40 | Cession of a settlement | no: Territory (03) and Outposts (05) |
+| Capture of the capital | 80 | 60 | Cession of a settlement | no: Capital Settlements (08) |
+| Vassalization | 90 | 75 | Vassal treaty | no: Balance of Power (04) |
+| Release of a vassal | 40 | 30 | Release of the vassal | no: Balance of Power (04) |
+
+Terms also carry an acceptance cost: white peace 0, humiliation 15, tribute 20, reparations 25. Prisoner exchange
+and ransom are in the data as unavailable terms for Phase 7. An unavailable goal is never chosen and an unavailable
+term does nothing; the data says which module brings each, and the validator checks that an available goal has an
+available term.
+
+### 18.3 Strength
+
+```
+power(settlement) = Strength.of(settlement) + max(0, defence)
+                    Strength.of = round(population × (0.5 + 0.5 × mean building level))   (the Nations strength rating)
+factor(faction)   = (0.5 + Stability / 200) × E(Marshal) × max(0.1, 1 + Σ guardStrength of its government traits)
+strength(faction) = Σ power over its settlements that no enemy occupies × factor
+side(faction)     = strength + 0.5 × the strength of each ally
+P                 = side(attacker) / (side(attacker) + side(defender))
+```
+
+Allies are AI factions with a running alliance with the faction (or a defensive pact, when it defends) and no such
+treaty with the enemy. The spec's inputs map as follows: guards and their training through population and building
+level (abstract towns have no individual guards); defences through the settlement's defence, which the Marshal's
+course raises (section 16.2); morale through Stability; the Marshal's skill through E; allies at half strength;
+climate in sieges (18.5). Terrain is not modelled: abstract settlements carry no terrain data (a simplification).
+Today only Enlightened has a guardStrength (−0.1).
+
+Worked example [WarsTest]: two Monarchies with Stability 50, no traits, E 1; each hamlet has population 3, defence
+1 and six level-1 buildings, so power `3 + 1 = 4` and factor `(0.5 + 0.25) × 1 × 1 = 0.75`. A with two hamlets has
+strength 6, D with one has 3, and `P = 6 / 9 = 0.67`.
+
+### 18.4 Declaring
+
+Every 10 days (staggered by faction id) an AI faction reviews its rivals: AI factions it stands Unfriendly or Hostile
+with, whose capital is in the same dimension within `warDistance` blocks of its own. For each rival it values every
+casus belli it holds (and none) with every available goal that casus belli justifies:
+
+```
+D = V × P × J × (War Support / 100) × A − G − W − Pen
+J   = the casus belli's justification; 0.5 without one
+A   = leader aggression = clamp(1 + Σ riskTaking of leader traits + 0.1 per restless − 0.1 per calm personality, 0.5, 1.5)
+G   = strength gap = 40 × max(0, (side(defender) − side(attacker)) / (side(attacker) + side(defender)))
+W   = 0.5 × war weariness
+Pen = Σ over treaties between them of 0.5 × |the treaty's break opinion|, + 15 without a casus belli
+```
+
+The best plan goes ahead when D ≥ `declareThreshold` (8) and the hard rules allow it, checked in this order:
+war switched off; a player faction (Phase 5); already at war with each other; a truce runs; the goal is unavailable or
+not justified (or the grievance has run out); `honour_treaty`: a government or ruler that cannot break treaties
+(Honor-bound, Honorable) never declares while a treaty binds the two; `honour_no_cb`: an Honor-bound government needs
+a casus belli (spec 3.4); `busy`: one offensive war at a time; `limit`: `maxActiveWars` wars in the world; and
+`cancelled`: another mod cancelled the `HostilityEvent` of kind `war`. J multiplies V (a reading of "expected value":
+a weak cause wins less support), and the no-casus-belli penalty is how "honor penalties" apply to governments that are
+not honor-bound (D-G14).
+
+**Ultimatum.** If the target's own chance `1 − P` is below 0.3, it gives in instead: the goal's term is applied at
+once, a truce starts and the grievance is spent; no war is fought. Otherwise the attacker declares.
+
+Worked example [WarsTest], A and D as in 18.3, A's ruler Brave (riskTaking +0.2, so A = 1.2), War Support 60, A
+holds Broken treaty against D, no treaties between them: the best plan is Broken treaty for tribute,
+`D = 40 × 0.6667 × 1.0 × 0.6 × 1.2 − 0 − 0 − 0 = 19.2` (≥ 8: war, since D's own chance 0.33 is above 0.3). Without
+a casus belli: `40 × 0.6667 × 0.5 × 0.6 × 1.2 − 15 = −5.4`. D against A: `G = 40 × (6 − 3) / 9 = 13.33`, D below 0.
+Ultimatum [WarsTest]: five hamlets against one give `P = 15 / 18 = 0.83`, the target's 0.17 is below 0.3, it pays
+tribute (a fifth of 50 = 10) and a truce starts.
+
+A declaration breaks every treaty between the two (the attacker is the breaker, so the victim gains a Broken treaty
+casus belli and the usual treaty-break opinion and trust losses apply), adds a fixed "At war" opinion of −40 until
+peace, records the war in both factions' histories and the world ledger, and without a casus belli costs the
+attacker Legitimacy −5 and −10 opinion with every other faction it has relations with (decaying over 120 days).
+
+### 18.5 The campaign
+
+Each day of a war: the attacker's score rises by 0.5 per occupied settlement, and every faction at war gains 0.5
+war weariness (others lose 1, to 0; weariness lowers War Support's target by 0.5 per point, section 12). Every
+`battleIntervalDays` (5) days there is an engagement, with `P` from 18.3 and a seeded roll u:
+
+- **Siege** when `P ≥ 0.5` and the defender has a settlement nobody occupies (the weakest, its capital last). The
+  settlement holds with `held = 1.25 × its own power × factor + 0.5 × max(0, side(defender) − that)` (walls and
+  reinforcements). The attacker's side is × 0.9 when the settlement is in another climate than the attacker's capital
+  (× `1 − 0.1 × max(0, 1 + climateStrain)`, so Hardy's −0.5 makes it × 0.95). `P(siege) = attacker / (attacker + held)`.
+  Won: the settlement is occupied (it adds no strength to its owner), score +15, +25 for the capital. Lost: −8.
+- **Field battle** otherwise. The attacker wins when `u < P`; the winner gains `5 + 10 × its share of the strength`
+  (P or 1 − P). A defender win also frees the last occupied settlement, −5 more.
+
+Casualties: the loser loses 5 % (at least one) and the winner 2 % of the people of its most populous simulated
+settlement (a lost siege costs the attacker), never the last person; each person lost adds 0.2 war weariness. Real
+MineColonies colonies never lose citizens to an abstract war (a simplification: Phase 4 has no fighting in the world).
+The score is the attacker's, from −100 to +100.
+
+Worked example [WarsTest]: A (strength 6) against D (3), D's capital the only settlement: `P = 0.67`, so a siege;
+`held = 1.25 × 3 + 0.5 × (3 − 3) = 3.75` and `P(siege) = 6 / (6 + 3.75) = 0.6154`; won, the capital is occupied and
+the score is +25 (D's strength drops to 0); lost, −8. A weak attacker (3 against 6) fights in the field: winning gives
+`5 + 10 × 1/3 = +8.33`, losing `−(5 + 10 × 2/3) = −11.67`.
+
+### 18.6 Peace
+
+Halfway between engagements the leaders talk. The side ahead (the attacker at 0) offers terms:
+
+- `|score| < 15`: white peace, offered only when the side ahead wants out (weariness ≥ 30 or War Support < 30);
+- attacker ahead: the war goal's term if the score reaches the goal's minimum, else humiliation from 15;
+- defender ahead by 20 or more: reparations.
+
+The other side accepts when `acceptance = |score| + 0.5 × its weariness + 0.5 × (50 − its War Support) − cost of the
+term ≥ 0`. A war that reaches `maxWarDays` (120) ends in a white peace; so does a war whose faction is gone.
+
+Worked example [WarsTest]: score +25 on a tribute war, defender weariness 10 and War Support 40: tribute (25 reaches
+its minimum), `acceptance = 25 + 5 + 5 − 20 = 15 ≥ 0`, so peace: a fifth of the defender's 100 currency (20) moves to
+the attacker.
+
+### 18.7 Consequences and reports
+
+At peace: the "At war" opinion ends and a "War" opinion of −25 decays over 120 days; a truce of `truceDays` (60)
+binds both sides; the term is applied; with `k = clamp(|score| / 50, 0, 2)` the winner gains Legitimacy 5k and
+Stability 3k and the loser loses 5k of each (worked example: score 25 gives the winner Legitimacy +2.5); the
+loser's allies think 5 worse of the winner (120 days); the grievance is spent; occupied settlements go back.
+
+Players whose faction has met both sides get each declaration, ultimatum, battle, siege and peace in chat (gold, peace
+aqua) and in their ledger, with the leader's words: a war line at the declaration, a demand line at an accepted
+ultimatum and a peace line at peace (section 17.3). The Faction panel shows a faction's wars ("At war with X since day
+N: war score S, goal G, casus belli C", the score from that faction's side) and truces, and its history lists wars,
+ultimatums and peace. Other mods get `WarDeclaredEvent`, `BattleResolvedEvent` and `PeaceSignedEvent`, and can stop a
+war by cancelling the `HostilityEvent` of kind `war`. Admin: `/colonynations war` lists running wars.
+
+War addons (R-G6): Colony Nations looks for War 'N Taxes by its mod id and for any id in `war.addonModIds`, and logs
+what it finds; Phase 4 fights no player wars, so there is nothing to hand over yet. In Phase 5, player-vs-player war
+stays off while such an addon is loaded (spec 3.4 and its compatibility rules).
+
+### 18.8 Soak
+
+`FactionSoakTest` (10 AI factions, 100 days, seeds 1 to 3) now runs the war day. Local run: one war (seed 2: declared,
+a siege won, tribute after 7 days, final score 26) and one accepted ultimatum (seed 3) in 3000 faction-days; mean day
+2.24 ms, worst of days 2 to 100 12.73 ms (Phase 3: 1.84 to 2.08 and 11.5 to 16.6 ms). On the CI runner (PR 36, run
+47659830441) the same wars, mean day 4.09 ms and worst of days 2 to 100 15.43 ms. Wars are rare because rivals
+must stand Unfriendly or worse and hold a grievance, and the soak's factions mostly stand Cold or better (R-G20). The
+balance pass and the 200-day soak that reports wars are Phase 6's exit criterion.

@@ -24,6 +24,7 @@ FOLDERS = {
     "government_traits": "government_trait", "leader_traits": "leader_trait", "climates": "climate",
     "settlement_roles": "settlement_role", "goals": "goal", "goal_interactions": "goal_interaction",
     "policies": "policy", "leader_lines": "leader_lines",
+    "casus_belli": "casus_belli", "war_goals": "war_goal", "peace_terms": "peace_term",
 }
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
 STANDINGS = ["hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"]
@@ -222,6 +223,32 @@ def leader_line_checks(mod_dir, data, lang, need):
                 need(section and f"\n- {label} " in section, f"leader lines {sid}/{ln['id']}: {anchor} lists no source {label}")
 
 
+def war_checks(mod_dir, data, lang, need):
+    """Government Phase 4: casus belli name goals that exist, goals name terms that exist (an available goal needs an
+    available term), incident sources are incidents AiDiplomacy can raise, the goals Wars.java allows without a casus
+    belli are available, white peace costs nothing, and every entry has a lang name and description."""
+    ai = open(os.path.join(mod_dir, "src", "main", "java", "com", "aexm", "colonynations", "diplomacy", "AiDiplomacy.java"),
+              encoding="utf-8").read()
+    incidents = set(re.findall(r'new Incident\("([a-z_]+)"', ai))
+    for cid, c in data["casus_belli"].items():
+        for g in c["goals"]:
+            need(g in data["war_goals"], f"casus belli {cid}: unknown war goal {g}")
+        for src in c["sources"]:
+            if src.startswith("incident:"):
+                need(src[9:] in incidents, f"casus belli {cid}: {src[9:]} is not an incident AiDiplomacy raises")
+    for gid, g in data["war_goals"].items():
+        term = data["peace_terms"].get(g["term"])
+        need(term is not None, f"war goal {gid}: unknown peace term {g['term']}")
+        need(not g["available"] or (term is not None and term["available"]), f"war goal {gid}: available but its term is not")
+    for gid in ("tribute", "humiliation"):
+        need(data["war_goals"].get(gid, {}).get("available"), f"war goal {gid}: Wars.NO_CB_GOALS needs it available")
+    need(data["peace_terms"].get("white_peace", {}).get("cost") == 0, "peace term white_peace: must exist and cost 0")
+    for folder, key in (("casus_belli", "casus_belli"), ("war_goals", "war_goal"), ("peace_terms", "peace_term")):
+        for eid in data[folder]:
+            for k in (f"colonynations.{key}.{eid}", f"colonynations.{key}.{eid}.desc"):
+                need(k in lang, f"{folder} {eid}: missing lang key {k}")
+
+
 def main(mod_dir):
     res = os.path.join(mod_dir, "src", "main", "resources")
     data_dir = os.path.join(res, "data", "colonynations", "colonynations")
@@ -261,6 +288,7 @@ def main(mod_dir):
     goal_checks(mod_dir, data, lang, need)
     policy_checks(mod_dir, data, lang, need)
     leader_line_checks(mod_dir, data, lang, need)
+    war_checks(mod_dir, data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):
             need(other in data["treaties"], f"treaty {tid}: unknown treaty {other}")

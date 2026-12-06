@@ -58,6 +58,7 @@ public final class NationsService
     private final AiService ai = new AiService(this, diplomacy);
     private final EventService events = new EventService(this, diplomacy, trade, projects);
     private final GovernmentService governments = new GovernmentService(this);
+    private final WarService wars = new WarService(this, diplomacy);
     private final FactionService factions = new FactionService(this);
     private final FactionPanelService panel = new FactionPanelService(this);
     private final TickStats stats = new TickStats();
@@ -179,6 +180,12 @@ public final class NationsService
     public GovernmentService governments()
     {
         return governments;
+    }
+
+    /** Government Phase 4: wars between AI factions. */
+    public WarService wars()
+    {
+        return wars;
     }
 
     public FactionService factions()
@@ -344,6 +351,7 @@ public final class NationsService
         talk.onNewDay(state.day);
         diplomacy.onNewDay(state.day);
         ai.onNewDay(state.day);
+        wars.onNewDay(state.day);
         trade.onNewDay(state.day);
         projects.onNewDay(state.day);
         events.onNewDay(state.day);

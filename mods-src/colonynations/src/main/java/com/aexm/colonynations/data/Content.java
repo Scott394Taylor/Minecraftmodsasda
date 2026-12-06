@@ -18,14 +18,15 @@ import java.util.function.Consumer;
  * <p>
  * Folders under {@code data/<namespace>/colonynations/}: cultures, governments, personalities, treaties, events,
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
- * climates, settlement_roles, goals, goal_interactions, policies, leader_lines. Ids are the file names; a later
+ * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms.
+ * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
 public final class Content
 {
     public static final List<String> FOLDERS = List.of("cultures", "governments", "personalities", "treaties", "events",
         "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
-        "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines");
+        "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines", "casus_belli", "war_goals", "peace_terms");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -53,6 +54,10 @@ public final class Content
     public final Map<String, PolicyDef> policies;
     /** Government module 01 Phase 3: leader dialogue lines, by file id (a government id or trait_&lt;trait&gt;). */
     public final Map<String, LeaderLineSet> leaderLines;
+    /** Government module 01 Phase 4: casus belli, war goals and peace terms, by id. */
+    public final Map<String, CasusBelliDef> casusBelli;
+    public final Map<String, WarGoalDef> warGoals;
+    public final Map<String, PeaceTermDef> peaceTerms;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -79,6 +84,9 @@ public final class Content
         goalInteractions = Collections.unmodifiableMap(b.goalInteractions);
         policies = Collections.unmodifiableMap(b.policies);
         leaderLines = Collections.unmodifiableMap(b.leaderLines);
+        casusBelli = Collections.unmodifiableMap(b.casusBelli);
+        warGoals = Collections.unmodifiableMap(b.warGoals);
+        peaceTerms = Collections.unmodifiableMap(b.peaceTerms);
         problems = List.copyOf(b.problems);
     }
 
@@ -108,6 +116,9 @@ public final class Content
         final Map<String, GoalInteractionDef> goalInteractions = new LinkedHashMap<>();
         final Map<String, PolicyDef> policies = new LinkedHashMap<>();
         final Map<String, LeaderLineSet> leaderLines = new LinkedHashMap<>();
+        final Map<String, CasusBelliDef> casusBelli = new LinkedHashMap<>();
+        final Map<String, WarGoalDef> warGoals = new LinkedHashMap<>();
+        final Map<String, PeaceTermDef> peaceTerms = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -182,6 +193,17 @@ public final class Content
                             if (l.basis == null) l.basis = new ArrayList<>();
                         }
                     });
+                    case "casus_belli" -> put(casusBelli, id, GSON.fromJson(json, CasusBelliDef.class), d -> {
+                        d.id = id;
+                        if (d.goals == null) d.goals = new ArrayList<>();
+                        if (d.sources == null) d.sources = new ArrayList<>();
+                        d.justification = Math.max(0, Math.min(1, d.justification));
+                    });
+                    case "war_goals" -> put(warGoals, id, GSON.fromJson(json, WarGoalDef.class), d -> d.id = id);
+                    case "peace_terms" -> put(peaceTerms, id, GSON.fromJson(json, PeaceTermDef.class), d -> {
+                        d.id = id;
+                        if (d.effects == null) d.effects = new LinkedHashMap<>();
+                    });
                     default -> problems.add("unknown folder " + folder + " for " + id);
                 }
             }
@@ -248,6 +270,33 @@ public final class Content
                 });
                 return false;
             });
+        }
+
+        /**
+         * Government Phase 4: a war goal's term must exist (else the goal is dropped); a casus belli keeps only goals
+         * that exist. Problems are recorded, never fatal.
+         */
+        private void warChecks()
+        {
+            warGoals.values().removeIf(g -> {
+                final boolean bad = g.term == null || !peaceTerms.containsKey(g.term);
+                if (bad)
+                {
+                    problems.add("war goal " + g.id + ": unknown peace term " + g.term);
+                }
+                return bad;
+            });
+            for (final CasusBelliDef c : casusBelli.values())
+            {
+                c.goals.removeIf(g -> {
+                    final boolean bad = !warGoals.containsKey(g);
+                    if (bad)
+                    {
+                        problems.add("casus belli " + c.id + ": unknown war goal " + g);
+                    }
+                    return bad;
+                });
+            }
         }
 
         private void governmentChecks()
@@ -348,6 +397,7 @@ public final class Content
                 return bad;
             });
             leaderLineChecks();
+            warChecks();
             policies.values().removeIf(d -> {
                 final boolean bad = d.unique() && !governments.containsKey(d.government);
                 if (bad)

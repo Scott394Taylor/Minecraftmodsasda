@@ -30,6 +30,8 @@ public final class Relation
     public long embargoUntil = -1;
     /** Phase 6: event type to the day it last started between these two (the same event is not repeated soon). */
     public Map<String, Long> events = new LinkedHashMap<>();
+    /** Government Phase 4: no war between the two may be declared before this day (-1: no truce). */
+    public long truceUntil = -1;
 
     public static String key(final String x, final String y)
     {

@@ -1,0 +1,7 @@
+{
+  "value": 90,
+  "minScore": 75,
+  "term": "vassal_treaty",
+  "available": false,
+  "needs": "vassal treaties (Balance of Power, 04)"
+}

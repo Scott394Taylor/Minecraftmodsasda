@@ -1,0 +1,7 @@
+{
+  "value": 50,
+  "minScore": 40,
+  "term": "cede_settlement",
+  "available": false,
+  "needs": "Territory borders (03) and Outposts (05)"
+}

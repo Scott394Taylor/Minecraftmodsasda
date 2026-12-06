@@ -1,0 +1,12 @@
+{
+  "days": 120,
+  "justification": 0.6,
+  "goals": [
+    "tribute",
+    "humiliation",
+    "border_settlement"
+  ],
+  "sources": [
+    "incident:border_skirmish"
+  ]
+}

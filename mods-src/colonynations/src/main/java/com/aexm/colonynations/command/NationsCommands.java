@@ -1,6 +1,7 @@
 package com.aexm.colonynations.command;
 
 import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.core.DiplomacyService;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.Provisioner;
 import com.aexm.colonynations.diplomacy.Diplomacy;
@@ -168,9 +169,37 @@ public final class NationsCommands
             .then(Commands.literal("review").executes(c -> goals(c, true)))));
         // Government spec 01 Phase 2 test tooling: a faction's stats, their targets, policies and succession.
         root.then(admin("government").then(nationArg().executes(NationsCommands::government)));
+        // Government Phase 4 test tooling: running wars, grievances, truces and the war addons found.
+        root.then(admin("war").executes(NationsCommands::wars));
         root.then(admin("perf").executes(c -> perf(c, false))
             .then(Commands.literal("reset").executes(c -> perf(c, true))));
         event.getDispatcher().register(root);
+    }
+
+    /** {@code /colonynations war}: every running war with its score, plus grievance and truce counts (Phase 4). */
+    private static int wars(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final var state = svc.state();
+        final List<com.aexm.colonynations.war.War> running = com.aexm.colonynations.war.Wars.running(state);
+        final long truces = state.relations.values().stream().filter(r -> r.truceUntil > state.day).count();
+        ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.command.war.header", String.valueOf(running.size()),
+            String.valueOf(state.grievances.size()), String.valueOf(truces)), false);
+        for (final com.aexm.colonynations.war.War w : running)
+        {
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.command.war.line", DiplomacyService.name(state.nation(w.attacker)),
+                DiplomacyService.name(state.nation(w.defender)), String.valueOf(w.startDay), String.format(java.util.Locale.ROOT, "%+.1f", w.score),
+                Component.translatable("colonynations.war_goal." + w.goal), String.valueOf(w.battles + w.sieges), String.valueOf(w.occupied.size())),
+                false);
+        }
+        final List<String> addons = svc.wars().addons();
+        ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.command.war.addons",
+            addons.isEmpty() ? Component.translatable("colonynations.war.none") : Component.literal(String.join(", ", addons))), false);
+        return running.size();
     }
 
     /** {@code /colonynations faction}: your faction, your rank, its members (core/FactionService). */

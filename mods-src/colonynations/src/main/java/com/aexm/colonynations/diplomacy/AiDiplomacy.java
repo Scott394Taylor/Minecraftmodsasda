@@ -372,7 +372,7 @@ public final class AiDiplomacy
         double bestU = 0;
         for (final Relation r : partners)
         {
-            if (r.embargo)
+            if (r.embargo || com.aexm.colonynations.war.Wars.atWar(state, r.a, r.b))
             {
                 continue;
             }
@@ -446,6 +446,11 @@ public final class AiDiplomacy
             }
             Relations.stackModifier(r, new OpinionModifier(INCIDENT_REASON + inc.id(), inc.amount(), day, day + INCIDENT_DAYS, OpinionModifier.Mode.DECAY),
                 INCIDENT_STACK);
+            if (pool == BAD)
+            {
+                // Government Phase 4 (design 18.1): a bad incident gives the victim a casus belli against n.
+                com.aexm.colonynations.war.Wars.onIncident(state, content, n.id, other.id, inc.id(), day);
+            }
             state.log(new LedgerEntry(day, n.id, other.id, "colonynations.ledger.incident",
                 List.of(Ledger.nation(n.id), Ledger.nation(other.id), Ledger.key("colonynations.incident." + inc.id()), signed(inc.amount()))), s.ledgerCap());
             out.add(new News(Kind.INCIDENT, n.id, other.id, null, inc.id()));

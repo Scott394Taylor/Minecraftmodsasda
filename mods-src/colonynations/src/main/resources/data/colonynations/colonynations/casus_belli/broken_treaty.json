@@ -1,0 +1,12 @@
+{
+  "days": 180,
+  "justification": 1.0,
+  "goals": [
+    "tribute",
+    "resource_concession",
+    "humiliation"
+  ],
+  "sources": [
+    "treaty_broken"
+  ]
+}

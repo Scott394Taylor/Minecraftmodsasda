@@ -38,6 +38,14 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   variants, many of them through that government's own institutions (the Assembly votes, the Jarl refers it to the
   Thing, the Doge defers to the Great Council); answers to proposals carry the ruler's words and the reason. The
   Faction panel's Diplomacy tab holds an audience with the ruler: title, name, a greeting and proposals sent by envoy.
+  Government Phase 4 (design section 18): AI factions go to war with each other. Grievances (border skirmishes,
+  broken treaties, insults, raids) give a casus belli; every 10 days a faction weighs war against Unfriendly or
+  Hostile rivals by the goal's value, its chance, War Support, its ruler's aggression, the strength gap, weariness and
+  treaties; a far weaker target gives in to an ultimatum. Honor-bound governments need a casus belli and never break
+  a treaty for war, and truces bind both sides. Wars are fought as abstract battles and sieges with casualties in
+  simulated towns only; war score sets the peace terms (white peace, tribute, reparations, humiliation). Players who
+  have met both sides get the news with the rulers' own words; the Faction panel shows wars and truces;
+  `/colonynations war` (operators) lists them. Player factions are not at war until Phase 5. Config `government.war`.
   Factions, module 02, Phase 1 ([docs/factions/design.md](docs/factions/design.md)): all of a player's colonies form
   one faction; invite other players (`/colonynations faction invite|accept|leave|stay`), who get Officer or Friend rank
   in every faction colony; leaving takes your colonies after 3 days; a lost capital passes to the next settlement by

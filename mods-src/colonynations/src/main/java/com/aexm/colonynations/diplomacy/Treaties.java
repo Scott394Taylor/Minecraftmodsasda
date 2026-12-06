@@ -215,6 +215,8 @@ public final class Treaties
             n.treatiesBroken++;
         }
         final String other = breaker.equals(t.a) ? t.b : t.a;
+        // Government Phase 4 (design 18.1): the other side now holds a casus belli against the breaker.
+        com.aexm.colonynations.war.Wars.onTreatyBroken(state, content, breaker, other, day);
         state.log(new LedgerEntry(day, breaker, other, "colonynations.ledger.broken",
             List.of(Ledger.treaty(t.type), Ledger.nation(breaker), Ledger.nation(other))), ledgerCap);
         out.add(new Change(Kind.BROKEN, t, breaker));
