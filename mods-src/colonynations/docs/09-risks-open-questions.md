@@ -32,6 +32,8 @@
 - **Q10 Visible caravans.** Caravans are abstract (whole days on the road, loss rolled when they leave). Show a cart or pack animals near your colony when one arrives, or keep them abstract?
 - **Q11 Barter.** Phase 4 trades for currency only. Add swapping goods for goods at the two prices, or leave it out?
 - **Q12 Trade Post coins.** Trade Post is not in the pack and its coin's item id could not be confirmed, so `tradePostCoinItem` is empty and emeralds are the currency. Add Trade Post, or stay with emeralds?
+- **Q13 Project structures.** Joint projects are simulated (no blocks placed). Build real structures at the site (needs blueprints for 8 projects and a builder), or keep them abstract?
+- **Q14 Morale and defense for your colony.** The market fair, monument, watchtowers and fortress only help the AI town. Also give your colony a happiness or guard bonus (needs MineColonies core calls), or leave it?
 
 ## Unverified
 

@@ -1,6 +1,6 @@
 # 06 Test plan
 
-## Unit tests (JUnit, run in CI on every push: 76 tests)
+## Unit tests (JUnit, run in CI on every push: 83 tests)
 
 | Test | What it proves |
 |---|---|
@@ -11,6 +11,7 @@
 | `trade/TradeTest` | prices, embargo, caravans (B4, B5) |
 | `trade/MarketTest` | Phase 4: stock, keep and room, quotes and refusals, purse, trade opinion, caravans (merge, loss, payment), contracts (deliver, miss, break, short, complete, limit, lapse), save ([13](13-phase-4.md)) |
 | `project/FundingTest` | funding and reneging (04) |
+| `project/ProjectsTest` | Phase 5: the AI's weighing and counter-offers, goods by value, a trade road funded, built, kept up and paused, reneging both ways, leaving, limits, market fair, prestige, granary, save ([14](14-phase-5.md)) |
 | `worldgen/SitePlannerTest` | deterministic sites, spawn distance, neighbour rule |
 | `nation/FoundingTest`, `nation/PlayerNationsTest` | culture choice, joining, player nations, colony deletion |
 | `settlement/HandOffTest` | abstract → real → abstract loses nothing; unplaced buildings survive a sync |
@@ -58,6 +59,18 @@ Data: `tools/validate_data.py` (JSON schemas, cross references, lang keys, at le
 4. Sell a lot: the goods leave the warehouse at once and you are paid.
 5. With a Trade Agreement (`/colonynations diplomacy opinion <nation> 100`, `trust <nation> 100`, then propose it), sign a supply contract on the Contracts page; deliveries come every 7 days. Cancel it from the trade board: the confirmation shows the cost.
 6. Right-click a townsperson, choose [Trade], press [x1]: the goods are in your inventory at once.
+
+## GameTests (Phase 5)
+
+`ProjectGameTests#projectLifecycle`, same CI job: a player colony with a real warehouse and an AI village about 2600 blocks away build a trade road. The proposal goes by envoy; Send takes the owed value from the warehouse onto FUND caravans that arrive on the computed day; the AI pays from its town; building takes buildDays; completion raises trust; caravans then take the road's days and risk; upkeep is taken weekly, a missed week pauses the road; an unfunded market fair at its deadline costs 15 trust. Details in [14-phase-5.md](14-phase-5.md) section 8.
+
+## In-game checks for Phase 5 (manual)
+
+1. Open a met nation's page (Cordial or better: `/colonynations diplomacy opinion <nation> 40`): a Joint projects section with "Plan a joint project".
+2. In the composer, switch between 40, 50, 60 and 70%: costs and hints change. Send a trade road; after the envoy's days (`/colonynations advance 1` per day) chat gives the answer.
+3. On the project page, Send stone and wood: the goods leave the warehouse racks; the trade board shows the deliveries; after the stated days chat says they arrived.
+4. Once both sides have paid, `/colonynations projects` shows it building; `projects finish <id>` and `advance 1` finish it. The market page of their towns now shows fewer days on the road.
+5. Leave a funding project from its page: the confirmation states trust -15 and opinion -20; the nation page then shows "Reneged on a joint project".
 
 ## 100-day soak in game (Phase 6)
 

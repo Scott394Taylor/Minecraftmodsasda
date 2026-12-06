@@ -1,5 +1,9 @@
 # 04 Joint projects (Phase 5)
 
+> Built in Phase 5: see [14-phase-5.md](14-phase-5.md) for the rules as built (proposal by envoy with a cost split,
+> funding by value, upkeep, benefits, worked examples). Stages as built: NEGOTIATING, FUNDING, BUILDING, COMPLETE,
+> DECAYING, ABANDONED. No structure is placed yet (14, D1). This page is the Phase 0 design.
+
 8 datapack projects: trade road, bridge or harbor, market fair, watchtower line, shared granary, academy (needs a research exchange), temple or monument, joint fortress (needs an alliance). Each has a resource cost, build days, weekly upkeep, a site rule (midpoint, either, both) and benefits (caravan speed/risk, prices, defense, morale, research speed, opinion).
 
 ## Life cycle
