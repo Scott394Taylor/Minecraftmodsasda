@@ -37,7 +37,8 @@ import java.util.List;
  *   <li>After a white peace a truce runs: neither side can declare again until it ends.</li>
  *   <li>A government that is not honor-bound may declare through a treaty: the treaty is broken and the victim gains a
  *       casus belli.</li>
- *   <li>Players are not at war in Phase 4; the war state survives a save round trip.</li>
+ *   <li>With the default config no war involves a player's faction (Phase 5: {@code againstPlayers} is off by
+ *       default); the war state survives a save round trip.</li>
  * </ol>
  * Everything added is removed again and the id counter restored, so later tests see the world as before.
  * Lines starting with {@code [colonynations-test] war} in the log tell what happened.
@@ -157,14 +158,14 @@ public final class WarGameTests
 
             // 4. Players, the hostility hook and the save.
             r = Wars.check(state, content, plain, player, null, "tribute", day, s, (k, a, b) -> true);
-            check("player".equals(r), "a war on a player faction was allowed: " + r);
+            check("players_off".equals(r), "with the default config a war on a player faction was allowed: " + r);
             r = Wars.check(state, content, target, victim, null, "tribute", day, s, (k, a, b) -> false);
             check("cancelled".equals(r), "the hostility hook could not stop a war: " + r);
             final WorldState back = WorldStateJson.read(WorldStateJson.write(state), m -> { });
             final War w = Wars.war(back, plain.id, victim.id);
             check(w != null && "humiliation".equals(w.goal), "the war did not survive a save round trip");
             check(back.relation(honour.id, target.id).truceUntil == day + s.truceDays(), "the truce did not survive a save round trip");
-            note("players: refused; hostility hook: refused; save round trip kept the war and the truce");
+            note("players (default config): refused; hostility hook: refused; save round trip kept the war and the truce");
         }
         finally
         {

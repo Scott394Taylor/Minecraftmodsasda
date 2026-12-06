@@ -78,6 +78,25 @@ reading only.
   (lines 191-207). A non-null `location` is used as the spawn point (`RaidManager.java:291-295`); a non-null
   `raidType` forces the raider type. `setRaidNextNight(RaidSettings)` schedules one for the next night.
 - Not checked: the CustomRaids addon (not in the pack). **Not verified.**
+- Phase 5 additions (**verified**, used by `core/WarService`):
+  - Block and door breaking: `ServerConfiguration.raidersbreakblocks` and `raidersbreakdoors`, both default true
+    (`api/configuration/ServerConfiguration.java:80,83,180,184`); raiders read `raidersbreakblocks` when stuck
+    (`api/entity/mobs/AbstractEntityMinecoloniesRaider.java:186`), doors are broken only with it and difficulty 2 or
+    more (`core/entity/mobs/aitasks/EntityAIBreakDoor.java:90`). Read through
+    `IMinecoloniesAPI.getInstance().getConfig().getServer()`.
+  - `raiderEvent` returns `RaidSpawnResult` {SUCCESS, TOO_SMALL, CANNOT_RAID, NO_SPAWN_POINT, ERROR}
+    (`IRaiderManager.java:18-25`). With `forcedSpawn` false it refuses unless `canRaid()`: not Peaceful,
+    `enableColonyRaids`, `canHaveRaiderEvents()` and an important colony player (`RaidManager.java:798-804`). With
+    `raiderAmount` null the size comes from the colony's raid level and a too-small colony gives TOO_SMALL (268-281).
+    With `allowShips` false no ship is placed; an explicit ground type gives that horde, and `pirate_raid` becomes
+    `PirateGroundRaidEvent` (369-447). A started raid is recorded in the raid history and resets
+    `nightsSinceLastRaid` (325-326).
+  - `isRaided()` (`IRaiderManager.java:103`) is true while a raid event is preparing or progressing
+    (`RaidManager.java:724-738`, `IColonyRaidEvent.java:50-53`); a new horde event starts as STARTING, so a raid is not
+    "raided" until MineColonies starts it.
+  - `calculateSpawnLocation()` (`RaidManager.java:487`) picks a random direction each call and changes nothing.
+  - A raider's colony: `AbstractEntityMinecoloniesRaider#getColony()` (line 391). A citizen's colony id:
+    `AbstractEntityCitizen#getCitizenColonyHandler().getColonyId()`.
 
 ## 4. Happiness
 
@@ -133,7 +152,10 @@ reading only.
 
 - War 'N Taxes: no public source found; listed on CurseForge
   (<https://www.curseforge.com/minecraft/mc-mods/minecolonies-war-n-taxes>). Colony Nations' earlier check found
-  only 1.20.x Forge listings on Modrinth; I cannot confirm a NeoForge 1.21.1 build.
+  only 1.20.x Forge listings on Modrinth. Since Phase 4: CurseForge project 1129258 has a NeoForge 1.21.1 file
+  (file 8532793, `WarNTaxes-NeoForge-5.0.3.jar`, per its file page), and CI reads that jar's `[[mods]]` id,
+  `minecolonytax` (run 47659708905), which `war/WarAddons` uses. Its hooks are still not verified; Colony Nations only
+  leaves player-vs-player war to it.
 - Fyrd 'N Fealty: a rework of War 'N Taxes (factions, taxes, wars, raids, spies, vassalage) per its listing
   (<https://www.modpackindex.com/mod/247260/minecolonies-fyrd-n-fealty>). The listing names no Minecraft version,
   loader, licence or source link, so I cannot confirm its hooks or that it runs on 1.21.1.

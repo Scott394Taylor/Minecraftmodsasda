@@ -54,6 +54,7 @@ public final class ColonyNations
         NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, TalkService::onInteract);
         NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Post.class, TalkService::onDamage);
         NeoForge.EVENT_BUS.addListener(LivingDeathEvent.class, TalkService::onDeath);
+        NeoForge.EVENT_BUS.addListener(LivingDeathEvent.class, com.aexm.colonynations.core.WarService::onDeath);
 
         if (FMLEnvironment.dist.isClient())
         {

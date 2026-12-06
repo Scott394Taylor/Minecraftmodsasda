@@ -97,6 +97,16 @@ public final class Wars
     public static final double AGGRESSION_OPINION = -10;
     public static final double ALLY_OPINION = -5;
     public static final int MODIFIER_DAYS = 120;
+    /** Phase 5 (design 19): abstract raid won +8 / lost -5 for the raider; a real raid scores 4 per citizen lost - 1 per raider killed. */
+    public static final double RAID_WON = 8;
+    public static final double RAID_LOST = -5;
+    public static final double RAID_PER_CITIZEN = 4;
+    public static final double RAID_PER_RAIDER = 1;
+    public static final double RAID_MIN = -10;
+    public static final double RAID_MAX = 15;
+    /** Interdiction: chance = 0.5 x the enemy's P against the player; +3 war score for the interceptor. */
+    public static final double INTERDICT_SHARE = 0.5;
+    public static final double INTERCEPT_SCORE = 3;
     public static final String AT_WAR_REASON = "colonynations.modifier.at_war";
     public static final String WAR_REASON = "colonynations.modifier.war";
     public static final String AGGRESSION_REASON = "colonynations.modifier.aggression";
@@ -107,15 +117,55 @@ public final class Wars
     /** Goals a war without a casus belli may be fought for (design 18.2). */
     public static final List<String> NO_CB_GOALS = List.of("tribute", HUMILIATION);
 
-    /** Server config section {@code war}. */
+    /**
+     * Server config section {@code war}. Phase 5 (design 19): {@code againstPlayers} lets wars involve a player's faction
+     * (off by default: spec 01 allows AI-vs-player war "only when enabled"),
+     * {@code playerVsPlayer} lets two players' factions fight (never while a war addon is loaded, {@code addonLoaded}),
+     * {@code raidsMayBreakBlocks} lets a war raid run even where MineColonies' raiders break blocks or doors,
+     * {@code interdictRadius} is how close to an enemy settlement a caravan's road must pass to be at risk, and
+     * {@code ultimatumDays} how long a player has to answer an ultimatum.
+     */
     public record Settings(boolean enabled, int truceDays, double declareThreshold, int maxWarDays, int maxActiveWars, int warDistance,
-                           int battleInterval, int ledgerCap)
+                           int battleInterval, int ledgerCap, boolean againstPlayers, boolean playerVsPlayer, boolean raidsMayBreakBlocks,
+                           boolean addonLoaded, int interdictRadius, int ultimatumDays)
     {
+        /** Phase 4 settings with the Phase 5 defaults (no war involves a player's faction). */
+        public Settings(final boolean enabled, final int truceDays, final double declareThreshold, final int maxWarDays, final int maxActiveWars,
+                        final int warDistance, final int battleInterval, final int ledgerCap)
+        {
+            this(enabled, truceDays, declareThreshold, maxWarDays, maxActiveWars, warDistance, battleInterval, ledgerCap, false, false, false, false,
+                600, 3);
+        }
+
         public static Settings defaults()
         {
             return new Settings(true, 60, 8, 120, 4, 4000, 5, 50);
         }
+
+        public Settings withPlayers(final boolean againstPlayers, final boolean playerVsPlayer, final boolean addonLoaded)
+        {
+            return new Settings(enabled, truceDays, declareThreshold, maxWarDays, maxActiveWars, warDistance, battleInterval, ledgerCap, againstPlayers,
+                playerVsPlayer, raidsMayBreakBlocks, addonLoaded, interdictRadius, ultimatumDays);
+        }
+
+        public Settings withMaxActiveWars(final int max)
+        {
+            return new Settings(enabled, truceDays, declareThreshold, maxWarDays, max, warDistance, battleInterval, ledgerCap, againstPlayers,
+                playerVsPlayer, raidsMayBreakBlocks, addonLoaded, interdictRadius, ultimatumDays);
+        }
     }
+
+    /**
+     * Launches a raid on a player's colony through MineColonies' raid manager (Phase 5, design 19.3). Returns false when
+     * no raid can run there (the raid is then resolved abstractly). The game supplies it; tests use {@link #ABSTRACT_RAIDS}.
+     */
+    @FunctionalInterface
+    public interface Raider
+    {
+        boolean launch(War war, Nation ai, Nation player, Settlement colony);
+    }
+
+    public static final Raider ABSTRACT_RAIDS = (w, ai, player, colony) -> false;
 
     public enum Kind
     {
@@ -125,7 +175,27 @@ public final class Wars
         SIEGE_WON,
         SIEGE_LOST,
         LIBERATED,
-        PEACE
+        PEACE,
+        /** Phase 5 (design 19): an AI faction's ultimatum to a player's faction, met or refused. */
+        DEMANDED,
+        DEMAND_MET,
+        DEMAND_REFUSED,
+        /** An abstract raid on a player's colony ({@code detail} "settlement|won" or "settlement|lost"). */
+        RAID,
+        /** MineColonies runs a raid for the war; it ends with RAID_ENDED ({@code detail} "settlement|citizens lost|raiders killed"). */
+        RAID_STARTED,
+        RAID_ENDED,
+        /** A player's caravan was intercepted ({@code detail} the caravan id; {@code a} the interceptor, {@code b} the player). */
+        INTERCEPTED,
+        /** A peace offer waits for a player ({@code a} who offers, {@code b} who answers, {@code detail} the term). */
+        OFFERED,
+        /** A player turned an offer down ({@code a} who refused, {@code b} who offered, {@code detail} the term). */
+        OFFER_REFUSED
+    }
+
+    /** What became of a peace proposal (Phase 5): {@code refused} is a reason id, {@code peace} set when peace was made. */
+    public record Proposal(String refused, boolean pending, News peace)
+    {
     }
 
     /**
@@ -457,9 +527,15 @@ public final class Wars
         {
             return "invalid";
         }
-        if (!attacker.isAi() || !defender.isAi())
+        final boolean pa = !attacker.isAi();
+        final boolean pd = !defender.isAi();
+        if ((pa || pd) && !s.againstPlayers())
         {
-            return "player";
+            return "players_off";
+        }
+        if (pa && pd && (s.addonLoaded() || !s.playerVsPlayer()))
+        {
+            return s.addonLoaded() ? "pvp_addon" : "pvp_off";
         }
         if (atWar(state, attacker.id, defender.id))
         {
@@ -622,8 +698,37 @@ public final class Wars
     public static List<News> day(final WorldState state, final Content content, final long day, final Settings s, final SplittableRandom rng,
                                  final Diplomacy.Hostility hostility)
     {
+        return day(state, content, day, s, rng, hostility, ABSTRACT_RAIDS);
+    }
+
+    /**
+     * One day of war with the game's raider (Phase 5): ultimatums that ran out, wars a switch ended, weariness, every
+     * running war's campaign and peace talks, caravan interdiction, then the AI factions' reviews.
+     */
+    public static List<News> day(final WorldState state, final Content content, final long day, final Settings s, final SplittableRandom rng,
+                                 final Diplomacy.Hostility hostility, final Raider raider)
+    {
         final List<News> out = new ArrayList<>();
         state.grievances.removeIf(g -> g.until < day || state.nation(g.holder) == null || state.nation(g.target) == null);
+        for (final Demand x : List.copyOf(state.demands))
+        {
+            final Nation from = state.nation(x.from);
+            final Nation to = state.nation(x.to);
+            if (from == null || to == null || from.ended() || to.ended() || !s.againstPlayers())
+            {
+                state.demands.remove(x);
+            }
+            else if (x.until < day)
+            {
+                state.demands.remove(x);
+                final News n = enforce(state, content, x, from, to, day, s, hostility);
+                if (n != null)
+                {
+                    out.add(n);
+                }
+            }
+        }
+        out.addAll(endSwitchedOff(state, content, day, s));
         state.wars.removeIf(w -> !w.running() && day - w.endDay > KEEP_ENDED_DAYS);
         for (final Nation n : state.nations.values())
         {
@@ -651,7 +756,7 @@ public final class Wars
             final long age = day - w.startDay;
             if (age > 0 && age % s.battleInterval() == 0)
             {
-                out.add(engage(state, content, w, a, d, day, rng));
+                out.add(engage(state, content, w, a, d, day, rng, raider));
             }
             if (age >= s.maxWarDays())
             {
@@ -666,6 +771,7 @@ public final class Wars
                 }
             }
         }
+        out.addAll(interdict(state, content, day, s, rng));
         if (s.enabled())
         {
             for (final Nation n : List.copyOf(state.nations.values()))
@@ -704,8 +810,8 @@ public final class Wars
             }
             final Nation d = state.nation(r.other(n.id));
             final Settlement there = d == null ? null : state.settlement(d.capital);
-            if (there == null || !d.isAi() || d.ended() || !home.dimension.equals(there.dimension)
-                || Math.hypot(home.x - there.x, home.z - there.z) > s.warDistance())
+            if (there == null || d.ended() || !d.isAi() && !s.againstPlayers() || demand(state, n.id, d.id) != null
+                || !home.dimension.equals(there.dimension) || Math.hypot(home.x - there.x, home.z - there.z) > s.warDistance())
             {
                 continue;
             }
@@ -724,6 +830,10 @@ public final class Wars
         if (check(state, content, n, d, best.casusBelli(), best.goal(), day, s, hostility) != null)
         {
             return null;
+        }
+        if (!d.isAi())
+        {
+            return demandOf(state, content, n, d, best, day, s);
         }
         if (1 - best.p() < ULTIMATUM_YIELD)
         {
@@ -752,15 +862,35 @@ public final class Wars
 
     // ------------------------------------------------------------------------------------------------ campaign
 
-    /** One engagement (design 18.5): a siege when the attacker is ahead and a defender settlement is free, else a battle. */
     static News engage(final WorldState state, final Content content, final War w, final Nation a, final Nation d, final long day,
                        final SplittableRandom rng)
     {
+        return engage(state, content, w, a, d, day, rng, ABSTRACT_RAIDS);
+    }
+
+    /**
+     * One engagement (design 18.5): a siege when the attacker is ahead and a defender settlement is free, else a battle.
+     * Phase 5 (design 19.3): in a war between an AI faction and a player's, every other engagement is the AI's raid on
+     * the player's colony nearest its capital (while no raid runs), the others field battles; no settlement is besieged.
+     */
+    public static News engage(final WorldState state, final Content content, final War w, final Nation a, final Nation d, final long day,
+                              final SplittableRandom rng, final Raider raider)
+    {
+        final Nation player = !d.isAi() ? d : !a.isAi() ? a : null;
+        final Nation ai = player == d ? a : d;
+        if (player != null && ai.isAi() && w.raidSettlement == null && (w.battles + w.raids) % 2 == 0)
+        {
+            final Settlement colony = raidTarget(state, player, ai);
+            if (colony != null)
+            {
+                return raid(state, content, w, a, d, ai, player, colony, day, rng, raider);
+            }
+        }
         final double sa = side(state, content, a, w.attackerAllies);
         final double sd = side(state, content, d, w.defenderAllies);
         final double p = chance(sa, sd);
         final double u = rng.nextDouble();
-        final Settlement target = p >= 0.5 ? siegeTarget(state, content, d) : null;
+        final Settlement target = p >= 0.5 && player == null ? siegeTarget(state, content, d) : null;
         if (target != null)
         {
             w.sieges++;
@@ -884,12 +1014,19 @@ public final class Wars
         return MathUtil.round2(Math.abs(w.score) + ACCEPT_WEARINESS * wear + ACCEPT_SUPPORT * (50 - ws) - (def == null ? 0 : def.cost));
     }
 
-    /** Peace talks: the side ahead (the attacker at 0) offers terms; a white peace only when it wants out itself. */
+    /**
+     * Peace talks: the side ahead (the attacker at 0) offers terms; a white peace only when it wants out itself. Phase 5
+     * (design 19.5): a player answers for their faction, so an AI's terms, or its offer to give in, wait for them.
+     */
     static News talks(final WorldState state, final Content content, final War w, final Nation a, final Nation d, final long day, final Settings s)
     {
         final Nation ahead = w.score >= 0 ? a : d;
         final Nation behind = ahead == a ? d : a;
         final String term = terms(content, w);
+        if (!a.isAi() || !d.isAi())
+        {
+            return playerTalks(content, w, ahead, behind, term, day, s);
+        }
         if (WHITE_PEACE.equals(term))
         {
             final double wear = ahead.gov == null ? 0 : ahead.gov.warWeariness;
@@ -913,6 +1050,8 @@ public final class Wars
         w.endDay = day;
         w.term = term;
         w.winner = winner == null ? null : winner.id;
+        w.clearOffer();
+        w.clearRaid();
         final Nation a = state.nation(w.attacker);
         final Nation d = state.nation(w.defender);
         final Relation r = state.relationOrCreate(w.attacker, w.defender);
@@ -995,6 +1134,483 @@ public final class Wars
         {
             loser.gov.influence = MathUtil.round2(MathUtil.clamp(loser.gov.influence + def.effect("loserInfluence"), 0, GovStats.INFLUENCE_CAP));
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------ players (Phase 5)
+
+    /** A war a switch now forbids: one with a player while war against players is off, two players without PvP. */
+    static boolean switchedOff(final WorldState state, final War w, final Settings s)
+    {
+        final Nation a = state.nation(w.attacker);
+        final Nation d = state.nation(w.defender);
+        if (a == null || d == null)
+        {
+            return false;
+        }
+        final boolean pa = !a.isAi();
+        final boolean pd = !d.isAi();
+        return (pa || pd) && !s.againstPlayers() || pa && pd && (!s.playerVsPlayer() || s.addonLoaded());
+    }
+
+    /**
+     * Design 19.1: wars a switch now forbids (war against players off, or player against player off or left to a war
+     * addon) end in a white peace; with war against players off, waiting ultimatums are dropped.
+     */
+    public static List<News> endSwitchedOff(final WorldState state, final Content content, final long day, final Settings s)
+    {
+        final List<News> out = new ArrayList<>();
+        if (!s.againstPlayers())
+        {
+            state.demands.clear();
+        }
+        for (final War w : List.copyOf(state.wars))
+        {
+            if (w.running() && switchedOff(state, w, s))
+            {
+                out.add(makePeace(state, content, w, WHITE_PEACE, null, day, s));
+            }
+        }
+        return out;
+    }
+
+    /** The ultimatum {@code from} has sent {@code to}, if one waits. */
+    public static Demand demand(final WorldState state, final String from, final String to)
+    {
+        for (final Demand x : state.demands)
+        {
+            if (x.from.equals(from) && x.to.equals(to))
+            {
+                return x;
+            }
+        }
+        return null;
+    }
+
+    public static Demand demandById(final WorldState state, final String id)
+    {
+        for (final Demand x : state.demands)
+        {
+            if (x.id.equals(id))
+            {
+                return x;
+            }
+        }
+        return null;
+    }
+
+    /** Ultimatums waiting for {@code nation}'s answer. */
+    public static List<Demand> demandsOn(final WorldState state, final String nation)
+    {
+        final List<Demand> out = new ArrayList<>();
+        for (final Demand x : state.demands)
+        {
+            if (x.to.equals(nation))
+            {
+                out.add(x);
+            }
+        }
+        return out;
+    }
+
+    /** Design 19.2: an AI faction that would declare on a player's faction first demands the goal's term. */
+    static News demandOf(final WorldState state, final Content content, final Nation n, final Nation d, final Plan p, final long day, final Settings s)
+    {
+        final WarGoalDef g = content.warGoals.get(p.goal());
+        final Demand x = new Demand(state.newId("u"), n.id, d.id, p.casusBelli(), p.goal(), g == null ? WHITE_PEACE : g.term, day,
+            day + Math.max(1, s.ultimatumDays()));
+        state.demands.add(x);
+        state.log(new LedgerEntry(day, n.id, d.id, "colonynations.ledger.news.demand", List.of(Ledger.nation(n.id), Ledger.nation(d.id),
+            Ledger.key("colonynations.peace_term." + x.term))), s.ledgerCap());
+        return new News(Kind.DEMANDED, null, n.id, d.id, x.id, 0);
+    }
+
+    /** An ultimatum was refused or ran out: the AI declares if it still may (its casus belli may have run out meanwhile). */
+    static News enforce(final WorldState state, final Content content, final Demand x, final Nation from, final Nation to, final long day,
+                        final Settings s, final Diplomacy.Hostility hostility)
+    {
+        final Declaration dec = declare(state, content, from, to, x.casusBelli, x.goal, day, s, hostility);
+        return dec.war() == null ? null : new News(Kind.DECLARED, dec.war(), from.id, to.id, (x.casusBelli == null ? "none" : x.casusBelli) + "|"
+            + x.goal, 0, dec.broken());
+    }
+
+    /** The player meets the ultimatum: the term is applied as after a lost war, a truce starts, the grievance is spent. */
+    public static News meetDemand(final WorldState state, final Content content, final Demand x, final long day, final Settings s)
+    {
+        final Nation from = state.nation(x.from);
+        final Nation to = state.nation(x.to);
+        state.demands.remove(x);
+        if (from == null || to == null)
+        {
+            return null;
+        }
+        applyTerm(state, content, x.term, from, to);
+        state.relationOrCreate(from.id, to.id).truceUntil = day + s.truceDays();
+        if (x.casusBelli != null)
+        {
+            spend(state, from.id, to.id, x.casusBelli);
+        }
+        Factions.record(from, day, FactionEvent.ULTIMATUM, to.name, x.term);
+        Factions.record(to, day, FactionEvent.ULTIMATUM, from.name, x.term);
+        state.log(new LedgerEntry(day, from.id, to.id, "colonynations.ledger.news.ultimatum_accepted", List.of(Ledger.nation(from.id),
+            Ledger.nation(to.id))), s.ledgerCap());
+        return new News(Kind.DEMAND_MET, null, from.id, to.id, x.term, 0);
+    }
+
+    /** The player refuses: the AI declares at once if it may. */
+    public static List<News> refuseDemand(final WorldState state, final Content content, final Demand x, final long day, final Settings s,
+                                          final Diplomacy.Hostility hostility)
+    {
+        final List<News> out = new ArrayList<>();
+        final Nation from = state.nation(x.from);
+        final Nation to = state.nation(x.to);
+        state.demands.remove(x);
+        if (from == null || to == null)
+        {
+            return out;
+        }
+        out.add(new News(Kind.DEMAND_REFUSED, null, from.id, to.id, x.term, 0));
+        final News war = enforce(state, content, x, from, to, day, s, hostility);
+        if (war != null)
+        {
+            out.add(war);
+        }
+        return out;
+    }
+
+    /** The colony an AI raids: the player's real colony nearest the AI's capital, in its dimension. */
+    static Settlement raidTarget(final WorldState state, final Nation player, final Nation ai)
+    {
+        final Settlement home = state.settlement(ai.capital);
+        if (home == null)
+        {
+            return null;
+        }
+        return Factions.holdings(state, player).stream().filter(x -> x.state == SettlementState.REAL && x.colonyId >= 0 && home.dimension.equals(x.dimension))
+            .min(Comparator.comparingDouble((Settlement x) -> Math.hypot(x.x - home.x, x.z - home.z)).thenComparing(x -> x.id)).orElse(null);
+    }
+
+    /**
+     * Design 19.3: a raid on a player's colony. MineColonies runs it when the raider can launch one (its outcome comes
+     * later, {@link #raidEnded}); otherwise it is resolved like a siege that cannot take the colony: the colony holds with
+     * 1.25 x its own strength + half the rest of its side; won +8 for the raider, lost -5 and 5 % casualties at the
+     * raider's largest simulated town. The player's colony never loses anyone to an abstract raid.
+     */
+    static News raid(final WorldState state, final Content content, final War w, final Nation a, final Nation d, final Nation ai, final Nation player,
+                     final Settlement colony, final long day, final SplittableRandom rng, final Raider raider)
+    {
+        w.raids++;
+        if (raider.launch(w, ai, player, colony))
+        {
+            w.raidSettlement = colony.id;
+            w.raidColonyId = colony.colonyId;
+            w.raidDimension = colony.dimension;
+            w.raidDay = day;
+            w.raidKilled = 0;
+            w.raidLost = 0;
+            log(w, day, "raid_started", colony.id, 0);
+            return new News(Kind.RAID_STARTED, w, a.id, d.id, colony.id, 0);
+        }
+        final double sAi = side(state, content, ai, ai == a ? w.attackerAllies : w.defenderAllies);
+        final double sPl = side(state, content, player, player == a ? w.attackerAllies : w.defenderAllies);
+        final double local = power(colony) * factor(content, player);
+        final double held = SIEGE_DEFENCE * local + REINFORCE_SHARE * Math.max(0, sPl - local);
+        final boolean won = rng.nextDouble() < chance(sAi * climate(state, content, ai, colony), held);
+        if (!won)
+        {
+            final int lost = casualties(state, ai, largest(state, ai), LOSER_CASUALTIES);
+            if (ai == a)
+            {
+                w.casualtiesAttacker += lost;
+            }
+            else
+            {
+                w.casualtiesDefender += lost;
+            }
+        }
+        final double delta = (won ? RAID_WON : RAID_LOST) * (ai == a ? 1 : -1);
+        w.score = clampScore(w.score + delta);
+        log(w, day, won ? "raid_won" : "raid_lost", colony.id, delta);
+        return new News(Kind.RAID, w, a.id, d.id, colony.id + "|" + (won ? "won" : "lost"), delta);
+    }
+
+    /**
+     * A raid MineColonies ran for {@code w} is over: the raider scores 4 per citizen lost - 1 per raider killed, from -10
+     * to +15; each citizen lost adds 0.2 to the player's war weariness.
+     */
+    public static News raidEnded(final WorldState state, final War w, final long day)
+    {
+        final Nation a = state.nation(w.attacker);
+        final Nation d = state.nation(w.defender);
+        final String where = w.raidSettlement;
+        final int lost = w.raidLost;
+        final int killed = w.raidKilled;
+        w.clearRaid();
+        if (a == null || d == null || where == null || !w.running())
+        {
+            return null;
+        }
+        final Nation ai = a.isAi() ? a : d;
+        final Nation player = ai == a ? d : a;
+        if (player.gov != null)
+        {
+            player.gov.warWeariness = MathUtil.round2(Math.min(100, player.gov.warWeariness + WEARINESS_PER_CASUALTY * lost));
+        }
+        final double forAi = MathUtil.clamp(RAID_PER_CITIZEN * lost - RAID_PER_RAIDER * killed, RAID_MIN, RAID_MAX);
+        final double delta = ai == a ? forAi : -forAi;
+        w.score = clampScore(w.score + delta);
+        if (player == a)
+        {
+            w.casualtiesAttacker += lost;
+        }
+        else
+        {
+            w.casualtiesDefender += lost;
+        }
+        log(w, day, "raid_ended", where + "|" + lost + "|" + killed, delta);
+        return new News(Kind.RAID_ENDED, w, a.id, d.id, where + "|" + lost + "|" + killed, MathUtil.round2(delta));
+    }
+
+    /**
+     * Design 19.4: caravans of a player's faction at war. One already on its way to the enemy is seized; one whose road
+     * (a straight line from the player's colony to the town) passes within {@code interdictRadius} blocks of an enemy
+     * settlement is intercepted with chance 0.5 x the enemy's P against the player. An intercepted caravan is lost
+     * (reported on its arrival day) and the interceptor gains 3 war score. Each caravan is rolled once per war it meets.
+     */
+    static List<News> interdict(final WorldState state, final Content content, final long day, final Settings s, final SplittableRandom rng)
+    {
+        final List<News> out = new ArrayList<>();
+        for (final com.aexm.colonynations.trade.Caravan c : state.caravans)
+        {
+            if (c.lost || c.interdictionChecked || c.playerNation == null)
+            {
+                continue;
+            }
+            final Nation p = state.nation(c.playerNation);
+            final List<War> wars = p == null ? List.of() : wars(state, p.id);
+            if (wars.isEmpty())
+            {
+                continue;
+            }
+            c.interdictionChecked = true;
+            final Settlement home = com.aexm.colonynations.nation.PlayerNations.find(state, c.dimension == null ? "minecraft:overworld" : c.dimension,
+                c.colonyId);
+            final Settlement town = state.settlement(c.town);
+            for (final War w : wars)
+            {
+                final Nation e = state.nation(w.enemyOf(p.id));
+                if (e == null || !e.isAi())
+                {
+                    continue;
+                }
+                final boolean seized = e.id.equals(c.nation);
+                if (!seized && (home == null || town == null || !contested(state, e, home, town, s.interdictRadius())))
+                {
+                    continue;
+                }
+                final double pe = chance(side(state, content, e, w.attacker.equals(e.id) ? w.attackerAllies : w.defenderAllies),
+                    side(state, content, p, w.attacker.equals(p.id) ? w.attackerAllies : w.defenderAllies));
+                if (seized || rng.nextDouble() < INTERDICT_SHARE * pe)
+                {
+                    c.lost = true;
+                    c.interceptedBy = e.id;
+                    final double delta = INTERCEPT_SCORE * (w.attacker.equals(e.id) ? 1 : -1);
+                    w.score = clampScore(w.score + delta);
+                    log(w, day, "intercepted", c.id, delta);
+                    out.add(new News(Kind.INTERCEPTED, w, e.id, p.id, c.id, delta));
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Does the straight road from {@code home} to {@code town} pass within {@code radius} blocks of one of {@code e}'s settlements? */
+    static boolean contested(final WorldState state, final Nation e, final Settlement home, final Settlement town, final double radius)
+    {
+        for (final Settlement x : Factions.holdings(state, e))
+        {
+            if (home.dimension.equals(x.dimension) && segmentDistance(x.x, x.z, home.x, home.z, town.x, town.z) <= radius)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Distance from point (px, pz) to the segment (ax, az)-(bx, bz). */
+    static double segmentDistance(final double px, final double pz, final double ax, final double az, final double bx, final double bz)
+    {
+        final double dx = bx - ax;
+        final double dz = bz - az;
+        final double len = dx * dx + dz * dz;
+        final double t = len <= 0 ? 0 : MathUtil.clamp(((px - ax) * dx + (pz - az) * dz) / len, 0, 1);
+        return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
+    }
+
+    /** Does {@code n} want this war over (weariness 30 or more, or War Support below 30)? */
+    static boolean wantsOut(final Nation n)
+    {
+        final double wear = n.gov == null ? 0 : n.gov.warWeariness;
+        final double ws = n.gov == null ? 50 : n.gov.warSupport;
+        return wear >= WANTS_OUT_WEARINESS || ws < WANTS_OUT_SUPPORT;
+    }
+
+    /** Talks in a war with a player's faction: the AI's terms (it is ahead) or its offer to give in (it is behind) wait for the player. */
+    static News playerTalks(final Content content, final War w, final Nation ahead, final Nation behind, final String term, final long day,
+                            final Settings s)
+    {
+        if (!ahead.isAi() && !behind.isAi())
+        {
+            return null; // two players negotiate themselves
+        }
+        final boolean white = WHITE_PEACE.equals(term);
+        final Nation ai = ahead.isAi() ? ahead : behind;
+        if (white ? !wantsOut(ai) : !ahead.isAi() && acceptanceFor(content, w, behind, ahead.id, term) < 0)
+        {
+            return null;
+        }
+        w.offerTerm = term;
+        w.offerWinner = white ? null : ahead.id;
+        w.offerFrom = ai.id;
+        w.offerUntil = day + Math.max(1, s.battleInterval() - 1);
+        log(w, day, "offer", term, 0);
+        return new News(Kind.OFFERED, w, ai.id, w.enemyOf(ai.id), term, 0);
+    }
+
+    /**
+     * The loser's acceptance of {@code term} in {@code winner}'s favour (Phase 5 generalises 18.6):
+     * score from the winner's side + 0.5 x the loser's weariness + 0.5 x (50 - its War Support) - cost(term).
+     */
+    public static double acceptanceFor(final Content content, final War w, final Nation loser, final String winner, final String term)
+    {
+        final PeaceTermDef def = content.peaceTerms.get(term);
+        final double wear = loser.gov == null ? 0 : loser.gov.warWeariness;
+        final double ws = loser.gov == null ? 50 : loser.gov.warSupport;
+        return MathUtil.round2(w.scoreFor(winner) + ACCEPT_WEARINESS * wear + ACCEPT_SUPPORT * (50 - ws) - (def == null ? 0 : def.cost));
+    }
+
+    /**
+     * Does an AI faction accept a player's proposal? A white peace when it wants out or is not 15 ahead; a term in its
+     * own favour always; a term it pays when {@link #acceptanceFor} is 0 or more.
+     */
+    public static boolean aiAccepts(final Content content, final War w, final Nation ai, final String term, final String winner)
+    {
+        if (winner == null)
+        {
+            return wantsOut(ai) || w.scoreFor(ai.id) < WHITE_PEACE_BAND;
+        }
+        return winner.equals(ai.id) || acceptanceFor(content, w, ai, winner, term) >= 0;
+    }
+
+    /** A war a player's Sovereign may declare: casus belli (null = none) and goal. */
+    public record Option(String casusBelli, String goal)
+    {
+    }
+
+    /**
+     * The War Room's declarations for {@code own} against {@code target} (design 19.6): every casus belli it holds with
+     * each goal it justifies, then the goals that need none, as far as {@link #check} allows; at most {@code max}.
+     */
+    public static List<Option> declarable(final WorldState state, final Content content, final Nation own, final Nation target, final long day,
+                                          final Settings s, final int max)
+    {
+        final List<Option> out = new ArrayList<>();
+        final java.util.Set<String> held = new java.util.LinkedHashSet<>();
+        for (final Grievance g : grievances(state, own.id, target.id, day))
+        {
+            held.add(g.casusBelli);
+        }
+        for (final String cb : held)
+        {
+            final CasusBelliDef c = content.casusBelli.get(cb);
+            for (final String goal : c == null ? List.<String>of() : c.goals)
+            {
+                if (out.size() < max && check(state, content, own, target, cb, goal, day, s, null) == null)
+                {
+                    out.add(new Option(cb, goal));
+                }
+            }
+        }
+        for (final String goal : NO_CB_GOALS)
+        {
+            if (out.size() < max && check(state, content, own, target, null, goal, day, s, null) == null)
+            {
+                out.add(new Option(null, goal));
+            }
+        }
+        return out;
+    }
+
+    /** Peace terms a player may propose (available ones in the data). */
+    public static List<String> proposable(final Content content)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final String t : List.of(WHITE_PEACE, HUMILIATION, "tribute", REPARATIONS))
+        {
+            final PeaceTermDef def = content.peaceTerms.get(t);
+            if (def != null && def.available)
+            {
+                out.add(t);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A peace proposal from {@code from} (Phase 5, design 19.5): {@code winner} is who gains by {@code term} (null for a
+     * white peace). An AI answers at once; another player's faction gets an offer to answer.
+     */
+    public static Proposal propose(final WorldState state, final Content content, final War w, final Nation from, final String term, final String winner,
+                                   final long day, final Settings s)
+    {
+        if (!w.running() || !w.involves(from.id) || !proposable(content).contains(term) || WHITE_PEACE.equals(term) != (winner == null)
+            || winner != null && !w.involves(winner))
+        {
+            return new Proposal("invalid", false, null);
+        }
+        final Nation other = state.nation(w.enemyOf(from.id));
+        if (other == null)
+        {
+            return new Proposal("invalid", false, null);
+        }
+        if (!other.isAi())
+        {
+            w.offerTerm = term;
+            w.offerWinner = winner;
+            w.offerFrom = from.id;
+            w.offerUntil = day + Math.max(1, s.battleInterval());
+            return new Proposal(null, true, null);
+        }
+        if (!aiAccepts(content, w, other, term, winner))
+        {
+            return new Proposal("refused", false, null);
+        }
+        return new Proposal(null, false, makePeace(state, content, w, term, winner == null ? null : state.nation(winner), day, s));
+    }
+
+    /** {@code by} accepts the offer waiting on {@code w}; null when there is none for them. */
+    public static News acceptOffer(final WorldState state, final Content content, final War w, final Nation by, final long day, final Settings s)
+    {
+        if (!w.running() || !w.hasOffer(day) || !w.involves(by.id) || by.id.equals(w.offerFrom))
+        {
+            return null;
+        }
+        final String winner = w.offerWinner;
+        return makePeace(state, content, w, w.offerTerm, winner == null ? null : state.nation(winner), day, s);
+    }
+
+    /** {@code by} turns the offer down; the war goes on. */
+    public static News refuseOffer(final War w, final Nation by, final long day)
+    {
+        if (!w.running() || !w.hasOffer(day) || !w.involves(by.id) || by.id.equals(w.offerFrom))
+        {
+            return null;
+        }
+        final String term = w.offerTerm;
+        final String from = w.offerFrom;
+        w.clearOffer();
+        log(w, day, "offer_refused", term, 0);
+        return new News(Kind.OFFER_REFUSED, w, by.id, from, term, 0);
     }
 
     private static void spend(final WorldState state, final String holder, final String target, final String cb)

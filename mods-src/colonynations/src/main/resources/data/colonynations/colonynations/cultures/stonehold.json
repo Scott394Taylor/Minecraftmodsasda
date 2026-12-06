@@ -38,6 +38,7 @@
     "haste": -0.5,
     "flattery": -0.8
   },
+  "raidType": "barbarian_raid",
   "weight": 0.9,
   "names": "stonehold",
   "governments": {

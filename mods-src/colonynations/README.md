@@ -45,7 +45,14 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   a treaty for war, and truces bind both sides. Wars are fought as abstract battles and sieges with casualties in
   simulated towns only; war score sets the peace terms (white peace, tribute, reparations, humiliation). Players who
   have met both sides get the news with the rulers' own words; the Faction panel shows wars and truces;
-  `/colonynations war` (operators) lists them. Player factions are not at war until Phase 5. Config `government.war`.
+  `/colonynations war` (operators) lists them. Config `government.war`.
+  Government Phase 5 part 1 (design section 19), only with `government.war.againstPlayers` on (off by default): AI
+  factions may go to war with a player's faction, always after an ultimatum the player can meet; their raids go
+  through MineColonies' raid system (raider type by culture, from the enemy's side) only while MineColonies' raiders
+  cannot break blocks or doors, otherwise they are settled without raiders; caravans near the enemy can be
+  intercepted; the player answers peace offers and proposes terms. The War Room on a foreign faction's Diplomacy tab
+  shows the war (score, losses, strength estimate, allies, raids) and gives the Sovereign Meet/Refuse, Accept/Decline,
+  the peace composer and declarations. Player against player stays off (and is left to War 'N Taxes when loaded).
   Factions, module 02, Phase 1 ([docs/factions/design.md](docs/factions/design.md)): all of a player's colonies form
   one faction; invite other players (`/colonynations faction invite|accept|leave|stay`), who get Officer or Friend rank
   in every faction colony; leaving takes your colonies after 3 days; a lost capital passes to the next settlement by

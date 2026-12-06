@@ -90,6 +90,16 @@
         "type": "number",
         "minimum": 0
       }
+    },
+    "raidType": {
+      "description": "MineColonies ground raid type a war raid by this culture uses (Government Phase 5, design 19.3).",
+      "enum": [
+        "barbarian_raid",
+        "egyptian_raid",
+        "amazon_raid",
+        "norsemen_raid",
+        "pirate_raid"
+      ]
     }
   },
   "required": [

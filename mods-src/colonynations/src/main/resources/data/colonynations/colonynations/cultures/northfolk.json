@@ -37,6 +37,7 @@
     "mockery": -0.4,
     "flattery": -1.0
   },
+  "raidType": "norsemen_raid",
   "weight": 1.0,
   "names": "northfolk",
   "governments": {

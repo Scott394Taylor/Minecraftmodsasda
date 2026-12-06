@@ -284,6 +284,11 @@ the same nations in the same places as before (all earlier simulation and soak t
 | `war.warDistance` | 4000 (100 to 100000) | Phase 4: blocks between capitals beyond which a rival is out of reach |
 | `war.battleIntervalDays` | 5 (2 to 60) | Phase 4: days between engagements of a war; peace talks fall halfway between |
 | `war.addonModIds` | empty | Phase 4: further mod ids that count as a war addon (R-G6), besides War 'N Taxes |
+| `war.againstPlayers` | **false** | Phase 5: wars may involve a player's faction (section 19). Off by default because spec 01 allows AI-versus-player war "only when enabled"; turning it off ends such wars in a white peace and drops waiting ultimatums |
+| `war.playerVsPlayer` | false | Phase 5: two players' factions may fight each other (needs `againstPlayers`); ignored while a war addon is loaded |
+| `war.raidsMayBreakBlocks` | false | Phase 5: run war raids through MineColonies even while its raiders may break blocks or doors (19.3) |
+| `war.interdictRadius` | 600 (0 to 10000) | Phase 5: how close (blocks) a caravan's road must pass to an enemy settlement to be at risk (19.4) |
+| `war.ultimatumDays` | 3 (1 to 30) | Phase 5: days a player's faction has to answer an AI's ultimatum (19.2) |
 
 With `enabled` false the seat modules are still present on the Town Hall (the module list must be the same on
 client and server and is fixed at startup), but nobody can be appointed. AI nations keep a government and its state
@@ -330,7 +335,17 @@ either way, because Colony Nations' diplomacy reads its decision numbers from th
   gives the victim a `broken_treaty` casus belli; a player faction is refused; a hostility hook that says no cancels;
   the war and the truce survive a save round trip.
 
-The spec's remaining GameTests (block damage, 200-day soak) belong to their phases.
+- Phase 5 unit tests: `PlayerWarsTest` (11): ultimatum first and meeting it, a refused or ignored ultimatum means war,
+  the switches end wars, abstract raids never hurt the colony (19.3 worked example), MineColonies raids score when they
+  end (and the limits), caravan interdiction (19.4), peace offers wait for the player, AI answers to proposals,
+  two players negotiate themselves, the War Room's declarations, save and load. `WarsTest.playerWarsFollowTheSwitches`.
+- Phase 5 GameTest: `PlayerWarGameTests.aiWarOnAPlayerColony` (batch `colonynations_playerwar`), spec deliverable 9
+  "No player block damage with default config": a real colony, default config refuses; with `againstPlayers` on an
+  ultimatum comes first, the War Room answers it (a stranger cannot), the raid under MineColonies' default config
+  changes no block and no citizen, a forged acceptance is refused, a white peace from the War Room ends the war, a
+  declaration from the War Room starts one and switching off ends it.
+
+The spec's remaining GameTest (200-day soak) belongs to Phase 6.
 
 ## 11. Policies (Phase 2)
 
@@ -683,8 +698,8 @@ war goals; the declaration decision "expected value of the war goal × War Suppo
 strength gap − war weariness − treaty and honor penalties" with the formula shown; honor-bound governments need a valid
 casus belli; AI-vs-AI war resolved abstractly through campaigns, with reports to players who know both factions;
 peace through leaders, war score deciding the terms, truces blocking re-declaration. Phase 4 builds all of that for AI
-factions. A faction with a player in it is never at war in Phase 4 (`check` returns `player`); raids, interdiction and
-objective sieges against players, and the War Room, are Phase 5. Captives (section 1.5) are Phase 7.
+factions. In Phase 4 a faction with a player in it was never at war; Phase 5 (section 19) adds those wars behind the
+`againstPlayers` switch (off by default). Captives (section 1.5) are Phase 7.
 
 Code: `war/Wars` (pure: grievances, strength, declaration, campaign, peace), `war/War` and `war/Grievance` (saved in
 `WorldState.wars` and `WorldState.grievances`), `core/WarService` (the daily run, news, events, leader lines). Data:
@@ -763,7 +778,8 @@ Pen = Σ over treaties between them of 0.5 × |the treaty's break opinion|, + 15
 ```
 
 The best plan goes ahead when D ≥ `declareThreshold` (8) and the hard rules allow it, checked in this order:
-war switched off; a player faction (Phase 5); already at war with each other; a truce runs; the goal is unavailable or
+war switched off; a player's faction while `againstPlayers` is off (`players_off`), or two players' factions while
+`playerVsPlayer` is off (`pvp_off`) or a war addon is loaded (`pvp_addon`) (section 19.1); already at war with each other; a truce runs; the goal is unavailable or
 not justified (or the grievance has run out); `honour_treaty`: a government or ruler that cannot break treaties
 (Honor-bound, Honorable) never declares while a treaty binds the two; `honour_no_cb`: an Honor-bound government needs
 a casus belli (spec 3.4); `busy`: one offensive war at a time; `limit`: `maxActiveWars` wars in the world; and
@@ -840,8 +856,8 @@ ultimatums and peace. Other mods get `WarDeclaredEvent`, `BattleResolvedEvent` a
 war by cancelling the `HostilityEvent` of kind `war`. Admin: `/colonynations war` lists running wars.
 
 War addons (R-G6): Colony Nations looks for War 'N Taxes by its mod id and for any id in `war.addonModIds`, and logs
-what it finds; Phase 4 fights no player wars, so there is nothing to hand over yet. In Phase 5, player-vs-player war
-stays off while such an addon is loaded (spec 3.4 and its compatibility rules).
+what it finds. Since Phase 5, player-vs-player war stays off while such an addon is loaded (spec 3.4 and its
+compatibility rules; section 19.1).
 
 ### 18.8 Soak
 
@@ -851,3 +867,152 @@ a siege won, tribute after 7 days, final score 26) and one accepted ultimatum (s
 47659830441) the same wars, mean day 4.09 ms and worst of days 2 to 100 15.43 ms. Wars are rare because rivals
 must stand Unfriendly or worse and hold a grievance, and the soak's factions mostly stand Cold or better (R-G20). The
 balance pass and the 200-day soak that reports wars are Phase 6's exit criterion.
+
+## 19. Wars that involve a player's faction (Phase 5, part 1)
+
+Spec 01 section 3.4, "AI vs player (only when enabled)": themed raids on the player colony through MineColonies' raid
+system, arriving from the enemy's direction, styled to the enemy culture; caravan interdiction on contested routes;
+sieges of objectives; never block damage to player colonies by default; player-vs-player delegated to War 'N Taxes if
+installed, otherwise off by default. Hard constraints: "Player colonies are never damaged by AI factions unless the
+player has enabled war against them in config **and** is at war with that faction", and "war declarations ... always
+need the player" (section 4). Section 5.4: the War Room shows war goals, war score, armies and strength estimates,
+active raids and sieges, allies' contributions and a peace proposal composer.
+
+Part 1 (this section) builds the switches, ultimatums, raids, interdiction, peace with a player and the War Room.
+Part 2 builds sieges of objectives (19.8). Code: `war/Wars` (pure), `war/Demand`, `core/WarService` (the game side),
+`core/WarRoom` (the panel rows). Every number is game balance, not a historical claim.
+
+### 19.1 Switches
+
+| Config (`government.war`) | Default | Effect |
+|---|---|---|
+| `againstPlayers` | false | A war may involve a player's faction. Off: `check` refuses with `players_off`, a running such war ends in a white peace the next day, and waiting ultimatums are dropped (`Wars.endSwitchedOff`) |
+| `playerVsPlayer` | false | Two players' factions may fight (needs `againstPlayers`). Refused with `pvp_off`; with a war addon loaded (`addonModIds`, War 'N Taxes) with `pvp_addon`, and running ones end |
+| `raidsMayBreakBlocks` | false | See 19.3 |
+
+With the defaults nothing in this section happens: Colony Nations never touches a player's colony.
+
+### 19.2 Ultimatum first
+
+An AI faction reviews a player's faction like any rival (18.4: Unfriendly or worse, in reach, best plan D ≥ 8). It
+never declares on a player's faction straight away: it sends an ultimatum demanding the goal's term (tribute,
+reparations or humiliation) and waits `ultimatumDays` (3). The player's Sovereign answers in the War Room:
+
+- **Meet**: the term is applied as after a lost war, a truce starts, the grievance is spent (as an AI that gives in,
+  18.4).
+- **Refuse**, or no answer by the day after the deadline: the AI declares, if the rules still allow it (its casus
+  belli may have run out).
+
+While an ultimatum waits, the AI sends no other to that faction. The news reaches every member of the player's faction
+with the ruler's threaten line (section 17).
+
+Worked example [PlayerWarsTest]: five hamlets against a player's one-colony faction holding 50 currency, Broken treaty
+held: an ultimatum for tribute until day 103 (sent day 100). Met on day 101: 10 currency moves (a fifth of 50), truce
+to day 161.
+
+### 19.3 Raids
+
+In a war between an AI faction and a player's, every other engagement (18.5) is the AI's raid on the player's real
+colony nearest its capital (same dimension), and the others are field battles. No settlement of a player is ever
+besieged or occupied, and the player's colony never loses a citizen to the abstract war.
+
+A raid goes through MineColonies' raid manager (`IRaiderManager#raiderEvent`, ground truth section 3) only when all of
+these hold; otherwise it is settled abstractly:
+
+1. MineColonies' raiders cannot break blocks or doors: its server config `raidersbreakblocks` and `raidersbreakdoors`
+   are both false (both default to true, `api/configuration/ServerConfiguration.java:180,184`), or `raidsMayBreakBlocks`
+   is on. This is how "never block damage by default" is kept: with the defaults of both mods, no raider spawns.
+2. The colony is active and not already raided.
+3. MineColonies agrees (`forcedSpawn` false, so its own `canRaid()` applies: not Peaceful, colony raids on, someone
+   important near; and the colony is big enough for its raid level).
+
+The raid's type is the AI culture's `raidType` (Valeborn and Stonehold `barbarian_raid`, Northfolk `norsemen_raid`,
+Sunreach `egyptian_raid`, Jadecourt `amazon_raid`; a look and feel choice for invented cultures, not a historical
+claim), without ships, and MineColonies sizes the horde. "From the enemy's direction": of five spawn points
+MineColonies' own `calculateSpawnLocation()` proposes, the one most toward the AI's capital is passed as the location
+(a best effort; MineColonies picks when none fits). A war raid also counts as the colony's raid for MineColonies (it
+resets the nights since the last raid, `RaidManager.java:325-326`).
+
+**MineColonies raid scoring.** Raiders of that colony and its citizens who die while the raid runs are counted (any
+cause, an approximation). When MineColonies reports the colony no longer raided (checked every 5 seconds; a raid that
+never started counts as over after one Minecraft day), the AI gains `clamp(4 × citizens lost − 1 × raiders killed,
+−10, +15)` war score from its side, and each citizen lost adds 0.2 to the player faction's war weariness.
+
+**Abstract raid.** Like a siege that cannot take the colony: the colony holds with `held = 1.25 × its power × factor +
+0.5 × max(0, side(player) − that)`, the AI's side × climate (18.5), `P(raid) = AI / (AI + held)`. Won: +8 for the AI.
+Lost: −5 and the AI's largest simulated town loses 5 % of its people (at least one).
+
+Worked examples [PlayerWarsTest]: an AI with five hamlets (side 15) raids a player's colony with the hamlet's numbers
+(power 4, factor 0.75): `held = 1.25 × 3 + 0.5 × (3 − 3) = 3.75`, `P = 15 / 18.75 = 0.8`. A MineColonies raid that
+cost 2 citizens and 3 raiders: `4 × 2 − 3 = +5`; 10 citizens: +40, capped at +15; 20 raiders and no citizen: −10.
+When the player attacked, the defending AI's +4 counts against the attacker: score −4.
+
+A player's colonies are measured before each war day while `againstPlayers` is on (buildings, citizens, defence from
+the building profiles; read only), so strengths reflect what the colony has.
+
+### 19.4 Caravan interdiction
+
+Each caravan of a player's faction at war is rolled once against each war it meets:
+
+- one already on its way to the enemy is **seized** (trade with a faction at war is refused from then on, like an
+  embargo);
+- otherwise, when its road (a straight line from the colony to the town) passes within `interdictRadius` (600) blocks
+  of an enemy settlement, it is **intercepted** with chance `0.5 × P(enemy against the player)`.
+
+An intercepted or seized caravan is lost (reported on its arrival day, naming the enemy) and the enemy gains 3 war
+score. Worked example [PlayerWarsTest]: a road from (0, 0) to (4000, 0) passes an enemy town at (2000, 0) at distance
+0; both sides have strength 3, so `P = 0.5` and the chance is 0.25 (the test expects 70 to 130 of 400 caravans); a
+town 2000 blocks off the road is safe. Distance to a road: a point at (2000, 300) is 300 from it, a point
+at (5000, 0) 1000 (past its end).
+
+### 19.5 Peace with a player
+
+The player's Sovereign answers for their faction, so in a war with a player nothing is decided for them:
+
+- At the talks (18.6) the AI's terms, when it is ahead, become an **offer** that waits until the day before the next
+  talks; an AI behind offers to give in when its own acceptance would be 0 or more; a white peace is offered only
+  when the AI wants out. The player accepts or declines in the War Room.
+- The player may **propose** white peace, or one of tribute, humiliation and reparations in either side's favour. An
+  AI answers at once: a white peace when it wants out or is not 15 ahead; a term in its own favour always; a term it
+  pays when `acceptance = score from the winner's side + 0.5 × its weariness + 0.5 × (50 − its War Support) − cost ≥ 0`
+  (18.6 with the score taken from the winner's side). Two players' factions send each other offers.
+
+Worked examples [PlayerWarsTest]: AI attacker 25 ahead on a tribute war: tribute is offered; accepted, a fifth of the
+player's 100 currency (20) moves. AI 22 behind: reparations `22 + 0 + 0.5 × (50 − 60) − 25 = −8`, no offer; 35
+behind: 5, it offers reparations. A player 30 ahead proposes reparations: `30 − 5 − 25 = 0`, accepted (at 28: −2,
+refused). A player's white peace is refused by a fresh AI 20 ahead and accepted at 10.
+
+### 19.6 War Room
+
+On a foreign faction's card in the Faction panel (spec 02), Diplomacy tab, above the audience: the own card's five tab
+buttons are taken (D-G16). It shows, for the viewer's faction against that one:
+
+- a waiting ultimatum (term, casus belli, deadline) with **Meet** and **Refuse**;
+- the war: goal, casus belli, start day, war score from the viewer's side, attacker or defender; battles, sieges,
+  raids and both sides' losses; the strength of the viewer's side and the enemy's as a band (weaker, about as strong,
+  stronger, much stronger: ratio below 2/3, up to 1.5, up to 3, above), allies on both sides, a running raid with its
+  count so far, occupied settlements;
+- a peace offer with **Accept** and **Decline**, or the viewer's own offer waiting;
+- the proposal composer (white peace; each term for us or for them);
+- with no war: truces, and the declarations the rules allow (`Wars.declarable`: each casus belli held with each goal
+  it justifies, then tribute and humiliation without one; at most 6), or why none is possible.
+
+Only the Sovereign gets the buttons (spec 01 section 4: war declarations always need the player; D-G16). Every action
+(`war:meet:<id>`, `war:refuse:<id>`, `war:accept:<war>`, `war:decline:<war>`, `war:propose:<war>:<term>:<us|them|none>`,
+`war:declare:<cb|none>:<goal>`) is checked again on the server (`WarService.act`): the viewer's rank, the switch, that
+the ultimatum or war is between the viewer's faction and the card's, and the declaration rules.
+
+### 19.7 News
+
+Each side's members hear everything about their own war in chat (ultimatum and raid starts in red), with the AI
+ruler's threaten, war and peace lines; ultimatums, raids, interceptions and offers are private to the two sides; the
+rest goes to players who know both, as in 18.7. With MineColonies' default config the player is told once per raid
+that it was settled without raiders, and why. `BattleResolvedEvent` also fires for raids.
+
+### 19.8 Not built yet (Phase 5 part 2 and later)
+
+- Sieges of objectives (contested joint projects; outposts and border settlements need modules 05 and 03), and a
+  player capturing an AI settlement by holding its Town Hall area.
+- Delegating war to a council (spec section 4 keeps declarations with the player anyway).
+- Captives from raids (Phase 7).
+

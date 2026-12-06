@@ -32,10 +32,10 @@ class WarsTest
 {
     private static final Content C = TestContent.get();
     private static final Wars.Settings S = Wars.Settings.defaults();
-    private static final long DAY = 100;
+    static final long DAY = 100;
 
     /** The docs/02 hamlet: population 3, six level-1 buildings (Strength.of = 3), defence 1 (town hall level 1). */
-    private static Settlement hamlet(final String id, final String nation, final int x)
+    static Settlement hamlet(final String id, final String nation, final int x)
     {
         final Settlement s = new Settlement();
         s.id = id;
@@ -52,7 +52,7 @@ class WarsTest
     }
 
     /** An AI monarchy with {@code towns} hamlets, Stability 50, War Support 60, no traits and no personalities. */
-    private static Nation faction(final WorldState state, final String id, final int towns, final int x)
+    static Nation faction(final WorldState state, final String id, final int towns, final int x)
     {
         final Nation n = new Nation();
         n.id = id;
@@ -79,7 +79,7 @@ class WarsTest
         return n;
     }
 
-    private static WorldState world()
+    static WorldState world()
     {
         final WorldState state = new WorldState();
         state.day = DAY;
@@ -175,13 +175,23 @@ class WarsTest
     }
 
     @Test
-    void playersAreNotPartOfPhaseFour()
+    void playerWarsFollowTheSwitches()
     {
         final WorldState state = world();
         final Nation a = faction(state, "a", 2, 0);
         final Nation p = faction(state, "p", 1, 2000);
+        final Nation q = faction(state, "q", 1, 4000);
         p.kind = NationKind.PLAYER;
-        assertEquals("player", Wars.check(state, C, a, p, null, "tribute", DAY, S, null));
+        q.kind = NationKind.PLAYER;
+        assertEquals("players_off", Wars.check(state, C, a, p, null, "tribute", DAY, S, null), "off by default (spec 01: only when enabled)");
+        assertEquals("players_off", Wars.check(state, C, p, a, null, "tribute", DAY, S, null));
+        final Wars.Settings on = S.withPlayers(true, false, false);
+        assertNull(Wars.check(state, C, a, p, null, "tribute", DAY, on, null), "Phase 5: an AI may go to war with a player's faction");
+        assertNull(Wars.check(state, C, p, a, null, "tribute", DAY, on, null), "and a player's faction with an AI");
+        assertEquals("pvp_off", Wars.check(state, C, p, q, null, "tribute", DAY, on, null), "player against player is off by default");
+        assertNull(Wars.check(state, C, p, q, null, "tribute", DAY, S.withPlayers(true, true, false), null));
+        assertEquals("pvp_addon", Wars.check(state, C, p, q, null, "tribute", DAY, S.withPlayers(true, true, true), null),
+            "a loaded war addon owns player against player");
         assertEquals("disabled", Wars.check(state, C, a, p, null, "tribute", DAY, new Wars.Settings(false, 60, 8, 120, 4, 4000, 5, 50), null));
     }
 

@@ -29,6 +29,27 @@ public final class War
     public List<String> defenderAllies = new ArrayList<>();
     public int casualtiesAttacker;
     public int casualtiesDefender;
+    /** Raids on a player's colony (Phase 5, design 19.3), abstract or through MineColonies' raid manager. */
+    public int raids;
+    /**
+     * A raid MineColonies is running for this war (Phase 5): the player settlement it struck, its colony, when it began
+     * and what it cost so far. {@code raidSettlement} is null when no raid runs.
+     */
+    public String raidSettlement;
+    public int raidColonyId = -1;
+    public String raidDimension;
+    public long raidDay = -1;
+    public long raidTick = -1;
+    public int raidKilled;
+    public int raidLost;
+    /**
+     * A peace offer waiting for a player's answer (Phase 5, design 19.5): the term, who would win by it (null for a
+     * white peace), who made the offer and the last day it stands. {@code offerTerm} is null when none waits.
+     */
+    public String offerTerm;
+    public String offerWinner;
+    public String offerFrom;
+    public long offerUntil = -1;
     /** After peace: the term imposed and who won (null for a white peace). */
     public String term;
     public String winner;
@@ -59,6 +80,30 @@ public final class War
     public double scoreFor(final String nation)
     {
         return nation.equals(attacker) ? score : -score;
+    }
+
+    public boolean hasOffer(final long day)
+    {
+        return offerTerm != null && day <= offerUntil;
+    }
+
+    public void clearOffer()
+    {
+        offerTerm = null;
+        offerWinner = null;
+        offerFrom = null;
+        offerUntil = -1;
+    }
+
+    public void clearRaid()
+    {
+        raidSettlement = null;
+        raidColonyId = -1;
+        raidDimension = null;
+        raidDay = -1;
+        raidTick = -1;
+        raidKilled = 0;
+        raidLost = 0;
     }
 
     public void repair()

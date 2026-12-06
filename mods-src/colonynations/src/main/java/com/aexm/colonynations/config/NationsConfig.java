@@ -111,6 +111,12 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue WAR_DISTANCE;
     public static final ModConfigSpec.IntValue WAR_BATTLE_INTERVAL;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> WAR_ADDON_IDS;
+    // Government Phase 5: wars that involve a player's faction (design section 19)
+    public static final ModConfigSpec.BooleanValue WAR_AGAINST_PLAYERS;
+    public static final ModConfigSpec.BooleanValue WAR_PLAYER_VS_PLAYER;
+    public static final ModConfigSpec.BooleanValue WAR_RAIDS_MAY_BREAK_BLOCKS;
+    public static final ModConfigSpec.IntValue WAR_INTERDICT_RADIUS;
+    public static final ModConfigSpec.IntValue WAR_ULTIMATUM_DAYS;
     // Player relations and town life
     public static final ModConfigSpec.BooleanValue PLAYER_RELATIONS;
     public static final ModConfigSpec.BooleanValue TOWN_LIFE;
@@ -320,8 +326,8 @@ public final class NationsConfig
                 "ministry effect (seats can still be staffed).").define("ministries", true);
         b.push("war");
         WAR = b.comment("Phase 4: AI factions declare war on each other, fight abstract campaigns and make peace (design section 18).",
-                "Only AI factions fight: wars that involve a player's faction come with Phase 5. Off: no new wars; running wars",
-                "go on until peace.").define("enabled", true);
+                "Wars that involve a player's faction also need againstPlayers. Off: no new wars; running wars go on until peace.")
+            .define("enabled", true);
         WAR_TRUCE_DAYS = b.comment("Days after a peace (or an ultimatum that was met) before the two may go to war again.")
             .defineInRange("truceDays", 60, 0, 3650);
         WAR_DECLARE_THRESHOLD = b.comment("An AI faction declares war when the war's value D reaches this (design 18.4). Higher: fewer wars.")
@@ -336,6 +342,19 @@ public final class NationsConfig
         WAR_ADDON_IDS = b.comment("Mod ids of war addons besides War 'N Taxes (detected by its own id). When one is loaded, Colony Nations",
                 "leaves player-vs-player war to it. Fyrd 'N Fealty's id could not be confirmed, so it is not listed by default.")
             .defineListAllowEmpty("addonModIds", java.util.List.of(), () -> "", o -> o instanceof String);
+        WAR_AGAINST_PLAYERS = b.comment("Phase 5 (design section 19): AI factions may go to war with a player's faction (always after an ultimatum",
+                "the player can meet), and a player's Sovereign may declare war on an AI faction. Off by default, as spec 01 asks.",
+                "Turning it off ends every war that involves a player's faction in a white peace.").define("againstPlayers", false);
+        WAR_PLAYER_VS_PLAYER = b.comment("Two players' factions may go to war with each other (needs againstPlayers). Ignored while a war addon",
+                "is loaded: player-vs-player war is then left to it.").define("playerVsPlayer", false);
+        WAR_RAIDS_MAY_BREAK_BLOCKS = b.comment("A war raid is run by MineColonies' own raid system only while its raiders cannot break blocks or",
+                "doors (MineColonies server config raidersbreakblocks = false and raidersbreakdoors = false; both default to true).",
+                "Otherwise the raid is settled without raiders and the colony is not touched. true: run MineColonies raids anyway.")
+            .define("raidsMayBreakBlocks", false);
+        WAR_INTERDICT_RADIUS = b.comment("A caravan of a player's faction at war is at risk when its road passes this close (blocks) to an enemy",
+                "settlement; one sent to the enemy is always seized.").defineInRange("interdictRadius", 600, 0, 10000);
+        WAR_ULTIMATUM_DAYS = b.comment("Days a player's faction has to answer an AI faction's ultimatum before it declares war.")
+            .defineInRange("ultimatumDays", 3, 1, 30);
         b.pop();
         b.pop();
 
@@ -455,11 +474,18 @@ public final class NationsConfig
             GOV_ELECTION_DAYS.get(), government() && GOV_MINISTRIES.get());
     }
 
-    /** Government Phase 4: war settings (enabled only with the government module). */
+    /** Government Phase 4: war settings (enabled only with the government module); no war addon loaded. */
     public static com.aexm.colonynations.war.Wars.Settings warSettings()
     {
+        return warSettings(false);
+    }
+
+    /** War settings; {@code addonLoaded}: a war addon is loaded (player-vs-player war is left to it). */
+    public static com.aexm.colonynations.war.Wars.Settings warSettings(final boolean addonLoaded)
+    {
         return new com.aexm.colonynations.war.Wars.Settings(government() && WAR.get(), WAR_TRUCE_DAYS.get(), WAR_DECLARE_THRESHOLD.get(),
-            WAR_MAX_DAYS.get(), WAR_MAX_ACTIVE.get(), WAR_DISTANCE.get(), WAR_BATTLE_INTERVAL.get(), LEDGER_SIZE.get());
+            WAR_MAX_DAYS.get(), WAR_MAX_ACTIVE.get(), WAR_DISTANCE.get(), WAR_BATTLE_INTERVAL.get(), LEDGER_SIZE.get(), WAR_AGAINST_PLAYERS.get(),
+            WAR_PLAYER_VS_PLAYER.get(), WAR_RAIDS_MAY_BREAK_BLOCKS.get(), addonLoaded, WAR_INTERDICT_RADIUS.get(), WAR_ULTIMATUM_DAYS.get());
     }
 
     /** Government module on (also false while the config is not loaded yet). */
