@@ -7,6 +7,7 @@ import com.aexm.colonyrelations.api.Stat;
 import com.aexm.colonyrelations.api.Trait;
 import com.aexm.colonyrelations.config.RelationsConfig;
 import com.aexm.colonyrelations.content.JobGroup;
+import com.aexm.colonyrelations.core.life.LifePaths;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
@@ -24,8 +25,9 @@ import java.util.Optional;
  * Citizen ↔ citizen familiarity (spec section 11 performance model): once per second, each colony evaluates 1/60
  * of its citizens, so every citizen gets one turn per minute.
  * <p>
- * Phase 1 only builds acquaintance: a citizen near others gains Familiarity toward them; coworkers and housemates
- * get a daily bonus. Courtship, dates and the other life paths use this same turn from Phase 2 on.
+ * This turn only builds acquaintance: a citizen near others gains Familiarity toward them; coworkers and housemates
+ * get a daily bonus. Courtship, dates and the other life paths (Phase 2) run from the same once-a-second pass but on
+ * their own in-game clock, one step per in-game hour: see {@link LifePaths}.
  * Measured cost is reported by {@code /colonyrelations debug perf}.
  */
 public final class SocialScheduler
@@ -86,6 +88,10 @@ public final class SocialScheduler
         {
             return;
         }
+        final RelationsService svc = RelationsService.of(colony);
+        // Phase 2: the hourly life paths (courtship, weddings, events, moods) keep their own in-game clock.
+        LifePaths.tick(svc);
+
         final List<ICitizenData> citizens = colony.getCitizenManager().getCitizens();
         final int n = citizens.size();
         if (n < 2)
@@ -95,7 +101,6 @@ public final class SocialScheduler
         final String key = colony.getDimension().location() + "|" + colony.getID();
         final int perRun = (n + SLICES - 1) / SLICES;
         int cursor = CURSORS.getOrDefault(key, 0);
-        final RelationsService svc = RelationsService.of(colony);
         for (int i = 0; i < perRun; i++)
         {
             cursor = (cursor + 1) % n;

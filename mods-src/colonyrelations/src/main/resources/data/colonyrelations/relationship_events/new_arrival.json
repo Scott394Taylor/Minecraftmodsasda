@@ -1,0 +1,78 @@
+{
+  "title": "event.colonyrelations.new_arrival.title",
+  "text": "event.colonyrelations.new_arrival.text",
+  "window_days": 2,
+  "choices": [
+    {
+      "id": "name_it",
+      "implicit_downside": true,
+      "effects": [
+        {
+          "type": "name_child",
+          "target": "child"
+        },
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "a",
+            "b"
+          ],
+          "to": "leader",
+          "add": 5
+        }
+      ]
+    },
+    {
+      "id": "parents_name",
+      "default": true,
+      "implicit_downside": true,
+      "effects": [
+        {
+          "type": "happiness",
+          "targets": [
+            "a",
+            "b"
+          ],
+          "points": 8,
+          "days": 3,
+          "id": "naming"
+        }
+      ]
+    },
+    {
+      "id": "celebration",
+      "requires": [
+        {
+          "type": "items",
+          "item": "minecraft:cake",
+          "count": 1
+        }
+      ],
+      "effects": [
+        {
+          "type": "consume",
+          "item": "minecraft:cake",
+          "count": 1
+        },
+        {
+          "type": "happiness",
+          "targets": [
+            "colony"
+          ],
+          "points": 3,
+          "days": 2,
+          "id": "celebration"
+        },
+        {
+          "type": "work_speed",
+          "targets": [
+            "colony"
+          ],
+          "percent": -10,
+          "days": 1
+        }
+      ]
+    }
+  ]
+}

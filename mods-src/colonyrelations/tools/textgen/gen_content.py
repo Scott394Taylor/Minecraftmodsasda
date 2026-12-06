@@ -1,7 +1,8 @@
 """Generates Colony Relations' data files and en_us.json from lines.py and the tables below.
 
 Run from anywhere:  python3 -I tools/textgen/gen_content.py <mod dir>
-Writes: src/main/resources/data/colonyrelations/{traits,gift_tastes,job_groups,dialogue}/*.json and
+Writes: src/main/resources/data/colonyrelations/{traits,gift_tastes,job_groups,dialogue,relationship_events}/*.json,
+        the feast_food item tag (events.py) and
         src/main/resources/assets/colonyrelations/lang/en_us.json (fully regenerated; edit text here, not there).
 Fails on duplicate lines or unknown placeholders.
 """
@@ -13,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lines  # noqa: E402
+import events  # noqa: E402
 
 PLACEHOLDERS = ["player", "citizen", "job", "item", "time_of_day", "weather", "building", "spouse", "spouse_term", "memory"]
 
@@ -134,7 +136,7 @@ def write(path, doc):
 def main(mod_dir):
     res = os.path.join(mod_dir, "src", "main", "resources")
     data = os.path.join(res, "data", "colonyrelations")
-    for sub in ("traits", "gift_tastes", "job_groups", "dialogue"):
+    for sub in ("traits", "gift_tastes", "job_groups", "dialogue", "relationship_events"):
         shutil.rmtree(os.path.join(data, sub), ignore_errors=True)
 
     for t, w in TRAITS.items():
@@ -145,6 +147,9 @@ def main(mod_dir):
         write(os.path.join(data, "job_groups", g + ".json"), {"jobs": ["minecolonies:" + j for j in jobs]})
 
     lang = dict(UI)
+    for name, doc in events.build(lang).items():
+        write(os.path.join(data, "relationship_events", name + ".json"), doc)
+    write(os.path.join(data, "tags", "item", "feast_food.json"), {"replace": False, "values": events.FEAST_FOOD})
     seen = {}
     count = 0
     per_context = {}

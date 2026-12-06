@@ -1,0 +1,140 @@
+{
+  "title": "event.colonyrelations.grief.title",
+  "text": "event.colonyrelations.grief.text",
+  "window_days": 2,
+  "choices": [
+    {
+      "id": "funeral",
+      "effects": [
+        {
+          "type": "scale_mood",
+          "id": "grief",
+          "targets": [
+            "a",
+            "kin"
+          ],
+          "scale": 0.5
+        },
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": 8
+        },
+        {
+          "type": "happiness",
+          "targets": [
+            "colony"
+          ],
+          "points": 2,
+          "days": 3,
+          "id": "funeral"
+        },
+        {
+          "type": "work_speed",
+          "targets": [
+            "colony"
+          ],
+          "percent": -10,
+          "days": 1
+        }
+      ]
+    },
+    {
+      "id": "leave",
+      "effects": [
+        {
+          "type": "scale_mood",
+          "id": "grief",
+          "targets": [
+            "a"
+          ],
+          "scale": 0.7
+        },
+        {
+          "type": "leave_day",
+          "targets": [
+            "a"
+          ],
+          "days": 3
+        }
+      ]
+    },
+    {
+      "id": "confidant",
+      "requires": [
+        {
+          "type": "role",
+          "role": "confidant"
+        }
+      ],
+      "effects": [
+        {
+          "type": "scale_mood",
+          "id": "grief",
+          "targets": [
+            "a"
+          ],
+          "scale": 0.6
+        },
+        {
+          "type": "stat",
+          "stat": "affinity",
+          "from": [
+            "confidant"
+          ],
+          "to": [
+            "a"
+          ],
+          "add": 10,
+          "mutual": true
+        },
+        {
+          "type": "work_speed",
+          "targets": [
+            "confidant"
+          ],
+          "percent": -15,
+          "days": 3
+        }
+      ]
+    },
+    {
+      "id": "keep_working",
+      "default": true,
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": -20
+        },
+        {
+          "type": "chance",
+          "p": 0.25,
+          "effects": [
+            {
+              "type": "schedule",
+              "days": 10,
+              "effects": [
+                {
+                  "type": "depart",
+                  "targets": [
+                    "a"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

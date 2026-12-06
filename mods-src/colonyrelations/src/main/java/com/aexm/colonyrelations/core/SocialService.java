@@ -365,7 +365,9 @@ public final class SocialService
                 own.add(r);
             }
         }
-        own.sort(Comparator.comparingDouble((IRelationship r) -> r.get(Stat.FAMILIARITY) + Math.abs(r.get(Stat.AFFINITY))).reversed());
+        // A partner (courting, engaged, married, separated) always leads the circle; then the strongest ties.
+        own.sort(Comparator.comparing((IRelationship r) -> !r.state().exclusive())
+            .thenComparing(Comparator.comparingDouble((IRelationship r) -> r.get(Stat.FAMILIARITY) + Math.abs(r.get(Stat.AFFINITY))).reversed()));
         for (final IRelationship r : own.subList(0, Math.min(CIRCLE_SIZE, own.size())))
         {
             final ICitizenData other = svc.citizen(r.to().citizenId());

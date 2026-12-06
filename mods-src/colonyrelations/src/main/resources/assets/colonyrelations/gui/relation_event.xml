@@ -1,0 +1,34 @@
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" size="400 244"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd">
+    <!-- Decision window for a relationship event (spec section 10). Left: who and what. Right: up to four choices, each
+         with its outcome hint underneath. Background and buttons are MineColonies' own textures. -->
+    <image source="minecolonies:textures/gui/builderhut/builder_paper_wide2.png" size="400 244"/>
+
+    <button id="later" size="14 15" pos="375 10" source="minecolonies:textures/gui/button_x.png"/>
+
+    <text id="title" pos="18 16" size="156 11" color="black" textalign="MIDDLE"/>
+    <entityicon id="portrait0" pos="56 30" size="25 50" visible="false"/>
+    <entityicon id="portrait1" pos="112 30" size="25 50" visible="false"/>
+    <text id="text" pos="22 88" size="150 82" color="#202020" textscale="0.85" wrap="true"/>
+    <text id="timer" pos="22 176" size="150 44" color="#7A3B00" textscale="0.75" wrap="true"/>
+
+    <button id="choice0" pos="204 16" size="169 17" textcolor="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_large.png"
+            disabled="minecolonies:textures/gui/builderhut/builder_button_large_disabled.png"/>
+    <text id="hint0" pos="192 35" size="192 32" color="#404040" textscale="0.75" wrap="true"/>
+
+    <button id="choice1" pos="204 68" size="169 17" textcolor="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_large.png"
+            disabled="minecolonies:textures/gui/builderhut/builder_button_large_disabled.png"/>
+    <text id="hint1" pos="192 87" size="192 32" color="#404040" textscale="0.75" wrap="true"/>
+
+    <button id="choice2" pos="204 120" size="169 17" textcolor="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_large.png"
+            disabled="minecolonies:textures/gui/builderhut/builder_button_large_disabled.png"/>
+    <text id="hint2" pos="192 139" size="192 32" color="#404040" textscale="0.75" wrap="true"/>
+
+    <button id="choice3" pos="204 172" size="169 17" textcolor="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_large.png"
+            disabled="minecolonies:textures/gui/builderhut/builder_button_large_disabled.png"/>
+    <text id="hint3" pos="192 191" size="192 32" color="#404040" textscale="0.75" wrap="true"/>
+</window>

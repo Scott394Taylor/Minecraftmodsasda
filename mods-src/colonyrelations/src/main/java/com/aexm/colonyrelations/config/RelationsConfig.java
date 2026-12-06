@@ -1,7 +1,11 @@
 package com.aexm.colonyrelations.config;
 
 import com.aexm.colonyrelations.core.RomanceGate;
+import com.aexm.colonyrelations.core.life.LifeTuning;
 import net.neoforged.neoforge.common.ModConfigSpec;
+
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Server config, {@code saves/<world>/serverconfig/colonyrelations-server.toml}. Keys and defaults from spec
@@ -39,6 +43,14 @@ public final class RelationsConfig
     public static final ModConfigSpec.IntValue PROXIMITY_RANGE;
     public static final ModConfigSpec.BooleanValue LOG_COLONY_EVENTS;
 
+    public static final ModConfigSpec.EnumValue<LifeTuning.Pairing> CITIZEN_PAIRING;
+    public static final ModConfigSpec.ConfigValue<String> LEISURE_HOURS;
+    public static final ModConfigSpec.IntValue RING_WAIT_DAYS;
+    public static final ModConfigSpec.BooleanValue RING_REQUESTS;
+    public static final ModConfigSpec.IntValue WEDDING_HOUR;
+    public static final ModConfigSpec.BooleanValue AUTO_HOUSING;
+    public static final ModConfigSpec.BooleanValue ANNOUNCE_LIFE;
+
     static
     {
         final ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -75,6 +87,21 @@ public final class RelationsConfig
             .defineInRange("proximityRange", 6, 1, 32);
         b.pop();
 
+        b.push("life");
+        CITIZEN_PAIRING = b.comment("Who citizens court on their own: OPPOSITE (a man and a woman) or ANY (any two adults). Adults only, always.")
+            .defineEnum("citizenPairing", LifeTuning.Pairing.OPPOSITE);
+        LEISURE_HOURS = b.comment("Clock hours (0-23) in which each adult citizen takes one social action. Fewer hours = slower romances.")
+            .define("leisureHours", "6,7,12,13,17,18,19,20");
+        RING_WAIT_DAYS = b.comment("Days a citizen waits for a Wedding Ring before proposing without one (at a lower chance).")
+            .defineInRange("ringWaitDays", 2, 0, 30);
+        RING_REQUESTS = b.comment("File a normal colony request at the Town Hall when a citizen needs a Wedding Ring.")
+            .define("ringRequests", true);
+        WEDDING_HOUR = b.comment("Clock hour of wedding ceremonies.").defineInRange("weddingHour", 12, 0, 23);
+        AUTO_HOUSING = b.comment("Married couples move into one home by themselves when a home has room.").define("autoHousing", true);
+        ANNOUNCE_LIFE = b.comment("Tell the colony's players about courtships, engagements, weddings and separations in chat.")
+            .define("announceLifeEvents", true);
+        b.pop();
+
         b.push("debug");
         LOG_COLONY_EVENTS = b.comment("Log every MineColonies event Colony Relations receives (Phase 0 hook check).")
             .define("logColonyEvents", false);
@@ -90,6 +117,39 @@ public final class RelationsConfig
     public static boolean loaded()
     {
         return SPEC.isLoaded();
+    }
+
+    /** The life-path numbers for this server: spec defaults plus the switches above. */
+    public static LifeTuning lifeTuning()
+    {
+        final LifeTuning t = LifeTuning.defaults();
+        if (!loaded())
+        {
+            return t;
+        }
+        t.enableRomance = ENABLE_ROMANCE.get();
+        t.enableMarriage = ENABLE_MARRIAGE.get();
+        t.enableBreakups = ENABLE_BREAKUPS.get();
+        t.pairing = CITIZEN_PAIRING.get();
+        t.griefDays = GRIEF_DAYS.get();
+        final Set<Integer> hours = new HashSet<>();
+        for (final String part : LEISURE_HOURS.get().split(","))
+        {
+            try
+            {
+                final int h = Integer.parseInt(part.trim());
+                if (h >= 0 && h <= 23)
+                {
+                    hours.add(h);
+                }
+            }
+            catch (final NumberFormatException ignored)
+            {
+                // A bad entry is skipped; the rest still apply.
+            }
+        }
+        t.leisureHours = hours;
+        return t;
     }
 
     public static RomanceGate.Settings gateSettings()

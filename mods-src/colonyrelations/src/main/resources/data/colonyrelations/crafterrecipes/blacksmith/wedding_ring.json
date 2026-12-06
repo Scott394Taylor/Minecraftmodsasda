@@ -1,0 +1,18 @@
+{
+  "type": "recipe",
+  "crafter": "blacksmith_crafting",
+  "inputs": [
+    {
+      "count": 3,
+      "id": "minecraft:gold_ingot"
+    },
+    {
+      "id": "minecraft:emerald"
+    }
+  ],
+  "intermediate": "minecraft:air",
+  "result": {
+    "id": "colonyrelations:wedding_ring"
+  },
+  "show-tooltip": true
+}

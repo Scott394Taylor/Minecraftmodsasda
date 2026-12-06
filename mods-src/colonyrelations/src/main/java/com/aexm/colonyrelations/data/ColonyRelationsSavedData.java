@@ -71,7 +71,8 @@ public final class ColonyRelationsSavedData extends SavedData
             ColonyRelations.LOGGER.warn("[colonyrelations] save schema {} is newer than this build ({}); loading what is understood",
                 version, ColonyBook.SCHEMA_VERSION);
         }
-        // Future: if (version == 1) { tag = migrate1to2(tag); }
+        // 1 -> 2 (Phase 2) only added optional fields (marks, pending, scheduled, timed), so a schema-1 save loads as it
+        // is and needs no step here. Future: if (version == 2) { tag = migrate2to3(tag); }
         tag.putInt("schemaVersion", ColonyBook.SCHEMA_VERSION);
         return tag;
     }

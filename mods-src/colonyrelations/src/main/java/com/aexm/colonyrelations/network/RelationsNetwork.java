@@ -2,6 +2,7 @@ package com.aexm.colonyrelations.network;
 
 import com.aexm.colonyrelations.client.ClientPayloads;
 import com.aexm.colonyrelations.core.SocialService;
+import com.aexm.colonyrelations.events.EventService;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -39,10 +40,21 @@ public final class RelationsNetwork
                 }
             }));
 
+        registrar.playToServer(EventChoicePayload.TYPE, EventChoicePayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> {
+                if (ctx.player() instanceof ServerPlayer player)
+                {
+                    EventService.choose(player, payload.colonyId(), payload.dimension(), payload.uid(), payload.choiceId());
+                }
+            }));
+
         registrar.playToClient(CitizenSocialViewPayload.TYPE, CitizenSocialViewPayload.CODEC, (payload, ctx) ->
             ctx.enqueueWork(() -> ClientPayloads.onView(payload)));
 
         registrar.playToClient(DialogueLinePayload.TYPE, DialogueLinePayload.CODEC, (payload, ctx) ->
             ctx.enqueueWork(() -> ClientPayloads.onLine(payload)));
+
+        registrar.playToClient(EventOpenPayload.TYPE, EventOpenPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> ClientPayloads.onEvent(payload)));
     }
 }

@@ -2,6 +2,7 @@ package com.aexm.colonyrelations.client;
 
 import com.aexm.colonyrelations.network.CitizenSocialViewPayload;
 import com.aexm.colonyrelations.network.DialogueLinePayload;
+import com.aexm.colonyrelations.network.EventOpenPayload;
 import com.ldtteam.blockui.BOScreen;
 import net.minecraft.client.Minecraft;
 
@@ -26,5 +27,10 @@ public final class ClientPayloads
         {
             window.onLine(payload);
         }
+    }
+
+    public static void onEvent(final EventOpenPayload payload)
+    {
+        new WindowRelationEvent(payload).open();
     }
 }
