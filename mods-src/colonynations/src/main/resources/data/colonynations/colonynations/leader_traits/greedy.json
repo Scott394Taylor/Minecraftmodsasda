@@ -1,0 +1,12 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "tradePrice": 0.05
+  },
+  "drawbacks": {
+    "trust": -5
+  },
+  "excludes": [
+    "generous"
+  ]
+}

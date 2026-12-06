@@ -1,9 +1,18 @@
 package com.aexm.colonynations.data;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
-/** A government type (data/.../governments). Sets decision speed, treaty access and how hard it is to convince. */
+/**
+ * A government type (data/.../governments). Sets decision speed, treaty access and how hard it is to convince, and
+ * (Government v2, spec 01) its historical model, climate and style affinities, name forms, succession, starting
+ * stats and institutions. Display text (name, ruler titles, offices, institutions, strengths) is in the lang file
+ * under {@code colonynations.government.<id>.*}, {@code colonynations.office.<id>.<ministry>} and
+ * {@code colonynations.institution.<id>.<institution>}; the Historical Basis appendix
+ * (docs/government/historical-basis.md) holds the sources, at the anchor {@link #basis}.
+ */
 public final class GovernmentDef
 {
     public String id;
@@ -15,4 +24,52 @@ public final class GovernmentDef
     public double acceptanceThreshold = 6.0;
     /** Chance per decision that the leader changes (events: "leader changes"). */
     public double successionChance = 0.01;
+
+    /** Anchor of this government's section in the Historical Basis appendix, e.g. "basis-monarchy". */
+    public String basis;
+    /** Climate id -> selection multiplier K (docs/government/design.md, "Selection"). */
+    public Map<String, Double> climates = new LinkedHashMap<>();
+    /** K for a climate not listed in {@link #climates}. */
+    public double otherClimates = 0.5;
+    /** Style pack names that suit this government: S = 2 when the settlement's pack is one of them. */
+    public List<String> stylePacks = new ArrayList<>();
+    /** Style packs that always mean this government (Nordic Spruce -> Jarldom). A datapack can add pairings here. */
+    public List<String> forcedStylePacks = new ArrayList<>();
+    /** Nation-form keys (colonynations.nationform.&lt;key&gt;); the Kingdom form belongs to the Monarchy only. */
+    public List<String> nameForms = new ArrayList<>();
+    /** Succession rule id (colonynations.succession.&lt;id&gt;); Phase 2 makes each rule work. */
+    public String succession;
+    /** Starting stability, legitimacy and authority (0-100) before traits. */
+    public Map<String, Double> stats = new LinkedHashMap<>();
+    /** Personality id -> nudge n; selection multiplies by (1 + n) for each of the nation's personalities. */
+    public Map<String, Double> personalityNudge = new LinkedHashMap<>();
+    public List<Institution> institutions = new ArrayList<>();
+    /** Documented captive labour for this model (spec 1.5); null when the model has none. Used from Phase 7. */
+    public CaptiveLabor captiveLabor;
+
+    /** One historical institution; {@code source} is the label (S1, S2, ...) in the government's Historical Basis section. */
+    public static final class Institution
+    {
+        public String id;
+        public String source;
+    }
+
+    public static final class CaptiveLabor
+    {
+        public String work;
+        public List<String> exits = new ArrayList<>();
+    }
+
+    public double stat(final String key, final double fallback)
+    {
+        final Double v = stats == null ? null : stats.get(key);
+        return v == null ? fallback : v;
+    }
+
+    /** Climate multiplier K(g, climate). */
+    public double climateWeight(final String climate)
+    {
+        final Double k = climates == null || climate == null ? null : climates.get(climate);
+        return k == null ? otherClimates : k;
+    }
 }

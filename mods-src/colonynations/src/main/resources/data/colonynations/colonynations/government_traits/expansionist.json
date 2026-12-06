@@ -1,0 +1,14 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "foundingSpeed": 0.25
+  },
+  "drawbacks": {
+    "neighbourOpinion": -5
+  },
+  "governments": {
+    "military_order_state": 2,
+    "sapa_empire": 2
+  },
+  "climates": {}
+}

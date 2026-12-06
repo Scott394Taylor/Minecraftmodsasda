@@ -1,0 +1,16 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "guardTraining": 0.25,
+    "warSupport": 10
+  },
+  "drawbacks": {
+    "happiness": -0.5,
+    "neighbourOpinion": -5
+  },
+  "governments": {
+    "military_order_state": 3,
+    "jarldom": 2
+  },
+  "climates": {}
+}

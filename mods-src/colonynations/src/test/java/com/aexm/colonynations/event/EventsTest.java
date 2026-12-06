@@ -171,9 +171,9 @@ class EventsTest
     void ratesFollowTheConfiguredFrequency()
     {
         // Three met nations; every event is answered the day it comes (default choice), so the open limit never binds.
-        nation("n3", "sunreach", "council");
+        nation("n3", "sunreach", "polis");
         town("s3", state.nation("n3"), -1200, 300).population = 12;
-        nation("n4", "valeborn", "theocracy");
+        nation("n4", "valeborn", "ecclesiastical_principality");
         town("s4", state.nation("n4"), 600, -1800).population = 9;
         for (final String id : List.of("n3", "n4"))
         {
@@ -256,7 +256,7 @@ class EventsTest
     @Test
     void takingSidesMovesBothNations()
     {
-        final Nation third = nation("n3", "sunreach", "council");
+        final Nation third = nation("n3", "sunreach", "polis");
         town("s3", third, -2000, 0);
         Diplomacy.learn(third, "u1", Diplomacy.HEARD);
         final GameEvent e = fire("take_sides", third.id, null, null);
@@ -268,7 +268,7 @@ class EventsTest
     @Test
     void theRivalIsTheNationTheyAreUnfriendlyWith()
     {
-        final Nation third = nation("n3", "sunreach", "council");
+        final Nation third = nation("n3", "sunreach", "polis");
         town("s3", third, -2000, 0);
         final Relation r = state.relationOrCreate(ai.id, third.id);
         r.base = -30;
@@ -282,7 +282,7 @@ class EventsTest
     @Test
     void lookingTheOtherWayCostsReputationWithWitnesses()
     {
-        final Nation witness = nation("n3", "valeborn", "council");
+        final Nation witness = nation("n3", "valeborn", "polis");
         town("s3", witness, 3000, 0);
         Diplomacy.meet(state, content, player, witness, 0);
         state.relationOrCreate(witness.id, ai.id);
@@ -391,7 +391,7 @@ class EventsTest
         assertNull(Events.forced(state, content, content.events.get("project_overrun"), player, ai, home, 0), "no project being built");
         assertNull(Events.forced(state, content, content.events.get("treaty_renewal"), player, ai, home, 0), "no treaty");
         assertNull(Events.forced(state, content, content.events.get("take_sides"), player, ai, home, 0), "no other nation known");
-        final Nation third = nation("n3", "sunreach", "council");
+        final Nation third = nation("n3", "sunreach", "polis");
         town("s3", third, -2000, 0);
         Diplomacy.learn(third, "u1", Diplomacy.HEARD);
         assertEquals("n3", Events.forced(state, content, content.events.get("take_sides"), player, ai, home, 0).third());

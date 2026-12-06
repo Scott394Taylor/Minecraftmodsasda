@@ -1,0 +1,13 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "stability": 8
+  },
+  "drawbacks": {
+    "treatyChance": -0.3
+  },
+  "governments": {
+    "shogunate": 3
+  },
+  "climates": {}
+}

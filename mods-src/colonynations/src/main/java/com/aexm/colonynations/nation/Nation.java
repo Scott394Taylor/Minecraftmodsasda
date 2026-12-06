@@ -1,5 +1,7 @@
 package com.aexm.colonynations.nation;
 
+import com.aexm.colonynations.government.GovState;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -21,6 +23,8 @@ public final class Nation
     public String nameForm;
     public String culture;
     public String government;
+    /** Government v2 (spec 01): stats, traits and council. Null until set up (player nations: until they choose). */
+    public GovState gov;
     public List<String> personalities = new ArrayList<>();
     public String capital;
     public List<String> settlements = new ArrayList<>();

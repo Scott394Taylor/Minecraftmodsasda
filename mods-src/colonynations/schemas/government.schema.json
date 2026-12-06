@@ -19,6 +19,121 @@
       "items": {
         "type": "string"
       }
+    },
+    "basis": {
+      "type": "string",
+      "pattern": "^basis-[a-z_]+$"
+    },
+    "climates": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "otherClimates": {
+      "type": "number",
+      "minimum": 0
+    },
+    "stylePacks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "forcedStylePacks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "nameForms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "succession": {
+      "type": "string"
+    },
+    "stats": {
+      "type": "object",
+      "properties": {
+        "stability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "legitimacy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "authority": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
+    },
+    "personalityNudge": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "institutions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^S[0-9]+$"
+          }
+        },
+        "required": [
+          "id",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "captiveLabor": {
+      "type": "object",
+      "properties": {
+        "work": {
+          "type": "string",
+          "enum": [
+            "farm",
+            "mine",
+            "build"
+          ]
+        },
+        "exits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "manumission",
+              "ransom",
+              "exchange",
+              "release"
+            ]
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "work",
+        "exits"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

@@ -12,6 +12,7 @@ import content as C  # noqa: E402
 import dialogue as D  # noqa: E402
 import encounters as X  # noqa: E402
 import events as E  # noqa: E402
+import government as G  # noqa: E402
 
 STATIC_LANG = {
     # Standings and tiers
@@ -662,6 +663,9 @@ def main(mod_dir):
     for cid, c in C.CULTURES.items():
         body = {k: v for k, v in c.items() if k not in ("name", "desc")}
         body["names"] = cid
+        # Government v2 (spec 01): the culture's government weights come from government.py.
+        body["governments"] = G.CULTURE_GOVERNMENTS[cid]
+        body["traitWeights"] = G.CULTURE_TRAITS.get(cid, {})
         write_json(os.path.join(data, "cultures", cid + ".json"), body)
         lang[f"colonynations.culture.{cid}"] = c["name"]
         lang[f"colonynations.culture.{cid}.desc"] = c["desc"]
@@ -670,9 +674,7 @@ def main(mod_dir):
     for key, text in C.NATION_FORMS.items():
         lang[f"colonynations.nationform.{key}"] = text.replace("%s", "%1$s")
     lang["colonynations.nationform.realm"] = "Realm of %1$s"
-    for gid, g in C.GOVERNMENTS.items():
-        write_json(os.path.join(data, "governments", gid + ".json"), {k: v for k, v in g.items() if k != "name"})
-        lang[f"colonynations.government.{gid}"] = g["name"]
+    G.write(data, lang, write_json)
     for pid, p in C.PERSONALITIES.items():
         write_json(os.path.join(data, "personalities", pid + ".json"), {k: v for k, v in p.items() if k != "name"})
         lang[f"colonynations.personality.{pid}"] = p["name"]
@@ -747,7 +749,8 @@ def main(mod_dir):
                 lang[f"colonynations.dialogue.{culture}.{standing}.{i}"] = text
 
     write_json(os.path.join(res, "assets", "colonynations", "lang", "en_us.json"), dict(sorted(lang.items())))
-    print(f"cultures={len(C.CULTURES)} governments={len(C.GOVERNMENTS)} personalities={len(C.PERSONALITIES)} "
+    print(f"cultures={len(C.CULTURES)} governments={len(G.GOVERNMENTS)} gov_traits={len(G.GOV_TRAITS)} "
+          f"leader_traits={len(G.LEADER_TRAITS)} climates={len(G.CLIMATES)} personalities={len(C.PERSONALITIES)} "
           f"treaties={len(C.TREATIES)} events={len(E.EVENTS)} projects={len(C.PROJECTS)} goods={len(C.TRADE_GOODS)} "
           f"buildings={len(C.BUILDINGS)} encounters={len(X.ENCOUNTERS)} lang_keys={len(lang)}")
 

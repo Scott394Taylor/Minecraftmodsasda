@@ -1,0 +1,64 @@
+{
+  "decisionIntervalDays": 3,
+  "acceptanceThreshold": 6.0,
+  "successionChance": 0.006,
+  "allowedTreaties": [
+    "open_borders",
+    "non_aggression",
+    "defensive_pact",
+    "alliance",
+    "marriage_alliance"
+  ],
+  "basis": "basis-sapa_empire",
+  "climates": {
+    "highland": 2.0
+  },
+  "otherClimates": 0.5,
+  "stylePacks": [
+    "Incan",
+    "Lost Mesa City"
+  ],
+  "forcedStylePacks": [],
+  "nameForms": [
+    "sapa"
+  ],
+  "succession": "hereditary",
+  "stats": {
+    "stability": 65,
+    "legitimacy": 65,
+    "authority": 80
+  },
+  "personalityNudge": {
+    "expansionist": 0.3
+  },
+  "institutions": [
+    {
+      "id": "labour_tribute",
+      "source": "S1"
+    },
+    {
+      "id": "storehouse_network",
+      "source": "S1"
+    },
+    {
+      "id": "relay_runners",
+      "source": "S1"
+    },
+    {
+      "id": "quipu_keeper",
+      "source": "S3"
+    },
+    {
+      "id": "no_internal_market",
+      "source": "S1"
+    },
+    {
+      "id": "inspectors",
+      "source": "S2"
+    },
+    {
+      "id": "mitma",
+      "source": "S4"
+    }
+  ]
+}

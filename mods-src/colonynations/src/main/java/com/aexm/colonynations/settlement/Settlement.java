@@ -26,6 +26,10 @@ public final class Settlement
     public int radius = 48;
     /** Structurize style pack name, resolved from the culture when materialized. */
     public String stylePack;
+    /** Government v2: the style pack chosen at founding (it feeds the government selection); used if it is installed. */
+    public String plannedStyle;
+    /** Government v2: climate id of the site (government/Climates); null in saves from before it. */
+    public String climate;
     public int population;
     public List<BuildingRecord> buildings = new ArrayList<>();
     /** Stockpiles by resource id (string keys keep the JSON save independent of enum handling). */

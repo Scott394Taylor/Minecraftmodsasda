@@ -1,0 +1,54 @@
+{
+  "decisionIntervalDays": 3,
+  "acceptanceThreshold": 7.0,
+  "successionChance": 0.005,
+  "allowedTreaties": [
+    "non_aggression",
+    "defensive_pact",
+    "alliance"
+  ],
+  "basis": "basis-military_order_state",
+  "climates": {
+    "cold": 1.5
+  },
+  "otherClimates": 0.6,
+  "stylePacks": [
+    "Fortress"
+  ],
+  "forcedStylePacks": [],
+  "nameForms": [
+    "order_state"
+  ],
+  "succession": "chapter_election",
+  "stats": {
+    "stability": 65,
+    "legitimacy": 60,
+    "authority": 70
+  },
+  "personalityNudge": {
+    "expansionist": 0.4,
+    "pious": 0.3
+  },
+  "institutions": [
+    {
+      "id": "chapter_election",
+      "source": "S1"
+    },
+    {
+      "id": "officer_seats",
+      "source": "S1"
+    },
+    {
+      "id": "commanderies",
+      "source": "S1"
+    },
+    {
+      "id": "recruitment",
+      "source": "S2"
+    },
+    {
+      "id": "conquest_conversion",
+      "source": "S3"
+    }
+  ]
+}

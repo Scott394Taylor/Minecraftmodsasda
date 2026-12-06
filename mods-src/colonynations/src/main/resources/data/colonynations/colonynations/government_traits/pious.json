@@ -1,0 +1,15 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "stability": 5,
+    "festivalMorale": 0.2
+  },
+  "drawbacks": {
+    "researchSpeed": -0.1
+  },
+  "governments": {
+    "ecclesiastical_principality": 3,
+    "holy_lordship": 2
+  },
+  "climates": {}
+}

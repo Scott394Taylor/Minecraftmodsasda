@@ -1,0 +1,14 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "monumentLegitimacy": 0.5
+  },
+  "drawbacks": {
+    "upkeep": 0.15
+  },
+  "governments": {
+    "pharaonic_throne": 3,
+    "holy_lordship": 2
+  },
+  "climates": {}
+}

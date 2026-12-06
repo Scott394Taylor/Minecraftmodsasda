@@ -64,9 +64,59 @@ public final class WorldStateJson
         {
             warn.accept("save schema " + version + " is newer than this build (" + WorldState.SCHEMA_VERSION + "); loading what is understood");
         }
-        // Future steps: if (version == 1) { migrate1to2(root); version = 2; }
+        if (version == 1)
+        {
+            migrate1to2(root);
+            version = 2;
+        }
+        // Future steps: if (version == 2) { migrate2to3(root); version = 3; }
         root.addProperty("schema", WorldState.SCHEMA_VERSION);
         return root;
+    }
+
+    /** The five Phase-1 governments and what they become in Government v2 (spec 01). */
+    static final java.util.Map<String, String> LEGACY_GOVERNMENTS = java.util.Map.of(
+        "council", "polis",
+        "monarchy", "monarchy",
+        "merchant_republic", "merchant_republic",
+        "theocracy", "ecclesiastical_principality",
+        "tribal_chiefdom", "clan_chiefdom");
+
+    /**
+     * Schema 1 -> 2 (Government v2): the five old government ids become their closest v2 type, and the fixed pairings
+     * hold for old nations too: a nation named "Kingdom of ..." is a Monarchy and a "Jarldom of ..." is a Jarldom
+     * (spec 01 section 1.2). Names are not changed. The government state (traits, stats, council) is created when the
+     * world runs ({@code core/GovernmentService}), because it needs the datapack.
+     */
+    private static void migrate1to2(final JsonObject root)
+    {
+        if (!root.has("nations") || !root.get("nations").isJsonObject())
+        {
+            return;
+        }
+        for (final java.util.Map.Entry<String, JsonElement> e : root.getAsJsonObject("nations").entrySet())
+        {
+            if (!e.getValue().isJsonObject())
+            {
+                continue;
+            }
+            final JsonObject n = e.getValue().getAsJsonObject();
+            final String old = n.has("government") && n.get("government").isJsonPrimitive() ? n.get("government").getAsString() : null;
+            final String form = n.has("nameForm") && n.get("nameForm").isJsonPrimitive() ? n.get("nameForm").getAsString() : null;
+            String now = old == null ? null : LEGACY_GOVERNMENTS.getOrDefault(old, old);
+            if (com.aexm.colonynations.government.Governments.KINGDOM_FORM.equals(form))
+            {
+                now = com.aexm.colonynations.government.Governments.MONARCHY;
+            }
+            else if (com.aexm.colonynations.government.Governments.JARLDOM_FORM.equals(form))
+            {
+                now = com.aexm.colonynations.government.Governments.JARLDOM;
+            }
+            if (now != null)
+            {
+                n.addProperty("government", now);
+            }
+        }
     }
 
     /** Gson leaves missing collections null when a field is absent from older JSON; put empty ones back. */
@@ -109,6 +159,7 @@ public final class WorldStateJson
         s.nations.values().forEach(n -> {
             if (n.knownBy == null) n.knownBy = new java.util.LinkedHashSet<>();
             if (n.insight == null) n.insight = new java.util.LinkedHashMap<>();
+            if (n.gov != null) n.gov.repair();
         });
         if (s.plannedRegions == null) s.plannedRegions = d.plannedRegions;
         if (s.rejectedRegions == null) s.rejectedRegions = d.rejectedRegions;

@@ -96,6 +96,8 @@ public final class Succession
         {
             n.personalities = Founding.twoPersonalities(content, culture, rng);
         }
+        // Government v2: the new ruler's personal traits follow from the new leader seed (no extra roll here).
+        com.aexm.colonynations.government.Governments.newLeader(n, content);
         final Settlement capital = state.settlement(n.capital);
         if (capital != null)
         {

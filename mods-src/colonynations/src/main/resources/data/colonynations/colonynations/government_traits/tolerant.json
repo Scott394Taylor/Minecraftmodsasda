@@ -1,0 +1,14 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "immigration": 0.25
+  },
+  "drawbacks": {
+    "conservativeOpinion": -5
+  },
+  "governments": {
+    "polis": 2,
+    "merchant_republic": 2
+  },
+  "climates": {}
+}

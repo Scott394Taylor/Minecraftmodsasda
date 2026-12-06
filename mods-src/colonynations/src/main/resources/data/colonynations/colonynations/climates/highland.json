@@ -1,0 +1,9 @@
+{
+  "priority": 60,
+  "tags": [
+    "c:is_mountain",
+    "c:is_windswept",
+    "c:is_plateau",
+    "c:is_hill"
+  ]
+}

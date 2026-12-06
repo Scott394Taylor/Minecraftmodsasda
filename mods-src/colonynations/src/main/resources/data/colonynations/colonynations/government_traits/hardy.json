@@ -1,0 +1,14 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "climateStrain": -0.5
+  },
+  "drawbacks": {
+    "growth": -0.1
+  },
+  "governments": {},
+  "climates": {
+    "frozen": 3,
+    "highland": 2
+  }
+}

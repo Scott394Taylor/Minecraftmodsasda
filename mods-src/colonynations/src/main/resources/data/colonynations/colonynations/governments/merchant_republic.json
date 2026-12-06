@@ -9,5 +9,54 @@
     "research_exchange",
     "defensive_pact",
     "alliance"
+  ],
+  "basis": "basis-merchant_republic",
+  "climates": {
+    "maritime": 2.0
+  },
+  "otherClimates": 0.5,
+  "stylePacks": [
+    "Colonial",
+    "Urban Birch",
+    "Urban Savanna"
+  ],
+  "forcedStylePacks": [],
+  "nameForms": [
+    "serene_republic"
+  ],
+  "succession": "elected_life",
+  "stats": {
+    "stability": 65,
+    "legitimacy": 60,
+    "authority": 35
+  },
+  "personalityNudge": {
+    "mercantile": 0.6
+  },
+  "institutions": [
+    {
+      "id": "doge_election",
+      "source": "S1"
+    },
+    {
+      "id": "great_council",
+      "source": "S1"
+    },
+    {
+      "id": "council_of_ten",
+      "source": "S3"
+    },
+    {
+      "id": "arsenal",
+      "source": "S4"
+    },
+    {
+      "id": "state_convoys",
+      "source": "S5"
+    },
+    {
+      "id": "hired_companies",
+      "source": "S6"
+    }
   ]
 }

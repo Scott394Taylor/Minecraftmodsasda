@@ -2,5 +2,56 @@
   "decisionIntervalDays": 2,
   "acceptanceThreshold": 5.0,
   "successionChance": 0.008,
-  "allowedTreaties": []
+  "allowedTreaties": [],
+  "basis": "basis-monarchy",
+  "climates": {
+    "temperate": 2.0
+  },
+  "otherClimates": 0.5,
+  "stylePacks": [
+    "Medieval Oak",
+    "Medieval Spruce",
+    "Medieval Dark Oak",
+    "Medieval Birch"
+  ],
+  "forcedStylePacks": [],
+  "nameForms": [
+    "kingdom"
+  ],
+  "succession": "hereditary",
+  "stats": {
+    "stability": 60,
+    "legitimacy": 65,
+    "authority": 70
+  },
+  "personalityNudge": {
+    "proud": 0.3,
+    "expansionist": 0.2
+  },
+  "institutions": [
+    {
+      "id": "royal_decrees",
+      "source": "S2"
+    },
+    {
+      "id": "fealty",
+      "source": "S4"
+    },
+    {
+      "id": "royal_progress",
+      "source": "S1"
+    },
+    {
+      "id": "baronial_council",
+      "source": "S6"
+    },
+    {
+      "id": "demesne_labour",
+      "source": "S5"
+    },
+    {
+      "id": "ransom",
+      "source": "S7"
+    }
+  ]
 }

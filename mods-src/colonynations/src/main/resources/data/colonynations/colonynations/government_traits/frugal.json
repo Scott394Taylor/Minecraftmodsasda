@@ -1,0 +1,13 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "upkeep": -0.15
+  },
+  "drawbacks": {
+    "legitimacy": -5
+  },
+  "governments": {
+    "clan_chiefdom": 3
+  },
+  "climates": {}
+}

@@ -23,11 +23,6 @@
     "luxury": 1.2,
     "food": 0.85
   },
-  "governments": {
-    "merchant_republic": 3,
-    "theocracy": 1,
-    "monarchy": 1
-  },
   "personalities": {
     "mercantile": 1.8,
     "opportunistic": 1.2,
@@ -45,5 +40,16 @@
     "mockery": -1.0
   },
   "weight": 1.0,
-  "names": "sunreach"
+  "names": "sunreach",
+  "governments": {
+    "pharaonic_throne": 3,
+    "sultanate": 2,
+    "polis": 2,
+    "merchant_republic": 1
+  },
+  "traitWeights": {
+    "mercantile": 1.5,
+    "grandiose": 1.5,
+    "tolerant": 1.2
+  }
 }

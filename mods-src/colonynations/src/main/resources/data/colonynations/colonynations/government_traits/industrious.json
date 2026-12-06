@@ -1,0 +1,14 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "buildSpeed": 0.15
+  },
+  "drawbacks": {
+    "happiness": -0.3
+  },
+  "governments": {
+    "mining_free_town": 3,
+    "shogunate": 2
+  },
+  "climates": {}
+}
