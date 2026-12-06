@@ -650,3 +650,76 @@ romance or marriage, no graphic depiction. Config `enableCaptiveLabor` (default 
   treasurers and boards of ten.
 - The Kutná Hora details (S3) come from a student thesis: labeled.
 - `UNVERIFIED` items left after this pass are listed in [risks-and-questions.md](risks-and-questions.md) (R-G1).
+
+---
+
+<a id="basis-goals"></a>
+## 14. Documented aims: faction goal weights (Factions module, spec 02 section 3.2)
+
+Spec 02 asks that "each goal's weight for each government must cite documented aims of that government's model in
+the Historical Basis appendix". A goal's government weight is a claim that the model pursued that aim. The scale:
+
+- **2.0**: a cited source documents it as a main aim or activity of the model.
+- **1.5**: a cited source documents it as a secondary or partial aim, or the fit is debated (labeled).
+- **0.5**: a cited source documents that the model opposed it.
+- **1 (not listed)**: no documented aim found; the goal is neutral for that government. This is not a claim that the
+  model never pursued it.
+
+Sources S1–S9 below are those of the government's own section above; G1–G9 were opened and read for this section
+(December 2026). Climate, terrain, culture, trait and personality modifiers and every action, factor and need
+multiplier are game-balance values, not historical claims.
+
+| Goal | Government | Weight | Basis | What the source documents |
+|---|---|---|---|---|
+| Territorial Expansion | Military Order State | 2.0 | Military Order S1, S2 | Conquest of Prussia from 1231–33 |
+| Territorial Expansion | Sapa Empire | 2.0 | G1 | Pachacuti "initiated the swift, far-ranging expansion of the Inca state" |
+| Territorial Expansion | Sultanate | 2.0 | G5 | Mehmed II's campaigns after 1453 (Balkans, Anatolia, Crimea, Otranto) |
+| Maritime Commerce | Merchant Republic | 2.0 | Merchant Republic S5 | State galley convoys (mude) leased to merchant companies, 1315–1533 |
+| Maritime Commerce | Jarldom | 1.5 | G2 | "Skilled and successful traders"; trading centres Ribe, Kaupang, Hedeby, Birka |
+| Maritime Commerce | Shogunate | 0.5 | Shogunate S5 | Seclusion: foreign trade only with the Chinese and the Dutch |
+| Raiding and Tribute | Jarldom | 2.0 | Jarldom S7, G2 | Raids made to take captives (S7); wealth "by plunder, tribute, and conquest" (G2) |
+| Raiding and Tribute | Clan Chiefdom | 1.5 | Clan Chiefdom S4 | The cattle raid was a social institution |
+| Monumental Legacy | Pharaonic Throne | 2.0 | Pharaonic S1, S2 | Viziers organised pyramid workforces and royal building projects |
+| Monumental Legacy | Holy Lordship | 1.5 | Holy Lordship S5 | Captives a common theme on Late Classic monuments (partial: monuments as political record) |
+| Faith Propagation | Military Order State | 2.0 | Military Order S3 | The campaigns aimed to Christianize the Prussians under duress |
+| Faith Propagation | Ecclesiastical Principality | 1.5 | G6 | Albert of Riga, bishop and Prince of the Empire, set out to convert the pagan inhabitants (labeled below) |
+| Self-Sufficient Seclusion | Shogunate | 2.0 | Shogunate S5 | Seclusion policy (later called sakoku) |
+| Mineral Wealth | Mining Free Town | 2.0 | Mining Free Town S1, S3 | Silver mining, the central mint and the royal mining code |
+| Mineral Wealth | Polis | 1.5 | Polis S7 | Laurion silver paid for 200 triremes; the state leased mining rights |
+| Hegemony | Monarchy | 2.0 | Monarchy S4, G3 | Knight service owed by vassals (S4); William the Lion became Henry II's liegeman for Scotland in 1174 (G3) |
+| Hegemony | Holy Lordship | 1.5 | G8 | A few Maya states held sway over others; Calakmul's allies "effective vassals" (labeled: debated) |
+| Hegemony | Sultanate | 1.5 | G4 | Vassal and tributary states (Wallachia, Moldavia, the Crimean Khanate) |
+| Hegemony | Polis | 1.5 | G7 | The Delian League became an Athenian empire (treasury moved to Athens 454 BCE) |
+| Homeland Defense | Clan Chiefdom | 2.0 | G9, Clan Chiefdom S4 | Gaelic lords rebuilt power in forested regions, frontiers stable by 1400 (G9); fosterage bound families and allies (S4) |
+| Civic Prestige | Polis | 2.0 | Polis S1, S2, S4 | Council by lot, elected generals, liturgies funding a chorus |
+| Civic Prestige | Merchant Republic | 1.5 | Merchant Republic S1 | The doge was elected through rounds of lot and vote |
+| Provisioning and Infrastructure | Sapa Empire | 2.0 | Sapa S1 | Mit'a labour built and kept roads, waystations and storehouses |
+| Provisioning and Infrastructure | Pharaonic Throne | 1.5 | Pharaonic S1, S3 | Treasury and granary key institutions; nomarchs provided food in famines |
+
+Every government has at least one goal above 1 (the data validator and `GoalsTest` check this).
+
+- **Spec fit not sourced, kept at 1:** spec 02 lists the Sultanate under Faith Propagation. This pass found no source
+  read here that documents it as an aim of the 15th–16th-century model, so the weight stays 1 (`UNVERIFIED`, risk
+  R-F22).
+- **Labeled:** G6 is a Baltic frontier bishopric (Riga, 1201–1229), not one of the Rhine and Main prince-bishoprics
+  the government section models; it is used because it documents a prince-bishop's aim of conversion. Hence 1.5.
+- **Labeled:** G8 is a preliminary 1994 paper; its readings of the inscriptions are "not universally accepted" in the
+  paper's own words. Hence 1.5.
+- **Labeled simplification:** spec 02's "emerald-bearing mountains raise Mineral Wealth" is implemented as a mountain
+  terrain modifier (1.4). In vanilla Minecraft emerald ore generates only in the mountain biome group (Jagged Peaks,
+  Frozen Peaks, Stony Peaks, Snowy Slopes, Grove, Meadow, Windswept Forest, Cherry Grove and windswept variants:
+  https://www.minecraftmaps.com/tools/ore-distribution/emerald, a game fact, not history). No deposit is checked.
+- **Labeled simplification:** raids are abstract diplomatic incidents (a bad incident: an Opinion loss recorded in the
+  ledger), never violence against citizens (spec 00 presentation limits).
+
+**Sources**
+- G1 Britannica, "Pachacuti Inca Yupanqui". https://www.britannica.com/biography/Pachacuti-Inca-Yupanqui
+- G2 Wikipedia, "Trade during the Viking Age" (cites A. Winroth 2014; G. Williams et al. 2014; National Museum of
+  Denmark 2013). https://en.wikipedia.org/wiki/Trade_during_the_Viking_Age
+- G3 Wikipedia, "Treaty of Falaise" (1174; annulled by the Quitclaim of Canterbury, 1189). https://en.wikipedia.org/wiki/Treaty_of_Falaise
+- G4 Wikipedia, "Vassal and tributary states of the Ottoman Empire". https://en.wikipedia.org/wiki/Vassal_and_tributary_states_of_the_Ottoman_Empire
+- G5 Britannica, "Mehmed II: Mehmed's empire". https://www.britannica.com/biography/Mehmed-II-Ottoman-sultan/Mehmeds-empire
+- G6 Wikipedia, "Albert of Riga". https://en.wikipedia.org/wiki/Albert_of_Riga
+- G7 Britannica, "Delian League". https://www.britannica.com/event/Delian-League
+- G8 S. Martin and N. Grube, "Macro-Politics", preliminary paper (1994), Mesoweb. https://www.mesoweb.com/articles/Martin-Grube/Macro-Politics.pdf
+- G9 K. Nicholls, "Gaelic Recovery", *Encyclopedia of Irish History and Culture* (via encyclopedia.com). https://www.encyclopedia.com/international/encyclopedias-almanacs-transcripts-and-maps/gaelic-recovery

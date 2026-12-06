@@ -4,6 +4,7 @@ import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.GovernmentDef;
 import com.aexm.colonynations.data.PersonalityDef;
 import com.aexm.colonynations.data.TreatyDef;
+import com.aexm.colonynations.faction.Goals;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.util.MathUtil;
 
@@ -15,8 +16,11 @@ import java.util.Map;
  * show a hint and the rejection reason. Formula (docs/03, "Proposal evaluation", worked example there):
  * <pre>
  *   U = V_terms + V_relation + V_needs - V_risk - threshold
- *   V_terms    = sum over factor tags t of  treaty.factors[t] * personalityWeight(t)
+ *   V_terms    = sum over factor tags t of  treaty.factors[t] * personalityWeight(t) * goalWeight(t)  +  V_goals
  *                  personalityWeight(t) = product of the two personalities' values[t] (default 1)
+ *                  goalWeight(t) = primary goal's factors[t] x (1 + (secondary goal's factors[t] - 1) / 2) (Factions 02
+ *                  Phase 4; 1 without goals); V_goals = the goal interaction value between the two factions
+ *                  (docs/factions/design.md section 13.5)
  *   V_relation = 0.25 * opinion + 0.15 * (trust - 50)
  *   V_needs    = 8 * neediest share (0..1) if the treaty has a "trade" or "aid" factor, else 0
  *   V_risk     = treaty.risk * (100 - trust) / 100
@@ -90,6 +94,13 @@ public final class ProposalEvaluator
     public static Result evaluate(final Nation evaluator, final TreatyDef treaty, final double opinion, final double trust, final boolean embargo,
                                   final Content content, final double aggressiveness, final Context ctx)
     {
+        return evaluate(evaluator, treaty, opinion, trust, embargo, content, aggressiveness, ctx, 0);
+    }
+
+    /** Same, with {@code goalValue} (V_goals) added to the terms. */
+    public static Result evaluate(final Nation evaluator, final TreatyDef treaty, final double opinion, final double trust, final boolean embargo,
+                                  final Content content, final double aggressiveness, final Context ctx, final double goalValue)
+    {
         final Standing standing = Standing.of(opinion, trust);
         final GovernmentDef gov = content.governments.get(evaluator.government);
         final double threshold = (gov == null ? 6.0 : gov.acceptanceThreshold) * aggressiveness;
@@ -122,7 +133,7 @@ public final class ProposalEvaluator
             }
         }
 
-        final double terms = termsValue(evaluator, treaty.factors, content);
+        final double terms = termsValue(evaluator, treaty.factors, content) + goalValue;
         final double rel = relationValue(opinion, trust);
         final boolean helpsNeeds = helpsNeeds(treaty.factors);
         final double needs = helpsNeeds ? 8 * MathUtil.clamp(ctx.neediest(), 0, 1) : 0;
@@ -152,14 +163,17 @@ public final class ProposalEvaluator
         return new Result(false, MathUtil.round2(u), terms, rel, needs, risk, threshold, reason);
     }
 
-    /** V_terms: sum over factor tags of value x the product of the evaluator's personality weights for that tag. */
+    /**
+     * V_terms without V_goals: sum over factor tags of value x the product of the evaluator's personality weights for
+     * that tag x its goal weight for that tag.
+     */
     public static double termsValue(final Nation evaluator, final Map<String, Double> factors, final Content content)
     {
         final List<PersonalityDef> traits = evaluator.personalities.stream().map(content.personalities::get).filter(p -> p != null).toList();
         double terms = 0;
         for (final var e : factors.entrySet())
         {
-            double w = 1.0;
+            double w = Goals.factor(content, evaluator, e.getKey());
             for (final PersonalityDef p : traits)
             {
                 w *= p.values.getOrDefault(e.getKey(), 1.0);

@@ -13,6 +13,7 @@ import com.aexm.colonynations.faction.FactionEvent;
 import com.aexm.colonynations.faction.FactionRank;
 import com.aexm.colonynations.faction.FactionRoad;
 import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.faction.Goals;
 import com.aexm.colonynations.faction.Network;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.network.FactionDetailViewPayload;
@@ -223,7 +224,7 @@ public final class FactionPanelService
                 case "relations" -> relations(rows, uuid, own, n, mine);
                 case "diplomacy" -> diplomacy(rows, own, n);
                 case "members" -> members(rows, n);
-                default -> overview(rows, n, mine, insight);
+                default -> overview(rows, own, n, mine, insight);
             }
         }
         final MutableComponent title = DiplomacyService.name(n).copy().withStyle(s -> s.withColor(TextColor.fromRgb(color(n))));
@@ -249,7 +250,7 @@ public final class FactionPanelService
         }
     }
 
-    private void overview(final List<Row> rows, final Nation n, final boolean mine, final int insight)
+    private void overview(final List<Row> rows, final Nation own, final Nation n, final boolean mine, final int insight)
     {
         final WorldState state = state();
         final Settlement cap = state.settlement(n.capital);
@@ -283,7 +284,7 @@ public final class FactionPanelService
         }
         rows.add(Row.line(Component.translatable("colonynations.panel.culture", n.isAi() ? DiplomacyService.culture(n) : unknown())));
         rows.add(Row.line(Component.translatable("colonynations.panel.religion", unknown())));
-        rows.add(Row.line(Component.translatable("colonynations.panel.goals", unknown())));
+        goals(rows, own, n, insight);
         rows.add(Row.line(Component.translatable("colonynations.panel.capital", cap == null ? Component.literal("-") : Component.literal(cap.name),
             String.valueOf(n.foundedDay))));
 
@@ -573,9 +574,75 @@ public final class FactionPanelService
 
     private Component historyLine(final FactionEvent e)
     {
-        final String a = FactionEvent.JOINED.equals(e.type) || FactionEvent.LEFT.equals(e.type) ? playerName(e.a) : e.a;
+        final Object a;
+        final Object b;
+        if (FactionEvent.GOAL.equals(e.type))
+        {
+            a = goalName(e.a);
+            b = goalName(e.b);
+        }
+        else
+        {
+            a = FactionEvent.JOINED.equals(e.type) || FactionEvent.LEFT.equals(e.type) ? playerName(e.a) : e.a == null ? "-" : e.a;
+            b = FactionEvent.EXPANDED.equals(e.type) || FactionEvent.RAIDED.equals(e.type) ? goalName(e.b) : e.b == null ? "-" : e.b;
+        }
         return Component.translatable("colonynations.panel.history_line", String.valueOf(e.day),
-            Component.translatable("colonynations.faction.history." + e.type, a == null ? "-" : a, e.b == null ? "-" : e.b));
+            Component.translatable("colonynations.faction.history." + e.type, a, b));
+    }
+
+    private static Component goalName(final String id)
+    {
+        return Component.translatable(id == null ? "colonynations.goal.none" : "colonynations.goal." + id);
+    }
+
+    /**
+     * Goals (spec 02 section 5: revealed gradually through contact): the primary goal once the viewer has dealt with the
+     * faction, both goals and why they were chosen once trusted; then how the two factions' goals meet (section 4.2).
+     */
+    private void goals(final List<Row> rows, final Nation own, final Nation n, final int insight)
+    {
+        if (!NationsConfig.goals())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.goals_off")));
+            return;
+        }
+        if (!n.isAi())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.goals_player")));
+        }
+        else if (insight < Diplomacy.DEALT)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.goals_hidden")));
+            return;
+        }
+        else if (n.goal == null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.goals_none")));
+        }
+        else if (insight >= Diplomacy.TRUSTED)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.goals_both", goalName(n.goal), goalName(n.goal2),
+                Component.translatable("colonynations.goal_reason." + (n.goalReason == null ? Goals.FOUNDED : n.goalReason)))));
+        }
+        else
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.goals_primary", goalName(n.goal))));
+        }
+        if (own == null || own == n || insight < Diplomacy.DEALT)
+        {
+            return;
+        }
+        final java.util.Set<String> shown = new java.util.HashSet<>();
+        for (final Goals.Match m : Goals.interactions(state(), service.content(), own, n))
+        {
+            if (shown.add(m.def().id))
+            {
+                final boolean good = "solution".equals(m.def().kind);
+                rows.add(Row.line(Component.translatable("colonynations.panel.goal_relation",
+                    Component.translatable("colonynations.goal_interaction." + m.def().id), Component.translatable("colonynations.goal_kind." + m.def().kind)),
+                    good ? NationsViewPayload.GOOD : "conflict".equals(m.def().kind) ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
+            }
+        }
     }
 
     private Component treatyList(final Nation own, final Nation n, final long day)

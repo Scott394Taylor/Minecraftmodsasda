@@ -19,6 +19,12 @@ public final class FactionEvent
     public static final String RECONNECTED = "reconnected";
     public static final String ROAD_BUILT = "road_built";
     public static final String ROAD_CUT = "road_cut";
+    /** Phase 4: new goals ({@code a} primary goal id, {@code b} secondary goal id). */
+    public static final String GOAL = "goal";
+    /** Phase 4: a settlement joined because the faction pursues expansion ({@code a} settlement, {@code b} goal id). */
+    public static final String EXPANDED = "expanded";
+    /** Phase 4: a raid (a bad incident made likelier by a raiding goal) on a weaker faction; a = its name, b = goal id. */
+    public static final String RAIDED = "raided";
 
     public long day;
     public String type;

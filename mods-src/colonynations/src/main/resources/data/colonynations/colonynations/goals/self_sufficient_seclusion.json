@@ -1,0 +1,51 @@
+{
+  "governments": {
+    "shogunate": 2.0
+  },
+  "basis": {
+    "shogunate": "basis-shogunate S5"
+  },
+  "climates": {
+    "subterranean": 1.2,
+    "highland": 1.1
+  },
+  "terrain": {
+    "island": 1.3,
+    "mountain": 1.15,
+    "inland": 1.05
+  },
+  "cultures": {
+    "jadecourt": 1.1,
+    "stonehold": 1.1
+  },
+  "govTraits": {
+    "isolationist": 1.6,
+    "bureaucratic": 1.1,
+    "mercantile": 0.6,
+    "expansionist": 0.6
+  },
+  "leaderTraits": {
+    "paranoid": 1.3,
+    "cautious": 1.2,
+    "ambitious": 0.85
+  },
+  "personalities": {
+    "isolationist": 1.6,
+    "mercantile": 0.6,
+    "expansionist": 0.6
+  },
+  "actions": {
+    "propose_trade": 0.4,
+    "found_settlement": 0.7
+  },
+  "factors": {
+    "independence": 1.6,
+    "trade": 0.6,
+    "expansion": 0.6
+  },
+  "needs": {
+    "food": 1.2,
+    "production": 1.1,
+    "defense": 1.2
+  }
+}

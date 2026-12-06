@@ -1,5 +1,6 @@
 package com.aexm.colonynations.config;
 
+import com.aexm.colonynations.faction.Goals;
 import com.aexm.colonynations.faction.Network;
 import com.aexm.colonynations.nation.Founding;
 import com.aexm.colonynations.worldgen.SitePlanner;
@@ -132,6 +133,12 @@ public final class NationsConfig
     public static final ModConfigSpec.DoubleValue NET_CUT_OFF_MORALE;
     public static final ModConfigSpec.DoubleValue NET_CUT_OFF_STABILITY;
     public static final ModConfigSpec.BooleanValue NET_AI_ROADS;
+    // Faction goals (spec 02 Phase 4)
+    public static final ModConfigSpec.BooleanValue GOALS;
+    public static final ModConfigSpec.IntValue GOAL_REVIEW_DAYS;
+    public static final ModConfigSpec.DoubleValue GOAL_HYSTERESIS;
+    public static final ModConfigSpec.DoubleValue GOAL_OPINION_CAP;
+    public static final ModConfigSpec.DoubleValue GOAL_OPINION_FADE;
     public static final ModConfigSpec.DoubleValue NET_ROAD_STONE;
     public static final ModConfigSpec.DoubleValue NET_ROAD_WOOD;
     public static final ModConfigSpec.IntValue NET_ROAD_BLOCKS_PER_DAY;
@@ -341,6 +348,21 @@ public final class NationsConfig
         NET_ROAD_BLOCKS_PER_DAY = b.comment("Blocks of faction road built per day.").defineInRange("roadBlocksPerDay", 200, 1, 100000);
         NET_MAX_ROAD_BLOCKS = b.comment("AI factions do not build a road longer than this.").defineInRange("maxRoadBlocks", 2000, 1, 100000);
         b.pop();
+
+        b.push("goals");
+        GOALS = b.comment("Faction goals (spec 02 Phase 4, docs/factions/design.md section 13): each AI faction chooses a primary and a",
+                "secondary goal from its government, climate, capital terrain, culture and traits; goals weigh its treaties, builds,",
+                "expansion, roads and incidents, and goal pairs drift Opinion between factions. Off: goals are cleared at the next dawn",
+                "and every goal effect stops.").define("enabled", true);
+        GOAL_REVIEW_DAYS = b.comment("Days between reviews of a faction's goals (a new leader, government or capital always forces one).")
+            .defineInRange("reviewDays", 30, 1, 3650);
+        GOAL_HYSTERESIS = b.comment("At a review, a new goal must score this much more than the current one to replace it (0.15 = 15%).")
+            .defineInRange("hysteresis", 0.15, 0.0, 2.0);
+        GOAL_OPINION_CAP = b.comment("Largest Opinion (either way) that goal interactions can build up between two factions.")
+            .defineInRange("opinionCap", 25.0, 0.0, 100.0);
+        GOAL_OPINION_FADE = b.comment("Opinion from goals fades by this much a day once the goals no longer interact.")
+            .defineInRange("opinionFade", 0.5, 0.0, 100.0);
+        b.pop();
         b.pop();
 
         SPEC = b.build();
@@ -373,6 +395,17 @@ public final class NationsConfig
             NET_ZONE_BLOCKS.get(), NET_FREIGHT_SHARE.get(), NET_MIGRATION_CHANCE.get(), NET_KNOWLEDGE_PER_LEVEL.get(), NET_KNOWLEDGE_MAX.get(),
             NET_REINFORCEMENT_SHARE.get(), NET_CUT_OFF_MORALE.get(), NET_CUT_OFF_STABILITY.get(), NET_AI_ROADS.get(), NET_ROAD_STONE.get(),
             NET_ROAD_WOOD.get(), NET_ROAD_BLOCKS_PER_DAY.get(), NET_MAX_ROAD_BLOCKS.get());
+    }
+
+    /** Faction goals (spec 02 Phase 4) on: the factions module and its goals switch. */
+    public static boolean goals()
+    {
+        return factions() && GOALS.get();
+    }
+
+    public static Goals.Settings goalSettings()
+    {
+        return new Goals.Settings(GOAL_REVIEW_DAYS.get(), GOAL_HYSTERESIS.get(), GOAL_OPINION_CAP.get(), GOAL_OPINION_FADE.get());
     }
 
     /** Government module on (also false while the config is not loaded yet). */

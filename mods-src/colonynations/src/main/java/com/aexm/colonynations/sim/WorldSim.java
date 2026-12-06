@@ -36,7 +36,7 @@ public final class WorldSim
         final CultureDef culture = nation == null ? null : content.cultures.get(nation.culture);
         final List<PersonalityDef> traits = nation == null ? List.of()
             : nation.personalities.stream().map(content.personalities::get).filter(Objects::nonNull).toList();
-        final BuildPlanner planner = new BuildPlanner(content, traits);
+        final BuildPlanner planner = new BuildPlanner(content, traits, com.aexm.colonynations.faction.Goals.needWeights(content, nation));
         final java.util.ArrayList<DayReport> reports = new java.util.ArrayList<>();
         if (s.lastSimDay < 0)
         {

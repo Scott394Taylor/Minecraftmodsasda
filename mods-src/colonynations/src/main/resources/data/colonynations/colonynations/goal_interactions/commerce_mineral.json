@@ -1,0 +1,8 @@
+{
+  "a": "maritime_commerce",
+  "target": "goal",
+  "kind": "solution",
+  "opinionPerDay": 0.25,
+  "treatyValue": 3,
+  "b": "mineral_wealth"
+}

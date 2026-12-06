@@ -22,7 +22,7 @@ FOLDERS = {
     "events": "event", "projects": "project", "trade_goods": "trade_good", "building_profiles": "building_profile",
     "settlement_templates": "settlement_template", "name_lists": "name_list", "encounters": "encounter",
     "government_traits": "government_trait", "leader_traits": "leader_trait", "climates": "climate",
-    "settlement_roles": "settlement_role",
+    "settlement_roles": "settlement_role", "goals": "goal", "goal_interactions": "goal_interaction",
 }
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
 STANDINGS = ["hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"]
@@ -102,6 +102,51 @@ def role_checks(data, lang, need):
         need(f"colonynations.role.{rid}" in lang and f"colonynations.role.{rid}.desc" in lang, f"role {rid}: missing lang")
 
 
+# Spec 02 section 4.1's "build core building" and "fortify" are the build planner's needs (prestige, production, defense).
+GOAL_ACTIONS = ["found_settlement", "propose_trade", "send_missionaries", "raid", "demand_tribute", "build_road"]
+GOAL_NEEDS = ["food", "housing", "defense", "production", "prestige"]
+TERRAIN = ["coastal", "riverine", "island", "mountain", "plains", "forest", "desert", "inland"]
+
+
+def goal_checks(mod_dir, data, lang, need):
+    """Factions module 02 Phase 4: goals cite the Historical Basis (spec 00 Rule 1), name known ids, and have lang."""
+    basis_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
+    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    need(len(data["goals"]) >= 10, f"only {len(data['goals'])} goals (spec: at least 10)")
+    tags = {t for tr in data["treaties"].values() for t in tr.get("factors", {})}
+    raised = set()
+    for gid, g in data["goals"].items():
+        need(f"colonynations.goal.{gid}" in lang and f"colonynations.goal.{gid}.desc" in lang, f"goal {gid}: missing lang")
+        for gov, w in g["governments"].items():
+            need(gov in data["governments"], f"goal {gid}: unknown government {gov}")
+            if w > 1:
+                raised.add(gov)
+            if w != 1:
+                need(gov in g["basis"], f"goal {gid}: weight {w} for {gov} cites no Historical Basis source (spec 00 Rule 1)")
+        for gov, cite in g["basis"].items():
+            need(g["governments"].get(gov, 1) != 1, f"goal {gid}: basis for {gov}, which has no weight")
+            for one in cite.split("; "):
+                anchor, label = one.split(" ")
+                mark = f'<a id="{anchor}"></a>'
+                section = basis.split(mark, 1)[1].split('<a id="basis-', 1)[0] if mark in basis else ""
+                need(section, f"goal {gid}: Historical Basis anchor {anchor} not found")
+                need(f"\n- {label} " in section, f"goal {gid}: {anchor} lists no source {label}")
+        for key, known in (("climates", data["climates"]), ("terrain", TERRAIN), ("cultures", data["cultures"]),
+                           ("govTraits", data["government_traits"]), ("leaderTraits", data["leader_traits"]),
+                           ("personalities", data["personalities"]), ("actions", GOAL_ACTIONS), ("factors", tags),
+                           ("needs", GOAL_NEEDS)):
+            for k in g.get(key, {}):
+                need(k in known, f"goal {gid}: unknown {key} id {k}")
+    for gov in data["governments"]:
+        need(gov in raised, f"government {gov}: no goal it pursues (spec 02: goal weights for all 13 governments)")
+    for iid, i in data["goal_interactions"].items():
+        need(i["a"] in data["goals"], f"goal interaction {iid}: unknown goal {i['a']}")
+        if i.get("target", "goal") == "goal":
+            need(i.get("b") in data["goals"], f"goal interaction {iid}: unknown goal {i.get('b')}")
+        need(f"colonynations.goal_interaction.{iid}" in lang, f"goal interaction {iid}: missing lang")
+        need(f"colonynations.goal_kind.{i['kind']}" in lang, f"goal interaction {iid}: missing lang for kind {i['kind']}")
+
+
 def main(mod_dir):
     res = os.path.join(mod_dir, "src", "main", "resources")
     data_dir = os.path.join(res, "data", "colonynations", "colonynations")
@@ -138,6 +183,7 @@ def main(mod_dir):
             need(other in data["personalities"], f"personality {pid}: unknown personality {other}")
     government_checks(mod_dir, data, lang, need)
     role_checks(data, lang, need)
+    goal_checks(mod_dir, data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):
             need(other in data["treaties"], f"treaty {tid}: unknown treaty {other}")

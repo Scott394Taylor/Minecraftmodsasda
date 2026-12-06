@@ -1,0 +1,8 @@
+{
+  "a": "territorial_expansion",
+  "target": "goal",
+  "kind": "conflict",
+  "opinionPerDay": -0.2,
+  "treatyValue": -1.5,
+  "b": "territorial_expansion"
+}

@@ -42,11 +42,20 @@ public final class BuildPlanner
 
     public BuildPlanner(final Content content, final List<PersonalityDef> personalities)
     {
+        this(content, personalities, Map.of());
+    }
+
+    /**
+     * With the nation's goal weights on the needs (Factions spec 02 Phase 4: fortify raises defence, great works raise
+     * prestige, and so on; {@code Goals.needWeights}).
+     */
+    public BuildPlanner(final Content content, final List<PersonalityDef> personalities, final Map<String, Double> goalNeeds)
+    {
         this.content = content;
         this.weights = new EnumMap<>(Need.class);
         for (final Need n : Need.values())
         {
-            double w = 1.0;
+            double w = goalNeeds.getOrDefault(n.name().toLowerCase(java.util.Locale.ROOT), 1.0);
             for (final PersonalityDef p : personalities)
             {
                 w *= p.needs.getOrDefault(n.name().toLowerCase(java.util.Locale.ROOT), 1.0);

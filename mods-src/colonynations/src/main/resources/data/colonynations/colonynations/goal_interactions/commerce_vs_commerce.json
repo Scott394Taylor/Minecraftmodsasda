@@ -1,0 +1,8 @@
+{
+  "a": "maritime_commerce",
+  "target": "goal",
+  "kind": "competition",
+  "opinionPerDay": -0.1,
+  "treatyValue": 1,
+  "b": "maritime_commerce"
+}

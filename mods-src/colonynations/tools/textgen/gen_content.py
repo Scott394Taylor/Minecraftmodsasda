@@ -729,7 +729,6 @@ STATIC_LANG.update({
     "colonynations.panel.government": "Government: %1$s",
     "colonynations.panel.culture": "Culture: %1$s",
     "colonynations.panel.religion": "State religion: none yet (religions come with a later module)",
-    "colonynations.panel.goals": "Goals: none yet (faction goals come in a later update)",
     "colonynations.panel.capital": "Capital: %1$s. Founded on day %2$s.",
     "colonynations.panel.bop_header": "Balance of Power",
     "colonynations.panel.bop_military": "Military: %1$s",

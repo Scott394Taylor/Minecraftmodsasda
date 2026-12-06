@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "governments": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    "basis": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^basis-[a-z_]+ [SG][0-9]+(; basis-[a-z_]+ [SG][0-9]+)*$"
+      }
+    },
+    "climates": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0.25,
+        "maximum": 2
+      }
+    },
+    "terrain": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0.25,
+        "maximum": 2
+      }
+    },
+    "cultures": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0.25,
+        "maximum": 2
+      }
+    },
+    "govTraits": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0.25,
+        "maximum": 2
+      }
+    },
+    "leaderTraits": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0.25,
+        "maximum": 2
+      }
+    },
+    "personalities": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0.25,
+        "maximum": 2
+      }
+    },
+    "actions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    "factors": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    "needs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 3
+      }
+    }
+  },
+  "required": [
+    "governments",
+    "basis",
+    "actions"
+  ],
+  "additionalProperties": false
+}

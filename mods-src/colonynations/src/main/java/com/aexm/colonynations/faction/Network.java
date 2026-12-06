@@ -387,10 +387,18 @@ public final class Network
 
     /**
      * An AI faction plans its next road (one at a time): the shortest unblocked link without a road, no longer than
-     * {@code maxRoadBlocks}, with one end already on the capital's road network (the capital itself counts). The cost
-     * is paid from the capital's stock if it is simulated and has enough, else nothing is built.
+     * {@code maxRoadBlocks} (times the faction's build_road goal weight), with one end already on the capital's road
+     * network (the capital itself counts). The cost is paid from the capital's stock if it is simulated and has
+     * enough, else nothing is built.
      */
     static FactionRoad planRoad(final WorldState state, final Nation n, final Settings cfg, final long day, final Predicate<Settlement> simulated)
+    {
+        return planRoad(state, n, cfg, day, simulated, 1.0);
+    }
+
+    /** Same; {@code reach} (the faction's build_road goal weight) scales the longest road it will build. */
+    static FactionRoad planRoad(final WorldState state, final Nation n, final Settings cfg, final long day, final Predicate<Settlement> simulated,
+                                final double reach)
     {
         for (final FactionRoad r : n.roads)
         {
@@ -423,7 +431,7 @@ public final class Network
         Link pick = null;
         for (final Link l : links(state, n, cfg, day))
         {
-            if (l.blocked() || l.road() || road(n, l.a(), l.b()) != null || l.distance() > cfg.maxRoadBlocks()
+            if (l.blocked() || l.road() || road(n, l.a(), l.b()) != null || l.distance() > cfg.maxRoadBlocks() * reach
                 || onNetwork.contains(l.a()) == onNetwork.contains(l.b()))
             {
                 continue;
@@ -472,7 +480,7 @@ public final class Network
         }
         if (n.isAi() && cfg.aiRoads())
         {
-            final FactionRoad planned = planRoad(state, n, cfg, day, simulated);
+            final FactionRoad planned = planRoad(state, n, cfg, day, simulated, Goals.action(content, n, "build_road"));
             if (planned != null)
             {
                 out.add(new Change(ChangeType.ROAD_STARTED, n.id, planned.a, planned.b));

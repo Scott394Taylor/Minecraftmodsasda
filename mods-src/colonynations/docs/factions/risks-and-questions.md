@@ -28,6 +28,11 @@ flagged until Scott decides.
 | R-F19 | Roads are abstract (no blocks placed) and only AI factions build them | A player sees no road in the world; player factions never get the road bonus | Q-F13 |
 | R-F20 | Roles are picked from buildings, not by the Government's ministries | The faction cannot choose a role | Government Phase 3 (ministries) |
 | R-F21 | Shared treasury is not built | Spec 02 section 2 lists it first | Needs spec 06 (emerald economy) |
+| R-F22 | Spec 02 lists the Sultanate under Faith Propagation; no source read for this pass documents it (`UNVERIFIED`) | The Sultanate's faith weight stays 1, so Ottoman-styled factions rarely pick Faith Propagation | Raise it once a source is cited in Historical Basis section 14 |
+| R-F23 | Not every AI decision logs a goal reason (spec 02 section 4.1 asks for every one) | Joins and raids are logged in goal terms; treaty, road and build choices are not | Treaty choices show the goal interaction in the panel; add history lines when Government ministries (Phase 3) make the choices |
+| R-F24 | send_missionaries and demand_tribute are read by no AI yet; raids are abstract bad incidents (Opinion only) | Faith and Hegemony act through treaty values and Opinion only | Religions (spec 07), vassals (spec 04 / Government Phase 4) and war rules read them |
+| R-F25 | Terrain comes from 17 biome samples; river, forest and beach tags (`BiomeTags.IS_RIVER`, `IS_FOREST`, `IS_BEACH`, `IS_DEEP_OCEAN`, `IS_BADLANDS`, `IS_MOUNTAIN`) are checked by the compiler only | A thin river or coast between samples is missed; a modded biome without vanilla tags counts as nothing | Cached per capital; the probe loads no chunk. A wrong tag name fails the CI build |
+| R-F26 | Goal weights, interaction values and modifiers are first-pass balance numbers | Goals may over- or under-steer the AI | Phase 5 soak (100 days, 10 AI factions) tunes them |
 
 ## Open questions (defaults in use)
 
@@ -47,3 +52,5 @@ flagged until Scott decides.
 | Q-F12 | Can the player pin favourite factions? | Yes, per player, stored in the save (spec 02 does not ask; added for long lists) |
 | Q-F13 | How do player factions build roads (spec 02 section 2 says "Joint-project road type from Factions core")? | Not yet: only AI factions build abstract roads. A player road project (cost, where, whether blocks are placed) needs a design choice |
 | Q-F14 | Should a cut-off settlement cost Stability for player factions too? | Yes, 0.25 a day per cut-off settlement for every faction (`factions.network.cutOffStability`) |
+| Q-F15 | Should a player faction have goals (shown, or steering its AI towns)? | No: only AI factions choose goals; a player faction's panel says it sets its own course |
+| Q-F16 | How much of an AI faction's goals does a player see? | Nothing until dealings (DEALT), the primary goal after dealings, both goals and the reason once trusted |
