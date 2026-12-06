@@ -32,7 +32,10 @@ flagged until Scott decides.
 | R-F23 | Not every AI decision logs a goal reason (spec 02 section 4.1 asks for every one) | Joins and raids are logged in goal terms; treaty, road and build choices are not | Treaty choices show the goal interaction in the panel; add history lines when Government ministries (Phase 3) make the choices |
 | R-F24 | send_missionaries and demand_tribute are read by no AI yet; raids are abstract bad incidents (Opinion only) | Faith and Hegemony act through treaty values and Opinion only | Religions (spec 07), vassals (spec 04 / Government Phase 4) and war rules read them |
 | R-F25 | Terrain comes from 17 biome samples; river, forest and beach tags (`BiomeTags.IS_RIVER`, `IS_FOREST`, `IS_BEACH`, `IS_DEEP_OCEAN`, `IS_BADLANDS`, `IS_MOUNTAIN`) are checked by the compiler only | A thin river or coast between samples is missed; a modded biome without vanilla tags counts as nothing | Cached per capital; the probe loads no chunk. A wrong tag name fails the CI build |
-| R-F26 | Goal weights, interaction values and modifiers are first-pass balance numbers | Goals may over- or under-steer the AI | Phase 5 soak (100 days, 10 AI factions) tunes them |
+| R-F26 | Goal weights, interaction values and modifiers are first-pass balance numbers | Goals may over- or under-steer the AI | Phase 5 checked them without changes (design 14.2, 14.3): every goal is the primary goal of 5.8% to 13.3% of new factions, and the soak meets the spec's three checks. `GoalBalanceTest` and `FactionSoakTest` now guard this. Real play may still show other effects |
+| R-F27 | The soak's tick cost is measured in a pure test (cloud sandbox and CI runner), without Minecraft or MineColonies loaded | The cost on Scott's PC with a real world is not measured | The steps run once per in-game day at dawn; mean day about 2.5 ms, worst warm day under 16 ms in five sandbox runs; `/colonynations perf` measures the live cost in game |
+| R-F28 | Package names differ from spec 02 deliverable 4 (labelled simplification) | Someone looking for `goal` or `net` finds them under `faction` and `network` | Map in design section 14.5 |
+| R-F29 | The soak reports wars as 0 because war is not built; goals alone cannot reach Hostile (Opinion cap 25) | Spec 02's "wars" count stays empty until war rules exist | Raids, embargoes and Hostile pairs are reported instead (design 14.3); war comes with Government Phases 4 and 5 and spec 04 |
 
 ## Open questions (defaults in use)
 
@@ -54,3 +57,4 @@ flagged until Scott decides.
 | Q-F14 | Should a cut-off settlement cost Stability for player factions too? | Yes, 0.25 a day per cut-off settlement for every faction (`factions.network.cutOffStability`) |
 | Q-F15 | Should a player faction have goals (shown, or steering its AI towns)? | No: only AI factions choose goals; a player faction's panel says it sets its own course |
 | Q-F16 | How much of an AI faction's goals does a player see? | Nothing until dealings (DEALT), the primary goal after dealings, both goals and the reason once trusted |
+| Q-F17 | How evenly should goals spread across new AI factions? | Every goal is the primary goal of at least 3% and at most 20% of new factions (`GoalBalanceTest`); spec 02 sets no target |

@@ -1,7 +1,7 @@
-# Handoff: where each addon stands (2026-12-06, updated 11:05 UTC)
+# Handoff: where each addon stands (2026-12-06, updated 12:30 UTC)
 
 Written at 09:40 UTC for a move to local Claude Code; that move was reversed and the cloud project thread for the
-Factions specs resumed (updated after PR #28 merged and the Phase 3 PR opened). A local session can pick up at any time. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
+Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 PR opened). A local session can pick up at any time. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
 
 ## Summary
 
@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #28 merged and the Phase 3 PR opened). 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.4.1-keys (new default keys, PR #28) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.10.0-factions3 | 0.6.1-tools (no Government yet) | Factions 02 Phase 4 (0.11.0-factions4) | Factions 02 Phase 5, then Government Phases 2-7, then Factions 03-08 | `docs/specs/factions/02_...` + `mods-src/colonynations/docs/factions/roadmap.md` |
+| Colony Nations | 0.11.0-factions4 | 0.6.1-tools (no Government yet) | Factions 02 Phase 5 (0.12.0-factions5) | Government Phases 2-7, then Factions 03-08 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -88,7 +88,7 @@ check every addon still needs.
   open-borders Friend rank for every faction member (R-F7), config `factions.network`, events
   `SettlementCutOffEvent` and `FactionRoadEvent`, API `connectivity`/`cutOff`/`settlementRole`, own-faction network
   view in the panel. No save schema change.
-- Open: Factions 02 Phase 4 PR (branch `claude/project-thread-y3grm8`, 0.11.0-factions4): faction goals. 11 goals
+- Also on `main`: 0.11.0-factions4 (PR #30, merge 6a7544c; CI run 47644322309 green, 12/12 GameTests): faction goals. 11 goals
   and an 11-entry interaction matrix (datapack `goals/`, `goal_interactions/`, from `tools/textgen/factions.py`);
   government weights cite Historical Basis section 14 (sources G1-G9). `faction/Goals.java` and `faction/Terrain.java`
   (pure, `GoalsTest`); `FactionService#runGoals` at dawn (capital terrain probed once from the biome source, review
@@ -96,7 +96,14 @@ check every addon still needs.
   +-25). Goals weigh treaty factors, proposal chance, reach of new settlements, build needs, road length and raids.
   Config `factions.goals`, `GoalChangedEvent`, API `goals`, panel rows by insight. Design section 13, risks
   R-F22..R-F26. No save schema change.
-- Next: Factions 02 Phases 4 and 5 (`docs/factions/roadmap.md`). Then Government Phase 2: policies and decrees, Stability and
+- Open: Factions 02 Phase 5 PR (branch `claude/project-thread-y3grm8`, 0.12.0-factions5), the last phase of spec 02:
+  `FactionSoakTest` (10 AI factions, 100 days, 3 seeds: expansion factions founded 4.00 settlements per 100
+  faction-days against 1.00 for seclusion; treaties per 100 pair-days 0.88 for complementary goals against 0.19 for
+  conflicting; 42 goal conflicts and 27 cooperative treaties; wars 0 because war is not built; mean day about
+  2.5 ms), `GoalBalanceTest` (23,400 new factions: every goal is a primary goal 5.8% to 13.3% of the time),
+  `LangKeysTest`, admin command `/colonynations goals <faction> [review]`. Design section 14 (data-flow diagram,
+  package map, compatibility notes, deliverable list), risks R-F27..R-F29, Q-F17. No weight changed, no save change.
+- Next: Government Phase 2: policies and decrees, Stability and
   Legitimacy change, succession per type, player delegation (`docs/government/roadmap.md`); risk R-G2 needs a cited
   source for Monarchy hereditary succession first. Then specs 03 to 08.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
@@ -122,7 +129,7 @@ check every addon still needs.
 - Thread work resumed 2026-12-06 ~09:48 UTC in the cloud project (the local migration was reversed). Scott gave
   full permission for specs 00 to 08: every phase without asking between phases, merging green PRs, installing
   with a backup (never while Minecraft runs). Charter approval items still go to him. Order: issue #24 (done), then spec 02
-  Factions (Phase 1 merged in PR #27, Phase 2 next), then Government Phases 2 to 7,
+  Factions (Phases 1 to 4 merged in PRs #27 to #30, Phase 5 in a PR), then Government Phases 2 to 7,
   then specs 03 to 08.
 - Not tested in a real client: the Government window and bookmark have never been drawn (CI has no client).
 
