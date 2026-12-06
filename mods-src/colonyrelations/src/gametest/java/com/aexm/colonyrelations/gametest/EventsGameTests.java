@@ -215,7 +215,7 @@ public final class EventsGameTests
                     case RUN -> runAll();
                     case WAIT_WEDDING -> waitWedding();
                     case WAIT_DAYS -> {
-                        if (svc.today() >= runDay + 6)
+                        if (svc.today() >= marriedDay + 6)
                         {
                             afterDays();
                         }
@@ -399,6 +399,14 @@ public final class EventsGameTests
 
             // 1 Wedding Blessing. A0 & A1 get the ceremony (the F1 check follows); A2 & A3 postpone and refuse, and elope.
             bond(a0, a1, RomanticState.ENGAGED);
+            // Where an engaged couple stands in play (proposal needs Romance 75 and Trust 65), so the only thing that could
+            // undo this marriage in the days after is F1. With Trust 0 our own rules would rightly raise a Marital Dispute.
+            for (final Stat stat : List.of(Stat.FAMILIARITY, Stat.AFFINITY, Stat.TRUST, Stat.ROMANCE))
+            {
+                final float value = stat == Stat.ROMANCE ? 80f : stat == Stat.TRUST ? 70f : 60f;
+                force(c(a0), c(a1), stat, value);
+                force(c(a1), c(a0), stat, value);
+            }
             answer("wedding_blessing", "simple_ceremony", a0, a1, -1);
             answer("wedding_blessing", "grand_feast", a2, a3, -1, () -> bond(a2, a3, RomanticState.ENGAGED));
             answer("wedding_blessing", "postpone", a2, a3, -1, () -> bond(a2, a3, RomanticState.ENGAGED));
@@ -605,7 +613,10 @@ public final class EventsGameTests
                     fail("no wedding by day " + svc.today() + ": " + svc.state(c(a0), c(a1)));
                     return;
                 }
-                LifePaths.skip(svc, 1);
+                if (svc.book().mark("skip", 0) <= 0)
+                {
+                    LifePaths.skip(svc, 1);
+                }
                 return;
             }
             if (marriedDay < 0)
@@ -616,6 +627,7 @@ public final class EventsGameTests
                 check(x.getPartner() != null && x.getPartner().getId() == a1, "preferMarriedParents: MineColonies' partner link is set");
                 check(x.isRelatedTo(y), "MineColonies' isRelatedTo counts the partner (why F1 happened)");
                 check(!Kin.related(x, y), "our family check does not");
+                svc.book().clearMark("skip");
                 LifePaths.skip(svc, 24 * 6);
                 next(Stage.WAIT_DAYS);
             }
@@ -626,7 +638,8 @@ public final class EventsGameTests
             final int a0 = id(0);
             final int a1 = id(1);
             check(svc.state(c(a0), c(a1)) == RomanticState.MARRIED && svc.state(c(a1), c(a0)) == RomanticState.MARRIED,
-                "F1: still married " + (svc.today() - marriedDay) + " days after the wedding (both records)");
+                "F1: still married " + (svc.today() - marriedDay) + " days after the wedding (both records: "
+                    + svc.state(c(a0), c(a1)) + " / " + svc.state(c(a1), c(a0)) + ")");
             check(pending(unanswered) == null, "the unanswered feud fell back to its default");
             check(Effects.failures() == failuresBefore, "no effect failed while the days ran (scheduled contests, compete, defaults)");
             note("PASSED: all 16 events raised by hand and resolved; " + resolved.size() + " choices applied");

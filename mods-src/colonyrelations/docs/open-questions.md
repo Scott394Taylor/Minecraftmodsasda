@@ -19,3 +19,6 @@ Spec defaults are used until Scott says otherwise.
 | Q13 | Citizens now need a real Wedding Ring (shared rules). Keep, or let them propose without one after 2 days as in Phase 2? | Ring needed (`ringlessProposals = false`) |
 | Q14 | Default keys Talk = G, Journal = J (spec: J) | As listed; rebindable |
 | Q15 | Date invitation odds (spec gives none): clamp(0.35 + R/100 + A/200 − T/100, 0.10, 0.95) | As listed (phase-3-report) |
+| Q16 | Defaults for events the spec gives no Ignore: Rival Suitors → Compete, Adoption → Deny, Broken Engagement → Accept split, Elopement → Bless, Secret Admirer → Encourage, Inheritance → Split evenly, Household Arrival → spouse names the child | As listed (D42) |
+| Q17 | Reputation points for choices spec 7 does not score (list in phase-4 report, "Numbers and formulas"), and which traits favour Just, Generous and Romantic | As listed; Loyalty gains ×1.2 |
+| Q18 | Leader's children: a child every 20 days at most while married, Romance > 70, a free bed in the household and room in the colony | As listed |

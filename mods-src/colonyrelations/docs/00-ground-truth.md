@@ -87,6 +87,18 @@ No birth event still (ground truth #5): new children are found once a day by loo
 | Steward's checks | `api/colony/managers/interfaces/IRaiderManager#isRaided` line 103, `ICitizenDiseaseHandler#isSick` line 23, `ICitizenHappinessHandler#getHappiness`. | The morning report. |
 | In-game tests | `core/colony/ColonyManager#createColony` (line 113): sets the owner, adds them as important player and close subscriber, claims chunks. `CitizenManager#createAndRegisterCivilianData` (line 327) + `spawnOrCreateCivilian`; `CitizenData#initForNewCivilian` (line 519) makes adults. | `src/gametest/.../PlayerRomanceGameTests`. |
 
+## Phase 4 additions (read 2026-12-06, same tag)
+
+| Topic | Finding (file:line) | Used how |
+|---|---|---|
+| **F1**: who is "related" | `core/colony/CitizenData.java#isRelatedTo` (line 804) returns true for siblings, children, parents by name **and the partner** (`partner == data.getId()`). | Our family check (`core/Kin#related`) leaves the partner out; with `isRelatedTo` the romance gate undid every citizen marriage once the partner field was written (phase-4 report, F1). |
+| How a birth writes family | `core/colony/managers/ReproductionManager.java`: only while `getCurrentCitizenCount() < getMaxCitizens()` (line 92); `createAndRegisterCivilianData` (119); `addSiblings` / `addChildren` (169–177, 191); `setParents(name, name)` (181); `generateName(random, parentA, parentB, nameFile)` (182). | Adoption (`Family#adopt`) and the leader's child (`Family#leaderChild`) use the same calls, so the links are plain MineColonies data. |
+| Citizen cap | `api/colony/managers/interfaces/ICitizenManager#getMaxCitizens` (line 88), `#getCurrentCitizenCount` (109). | The leader's child arrives only while the colony has room. |
+| A citizen's things when they die | `core/entity/citizen/EntityCitizen.java` line 1610: `getGraveManager().createCitizenGrave(...)` holds the inventory. | Inheritance Dispute moves no items (D45). |
+| Taking a citizen off their job | `api/colony/buildings/modules/IAssignsCitizen#removeCitizen` (line 21), found through `IBuilding#getModulesByType(IAssignsJob.class)`. | The `reassign` effect (Workplace Feud, Rival Suitors). |
+| Town Hall pages | `core/client/gui/townhall/AbstractWindowTownHall` (constructor `(BuildingTownHall.View, String page)`, line 32); no module or tab API for the Town Hall. | The Social page subclasses it with our layout `assets/minecolonies/gui/townhall/colonyrelations_layoutsocial.xml`; the bookmark is added with BlockUI's `Loader` (D40). |
+| Seen in the in-game test, not ours | `core/entity/ai/minimal/EntityAICitizenChild#visitHuts` (line 228) throws "bound must be positive" in a colony with no huts; MineColonies' state machine catches it and logs a warning. | Harmless in the bare test colony; noted so the warnings in the CI log are not mistaken for ours. |
+
 ## BlockUI pieces used
 
 `com.ldtteam.blockui.Loader#createFromXMLFile(ResourceLocation, View)`, `PaneBuilders.tooltipBuilder()…build()` → `Tooltip#setText`, `controls/Gradient` (`setGradientStart/End`, `setSize`), `controls/Text#setText(Component)`, `views/ScrollingList#setDataProvider` and `#refreshElementPanes`, `Pane#setEnabled/setVisible`, `Pane#onUpdate` (called
@@ -100,5 +112,6 @@ every client tick by `BOScreen#tick`, used for the typing effect), `View#click` 
 | `core.colony.buildings.modules.LivingBuildingModule` (Phase 2) | Moving married couples into one home; no API type for homes exists. |
 | `core.client.gui.AbstractWindowSkeleton` (Phase 2, subclassed) | The event window; Phase 3 dialogue and Journal windows. |
 | `core.entity.citizen.EntityCitizen#getCitizenAI()` and `core.entity.pathfinding.navigation.EntityNavigationUtils#walkToPos` (Phase 3) | Sending a citizen to the date spot; no API for "walk there". Wrapped in try/catch (R16). |
+| `core.client.gui.townhall.AbstractWindowTownHall` (Phase 4, subclassed) | The Social page inside the Town Hall window with MineColonies' own bookmarks; no API exists. Install wrapped in try/catch (R20). |
 
 Everything else is `com.minecolonies.api`.
