@@ -128,6 +128,7 @@ public final class NationsGameTests
         int residencesBefore;
         int citizensAfterVisit;
         int bColonyId = -1;
+        boolean removeRequested;
 
         Scenario(final ServerLevel level)
         {
@@ -366,14 +367,17 @@ public final class NationsGameTests
                     next(Stage.REMOVE_B);
                 }
                 case REMOVE_B -> {
-                    if (waited() == 0)
+                    if (!removeRequested)
                     {
+                        // A flag, not waited() == 0: next() runs in the tick before this stage's first step.
+                        removeRequested = true;
                         final String outcome = Removal.dissolve(svc, b, NationsConfig.Removal.REMOVE);
                         note("B dissolved: " + outcome);
                         if (!"removed".equals(outcome))
                         {
                             fail("dissolve returned " + outcome);
                         }
+                        stageStart = level.getGameTime();
                         return;
                     }
                     if (waited() < 40)
