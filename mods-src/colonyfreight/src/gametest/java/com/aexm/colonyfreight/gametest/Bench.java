@@ -99,6 +99,9 @@ final class Bench
     /** Extra ticks after the last day with no new orders, so late orders can finish instead of being dropped. */
     long drainTicks = Workload.DAY;
     long endTick = -1;
+    /** A snapshot of the colony and every courier every {@link #SNAPSHOT} ticks, to see where a run stalls. */
+    final JsonArray timeline = new JsonArray();
+    private static final int SNAPSHOT = 6000;
 
     // Tick cost of the whole server tick while the run is active.
     private static Bench active;
@@ -213,6 +216,10 @@ final class Bench
         {
             poll(now);
             sampleCouriers();
+        }
+        if (t % SNAPSHOT == 0)
+        {
+            snapshot(t);
         }
         final long end = days * Workload.DAY;
         if (t >= end + drainTicks || (t >= end && open.isEmpty()))
@@ -334,6 +341,106 @@ final class Bench
                 }
             });
         }
+    }
+
+    /** Records the colony state and every courier's AI state, position, health and load (see {@link #timeline}). */
+    private void snapshot(final long t)
+    {
+        final JsonObject s = new JsonObject();
+        s.addProperty("t", t);
+        try
+        {
+            s.addProperty("colony", String.valueOf(tc.colony.getState()));
+            s.addProperty("dayTime", tc.level.getDayTime() % Workload.DAY);
+            s.addProperty("completed", leads.size());
+            s.addProperty("open", open.size());
+            final WarehouseRequestQueueModule wq = tc.warehouse.getModule(WarehouseRequestQueueModule.class);
+            s.addProperty("warehouseQueue", wq == null ? -1 : wq.getMutableRequestList().size());
+            int free = 0;
+            for (final BlockPos pos : tc.warehouse.getContainers())
+            {
+                if (tc.level.getBlockEntity(pos) instanceof AbstractTileEntityRack rack)
+                {
+                    free += rack.getFreeSlots();
+                }
+            }
+            s.addProperty("rackFreeSlots", free);
+            int sick = 0;
+            for (final ICitizenData c : tc.colony.getCitizenManager().getCitizens())
+            {
+                if (c.getCitizenDiseaseHandler().isSick())
+                {
+                    sick++;
+                }
+            }
+            s.addProperty("sickCitizens", sick);
+            final BlockPos wh = tc.warehouse.getPosition();
+            final JsonArray cs = new JsonArray();
+            for (final ICitizenData c : tc.couriers)
+            {
+                final StringBuilder sb = new StringBuilder("c").append(c.getId());
+                if (c.getJob() != null && c.getJob().getWorkerAI() != null)
+                {
+                    sb.append(" ai ").append(c.getJob().getWorkerAI().getState());
+                }
+                sb.append(" status ").append(c.getStatus() == null ? "-" : c.getStatus().getTranslationKey().replace("com.minecolonies.gui.visiblestatus.", ""));
+                sb.append(" job ").append(c.getJobStatus());
+                if (c.getCitizenDiseaseHandler().isSick())
+                {
+                    sb.append(" SICK");
+                }
+                sb.append(" happy ").append(Math.round(c.getCitizenHappinessHandler().getHappiness(tc.colony, c) * 10) / 10.0);
+                sb.append(" sat ").append(Math.round(c.getSaturation()));
+                c.getEntity().ifPresentOrElse(e -> {
+                    final BlockPos p = e.blockPosition();
+                    sb.append(" at ").append(p.getX()).append(',').append(p.getY()).append(',').append(p.getZ());
+                    sb.append(" dist ").append(Math.round(Math.sqrt(p.distSqr(wh))));
+                    sb.append(tc.level.isPositionEntityTicking(p) ? "" : " NOT-TICKING");
+                }, () -> sb.append(" no entity"));
+                int used = 0;
+                final var inv = c.getInventory();
+                final StringBuilder items = new StringBuilder();
+                for (int i = 0; i < inv.getSlots(); i++)
+                {
+                    final ItemStack st = inv.getStackInSlot(i);
+                    if (!st.isEmpty())
+                    {
+                        used++;
+                        if (items.length() < 80)
+                        {
+                            items.append(st.getCount()).append('x').append(st.getItem()).append(' ');
+                        }
+                    }
+                }
+                sb.append(" inv ").append(used).append('/').append(inv.getSlots());
+                if (used > 0)
+                {
+                    sb.append(" [").append(items.toString().trim()).append(']');
+                }
+                if (c.getJob() instanceof JobDeliveryman job)
+                {
+                    final IRequestSystemDeliveryManJobDataStore store = CourierQueues.store(tc.colony, c.getId(), job);
+                    if (store != null)
+                    {
+                        sb.append(" queue ").append(store.getQueue().size()).append(" ongoing ").append(store.getOngoingDeliveries().size());
+                    }
+                    final IRequest<?> cur = job.getCurrentTask();
+                    if (cur != null)
+                    {
+                        sb.append(" task ").append(cur.getClass().getSimpleName()).append(' ').append(cur.getState())
+                            .append(' ').append(cur.getShortDisplayString().getString());
+                    }
+                }
+                cs.add(sb.toString());
+            }
+            s.add("couriers", cs);
+        }
+        catch (final RuntimeException ex)
+        {
+            s.addProperty("error", ex.toString());
+        }
+        timeline.add(s);
+        ColonyFreight.LOGGER.info("[colonyfreight-bench-snapshot] {}", s);
     }
 
     /** Tops the warehouse racks up to {@link #STOCK_STACKS} stacks of every item. */
@@ -470,6 +577,7 @@ final class Bench
         o.add("perDay", perDay);
         o.add("openAtEnd", openDetails());
         o.add("couriersAtEnd", courierDetails());
+        o.add("timeline", timeline);
         final JsonArray log = new JsonArray();
         tc.log.forEach(log::add);
         o.add("setupLog", log);

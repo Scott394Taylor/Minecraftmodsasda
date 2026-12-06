@@ -128,7 +128,9 @@ abstract class Scenario
             }
             if (!"ok".equals(o))
             {
-                throw new GameTestAssertException(o + " | log: " + String.join(" / ", s.tc.log));
+                // Full log is in latest.log; keep the message short (the GameTest reporter caps it at 1024 characters).
+                final String log = String.join(" / ", s.tc.log);
+                throw new GameTestAssertException(o + " | log tail: " + log.substring(Math.max(0, log.length() - 500)));
             }
         });
     }

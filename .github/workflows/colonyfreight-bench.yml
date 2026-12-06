@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   bench:
-    # On push, only when the commit message asks for it: "[bench]" (10 days) or "[bench-short]" (1 day).
+    # On push, only when the commit message asks for it: "[bench]" (10 days), "[bench-short]" (1 day) or "[bench-N]" (N days).
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[bench')
     name: Benchmark (${{ matrix.mode }})
     runs-on: ubuntu-latest
@@ -48,6 +48,9 @@ jobs:
         run: |
           days="${INPUT_DAYS:-10}"
           case "$MESSAGE" in *"[bench-short]"*) days=1 ;; esac
+          # "[bench-4]" in the commit message runs 4 days (handy to look at a stall without a full run).
+          n=$(printf '%s' "$MESSAGE" | grep -oE '\[bench-[0-9]+\]' | head -n 1 | tr -dc '0-9' || true)
+          if [ -n "$n" ]; then days=$n; fi
           echo "days=$days" >> "$GITHUB_OUTPUT"
       - name: Run the benchmark
         run: gradle --no-daemon --stacktrace runGameTestServer -Pbench=${{ matrix.mode }} -PbenchDays=${{ steps.days.outputs.days }}
