@@ -1,7 +1,7 @@
-# Handoff: where each addon stands (2026-12-06, updated 11:30 UTC)
+# Handoff: where each addon stands (2026-12-06, updated 10:50 UTC)
 
 Written at 09:40 UTC for a move to local Claude Code; that move was reversed and the cloud project thread for the
-Factions specs resumed (updated after PR #26 merged and PR #27 opened). A local session can pick up at any time. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
+Factions specs resumed (updated after PR #27 merged and the Phase 2 PR opened). A local session can pick up at any time. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
 
 ## Summary
 
@@ -9,8 +9,8 @@ Factions specs resumed (updated after PR #26 merged and PR #27 opened). A local 
 |---|---|---|---|---|---|
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
-| Colony Relations | 0.4.0-phase4 | 0.4.0-phase4, same code as `main` | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.7.1-cures | 0.6.1-tools (no Government yet) | #27 (Factions 02 Phase 1) | Factions 02 Phases 2-5, then Government Phases 2-7, then Factions 03-08 | `docs/specs/factions/02_...` + `mods-src/colonynations/docs/factions/roadmap.md` |
+| Colony Relations | 0.4.0-phase4 (0.4.1-keys in the Factions Phase 2 PR) | 0.4.0-phase4, same code as `main` | Factions Phase 2 PR (new default keys only) | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
+| Colony Nations | 0.8.0-factions1 | 0.6.1-tools (no Government yet) | Factions 02 Phase 2 (0.9.0-factions2) | Factions 02 Phases 3-5, then Government Phases 2-7, then Factions 03-08 | `docs/specs/factions/02_...` + `mods-src/colonynations/docs/factions/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -57,8 +57,8 @@ check every addon still needs.
   - Q12: a married player cannot divorce their spouse (the spec names a penalty but no way to do it).
   - Q13: citizens need a real Wedding Ring to propose (`ringlessProposals = false`, from Scott's "apply player
     romance rules to NPCs" note). Keep, or bring back Phase 2's proposal without a ring after 2 days?
-  - Q14: default keys Talk = G, Journal = J. Spec 00 says J clashes with the "Xaero's World Map x MineColonies"
-    addon (K and J), so J should change.
+  - Q14: default keys. Changed in 0.4.1-keys (Factions Phase 2 PR) to Scott's own bindings: Talk = mouse button 4,
+    Journal = Shift + Left Alt (J clashed with Xaero's World Map x MineColonies, G with Fyrd 'N Fealty).
   - Q15: date-invitation odds `clamp(0.35 + R/100 + A/200 - T/100, 0.10, 0.95)` (the spec gives none).
   - Also unanswered: Q16 defaults for events without an "Ignore", Q17 reputation points and trait weights,
     Q18 leader's-children rules. Q1 to Q11 list the other defaults in use.
@@ -68,19 +68,22 @@ check every addon still needs.
 - `main`: 0.7.1-cures = Nations Phases 0 to 6 plus 6.1 tools/planting (PR #19), Government v2 Phase 0 and 1
   (Factions spec 01; PR #21 merged into PR #19's branch by mistake, then PR #23 to `main`, merge f488a42), and the
   sick-citizen fix for issue #24 (PR #26, merge 6c14dac; CI run 47636894961 green, all GameTests).
-- Open: PR #27 (branch `claude/project-thread-y3grm8`, 0.8.0-factions1): Factions spec 02 Phase 1. A player's colonies
-  form one faction; invite, accept, leave (3-day cooldown, Stability cost); faction ranks written as MineColonies
+- Also on `main`: 0.8.0-factions1 (PR #27, merge 97202c1, 2026-12-06 10:25 UTC; CI run 47638382473 on `main` green):
+  Factions spec 02 Phase 1. A player's colonies form one faction; invite, accept, leave (3-day cooldown, Stability cost); faction ranks written as MineColonies
   Officer or Friend ranks in every faction colony (hand-set ranks never touched); a lost capital passes by spec 08's
   order and a faction with no settlement left ends; faction events and API queries. Docs:
   `mods-src/colonynations/docs/factions/` (ground-truth, design, roadmap, risks-and-questions). No save schema change.
 - Installed: 0.6.1-tools from run 47616098571; its source matches PR #19's merge (only docs differ). Government is
   NOT installed. Government v2 changes the save to schema 2 (one-way: an older build cannot read it), so back up the
   TEST world before installing it, and never go back to 0.6.x afterwards.
-- Next: Factions 02 Phase 2 (the Faction panel on a keybind, met factions only, shared keybind registry), then
-  Phases 3 to 5 (`docs/factions/roadmap.md`). Then Government Phase 2: policies and decrees, Stability and
+- Open: Factions 02 Phase 2 PR (branch `claude/project-thread-y3grm8`, 0.9.0-factions2): the Faction panel on a key
+  (default comma; every letter is bound in Scott's pack and O is Iris), met factions only (the server never sends an
+  unmet faction), cards, detail tabs, pins, show-on-map to chat, shared keybind registry
+  (`docs/factions/keybinds.md`); Colony Relations 0.4.1-keys moves its defaults off G and J. Design section 11.
+- Next: Factions 02 Phases 3 to 5 (`docs/factions/roadmap.md`). Then Government Phase 2: policies and decrees, Stability and
   Legitimacy change, succession per type, player delegation (`docs/government/roadmap.md`); risk R-G2 needs a cited
   source for Monarchy hereditary succession first. Then specs 03 to 08.
-- Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key O, Q-F2 the
+- Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability.
 - Open for Scott, Government (`docs/government/risks-and-questions.md`, defaults in place, nothing blocked):
@@ -102,7 +105,7 @@ check every addon still needs.
 - Thread work resumed 2026-12-06 ~09:48 UTC in the cloud project (the local migration was reversed). Scott gave
   full permission for specs 00 to 08: every phase without asking between phases, merging green PRs, installing
   with a backup (never while Minecraft runs). Charter approval items still go to him. Order: issue #24 (done), then spec 02
-  Factions (Phase 1 in PR #27), then Government Phases 2 to 7,
+  Factions (Phase 1 merged in PR #27, Phase 2 next), then Government Phases 2 to 7,
   then specs 03 to 08.
 - Not tested in a real client: the Government window and bookmark have never been drawn (CI has no client).
 

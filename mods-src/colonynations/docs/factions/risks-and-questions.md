@@ -9,8 +9,8 @@ flagged until Scott decides.
 |---|---|---|---|
 | R-F1 | MineColonies lets a player own one colony through its UI (`CreateColonyMessage.java:156-160`, ground truth section 1) | A player's faction grows past one colony only through other members, colonies made by commands or other mods, or later specs (outposts 05, capture) | Factions hold settlements by Colony Nations' record (`Settlement.nation`), not by MineColonies ownership |
 | R-F2 | `allowinfinitecolonies` is called "buggy" in MineColonies' own config text | A player who abandons and refounds may leave a stale record | Deleted colonies are removed through `ColonyDeletedModEvent`; abandoning without deleting keeps the record (I cannot confirm what abandoning does to the colony's owner) |
-| R-F3 | Panel key O is unconfirmed across the ~378-mod pack | A key conflict in Phase 2 | Phase 2 logs any mapping sharing the key and reads the PC's `options.txt` (read only) |
-| R-F4 | Leader portraits: the MineColonies citizen renderer for an entity with no client colony is `UNVERIFIED` | Blank portraits | Fallback: the faction banner (ground truth section 5) |
+| R-F3 | Panel key clash across the ~378-mod pack | Two actions on one key | Resolved for Scott's pack: `options.txt` showed O taken (Iris), so the default is comma ([keybinds.md](keybinds.md)). Any other mapping on the key is logged at the first tick |
+| R-F4 | Leader portraits: the MineColonies citizen renderer for an entity with no client colony is `UNVERIFIED` (code reading: `RenderBipedCitizen` and `EntityCitizen#getCitizenDataView` handle a missing colony, but it is not seen in game yet) | Blank portraits | If the model cannot be made, the card shows a vanilla banner in the nearest dye colour (design section 11.5). A blank but created model is not detected; check it in game |
 | R-F5 | Citizen migration and research sharing between colonies are `UNVERIFIED` | Spec 02 section 2 network effects | Fallbacks in the ground truth (abstract migration; a flat research bonus modelled by Colony Nations) |
 | R-F6 | The Nations page acts for the faction of the colony it is opened in. Any colony manager (Officer or owner) of that colony can propose treaties for the whole faction, and Lords are Officers in every faction colony (MineColonies makes Officer a colony manager: `core/colony/permissions/Permissions.java:189`) | A Lord can sign treaties for the faction | Unchanged in Phase 1. Who may conduct diplomacy is Q-F3 |
 | R-F7 | Treaty-based colony ranks (open borders: Friend in the AI colony) still go to the faction's Sovereign only (`DiplomacyService#syncBorders` reads `ownerUuid`) | Lords and Members of a faction with open borders do not get the Friend rank in AI colonies | Phase 3 (network) extends it to members |
@@ -19,12 +19,16 @@ flagged until Scott decides.
 | R-F10 | AI-to-AI introductions made when a settlement is founded (`Founding.java:231-232`) do not post `FactionMetEvent` | Listeners miss AI-to-AI first contact | Player first contact (the case the panel needs) does post it; AI-to-AI is added in Phase 4 if a goal needs it |
 | R-F11 | Capital transfer: connectivity (step 3) is skipped and distance is straight-line, not "cost distance" (spec 08 section 1.3) | A different capital than the full rule would pick when tier and population tie | Connectivity comes with Phase 3; cost distance with spec 03 territory or spec 08 |
 | R-F12 | Capital-loss effects (Legitimacy and Stability shock, leader moving, outposts eligible last) are not built | Losing a capital has no cost yet | Spec 08 Phase 1 |
+| R-F13 | The portrait's look (gender, face) comes from the leader's seed, not stored leader data, and the texture style stays "default" | A leader's portrait may not match their name or culture | Simplification (design section 11.5); stored leader looks can come with Government Phase 3 (leader portraits) |
+| R-F14 | Religion, goals, Balance of Power bars, territory, treasury and outposts are not built | Those panel rows say "none yet" or "not measured yet" | Filled in by specs 07, 02 Phase 4, 04, 03, 06 and 05 |
+| R-F15 | Faction members share all their knowledge of other factions at once (insight is the best of any member) | A new member learns everything the faction knows when they join | Simplification of spec 02 section 2 "Knowledge", which gives no rate |
+| R-F16 | The panel refreshes every 5 seconds while open and sends up to 512 cards | Network cost on a server with very many factions | 512-card cap; the list is small in a single-player world |
 
 ## Open questions (defaults in use)
 
 | Id | Question | Default used (flagged) |
 |---|---|---|
-| Q-F1 | Panel keybind | O (Phase 2), after the conflict check in the ground truth |
+| Q-F1 | Panel keybind | Comma (changed from O after reading Scott's `options.txt`: O is Iris' shader key, every letter is bound) |
 | Q-F2 | How does the Sovereign's seat pass to another player? Can the Sovereign leave? | The Sovereign cannot leave while there are other members |
 | Q-F3 | Which members may conduct diplomacy for a player faction? | Unchanged: any colony manager of the colony the Nations page is opened in |
 | Q-F4 | How long does an invitation last? | 7 days (`factions.inviteDays`) |
@@ -34,3 +38,5 @@ flagged until Scott decides.
 | Q-F8 | Spec open decision: can AI factions recruit player settlements as vassals? | Only by a treaty the player accepts (spec default; vassal treaties come with Government Phase 4 or spec 04) |
 | Q-F9 | Spec 08 open decision: what happens with no settlements left? | The faction is destroyed (ends) (spec 08 default) |
 | Q-F10 | Should a player faction choose its capital once (spec 08 section 1.1 selection window)? | First colony; the selection window comes with spec 08 |
+| Q-F11 | How exact is a settlement's location before a visit? | Rounded to the nearest 250 blocks; exact once the player or a fellow member came within `simulation.wakeRadius` (160) blocks |
+| Q-F12 | Can the player pin favourite factions? | Yes, per player, stored in the save (spec 02 does not ask; added for long lists) |
