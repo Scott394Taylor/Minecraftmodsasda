@@ -7,6 +7,9 @@ import math
 import pathlib
 import sys
 
+# Lead times only cover completed orders, so a run that completes few of them says little.
+MIN_COMPLETED_SHARE = 95
+
 ROWS = [
     ("Requests created", "requestsCreated", ""),
     ("Requests completed", "requestsCompleted", ""),
@@ -20,6 +23,7 @@ ROWS = [
     ("Courier distance", "courierDistanceBlocks", "blocks"),
     ("Distance per stack", "distancePerStack", "blocks"),
     ("Requests that reached the player (stockouts)", "stockoutRequests", ""),
+    ("Sick citizens cured by the harness", "sicknessCured", ""),
     ("Server tick, mean", "tickMeanMs", "ms"),
     ("Server tick, 99th percentile", "tickP99Ms", "ms"),
     ("Colony Freight time per tick, mean", "colonyFreightMeanMsPerTick", "ms"),
@@ -67,10 +71,16 @@ def main():
         print(f"| {label} | {fmt(a, unit)} | {fmt(b, unit)} | {change} |")
     if van and dis and num(van.get("leadMeanSeconds")) and num(dis.get("leadMeanSeconds")) and van["leadMeanSeconds"] > 0:
         cut = (van["leadMeanSeconds"] - dis["leadMeanSeconds"]) / van["leadMeanSeconds"] * 100
-        verdict = "met" if cut >= 30 else "missed"
+        shares = [r["requestsCompleted"] / r["requestsCreated"] * 100 if r.get("requestsCreated") else 0.0 for r in (van, dis)]
         print(f"\nMean lead time is {cut:.1f}% lower in dispatch mode "
               f"(({van['leadMeanSeconds']} - {dis['leadMeanSeconds']}) / {van['leadMeanSeconds']}). "
-              f"Target of at least 30% lower: **{verdict}**.")
+              f"Orders completed: vanilla {shares[0]:.1f}%, dispatch {shares[1]:.1f}%.")
+        if min(shares) < MIN_COMPLETED_SHARE:
+            print(f"\n**No verdict**: lead time only counts completed orders, and fewer than {MIN_COMPLETED_SHARE}% "
+                  f"completed in at least one run, so the comparison is not valid.")
+        else:
+            verdict = "met" if cut >= 30 else "missed"
+            print(f"Target of at least 30% lower: **{verdict}**.")
     if dis:
         print(f"\nDispatcher: {dis.get('dispatcher')}")
 

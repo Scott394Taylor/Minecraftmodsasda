@@ -52,10 +52,13 @@ public final class ScenarioTests
     }
 
     /**
-     * Reservations: the Warehouse holds exactly one stack of cobblestone and two huts each ask for a full stack at the
-     * same tick. MineColonies creates a delivery for each order at once (both resolve against the same rack), so the
-     * check is on what couriers are sent for: the cobblestone in couriers' queues that is not picked up yet must never
-     * exceed what the Warehouse holds. Exactly one order is delivered, and not one item is created or lost.
+     * Reservations: the Warehouse holds exactly one stack of cobblestone. Both couriers are first kept busy with
+     * plank orders, so neither has an empty queue and picks work by itself (MineColonies lets an idle courier take
+     * any Warehouse task, which Colony Freight does not control: docs/02 section 6). Then two huts each ask for a
+     * full stack of cobblestone at the same tick. MineColonies creates a delivery for each order at once, both
+     * against the same rack, so the check is on what Colony Freight sends couriers for: the cobblestone it put in
+     * couriers' queues that is not picked up yet must never exceed what the Warehouse holds. Colony Freight must have
+     * assigned at least one of them, exactly one order is delivered, and not one item is created or lost.
      */
     @GameTest(template = "empty", timeoutTicks = 12000, batch = "colonyfreight_reservations")
     public static void reservations(final GameTestHelper helper)
@@ -67,10 +70,15 @@ public final class ScenarioTests
         Scenario.run(helper, new Scenario(helper.getLevel(), new TestColony.Spec("CF Reserve", -2000, -2000, 2, 2,
             List.of("bakery", "blacksmith"), 5))
         {
+            static final int FILLER_ORDERS = 12;
+            static final int COBBLE_AT = 400;
+            static final int END_AT = 9000;
             final List<IToken<?>> orders = new ArrayList<>();
             int worstExcess = Integer.MIN_VALUE;
             String worstAt = "";
             int worstCreated;
+            int worstNative;
+            boolean addonAssigned;
 
             @Override
             void start(final long now)
@@ -82,21 +90,31 @@ public final class ScenarioTests
                     return;
                 }
                 final int put = stockOnly(Items.COBBLESTONE, 64);
-                tc.note("stocked " + put + " cobblestone");
-                orders.add(order(tc.consumers.get(0), Items.COBBLESTONE, 64));
-                orders.add(order(tc.consumers.get(1), Items.COBBLESTONE, 64));
+                addStock(Items.OAK_PLANKS, FILLER_ORDERS * 64);
+                for (int k = 0; k < FILLER_ORDERS; k++)
+                {
+                    order(tc.consumers.get(k % 2), Items.OAK_PLANKS, 64);
+                }
+                tc.note("stocked " + put + " cobblestone, " + FILLER_ORDERS + " plank orders placed to keep couriers busy");
             }
 
             @Override
             void step(final long now, final long t)
             {
+                if (t == COBBLE_AT)
+                {
+                    tc.note("courier queues before the cobblestone orders: " + queueSizes());
+                    orders.add(order(tc.consumers.get(0), Items.COBBLESTONE, 64));
+                    orders.add(order(tc.consumers.get(1), Items.COBBLESTONE, 64));
+                }
                 final int[] c = census(Items.COBBLESTONE);
-                final int sent = courierQueuedQty(Items.COBBLESTONE);
-                final int excess = sent - c[0];
+                final int[] sent = courierQueuedQty(Items.COBBLESTONE);
+                worstNative = Math.max(worstNative, sent[1]);
+                final int excess = sent[0] - c[0];
                 if (excess > worstExcess)
                 {
                     worstExcess = excess;
-                    worstAt = "t=" + t + " couriers sent for " + sent + ", warehouse " + c[0] + ", carried " + c[2];
+                    worstAt = "t=" + t + " Colony Freight sent couriers for " + sent[0] + ", warehouse " + c[0] + ", carried " + c[2];
                 }
                 int created = 0;
                 for (final IToken<?> o : orders)
@@ -109,16 +127,22 @@ public final class ScenarioTests
                     fail("cobblestone count changed: warehouse " + c[0] + ", huts " + c[1] + ", carried " + c[2]);
                     return;
                 }
-                if (t < 6000)
+                if (t < END_AT)
                 {
                     return;
                 }
                 final long done = orders.stream().filter(o -> Scenario.delivered(state(o))).count();
                 tc.note("delivered " + done + "/2; MineColonies created deliveries for up to " + worstCreated
-                    + "; worst courier allocation vs Warehouse stock " + worstExcess + " (" + worstAt + ")");
+                    + "; Colony Freight assigned a cobblestone delivery: " + addonAssigned
+                    + "; worst Colony Freight allocation vs Warehouse stock " + worstExcess + " (" + worstAt + ")"
+                    + "; most cobblestone couriers took by themselves (not Colony Freight) " + worstNative);
                 if (worstExcess > 0)
                 {
-                    fail("double allocation: couriers sent for " + worstExcess + " more cobblestone than the Warehouse held (" + worstAt + ")");
+                    fail("double allocation: Colony Freight sent couriers for " + worstExcess + " more cobblestone than the Warehouse held (" + worstAt + ")");
+                }
+                else if (!addonAssigned)
+                {
+                    fail("Colony Freight never assigned a cobblestone delivery (couriers took them by themselves), so reservations were not tested");
                 }
                 else if (done != 1)
                 {
@@ -130,10 +154,14 @@ public final class ScenarioTests
                 }
             }
 
-            /** Cobblestone in couriers' queues that is not picked up yet (deliveries not ongoing). */
-            private int courierQueuedQty(final Item item)
+            /**
+             * Cobblestone in couriers' queues that is not picked up yet (deliveries not ongoing): {assigned by Colony
+             * Freight, taken by couriers themselves}.
+             */
+            private int[] courierQueuedQty(final Item item)
             {
-                int n = 0;
+                final int[] n = new int[2];
+                final ColonyFreightData data = FreightState.data(tc.colony);
                 for (final var c : tc.couriers)
                 {
                     if (!(c.getJob() instanceof com.minecolonies.core.colony.jobs.JobDeliveryman job))
@@ -147,16 +175,18 @@ public final class ScenarioTests
                     }
                     for (final IToken<?> tok : store.getQueue())
                     {
-                        if (store.getOngoingDeliveries().contains(tok))
-                        {
-                            continue;
-                        }
                         try
                         {
                             final IRequest<?> r = tc.colony.getRequestManager().getRequestForToken(tok);
-                            if (r != null && r.getRequest() instanceof Delivery d && d.getStack().is(item) && !Scenario.delivered(r.getState()))
+                            if (r == null || !(r.getRequest() instanceof Delivery d) || !d.getStack().is(item) || Scenario.delivered(r.getState()))
                             {
-                                n += d.getStack().getCount();
+                                continue;
+                            }
+                            final boolean byAddon = data != null && data.assignedTokens.contains(tok.toString());
+                            addonAssigned |= byAddon;
+                            if (!store.getOngoingDeliveries().contains(tok))
+                            {
+                                n[byAddon ? 0 : 1] += d.getStack().getCount();
                             }
                         }
                         catch (final IllegalArgumentException ignored)
@@ -199,9 +229,11 @@ public final class ScenarioTests
     }
 
     /**
-     * Preemption: both couriers are loaded with thirty normal orders, then a Critical order (bread, by a player item
-     * rule) arrives. The Dispatcher should slot it into a busy courier's queue; every order is still delivered and no
-     * item is lost or duplicated.
+     * Preemption: both couriers are loaded with thirty normal orders, then six Critical orders (bread, by a player
+     * item rule) arrive at once. Critical work is planned first, so a single Critical order simply takes the next free
+     * queue slot (first CI run: 31/31 delivered, no preemption needed). Six at once are more than the free slots, so
+     * the Dispatcher must slot the rest into busy couriers' queues right after their current task (docs/03 section
+     * 4). Every order is still delivered and no item is lost or duplicated.
      */
     @GameTest(template = "empty", timeoutTicks = 48000, batch = "colonyfreight_preemption")
     public static void preemption(final GameTestHelper helper)
@@ -215,11 +247,12 @@ public final class ScenarioTests
         {
             static final int NORMAL_ORDERS = 30;
             static final int CRITICAL_AT = 1000;
+            static final int CRITICAL_ORDERS = 6;
             final List<Item> items = List.of(Items.COBBLESTONE, Items.OAK_PLANKS, Items.BREAD);
             final List<IToken<?>> orders = new ArrayList<>();
             final Map<Item, Integer> before = new LinkedHashMap<>();
             final Set<String> preempted = new HashSet<>();
-            IToken<?> critical;
+            final List<IToken<?>> critical = new ArrayList<>();
 
             @Override
             void start(final long now)
@@ -248,25 +281,6 @@ public final class ScenarioTests
                 tc.note("stock " + before + ", " + NORMAL_ORDERS + " normal orders placed");
             }
 
-            private void addStock(final Item item, final int count)
-            {
-                int left = count;
-                for (final var rack : racks(tc.warehouse))
-                {
-                    while (left > 0)
-                    {
-                        final int n = Math.min(64, left);
-                        final var rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(rack.getInventory(),
-                            new net.minecraft.world.item.ItemStack(item, n), false);
-                        if (rest.getCount() == n)
-                        {
-                            break;
-                        }
-                        left -= n - rest.getCount();
-                    }
-                }
-            }
-
             @Override
             void step(final long now, final long t)
             {
@@ -282,9 +296,13 @@ public final class ScenarioTests
                 }
                 if (t == CRITICAL_AT)
                 {
-                    critical = order(tc.consumers.get(2), Items.BREAD, 16);
-                    orders.add(critical);
-                    tc.note("critical order placed");
+                    for (int k = 0; k < CRITICAL_ORDERS; k++)
+                    {
+                        final IToken<?> o = order(tc.consumers.get(k % 3), Items.BREAD, 16);
+                        critical.add(o);
+                        orders.add(o);
+                    }
+                    tc.note(CRITICAL_ORDERS + " critical orders placed; courier queues " + queueSizes());
                 }
                 if (t % 20 != 0 || t <= CRITICAL_AT)
                 {
@@ -302,7 +320,8 @@ public final class ScenarioTests
                 final long done = orders.stream().filter(o -> Scenario.delivered(state(o))).count();
                 if (done == orders.size() || t >= 46000)
                 {
-                    tc.note("delivered " + done + "/" + orders.size() + ", critical " + state(critical) + ", preemptions seen "
+                    final long criticalDone = critical.stream().filter(o -> Scenario.delivered(state(o))).count();
+                    tc.note("delivered " + done + "/" + orders.size() + ", critical delivered " + criticalDone + "/" + critical.size() + ", preemptions seen "
                         + preempted.size() + " " + preempted);
                     if (done != orders.size())
                     {
@@ -310,7 +329,7 @@ public final class ScenarioTests
                     }
                     else if (preempted.isEmpty())
                     {
-                        fail("the Critical order was delivered but the Dispatcher never preempted (scenario did not test preemption)");
+                        fail("the Critical orders were delivered but the Dispatcher never preempted (scenario did not test preemption)");
                     }
                     else
                     {

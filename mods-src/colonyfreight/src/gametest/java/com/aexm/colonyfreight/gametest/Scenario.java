@@ -5,15 +5,18 @@ import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.core.DispatchService;
 import com.aexm.colonyfreight.core.FreightActions;
 import com.aexm.colonyfreight.core.FreightState;
+import com.aexm.colonyfreight.courier.CourierQueues;
 import com.aexm.colonyfreight.data.ColonyFreightData;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.colony.requestsystem.data.IRequestSystemDeliveryManJobDataStore;
 import com.minecolonies.api.colony.requestsystem.request.IRequest;
 import com.minecolonies.api.colony.requestsystem.request.RequestState;
 import com.minecolonies.api.colony.requestsystem.requestable.Stack;
 import com.minecolonies.api.colony.requestsystem.token.IToken;
 import com.minecolonies.api.entity.citizen.Skill;
 import com.minecolonies.api.tileentities.AbstractTileEntityRack;
+import com.minecolonies.core.colony.jobs.JobDeliveryman;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -222,6 +225,40 @@ abstract class Scenario
             }
         }
         return count - left;
+    }
+
+    /** Each courier's queue length, for test notes. */
+    String queueSizes()
+    {
+        final StringBuilder sb = new StringBuilder();
+        for (final ICitizenData c : tc.couriers)
+        {
+            if (c.getJob() instanceof JobDeliveryman job)
+            {
+                final IRequestSystemDeliveryManJobDataStore store = CourierQueues.store(tc.colony, c.getId(), job);
+                sb.append("courier ").append(c.getId()).append(": ").append(store == null ? "?" : store.getQueue().size()).append("; ");
+            }
+        }
+        return sb.toString().trim();
+    }
+
+    /** Adds {@code count} of {@code item} to the Warehouse racks without clearing them. */
+    void addStock(final Item item, final int count)
+    {
+        int left = count;
+        for (final AbstractTileEntityRack rack : racks(tc.warehouse))
+        {
+            while (left > 0)
+            {
+                final int n = Math.min(64, left);
+                final ItemStack rest = ItemHandlerHelper.insertItemStacked(rack.getInventory(), new ItemStack(item, n), false);
+                if (rest.getCount() == n)
+                {
+                    break;
+                }
+                left -= n - rest.getCount();
+            }
+        }
     }
 
     static void clear(final IItemHandler inv)

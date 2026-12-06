@@ -99,6 +99,8 @@ final class Bench
     /** Extra ticks after the last day with no new orders, so late orders can finish instead of being dropped. */
     long drainTicks = Workload.DAY;
     long endTick = -1;
+    /** Times a sick citizen was cured by the harness (see {@link #cureSick}). */
+    int cured;
     /** A snapshot of the colony and every courier every {@link #SNAPSHOT} ticks, to see where a run stalls. */
     final JsonArray timeline = new JsonArray();
     private static final int SNAPSHOT = 6000;
@@ -214,6 +216,7 @@ final class Bench
         }
         if (t % POLL == 0)
         {
+            cureSick();
             poll(now);
             sampleCouriers();
         }
@@ -493,6 +496,24 @@ final class Bench
         tc.note("stock top-up: " + added + " items into " + racks.size() + " racks");
     }
 
+    /**
+     * Cures every sick citizen. MineColonies lets citizens fall ill once a colony has more citizens than its initial
+     * size; with no hospital they never recover, and in the first 10-day runs all eight couriers were sick by day 4
+     * in both modes, so nothing was delivered after that. The benchmark measures logistics, not health care, so
+     * disease is switched off the same way in both modes (counted in the report as sicknessCured).
+     */
+    private void cureSick()
+    {
+        for (final ICitizenData c : tc.colony.getCitizenManager().getCitizens())
+        {
+            if (c.getCitizenDiseaseHandler().isSick())
+            {
+                c.getCitizenDiseaseHandler().cure();
+                cured++;
+            }
+        }
+    }
+
     /** Keeps every citizen fed so hunger never decides a run (both modes get the same treatment). */
     private void feed()
     {
@@ -556,6 +577,7 @@ final class Bench
         o.addProperty("courierDistanceBlocks", Math.round(courierDistance));
         o.addProperty("distancePerStack", stacksDelivered == 0 ? Double.NaN : Math.round(courierDistance / stacksDelivered * 10.0) / 10.0);
         o.addProperty("stockoutRequests", stockouts.size());
+        o.addProperty("sicknessCured", cured);
         o.addProperty("serverTicks", tickCount);
         o.addProperty("tickMeanMs", tickCount == 0 ? Double.NaN : ms((double) tickTotal / tickCount));
         o.addProperty("tickP99Ms", ms(percentile(tickSamples, 0.99)));
