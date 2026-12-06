@@ -1,0 +1,60 @@
+{
+  "governments": [
+    "pharaonic_throne"
+  ],
+  "trigger": "review",
+  "defaultChoice": "open_granaries",
+  "effects": [
+    {
+      "type": "production",
+      "amount": -0.15,
+      "days": 30
+    },
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -8,
+      "days": 40
+    }
+  ],
+  "choices": [
+    {
+      "id": "open_granaries",
+      "effects": [
+        {
+          "type": "morale",
+          "amount": 5,
+          "days": 30
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "keep_works",
+      "effects": [
+        {
+          "type": "production",
+          "amount": 0.1,
+          "days": 30
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": -8,
+          "days": 30
+        }
+      ]
+    }
+  ],
+  "policies": [
+    "inundation_corvee"
+  ],
+  "basis": [
+    "basis-pharaonic_throne S4",
+    "basis-pharaonic_throne S3"
+  ]
+}

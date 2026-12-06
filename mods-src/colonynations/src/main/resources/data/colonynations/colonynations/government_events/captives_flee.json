@@ -1,0 +1,44 @@
+{
+  "governments": [
+    "jarldom",
+    "polis",
+    "pharaonic_throne"
+  ],
+  "trigger": "review",
+  "defaultChoice": "let_them_go",
+  "effects": [],
+  "choices": [
+    {
+      "id": "let_them_go",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": -3
+        }
+      ]
+    },
+    {
+      "id": "free_the_rest",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": 3
+        },
+        {
+          "type": "production",
+          "amount": -0.05,
+          "days": 30
+        }
+      ]
+    }
+  ],
+  "basis": [
+    "basis-jarldom S7",
+    "basis-polis S7",
+    "basis-pharaonic_throne S5"
+  ],
+  "available": false,
+  "needs": "Government Phase 7: captive labour"
+}

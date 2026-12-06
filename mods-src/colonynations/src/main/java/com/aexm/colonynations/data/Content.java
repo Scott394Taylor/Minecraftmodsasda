@@ -18,7 +18,8 @@ import java.util.function.Consumer;
  * <p>
  * Folders under {@code data/<namespace>/colonynations/}: cultures, governments, personalities, treaties, events,
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
- * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms.
+ * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
+ * government_events.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -26,7 +27,8 @@ public final class Content
 {
     public static final List<String> FOLDERS = List.of("cultures", "governments", "personalities", "treaties", "events",
         "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
-        "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines", "casus_belli", "war_goals", "peace_terms");
+        "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines", "casus_belli", "war_goals", "peace_terms",
+        "government_events");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -58,6 +60,8 @@ public final class Content
     public final Map<String, CasusBelliDef> casusBelli;
     public final Map<String, WarGoalDef> warGoals;
     public final Map<String, PeaceTermDef> peaceTerms;
+    /** Government module 01 Phase 6: government events, by id (design section 22). */
+    public final Map<String, GovEventDef> govEvents;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -87,6 +91,7 @@ public final class Content
         casusBelli = Collections.unmodifiableMap(b.casusBelli);
         warGoals = Collections.unmodifiableMap(b.warGoals);
         peaceTerms = Collections.unmodifiableMap(b.peaceTerms);
+        govEvents = Collections.unmodifiableMap(b.govEvents);
         problems = List.copyOf(b.problems);
     }
 
@@ -119,6 +124,7 @@ public final class Content
         final Map<String, CasusBelliDef> casusBelli = new LinkedHashMap<>();
         final Map<String, WarGoalDef> warGoals = new LinkedHashMap<>();
         final Map<String, PeaceTermDef> peaceTerms = new LinkedHashMap<>();
+        final Map<String, GovEventDef> govEvents = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -203,6 +209,10 @@ public final class Content
                     case "peace_terms" -> put(peaceTerms, id, GSON.fromJson(json, PeaceTermDef.class), d -> {
                         d.id = id;
                         if (d.effects == null) d.effects = new LinkedHashMap<>();
+                    });
+                    case "government_events" -> put(govEvents, id, GSON.fromJson(json, GovEventDef.class), d -> {
+                        d.id = id;
+                        d.repair();
                     });
                     default -> problems.add("unknown folder " + folder + " for " + id);
                 }
@@ -297,6 +307,58 @@ public final class Content
                     return bad;
                 });
             }
+        }
+
+        /**
+         * Government Phase 6 (design section 22): an event needs choices and a default that is one of them and open to
+         * players; governments, policies and repealed policies must exist (unknown ones are dropped, an event left
+         * with no government it named is dropped). Problems are recorded, never fatal.
+         */
+        private void govEventChecks()
+        {
+            govEvents.values().removeIf(e -> {
+                final GovEventDef.Choice def = e.choice(e.defaultChoice);
+                if (def == null || def.aiOnly || !GovEventDef.TRIGGERS.contains(e.trigger))
+                {
+                    problems.add("government event " + e.id + ": default choice " + e.defaultChoice + " missing or AI-only, or unknown trigger " + e.trigger);
+                    return true;
+                }
+                final boolean named = !e.governments.isEmpty();
+                e.governments.removeIf(g -> {
+                    final boolean bad = !governments.containsKey(g);
+                    if (bad)
+                    {
+                        problems.add("government event " + e.id + ": unknown government " + g);
+                    }
+                    return bad;
+                });
+                if (named && e.governments.isEmpty())
+                {
+                    return true;
+                }
+                e.policies.removeIf(p -> !policies.containsKey(p));
+                if (!e.requires.isEmpty())
+                {
+                    e.requires.removeIf(p -> !policies.containsKey(p));
+                    if (e.requires.isEmpty())
+                    {
+                        problems.add("government event " + e.id + ": none of its required policies exists");
+                        return true;
+                    }
+                }
+                for (final GovEventDef.Choice c : e.choices)
+                {
+                    c.effects.removeIf(x -> {
+                        final boolean bad = "repeal".equals(x.type) && (x.policy == null || !policies.containsKey(x.policy));
+                        if (bad)
+                        {
+                            problems.add("government event " + e.id + "/" + c.id + ": repeals unknown policy " + x.policy);
+                        }
+                        return bad;
+                    });
+                }
+                return false;
+            });
         }
 
         private void governmentChecks()
@@ -398,6 +460,7 @@ public final class Content
             });
             leaderLineChecks();
             warChecks();
+            govEventChecks();
             policies.values().removeIf(d -> {
                 final boolean bad = d.unique() && !governments.containsKey(d.government);
                 if (bad)

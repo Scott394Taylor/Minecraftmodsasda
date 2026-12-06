@@ -1,0 +1,52 @@
+{
+  "governments": [],
+  "trigger": "war",
+  "defaultChoice": "press_on",
+  "effects": [
+    {
+      "type": "stat",
+      "stat": "warSupport",
+      "amount": -5
+    },
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -6,
+      "days": 30
+    }
+  ],
+  "choices": [
+    {
+      "id": "press_on",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": 3
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": -5,
+          "days": 30
+        }
+      ]
+    },
+    {
+      "id": "ease_levies",
+      "effects": [
+        {
+          "type": "production",
+          "amount": -0.1,
+          "days": 20
+        },
+        {
+          "type": "stat",
+          "stat": "warSupport",
+          "amount": 5
+        }
+      ]
+    }
+  ],
+  "weight": 0.5
+}

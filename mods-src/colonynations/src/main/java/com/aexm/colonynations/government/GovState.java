@@ -84,6 +84,16 @@ public final class GovState
     public long reformCooldown = -1;
     /** Until this day a revolution's disorder lowers the output of the faction's simulated towns. */
     public long disorderUntil = -1;
+    // Phase 6 part 2 (design section 22, government events). Additive.
+    /** Player factions: the event waiting for an answer (null = none), the day it happened and the answer deadline. */
+    public String event;
+    public long eventDay = -1;
+    public long eventUntil = -1;
+    /** The last event and the day it happened (-1 = none yet). */
+    public String lastEvent;
+    public long lastEventDay = -1;
+    /** Lasting effects of events: stat targets, town output and morale, each until its day. */
+    public List<GovEvents.Mod> mods = new ArrayList<>();
 
     /** Fills collections a save left out. */
     public void repair()
@@ -96,5 +106,7 @@ public final class GovState
         if (delegation == null) delegation = new LinkedHashMap<>();
         if (advice == null) advice = new ArrayList<>();
         if (effectiveness == null) effectiveness = new LinkedHashMap<>();
+        if (mods == null) mods = new ArrayList<>();
+        mods.removeIf(m -> m == null || m.key == null);
     }
 }

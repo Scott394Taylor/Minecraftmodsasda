@@ -170,7 +170,12 @@ public final class NationsCommands
         // Government spec 01 Phase 2 test tooling: a faction's stats, their targets, policies and succession.
         root.then(admin("government").then(nationArg().executes(NationsCommands::government)
             // Government Phase 6 test tooling: an AI faction rises now (a revolution, or a coup when no other government suits it).
-            .then(Commands.literal("revolt").executes(NationsCommands::revolt))));
+            .then(Commands.literal("revolt").executes(NationsCommands::revolt))
+            // Government Phase 6 part 2 test tooling: a government event happens to the faction now, whatever its trigger.
+            .then(Commands.literal("event").then(Commands.argument("event", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                    NationsService.current().map(x -> List.copyOf(x.content().govEvents.keySet())).orElse(List.of()), b))
+                .executes(NationsCommands::govEvent)))));
         // Government Phase 4 test tooling: running wars, grievances, truces and the war addons found.
         root.then(admin("war").executes(NationsCommands::wars));
         root.then(admin("perf").executes(c -> perf(c, false))
@@ -433,6 +438,47 @@ public final class NationsCommands
         // Government Phase 6: unrest, a reform or rising under way, cooldown and disorder.
         say(ctx, "colonynations.command.government.reform", st.reformStage == null ? "-" : st.reformStage, st.reformTo == null ? "-" : st.reformTo,
             st.reformEnds, st.lowDays, st.reformCooldown, st.disorderUntil);
+        // Government Phase 6 part 2: a pending event, the last one, lasting effects.
+        final String mods = st.mods.stream().map(m -> m.key + " " + MathUtil.round2(m.amount) + " to day " + m.until)
+            .collect(Collectors.joining(", "));
+        say(ctx, "colonynations.command.government.events", st.event == null ? "-" : st.event, st.eventUntil, st.lastEventDay,
+            mods.isEmpty() ? "-" : mods);
+        return 1;
+    }
+
+    /** {@code /colonynations government <nation> event <id>}: the event happens now (design section 22). */
+    private static int govEvent(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        if (!NationsConfig.government())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.government.off"));
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "nation");
+        final String event = StringArgumentType.getString(ctx, "event");
+        final com.aexm.colonynations.data.GovEventDef def = svc.content().govEvents.get(event);
+        if (def == null || !def.available)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.government.event_unknown", event));
+            return 0;
+        }
+        final Nation n = svc.state().nation(id);
+        final com.aexm.colonynations.government.GovEvents.Fired f = n == null || n.ended() ? null : svc.governments().forceEvent(n, event);
+        if (f == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.government.event_none", id));
+            return 0;
+        }
+        say(ctx, "colonynations.command.government.event", n.id, f.choice() == null
+            ? Component.translatable("colonynations.gov.events.pending", Component.translatable("colonynations.gov_event." + event + ".title"),
+                String.valueOf(n.gov.eventUntil))
+            : Component.translatable("colonynations.news.gov_event", n.name, Component.translatable("colonynations.gov_event." + event + ".title"),
+                Component.translatable("colonynations.gov_event." + event + ".choice." + f.choice())));
         return 1;
     }
 

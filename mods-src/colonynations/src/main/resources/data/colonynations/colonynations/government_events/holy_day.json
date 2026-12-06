@@ -1,0 +1,39 @@
+{
+  "governments": [],
+  "trigger": "review",
+  "defaultChoice": "feast",
+  "effects": [],
+  "choices": [
+    {
+      "id": "feast",
+      "effects": [
+        {
+          "type": "morale",
+          "amount": 5,
+          "days": 10
+        },
+        {
+          "type": "production",
+          "amount": -0.05,
+          "days": 5
+        }
+      ]
+    },
+    {
+      "id": "keep_working",
+      "effects": [
+        {
+          "type": "production",
+          "amount": 0.05,
+          "days": 10
+        },
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": -3
+        }
+      ]
+    }
+  ],
+  "weight": 0.5
+}

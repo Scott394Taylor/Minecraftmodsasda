@@ -62,7 +62,8 @@ class FactionSoakTest
     record Report(Map<String, Integer> foundedByGoal, Map<String, Integer> goalDays, int expansionJoins, int seclusionJoins, int unclaimed, Map<String, Integer> signedByClass,
                   Map<String, Long> pairDaysByClass, int conflicts, int cooperative, int raids, int embargoes, int hostilePairs, double firstMs, double worstMs, double totalMs, String goals,
                   Map<String, Integer> successions, Map<String, Integer> policyEvents, Map<String, Integer> policiesHeld, double[] statMeans, double[] statRange, Map<String, Integer> councils, double[] eRange, Map<Integer, Integer> townHalls,
-                  Map<String, Integer> wars, double[] warScore, Map<String, Integer> reforms)
+                  Map<String, Integer> wars, double[] warScore, Map<String, Integer> reforms, Map<String, Integer> events, double lowestStability,
+                  int unrestDays)
     {
         double rate(final String cls)
         {
@@ -117,6 +118,15 @@ class FactionSoakTest
 
     static Report run(final long seed)
     {
+        return run(seed, 100, false);
+    }
+
+    /**
+     * {@code days} days; {@code events}: Government Phase 6 part 2 events on (design section 22). The 100-day soak keeps
+     * them off, so its Phase 5 checks stay as they were measured.
+     */
+    static Report run(final long seed, final int days, final boolean events)
+    {
         final Content content = content();
         final WorldState state = new WorldState();
         final List<Nation> factions = new ArrayList<>();
@@ -153,10 +163,16 @@ class FactionSoakTest
         final Map<String, Integer> reforms = new TreeMap<>();
         final com.aexm.colonynations.government.Reforms.Settings reformCfg = new com.aexm.colonynations.government.Reforms.Settings(true, true, ai);
         final Wars.Settings warCfg = Wars.Settings.defaults();
+        // Government Phase 6 part 2: events (own seeds too).
+        final com.aexm.colonynations.government.GovEvents.Settings eventCfg = new com.aexm.colonynations.government.GovEvents.Settings(events,
+            com.aexm.colonynations.government.GovEvents.DEFAULT_CHANCE, ai);
+        final Map<String, Integer> fired = new TreeMap<>();
+        double lowest = 100;
+        int unrestDays = 0;
         long first = 0;
         long worst = 0;
         long total = 0;
-        for (long day = 1; day <= 100; day++)
+        for (long day = 1; day <= days; day++)
         {
             state.day = day;
             final long t0 = System.nanoTime();
@@ -235,10 +251,20 @@ class FactionSoakTest
             }
             Succession.day(state, content, day, rng, ai);
             // Government Phase 2: stats drift, heirs, AI policy reviews (no player factions in this soak).
-            for (final com.aexm.colonynations.government.Reforms.Change c : GovernmentDay.run(state, content, day, GovernmentDay.Settings.defaults(),
-                f -> Delegation.Context.UNKNOWN, f -> 50, reformCfg))
+            final GovernmentDay.Day govDay = GovernmentDay.run(state, content, day, GovernmentDay.Settings.defaults(),
+                f -> Delegation.Context.UNKNOWN, f -> 50, reformCfg, eventCfg);
+            for (final com.aexm.colonynations.government.Reforms.Change c : govDay.reforms())
             {
                 reforms.merge(c.kind().id(), 1, Integer::sum);
+            }
+            for (final com.aexm.colonynations.government.GovEvents.Fired f : govDay.events())
+            {
+                fired.merge(f.event() + ":" + f.choice(), 1, Integer::sum);
+            }
+            for (final Nation n : factions)
+            {
+                lowest = Math.min(lowest, n.gov.stability);
+                unrestDays += n.gov.stability < com.aexm.colonynations.government.Reforms.UNREST ? 1 : 0;
             }
             for (final Nation n : factions)
             {
@@ -313,7 +339,8 @@ class FactionSoakTest
             range[1] = Math.max(range[1], n.gov.stability);
         }
         return new Report(foundedByGoal, goalDays, expansion, seclusion, unclaimed, signedByClass, pairDays, conflicts, cooperative, raids, embargoes, hostile, first / 1e6, worst / 1e6,
-            total / 1e6, goals.toString(), successions, policyEvents, held, means, range, councils, eRange, townHalls, wars, warScore, reforms);
+            total / 1e6, goals.toString(), successions, policyEvents, held, means, range, councils, eRange, townHalls, wars, warScore, reforms, fired, lowest,
+            unrestDays);
     }
 
     @Test
@@ -412,5 +439,60 @@ class FactionSoakTest
         assertTrue(comp > conf, "complementary goals sign more treaties than conflicting ones (" + comp + " vs " + conf + ")");
         assertTrue(conflicts > 0, "a conflict arises from goals alone");
         assertTrue(cooperative > 0, "a cooperative arrangement arises from goals alone");
+    }
+    /**
+     * Government spec 01 deliverable 10 (Phase 6 part 2, design section 22.8): a 200-in-game-day AI-vs-AI soak with 10
+     * factions, government events on, three seeds. Reports wars declared, treaties formed, government changes, events
+     * and tick cost.
+     */
+    @Test
+    void twoHundredDaysWithTenAiFactionsAndGovernmentEvents()
+    {
+        final Map<String, Integer> events = new TreeMap<>();
+        final Map<String, Integer> reforms = new TreeMap<>();
+        final Map<String, Integer> wars = new TreeMap<>();
+        final Map<String, Integer> successions = new TreeMap<>();
+        int treaties = 0;
+        double worst = 0;
+        double total = 0;
+        double lowest = 100;
+        int unrestDays = 0;
+        double meanStability = 0;
+        double meanLegitimacy = 0;
+        for (final long seed : new long[] {1, 2, 3})
+        {
+            final Report r = run(seed, 200, true);
+            final int signed = r.signedByClass().values().stream().mapToInt(Integer::intValue).sum();
+            System.out.printf("[gov-soak] seed %d: wars %s; treaties formed %d; unrest, reforms and risings %s; successions %s; events %s; "
+                + "lowest Stability %.1f, faction-days below 35: %d; 200 days %.1f ms, day 1 %.2f ms, worst of days 2-200 %.2f ms%s%n", seed, r.wars(),
+                signed, r.reforms(), r.successions(), r.events(), r.lowestStability(), r.unrestDays(), r.totalMs(), r.firstMs(), r.worstMs(), r.goals());
+            r.events().forEach((k, v) -> events.merge(k, v, Integer::sum));
+            r.reforms().forEach((k, v) -> reforms.merge(k, v, Integer::sum));
+            r.wars().forEach((k, v) -> wars.merge(k, v, Integer::sum));
+            r.successions().forEach((k, v) -> successions.merge(k, v, Integer::sum));
+            treaties += signed;
+            worst = Math.max(worst, r.worstMs());
+            total += r.totalMs();
+            lowest = Math.min(lowest, r.lowestStability());
+            unrestDays += r.unrestDays();
+            meanStability += r.statMeans()[0] / 3;
+            meanLegitimacy += r.statMeans()[1] / 3;
+        }
+        final Map<String, Integer> byEvent = new TreeMap<>();
+        events.forEach((k, v) -> byEvent.merge(k.split(":")[0], v, Integer::sum));
+        final int fired = byEvent.values().stream().mapToInt(Integer::intValue).sum();
+        final int changes = reforms.getOrDefault("reformed", 0) + reforms.getOrDefault("revolution", 0);
+        System.out.printf("[gov-soak] 3 seeds x 200 days x 10 factions: wars declared %d (%s); treaties formed %d; government changes %d "
+            + "(reforms %d, revolutions %d; coups %d); unrest, reforms and risings %s; successions %s; events %d of %d kinds %s; answers %s; "
+            + "lowest Stability %.1f, faction-days below 35: %d of 6000; mean Stability %.1f, Legitimacy %.1f at day 200; mean day %.2f ms, worst %.2f ms%n",
+            wars.getOrDefault("declared", 0), wars, treaties, changes, reforms.getOrDefault("reformed", 0), reforms.getOrDefault("revolution", 0),
+            reforms.getOrDefault("coup", 0), reforms, successions, fired, byEvent.size(), byEvent, events, lowest, unrestDays, meanStability, meanLegitimacy,
+            total / 600, worst);
+        assertTrue(worst < 50, "a day of 10 factions costs under one 50 ms tick: " + worst);
+        // 10 factions x 200 days: after 30 days, about one event per 60 days (GovEventsTest), so about 30 per seed.
+        assertTrue(fired >= 45, "events happen: " + fired);
+        assertTrue(byEvent.size() >= 10, "many kinds of events happen: " + byEvent);
+        assertTrue(meanStability > 20 && meanStability < 90, "Stability neither collapses nor saturates on average: " + meanStability);
+        assertTrue(meanLegitimacy > 20 && meanLegitimacy < 90, "Legitimacy neither collapses nor saturates on average: " + meanLegitimacy);
     }
 }

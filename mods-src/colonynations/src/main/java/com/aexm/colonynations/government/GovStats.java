@@ -10,7 +10,8 @@ import java.util.List;
 /**
  * How government stats change day by day (spec 01 section 2, Phase 2; docs/government/design.md section 12). Pure.
  * <pre>
- *   target(stat)   = resting(stat) + policies(stat) + (stat = stability ? (support - 50) x 0.2 : 0)
+ *   target(stat)   = resting(stat) + policies(stat) + ministries(stat) + events(stat)
+ *                    + (stat = stability ? (support - 50) x 0.2 : 0)
  *   each day       : stat += clamp((target - stat) x 0.05, -1, +1), then clamp to 0..100
  *   influence      : += 0.5 + legitimacy / 100 + policies(influence), clamped to 0..100
  *   support        = Popular Support 0..100: mean morale of the faction's simulated towns, or MineColonies overall
@@ -38,7 +39,9 @@ public final class GovStats
     {
         final GovState st = n.gov;
         final GovernmentDef def = content.governments.get(n.government);
-        double t = Governments.resting(st, def, content, stat) + Policies.effect(content, st, stat) + Ministries.effect(st, stat);
+        // Phase 6 part 2: lasting event effects move the target for their days (design section 22).
+        double t = Governments.resting(st, def, content, stat) + Policies.effect(content, st, stat) + Ministries.effect(st, stat)
+            + GovEvents.effect(st, stat);
         if ("stability".equals(stat))
         {
             t += (support - 50) * SUPPORT_WEIGHT;

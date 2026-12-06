@@ -1,0 +1,64 @@
+{
+  "governments": [
+    "polis"
+  ],
+  "trigger": "review",
+  "defaultChoice": "let_vote",
+  "effects": [
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -4,
+      "days": 30
+    }
+  ],
+  "choices": [
+    {
+      "id": "let_vote",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 5
+        },
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "canvass",
+      "effects": [
+        {
+          "type": "influence",
+          "amount": -15
+        },
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "leader_ostracized",
+      "aiOnly": true,
+      "effects": [
+        {
+          "type": "ruler",
+          "outcome": "ostracism"
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 3
+        }
+      ]
+    }
+  ],
+  "basis": [
+    "basis-polis S3"
+  ]
+}

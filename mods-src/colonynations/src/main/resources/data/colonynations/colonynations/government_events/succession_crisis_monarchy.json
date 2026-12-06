@@ -1,0 +1,76 @@
+{
+  "governments": [
+    "monarchy"
+  ],
+  "trigger": "succession_contested",
+  "defaultChoice": "hold_council",
+  "effects": [
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -5
+    },
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -10,
+      "days": 60
+    }
+  ],
+  "choices": [
+    {
+      "id": "hold_council",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": 4
+        },
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "grant_lands",
+      "effects": [
+        {
+          "type": "influence",
+          "amount": -20
+        },
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": 8
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 5,
+          "days": 30
+        }
+      ]
+    },
+    {
+      "id": "claimant_prevails",
+      "aiOnly": true,
+      "effects": [
+        {
+          "type": "ruler",
+          "outcome": "claimant"
+        },
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": -5
+        }
+      ]
+    }
+  ],
+  "basis": [
+    "basis-monarchy S10",
+    "basis-monarchy S11"
+  ]
+}

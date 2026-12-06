@@ -1,0 +1,46 @@
+{
+  "governments": [
+    "sultanate"
+  ],
+  "trigger": "review",
+  "defaultChoice": "respect_exemptions",
+  "effects": [],
+  "choices": [
+    {
+      "id": "respect_exemptions",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 4
+        },
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": -3
+        }
+      ]
+    },
+    {
+      "id": "skip_levy",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": -3
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 6
+        }
+      ]
+    }
+  ],
+  "basis": [
+    "basis-sultanate S3",
+    "basis-sultanate S2"
+  ],
+  "available": false,
+  "needs": "Government Phase 7: the devshirme levy"
+}

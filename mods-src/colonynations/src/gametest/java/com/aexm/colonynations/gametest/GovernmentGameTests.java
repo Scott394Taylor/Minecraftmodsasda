@@ -9,8 +9,10 @@ import com.aexm.colonynations.council.CouncilJobs;
 import com.aexm.colonynations.council.CouncilSeatModule;
 import com.aexm.colonynations.council.JobCouncillor;
 import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.faction.FactionEvent;
 import com.aexm.colonynations.government.Council;
 import com.aexm.colonynations.government.Delegation;
+import com.aexm.colonynations.government.GovEvents;
 import com.aexm.colonynations.government.GovStats;
 import com.aexm.colonynations.government.Governments;
 import com.aexm.colonynations.government.Reforms;
@@ -434,6 +436,7 @@ public final class GovernmentGameTests
                     check(Delegation.DELEGATED.equals(Delegation.level(player.gov, Council.STEWARD)), "delegation did not change");
                     note("policies: " + decreed + " / " + again + "; steward now " + Delegation.level(player.gov, Council.STEWARD));
                     reform(svc, gov, player, eligible);
+                    events(gov, player);
                     note("player nation adopted " + player.government + " (eligible: " + eligible + "), climate " + gov.climateOf(colony) + ", style "
                         + colony.getStructurePack());
                     next(Stage.HOLD_SEAT);
@@ -449,6 +452,7 @@ public final class GovernmentGameTests
                     check(GovernmentService.seatModule(colony, Council.LEADER).getFirstCitizen() == null, "the seat is still taken");
                     note("dismissed: " + said);
                     revolution(svc, gov);
+                    aiEvent(gov);
                     next(Stage.DONE);
                     finish();
                     note("PASSED");
@@ -502,6 +506,36 @@ public final class GovernmentGameTests
             check(player.gov.chosen && player.gov.traits.size() == 2, "chosen " + player.gov.chosen + ", traits " + player.gov.traits);
             check(!gov.view(colony, player, "gov:overview").right().isEmpty(), "the overview is empty after the reform");
             note("reform: " + said + " / " + abandoned + " / " + early + "; " + before + " -> " + player.government + " through " + seen);
+        }
+
+        /**
+         * Phase 6 part 2 (design section 22.5): a player's event waits on the Events page; AI-only answers are refused;
+         * the player's answer applies and is recorded.
+         */
+        private void events(final GovernmentService gov, final Nation player)
+        {
+            player.gov.event = null;
+            player.gov.mods.clear();
+            final GovEvents.Fired f = gov.forceEvent(player, "holy_day");
+            check(f != null && f.kind() == GovEvents.Kind.PENDING && "holy_day".equals(player.gov.event), "no pending event: " + f);
+            final List<NationsViewPayload.Row> page = gov.view(colony, player, "gov:events").right();
+            check(page.stream().anyMatch(r -> "gov:event_answer:feast".equals(r.action())), "the Events page offers no answer");
+            check(gov.forceEvent(player, "council_feud") == null, "a second event while one is pending");
+            final String said = gov.view(colony, player, "gov:event_answer:feast").status().getString();
+            check(player.gov.event == null && GovEvents.effect(player.gov, "morale") == 5, "not answered: " + said + ", mods " + player.gov.mods.size());
+            check(player.history.stream().anyMatch(e -> FactionEvent.GOV_EVENT.equals(e.type) && "holy_day".equals(e.a) && "feast".equals(e.b)),
+                "no history entry");
+            note("events: " + said);
+        }
+
+        /** Phase 6 part 2: an AI faction's ruler answers an event at once. */
+        private void aiEvent(final GovernmentService gov)
+        {
+            final double before = aiNation.gov.legitimacy;
+            final GovEvents.Fired f = gov.forceEvent(aiNation, "corruption_scandal");
+            check(f != null && f.kind() == GovEvents.Kind.CHOSEN && f.choice() != null, "the AI did not answer: " + f);
+            check("corruption_scandal".equals(aiNation.gov.lastEvent) && aiNation.gov.event == null, "last event " + aiNation.gov.lastEvent);
+            note("AI event: corruption_scandal -> " + f.choice() + ", Legitimacy " + before + " -> " + aiNation.gov.legitimacy);
         }
 
         /**

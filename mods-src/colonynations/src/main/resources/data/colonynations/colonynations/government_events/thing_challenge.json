@@ -1,0 +1,66 @@
+{
+  "governments": [
+    "jarldom"
+  ],
+  "trigger": "review",
+  "defaultChoice": "answer_at_thing",
+  "effects": [
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -6,
+      "days": 30
+    }
+  ],
+  "choices": [
+    {
+      "id": "answer_at_thing",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": 4
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": -3,
+          "days": 20
+        }
+      ]
+    },
+    {
+      "id": "pay_compensation",
+      "effects": [
+        {
+          "type": "influence",
+          "amount": -15
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "challenger_wins",
+      "aiOnly": true,
+      "effects": [
+        {
+          "type": "ruler",
+          "outcome": "challenger"
+        },
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": -3
+        }
+      ]
+    }
+  ],
+  "basis": [
+    "basis-jarldom S1",
+    "basis-jarldom S5"
+  ]
+}

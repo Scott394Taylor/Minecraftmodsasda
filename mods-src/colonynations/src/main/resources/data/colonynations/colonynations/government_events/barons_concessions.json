@@ -1,0 +1,70 @@
+{
+  "governments": [
+    "monarchy"
+  ],
+  "trigger": "review",
+  "defaultChoice": "concede",
+  "effects": [],
+  "choices": [
+    {
+      "id": "concede",
+      "effects": [
+        {
+          "type": "repeal",
+          "policy": "heavy_taxes"
+        },
+        {
+          "type": "repeal",
+          "policy": "conscription"
+        },
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": 5
+        },
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "summon_council",
+      "effects": [
+        {
+          "type": "influence",
+          "amount": -15
+        },
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "refuse",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": 6
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": -8,
+          "days": 40
+        }
+      ]
+    }
+  ],
+  "requires": [
+    "heavy_taxes",
+    "conscription"
+  ],
+  "basis": [
+    "basis-monarchy S6"
+  ]
+}

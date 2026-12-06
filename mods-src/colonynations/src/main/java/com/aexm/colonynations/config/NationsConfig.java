@@ -106,6 +106,9 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue GOV_REFORMS;
     public static final ModConfigSpec.BooleanValue GOV_REVOLUTIONS;
     public static final ModConfigSpec.DoubleValue GOV_REFORM_COST;
+    // Government Phase 6 part 2: government events (design section 22)
+    public static final ModConfigSpec.BooleanValue GOV_EVENTS;
+    public static final ModConfigSpec.DoubleValue GOV_EVENT_CHANCE;
     // Government Phase 4: war (design section 18)
     public static final ModConfigSpec.BooleanValue WAR;
     public static final ModConfigSpec.IntValue WAR_TRUCE_DAYS;
@@ -337,6 +340,11 @@ public final class NationsConfig
                 "coup, a new ruler, 30 days of lower output). Player factions are never overthrown. Off: no new risings.").define("revolutions", true);
         GOV_REFORM_COST = b.comment("Phase 6: Influence a player's reform costs (half comes back if the council rejects it).")
             .defineInRange("reformCost", 40.0, 0.0, 100.0);
+        GOV_EVENTS = b.comment("Phase 6: government events (succession crises, a poor flood year, an ostracism vote...). AI rulers answer at",
+                "once; a player's faction answers on the Government tab within 5 days, else the first answer applies. Off: no new events",
+                "(a pending one waits).").define("events", true);
+        GOV_EVENT_CHANCE = b.comment("Phase 6: chance of an event on a faction's review day (every 10 days), at least 30 days after its last.")
+            .defineInRange("eventChance", com.aexm.colonynations.government.GovEvents.DEFAULT_CHANCE, 0.0, 1.0);
         b.push("war");
         WAR = b.comment("Phase 4: AI factions declare war on each other, fight abstract campaigns and make peace (design section 18).",
                 "Wars that involve a player's faction also need againstPlayers. Off: no new wars; running wars go on until peace.")
@@ -498,6 +506,12 @@ public final class NationsConfig
     public static com.aexm.colonynations.government.Reforms.Settings reforms(final com.aexm.colonynations.diplomacy.AiDiplomacy.Settings ai)
     {
         return new com.aexm.colonynations.government.Reforms.Settings(government() && GOV_REFORMS.get(), government() && GOV_REVOLUTIONS.get(), ai);
+    }
+
+    /** Government Phase 6 part 2: event settings (on only with the government module); {@code ai} for a new ruler. */
+    public static com.aexm.colonynations.government.GovEvents.Settings events(final com.aexm.colonynations.diplomacy.AiDiplomacy.Settings ai)
+    {
+        return new com.aexm.colonynations.government.GovEvents.Settings(government() && GOV_EVENTS.get(), GOV_EVENT_CHANCE.get(), ai);
     }
 
     /** Government Phase 4: war settings (enabled only with the government module); no war addon loaded. */
