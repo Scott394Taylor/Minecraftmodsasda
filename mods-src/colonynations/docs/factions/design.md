@@ -810,7 +810,10 @@ tick. In game, `/colonynations perf` shows the real day cost, faction jobs inclu
 
 The test fails if a day after day 1 costs 50 ms (one tick) or more. These are not measurements on Scott's PC or on
 a server with MineColonies loaded; the CI log prints the same lines for the GitHub runner (`[factions]`), and the
-existing world soak (`sim/WorldSoakTest`, 55 settlements) covers the rest of the daily simulation.
+existing world soak (`sim/WorldSoakTest`, 55 settlements) covers the rest of the daily simulation. On the GitHub
+runner (PR 31, CI run 47645645900, build job) the soak printed mean day 2.85 ms, day 1 30.15 ms and worst of days
+2 to 100 14.85 ms. From Government Phase 2 the soak also runs the government day
+([../government/design.md](../government/design.md) section 15).
 
 ### 14.4 Admin command
 

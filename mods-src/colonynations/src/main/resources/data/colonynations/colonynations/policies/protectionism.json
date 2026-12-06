@@ -1,0 +1,13 @@
+{
+  "effects": {
+    "stability": 3,
+    "production": -0.03
+  },
+  "cost": 20,
+  "goals": {
+    "self_sufficient_seclusion": 1.5,
+    "homeland_defense": 0.5
+  },
+  "ministry": "steward",
+  "group": "trade"
+}

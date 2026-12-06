@@ -12,9 +12,15 @@ import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Relations;
 import com.aexm.colonynations.government.Climates;
 import com.aexm.colonynations.government.Council;
+import com.aexm.colonynations.data.PolicyDef;
+import com.aexm.colonynations.government.Delegation;
 import com.aexm.colonynations.government.GovState;
+import com.aexm.colonynations.government.GovStats;
+import com.aexm.colonynations.government.GovernmentDay;
 import com.aexm.colonynations.government.GovernmentSelector;
 import com.aexm.colonynations.government.Governments;
+import com.aexm.colonynations.government.Policies;
+import com.aexm.colonynations.government.Successions;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.network.NationsViewPayload;
 import com.aexm.colonynations.network.NationsViewPayload.Row;
@@ -36,8 +42,11 @@ import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Government v2 on the server (spec 01 Phase 1; docs/government/design.md): keeps every AI nation's government state
@@ -46,8 +55,9 @@ import java.util.Locale;
  * colony manager ({@link DiplomacyService#view}), and each action re-checks the config, the seat and the citizen.
  * <p>
  * Pages ("gov" opens the overview): gov:overview, gov:council, gov:traits, gov:institutions, gov:basis, gov:choose,
- * gov:confirm:&lt;government&gt;, gov:appoint:&lt;seat&gt;. Actions: gov:adopt:&lt;government&gt;,
- * gov:hire:&lt;seat&gt;:&lt;citizen id&gt;, gov:fire:&lt;seat&gt;.
+ * gov:confirm:&lt;government&gt;, gov:appoint:&lt;seat&gt;, gov:policies. Actions: gov:adopt:&lt;government&gt;,
+ * gov:hire:&lt;seat&gt;:&lt;citizen id&gt;, gov:fire:&lt;seat&gt;, gov:policy:&lt;policy&gt; (Phase 2: put a policy to the
+ * council, or decree it), gov:repeal:&lt;policy&gt;.
  */
 public final class GovernmentService
 {
@@ -78,6 +88,7 @@ public final class GovernmentService
 
     void tick(final long ticks)
     {
+        Policies.active = NationsConfig.governmentDay().policies();
         if (ticks % ENSURE_INTERVAL == 1)
         {
             ensureAll();
@@ -132,6 +143,77 @@ public final class GovernmentService
             service.markDirty();
         }
         return n;
+    }
+
+    // ------------------------------------------------------------------------------------------------ Phase 2: daily
+
+    /**
+     * One day of government for every faction (Phase 2, docs/government/design.md sections 11 to 13): stats drift,
+     * Influence is earned, AI rulers name heirs and review their policies, player factions keep only the policies
+     * their Town Hall has slots for. Successions and Polis elections run with the AI's leader changes (AiService).
+     */
+    public void onNewDay(final long day)
+    {
+        if (!NationsConfig.government())
+        {
+            return;
+        }
+        GovernmentDay.run(state(), content(), day, NationsConfig.governmentDay(), this::playerContext, this::playerSupport);
+        service.markDirty();
+    }
+
+    /** Town Hall level of a player faction's capital colony; -1 when the colony is not loaded (nothing is pruned then). */
+    public int playerTownHall(final Nation n)
+    {
+        final IColony colony = RealColonies.colony(state().settlement(n.capital));
+        return colony == null ? -1 : townHallLevel(colony);
+    }
+
+    /** What delegation needs to know about a player faction's capital colony (Town Hall, staffed seats, owner online). */
+    public Delegation.Context playerContext(final Nation n)
+    {
+        final IColony colony = RealColonies.colony(state().settlement(n.capital));
+        if (colony == null)
+        {
+            return Delegation.Context.UNKNOWN;
+        }
+        final UUID owner = colony.getPermissions().getOwner();
+        final boolean online = owner != null && service.server() != null && service.server().getPlayerList().getPlayer(owner) != null;
+        return new Delegation.Context(townHallLevel(colony), staffed(colony), online);
+    }
+
+    private static Set<String> staffed(final IColony colony)
+    {
+        final Set<String> out = new HashSet<>();
+        for (final String seat : Council.SEATS)
+        {
+            final CouncilSeatModule m = seatModule(colony, seat);
+            if (m != null && m.getFirstCitizen() != null)
+            {
+                out.add(seat);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Popular Support of a player faction (0..100): MineColonies' overall happiness of its loaded colonies
+     * ({@code IColony#getOverallHappiness}, 1 to 10 per the MineColonies wiki) times 10, averaged; 50 when none is loaded.
+     */
+    public double playerSupport(final Nation n)
+    {
+        double sum = 0;
+        int count = 0;
+        for (final String id : n.settlements)
+        {
+            final IColony colony = RealColonies.colony(state().settlement(id));
+            if (colony != null)
+            {
+                sum += Math.max(0, Math.min(100, colony.getOverallHappiness() * 10));
+                count++;
+            }
+        }
+        return count == 0 ? 50 : sum / count;
     }
 
     /** Climate of a settlement: stored at founding; older settlements get it from the generator's biome at their centre. */
@@ -318,6 +400,30 @@ public final class GovernmentService
                 status = dismiss(colony, q.length > 2 ? q[2] : "");
                 page = "council";
             }
+            case "policy" -> {
+                status = putPolicy(colony, self, q.length > 2 ? q[2] : "");
+                page = "policies";
+            }
+            case "repeal" -> {
+                status = repealPolicy(self, q.length > 2 ? q[2] : "");
+                page = "policies";
+            }
+            case "delegate" -> {
+                final String ministry = q.length > 2 ? q[2] : "";
+                final String level = Delegation.cycle(self.gov, ministry);
+                status = level == null ? Component.empty() : Component.translatable("colonynations.gov.delegation.set", seatName(ministry),
+                    Component.translatable("colonynations.delegation." + level));
+                service.markDirty();
+                page = "delegation";
+            }
+            case "reserve" -> {
+                if (self.gov != null)
+                {
+                    status = Component.translatable("colonynations.gov.delegation.reserve_set", fmt(Delegation.cycleReserve(self.gov)));
+                    service.markDirty();
+                }
+                page = "delegation";
+            }
             default -> {
             }
         }
@@ -327,7 +433,7 @@ public final class GovernmentService
             page = "choose";
         }
 
-        final List<Row> left = menu(colony, chosen);
+        final List<Row> left = menu(colony, self, chosen);
         final List<Row> right = new ArrayList<>();
         final Component title;
         switch (page)
@@ -352,6 +458,14 @@ public final class GovernmentService
             case "basis" -> {
                 title = Component.translatable("colonynations.gov.title.basis");
                 basisPage(right, content().governments.get(self.government));
+            }
+            case "policies" -> {
+                title = Component.translatable("colonynations.gov.title.policies");
+                policiesPage(right, colony, self);
+            }
+            case "delegation" -> {
+                title = Component.translatable("colonynations.gov.title.delegation");
+                delegationPage(right, colony, self);
             }
             case "choose" -> {
                 title = Component.translatable("colonynations.gov.title.choose");
@@ -395,7 +509,7 @@ public final class GovernmentService
         }
     }
 
-    private List<Row> menu(final IColony colony, final boolean chosen)
+    private List<Row> menu(final IColony colony, final Nation self, final boolean chosen)
     {
         final Component open = Component.translatable("colonynations.gov.open");
         final List<Row> left = new ArrayList<>();
@@ -426,6 +540,12 @@ public final class GovernmentService
             NationsViewPayload.PLAIN));
         if (chosen)
         {
+            if (NationsConfig.governmentDay().policies())
+            {
+                left.add(Row.button(Component.translatable("colonynations.gov.menu.policies", String.valueOf(self.gov.policies.size()),
+                    String.valueOf(Policies.slots(level))), "gov:policies", open));
+                left.add(Row.button(Component.translatable("colonynations.gov.menu.delegation"), "gov:delegation", open));
+            }
             left.add(Row.button(Component.translatable("colonynations.gov.menu.traits"), "gov:traits", open));
             left.add(Row.button(Component.translatable("colonynations.gov.menu.institutions"), "gov:institutions", open));
             left.add(Row.button(Component.translatable("colonynations.gov.menu.basis"), "gov:basis", open));
@@ -446,6 +566,12 @@ public final class GovernmentService
         rows.add(Row.line(Component.translatable("colonynations.gov.sovereign", text(g.id, "ruler"))));
         rows.add(Row.line(Component.translatable("colonynations.gov.stats", fmt(st.stability), fmt(st.legitimacy), fmt(st.authority)), NationsViewPayload.HEADER));
         rows.add(Row.line(Component.translatable("colonynations.gov.stats2", fmt(st.influence), fmt(st.warSupport))));
+        if (NationsConfig.governmentDay().stats())
+        {
+            final double support = st.support < 0 ? playerSupport(self) : st.support;
+            rows.add(Row.line(Component.translatable("colonynations.gov.support", fmt(support),
+                fmt(GovStats.target(content(), self, "stability", support)))));
+        }
         final String climate = st.climate == null ? climateOf(colony) : st.climate;
         rows.add(Row.line(Component.translatable("colonynations.gov.climate", Component.translatable("colonynations.climate." + climate),
             Component.translatable("colonynations.climate." + climate + ".strain"))));
@@ -453,6 +579,16 @@ public final class GovernmentService
         rows.add(Row.line(pack == null || pack.isEmpty() ? Component.translatable("colonynations.gov.style_unknown")
             : Component.translatable("colonynations.gov.style", pack)));
         rows.add(Row.line(Component.translatable("colonynations.gov.succession", Component.translatable("colonynations.succession." + g.succession))));
+        if ("dual_mode".equals(g.succession))
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.mode", Component.translatable("colonynations.gov.mode." + Successions.ruleId(content(),
+                self))), Successions.COUNCIL.equals(st.mode) ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
+        }
+        if (st.lastSuccession != null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.last_succession",
+                Component.translatable("colonynations.succession_outcome." + st.lastSuccession))));
+        }
         rows.add(Row.line(Component.translatable("colonynations.gov.strengths", text(g.id, "strengths")), NationsViewPayload.GOOD));
         rows.add(Row.line(Component.translatable("colonynations.gov.weaknesses", text(g.id, "weaknesses")), NationsViewPayload.WARN));
         rows.add(Row.line(Component.translatable("colonynations.gov.since", String.valueOf(st.since))));
@@ -585,6 +721,200 @@ public final class GovernmentService
         rows.add(Row.line(Component.translatable("colonynations.gov.basis_departures")));
     }
 
+    // ------------------------------------------------------------------------------------------------ Phase 2: policies
+
+    /** Salt of the council's vote on a player's policy (its own random stream; docs/government/design.md section 11). */
+    private static final long VOTE_SALT = 0x5E7EL;
+
+    /** Puts a policy to the council (or decrees it with Authority 60 or more); checks the config and the faction again. */
+    public Component putPolicy(final IColony colony, final Nation self, final String id)
+    {
+        if (!NationsConfig.governmentDay().policies())
+        {
+            return Component.translatable("colonynations.gov.policy.off");
+        }
+        final long day = state().day;
+        final Policies.Result r = Policies.adopt(content(), self, id, townHallLevel(colony), day,
+            GovernmentDay.rng(self, day, VOTE_SALT ^ (self.gov == null ? 0 : self.gov.policies.size()) ^ id.hashCode()));
+        service.markDirty();
+        return Component.translatable("colonynations.gov.policy.result." + r.name().toLowerCase(Locale.ROOT), policyName(id));
+    }
+
+    public Component repealPolicy(final Nation self, final String id)
+    {
+        if (!NationsConfig.governmentDay().policies())
+        {
+            return Component.translatable("colonynations.gov.policy.off");
+        }
+        if (!Policies.repeal(self, id, state().day))
+        {
+            return Component.translatable("colonynations.gov.policy.result.unknown");
+        }
+        service.markDirty();
+        return Component.translatable("colonynations.gov.policy.result.repealed", policyName(id));
+    }
+
+    private void policiesPage(final List<Row> rows, final IColony colony, final Nation self)
+    {
+        final GovState st = self.gov;
+        if (st == null || self.government == null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.none_yet")));
+            return;
+        }
+        if (!NationsConfig.governmentDay().policies())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.policy.off"), NationsViewPayload.WARN));
+            return;
+        }
+        final int level = townHallLevel(colony);
+        rows.add(Row.line(Component.translatable("colonynations.gov.policies.slots", String.valueOf(Policies.slots(level)), String.valueOf(level),
+            fmt(st.influence), fmt2(GovStats.influencePerDay(content(), st)))));
+        final double approval = Policies.approval(st);
+        rows.add(Row.line(Component.translatable("colonynations.gov.policies.approval", fmt(st.authority), approval >= 1
+            ? Component.translatable("colonynations.gov.policies.decree")
+            : Component.translatable("colonynations.gov.policies.vote", fmt(approval * 100)))));
+        adviceRows(rows, self, level);
+        rows.add(Row.line(Component.translatable("colonynations.gov.policies.adopted"), NationsViewPayload.HEADER));
+        if (st.policies.isEmpty())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.policies.none")));
+        }
+        for (final String id : st.policies)
+        {
+            rows.add(new Row(policyLine(id), "gov:repeal:" + id, Component.translatable("colonynations.gov.policies.repeal"), NationsViewPayload.GOOD));
+        }
+        rows.add(Row.line(Component.translatable("colonynations.gov.policies.available"), NationsViewPayload.HEADER));
+        rows.add(Row.line(Component.translatable("colonynations.gov.policies.towns_note")));
+        final long day = state().day;
+        for (final PolicyDef p : Policies.available(content(), self.government))
+        {
+            if (st.policies.contains(p.id))
+            {
+                continue;
+            }
+            final Policies.Result blocked = Policies.check(content(), self, p.id, level, day);
+            final Component name = p.unique() ? Component.translatable("colonynations.gov.policies.unique", policyName(p.id)) : policyName(p.id);
+            final MutableComponent line = Component.translatable("colonynations.gov.policies.row", name,
+                Component.translatable("colonynations.policy." + p.id + ".effects"));
+            line.append(Component.literal(". ")).append(Component.translatable("colonynations.gov.policies.cost", fmt(p.cost)));
+            final String replaced = replacedBy(st, p);
+            if (replaced != null)
+            {
+                line.append(Component.literal("; ")).append(Component.translatable("colonynations.gov.policies.group", policyName(replaced)));
+            }
+            if (blocked == null)
+            {
+                rows.add(Row.button(line, "gov:policy:" + p.id, Component.translatable("colonynations.gov.policies.adopt")));
+            }
+            else
+            {
+                rows.add(Row.line(line.append(Component.literal(" (")).append(Component.translatable(
+                    "colonynations.gov.policy.result." + blocked.name().toLowerCase(Locale.ROOT), policyName(p.id))).append(Component.literal(")")),
+                    NationsViewPayload.PLAIN));
+            }
+            rows.add(Row.line(Component.literal("  ").append(Component.translatable("colonynations.policy." + p.id + ".desc"))));
+            if (p.basis != null && !p.basis.isEmpty())
+            {
+                rows.add(Row.line(Component.literal("  ").append(Component.translatable("colonynations.gov.policies.basis", p.basis))));
+            }
+        }
+    }
+
+    /** The advisor feed, newest first; an open proposal that can be put now gets an Adopt button. */
+    private void adviceRows(final List<Row> rows, final Nation self, final int level)
+    {
+        final GovState st = self.gov;
+        rows.add(Row.line(Component.translatable("colonynations.gov.advice.title"), NationsViewPayload.HEADER));
+        if (st.advice.isEmpty())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.advice.none")));
+            return;
+        }
+        final long day = state().day;
+        for (int i = st.advice.size() - 1; i >= 0 && i >= st.advice.size() - 5; i--)
+        {
+            final Delegation.Advice a = st.advice.get(i);
+            final Component line = Component.translatable("colonynations.gov.advice." + a.kind, String.valueOf(a.day), officeName(self.government, a.ministry),
+                policyName(a.policy), Component.translatable("colonynations.gov.advice.reason." + a.stat, fmt(a.value)));
+            if ("propose".equals(a.kind) && Policies.check(content(), self, a.policy, level, day) == null)
+            {
+                rows.add(Row.button(line, "gov:policy:" + a.policy, Component.translatable("colonynations.gov.policies.adopt")));
+            }
+            else
+            {
+                rows.add(Row.line(line, "rejected".equals(a.kind) ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
+            }
+        }
+    }
+
+    private void delegationPage(final List<Row> rows, final IColony colony, final Nation self)
+    {
+        final GovState st = self.gov;
+        if (st == null || self.government == null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.none_yet")));
+            return;
+        }
+        if (!NationsConfig.governmentDay().policies())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.policy.off"), NationsViewPayload.WARN));
+            return;
+        }
+        rows.add(Row.line(Component.translatable("colonynations.gov.delegation.note")));
+        final int level = townHallLevel(colony);
+        final Component change = Component.translatable("colonynations.gov.delegation.change");
+        for (final String ministry : Council.MINISTRIES)
+        {
+            if (!Council.open(ministry, level))
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.delegation.closed", officeName(self.government, ministry),
+                    String.valueOf(Council.unlockLevel(ministry)))));
+                continue;
+            }
+            final CouncilSeatModule m = seatModule(colony, ministry);
+            if (m == null || m.getFirstCitizen() == null)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.delegation.vacant", officeName(self.government, ministry)), NationsViewPayload.WARN));
+            }
+            rows.add(Row.button(Component.translatable("colonynations.gov.delegation.row", officeName(self.government, ministry), seatName(ministry),
+                Component.translatable("colonynations.delegation." + Delegation.level(st, ministry))), "gov:delegate:" + ministry, change));
+        }
+        rows.add(Row.button(Component.translatable("colonynations.gov.delegation.reserve", fmt(st.reserve)), "gov:reserve", change));
+        final CouncilSeatModule leader = seatModule(colony, Council.LEADER);
+        final ICitizenData regent = leader == null ? null : leader.getFirstCitizen();
+        rows.add(regent == null ? Row.line(Component.translatable("colonynations.gov.delegation.no_regent"), NationsViewPayload.WARN)
+            : Row.line(Component.translatable("colonynations.gov.delegation.regent", regent.getName()), NationsViewPayload.GOOD));
+    }
+
+    /** The adopted policy of the same group that {@code p} would replace, or null. */
+    private String replacedBy(final GovState st, final PolicyDef p)
+    {
+        if (p.group == null || p.group.isEmpty())
+        {
+            return null;
+        }
+        for (final String id : st.policies)
+        {
+            final PolicyDef q = content().policies.get(id);
+            if (q != null && p.group.equals(q.group))
+            {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    private static Component policyLine(final String id)
+    {
+        return Component.translatable("colonynations.gov.policies.row", policyName(id), Component.translatable("colonynations.policy." + id + ".effects"));
+    }
+
+    private static Component policyName(final String id)
+    {
+        return Component.translatable("colonynations.policy." + id);
+    }
+
     private void choosePage(final List<Row> rows, final IColony colony, final boolean chosen)
     {
         if (chosen)
@@ -643,6 +973,13 @@ public final class GovernmentService
         }
         rows.add(Row.line(Component.translatable("colonynations.gov.ai_traits", join(st.traits, "colonynations.gov_trait."),
             join(st.leaderTraits, "colonynations.leader_trait."))));
+        rows.add(Row.line(st.heir == null ? Component.translatable("colonynations.gov.heir_none") : Component.translatable("colonynations.gov.heir", st.heir)));
+        if (NationsConfig.governmentDay().policies())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.menu.policies", String.valueOf(st.policies.size()),
+                String.valueOf(Policies.slots(GovernmentDay.aiTownHall(state(), ai))))));
+            rows.add(Row.line(Component.literal("  ").append(join(st.policies, "colonynations.policy."))));
+        }
         final Settlement capital = state().settlement(ai.capital);
         final int level = capital == null ? 1 : Math.max(1, capital.levelOf("townhall"));
         final MutableComponent council = Component.empty();

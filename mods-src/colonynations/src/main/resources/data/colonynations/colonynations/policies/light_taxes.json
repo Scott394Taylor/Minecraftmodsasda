@@ -1,0 +1,14 @@
+{
+  "effects": {
+    "stability": 4,
+    "morale": 5,
+    "influence": -0.3
+  },
+  "cost": 20,
+  "goals": {
+    "civic_prestige": 0.5,
+    "homeland_defense": 0.3
+  },
+  "ministry": "steward",
+  "group": "tax"
+}

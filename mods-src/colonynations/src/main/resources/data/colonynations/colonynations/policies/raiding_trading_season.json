@@ -1,0 +1,15 @@
+{
+  "effects": {
+    "warSupport": 8,
+    "influence": 0.3,
+    "production": -0.03
+  },
+  "cost": 20,
+  "goals": {
+    "raiding_and_tribute": 1.0,
+    "maritime_commerce": 0.5
+  },
+  "ministry": "leader",
+  "government": "jarldom",
+  "basis": "basis-jarldom S8; basis-jarldom S7"
+}

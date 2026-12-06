@@ -1,0 +1,14 @@
+{
+  "effects": {
+    "build": 0.3,
+    "production": 0.05,
+    "morale": -3
+  },
+  "cost": 20,
+  "goals": {
+    "provisioning_and_infrastructure": 1.0
+  },
+  "ministry": "leader",
+  "government": "sapa_empire",
+  "basis": "basis-sapa_empire S1"
+}

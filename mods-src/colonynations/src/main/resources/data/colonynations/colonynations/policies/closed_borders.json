@@ -1,0 +1,14 @@
+{
+  "effects": {
+    "stability": 3,
+    "influence": -0.3,
+    "warSupport": 3
+  },
+  "cost": 20,
+  "goals": {
+    "self_sufficient_seclusion": 1.5,
+    "homeland_defense": 1.0
+  },
+  "ministry": "envoy",
+  "group": "borders"
+}

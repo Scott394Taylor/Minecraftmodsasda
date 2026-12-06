@@ -98,6 +98,9 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue COUNCIL_JOBS;
     public static final ModConfigSpec.BooleanValue COUNCIL_AUTO_FILL;
     public static final ModConfigSpec.BooleanValue PLAYER_ANY_GOVERNMENT;
+    public static final ModConfigSpec.BooleanValue GOV_POLICIES;
+    public static final ModConfigSpec.BooleanValue GOV_STAT_CHANGE;
+    public static final ModConfigSpec.IntValue GOV_ELECTION_DAYS;
     // Player relations and town life
     public static final ModConfigSpec.BooleanValue PLAYER_RELATIONS;
     public static final ModConfigSpec.BooleanValue TOWN_LIFE;
@@ -296,6 +299,13 @@ public final class NationsConfig
             .define("councilAutoFill", false);
         PLAYER_ANY_GOVERNMENT = b.comment("Player colonies may choose any government type, not only the ones that suit their building style and climate.")
             .define("playerAnyGovernment", false);
+        GOV_POLICIES = b.comment("Phase 2: policies (slots by Town Hall level, adopted with Influence, voted on by the council when Authority is",
+                "below 60). Off: no policy can be adopted, AI factions and ministries stop reviewing, and policies in force have no",
+                "effect (they work again when switched back on).").define("policies", true);
+        GOV_STAT_CHANGE = b.comment("Phase 2: Stability, Legitimacy, Authority and War Support drift each day towards their target, and",
+                "Influence is earned. Off: the stats stay where they are.").define("statChange", true);
+        GOV_ELECTION_DAYS = b.comment("Phase 2: days between a Polis's elections of generals (the historical term was one year; game time is",
+                "compressed).").defineInRange("electionDays", 120, 10, 3650);
         b.pop();
 
         b.push("factions");
@@ -406,6 +416,12 @@ public final class NationsConfig
     public static Goals.Settings goalSettings()
     {
         return new Goals.Settings(GOAL_REVIEW_DAYS.get(), GOAL_HYSTERESIS.get(), GOAL_OPINION_CAP.get(), GOAL_OPINION_FADE.get());
+    }
+
+    public static com.aexm.colonynations.government.GovernmentDay.Settings governmentDay()
+    {
+        return new com.aexm.colonynations.government.GovernmentDay.Settings(government() && GOV_POLICIES.get(), government() && GOV_STAT_CHANGE.get(),
+            GOV_ELECTION_DAYS.get());
     }
 
     /** Government module on (also false while the config is not loaded yet). */

@@ -9,6 +9,9 @@ import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Relations;
 import com.aexm.colonynations.diplomacy.Standing;
 import com.aexm.colonynations.diplomacy.Treaties;
+import com.aexm.colonynations.government.Delegation;
+import com.aexm.colonynations.government.GovStats;
+import com.aexm.colonynations.government.GovernmentDay;
 import com.aexm.colonynations.government.Governments;
 import com.aexm.colonynations.nation.Founding;
 import com.aexm.colonynations.nation.Nation;
@@ -56,7 +59,8 @@ class FactionSoakTest
     private static final int CAP = 200;
 
     record Report(Map<String, Integer> foundedByGoal, Map<String, Integer> goalDays, int expansionJoins, int seclusionJoins, int unclaimed, Map<String, Integer> signedByClass,
-                  Map<String, Long> pairDaysByClass, int conflicts, int cooperative, int raids, int embargoes, int hostilePairs, double firstMs, double worstMs, double totalMs, String goals)
+                  Map<String, Long> pairDaysByClass, int conflicts, int cooperative, int raids, int embargoes, int hostilePairs, double firstMs, double worstMs, double totalMs, String goals,
+                  Map<String, Integer> successions, Map<String, Integer> policyEvents, Map<String, Integer> policiesHeld, double[] statMeans, double[] statRange)
     {
         double rate(final String cls)
         {
@@ -211,6 +215,8 @@ class FactionSoakTest
                 }
             }
             Succession.day(state, content, day, rng, ai);
+            // Government Phase 2: stats drift, heirs, AI policy reviews (no player factions in this soak).
+            GovernmentDay.run(state, content, day, GovernmentDay.Settings.defaults(), f -> Delegation.Context.UNKNOWN, f -> 50);
             for (final Nation n : factions)
             {
                 Network.day(state, content, n, netCfg, day, t -> true);
@@ -241,12 +247,37 @@ class FactionSoakTest
             }
         }
         final StringBuilder goals = new StringBuilder();
+        final Map<String, Integer> successions = new TreeMap<>();
+        final Map<String, Integer> policyEvents = new TreeMap<>();
+        final Map<String, Integer> held = new TreeMap<>();
+        final double[] means = new double[5];
+        final double[] range = {100, 0};
         for (final Nation n : factions)
         {
-            goals.append(String.format("%n  %-28s %-26s %-30s %d settlements", n.government, n.goal, n.goal2, n.settlements.size()));
+            goals.append(String.format("%n  %-28s %-26s %-30s %d settlements; S %.1f L %.1f A %.1f W %.1f I %.1f; policies %s", n.government, n.goal, n.goal2,
+                n.settlements.size(), n.gov.stability, n.gov.legitimacy, n.gov.authority, n.gov.warSupport, n.gov.influence, n.gov.policies));
+            for (final FactionEvent e : n.history)
+            {
+                if (FactionEvent.SUCCESSION.equals(e.type))
+                {
+                    successions.merge(e.b, 1, Integer::sum);
+                }
+                else if (FactionEvent.POLICY.equals(e.type))
+                {
+                    policyEvents.merge(e.b, 1, Integer::sum);
+                }
+            }
+            n.gov.policies.forEach(p -> held.merge(p, 1, Integer::sum));
+            for (int i = 0; i < 4; i++)
+            {
+                means[i] += GovStats.get(n.gov, GovStats.DRIFTING.get(i)) / factions.size();
+            }
+            means[4] += n.gov.influence / factions.size();
+            range[0] = Math.min(range[0], n.gov.stability);
+            range[1] = Math.max(range[1], n.gov.stability);
         }
         return new Report(foundedByGoal, goalDays, expansion, seclusion, unclaimed, signedByClass, pairDays, conflicts, cooperative, raids, embargoes, hostile, first / 1e6, worst / 1e6,
-            total / 1e6, goals.toString());
+            total / 1e6, goals.toString(), successions, policyEvents, held, means, range);
     }
 
     @Test
@@ -265,9 +296,24 @@ class FactionSoakTest
         double total = 0;
         int raids = 0;
         int hostile = 0;
+        final Map<String, Integer> successions = new TreeMap<>();
+        final Map<String, Integer> policyEvents = new TreeMap<>();
+        final Map<String, Integer> held = new TreeMap<>();
+        final double[] means = new double[5];
+        double minStability = 100;
+        double maxStability = 0;
         for (final long seed : new long[] {1, 2, 3})
         {
             final Report r = run(seed);
+            r.successions().forEach((k, v) -> successions.merge(k, v, Integer::sum));
+            r.policyEvents().forEach((k, v) -> policyEvents.merge(k, v, Integer::sum));
+            r.policiesHeld().forEach((k, v) -> held.merge(k, v, Integer::sum));
+            for (int i = 0; i < 5; i++)
+            {
+                means[i] += r.statMeans()[i] / 3;
+            }
+            minStability = Math.min(minStability, r.statRange()[0]);
+            maxStability = Math.max(maxStability, r.statRange()[1]);
             System.out.printf("[factions] seed %d: founded by goal %s, unclaimed %d, treaties %s over pair-days %s, goal conflicts %d, "
                 + "wars 0 (no war rules yet; raids %d, embargoes %d, hostile pairs at day 100 %d), 100 days %.1f ms, day 1 %.2f ms, "
                 + "worst of days 2-100 %.2f ms%s%n", seed, r.foundedByGoal(), r.unclaimed(), r.signedByClass(), r.pairDaysByClass(), r.conflicts(),
@@ -297,7 +343,14 @@ class FactionSoakTest
         System.out.printf("[factions] 3 seeds: founded by goal %s; expansion %d vs seclusion %d; treaties per 100 pair-days: complementary %.2f, "
             + "conflicting %.2f; goal conflicts %d; cooperative treaties %d; raids %d; hostile pairs at day 100 %d; mean day %.2f ms, worst day 1 %.2f ms, worst of days 2-100 %.2f ms%n",
             founded, expansion, seclusion, comp, conf, conflicts, cooperative, raids, hostile, total / 300, first, worst);
+        System.out.printf("[factions] 3 seeds, government at day 100: successions by outcome %s; policy decisions %s; policies held %s; "
+            + "mean Stability %.1f, Legitimacy %.1f, Authority %.1f, War Support %.1f, Influence %.1f; Stability range %.1f to %.1f%n", successions, policyEvents,
+            held, means[0], means[1], means[2], means[3], means[4], minStability, maxStability);
         assertTrue(worst < 50, "a day of 10 factions costs under one 50 ms tick: " + worst);
+        assertTrue(policyEvents.getOrDefault("adopted", 0) >= 30, "AI factions adopt policies: " + policyEvents);
+        assertTrue(held.size() >= 5, "they choose different policies: " + held);
+        assertTrue(means[0] > 20 && means[0] < 90, "Stability neither collapses nor saturates on average: " + means[0]);
+        assertTrue(means[1] > 20 && means[1] < 90, "Legitimacy neither collapses nor saturates on average: " + means[1]);
         assertTrue(expansion > seclusion, "spec 02 section 4.3: expansionist factions found more settlements than secluded ones (" + expansion + " vs "
             + seclusion + ")");
         assertTrue(expRate > secRate, "also per faction-day of that goal (" + expRate + " vs " + secRate + ")");

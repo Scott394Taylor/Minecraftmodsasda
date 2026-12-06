@@ -1,0 +1,15 @@
+{
+  "effects": {
+    "warSupport": 10,
+    "production": -0.05,
+    "morale": -3
+  },
+  "cost": 20,
+  "goals": {
+    "raiding_and_tribute": 1.0,
+    "homeland_defense": 1.0,
+    "territorial_expansion": 0.5,
+    "hegemony": 0.5
+  },
+  "ministry": "marshal"
+}

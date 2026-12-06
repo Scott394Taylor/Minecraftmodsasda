@@ -348,6 +348,7 @@ public final class NationsService
         projects.onNewDay(state.day);
         events.onNewDay(state.day);
         factions.onNewDay(state.day);
+        governments.onNewDay(state.day);
         markDirty();
     }
 

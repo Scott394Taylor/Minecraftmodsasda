@@ -1,0 +1,13 @@
+{
+  "effects": {
+    "authority": 8,
+    "legitimacy": 2
+  },
+  "cost": 20,
+  "goals": {
+    "hegemony": 0.5
+  },
+  "ministry": "leader",
+  "government": "monarchy",
+  "basis": "basis-monarchy S2"
+}

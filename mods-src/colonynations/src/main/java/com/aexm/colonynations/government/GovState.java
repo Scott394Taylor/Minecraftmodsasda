@@ -25,7 +25,7 @@ public final class GovState
     public double stability = 50;
     public double legitimacy = 50;
     public double authority = 50;
-    /** Accumulating points; earning and spending them starts in Phase 2. */
+    /** Accumulating points (0 to {@code GovStats.INFLUENCE_CAP}), earned daily and spent on policies (Phase 2). */
     public double influence;
     public double warSupport = 50;
     /** AI nations: ministry id -> councillor name. Player colonies staff the seats with citizens (council jobs). */
@@ -33,11 +33,38 @@ public final class GovState
     /** Player nations: true once the player chose the government (Phase 1 allows one choice). */
     public boolean chosen;
 
+    // Phase 2 (docs/government/design.md sections 11 to 13). All additive: older saves get the defaults.
+    /** Adopted policy ids, at most {@code Policies.slots(townHallLevel)}. */
+    public List<String> policies = new ArrayList<>();
+    /** Policy id -> day until which the council will not hear it again (it was rejected). */
+    public Map<String, Long> rejectedUntil = new LinkedHashMap<>();
+    /** Designated heir (hereditary, tanistry, Divine Kingship); null until the ruler names one. */
+    public String heir;
+    public long heirSince = -1;
+    /** Holy Lordship: "divine_kingship" or "council_rule" (null = divine_kingship). */
+    public String mode;
+    /** Polis: day of the last election of generals; -1 before the first. */
+    public long electedDay = -1;
+    /** Outcome id of the last succession or election (colonynations.succession_outcome.&lt;id&gt;). */
+    public String lastSuccession;
+    /** Popular Support (0-100) used at the last daily update; -1 before the first. */
+    public double support = -1;
+    /** Player factions: ministry id -> delegation level (advisory, delegated, autonomous; missing = advisory). */
+    public Map<String, String> delegation = new LinkedHashMap<>();
+    /** Player factions: Influence a Delegated ministry must leave unspent. */
+    public double reserve = Delegation.DEFAULT_RESERVE;
+    /** Player factions: the advisor feed, oldest first, at most {@code Delegation.ADVICE_KEEP} entries. */
+    public List<Delegation.Advice> advice = new ArrayList<>();
+
     /** Fills collections a save left out. */
     public void repair()
     {
         if (traits == null) traits = new ArrayList<>();
         if (leaderTraits == null) leaderTraits = new ArrayList<>();
         if (council == null) council = new LinkedHashMap<>();
+        if (policies == null) policies = new ArrayList<>();
+        if (rejectedUntil == null) rejectedUntil = new LinkedHashMap<>();
+        if (delegation == null) delegation = new LinkedHashMap<>();
+        if (advice == null) advice = new ArrayList<>();
     }
 }

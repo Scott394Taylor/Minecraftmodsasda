@@ -1,0 +1,103 @@
+package com.aexm.colonynations.government;
+
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.GovernmentDef;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.util.MathUtil;
+
+import java.util.List;
+
+/**
+ * How government stats change day by day (spec 01 section 2, Phase 2; docs/government/design.md section 12). Pure.
+ * <pre>
+ *   target(stat)   = resting(stat) + policies(stat) + (stat = stability ? (support - 50) x 0.2 : 0)
+ *   each day       : stat += clamp((target - stat) x 0.05, -1, +1), then clamp to 0..100
+ *   influence      : += 0.5 + legitimacy / 100 + policies(influence), clamped to 0..100
+ *   support        = Popular Support 0..100: mean morale of the faction's simulated towns, or MineColonies overall
+ *                    happiness x 10 for real colonies (computed by the caller)
+ * </pre>
+ * Shocks (a succession crisis, a leaving member, a cut-off settlement) move a stat at once; the drift then brings it
+ * back towards its target, 5% of the gap a day, so a shock fades with a half-life of about 14 days (ln 2 / 0.05).
+ */
+public final class GovStats
+{
+    public static final List<String> DRIFTING = List.of("stability", "legitimacy", "authority", "warSupport");
+    public static final double RATE = 0.05;
+    public static final double MAX_STEP = 1.0;
+    public static final double SUPPORT_WEIGHT = 0.2;
+    public static final double INFLUENCE_BASE = 0.5;
+    public static final double INFLUENCE_CAP = 100;
+
+    private GovStats()
+    {
+    }
+
+    public static double target(final Content content, final Nation n, final String stat, final double support)
+    {
+        final GovState st = n.gov;
+        final GovernmentDef def = content.governments.get(n.government);
+        double t = Governments.resting(st, def, content, stat) + Policies.effect(content, st, stat);
+        if ("stability".equals(stat))
+        {
+            t += (support - 50) * SUPPORT_WEIGHT;
+        }
+        return MathUtil.clamp(t, 0, 100);
+    }
+
+    public static double influencePerDay(final Content content, final GovState st)
+    {
+        return INFLUENCE_BASE + st.legitimacy / 100.0 + Policies.effect(content, st, "influence");
+    }
+
+    /** One day for one faction. {@code support} is its Popular Support (0..100). */
+    public static void day(final Content content, final Nation n, final double support)
+    {
+        final GovState st = n.gov;
+        if (st == null || n.government == null)
+        {
+            return;
+        }
+        st.support = MathUtil.round2(MathUtil.clamp(support, 0, 100));
+        for (final String stat : DRIFTING)
+        {
+            final double v = get(st, stat);
+            final double step = MathUtil.clamp((target(content, n, stat, st.support) - v) * RATE, -MAX_STEP, MAX_STEP);
+            set(st, stat, v + step);
+        }
+        st.influence = MathUtil.round2(MathUtil.clamp(st.influence + influencePerDay(content, st), 0, INFLUENCE_CAP));
+    }
+
+    /** Moves a stat at once (a shock), clamped to 0..100. */
+    public static void shock(final GovState st, final String stat, final double delta)
+    {
+        if (st != null && delta != 0)
+        {
+            set(st, stat, get(st, stat) + delta);
+        }
+    }
+
+    public static double get(final GovState st, final String stat)
+    {
+        return switch (stat)
+        {
+            case "stability" -> st.stability;
+            case "legitimacy" -> st.legitimacy;
+            case "authority" -> st.authority;
+            case "influence" -> st.influence;
+            default -> st.warSupport;
+        };
+    }
+
+    private static void set(final GovState st, final String stat, final double value)
+    {
+        final double v = MathUtil.round2(MathUtil.clamp(value, 0, 100));
+        switch (stat)
+        {
+            case "stability" -> st.stability = v;
+            case "legitimacy" -> st.legitimacy = v;
+            case "authority" -> st.authority = v;
+            case "influence" -> st.influence = v;
+            default -> st.warSupport = v;
+        }
+    }
+}

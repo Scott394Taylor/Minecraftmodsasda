@@ -89,7 +89,8 @@ public final class AiService
             }
             if (NationsConfig.LEADER_CHANGES.get())
             {
-                for (final Succession.Change c : Succession.day(state(), content(), day, rng(day, "colonynations:succession"), settings()))
+                for (final Succession.Change c : Succession.day(state(), content(), day, rng(day, "colonynations:succession"), settings(),
+                    NationsConfig.governmentDay().electionDays()))
                 {
                     succeeded(c, day);
                 }

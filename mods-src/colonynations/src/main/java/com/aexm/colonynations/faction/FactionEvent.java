@@ -25,6 +25,12 @@ public final class FactionEvent
     public static final String EXPANDED = "expanded";
     /** Phase 4: a raid (a bad incident made likelier by a raiding goal) on a weaker faction; a = its name, b = goal id. */
     public static final String RAIDED = "raided";
+    /** Government Phase 2: a = the new leader's name, b = succession outcome id. */
+    public static final String SUCCESSION = "succession";
+    /** Government Phase 2: a = policy id, b = "adopted", "repealed" or "rejected". */
+    public static final String POLICY = "policy";
+    /** Government Phase 2: a = the heir's name, b = null. */
+    public static final String HEIR = "heir";
 
     public long day;
     public String type;

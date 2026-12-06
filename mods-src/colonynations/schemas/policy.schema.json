@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "government": {
+      "type": "string"
+    },
+    "group": {
+      "type": "string"
+    },
+    "effects": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "stability",
+          "legitimacy",
+          "authority",
+          "warSupport",
+          "influence",
+          "morale",
+          "production",
+          "build",
+          "consumption"
+        ]
+      },
+      "additionalProperties": {
+        "type": "number",
+        "minimum": -20,
+        "maximum": 20
+      }
+    },
+    "cost": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "goals": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": -3,
+        "maximum": 3
+      }
+    },
+    "basis": {
+      "type": "string",
+      "pattern": "^basis-[a-z_]+ [SG][0-9]+(; basis-[a-z_]+ [SG][0-9]+)*$"
+    },
+    "ministry": {
+      "enum": [
+        "leader",
+        "steward",
+        "envoy",
+        "marshal",
+        "works",
+        "spiritual"
+      ]
+    }
+  },
+  "required": [
+    "effects",
+    "cost"
+  ],
+  "additionalProperties": false
+}

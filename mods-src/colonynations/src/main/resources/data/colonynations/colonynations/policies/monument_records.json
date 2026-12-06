@@ -1,0 +1,13 @@
+{
+  "effects": {
+    "legitimacy": 6,
+    "build": 0.1
+  },
+  "cost": 20,
+  "goals": {
+    "monumental_legacy": 1.0
+  },
+  "ministry": "leader",
+  "government": "holy_lordship",
+  "basis": "basis-holy_lordship S5"
+}

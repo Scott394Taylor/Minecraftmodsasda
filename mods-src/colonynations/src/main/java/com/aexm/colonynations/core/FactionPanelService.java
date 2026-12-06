@@ -581,6 +581,17 @@ public final class FactionPanelService
             a = goalName(e.a);
             b = goalName(e.b);
         }
+        else if (FactionEvent.POLICY.equals(e.type))
+        {
+            // Government Phase 2: a = policy id, b = adopted / repealed / rejected.
+            a = Component.translatable("colonynations.policy." + e.a);
+            b = Component.translatable("colonynations.policy_change." + (e.b == null ? "adopted" : e.b));
+        }
+        else if (FactionEvent.SUCCESSION.equals(e.type))
+        {
+            a = e.a == null ? "-" : e.a;
+            b = Component.translatable("colonynations.succession_outcome." + (e.b == null ? "heir" : e.b));
+        }
         else
         {
             a = FactionEvent.JOINED.equals(e.type) || FactionEvent.LEFT.equals(e.type) ? playerName(e.a) : e.a == null ? "-" : e.a;
