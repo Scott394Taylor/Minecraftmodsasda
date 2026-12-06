@@ -1,0 +1,13 @@
+{
+  "capitalOnly": false,
+  "assignable": true,
+  "match": {
+    "guardtower": 1.0,
+    "barracks": 1.5
+  },
+  "requires": {
+    "guardtower": 1
+  },
+  "bonus": {},
+  "reinforcement": 1.5
+}

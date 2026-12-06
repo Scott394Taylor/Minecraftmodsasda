@@ -171,7 +171,7 @@ NeoForge events on `NeoForge.EVENT_BUS` (package `api/event`):
 | `FactionMetEvent(factionId, who)` | a player meets an AI faction for the first time (fires from `Diplomacy.learn` and `Diplomacy.meet`) |
 
 "Goal changed" comes with Phase 4. Queries on `INationsApi`: `factionOfPlayer(UUID)`, `factionMembers(String)`,
-`factionEnded(String)`.
+`factionEnded(String)`. Phase 3 adds network events and queries (section 12.11).
 
 ## 8. Saves
 
@@ -193,6 +193,7 @@ NeoForge events on `NeoForge.EVENT_BUS` (package `api/event`):
 | `leaveStabilityPenalty` | 5.0 | Stability lost when a member leaves (flagged default). |
 | `inviteDays` | 7 | Days an invitation stays valid (flagged default). |
 | `panel` | true | The Faction panel (section 11). Off: the server answers panel requests with "turned off". |
+| `network.*` | | The faction network (section 12.9) |
 
 `nations.groupPlayerColonies` (the old switch) is no longer read.
 
@@ -320,3 +321,175 @@ Every server handler re-checks the discovery filter; the client is never trusted
   bytes are searched for the unmet faction's name, leader and settlement id; a heard-of faction shows only its rounded
   capital location; a met faction shows its leader, and its settlement location turns exact after a visit; pin and
   show-on-map work.
+
+## 12. Faction network (Phase 3, spec 02 section 2 and 2.1)
+
+Code: `faction/Network.java` (pure, unit-tested in `NetworkTest`), run every dawn by `core/FactionService#runNetwork`
+for every faction that has not ended. Config: section `factions.network` (section 12.9). All numbers below are game
+balance chosen for this mod, not historical claims (spec 00 Rule 1 covers history only).
+
+### 12.1 Links
+
+Two settlements of one faction in the same dimension are linked. With straight-line distance `d` between them:
+
+```
+effective distance  e = d x 0.5 when an open faction road joins them (roadFactor), else d
+link quality        q = H / (H + e)                       H = halfDistance = 1000 blocks
+                      x 0.5 if the route passes a settlement of a faction that is Unfriendly toward this one
+                      x 0.8 if it passes a settlement of any other faction (Cold, Neutral, Cordial, Friendly, Allied)
+                    blocked (no link) if it passes a settlement of a faction that is Hostile toward this one
+```
+
+"Passes" means the straight segment between the two settlements comes within (that settlement's radius +
+`zoneBlocks`) of the other settlement's centre; radius is 48 by default, `zoneBlocks` 200, so 248 blocks.
+**Simplification:** this stands in for territory until spec 03 adds borders, and for route safety (hazards) until
+Colony Minds' hazard map can be read. Standing is the one Diplomacy already uses (opinion below -55 is Hostile,
+-55 to -25 Unfriendly). Ruins and ended factions are ignored.
+
+### 12.2 Connectivity
+
+```
+C(capital) = 100
+C(s)       = 100 x the best product of link qualities over any path from s to the capital (0 if none)
+cut off    = C(s) = 0: no unblocked path to the capital
+```
+
+Best path is Dijkstra on the product (all qualities are in (0, 1], so the product only falls along a path). A
+faction without a standing capital has C = 0 everywhere. Values are rounded to 2 decimals.
+
+**Worked example** (the `NetworkTest` setup and the in-game test): capital A at (0, 0), B at (800, 0) with an open
+road to A, C at (2000, 0), D at (0, 3000).
+
+| Link | d | e | q |
+|---|---|---|---|
+| A-B | 800 | 400 (road) | 1000 / 1400 = 0.7143 |
+| A-C | 2000 | 2000 | 1000 / 3000 = 0.3333 |
+| A-D | 3000 | 3000 | 1000 / 4000 = 0.25 |
+| B-C | 1200 | 1200 | 1000 / 2200 = 0.4545 |
+| B-D | 3104.8 | 3104.8 | 1000 / 4104.8 = 0.2436 |
+
+- B = 100 x 0.7143 = **71.43**.
+- C = 100 x max(0.3333 direct, 0.7143 x 0.4545 = 0.3247 via B) = **33.33**.
+- D = 100 x max(0.25 direct, 0.7143 x 0.2436 = 0.1740 via B) = **25**.
+- Cut the road A-B: B = 1000 / 1800 = **55.56**; C stays 33.33 (via B would be 0.5556 x 0.4545 = 0.2525).
+- An Unfriendly faction's settlement X at (0, 1500): A-D passes it (distance 0), so q(A-D) = 0.25 x 0.5 = 0.125.
+  B-D does not (X is 386.5 blocks from that segment, more than 248), so D = 100 x 0.1740 = **17.40** via B.
+  If X's faction were Neutral instead: q(A-D) = 0.25 x 0.8 = 0.2, D = **20**.
+- A Hostile faction's settlement Y at (100, 2850) lies within 248 blocks of A-D (100), B-D (58) and C-D (0):
+  every link to D is blocked, D is **cut off**.
+
+### 12.3 Cut-off settlements (spec 02 section 2.1)
+
+Each day a settlement is cut off: it gets none of the bonuses below, a simulated settlement loses `cutOffMorale`
+(1) morale, and the faction loses `cutOffStability` (0.25) Stability per cut-off settlement (0 to 100 scale, spec 01
+Government state). The faction history records "cut off" and "connected again"; `SettlementCutOffEvent` is posted
+both ways. **Simplification:** only a hostile route cuts a settlement off, not distance, so a player's colonies far
+apart (players have no road tool yet) are never punished for distance alone; low connectivity only scales the
+bonuses down.
+
+### 12.4 Roads
+
+`FactionRoad(a, b, startDay, doneDay)`, stored on the faction. **Simplification:** abstract; Colony Nations places no
+road blocks. AI factions (switch `aiRoads`) build one road at a time: the shortest unblocked link without a road,
+at most `maxRoadBlocks` (2000) long, with exactly one end already joined to the capital by roads (the capital
+counts). The capital pays `roadStonePer100` (5) stone and `roadWoodPer100` (2) wood per 100 blocks from its
+stock, and only while Colony Nations simulates it; the road opens after ceil(d / `roadBlocksPerDay`) days (200 a day).
+Example: B-C, 1200 blocks: 60 stone, 24 wood, 6 days. Roads to a settlement that left the faction or is a ruin are
+dropped. A road can be cut (`FactionService#cutRoad`, for events and war addons): it is removed, recorded, and
+connectivity is recomputed at once. Player factions do not build roads yet (Q-F13).
+
+### 12.5 Freight (abstract fallback; Logistics Redesign's Freight Dock is not used yet)
+
+For each resource, every connected simulated settlement offers `freightShare x min(stock, surplus) x C / 100`
+(`freightShare` 0.25; surplus is Colony Nations' daily surplus, `Settlement.lastSurplus`). Settlements that offer
+nothing and hold less than 7 days of consumption (`EconomyRules.BUFFER_DAYS`) want the shortfall. Moved =
+min(offered, wanted), taken from offerers in proportion to their offer and given to the others in proportion to
+their shortfall. Example (unit test): B holds 300 food with a surplus of 100: offer = 0.25 x 100 x 0.7143 = 17.86;
+A, C and D each want 70 (10 citizens x 1.0 food x 7 days), so each gets 17.86 / 3.
+
+### 12.6 Reinforcement (a hook; no combat yet)
+
+The defence a settlement s could receive: the sum over every other connected settlement t of
+`reinforcementShare x defence(t) x q(t, s) x role factor` (`reinforcementShare` 0.25; role factor 1.5 for a fortress,
+1 otherwise). Example: A (defence 20) to B: 0.25 x 20 x 0.7143 = 3.57; as a fortress 5.36. Shown in the own
+faction's panel only; war rules (Government Phases 4 and 5) will use it.
+
+### 12.7 Migration (abstract fallback, ground truth "Migration", R-F5)
+
+At most one citizen a day per faction. From: the connected simulated settlement with the lowest morale among those
+with at least 3 people that are unhappy (morale below 40) or over their housing. To: the connected simulated
+settlement with morale 50 or more and the most free housing (at least 1). Chance = `migrationChance` x C(from) /
+100 x C(to) / 100, rolled from a seed of the day and the faction id (repeatable). Example: B (morale 20, C 71.43) to
+the capital (C 100): 0.25 x 0.7143 x 1 = 17.9 % a day. Real MineColonies colonies are never changed: MineColonies has
+no citizen-transfer API (ground truth).
+
+### 12.8 Knowledge (fallback, R-F5) and settlement roles
+
+- **Knowledge:** K = the highest library + school + university level sum among connected settlements. Each connected
+  settlement builds `min(knowledgeMax, knowledgePerLevel x K x C / 100)` faster (0.02 and 0.2). Example: a capital
+  with library 2 and school 1 gives K = 3; the capital builds 0.02 x 3 = 6 % faster, B 0.02 x 3 x 0.7143 = 0.0429,
+  stored rounded to 2 decimals as 0.04 (4 %). Applied in
+  `Economy.construct` to simulated settlements; MineColonies research is not touched.
+- **Roles** (datapack folder `settlement_roles/`, generated by `tools/textgen/factions.py`): capital (only the capital;
+  +10 % goods and luxuries), breadbasket (needs a farmer; +15 % food), mining town (needs a miner; +15 % stone and
+  ore), port (needs a fisherman; +5 % food, +10 % goods), fortress (needs a guard tower; reinforcement x 1.5),
+  outpost (never chosen here; spec 05 assigns it). Score = sum of weight x building level over the role's match list;
+  the best score above 0 wins, ties by id. The production bonus scales with connectivity:
+  `1 + (bonus - 1) x C / 100`; a breadbasket at C 71.43 makes 1 + 0.15 x 0.7143 = 1.107 x food. Applied in
+  `Economy.production` to simulated settlements. **Simplification:** roles are chosen from buildings until the
+  Government's ministries pick them (Government Phase 3).
+- **Shared treasury:** not built; it needs the emerald economy (spec 06).
+
+### 12.9 Config (section `factions.network`)
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | true | The network. Off: nothing is computed, nobody is cut off, the bonuses stop, stored values are cleared at dawn |
+| `halfDistance` | 1000 | H in 12.1 |
+| `roadFactor` | 0.5 | Share of its length an open road counts as |
+| `unfriendlyFactor` | 0.5 | q multiplier past an Unfriendly faction |
+| `foreignFactor` | 0.8 | q multiplier past any other faction |
+| `zoneBlocks` | 200 | Added to a settlement's radius for "passes" |
+| `freightShare` | 0.25 | 12.5 |
+| `migrationChance` | 0.25 | 12.7 |
+| `knowledgePerLevel`, `knowledgeMax` | 0.02, 0.2 | 12.8 |
+| `reinforcementShare` | 0.25 | 12.6 |
+| `cutOffMorale`, `cutOffStability` | 1, 0.25 | 12.3 |
+| `aiRoads` | true | 12.4 |
+| `roadStonePer100`, `roadWoodPer100`, `roadBlocksPerDay`, `maxRoadBlocks` | 5, 2, 200, 2000 | 12.4 |
+
+### 12.10 What is simulated and what is measured
+
+Effects that change a settlement (freight, migration, morale loss, knowledge and role bonuses) apply only to
+settlements Colony Nations simulates (`WorldSim.simulated`: AI towns while no player is near). MineColonies colonies,
+players' and awake AI towns, are measured (connectivity, cut-off, role, shown in the panel) but not changed:
+MineColonies is the truth for them. Faction Stability does fall for any cut-off settlement.
+
+### 12.11 Events, API, saves
+
+- Events: `SettlementCutOffEvent(settlementId, factionId, cutOff)`, `FactionRoadEvent(factionId, a, b, stage)` with
+  stage `started`, `built` or `cut`.
+- `INationsApi`: `connectivity(settlementId)`, `cutOff(settlementId)`, `settlementRole(settlementId)`.
+- Saves: `Nation.roads`, `Nation.network` (yesterday's numbers), `Settlement.connectivity` (-1 = not measured),
+  `cutOff`, `cutOffDays`, `role`, `knowledgeBonus`. All default; nulls from a damaged save are repaired on load. No
+  schema bump. Values of a settlement that left its faction are cleared at dawn (`Network.clearOrphans`).
+- Open borders (R-F7): the Friend rank an open-borders treaty gives in AI colonies now goes to every member of the
+  player faction, not only its Sovereign.
+
+### 12.12 Panel
+
+Own faction: the Settlements tab shows each settlement's connectivity, role, knowledge bonus and reinforcement, or a
+cut-off warning with its day count, then the faction's roads (open or being built). The Statistics tab shows
+yesterday's roads, freight moved, migrants, cut-off settlements and knowledge level. Other factions: only the role of
+a settlement the player has visited; connectivity is never sent.
+
+### 12.13 Phase 3 tests
+
+- Unit tests `NetworkTest` (15): the worked example, road cut, Unfriendly and Neutral routes, Hostile cut-off and
+  reconnection, morale and Stability loss, AI road planning, cost and completion, freight, migration, knowledge,
+  roles and their bonus, reinforcement, a save round trip, roads to lost settlements, clearing settlements that left,
+  segment distance.
+- GameTest `FactionNetworkGameTests.connectivityRecomputesWhenARoadIsCut` (batch `colonynations_factionnetwork`):
+  the worked example through the live daily step; cutting the road recomputes B at once and posts the road event; a
+  Hostile camp cuts D off (event, morale, Stability, history); removing it reconnects D; the API agrees; a player's
+  own faction shows the network view in the panel and a met foreign faction's panel never carries its connectivity.

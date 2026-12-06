@@ -1,5 +1,6 @@
 package com.aexm.colonynations.config;
 
+import com.aexm.colonynations.faction.Network;
 import com.aexm.colonynations.nation.Founding;
 import com.aexm.colonynations.worldgen.SitePlanner;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -116,6 +117,25 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue LEAVE_COOLDOWN_DAYS;
     public static final ModConfigSpec.DoubleValue LEAVE_STABILITY_PENALTY;
     public static final ModConfigSpec.IntValue INVITE_DAYS;
+    // Faction network (spec 02 Phase 3)
+    public static final ModConfigSpec.BooleanValue NETWORK;
+    public static final ModConfigSpec.DoubleValue NET_HALF_DISTANCE;
+    public static final ModConfigSpec.DoubleValue NET_ROAD_FACTOR;
+    public static final ModConfigSpec.DoubleValue NET_DANGER_FACTOR;
+    public static final ModConfigSpec.DoubleValue NET_FOREIGN_FACTOR;
+    public static final ModConfigSpec.IntValue NET_ZONE_BLOCKS;
+    public static final ModConfigSpec.DoubleValue NET_FREIGHT_SHARE;
+    public static final ModConfigSpec.DoubleValue NET_MIGRATION_CHANCE;
+    public static final ModConfigSpec.DoubleValue NET_KNOWLEDGE_PER_LEVEL;
+    public static final ModConfigSpec.DoubleValue NET_KNOWLEDGE_MAX;
+    public static final ModConfigSpec.DoubleValue NET_REINFORCEMENT_SHARE;
+    public static final ModConfigSpec.DoubleValue NET_CUT_OFF_MORALE;
+    public static final ModConfigSpec.DoubleValue NET_CUT_OFF_STABILITY;
+    public static final ModConfigSpec.BooleanValue NET_AI_ROADS;
+    public static final ModConfigSpec.DoubleValue NET_ROAD_STONE;
+    public static final ModConfigSpec.DoubleValue NET_ROAD_WOOD;
+    public static final ModConfigSpec.IntValue NET_ROAD_BLOCKS_PER_DAY;
+    public static final ModConfigSpec.IntValue NET_MAX_ROAD_BLOCKS;
     public static final ModConfigSpec.IntValue FIELDS_PER_FARMER;
     public static final ModConfigSpec.IntValue PROVISION_INTERVAL;
 
@@ -287,6 +307,40 @@ public final class NationsConfig
         FACTION_PANEL = b.comment("The Faction panel (spec 02 Phase 2): a key (default comma, change it in Controls) opens a list of the",
                 "factions you have met and their details. Off: the key does nothing and the server answers no panel requests.")
             .define("panel", true);
+
+        b.push("network");
+        NETWORK = b.comment("The faction network (spec 02 Phase 3, docs/factions/design.md section 12): connectivity of each settlement to",
+                "its capital, faction roads, freight, migration, shared knowledge and settlement roles. Off: connectivity is not",
+                "computed, no settlement is cut off and the network bonuses stop.").define("enabled", true);
+        NET_HALF_DISTANCE = b.comment("Blocks at which a link without a road has quality 0.5: q = H / (H + effective distance).")
+            .defineInRange("halfDistance", 1000.0, 50.0, 100000.0);
+        NET_ROAD_FACTOR = b.comment("An open faction road makes a link count as this share of its length.")
+            .defineInRange("roadFactor", 0.5, 0.05, 1.0);
+        NET_DANGER_FACTOR = b.comment("Link quality multiplier when the route passes an Unfriendly faction's settlement.")
+            .defineInRange("unfriendlyFactor", 0.5, 0.0, 1.0);
+        NET_FOREIGN_FACTOR = b.comment("Link quality multiplier when the route passes any other (not Hostile, not Unfriendly) faction's settlement.")
+            .defineInRange("foreignFactor", 0.8, 0.0, 1.0);
+        NET_ZONE_BLOCKS = b.comment("A route passes a settlement when it comes within the settlement's radius plus this many blocks.",
+                "A route passing a Hostile faction's settlement is blocked.").defineInRange("zoneBlocks", 200, 0, 5000);
+        NET_FREIGHT_SHARE = b.comment("Share of a settlement's surplus offered to faction settlements short of a 7-day buffer, each day.")
+            .defineInRange("freightShare", 0.25, 0.0, 1.0);
+        NET_MIGRATION_CHANCE = b.comment("Daily chance (times both connectivities) that one citizen moves from an unhappy or crowded",
+                "settlement to one with room.").defineInRange("migrationChance", 0.25, 0.0, 1.0);
+        NET_KNOWLEDGE_PER_LEVEL = b.comment("Faster building per level of library + school + university in the best connected settlement.")
+            .defineInRange("knowledgePerLevel", 0.02, 0.0, 1.0);
+        NET_KNOWLEDGE_MAX = b.comment("Largest building speed bonus from shared knowledge.").defineInRange("knowledgeMax", 0.2, 0.0, 2.0);
+        NET_REINFORCEMENT_SHARE = b.comment("Share of a connected settlement's defence counted as reinforcement for another (shown only).")
+            .defineInRange("reinforcementShare", 0.25, 0.0, 1.0);
+        NET_CUT_OFF_MORALE = b.comment("Morale a cut-off simulated settlement loses each day.").defineInRange("cutOffMorale", 1.0, 0.0, 20.0);
+        NET_CUT_OFF_STABILITY = b.comment("Stability the faction loses each day for each cut-off settlement (0-100 scale).")
+            .defineInRange("cutOffStability", 0.25, 0.0, 10.0);
+        NET_AI_ROADS = b.comment("AI factions build roads between their settlements, one at a time, paid in stone and wood by the capital.")
+            .define("aiRoads", true);
+        NET_ROAD_STONE = b.comment("Stone a faction road costs per 100 blocks.").defineInRange("roadStonePer100", 5.0, 0.0, 1000.0);
+        NET_ROAD_WOOD = b.comment("Wood a faction road costs per 100 blocks.").defineInRange("roadWoodPer100", 2.0, 0.0, 1000.0);
+        NET_ROAD_BLOCKS_PER_DAY = b.comment("Blocks of faction road built per day.").defineInRange("roadBlocksPerDay", 200, 1, 100000);
+        NET_MAX_ROAD_BLOCKS = b.comment("AI factions do not build a road longer than this.").defineInRange("maxRoadBlocks", 2000, 1, 100000);
+        b.pop();
         b.pop();
 
         SPEC = b.build();
@@ -305,6 +359,20 @@ public final class NationsConfig
     public static boolean factions()
     {
         return SPEC.isLoaded() && ENABLED.get() && FACTIONS.get();
+    }
+
+    /** Faction network (spec 02 Phase 3) on: the factions module and its network switch. */
+    public static boolean network()
+    {
+        return factions() && NETWORK.get();
+    }
+
+    public static Network.Settings networkSettings()
+    {
+        return new Network.Settings(NET_HALF_DISTANCE.get(), NET_ROAD_FACTOR.get(), NET_DANGER_FACTOR.get(), NET_FOREIGN_FACTOR.get(),
+            NET_ZONE_BLOCKS.get(), NET_FREIGHT_SHARE.get(), NET_MIGRATION_CHANCE.get(), NET_KNOWLEDGE_PER_LEVEL.get(), NET_KNOWLEDGE_MAX.get(),
+            NET_REINFORCEMENT_SHARE.get(), NET_CUT_OFF_MORALE.get(), NET_CUT_OFF_STABILITY.get(), NET_AI_ROADS.get(), NET_ROAD_STONE.get(),
+            NET_ROAD_WOOD.get(), NET_ROAD_BLOCKS_PER_DAY.get(), NET_MAX_ROAD_BLOCKS.get());
     }
 
     /** Government module on (also false while the config is not loaded yet). */

@@ -22,6 +22,7 @@ FOLDERS = {
     "events": "event", "projects": "project", "trade_goods": "trade_good", "building_profiles": "building_profile",
     "settlement_templates": "settlement_template", "name_lists": "name_list", "encounters": "encounter",
     "government_traits": "government_trait", "leader_traits": "leader_trait", "climates": "climate",
+    "settlement_roles": "settlement_role",
 }
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
 STANDINGS = ["hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"]
@@ -89,6 +90,18 @@ def government_checks(mod_dir, data, lang, need):
         need(f"colonynations.climate.{cid}" in lang and f"colonynations.climate.{cid}.strain" in lang, f"climate {cid}: missing lang")
 
 
+def role_checks(data, lang, need):
+    """Factions module 02 Phase 3: settlement roles name real buildings and resources, and have lang."""
+    resources = {"food", "wood", "stone", "ore", "goods", "luxury"}
+    need(sum(1 for r in data["settlement_roles"].values() if r.get("capitalOnly")) == 1, "exactly one capitalOnly role")
+    for rid, r in data["settlement_roles"].items():
+        for b in list(r["match"]) + list(r["requires"]):
+            need(b in data["building_profiles"], f"role {rid}: unknown building {b}")
+        for res in r["bonus"]:
+            need(res in resources, f"role {rid}: unknown resource {res}")
+        need(f"colonynations.role.{rid}" in lang and f"colonynations.role.{rid}.desc" in lang, f"role {rid}: missing lang")
+
+
 def main(mod_dir):
     res = os.path.join(mod_dir, "src", "main", "resources")
     data_dir = os.path.join(res, "data", "colonynations", "colonynations")
@@ -124,6 +137,7 @@ def main(mod_dir):
         for other in p.get("likes", []) + p.get("dislikes", []):
             need(other in data["personalities"], f"personality {pid}: unknown personality {other}")
     government_checks(mod_dir, data, lang, need)
+    role_checks(data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):
             need(other in data["treaties"], f"treaty {tid}: unknown treaty {other}")

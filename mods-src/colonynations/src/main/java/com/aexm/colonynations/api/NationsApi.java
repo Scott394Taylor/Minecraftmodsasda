@@ -67,6 +67,24 @@ public final class NationsApi implements INationsApi
     }
 
     @Override
+    public Optional<Double> connectivity(final String settlementId)
+    {
+        return state().map(s -> s.settlement(settlementId)).filter(t -> t.nation != null && t.connectivity >= 0).map(t -> t.connectivity);
+    }
+
+    @Override
+    public boolean cutOff(final String settlementId)
+    {
+        return state().map(s -> s.settlement(settlementId)).map(t -> t.cutOff).orElse(false);
+    }
+
+    @Override
+    public Optional<String> settlementRole(final String settlementId)
+    {
+        return state().map(s -> s.settlement(settlementId)).map(t -> t.role);
+    }
+
+    @Override
     public List<NationInfo> nations()
     {
         return state().map(s -> s.nations.values().stream().map(NationsApi::info).toList()).orElse(List.of());

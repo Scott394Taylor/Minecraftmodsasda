@@ -6,14 +6,18 @@ import com.aexm.colonynations.api.event.FactionEndedEvent;
 import com.aexm.colonynations.api.event.FactionFoundedEvent;
 import com.aexm.colonynations.api.event.FactionMemberEvent;
 import com.aexm.colonynations.api.event.FactionMetEvent;
+import com.aexm.colonynations.api.event.FactionRoadEvent;
+import com.aexm.colonynations.api.event.SettlementCutOffEvent;
 import com.aexm.colonynations.api.event.SettlementFactionEvent;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.diplomacy.Diplomacy;
 import com.aexm.colonynations.faction.FactionRank;
 import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.faction.Network;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.sim.WorldSim;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.permissions.IPermissions;
 import com.minecolonies.api.colony.permissions.Rank;
@@ -26,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Factions module 02, Phase 1 (docs/factions/design.md): runs {@link Factions} on the live world, posts the faction
@@ -96,8 +101,69 @@ public final class FactionService
                 Factions.refreshLords(state, n);
             }
         }
+        runNetwork(day);
         syncRanks();
         service.markDirty();
+    }
+
+    /**
+     * One day of the faction network (spec 02 Phase 3) for every faction that has not ended. Settlements Colony Nations
+     * simulates get the effects; MineColonies colonies and awake AI towns are only measured. Public for the GameTests.
+     */
+    public void runNetwork(final long day)
+    {
+        final WorldState state = state();
+        Network.clearOrphans(state);
+        if (!NationsConfig.network())
+        {
+            return;
+        }
+        final Network.Settings cfg = NationsConfig.networkSettings();
+        final Predicate<Settlement> simulated = s -> WorldSim.simulated(s, service.isAwake(s.id));
+        for (final Nation n : List.copyOf(state.nations.values()))
+        {
+            if (!n.ended())
+            {
+                postNetwork(Network.day(state, service.content(), n, cfg, day, simulated));
+            }
+        }
+        service.markDirty();
+    }
+
+    /** Cuts the road between two settlements of a faction (commands, events, war addons). Returns false if none. */
+    public boolean cutRoad(final String factionId, final String a, final String b)
+    {
+        final WorldState state = state();
+        final Nation n = state.nation(factionId);
+        if (n == null || !NationsConfig.network())
+        {
+            return false;
+        }
+        final List<Network.Change> out = new ArrayList<>();
+        final boolean cut = Network.cutRoad(state, n, a, b, NationsConfig.networkSettings(), state.day, out);
+        postNetwork(out);
+        return cut;
+    }
+
+    /** Posts the NeoForge events of the faction network. */
+    public void postNetwork(final List<Network.Change> changes)
+    {
+        for (final Network.Change c : changes)
+        {
+            switch (c.type())
+            {
+                case CUT_OFF -> NeoForge.EVENT_BUS.post(new SettlementCutOffEvent(c.a(), c.faction(), true));
+                case RECONNECTED -> NeoForge.EVENT_BUS.post(new SettlementCutOffEvent(c.a(), c.faction(), false));
+                case ROAD_STARTED -> NeoForge.EVENT_BUS.post(new FactionRoadEvent(c.faction(), c.a(), c.b(), "started"));
+                case ROAD_BUILT -> NeoForge.EVENT_BUS.post(new FactionRoadEvent(c.faction(), c.a(), c.b(), "built"));
+                case ROAD_CUT -> NeoForge.EVENT_BUS.post(new FactionRoadEvent(c.faction(), c.a(), c.b(), "cut"));
+                case MIGRATED -> ColonyNations.LOGGER.debug("Faction {}: one citizen moved from {} to {}", c.faction(), c.a(), c.b());
+            }
+        }
+        if (!changes.isEmpty())
+        {
+            service.markDirty();
+        }
     }
 
     /** Posts one NeoForge event per change (spec 02, "Public API: NeoForge events"). */

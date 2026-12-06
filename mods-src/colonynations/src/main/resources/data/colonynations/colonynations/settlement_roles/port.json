@@ -1,0 +1,15 @@
+{
+  "capitalOnly": false,
+  "assignable": true,
+  "match": {
+    "fisherman": 1.0,
+    "warehouse": 0.5
+  },
+  "requires": {
+    "fisherman": 1
+  },
+  "bonus": {
+    "food": 1.05,
+    "goods": 1.1
+  }
+}

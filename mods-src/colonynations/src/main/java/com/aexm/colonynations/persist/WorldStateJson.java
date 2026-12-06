@@ -164,6 +164,9 @@ public final class WorldStateJson
             if (n.invites == null) n.invites = new java.util.LinkedHashMap<>();
             if (n.leaving == null) n.leaving = new java.util.LinkedHashMap<>();
             if (n.history == null) n.history = new java.util.ArrayList<>();
+            if (n.roads == null) n.roads = new java.util.ArrayList<>();
+            n.roads.removeIf(r -> r == null || r.a == null || r.b == null);
+            if (n.network == null) n.network = new com.aexm.colonynations.faction.Network.Stats();
             n.members.values().removeIf(java.util.Objects::isNull);
         });
         if (s.factionPins == null) s.factionPins = d.factionPins;

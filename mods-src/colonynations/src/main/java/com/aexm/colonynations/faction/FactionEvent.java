@@ -14,6 +14,11 @@ public final class FactionEvent
     public static final String GAINED = "gained";
     public static final String LOST = "lost";
     public static final String CAPITAL = "capital";
+    /** Phase 3 (network): a settlement lost or regained its link to the capital; a road was built or cut. */
+    public static final String CUT_OFF = "cut_off";
+    public static final String RECONNECTED = "reconnected";
+    public static final String ROAD_BUILT = "road_built";
+    public static final String ROAD_CUT = "road_cut";
 
     public long day;
     public String type;

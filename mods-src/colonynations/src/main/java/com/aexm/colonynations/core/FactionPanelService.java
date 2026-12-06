@@ -11,7 +11,9 @@ import com.aexm.colonynations.diplomacy.Treaty;
 import com.aexm.colonynations.faction.FactionDirectory;
 import com.aexm.colonynations.faction.FactionEvent;
 import com.aexm.colonynations.faction.FactionRank;
+import com.aexm.colonynations.faction.FactionRoad;
 import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.faction.Network;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.network.FactionDetailViewPayload;
 import com.aexm.colonynations.network.FactionListViewPayload;
@@ -321,8 +323,72 @@ public final class FactionPanelService
                 rows.add(Row.line(Component.translatable("colonynations.panel.buildings", String.valueOf(s.buildings.size()),
                     String.valueOf(Math.max(0, s.levelOf("townhall"))))));
             }
+            if (mine)
+            {
+                networkRow(rows, n, s);
+            }
+            else if (seen && s.role != null)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.panel.role_row", role(s.role))));
+            }
+        }
+        if (mine)
+        {
+            routes(rows, n);
         }
         rows.add(Row.line(Component.translatable("colonynations.panel.settlements_note")));
+    }
+
+    /** Own faction only (spec 02 section 5.2, "the network view"): connectivity, role, knowledge, reinforcement, cut-off. */
+    private void networkRow(final List<Row> rows, final Nation n, final Settlement s)
+    {
+        if (!NationsConfig.network())
+        {
+            return;
+        }
+        if (s.connectivity < 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.network_unmeasured")));
+            return;
+        }
+        if (s.cutOff)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.network_cut_off", String.valueOf(s.cutOffDays)), NationsViewPayload.WARN));
+            return;
+        }
+        final double reinforcement = Network.reinforcement(state(), service.content(), n, s, NationsConfig.networkSettings(), state().day);
+        rows.add(Row.line(Component.translatable("colonynations.panel.network_row", DiplomacyService.fmt(s.connectivity), role(s.role),
+            DiplomacyService.fmt(100 * s.knowledgeBonus), DiplomacyService.fmt(reinforcement))));
+    }
+
+    private static Component role(final String role)
+    {
+        return Component.translatable(role == null ? "colonynations.role.none" : "colonynations.role." + role);
+    }
+
+    private void routes(final List<Row> rows, final Nation n)
+    {
+        if (!NationsConfig.network())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.network_off")));
+            return;
+        }
+        rows.add(Row.line(Component.translatable("colonynations.panel.routes_header"), NationsViewPayload.HEADER));
+        if (n.roads.isEmpty())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.route_none")));
+            return;
+        }
+        final long day = state().day;
+        for (final FactionRoad r : n.roads)
+        {
+            final Settlement a = state().settlement(r.a);
+            final Settlement b = state().settlement(r.b);
+            final String an = a == null ? r.a : a.name;
+            final String bn = b == null ? r.b : b.name;
+            rows.add(r.open(day) ? Row.line(Component.translatable("colonynations.panel.route_open", an, bn, String.valueOf(r.doneDay)), NationsViewPayload.GOOD)
+                : Row.line(Component.translatable("colonynations.panel.route_building", an, bn, String.valueOf(r.doneDay))));
+        }
     }
 
     private void statistics(final List<Row> rows, final Nation own, final Nation n, final boolean mine)
@@ -340,7 +406,25 @@ public final class FactionPanelService
             rows.add(Row.line(Component.translatable("colonynations.panel.stat_trade", r == null ? "0" : DiplomacyService.fmt(r.tradeVolume))));
         }
         rows.add(Row.line(Component.translatable("colonynations.panel.stat_military", strengthText(FactionDirectory.strength(state, n), mine))));
-        rows.add(Row.line(Component.translatable("colonynations.panel.stats_note")));
+        if (mine && NationsConfig.network())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.stat_network_header"), NationsViewPayload.HEADER));
+            final Network.Stats net = n.network;
+            if (net == null || net.day < 0)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.panel.stat_network_none")));
+            }
+            else
+            {
+                rows.add(Row.line(Component.translatable("colonynations.panel.stat_roads", String.valueOf(net.roads))));
+                rows.add(Row.line(Component.translatable("colonynations.panel.stat_freight", DiplomacyService.fmt(net.freight))));
+                rows.add(Row.line(Component.translatable("colonynations.panel.stat_migrants", String.valueOf(net.migrants))));
+                rows.add(Row.line(Component.translatable("colonynations.panel.stat_cut_off", String.valueOf(net.cutOff)),
+                    net.cutOff > 0 ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
+                rows.add(Row.line(Component.translatable("colonynations.panel.stat_knowledge", String.valueOf(net.knowledge))));
+            }
+        }
+        rows.add(Row.line(Component.translatable("colonynations.panel.stats_note_network")));
     }
 
     private void relations(final List<Row> rows, final String uuid, final Nation own, final Nation n, final boolean mine)

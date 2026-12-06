@@ -1,0 +1,15 @@
+{
+  "capitalOnly": false,
+  "assignable": true,
+  "match": {
+    "miner": 1.0,
+    "stonemason": 0.5
+  },
+  "requires": {
+    "miner": 1
+  },
+  "bonus": {
+    "stone": 1.15,
+    "ore": 1.15
+  }
+}

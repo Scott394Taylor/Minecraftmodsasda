@@ -1,7 +1,7 @@
-# Handoff: where each addon stands (2026-12-06, updated 10:50 UTC)
+# Handoff: where each addon stands (2026-12-06, updated 11:05 UTC)
 
 Written at 09:40 UTC for a move to local Claude Code; that move was reversed and the cloud project thread for the
-Factions specs resumed (updated after PR #27 merged and the Phase 2 PR opened). A local session can pick up at any time. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
+Factions specs resumed (updated after PR #28 merged and the Phase 3 PR opened). A local session can pick up at any time. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
 
 ## Summary
 
@@ -9,8 +9,8 @@ Factions specs resumed (updated after PR #27 merged and the Phase 2 PR opened). 
 |---|---|---|---|---|---|
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
-| Colony Relations | 0.4.0-phase4 (0.4.1-keys in the Factions Phase 2 PR) | 0.4.0-phase4, same code as `main` | Factions Phase 2 PR (new default keys only) | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.8.0-factions1 | 0.6.1-tools (no Government yet) | Factions 02 Phase 2 (0.9.0-factions2) | Factions 02 Phases 3-5, then Government Phases 2-7, then Factions 03-08 | `docs/specs/factions/02_...` + `mods-src/colonynations/docs/factions/roadmap.md` |
+| Colony Relations | 0.4.1-keys (new default keys, PR #28) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
+| Colony Nations | 0.9.0-factions2 | 0.6.1-tools (no Government yet) | Factions 02 Phase 3 (0.10.0-factions3) | Factions 02 Phases 4-5, then Government Phases 2-7, then Factions 03-08 | `docs/specs/factions/02_...` + `mods-src/colonynations/docs/factions/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -76,16 +76,25 @@ check every addon still needs.
 - Installed: 0.6.1-tools from run 47616098571; its source matches PR #19's merge (only docs differ). Government is
   NOT installed. Government v2 changes the save to schema 2 (one-way: an older build cannot read it), so back up the
   TEST world before installing it, and never go back to 0.6.x afterwards.
-- Open: Factions 02 Phase 2 PR (branch `claude/project-thread-y3grm8`, 0.9.0-factions2): the Faction panel on a key
-  (default comma; every letter is bound in Scott's pack and O is Iris), met factions only (the server never sends an
-  unmet faction), cards, detail tabs, pins, show-on-map to chat, shared keybind registry
-  (`docs/factions/keybinds.md`); Colony Relations 0.4.1-keys moves its defaults off G and J. Design section 11.
-- Next: Factions 02 Phases 3 to 5 (`docs/factions/roadmap.md`). Then Government Phase 2: policies and decrees, Stability and
+- Also on `main`: 0.9.0-factions2 (PR #28, merge 6b9597c, 2026-12-06 10:50 UTC; CI runs 47640562417 and
+  47640562532 on `main` green): the Faction panel on a key (default comma; every letter is bound in Scott's pack and
+  O is Iris), met factions only (the server never sends an unmet faction), cards, detail tabs, pins, show-on-map to
+  chat, shared keybind registry (`docs/factions/keybinds.md`); Colony Relations 0.4.1-keys moved its defaults off
+  G and J. Design section 11. Portraits still need a look in game (R-F4).
+- Open: Factions 02 Phase 3 PR (branch `claude/project-thread-y3grm8`, 0.10.0-factions3): the faction network.
+  Connectivity to the capital (`faction/Network.java`, design section 12 with a worked example), abstract AI roads,
+  cut-off settlements (route past a Hostile faction) lose morale and faction Stability, freight, migration, knowledge
+  and settlement roles (datapack `settlement_roles/`) in towns Colony Nations simulates, reinforcement as a hook,
+  open-borders Friend rank for every faction member (R-F7), config `factions.network`, events
+  `SettlementCutOffEvent` and `FactionRoadEvent`, API `connectivity`/`cutOff`/`settlementRole`, own-faction network
+  view in the panel. No save schema change.
+- Next: Factions 02 Phases 4 and 5 (`docs/factions/roadmap.md`). Then Government Phase 2: policies and decrees, Stability and
   Legitimacy change, succession per type, player delegation (`docs/government/roadmap.md`); risk R-G2 needs a cited
   source for Monarchy hereditary succession first. Then specs 03 to 08.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
-  last 7 days, Q-F5 leaving costs 5 Stability.
+  last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability
+  for every faction.
 - Open for Scott, Government (`docs/government/risks-and-questions.md`, defaults in place, nothing blocked):
   D-G1 who rules a player colony (the player, with a Regent seat), D-G2 ministry opening order (Steward 2, Envoy 3,
   Marshal 4, Works and Spiritual 5), D-G3 which governments a player may pick (style pack or climate), D-G4 AI towns
