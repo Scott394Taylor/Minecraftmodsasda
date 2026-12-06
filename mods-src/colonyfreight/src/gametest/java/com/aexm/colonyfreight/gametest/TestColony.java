@@ -60,9 +60,18 @@ final class TestColony
     /** Chunks force-loaded around the centre: the claim plus one. */
     private static final int FORCE_CHUNKS = CLAIM_CHUNKS + 1;
 
-    /** What to build. Consumer hut names are blueprint names without level, for example {@code "bakery"}. */
-    record Spec(String name, int centreX, int centreZ, int warehouseLevel, int courierHuts, List<String> consumerHuts, int citizens)
+    /**
+     * What to build. Consumer hut names are blueprint names without level, for example {@code "bakery"}. Extras are
+     * {@code "pack|blueprint|level"} entries from any style pack, for example the Colony Freight Depot.
+     */
+    record Spec(String name, int centreX, int centreZ, int warehouseLevel, int courierHuts, List<String> consumerHuts, int citizens,
+                List<String> extras)
     {
+        Spec(final String name, final int centreX, final int centreZ, final int warehouseLevel, final int courierHuts,
+             final List<String> consumerHuts, final int citizens)
+        {
+            this(name, centreX, centreZ, warehouseLevel, courierHuts, consumerHuts, citizens, List.of());
+        }
     }
 
     enum Stage
@@ -109,6 +118,7 @@ final class TestColony
     static final class Site
     {
         final String role;
+        final String pack;
         final String blueprintName;
         final int level;
         Blueprint blueprint;
@@ -120,7 +130,13 @@ final class TestColony
 
         Site(final String role, final String blueprintName, final int level)
         {
+            this(role, PACK, blueprintName, level);
+        }
+
+        Site(final String role, final String pack, final String blueprintName, final int level)
+        {
             this.role = role;
+            this.pack = pack;
             this.blueprintName = blueprintName;
             this.level = level;
         }
@@ -140,6 +156,7 @@ final class TestColony
     IWareHouse warehouse;
     final List<IBuilding> courierHuts = new ArrayList<>();
     final List<IBuilding> consumers = new ArrayList<>();
+    final List<IBuilding> extras = new ArrayList<>();
     final List<ICitizenData> couriers = new ArrayList<>();
     final List<ICitizenData> others = new ArrayList<>();
 
@@ -255,23 +272,28 @@ final class TestColony
             }
         }
         sites.addAll(rest);
+        for (final String e : spec.extras())
+        {
+            final String[] p = e.split("\\|");
+            sites.add(new Site("extra", p[0], p[1], Integer.parseInt(p[2])));
+        }
 
         int largest = 0;
         for (final Site s : sites)
         {
-            final Path path = StructurePacks.findBlueprint(PACK, s.blueprintName + s.level);
+            final Path path = StructurePacks.findBlueprint(s.pack, s.blueprintName + s.level);
             if (path == null)
             {
-                note("no blueprint " + s.blueprintName + s.level + " in " + PACK);
+                note("no blueprint " + s.blueprintName + s.level + " in " + s.pack);
                 continue;
             }
-            s.blueprint = StructurePacks.getBlueprint(PACK, path, level.registryAccess());
+            s.blueprint = StructurePacks.getBlueprint(s.pack, path, level.registryAccess());
             if (s.blueprint == null)
             {
                 note("blueprint " + path + " did not load");
                 continue;
             }
-            s.subPath = StructurePacks.getStructurePack(PACK).getSubPath(path);
+            s.subPath = StructurePacks.getStructurePack(s.pack).getSubPath(path);
             largest = Math.max(largest, Math.max(s.blueprint.getSizeX(), s.blueprint.getSizeZ()));
         }
         for (final Site s : sites)
@@ -404,7 +426,7 @@ final class TestColony
             {
                 b.getTileEntity().setColony(colony);
             }
-            b.setStructurePack(PACK);
+            b.setStructurePack(s.pack);
             b.setBlueprintPath(s.subPath);
             b.setBuildingLevel(s.level);
             b.setRotationMirror(RotationMirror.NONE);
@@ -436,6 +458,7 @@ final class TestColony
                 case "warehouse" -> warehouse = b instanceof IWareHouse wh ? wh : null;
                 case "courier" -> courierHuts.add(b);
                 case "consumer" -> consumers.add(b);
+                case "extra" -> extras.add(b);
                 default -> {
                 }
             }
