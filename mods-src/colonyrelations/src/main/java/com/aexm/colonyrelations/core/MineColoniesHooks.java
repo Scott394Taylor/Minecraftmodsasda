@@ -5,6 +5,7 @@ import com.aexm.colonyrelations.config.RelationsConfig;
 import com.minecolonies.api.IMinecoloniesAPI;
 import com.minecolonies.api.colony.ICitizen;
 import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.eventbus.EventBus;
 import com.minecolonies.api.eventbus.IModEvent;
 import com.minecolonies.api.eventbus.events.ColonyManagerLoadedModEvent;
@@ -89,15 +90,25 @@ public final class MineColoniesHooks
             }
         }));
 
+        // MineColonies posts CitizenRemovedModEvent from EntityCitizen#remove, i.e. for every entity removal: chunk
+        // unloads, despawns, duplicate clean-up and deaths alike (verified in 1.1.1420, EntityCitizen line 1669). Only
+        // a citizen whose data MineColonies itself no longer holds has really left; a death removes the data first
+        // (EntityCitizen line 1654, then remove(KILLED)), so that case is still caught here.
         bus.subscribe(CitizenRemovedModEvent.class, e -> guarded("citizen removed", () -> {
-            if (!e.getColony().getWorld().isClientSide())
+            final IColony colony = e.getColony();
+            if (colony == null || colony.getWorld() == null || colony.getWorld().isClientSide())
             {
-                RelationsService.of(e.getColony()).forgetCitizen(e.getCitizenId());
+                return;
             }
+            if (colony.getCitizenManager().getCivilian(e.getCitizenId()) != null)
+            {
+                return; // entity unloaded or was replaced; the citizen is still part of the colony
+            }
+            RelationsService.of(colony).forgetCitizen(e.getCitizenId());
         }));
 
         bus.subscribe(ColonyDeletedModEvent.class, e -> guarded("colony deleted", () -> {
-            if (!e.getColony().getWorld().isClientSide())
+            if (e.getColony() != null && e.getColony().getWorld() != null && !e.getColony().getWorld().isClientSide())
             {
                 RelationsService.of(e.getColony()).clearColony();
             }

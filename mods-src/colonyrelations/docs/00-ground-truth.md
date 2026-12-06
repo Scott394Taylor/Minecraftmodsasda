@@ -42,7 +42,7 @@ Source root for paths below: `https://github.com/ldtteam/minecolonies/tree/v1.21
 | `BuildingAddedModEvent`, `BuildingRemovedModEvent`, `BuildingConstructionModEvent` | `getBuilding()`, construction: `getWorkOrder()` | logged; Phase 2 housing |
 | `CitizenAddedModEvent` | `getCitizen()`, `getSource()` (INITIAL/BORN/HIRED/RESURRECTED/COMMANDS; BORN never posted) | traits rolled/inherited |
 | `CitizenDiedModEvent` | `getCitizen()`, `getDamageSource()` | logged; Phase 2 grief/widowed |
-| `CitizenRemovedModEvent` | `getCitizenId()`, `getRemovalReason()` | the citizen's records are dropped |
+| `CitizenRemovedModEvent` | `getCitizenId()`, `getRemovalReason()` | Posted from `EntityCitizen#remove` for every entity removal (chunk unload, despawn, death), not only when a citizen leaves. Records are dropped only when `getCitizenManager().getCivilian(id)` is null (deaths remove the data first, `EntityCitizen` line 1654). The colony can be null. |
 | `CitizenJobChangedModEvent` | `getCitizen()`, `getPreviousJob()` | logged |
 | `CitizenBuriedModEvent` | `getCitizenName()`, `getGravePosition()`, `getBurialDay()`, `getUndertaker()` | logged; Phase 2 funeral |
 | `PlayerEnteringModEvent`, `PlayerLeavingModEvent` | `getPlayer()` | logged |

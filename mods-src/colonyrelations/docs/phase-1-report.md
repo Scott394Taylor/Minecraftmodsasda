@@ -55,3 +55,9 @@ per UUID), but **two-player play is UNVERIFIED**.
 
 Courtship, weddings, events, happiness/work-speed effects, Journal, Town Hall Social tab, family tree, player attachment for
 the Journal and Reputation profile.
+
+## Fixes after the first playtest
+
+| Version | Problem found in game | Cause | Fix |
+|---|---|---|---|
+| 0.1.1 | Friendships (and citizens' traits) reset during play | MineColonies posts `CitizenRemovedModEvent` from `EntityCitizen#remove`, so it fires every time a citizen's entity unloads with its chunk, despawns or is replaced, not only when the citizen leaves. We dropped all of that citizen's records each time. Twice the event also came with no colony, which threw a NullPointerException in our handler (caught, logged). | Records are dropped only when MineColonies no longer holds the citizen's data (`getCivilian(id) == null`); deaths still count because MineColonies removes the data before the entity. Null colonies are ignored. Lost records cannot be recovered from the save. |
