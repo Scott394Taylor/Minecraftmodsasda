@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Leader dialogue lines (Government Phase 3, spec 01 section 5.3)",
+  "type": "object",
+  "properties": {
+    "government": {"type": "string"},
+    "trait": {"type": "string"},
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+          "context": {"enum": ["greeting", "accept", "refuse", "demand", "threaten", "war", "peace"]},
+          "band": {"enum": ["hostile", "neutral", "warm"]},
+          "institutions": {"type": "array", "items": {"type": "string"}},
+          "basis": {"type": "array", "items": {"type": "string", "pattern": "^basis-[a-z_]+ S[0-9]+$"}}
+        },
+        "required": ["id", "context"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["lines"],
+  "oneOf": [{"required": ["government"]}, {"required": ["trait"]}],
+  "additionalProperties": false
+}

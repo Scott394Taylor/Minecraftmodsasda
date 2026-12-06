@@ -1,0 +1,17 @@
+{
+  "trait": "paranoid",
+  "lines": [
+    {
+      "id": "greeting_1",
+      "context": "greeting"
+    },
+    {
+      "id": "accept_1",
+      "context": "accept"
+    },
+    {
+      "id": "refuse_1",
+      "context": "refuse"
+    }
+  ]
+}

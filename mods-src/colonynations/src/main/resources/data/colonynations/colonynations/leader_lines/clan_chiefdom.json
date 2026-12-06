@@ -1,0 +1,236 @@
+{
+  "government": "clan_chiefdom",
+  "lines": [
+    {
+      "id": "greeting_hostile_1",
+      "context": "greeting",
+      "band": "hostile",
+      "institutions": [
+        "poet"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S4"
+      ]
+    },
+    {
+      "id": "greeting_hostile_2",
+      "context": "greeting",
+      "band": "hostile",
+      "institutions": [
+        "cattle_wealth"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S4"
+      ]
+    },
+    {
+      "id": "greeting_hostile_3",
+      "context": "greeting",
+      "band": "hostile"
+    },
+    {
+      "id": "greeting_neutral_1",
+      "context": "greeting",
+      "band": "neutral"
+    },
+    {
+      "id": "greeting_neutral_2",
+      "context": "greeting",
+      "band": "neutral",
+      "institutions": [
+        "cattle_wealth"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S4"
+      ]
+    },
+    {
+      "id": "greeting_neutral_3",
+      "context": "greeting",
+      "band": "neutral"
+    },
+    {
+      "id": "greeting_warm_1",
+      "context": "greeting",
+      "band": "warm",
+      "institutions": [
+        "poet"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S4"
+      ]
+    },
+    {
+      "id": "greeting_warm_2",
+      "context": "greeting",
+      "band": "warm",
+      "institutions": [
+        "fosterage"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S4"
+      ]
+    },
+    {
+      "id": "greeting_warm_3",
+      "context": "greeting",
+      "band": "warm"
+    },
+    {
+      "id": "accept_1",
+      "context": "accept",
+      "institutions": [
+        "brehon_judges"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S2"
+      ]
+    },
+    {
+      "id": "accept_2",
+      "context": "accept"
+    },
+    {
+      "id": "accept_3",
+      "context": "accept",
+      "institutions": [
+        "poet"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S4"
+      ]
+    },
+    {
+      "id": "accept_4",
+      "context": "accept"
+    },
+    {
+      "id": "refuse_1",
+      "context": "refuse",
+      "institutions": [
+        "tanistry"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S1"
+      ]
+    },
+    {
+      "id": "refuse_2",
+      "context": "refuse",
+      "institutions": [
+        "poet"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S4"
+      ]
+    },
+    {
+      "id": "refuse_3",
+      "context": "refuse",
+      "institutions": [
+        "brehon_judges"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S2"
+      ]
+    },
+    {
+      "id": "refuse_4",
+      "context": "refuse"
+    },
+    {
+      "id": "refuse_5",
+      "context": "refuse"
+    },
+    {
+      "id": "demand_1",
+      "context": "demand",
+      "institutions": [
+        "brehon_judges"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S2"
+      ]
+    },
+    {
+      "id": "demand_2",
+      "context": "demand",
+      "institutions": [
+        "cattle_wealth"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S4"
+      ]
+    },
+    {
+      "id": "demand_3",
+      "context": "demand"
+    },
+    {
+      "id": "threaten_1",
+      "context": "threaten",
+      "institutions": [
+        "cattle_wealth"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S4"
+      ]
+    },
+    {
+      "id": "threaten_2",
+      "context": "threaten",
+      "institutions": [
+        "poet"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S4"
+      ]
+    },
+    {
+      "id": "threaten_3",
+      "context": "threaten"
+    },
+    {
+      "id": "war_1",
+      "context": "war"
+    },
+    {
+      "id": "war_2",
+      "context": "war",
+      "institutions": [
+        "poet"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S4"
+      ]
+    },
+    {
+      "id": "war_3",
+      "context": "war"
+    },
+    {
+      "id": "peace_1",
+      "context": "peace",
+      "institutions": [
+        "brehon_judges"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S2"
+      ]
+    },
+    {
+      "id": "peace_2",
+      "context": "peace",
+      "institutions": [
+        "fosterage"
+      ],
+      "basis": [
+        "basis-clan_chiefdom S4"
+      ]
+    },
+    {
+      "id": "peace_3",
+      "context": "peace"
+    }
+  ]
+}

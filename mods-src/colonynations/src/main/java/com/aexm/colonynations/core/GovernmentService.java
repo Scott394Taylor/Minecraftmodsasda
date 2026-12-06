@@ -18,6 +18,7 @@ import com.aexm.colonynations.government.GovState;
 import com.aexm.colonynations.government.GovStats;
 import com.aexm.colonynations.government.GovernmentDay;
 import com.aexm.colonynations.government.GovernmentSelector;
+import com.aexm.colonynations.government.LeaderLines;
 import com.aexm.colonynations.government.Governments;
 import com.aexm.colonynations.government.Ministries;
 import com.aexm.colonynations.government.Policies;
@@ -34,6 +35,7 @@ import com.minecolonies.api.colony.buildings.IBuilding;
 import com.minecolonies.api.entity.citizen.Skill;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
@@ -978,6 +980,31 @@ public final class GovernmentService
         rows.add(Row.button(Component.translatable("colonynations.gov.title.confirm", govName(g.id)), "gov:adopt:" + g.id,
             Component.translatable("colonynations.gov.adopt_btn")));
         rows.add(Row.button(Component.translatable("colonynations.gov.title.choose"), "gov:choose", Component.translatable("colonynations.gov.back_btn")));
+    }
+
+    // -------------------------------------------------------------------------------------- leaders speak
+
+    /** "Jarl Ingrid": the ruler's title from the government data and the leader's name. */
+    Component speaker(final Nation n)
+    {
+        final Component title = n.government == null || !content().governments.containsKey(n.government) ? Component.empty()
+            : Component.translatable("colonynations.government." + n.government + ".ruler");
+        return Component.translatable("colonynations.leader.speaker", title, n.leaderName == null ? "-" : n.leaderName);
+    }
+
+    /**
+     * A line the AI faction's leader speaks in {@code context} (design section 17), as "Jarl Ingrid: "...""; null when
+     * the Government module is off, the faction is not AI-led or has no line for it. {@code band} only for greetings.
+     */
+    Component leaderSays(final Nation n, final String context, final String band, final long salt)
+    {
+        if (!NationsConfig.government() || n == null || !n.isAi())
+        {
+            return null;
+        }
+        final String key = LeaderLines.pick(content(), n, context, band, salt);
+        return key == null ? null : Component.translatable("colonynations.leader.says", speaker(n), Component.translatable(key))
+            .withStyle(ChatFormatting.ITALIC);
     }
 
     // -------------------------------------------------------------------------------------- shown on the Nations page

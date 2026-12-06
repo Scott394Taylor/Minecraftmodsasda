@@ -436,13 +436,14 @@ public final class DiplomacyService
 
     private Component answerText(final Nation ai, final TreatyDef def, final Diplomacy.Answer a, final boolean renewal)
     {
-        if (a.accepted())
-        {
-            return Component.translatable(renewal ? "colonynations.diplomacy.renewed" : "colonynations.diplomacy.accepted", name(ai),
-                treatyName(def.id)).withStyle(ChatFormatting.GREEN);
-        }
-        return Component.translatable(renewal ? "colonynations.diplomacy.renew_refused" : "colonynations.diplomacy.refused", name(ai),
-            treatyName(def.id), Component.translatable(a.result().reason().key)).withStyle(ChatFormatting.RED);
+        final Component text = a.accepted()
+            ? Component.translatable(renewal ? "colonynations.diplomacy.renewed" : "colonynations.diplomacy.accepted", name(ai),
+                treatyName(def.id)).withStyle(ChatFormatting.GREEN)
+            : Component.translatable(renewal ? "colonynations.diplomacy.renew_refused" : "colonynations.diplomacy.refused", name(ai),
+                treatyName(def.id), Component.translatable(a.result().reason().key)).withStyle(ChatFormatting.RED);
+        // Government Phase 3 (design section 17): the leader answers in character, then the reason in plain words.
+        final Component says = service.governments().leaderSays(ai, a.accepted() ? "accept" : "refuse", null, day() * 31 + def.id.hashCode());
+        return says == null ? text : Component.empty().append(says).append(" ").append(text);
     }
 
     // ------------------------------------------------------------------------------------------------ actions

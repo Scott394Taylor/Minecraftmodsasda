@@ -5,6 +5,7 @@ import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.FactionPanelService;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.diplomacy.Diplomacy;
+import com.aexm.colonynations.diplomacy.Envoys;
 import com.aexm.colonynations.faction.FactionDirectory;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
@@ -232,6 +233,25 @@ public final class FactionPanelGameTests
             }
             note("met: leader shown, location exact after the visit, all tabs encode");
 
+            // 4b. Government Phase 3 part 2 (design section 17): an audience with the ruler on the Diplomacy tab.
+            final FactionDetailViewPayload dip = panel.detail(uuid, player, met.id, "diplomacy");
+            final String ds = plain(dip);
+            check(ds.contains("colonynations.panel.audience_with") && ds.contains("Hildegard"), "no audience with the ruler: " + ds);
+            check(ds.contains("colonynations.leader_line.polis.greeting_neutral_"), "no neutral greeting from the Polis's lines: " + ds);
+            final NationsViewPayload.Row propose = dip.rows().stream().filter(r -> r.action().startsWith("audience:propose:" + met.id + ":"))
+                .findFirst().orElse(null);
+            check(propose != null, "the faction's owner is offered no proposal: " + ds);
+            final FactionDetailViewPayload sent = panel.detail(uuid, player, met.id, propose.action());
+            check("diplomacy".equals(sent.tab()) && describe(sent.status()).contains("colonynations.diplomacy.envoy_sent"),
+                "the envoy did not leave: " + describe(sent.status()));
+            check(Envoys.onTheRoad(state, own.id, met.id) != null, "no envoy on the road after " + propose.action());
+            final FactionDetailViewPayload twice = panel.detail(uuid, player, met.id, propose.action());
+            check(describe(twice.status()).contains("colonynations.diplomacy.envoy_busy"), "a second envoy left: " + describe(twice.status()));
+            final FactionDetailViewPayload forged = panel.detail(uuid, player, met.id, "audience:break:nothing");
+            check(describe(forged.status()).contains("colonynations.diplomacy.not_now"), "a forged audience action ran: " + describe(forged.status()));
+            roundTrip(level, dip);
+            note("audience: " + propose.action() + " sent an envoy; the greeting came from the Polis's lines");
+
             // 5. Pin and show on map.
             panel.detail(uuid, player, met.id, "pin");
             check(FactionDirectory.pinned(state, uuid, met.id), "pin did not stick");
@@ -255,6 +275,7 @@ public final class FactionPanelGameTests
                 state.settlements.remove(id);
             }
             state.factionPins.remove(uuid);
+            state.envoys.removeIf(e -> addedNations.contains(e.from) || addedNations.contains(e.to));
             svc.markDirty();
         }
         helper.succeed();

@@ -1,0 +1,188 @@
+{
+  "government": "mining_free_town",
+  "lines": [
+    {
+      "id": "greeting_hostile_1",
+      "context": "greeting",
+      "band": "hostile"
+    },
+    {
+      "id": "greeting_hostile_2",
+      "context": "greeting",
+      "band": "hostile"
+    },
+    {
+      "id": "greeting_hostile_3",
+      "context": "greeting",
+      "band": "hostile"
+    },
+    {
+      "id": "greeting_neutral_1",
+      "context": "greeting",
+      "band": "neutral"
+    },
+    {
+      "id": "greeting_neutral_2",
+      "context": "greeting",
+      "band": "neutral",
+      "institutions": [
+        "mint"
+      ],
+      "basis": [
+        "basis-mining_free_town S1"
+      ]
+    },
+    {
+      "id": "greeting_neutral_3",
+      "context": "greeting",
+      "band": "neutral"
+    },
+    {
+      "id": "greeting_warm_1",
+      "context": "greeting",
+      "band": "warm",
+      "institutions": [
+        "mint"
+      ],
+      "basis": [
+        "basis-mining_free_town S1"
+      ]
+    },
+    {
+      "id": "greeting_warm_2",
+      "context": "greeting",
+      "band": "warm"
+    },
+    {
+      "id": "greeting_warm_3",
+      "context": "greeting",
+      "band": "warm"
+    },
+    {
+      "id": "accept_1",
+      "context": "accept",
+      "institutions": [
+        "mint"
+      ],
+      "basis": [
+        "basis-mining_free_town S1"
+      ]
+    },
+    {
+      "id": "accept_2",
+      "context": "accept"
+    },
+    {
+      "id": "accept_3",
+      "context": "accept"
+    },
+    {
+      "id": "accept_4",
+      "context": "accept"
+    },
+    {
+      "id": "refuse_1",
+      "context": "refuse",
+      "institutions": [
+        "mine_wages"
+      ],
+      "basis": [
+        "basis-mining_free_town S3"
+      ]
+    },
+    {
+      "id": "refuse_2",
+      "context": "refuse",
+      "institutions": [
+        "ore_depletion"
+      ],
+      "basis": [
+        "basis-mining_free_town S1"
+      ]
+    },
+    {
+      "id": "refuse_3",
+      "context": "refuse",
+      "institutions": [
+        "mining_court"
+      ],
+      "basis": [
+        "basis-mining_free_town S3"
+      ]
+    },
+    {
+      "id": "refuse_4",
+      "context": "refuse"
+    },
+    {
+      "id": "refuse_5",
+      "context": "refuse"
+    },
+    {
+      "id": "demand_1",
+      "context": "demand",
+      "institutions": [
+        "mining_freedom"
+      ],
+      "basis": [
+        "basis-mining_free_town S3"
+      ]
+    },
+    {
+      "id": "demand_2",
+      "context": "demand"
+    },
+    {
+      "id": "demand_3",
+      "context": "demand",
+      "institutions": [
+        "mining_freedom"
+      ],
+      "basis": [
+        "basis-mining_free_town S3"
+      ]
+    },
+    {
+      "id": "threaten_1",
+      "context": "threaten"
+    },
+    {
+      "id": "threaten_2",
+      "context": "threaten"
+    },
+    {
+      "id": "threaten_3",
+      "context": "threaten"
+    },
+    {
+      "id": "war_1",
+      "context": "war"
+    },
+    {
+      "id": "war_2",
+      "context": "war"
+    },
+    {
+      "id": "war_3",
+      "context": "war"
+    },
+    {
+      "id": "peace_1",
+      "context": "peace"
+    },
+    {
+      "id": "peace_2",
+      "context": "peace"
+    },
+    {
+      "id": "peace_3",
+      "context": "peace",
+      "institutions": [
+        "mining_court"
+      ],
+      "basis": [
+        "basis-mining_free_town S3"
+      ]
+    }
+  ]
+}
