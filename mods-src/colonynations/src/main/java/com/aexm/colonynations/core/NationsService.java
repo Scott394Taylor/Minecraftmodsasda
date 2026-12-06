@@ -51,6 +51,7 @@ public final class NationsService
     private final TalkService talk = new TalkService(this);
     private final Construction construction = new Construction();
     private final DiplomacyService diplomacy = new DiplomacyService(this);
+    private final TradeService trade = new TradeService(this, diplomacy);
     private long ticks;
     private boolean coloniesSynced;
     private int errors;
@@ -141,6 +142,11 @@ public final class NationsService
     public DiplomacyService diplomacy()
     {
         return diplomacy;
+    }
+
+    public TradeService trade()
+    {
+        return trade;
     }
 
     /** This service's tick counter: the clock {@link Materializer} and {@link Construction} time their steps with. */
@@ -264,6 +270,7 @@ public final class NationsService
         }
         talk.onNewDay(state.day);
         diplomacy.onNewDay(state.day);
+        trade.onNewDay(state.day);
         markDirty();
     }
 

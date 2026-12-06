@@ -11,6 +11,7 @@ import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.BuildingRecord;
 import com.aexm.colonynations.settlement.Removal;
+import com.aexm.colonynations.settlement.Resource;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.settlement.Strength;
@@ -105,7 +106,93 @@ public final class NationsCommands
                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
                     NationsService.current().map(x -> x.state().treaties.stream().map(t -> t.id).toList()).orElse(List.of()), b))
                 .executes(c -> diplomacyDo(c, "break")))));
+        // Phase 4 test tooling: a town's market, its stock and purse; every caravan and contract.
+        root.then(admin("trade").executes(NationsCommands::tradeCaravans)
+            .then(Commands.literal("market").then(Commands.argument("settlement", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(ids(true), b)).executes(NationsCommands::tradeMarket)))
+            .then(Commands.literal("stock").then(Commands.argument("settlement", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(ids(true), b))
+                .then(Commands.argument("resource", StringArgumentType.word())
+                    .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(Resource.values()).map(Resource::id).toList(), b))
+                    .then(Commands.argument("amount", IntegerArgumentType.integer(0, 100000)).executes(NationsCommands::tradeStock)))))
+            .then(Commands.literal("purse").then(Commands.argument("settlement", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(ids(true), b))
+                .then(Commands.argument("amount", IntegerArgumentType.integer(0, 100000)).executes(NationsCommands::tradePurse)))));
         event.getDispatcher().register(root);
+    }
+
+    private static Settlement settlementArg(final CommandContext<CommandSourceStack> ctx, final NationsService svc)
+    {
+        final String id = StringArgumentType.getString(ctx, "settlement");
+        final Settlement s = svc.state().settlement(id);
+        if (s == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+        }
+        return s;
+    }
+
+    /** {@code /colonynations trade}: every caravan on the road and every contract. */
+    private static int tradeCaravans(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        for (final Component line : svc.trade().adminCaravans())
+        {
+            ctx.getSource().sendSuccess(() -> line, false);
+        }
+        return 1;
+    }
+
+    /** {@code /colonynations trade market <settlement>}: stock, what it sells and buys, its purse and Neutral prices. */
+    private static int tradeMarket(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final Settlement s = svc == null ? null : settlementArg(ctx, svc);
+        if (s == null)
+        {
+            return 0;
+        }
+        for (final Component line : svc.trade().adminMarket(s))
+        {
+            ctx.getSource().sendSuccess(() -> line, false);
+        }
+        svc.markDirty();
+        return 1;
+    }
+
+    private static int tradeStock(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final Settlement s = svc == null ? null : settlementArg(ctx, svc);
+        final Resource r = Resource.byId(StringArgumentType.getString(ctx, "resource"));
+        if (s == null || r == null)
+        {
+            return 0;
+        }
+        s.setStock(r, IntegerArgumentType.getInteger(ctx, "amount"));
+        com.aexm.colonynations.trade.Market.refresh(s, r);
+        svc.markDirty();
+        say(ctx, "colonynations.command.trade.stock_set", s.name, r.id(), IntegerArgumentType.getInteger(ctx, "amount"));
+        return 1;
+    }
+
+    private static int tradePurse(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final Settlement s = svc == null ? null : settlementArg(ctx, svc);
+        if (s == null)
+        {
+            return 0;
+        }
+        s.purse = IntegerArgumentType.getInteger(ctx, "amount");
+        s.purseDay = svc.state().day;
+        svc.markDirty();
+        say(ctx, "colonynations.command.trade.purse_set", s.name, IntegerArgumentType.getInteger(ctx, "amount"));
+        return 1;
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> nationArg()

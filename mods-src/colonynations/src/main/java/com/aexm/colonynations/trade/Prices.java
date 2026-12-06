@@ -43,12 +43,13 @@ public final class Prices
 
     public static double marketMultiplier(final Settlement s, final Resource r, final double elasticity)
     {
-        final double use = consumptionOf(s, r);
+        final double use = consumption(s, r);
         final double surplusShare = Math.min(1, s.surplus(r) / (EconomyRules.SURPLUS_DAYS * use + 1));
         return MathUtil.clamp(1 + elasticity * s.need(r) - elasticity * surplusShare, 0.5, 2.0);
     }
 
-    private static double consumptionOf(final Settlement s, final Resource r)
+    /** The town's own daily use of a resource (citizens eat food, goods, luxury; buildings wear wood and stone). */
+    public static double consumption(final Settlement s, final Resource r)
     {
         return switch (r)
         {

@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:redstone",
+  "resource": "ore",
+  "basePrice": 0.5,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

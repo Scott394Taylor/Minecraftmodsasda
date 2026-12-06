@@ -619,9 +619,7 @@ public final class DiplomacyService
 
     static Item currencyItem()
     {
-        final ResourceLocation rl = ResourceLocation.tryParse(NationsConfig.CURRENCY.get());
-        final Item it = rl == null ? Items.AIR : BuiltInRegistries.ITEM.get(rl);
-        return it == Items.AIR ? Items.EMERALD : it;
+        return TradeService.currency();
     }
 
     private static boolean take(final ServerPlayer player, final Item item, final int amount)
@@ -1026,6 +1024,12 @@ public final class DiplomacyService
             status = act(player, self, s, action, false);
             page = target == null ? "open" : "nation:" + target;
         }
+        else if (TradeService.isAction(action))
+        {
+            status = service.trade().act(player, self, colony, action);
+            page = service.trade().pageAfter(action, TradeService.lotsOf(action));
+        }
+        views.colony(colony);
         return views.build(player, colony.getID(), self, page, status);
     }
 

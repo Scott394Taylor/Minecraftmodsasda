@@ -200,6 +200,12 @@ TRADE_GOODS = {
     "leather": ("minecraft:leather", "goods", 0.15), "glass": ("minecraft:glass", "goods", 0.1),
     "paper": ("minecraft:paper", "goods", 0.05), "book": ("minecraft:book", "luxury", 0.5),
     "honey_bottle": ("minecraft:honey_bottle", "luxury", 0.4), "cake": ("minecraft:cake", "luxury", 0.6),
+    # Phase 4 additions (design values, my estimates; tune here).
+    "apple": ("minecraft:apple", "food", 0.25), "beetroot": ("minecraft:beetroot", "food", 0.07),
+    "cooked_chicken": ("minecraft:cooked_chicken", "food", 0.13), "birch_log": ("minecraft:birch_log", "wood", 0.1),
+    "oak_planks": ("minecraft:oak_planks", "wood", 0.03), "stone": ("minecraft:stone", "stone", 0.05),
+    "bricks": ("minecraft:bricks", "stone", 0.1), "redstone": ("minecraft:redstone", "ore", 0.5),
+    "string": ("minecraft:string", "goods", 0.07), "pumpkin_pie": ("minecraft:pumpkin_pie", "luxury", 0.25),
 }
 
 PROJECTS = {

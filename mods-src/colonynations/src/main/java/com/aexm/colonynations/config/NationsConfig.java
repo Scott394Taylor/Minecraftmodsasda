@@ -75,6 +75,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue TRADE;
     public static final ModConfigSpec.ConfigValue<String> CURRENCY;
     public static final ModConfigSpec.BooleanValue USE_TRADE_POST_COINS;
+    public static final ModConfigSpec.ConfigValue<String> TRADE_POST_COIN;
     public static final ModConfigSpec.IntValue CARAVAN_BLOCKS_PER_DAY;
     public static final ModConfigSpec.DoubleValue CARAVAN_RISK_PER_1000;
     // Projects and events (Phase 5-6)
@@ -159,7 +160,10 @@ public final class NationsConfig
         b.push("trade");
         TRADE = b.comment("Phase 4. Markets, contracts, caravans.").define("enableTrade", true);
         CURRENCY = b.comment("Currency item.").define("currencyItem", "minecraft:emerald");
-        USE_TRADE_POST_COINS = b.comment("Use Trade Post's Trade Coins as currency when that mod is installed.").define("useTradePostCoins", true);
+        USE_TRADE_POST_COINS = b.comment("Use Trade Post's Trade Coins as currency when that mod is installed (see tradePostCoinItem).").define("useTradePostCoins", true);
+        TRADE_POST_COIN = b.comment("Item id of Trade Post's Trade Coin (shown with F3+H on the coin's tooltip). Used instead of currencyItem when",
+            "useTradePostCoins is on and this item exists. Empty = not set (Trade Post is not in the pack; its coin id is not confirmed).")
+            .define("tradePostCoinItem", "");
         CARAVAN_BLOCKS_PER_DAY = b.comment("Caravan speed (blocks per in-game day), same default as Colony Trade.").defineInRange("caravanBlocksPerDay", 1000, 100, 100000);
         CARAVAN_RISK_PER_1000 = b.comment("Chance per 1000 blocks that an unprotected caravan is lost.").defineInRange("caravanRiskPer1000", 0.02, 0.0, 0.5);
         b.pop();

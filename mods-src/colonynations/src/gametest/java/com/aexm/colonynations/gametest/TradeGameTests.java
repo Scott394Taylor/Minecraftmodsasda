@@ -1,0 +1,483 @@
+package com.aexm.colonynations.gametest;
+
+import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.core.DiplomacyService;
+import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.core.RealColonies;
+import com.aexm.colonynations.core.TradeService;
+import com.aexm.colonynations.core.WarehouseStore;
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.TradeGoodDef;
+import com.aexm.colonynations.diplomacy.Diplomacy;
+import com.aexm.colonynations.diplomacy.Ledger;
+import com.aexm.colonynations.diplomacy.Relation;
+import com.aexm.colonynations.diplomacy.Reputation;
+import com.aexm.colonynations.diplomacy.Reputations;
+import com.aexm.colonynations.diplomacy.Treaties;
+import com.aexm.colonynations.diplomacy.Treaty;
+import com.aexm.colonynations.nation.Founding;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.network.NationsViewPayload;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Resource;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.settlement.SettlementTier;
+import com.aexm.colonynations.trade.Caravan;
+import com.aexm.colonynations.trade.Contract;
+import com.aexm.colonynations.trade.Contracts;
+import com.aexm.colonynations.trade.Market;
+import com.aexm.colonynations.trade.Prices;
+import com.aexm.colonynations.util.MathUtil;
+import com.aexm.colonynations.worldgen.SitePlanner;
+import com.aexm.colonynations.worldgen.TerrainProbe;
+import com.minecolonies.api.IMinecoloniesAPI;
+import com.minecolonies.api.colony.IColony;
+import io.netty.buffer.Unpooled;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Phase 4 in-game test (docs/13-phase-4.md, "Tests"): trade between a player colony with a real MineColonies
+ * warehouse and an AI town. A village is founded at (9000, 9000) by the founding pipeline (it has a warehouse) and
+ * handed to a {@link QuietPlayer}, so it becomes a player colony; an abstract AI village 2000 blocks east is the
+ * market. Then, in one server tick, with days passed one at a time by {@code NationsService#advanceDays(1)}:
+ * <ol>
+ *   <li><b>Market</b>: the nation page links the town's market; the market offers bread at the price B4 gives,
+ *       recomputed here from the town's stock (need, surplus, standing).</li>
+ *   <li><b>Buying</b>: emeralds leave the inventory, the town's stock falls, two purchases share one caravan, and the
+ *       caravan reaches the warehouse on day 2 (2000 blocks at 1000 a day), not before.</li>
+ *   <li><b>Selling</b>: bread leaves the warehouse at once, the emeralds are paid, and the town's caravan delivers.</li>
+ *   <li><b>Loss</b>: a lost caravan delivers nothing and is in the ledger.</li>
+ *   <li><b>In person</b>: buying at the town gives the goods at once and makes the town like the player more.</li>
+ *   <li><b>Contracts</b>: refused without a Trade Agreement; with one, a supply contract is paid from the warehouse
+ *       and delivered by caravan, a sales contract takes the goods and pays into the warehouse; cancelling costs
+ *       trust 10; two missed payments break a contract; breaking the agreement ends the rest.</li>
+ *   <li><b>Embargo</b>: at opinion -100 the market closes.</li>
+ * </ol>
+ * Lines starting with {@code [colonynations-test] trade} in the log tell what happened. Not covered: the client
+ * window (no client on the test server) and how the warehouse's couriers use the delivered goods.
+ */
+@GameTestHolder(ColonyNations.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class TradeGameTests
+{
+    private static final int HX = 9000;
+    private static final int HZ = 9000;
+    private static final int MX = 11000;
+    private static final int MZ = 9000;
+
+    private TradeGameTests()
+    {
+    }
+
+    private enum Stage
+    {
+        FOUND_HOME,
+        WAIT_HOME,
+        TRADE,
+        DONE,
+        FAILED
+    }
+
+    private static final class Scenario implements Runnable
+    {
+        final ServerLevel level;
+        final List<long[]> forced = new ArrayList<>();
+        Stage stage = Stage.FOUND_HOME;
+        long stageStart;
+        String failure;
+        Settlement homeTown;
+
+        Scenario(final ServerLevel level)
+        {
+            this.level = level;
+        }
+
+        void note(final String line)
+        {
+            ColonyNations.LOGGER.info("[colonynations-test] trade: {}", line);
+        }
+
+        void fail(final String why)
+        {
+            failure = stage.name().toLowerCase(Locale.ROOT) + ": " + why;
+            note("FAILED " + failure);
+            stage = Stage.FAILED;
+            release();
+            NationsGameTests.undrive(this);
+        }
+
+        static void check(final boolean ok, final String what)
+        {
+            if (!ok)
+            {
+                throw new IllegalStateException(what);
+            }
+        }
+
+        @Override
+        public void run()
+        {
+            try
+            {
+                step();
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.error("[colonynations-test] trade step {} threw", stage, e);
+                fail(e instanceof IllegalStateException ? e.getMessage() : e.toString());
+            }
+        }
+
+        private void step()
+        {
+            final NationsService svc = NationsService.of(level.getServer());
+            switch (stage)
+            {
+                case FOUND_HOME -> {
+                    final GameRules rules = level.getGameRules();
+                    rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+                    rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, level.getServer());
+                    IMinecoloniesAPI.getInstance().getConfig().getServer().enableColonyRaids.set(false);
+                    forceLoad(HX, HZ, 9);
+                    final Content content = svc.content();
+                    final int y = TerrainProbe.baseHeight(level, HX, HZ);
+                    homeTown = Founding.found(svc.state(), content, new SitePlanner.Site(HX >> 10, HZ >> 10, HX, HZ, 41L),
+                        level.dimension().location().toString(), y, TerrainProbe.biomeTags(level, HX, y, HZ), NationsConfig.foundingSettings());
+                    check(homeTown != null, "no culture fits the test biome");
+                    Founding.applyTemplate(homeTown, content, SettlementTier.VILLAGE);
+                    check(homeTown.count("warehouse") > 0, "the village template has no warehouse");
+                    svc.markDirty();
+                    final String r = svc.materializer().forceStart(svc, homeTown, svc.ticks());
+                    note("home village = " + homeTown.name + " (" + homeTown.id + "), forceStart: " + r);
+                    check("started".equals(r), "founding did not start: " + r);
+                    stage = Stage.WAIT_HOME;
+                    stageStart = level.getGameTime();
+                }
+                case WAIT_HOME -> {
+                    if (homeTown.state != SettlementState.REAL)
+                    {
+                        check(level.getGameTime() - stageStart <= 20000, "home village not founded after 20000 ticks, state " + homeTown.state
+                            + ", blocked " + homeTown.blockedReason);
+                        return;
+                    }
+                    stage = Stage.TRADE;
+                }
+                case TRADE -> {
+                    trade(svc);
+                    stage = Stage.DONE;
+                    release();
+                    NationsGameTests.undrive(this);
+                    note("PASSED");
+                }
+                default -> {
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------------------------------------ the scenario
+
+        private void trade(final NationsService svc)
+        {
+            final WorldState state = svc.state();
+            final Content content = svc.content();
+            final DiplomacyService dip = svc.diplomacy();
+            final TradeService trade = svc.trade();
+            final ResourceLocation dim = level.dimension().location();
+
+            // The founded village becomes a player colony: new owner, and Colony Nations forgets its AI record.
+            final IColony home = RealColonies.colony(homeTown);
+            check(home != null, "the village has no colony");
+            final ServerPlayer player = QuietPlayer.create(level, "CNTrader");
+            final String uuid = player.getStringUUID();
+            home.getPermissions().setOwner(player);
+            final Nation oldNation = state.nation(homeTown.nation);
+            state.settlements.remove(homeTown.id);
+            if (oldNation != null)
+            {
+                oldNation.settlements.remove(homeTown.id);
+                if (oldNation.settlements.isEmpty())
+                {
+                    state.nations.remove(oldNation.id);
+                }
+            }
+            NationsViewPayload view = dip.view(player, home.getID(), dim, "open");
+            check(view != null && Diplomacy.nationsOf(state, uuid).size() == 1, "the handed-over village did not become a player nation");
+            final Nation self = Diplomacy.nationsOf(state, uuid).get(0);
+            final WarehouseStore store = trade.warehouse(home);
+            check(store != null, "the village's warehouse was not found (no warehouse building or no rack)");
+            note("colony " + home.getID() + " (" + home.getName() + ") is player nation " + self.id + "; warehouses "
+                + home.getServerBuildingManager().getWareHouses().size() + ", racks " + home.getServerBuildingManager().getWareHouses().get(0)
+                .getContainers().size());
+
+            // The market: an abstract village 2000 blocks east with known stock and purse.
+            final int my = TerrainProbe.baseHeight(level, MX, MZ);
+            final Settlement town = Founding.found(state, content, new SitePlanner.Site(MX >> 10, MZ >> 10, MX, MZ, 77L), dim.toString(), my,
+                TerrainProbe.biomeTags(level, MX, my, MZ), NationsConfig.foundingSettings());
+            check(town != null, "no culture fits the market's biome");
+            Founding.applyTemplate(town, content, SettlementTier.VILLAGE);
+            town.setStock(Resource.FOOD, 200);
+            town.setStock(Resource.ORE, 40);
+            town.setStock(Resource.GOODS, 60);
+            for (final Resource r : Resource.values())
+            {
+                Market.refresh(town, r);
+            }
+            town.purse = 200;
+            town.purseDay = state.day;
+            final Nation ai = state.nation(town.nation);
+            dip.meetPlayer(player, uuid, ai, Diplomacy.MET);
+            dip.adminSet(player, self, ai, 20.0, 50.0);
+            view = dip.view(player, home.getID(), dim, "nation:" + ai.id);
+            check(actions(view.right()).contains("market:" + town.id + ":1"), "the nation page has no market link: " + actions(view.right()));
+
+            // 1. Market prices.
+            view = dip.view(player, home.getID(), dim, "market:" + town.id + ":1");
+            check(actions(view.right()).contains("buy:" + town.id + ":bread:1"), "the market does not sell bread: " + actions(view.right()));
+            final TradeGoodDef bread = content.tradeGoods.get("bread");
+            final Market.Terms terms = trade.terms(self, ai, state.day);
+            final double need = town.need(Resource.FOOD);
+            final double use = town.population * 1.0;
+            final double surplusShare = Math.min(1, town.surplus(Resource.FOOD) / (14 * use + 1));
+            final double market = MathUtil.clamp(1 + bread.elasticity * need - bread.elasticity * surplusShare, 0.5, 2.0);
+            final double unit = MathUtil.round2(bread.basePrice * market * Prices.relationMultiplier(terms.standing()));
+            final int breadTotal = (int) Math.ceil(unit * 16 - 1e-9);
+            final Market.Quote q = Market.quoteBuy(bread, "bread", town, terms, 1, state.day);
+            check(q.total() == breadTotal, "bread costs " + q.total() + ", B4 gives " + breadTotal + " (unit " + unit + ")");
+            note("market of " + town.name + " (" + town.id + "): standing " + terms.standing() + ", food need " + need + ", surplus share "
+                + MathUtil.round2(surplusShare) + ", 16 bread = " + breadTotal + " emeralds (B4: " + bread.basePrice + " x " + MathUtil.round2(market)
+                + " x " + Prices.relationMultiplier(terms.standing()) + " = " + unit + " each)");
+
+            // 2. Buying: two purchases, one caravan, arrives on day 2.
+            player.getInventory().add(new ItemStack(Items.EMERALD, 64));
+            final int emeralds0 = player.getInventory().countItem(Items.EMERALD);
+            final double food0 = town.stock(Resource.FOOD);
+            final double purse0 = Market.purse(town, state.day);
+            final int wheatTotal = Market.quoteBuy(content.tradeGoods.get("wheat"), "wheat", town, terms, 4, state.day).total();
+            view = dip.view(player, home.getID(), dim, "buy:" + town.id + ":bread:1");
+            note("buy bread: " + view.status().getString());
+            view = dip.view(player, home.getID(), dim, "buy:" + town.id + ":wheat:4");
+            check(player.getInventory().countItem(Items.EMERALD) == emeralds0 - breadTotal - wheatTotal, "paid "
+                + (emeralds0 - player.getInventory().countItem(Items.EMERALD)) + ", expected " + (breadTotal + wheatTotal));
+            check(Math.abs(town.stock(Resource.FOOD) - (food0 - 5)) < 1e-6, "the town's food went from " + food0 + " to " + town.stock(Resource.FOOD));
+            check(Math.abs(Market.purse(town, state.day) - (purse0 + breadTotal + wheatTotal)) < 1e-6, "the purse did not take the price");
+            final List<Caravan> mine = caravans(state, self);
+            check(mine.size() == 1 && mine.get(0).kind == Caravan.Kind.BUY && mine.get(0).cargo.size() == 2,
+                "expected one caravan with bread and wheat, got " + mine.size());
+            final Caravan c = mine.get(0);
+            check(c.arriveDay == state.day + 2, "the caravan arrives on day " + c.arriveDay + ", expected " + (state.day + 2));
+            c.lost = false;
+            final ItemStack breadStack = new ItemStack(Items.BREAD);
+            final ItemStack wheatStack = new ItemStack(Items.WHEAT);
+            final ItemStack emeraldStack = new ItemStack(Items.EMERALD);
+            final int bread0 = store.count(breadStack);
+            final int wheat0 = store.count(wheatStack);
+            svc.advanceDays(1);
+            check(trade.warehouse(home).count(breadStack) == bread0, "the bread arrived a day early");
+            svc.advanceDays(1);
+            check(trade.warehouse(home).count(breadStack) == bread0 + 16 && trade.warehouse(home).count(wheatStack) == wheat0 + 64,
+                "after 2 days the warehouse has " + trade.warehouse(home).count(breadStack) + " bread and " + trade.warehouse(home).count(wheatStack)
+                    + " wheat");
+            check(caravans(state, self).isEmpty(), "the caravan is still on the road");
+            check(ledgerKeys(state, self, ai).contains("colonynations.ledger.caravan_arrived"), "the arrival is not in the ledger");
+            note("bought 16 bread + 64 wheat for " + (breadTotal + wheatTotal) + " emeralds; one caravan, 2000 blocks, arrived on day 2 with "
+                + Math.round(c.risk * 100) + "% risk");
+
+            // 3. Selling from the warehouse.
+            final Market.Quote sq = Market.quoteSell(bread, "bread", town, trade.terms(self, ai, state.day), 1, state.day);
+            final int beforeSell = player.getInventory().countItem(Items.EMERALD);
+            view = dip.view(player, home.getID(), dim, "sell:" + town.id + ":bread:1");
+            check(trade.warehouse(home).count(breadStack) == bread0, "the sold bread is still in the warehouse");
+            check(player.getInventory().countItem(Items.EMERALD) == beforeSell + sq.total(), "the sale paid "
+                + (player.getInventory().countItem(Items.EMERALD) - beforeSell) + ", expected " + sq.total());
+            final Caravan sold = caravans(state, self).get(0);
+            check(sold.kind == Caravan.Kind.SELL, "no caravan carries the sold bread");
+            sold.lost = false;
+            svc.advanceDays(1);
+            svc.advanceDays(1);
+            check(ledgerKeys(state, self, ai).contains("colonynations.ledger.caravan_delivered") && caravans(state, self).isEmpty(),
+                "the sold bread was not delivered to the town");
+            note("sold 16 bread for " + sq.total() + " (" + view.status().getString() + ")");
+
+            // 4. A lost caravan.
+            dip.view(player, home.getID(), dim, "buy:" + town.id + ":cod:1");
+            final Caravan lost = caravans(state, self).get(0);
+            lost.lost = true;
+            final int cod0 = trade.warehouse(home).count(new ItemStack(Items.COD));
+            svc.advanceDays(1);
+            svc.advanceDays(1);
+            check(trade.warehouse(home).count(new ItemStack(Items.COD)) == cod0, "a lost caravan delivered");
+            check(ledgerKeys(state, self, ai).contains("colonynations.ledger.caravan_lost"), "the loss is not in the ledger");
+            note("a lost caravan delivered nothing");
+
+            // 5. In person: goods at once, and the town likes it.
+            final int inv0 = player.getInventory().countItem(Items.BREAD);
+            final String said = trade.personTrade(player, town, true, "bread", 1).getString();
+            check(player.getInventory().countItem(Items.BREAD) == inv0 + 16, "buying in person did not give the bread: " + said);
+            final Reputation rep = Reputations.get(state, town, uuid, "CNTrader", state.day);
+            check(rep.modifiers.stream().anyMatch(m -> Market.TRADE_REASON.equals(m.reason) && m.amount > 0), "trading in person changed no opinion");
+            note("in person: " + said);
+
+            // 6. Contracts.
+            view = dip.view(player, home.getID(), dim, "contract:" + town.id + ":buy:bread:1");
+            check(Contracts.of(state, self.id).isEmpty(), "a contract was signed without a Trade Agreement: " + view.status().getString());
+            final Treaty agreement = Treaties.sign(state, content, content.treaties.get("trade_agreement"), self.id, ai.id, state.day,
+                NationsConfig.LEDGER_SIZE.get());
+            view = dip.view(player, home.getID(), dim, "contracts:" + town.id + ":1");
+            check(actions(view.right()).contains("contract:" + town.id + ":buy:bread:1"), "no supply contract offered: " + actions(view.right()));
+            final int price = Market.quoteBuy(bread, "bread", town, trade.terms(self, ai, state.day), 1, state.day).total();
+            dip.view(player, home.getID(), dim, "contract:" + town.id + ":buy:bread:1");
+            check(Contracts.of(state, self.id).size() == 1 && Contracts.of(state, self.id).get(0).price == price, "the supply contract is wrong");
+            final Contract supply = Contracts.of(state, self.id).get(0);
+            store.insert(new ItemStack(Items.EMERALD, 64));
+            final int money0 = trade.warehouse(home).count(emeraldStack);
+            final int breadBefore = trade.warehouse(home).count(breadStack);
+            svc.advanceDays(1);
+            check(trade.warehouse(home).count(emeraldStack) == money0 - price, "the first delivery took " + (money0
+                - trade.warehouse(home).count(emeraldStack)) + " from the warehouse, expected " + price);
+            check(supply.done == 1 && caravans(state, self).size() == 1, "no caravan for the first delivery");
+            caravans(state, self).get(0).lost = false;
+            svc.advanceDays(1);
+            svc.advanceDays(1);
+            check(trade.warehouse(home).count(breadStack) == breadBefore + 16, "the contract's bread did not arrive");
+            note("supply contract: " + price + " emeralds from the warehouse, 16 bread delivered 2 days later");
+
+            final int sellPrice = Market.quoteSell(bread, "bread", town, trade.terms(self, ai, state.day), 1, state.day).total();
+            dip.view(player, home.getID(), dim, "contract:" + town.id + ":sell:bread:1");
+            final Contract sales = Contracts.of(state, self.id).stream().filter(k -> k.kind == Contract.Kind.SELL).findFirst().orElse(null);
+            check(sales != null && sales.price == sellPrice, "the sales contract is wrong");
+            final int money1 = trade.warehouse(home).count(emeraldStack);
+            final int bread1 = trade.warehouse(home).count(breadStack);
+            svc.advanceDays(1);
+            check(trade.warehouse(home).count(breadStack) == bread1 - 16, "the sales contract did not take the bread");
+            check(trade.warehouse(home).count(emeraldStack) == money1 + sellPrice, "the sales contract paid " + (trade.warehouse(home).count(emeraldStack)
+                - money1) + ", expected " + sellPrice);
+            note("sales contract: 16 bread left the warehouse, " + sellPrice + " emeralds paid into it the same day");
+
+            // Cancel the sales contract through the page (confirm first): trust -10.
+            final Relation rel = state.relation(self.id, ai.id);
+            final double trust0 = rel.trust;
+            view = dip.view(player, home.getID(), dim, "confirmcancel:" + sales.id);
+            check(actions(view.right()).contains("cancel:" + sales.id), "no cancel button on the confirmation page");
+            dip.view(player, home.getID(), dim, "cancel:" + sales.id);
+            check(Contracts.find(state, sales.id) == null && Math.abs(rel.trust - (trust0 - 10)) < 1e-6, "cancelling did not cost 10 trust: "
+                + trust0 + " -> " + rel.trust);
+
+            // Two missed payments break the supply contract.
+            final List<ItemStack> all = trade.warehouse(home).extract(emeraldStack, 100000);
+            final double trust1 = rel.trust;
+            for (int i = 0; i < 14 && Contracts.find(state, supply.id) != null; i++)
+            {
+                svc.advanceDays(1);
+            }
+            check(Contracts.find(state, supply.id) == null && ledgerKeys(state, self, ai).contains("colonynations.ledger.contract_broken"),
+                "two missed payments did not break the supply contract");
+            check(Math.abs(rel.trust - (trust1 - 10)) < 0.5, "breaking by missed payments cost " + (trust1 - rel.trust) + " trust");
+            store.insert(new ItemStack(Items.EMERALD, Math.max(1, WarehouseStore.total(all))));
+            note("cancelled (trust " + trust0 + " -> " + trust1 + ") and broken by two missed payments (trust -> " + rel.trust + ")");
+
+            // The agreement's end ends the contracts.
+            dip.view(player, home.getID(), dim, "contract:" + town.id + ":buy:wheat:1");
+            check(!Contracts.of(state, self.id).isEmpty(), "no contract to lapse");
+            dip.view(player, home.getID(), dim, "break:" + agreement.id);
+            svc.advanceDays(1);
+            check(Contracts.of(state, self.id).isEmpty() && ledgerKeys(state, self, ai).contains("colonynations.ledger.contract_lapsed"),
+                "breaking the Trade Agreement did not end the contract");
+
+            // The page through its codec.
+            view = dip.view(player, home.getID(), dim, "market:" + town.id + ":4");
+            final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+            NationsViewPayload.CODEC.encode(buf, view);
+            final int bytes = buf.readableBytes();
+            final NationsViewPayload back = NationsViewPayload.CODEC.decode(buf);
+            check(actions(back.right()).equals(actions(view.right())), "the market page changed in transit");
+            note("market page x4: " + view.right().size() + " rows, " + bytes + " bytes; board: "
+                + dip.view(player, home.getID(), dim, "board").right().size() + " rows");
+
+            // 7. Embargo.
+            dip.adminSet(player, self, ai, -100.0, 0.0);
+            svc.advanceDays(1);
+            check(state.relation(self.id, ai.id).embargo, "no embargo at opinion -100");
+            view = dip.view(player, home.getID(), dim, "market:" + town.id + ":1");
+            check(actions(view.right()).stream().noneMatch(a -> a.startsWith("buy:")), "the market still sells under embargo");
+            final String refused = dip.view(player, home.getID(), dim, "buy:" + town.id + ":bread:1").status().getString();
+            check(trade.personTrade(player, town, true, "bread", 1).getString().equals(refused), "in person trade is not refused the same way");
+            note("embargo: " + refused);
+        }
+
+        private static List<Caravan> caravans(final WorldState state, final Nation self)
+        {
+            return state.caravans.stream().filter(c -> c.playerNation.equals(self.id)).toList();
+        }
+
+        private static List<String> actions(final List<NationsViewPayload.Row> rows)
+        {
+            return rows.stream().map(NationsViewPayload.Row::action).filter(a -> !a.isEmpty()).toList();
+        }
+
+        private static List<String> ledgerKeys(final WorldState state, final Nation self, final Nation ai)
+        {
+            return Ledger.read(state, self.id, ai.id, 100).stream().map(e -> e.key).toList();
+        }
+
+        private void forceLoad(final int x, final int z, final int radius)
+        {
+            final int cx = x >> 4;
+            final int cz = z >> 4;
+            for (int dx = -radius; dx <= radius; dx++)
+            {
+                for (int dz = -radius; dz <= radius; dz++)
+                {
+                    level.setChunkForced(cx + dx, cz + dz, true);
+                    level.getChunk(cx + dx, cz + dz);
+                    forced.add(new long[] {cx + dx, cz + dz});
+                }
+            }
+        }
+
+        void release()
+        {
+            for (final long[] c : forced)
+            {
+                level.setChunkForced((int) c[0], (int) c[1], false);
+            }
+            forced.clear();
+        }
+    }
+
+    /** Phase 4 exit criteria: buy and sell with prices from B4; a caravan arrives after the computed days. */
+    @GameTest(template = "empty", timeoutTicks = 100000, batch = "colonynations_phase4")
+    public static void tradeLifecycle(final GameTestHelper helper)
+    {
+        final ServerLevel level = helper.getLevel();
+        final Scenario sc = new Scenario(level);
+        NationsGameTests.drive(sc);
+        level.getServer().tickRateManager().requestGameToSprint(100000);
+        helper.succeedWhen(() -> {
+            if (sc.stage == Stage.FAILED)
+            {
+                throw new GameTestAssertException(sc.failure);
+            }
+            if (sc.stage != Stage.DONE)
+            {
+                throw new GameTestAssertException("waiting: " + sc.stage);
+            }
+        });
+    }
+}

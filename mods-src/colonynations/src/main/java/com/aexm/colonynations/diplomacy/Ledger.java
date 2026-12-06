@@ -12,6 +12,9 @@ import java.util.List;
  *     <li>{@code key:<translation key>}: translated text (e.g. a refusal reason);</li>
  *     <li>{@code nation:<id>}: the nation's current name;</li>
  *     <li>{@code treaty:<type>}: the treaty's translated name;</li>
+ *     <li>{@code town:<settlement id>}: the town's current name (Phase 4);</li>
+ *     <li>{@code item:<item id>}: the item's name (Phase 4);</li>
+ *     <li>{@code cargo:<item id>=<count>,...}: a caravan's load, e.g. "16 Bread, 64 Wheat" (Phase 4);</li>
  *     <li>anything else: shown as written (numbers).</li>
  * </ul>
  */
@@ -20,6 +23,9 @@ public final class Ledger
     public static final String KEY = "key:";
     public static final String NATION = "nation:";
     public static final String TREATY = "treaty:";
+    public static final String TOWN = "town:";
+    public static final String ITEM = "item:";
+    public static final String CARGO = "cargo:";
 
     private Ledger()
     {
@@ -38,6 +44,16 @@ public final class Ledger
     public static String treaty(final String type)
     {
         return TREATY + type;
+    }
+
+    public static String town(final String settlementId)
+    {
+        return TOWN + settlementId;
+    }
+
+    public static String item(final String itemId)
+    {
+        return ITEM + itemId;
     }
 
     /** Newest first, at most {@code max} entries of one nation's ledger, optionally only those involving {@code other}. */

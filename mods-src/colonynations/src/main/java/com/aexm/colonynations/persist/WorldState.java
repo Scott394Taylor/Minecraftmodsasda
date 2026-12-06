@@ -46,6 +46,10 @@ public final class WorldState
     public Map<String, com.aexm.colonynations.diplomacy.Reputation> reputations = new LinkedHashMap<>();
     /** Envoys on the road (Phase 3), oldest first. */
     public List<Envoy> envoys = new ArrayList<>();
+    /** Caravans on the road (Phase 4), oldest first. */
+    public List<com.aexm.colonynations.trade.Caravan> caravans = new ArrayList<>();
+    /** Trade contracts in force (Phase 4). */
+    public List<com.aexm.colonynations.trade.Contract> contracts = new ArrayList<>();
 
     public String newId(final String prefix)
     {

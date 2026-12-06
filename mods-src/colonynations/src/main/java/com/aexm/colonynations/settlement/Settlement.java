@@ -58,6 +58,12 @@ public final class Settlement
      * alliance). Only these are demoted again when the treaty ends; ranks set by anyone else are never touched.
      */
     public Set<String> bordersOpenTo = new LinkedHashSet<>();
+    /**
+     * Phase 4: the town's purse in currency items (trade/Market). -1 until first used, then it starts at half its
+     * cap; income is added lazily from {@link #purseDay}.
+     */
+    public double purse = -1;
+    public long purseDay = -1;
 
     public long foundedDay;
     public long lastSimDay = -1;

@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:beetroot",
+  "resource": "food",
+  "basePrice": 0.07,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

@@ -1,0 +1,297 @@
+package com.aexm.colonynations.trade;
+
+import com.aexm.colonynations.data.TradeGoodDef;
+import com.aexm.colonynations.diplomacy.OpinionModifier;
+import com.aexm.colonynations.diplomacy.Relation;
+import com.aexm.colonynations.diplomacy.Relations;
+import com.aexm.colonynations.diplomacy.Reputation;
+import com.aexm.colonynations.diplomacy.Standing;
+import com.aexm.colonynations.settlement.Resource;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.sim.Economy;
+import com.aexm.colonynations.sim.EconomyRules;
+import com.aexm.colonynations.util.MathUtil;
+
+/**
+ * A settlement's market (spec B4 "Spot trade"; Phase 4, docs/13-phase-4.md "Markets"). Pure Java.
+ * <pre>
+ *   lot        = one abstract resource unit = good.perUnit items (16 for every shipped good)
+ *   keep_r     = 7 days of the town's own use of r (EconomyRules.BUFFER_DAYS)
+ *   available  = floor(max(0, stock_r - keep_r))           lots the town will sell
+ *   room       = floor(max(0, storageCap - stock_r))        lots the town can still store
+ *   buy total  = ceil(Prices.buyPrice  * items)             what the player pays
+ *   sell total = floor(Prices.sellPrice * items)            what the town pays (refused when 0)
+ *   purse      : cap 32 + 4 * population, income 1 + 0.25 * population per day, starts at cap / 2;
+ *                the town pays sales out of it and puts the price of what it sells into it
+ * </pre>
+ * Trade also makes friends (spec "trade volume" in Opinion inputs):
+ * <pre>
+ *   volume  = volume * 0.5^((day - volumeDay) / 15) + value of this trade
+ *   opinion = clamp(3 * ln(1 + volume / 16), 0, 12), a decaying modifier over 30 days, refreshed by every trade
+ * </pre>
+ * Worked example (MarketTest): a village of 8 (food stock 100, use 8/day) keeps 56 food and sells 44 lots of bread;
+ * at Cordial standing and no need or surplus a lot of 16 bread costs ceil(0.25 * 16) = 4 emeralds and sells back for
+ * floor(0.2 * 16) = 3. Three trades worth 16 each on one day: volume 48, opinion +4.16.
+ */
+public final class Market
+{
+    public static final int[] LOT_CHOICES = {1, 4};
+    public static final double PURSE_BASE = 32;
+    public static final double PURSE_PER_CITIZEN = 4;
+    public static final double INCOME_BASE = 1;
+    public static final double INCOME_PER_CITIZEN = 0.25;
+    public static final double VOLUME_HALF_LIFE = 15;
+    public static final double VOLUME_SCALE = 16;
+    public static final double TRADE_OPINION_WEIGHT = 3;
+    public static final double TRADE_OPINION_MAX = 12;
+    public static final int TRADE_OPINION_DAYS = 30;
+    public static final String TRADE_REASON = "colonynations.modifier.trade";
+
+    private Market()
+    {
+    }
+
+    /** Why a trade cannot happen. */
+    public enum Refusal
+    {
+        NONE("colonynations.trade.refusal.none"),
+        HOSTILE("colonynations.trade.refusal.hostile"),
+        EMBARGO("colonynations.trade.refusal.embargo"),
+        NO_STOCK("colonynations.trade.refusal.no_stock"),
+        NO_ROOM("colonynations.trade.refusal.no_room"),
+        NO_PURSE("colonynations.trade.refusal.no_purse"),
+        WORTHLESS("colonynations.trade.refusal.worthless"),
+        UNKNOWN_GOOD("colonynations.trade.refusal.unknown_good");
+
+        public final String key;
+
+        Refusal(final String key)
+        {
+            this.key = key;
+        }
+    }
+
+    /**
+     * A priced offer. {@code total} is in whole currency items (rounded up when the player pays, down when the
+     * town pays); {@code unitPrice} is per item, before rounding.
+     */
+    public record Quote(String good, boolean buy, int lots, int items, double units, double unitPrice, int total, Refusal refusal)
+    {
+        public boolean ok()
+        {
+            return refusal == Refusal.NONE;
+        }
+    }
+
+    /** What decides a price besides the town itself (spec B4 multipliers). */
+    public record Terms(Standing standing, boolean tradeAgreement, boolean thirdParty, boolean embargo)
+    {
+    }
+
+    public static boolean validLots(final int lots)
+    {
+        for (final int l : LOT_CHOICES)
+        {
+            if (l == lots)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The town's own daily use of a resource (what Prices and the economy tick use). */
+    public static double use(final Settlement s, final Resource r)
+    {
+        return Prices.consumption(s, r);
+    }
+
+    public static double keep(final Settlement s, final Resource r)
+    {
+        return EconomyRules.BUFFER_DAYS * use(s, r);
+    }
+
+    /** Lots of resource {@code r} the town will sell (it keeps a week of its own use). */
+    public static int available(final Settlement s, final Resource r)
+    {
+        return (int) Math.floor(Math.max(0, s.stock(r) - keep(s, r)) + 1e-9);
+    }
+
+    /** Lots of resource {@code r} the town can still store. */
+    public static int room(final Settlement s, final Resource r)
+    {
+        return (int) Math.floor(Math.max(0, Economy.storageCap(s) - s.stock(r)) + 1e-9);
+    }
+
+    public static double purseCap(final Settlement s)
+    {
+        return PURSE_BASE + PURSE_PER_CITIZEN * Math.max(0, s.population);
+    }
+
+    public static double income(final Settlement s)
+    {
+        return INCOME_BASE + INCOME_PER_CITIZEN * Math.max(0, s.population);
+    }
+
+    /** The town's purse on {@code day}: started at half the cap, then income per day up to the cap (lazy, no daily cost). */
+    public static double purse(final Settlement s, final long day)
+    {
+        final double cap = purseCap(s);
+        if (s.purse < 0)
+        {
+            s.purse = cap / 2;
+            s.purseDay = day;
+        }
+        if (day > s.purseDay)
+        {
+            if (s.purse < cap)
+            {
+                s.purse = Math.min(cap, s.purse + income(s) * (day - s.purseDay));
+            }
+            s.purseDay = day;
+        }
+        s.purse = MathUtil.round2(s.purse);
+        return s.purse;
+    }
+
+    public static Quote quoteBuy(final TradeGoodDef good, final String goodId, final Settlement s, final Terms terms, final int lots, final long day)
+    {
+        final Resource r = good == null ? null : Resource.byId(good.resource);
+        final int items = good == null ? 0 : lots * good.perUnit;
+        if (good == null || r == null)
+        {
+            return new Quote(goodId, true, lots, items, lots, Double.NaN, 0, Refusal.UNKNOWN_GOOD);
+        }
+        final Refusal closed = closed(terms);
+        final double unit = Prices.buyPrice(good, s, terms.standing(), terms.tradeAgreement(), terms.thirdParty(), terms.embargo());
+        if (closed != Refusal.NONE)
+        {
+            return new Quote(goodId, true, lots, items, lots, unit, 0, closed);
+        }
+        final int total = Math.max(1, (int) Math.ceil(unit * items - 1e-9));
+        return new Quote(goodId, true, lots, items, lots, unit, total, available(s, r) < lots ? Refusal.NO_STOCK : Refusal.NONE);
+    }
+
+    public static Quote quoteSell(final TradeGoodDef good, final String goodId, final Settlement s, final Terms terms, final int lots, final long day)
+    {
+        final Resource r = good == null ? null : Resource.byId(good.resource);
+        final int items = good == null ? 0 : lots * good.perUnit;
+        if (good == null || r == null)
+        {
+            return new Quote(goodId, false, lots, items, lots, Double.NaN, 0, Refusal.UNKNOWN_GOOD);
+        }
+        final Refusal closed = closed(terms);
+        final double unit = Prices.sellPrice(Prices.buyPrice(good, s, terms.standing(), terms.tradeAgreement(), terms.thirdParty(), terms.embargo()));
+        if (closed != Refusal.NONE)
+        {
+            return new Quote(goodId, false, lots, items, lots, unit, 0, closed);
+        }
+        final int total = (int) Math.floor(unit * items + 1e-9);
+        final Refusal refusal;
+        if (total < 1)
+        {
+            refusal = Refusal.WORTHLESS;
+        }
+        else if (room(s, r) < lots)
+        {
+            refusal = Refusal.NO_ROOM;
+        }
+        else if (purse(s, day) < total)
+        {
+            refusal = Refusal.NO_PURSE;
+        }
+        else
+        {
+            refusal = Refusal.NONE;
+        }
+        return new Quote(goodId, false, lots, items, lots, unit, total, refusal);
+    }
+
+    private static Refusal closed(final Terms terms)
+    {
+        if (terms.embargo())
+        {
+            return Refusal.EMBARGO;
+        }
+        if (terms.standing() == Standing.HOSTILE)
+        {
+            return Refusal.HOSTILE;
+        }
+        return Refusal.NONE;
+    }
+
+    /**
+     * The town sells: its stock falls by the quote's units at once and its purse gains the price. Needs and surplus
+     * are recomputed for that resource, so the next price already reflects the sale.
+     */
+    public static void sold(final Settlement s, final TradeGoodDef good, final Quote q, final long day)
+    {
+        final Resource r = Resource.byId(good.resource);
+        purse(s, day);
+        s.purse = MathUtil.round2(s.purse + q.total());
+        s.setStock(r, MathUtil.round2(Math.max(0, s.stock(r) - q.units())));
+        refresh(s, r);
+    }
+
+    /** The town pays for what it bought (the goods arrive later, see {@link #received}). */
+    public static void paid(final Settlement s, final int total, final long day)
+    {
+        purse(s, day);
+        s.purse = MathUtil.round2(Math.max(0, s.purse - total));
+    }
+
+    /** Goods reach the town's stores (capped by storage, like production). */
+    public static void received(final Settlement s, final Resource r, final double units)
+    {
+        s.setStock(r, MathUtil.round2(Math.min(Economy.storageCap(s), s.stock(r) + units)));
+        refresh(s, r);
+    }
+
+    /** Need and surplus of one resource from today's stock (the same formula as the economy tick, docs/02). */
+    public static void refresh(final Settlement s, final Resource r)
+    {
+        final double c = use(s, r);
+        final double stock = s.stock(r);
+        final double buffer = c * EconomyRules.BUFFER_DAYS;
+        final double need = buffer <= 0 ? 0 : MathUtil.clamp((buffer - stock) / buffer, 0, 1);
+        s.lastNeed.put(r.id(), MathUtil.round2(need));
+        s.lastSurplus.put(r.id(), MathUtil.round2(Math.max(0, stock - c * EconomyRules.SURPLUS_DAYS)));
+    }
+
+    // ------------------------------------------------------------------------------------------------ trade opinion
+
+    public static double decayedVolume(final double volume, final long volumeDay, final long day)
+    {
+        if (volume <= 0 || volumeDay < 0)
+        {
+            return 0;
+        }
+        return volume * Math.pow(0.5, Math.max(0, day - volumeDay) / VOLUME_HALF_LIFE);
+    }
+
+    public static double tradeOpinion(final double volume)
+    {
+        return MathUtil.round2(MathUtil.clamp(TRADE_OPINION_WEIGHT * Math.log(1 + Math.max(0, volume) / VOLUME_SCALE), 0, TRADE_OPINION_MAX));
+    }
+
+    /** A trade between a player nation and an AI nation: adds to the volume and refreshes the "trade partner" modifier. */
+    public static double recordTrade(final Relation r, final double value, final long day)
+    {
+        r.tradeVolume = MathUtil.round2(decayedVolume(r.tradeVolume, r.tradeDay, day) + Math.max(0, value));
+        r.tradeDay = day;
+        final double amount = tradeOpinion(r.tradeVolume);
+        Relations.addModifier(r, new OpinionModifier(TRADE_REASON, amount, day, day + TRADE_OPINION_DAYS, OpinionModifier.Mode.DECAY));
+        return amount;
+    }
+
+    /** A trade in person with one town: the same rule on what that town thinks of the player. */
+    public static double recordTrade(final Reputation r, final double value, final long day)
+    {
+        r.tradeVolume = MathUtil.round2(decayedVolume(r.tradeVolume, r.tradeDay, day) + Math.max(0, value));
+        r.tradeDay = day;
+        final double amount = tradeOpinion(r.tradeVolume);
+        r.modifiers.removeIf(m -> TRADE_REASON.equals(m.reason));
+        r.modifiers.add(new OpinionModifier(TRADE_REASON, amount, day, day + TRADE_OPINION_DAYS, OpinionModifier.Mode.DECAY));
+        return amount;
+    }
+}

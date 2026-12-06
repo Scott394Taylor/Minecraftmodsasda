@@ -80,6 +80,13 @@ public final class WorldStateJson
         if (s.ledgers == null) s.ledgers = d.ledgers;
         if (s.reputations == null) s.reputations = d.reputations;
         if (s.envoys == null) s.envoys = d.envoys;
+        if (s.caravans == null) s.caravans = d.caravans;
+        if (s.contracts == null) s.contracts = d.contracts;
+        s.caravans.removeIf(c -> c == null || c.id == null);
+        s.caravans.forEach(c -> {
+            if (c.cargo == null) c.cargo = new java.util.ArrayList<>();
+        });
+        s.contracts.removeIf(c -> c == null || c.id == null);
         s.relations.values().forEach(r -> {
             if (r.modifiers == null) r.modifiers = new java.util.ArrayList<>();
             if (r.proposals == null) r.proposals = new java.util.LinkedHashMap<>();

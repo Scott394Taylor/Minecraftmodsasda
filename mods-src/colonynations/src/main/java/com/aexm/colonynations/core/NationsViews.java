@@ -20,6 +20,9 @@ import com.aexm.colonynations.network.NationsViewPayload;
 import com.aexm.colonynations.network.NationsViewPayload.Row;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.trade.Contract;
+import com.aexm.colonynations.trade.Contracts;
+import com.minecolonies.api.colony.IColony;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,7 +34,9 @@ import java.util.List;
 
 /**
  * Builds what the Town Hall's Nations page shows (server side; the client only lays it out). Pages:
- * "open" (first known nation), "nation:&lt;id&gt;", "ledger", "ledger:&lt;id&gt;", "confirmbreak:&lt;treaty&gt;".
+ * "open" (first known nation), "nation:&lt;id&gt;", "ledger", "ledger:&lt;id&gt;", "confirmbreak:&lt;treaty&gt;", and the Phase 4
+ * trade pages of {@link TradeViews} ("market:&lt;town&gt;:&lt;lots&gt;", "contracts:&lt;town&gt;:&lt;lots&gt;", "board",
+ * "confirmcancel:&lt;contract&gt;").
  * How much is shown about a nation follows the player's insight (docs/12-phase-3.md, "What you know"):
  * heard of = name only; met = culture, government, leader, towns, standing and its reasons, treaties, proposals with
  * hints; dealt with (a treaty or a finished task) = their character traits and, with proposalPreview FULL, the score.
@@ -42,11 +47,18 @@ final class NationsViews
 
     private final NationsService service;
     private final DiplomacyService diplomacy;
+    /** The colony whose Town Hall shows the page (its warehouse is where caravans go); null outside a page view. */
+    private IColony colony;
 
     NationsViews(final NationsService service, final DiplomacyService diplomacy)
     {
         this.service = service;
         this.diplomacy = diplomacy;
+    }
+
+    void colony(final IColony colony)
+    {
+        this.colony = colony;
     }
 
     private WorldState state()
@@ -94,6 +106,11 @@ final class NationsViews
         }
         left.add(new Row(Component.translatable("colonynations.gui.ledger_all"), "ledger", Component.translatable("colonynations.gui.ledger"),
             NationsViewPayload.HEADER));
+        if (TradeViews.enabled())
+        {
+            left.add(new Row(Component.translatable("colonynations.gui.board_all"), "board", Component.translatable("colonynations.gui.open"),
+                NationsViewPayload.HEADER));
+        }
 
         String p = page == null || page.isEmpty() || page.equals("open") ? (known.isEmpty() ? "ledger" : "nation:" + known.get(0).id) : page;
         final List<Row> right = new ArrayList<>();
@@ -123,6 +140,53 @@ final class NationsViews
             {
                 p = "ledger";
             }
+        }
+        if ((p.startsWith("market:") || p.startsWith("contracts:")) && TradeViews.enabled())
+        {
+            final String[] q = p.split(":");
+            final Settlement town = q.length > 1 ? service.trade().marketTown(q[1], uuid, self) : null;
+            if (town != null)
+            {
+                final TradeViews tv = new TradeViews(service);
+                final int lots = TradeViews.lots(q, 2);
+                if (p.startsWith("market:"))
+                {
+                    rightTitle = Component.translatable("colonynations.gui.market_title", town.name);
+                    tv.market(right, player, self, colony, town, lots);
+                }
+                else
+                {
+                    rightTitle = Component.translatable("colonynations.gui.contracts_title", town.name);
+                    tv.contracts(right, player, self, colony, town, lots);
+                }
+            }
+            else
+            {
+                p = "ledger";
+            }
+        }
+        if (p.equals("board") && TradeViews.enabled())
+        {
+            rightTitle = Component.translatable("colonynations.gui.board_title");
+            new TradeViews(service).board(right, self);
+        }
+        if (p.startsWith("confirmcancel:"))
+        {
+            final Contract c = Contracts.find(state(), p.substring("confirmcancel:".length()));
+            if (c != null && c.playerNation.equals(self.id))
+            {
+                rightTitle = Component.translatable("colonynations.gui.cancel_title");
+                new TradeViews(service).confirmCancel(right, c);
+            }
+            else
+            {
+                rightTitle = Component.translatable("colonynations.gui.board_title");
+                new TradeViews(service).board(right, self);
+            }
+        }
+        if (right.isEmpty() && !p.startsWith("ledger"))
+        {
+            p = "ledger";
         }
         if (p.startsWith("ledger"))
         {
@@ -303,6 +367,7 @@ final class NationsViews
                 DiplomacyService.fmt(Diplomacy.giftOpinion(g)));
             rows.add(road == null ? Row.button(line, "gift:" + ai.id + ":" + g, Component.translatable("colonynations.gui.send")) : Row.line(line));
         }
+        new TradeViews(service).nationSection(rows, player, self, ai, colony);
         rows.add(Row.button(Component.translatable("colonynations.gui.ledger_nation"), "ledger:" + ai.id, Component.translatable("colonynations.gui.ledger")));
     }
 
@@ -448,6 +513,19 @@ final class NationsViews
         if (a.startsWith(Ledger.TREATY))
         {
             return DiplomacyService.treatyName(a.substring(Ledger.TREATY.length()));
+        }
+        if (a.startsWith(Ledger.TOWN))
+        {
+            final Settlement t = state().settlement(a.substring(Ledger.TOWN.length()));
+            return t == null ? "?" : t.name;
+        }
+        if (a.startsWith(Ledger.ITEM))
+        {
+            return TradeService.itemName(a.substring(Ledger.ITEM.length()));
+        }
+        if (a.startsWith(Ledger.CARGO))
+        {
+            return TradeService.cargoText(a);
         }
         return a;
     }

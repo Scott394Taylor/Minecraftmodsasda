@@ -23,6 +23,9 @@ public final class Relation
     public long lastContactDay = -1;
     /** Treaty type to the day its last proposal was answered (Phase 3: the same proposal is not heard again at once). */
     public Map<String, Long> proposals = new LinkedHashMap<>();
+    /** Phase 4: trade between the two, in currency, halving every 15 days (trade/Market "trade opinion"). */
+    public double tradeVolume;
+    public long tradeDay = -1;
 
     public static String key(final String x, final String y)
     {
