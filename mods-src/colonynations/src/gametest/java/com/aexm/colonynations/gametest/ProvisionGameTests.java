@@ -33,8 +33,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.SaplingBlock;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -56,6 +59,8 @@ import java.util.Locale;
  *   <li><b>Fields</b>: a farm field is laid out next to the farmer, registered, seeded and claimed by the farmer.</li>
  *   <li><b>Planting</b>: crops grow on that field (the farmer tilled and planted it with seeds handed over on
  *       request).</li>
+ *   <li><b>Saplings</b>: with oaks grown next to the forester's hut (the test world is flat and treeless), the
+ *       forester is handed a sapling of the tree it picks.</li>
  * </ol>
  * Lines starting with {@code [colonynations-test] provision} in the log tell what happened.
  */
@@ -80,6 +85,8 @@ public final class ProvisionGameTests
         WAIT_TOOL_REQUEST,
         WAIT_FIELD,
         WAIT_CROPS,
+        TREES,
+        WAIT_SAPLING,
         DONE,
         FAILED
     }
@@ -99,6 +106,7 @@ public final class ProvisionGameTests
         FarmField field;
         int townLifeBefore;
         int newPerRunBefore;
+        int saplingsBefore;
 
         Scenario(final ServerLevel level)
         {
@@ -331,6 +339,8 @@ public final class ProvisionGameTests
                     }
                     note("farmer at " + farmerHut.getPosition().toShortString() + " works field at " + field.getPosition().toShortString() + " growing "
                         + field.getSeed().getHoverName().getString() + "; fields laid out " + svc.fieldPlots().laid() + ", all fields " + describe(fields));
+                    // Caledonia's farmer huts have no field of their own: this one was laid out by FieldPlots.
+                    check(svc.fieldPlots().laid() >= 1, "the farmer has a field but FieldPlots laid out none");
                     next(Stage.WAIT_CROPS);
                 }
                 case WAIT_CROPS -> {
@@ -349,6 +359,48 @@ public final class ProvisionGameTests
                     final Provisioner.Result t = Provisioner.totals();
                     note(crops + " crop block(s) on the field after " + waited() + " ticks; handed out " + t);
                     check(t.plantRequests() > 0, "crops grew but no seed request was filled: " + t);
+                    next(Stage.TREES);
+                }
+                case TREES -> {
+                    // The test world is flat and treeless: grow a few oaks next to the forester's hut.
+                    final BlockPos hut = forester.getWorkBuilding().getPosition();
+                    int grown = 0;
+                    for (final int[] d : new int[][] {{16, 0}, {-16, 0}, {0, 16}, {0, -16}, {14, 14}, {-14, -14}, {14, -14}, {-14, 14}})
+                    {
+                        final int x = hut.getX() + d[0];
+                        final int z = hut.getZ() + d[1];
+                        final BlockPos p = new BlockPos(x, TerrainProbe.groundTop(level, x, z) + 1, z);
+                        if (!level.getBlockState(p).isAir() || !level.getBlockState(p.below()).is(BlockTags.DIRT))
+                        {
+                            continue;
+                        }
+                        level.setBlock(p, Blocks.OAK_SAPLING.defaultBlockState(), 3);
+                        for (int i = 0; i < 4 && level.getBlockState(p).is(Blocks.OAK_SAPLING); i++)
+                        {
+                            ((SaplingBlock) Blocks.OAK_SAPLING).advanceTree(level, p, level.getBlockState(p), level.random);
+                        }
+                        if (level.getBlockState(p).is(BlockTags.LOGS))
+                        {
+                            grown++;
+                        }
+                    }
+                    check(grown > 0, "no oak could be grown next to the forester's hut at " + hut.toShortString());
+                    saplingsBefore = Provisioner.totals().saplings();
+                    note(grown + " oak(s) grown next to the forester's hut at " + hut.toShortString());
+                    next(Stage.WAIT_SAPLING);
+                }
+                case WAIT_SAPLING -> {
+                    final int given = Provisioner.totals().saplings() - saplingsBefore;
+                    if (given <= 0)
+                    {
+                        if (waited() % 2000 == 0)
+                        {
+                            note("waiting for the forester to pick a tree: " + tools(forester) + ", status " + forester.getJobStatus());
+                        }
+                        check(waited() <= 24000, "no sapling handed to the forester after 24000 ticks; it carries " + tools(forester));
+                        return;
+                    }
+                    note(given + " sapling(s) handed to the forester after " + waited() + " ticks; handed out " + Provisioner.totals());
                     next(Stage.DONE);
                     finish();
                     note("PASSED");

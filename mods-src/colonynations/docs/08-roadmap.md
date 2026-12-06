@@ -10,5 +10,6 @@
 | **4** (PR, 2026-12-06; [13](13-phase-4.md)) | Trade: markets per settlement, contracts, caravans to the warehouse, Trade Post coins | Buy and sell with prices from B4; a caravan arrives after the computed days |
 | **5** (PR, 2026-12-06; [14](14-phase-5.md)) | Joint projects: funding, building, upkeep, benefits | Fund and finish a trade road; reneging costs trust |
 | **6** (PR, 2026-12-06; [15](15-phase-6.md)) | Events, AI-to-AI diplomacy, leader changes, balance, in-game 100-day soak | 30+ settlements, no TPS loss, events fire at the configured rate |
+| **6.1** (same PR, 2026-12-06; [16](16-tools-and-planting.md)) | Scott's request: AI town workers always carry their vanilla tools; AI towns plant what they need with the right building (fields laid out, seeded, seeds and saplings handed out) | A forester has an axe and a miner a pickaxe; an AI farmer plants its field |
 
 Each phase is its own PR, built by CI, installed on Scott's PC only after a backup and his go-ahead.

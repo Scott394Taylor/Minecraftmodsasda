@@ -1,6 +1,6 @@
 # 06 Test plan
 
-## Unit tests (JUnit, run in CI on every push: 83 tests)
+## Unit tests (JUnit, run in CI on every push: 117 tests)
 
 | Test | What it proves |
 |---|---|
@@ -12,6 +12,7 @@
 | `trade/MarketTest` | Phase 4: stock, keep and room, quotes and refusals, purse, trade opinion, caravans (merge, loss, payment), contracts (deliver, miss, break, short, complete, limit, lapse), save ([13](13-phase-4.md)) |
 | `project/FundingTest` | funding and reneging (04) |
 | `event/EventsTest`, `diplomacy/AiDiplomacyTest`, `nation/SuccessionTest`, `sim/WorldSoakTest` | Phase 6: the event rate, triggers, choices and defaults, AI-to-AI decisions, incidents, embargoes and trade, successions, and a 100-day world of 80 settlements timed per day ([15](15-phase-6.md)) |
+| `provision/ProvisionRulesTest` | Tools and planting: job kits, tool tier by hut level and cap, growers' rules, seed choice, field blueprint order ([16](16-tools-and-planting.md)) |
 | `project/ProjectsTest` | Phase 5: the AI's weighing and counter-offers, goods by value, a trade road funded, built, kept up and paused, reneging both ways, leaving, limits, market fair, prestige, granary, save ([14](14-phase-5.md)) |
 | `worldgen/SitePlannerTest` | deterministic sites, spawn distance, neighbour rule |
 | `nation/FoundingTest`, `nation/PlayerNationsTest` | culture choice, joining, player nations, colony deletion |
@@ -85,6 +86,16 @@ Data: `tools/validate_data.py` (JSON schemas, cross references, lang keys, at le
 4. `/colonynations leader <nation>`: chat news of the new ruler; A New Ruler opens; the nation's page says "Ruling since day N".
 5. `/colonynations ai decide` a few times, then `/colonynations ai`: treaties between AI nations; a nation's page lists its dealings with nations you know.
 6. Play a while, then `/colonynations perf`: Colony Nations' mean tick time and the cost of each new day.
+
+## GameTests (tools and planting, 0.6.1)
+
+`ProvisionGameTests#toolsAndPlanting`, batch `colonynations_provision`, same CI job: an AI village (Caledonia, whose farmer huts have no field) watched by a `QuietPlayer`. Every worker with a kit carries its tools within its hut's level; a forester's shears request is filled within two runs; the same town marked player-owned gets nothing; a field is laid out next to the farmer, seeded and claimed; crops grow on it with at least one seed request filled. Details in [16-tools-and-planting.md](16-tools-and-planting.md) section 4.
+
+## In-game checks for tools and planting (manual)
+
+1. Walk to an AI town and open a forester's or miner's inventory (citizen window): an axe, or a pickaxe and shovel, at most stone in a level-1 hut.
+2. Near its farmer: a farm field appears within a few minutes (`/colonynations status`, "laying out fields"), the field window shows a seed, and the farmer tills and plants it.
+3. Break a worker's tool (or wait for it to wear out): within 10 seconds it has a new one.
 
 ## 100-day soak in game (Phase 6, on a copy of Scott's world)
 

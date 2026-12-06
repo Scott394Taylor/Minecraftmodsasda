@@ -24,11 +24,13 @@ import java.util.Set;
  * Farm fields of AI towns (Scott, 2026-12-06: AI towns can plant what they need when they have the building for it).
  * <p>
  * Why this is needed (MineColonies 1.1.1420): a farm field is a scarecrow block ({@code minecolonies:blockhutfield})
- * that the colony only learns about when a player places it ({@code BlockScarecrow#setPlacedBy}) or right-clicks it
- * ({@code BlockScarecrow#useItemOn}); a pasted scarecrow, such as one built into a farmer hut blueprint, is never
- * registered. And a farmer only claims a field that has a seed ({@code BuildingFarmer.FarmerFieldsModule
- * #canAssignExtensionOverride}), which a player picks in the field window. Without both, an AI town's farmer never
- * plants anything. {@link #registerIn} does the registration the right-click would have done.
+ * that the colony registers in {@code BlockScarecrow#setPlacedBy} (also called by Structurize's paste,
+ * {@code PlacementHandlers#handleBlockPlacement}) or when a player right-clicks it ({@code BlockScarecrow#useItemOn}).
+ * {@code setPlacedBy} only finds the colony if the spot is already claimed; a hut pasted at the edge of a town claims
+ * its chunks after the paste ({@code onUpgradeComplete}), so its built-in field can be missed. {@link #registerIn} does
+ * the registration a right-click would have done. And a farmer only claims a field that has a seed
+ * ({@code BuildingFarmer.FarmerFieldsModule#canAssignExtensionOverride}), which a player picks in the field window: in
+ * an AI town nobody does, so without Colony Nations its farmer never plants anything.
  */
 public final class FarmFields
 {
@@ -130,6 +132,22 @@ public final class FarmFields
             return 0;
         }
         return registerIn(colony, level, c.getA(), c.getB());
+    }
+
+    /** Registered fields whose scarecrow is inside the box (inclusive). */
+    public static int inBox(final IColony colony, final BlockPos a, final BlockPos b)
+    {
+        int n = 0;
+        for (final FarmField f : all(colony))
+        {
+            final BlockPos p = f.getPosition();
+            if (p.getX() >= Math.min(a.getX(), b.getX()) && p.getX() <= Math.max(a.getX(), b.getX()) && p.getY() >= Math.min(a.getY(), b.getY())
+                && p.getY() <= Math.max(a.getY(), b.getY()) && p.getZ() >= Math.min(a.getZ(), b.getZ()) && p.getZ() <= Math.max(a.getZ(), b.getZ()))
+            {
+                n++;
+            }
+        }
+        return n;
     }
 
     /** Registers every scarecrow in the box (inclusive) that the colony does not know yet. Returns fields added. */

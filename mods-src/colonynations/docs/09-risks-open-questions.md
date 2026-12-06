@@ -18,6 +18,8 @@
 | R12 | Caravans put goods straight into warehouse racks (Phase 4); MineColonies' warehouse bookkeeping might not see them until its next scan | low | couriers notice delivered goods late | the request system is told after each arrival (`onColonyUpdate`); racks are the same blocks couriers fill |
 | R13 | An AI town trades from its abstract stock, also while its real colony is awake (its real warehouse is never stocked, R3) | by design | what you see in their warehouse does not match the market | the market page shows the abstract stock's effect directly (available lots, room); `/colonynations trade market <town>` prints the stock |
 | R14 | Event happiness uses a modifier id MineColonies does not know; it drops it when a citizen loads and its happiness window does not list it | certain | the effect is invisible in MineColonies' window and gone for up to a minute after a load | re-applied every minute from Colony Nations' save; the chat card and event page say what it does; `eventColonyHappiness` turns it off |
+| R15 | Tools, seeds and saplings for AI towns are made from nothing ([16](16-tools-and-planting.md)) | by design | a player could farm AI towns' workers for tools | unasked tools capped at iron (`providedToolMaxLevel`); killing a townsperson costs standing; everything switchable in `provisioning` |
+| R16 | Fields are pasted next to farmers inside the claim | medium | a field on ground the player wanted, or none where the claim is crowded | only inside the AI town's own claim, clear of buildings; `aiFieldsPerFarmer` 0 stops it |
 
 ## Open questions for Scott
 
@@ -38,6 +40,7 @@
 - **Q15 Event pace.** One event a week on average while you are online (`eventFrequency` 1), at most 2 waiting. More, fewer, or also while you are offline?
 - **Q16 AI politics pace.** AI nations decide 5 times less often than you can send envoys (`aiDecisionMultiplier` 5). In the 100-day test about 160 treaties were signed among 67 nations and no pair turned Hostile. Livelier (lower multiplier, more incidents) or calmer?
 - **Q17 War.** Hostile AI pairs only embargo each other (and post `HostilityEvent`). Should AI nations ever fight (raids between towns, towns changing hands), or stay at embargoes?
+- **Q18 More growers.** AI towns build farmers and foresters, but no plantation (sugar cane, cactus, bamboo, ...) or florist. The planting rules already cover both. Add them to the village and town templates, or keep AI towns to fields and forests?
 
 ## Unverified
 

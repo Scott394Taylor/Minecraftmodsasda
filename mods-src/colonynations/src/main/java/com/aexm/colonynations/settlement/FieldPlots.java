@@ -413,19 +413,23 @@ public final class FieldPlots
     private void settle(final Job j, final long now)
     {
         final int bottom = j.anchor.getY() - j.bp.getPrimaryBlockOffset().getY();
-        final int n = FarmFields.registerIn(j.colony, j.level, new BlockPos(j.box.minX(), bottom, j.box.minZ()),
-            new BlockPos(j.box.maxX(), bottom + j.bp.getSizeY() - 1, j.box.maxZ()));
+        final BlockPos low = new BlockPos(j.box.minX(), bottom, j.box.minZ());
+        final BlockPos high = new BlockPos(j.box.maxX(), bottom + j.bp.getSizeY() - 1, j.box.maxZ());
+        // Structurize's paste calls Block#setPlacedBy (PlacementHandlers#simplePlacement), so the scarecrow usually
+        // registered itself already (BlockScarecrow#setPlacedBy); register whatever it did not.
+        final int added = FarmFields.registerIn(j.colony, j.level, low, high);
+        final int n = FarmFields.inBox(j.colony, low, high);
         if (n <= 0)
         {
-            ColonyNations.LOGGER.warn("[colonynations] {}: pasted farm field {} at {} but found no scarecrow in it", j.settlement.name,
+            ColonyNations.LOGGER.warn("[colonynations] {}: pasted farm field {} at {} but no field is registered in it", j.settlement.name,
                 j.bp.getFileName(), j.anchor.toShortString());
             finish(j, now, BROKEN_COOLDOWN);
             return;
         }
         laid++;
         final int seeded = Provisioner.seedFields(j.colony);
-        ColonyNations.LOGGER.info("[colonynations] {}: laid out farm field {} ({}x{}) at {}, {} field(s) registered, {} seeded", j.settlement.name,
-            j.bp.getFileName(), j.bp.getSizeX(), j.bp.getSizeZ(), j.anchor.toShortString(), n, seeded);
+        ColonyNations.LOGGER.info("[colonynations] {}: laid out farm field {} ({}x{}) at {}: {} field(s) in it ({} registered here), {} seeded",
+            j.settlement.name, j.bp.getFileName(), j.bp.getSizeX(), j.bp.getSizeZ(), j.anchor.toShortString(), n, added, seeded);
         finish(j, now, 0);
     }
 
