@@ -7,8 +7,8 @@ paths:
 # Colony Relations (`colonyrelations`) notes, as of 2026-12-06
 
 - Spec: `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` (Scott's upload, 2026-12-05), phases 0 to 5.
-- Source: `mods-src/colonyrelations`, 0.4.0-phase4 on `main`: Phases 0+1 (PR #10) and 2, 3, 4 (PR #20, merged
-  2026-12-06). CI run 47614313586 on 6b19fe3 was green (67 JUnit tests, GameTests "All 2 required tests passed").
+- Source: `mods-src/colonyrelations`, 0.5.0-unfree on `main` (2026-12-06): Phases 0+1 (PR #10) and 2, 3, 4 (PR #20, merged
+  2026-12-06), 0.4.1 keys (PR #28), 0.5.0 romance veto over IMC `romance_veto` for Colony Nations' captives (PR #43, merge 8c75010). CI run 47614313586 on 6b19fe3 was green (67 JUnit tests, GameTests "All 2 required tests passed").
   Reports: `docs/phase-0-report.md` to `docs/phase-4-report.md` (decisions D10-D47, questions Q8-Q18).
 - Next: Phase 5 "Content and balance" (dialogue library to target, balance pass, translations, compatibility checks;
   exit: no event fails the balance validator, tick cost < 0.5 ms). Open questions for Scott: `docs/open-questions.md`,

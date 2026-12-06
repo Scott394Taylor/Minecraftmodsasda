@@ -36,23 +36,30 @@
   "institutions": [
     {
       "id": "mining_freedom",
-      "source": "S3"
+      "source": "S5",
+      "status": "mechanic"
     },
     {
       "id": "mining_court",
-      "source": "S3"
+      "source": "S5",
+      "status": "planned"
     },
     {
       "id": "mint",
-      "source": "S1"
+      "source": "S1",
+      "status": "waits",
+      "module": "06"
     },
     {
       "id": "ore_depletion",
-      "source": "S1"
+      "source": "S1",
+      "status": "planned"
     },
     {
       "id": "mine_wages",
-      "source": "S3"
+      "source": "S5",
+      "status": "waits",
+      "module": "06"
     }
   ],
   "captiveExits": [

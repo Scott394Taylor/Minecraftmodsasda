@@ -144,7 +144,7 @@ GOALS = {
     "mineral_wealth": dict(
         name="Mineral Wealth", desc="Mines, mints and a full treasury.",
         governments={"mining_free_town": 2.0, "polis": 1.5},
-        basis={"mining_free_town": "basis-mining_free_town S1; basis-mining_free_town S3", "polis": "basis-polis S7"},
+        basis={"mining_free_town": "basis-mining_free_town S1; basis-mining_free_town S5", "polis": "basis-polis S7"},
         climates={"highland": 1.25, "subterranean": 1.25},
         terrain={"mountain": 1.4},
         cultures={"stonehold": 1.3},

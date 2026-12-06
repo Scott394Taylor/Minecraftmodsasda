@@ -398,7 +398,7 @@ validator fails a unique policy whose `basis` does not name a source listed in t
 | Fosterage | Clan Chiefdom | basis-clan_chiefdom S4 |
 | Monument Records | Holy Lordship | basis-holy_lordship S5 |
 | Tithes | Ecclesiastical Principality | basis-ecclesiastical_principality S3 |
-| Mining Freedom | Mining Free Town | basis-mining_free_town S3 |
+| Mining Freedom | Mining Free Town | basis-mining_free_town S5 (S3 until Phase 7 part 3b, R-G3) |
 | Recruitment | Military Order State | basis-military_order_state S1 |
 | Janissary Corps | Sultanate | basis-sultanate S4 |
 
@@ -1790,3 +1790,94 @@ counts(citizen) = adult and not a captive, and, with polisFranchise = HISTORICAL
   age or over" (Historical Basis section 6, S8). Foreigners (metics) have no in-game counterpart. Other governments
   have no documented franchise in this mod and are unchanged.
 - `FranchiseTest` is the validator rule of deliverable 9 "Franchise defaults to all adult citizens".
+
+## 26. Content rules, the institution audit and the Mining Free Town's source (Phase 7, part 3b)
+
+Spec 01 deliverable 9 lists six content-validator rules; Phase 7's exit asks that all of them be enforced and R-G3 be
+resolved. Part 3b adds the last two rules, checks every institution against the code, and replaces the thesis that
+the Mining Free Town's mechanics rested on. Version 0.24.0-government7d.
+
+| Rule (spec 01 deliverable 9) | Where it is enforced |
+|---|---|
+| Every institution in a government definition cites a Historical Basis entry for that government's model | `tools/validate_data.py` (`government_checks`), `GovernmentContentTest#everyInstitutionCitesItsGovernmentsHistoricalBasis` (since Phase 0) |
+| The jizya appears only on the Sultanate | validator (institutions and government events), `GovernmentContentTest#theJizyaIsOnlyOnTheSultanate`, `SultanateTest` (Phase 7 part 2) |
+| No NPC performs a rite involving killing | validator `content_rule_checks` (26.1, new) |
+| No person appears as an item or trade listing | validator `content_rule_checks` (26.2, new) |
+| Captive status never applies to child citizens and blocks romance mechanics | `CaptiveCitizensTest` (children dropped, never arrive), Colony Relations `RomanceGateTest` (rule 1b), GameTest step `realCaptives` (part 3a, section 25) |
+| Franchise defaults to all adult citizens | `FranchiseTest`, config default `government.polisFranchise = ALL_ADULTS` (section 25.6) |
+
+The validator runs in CI before the build (`.github/workflows/colonynations.yml`) and fails the build on any problem.
+Both new rules run a self-test first (`content_rule_selftest`): sample texts and item ids that must be caught and
+ordinary ones that must pass, so a rule that stops matching fails loudly instead of passing everything.
+
+### 26.1 No NPC performs a rite involving killing
+
+Spec 01 section 1.5 (Holy Lordship): "Any rite involving killing is codex-only (Rule 1)"; the Historical Basis adds
+bloodletting (Holy Lordship, "Codex only"). In this mod the codex is the history notes (lang keys ending `.note`,
+shown as "History: ..." on the Basis and Events pages). Everything else is something a player sees an NPC say or
+do, a choice, a name or a description, and the validator checks it:
+
+```
+words(text)  = lower-case runs of letters
+fails if  words ∩ RITE_KILLING ≠ ∅                        sacrifice (all forms), immolate (all forms), bloodletting
+      or  words ∩ KILLING ≠ ∅  and  words ∩ RITE ≠ ∅       a killing word next to a rite word in the same text
+```
+
+The same test runs over every data document (its file name and every identifier in it, lang keys excluded), so an
+event choice called `sacrifice_captives` fails even if its text were harmless. Worked examples (self-test):
+"The priests sacrifice captives at the temple." fails (rite of killing); "A ritual execution ends the festival."
+fails (execution + ritual, festival); "Killings and insults can be settled by payment instead of war." (Jarldom,
+Feud Compensation) passes, because no rite word is in it; "People of %1$s are leaving small offerings." passes,
+because no killing word is in it. All 3,551 lang values and 288 data files pass.
+
+Labeled limit: a word list cannot read meaning. A text that describes a killing rite without any of these words
+would pass; the list is the floor, and each new text still goes through Rule 1 review. The Sultanate's open
+succession is resolved without any killing (section 13), and no Java code makes an NPC kill anyone in a rite.
+
+### 26.2 No person appears as an item or trade listing
+
+Spec 01 section 1.5, captive labour limits: "Captives are never items or trade listings." The validator checks:
+
+- every namespaced item id anywhere in the data (today only `trade_goods/*.json` `item`; biome tags `c:` and
+  incident ids are not items): its path must not contain a word for a person (slave, captive, thrall, prisoner,
+  hostage, servant, serf, villager, citizen, person, people, child, worker, peasant, janissary, recruit, human, man,
+  woman, boy, girl, body, corpse, head, skull and plurals; whole words only, so `manuscript` passes) and must not be
+  a spawn egg (a creature as an item);
+- every trade good: its id, its resource and its name must not name a person;
+- every event `give` and `receive` effect (the only effects that move goods between a player and a faction): its
+  resource must not name a person.
+
+Captives are counts in `WorldState.captives` and, in a loaded capital, citizens with a mark (sections 23 and 25);
+ransom pays emeralds for people, never the other way. The Merchant Republic's documented slave trade (Historical
+Basis S8) stays in the codex.
+
+### 26.3 The institution audit
+
+[institution-audit.md](institution-audit.md) checks all 77 institutions in the government data against the code.
+Each institution now carries a status in its data (`status`, and `module` for one that waits):
+
+| Status | Count | What it means |
+|---|---|---|
+| `mechanic` | 28 | A rule of its own: unique policy, succession rule, government event, captives, the Sultanate's institutions |
+| `office` | 7 | A council seat with the institution's historical name; the seat's effectiveness drives its ministry |
+| `planned` | 33 | Not in play yet; Phase 7 part 3c builds them |
+| `waits` | 9 | Needs a later Factions module: 04 (fealty), 06 (ration economy, no internal market, mint, mine wages), 07 (temple exemption, conquest and conversion, communal autonomy), 08 (mitma) |
+
+The Institutions page of the Government tab shows the status after each institution ("in play", "a council seat",
+"not in play yet", "comes with the Religion module"), so the page no longer reads as if every description were a
+rule. `GovernmentContentTest#everyInstitutionHasAStatusAndTheAuditAgrees` fails when the data and the audit table
+disagree (status, module or source), and the generator fails when the status table names an institution the
+government does not have. So, of the 77 institutions, 35 act in play today (28 mechanics and 7 seats), 33 are
+planned for part 3c and 9 wait for later modules.
+
+### 26.4 R-G3: the Mining Free Town's source
+
+The Mining Free Town's mining freedom, mining court and mine wages cited a law student's diploma thesis (Kutišová
+2013, S3). They now cite a published legal-history study, H. Bulín, "Nejstarší kodifikace procesního práva v
+Čechách", *Právněhistorické studie* 2 (1956), in Czech (Historical Basis section 11, S5). Bulín documents, for the
+code of Wenceslaus II: shares (kuksy) held by mining companies, the search right, grants of mines and "the so-called
+mining freedom", the king's income from granted mines (urbura); a mining court of the urburer or his judge with at
+least two sworn jurors, who alone find the law; miners working "mostly as wage labourers", who could sue for
+withheld wages. Two details are only in the thesis: the urbura's fraction (one-eighth, later one-tenth) and the 32
+shares of a mine. They stay labeled "secondary (thesis)", and no mechanic uses them. The unique policy Mining
+Freedom, the goal weight for Mineral Wealth and the Mining Free Town's leader lines now cite S5. R-G3 is resolved.

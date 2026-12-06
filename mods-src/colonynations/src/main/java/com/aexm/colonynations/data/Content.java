@@ -373,6 +373,13 @@ public final class Content
                 if (g.stats == null) g.stats = new LinkedHashMap<>();
                 if (g.personalityNudge == null) g.personalityNudge = new LinkedHashMap<>();
                 if (g.institutions == null) g.institutions = new ArrayList<>();
+                g.institutions.removeIf(java.util.Objects::isNull);
+                for (final GovernmentDef.Institution i : g.institutions)
+                {
+                    // Phase 7 part 3b (design 26): an unknown status is shown as none rather than trusted.
+                    if (i.status != null && !GovernmentDef.Institution.STATUSES.contains(i.status)) i.status = null;
+                    if ("waits".equals(i.status) && (i.module == null || !i.module.matches("0[3-8]"))) i.status = "planned";
+                }
                 if (!climates.isEmpty())
                 {
                     g.climates.keySet().removeIf(c -> {

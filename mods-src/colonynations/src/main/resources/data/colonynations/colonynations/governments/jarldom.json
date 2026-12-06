@@ -39,31 +39,38 @@
   "institutions": [
     {
       "id": "the_thing",
-      "source": "S1"
+      "source": "S1",
+      "status": "mechanic"
     },
     {
       "id": "lawspeaker",
-      "source": "S1"
+      "source": "S1",
+      "status": "office"
     },
     {
       "id": "retinue",
-      "source": "S3"
+      "source": "S3",
+      "status": "planned"
     },
     {
       "id": "ship_levy",
-      "source": "S2"
+      "source": "S2",
+      "status": "planned"
     },
     {
       "id": "skald",
-      "source": "S4"
+      "source": "S4",
+      "status": "planned"
     },
     {
       "id": "feud_compensation",
-      "source": "S5"
+      "source": "S5",
+      "status": "planned"
     },
     {
       "id": "thralls",
-      "source": "S7"
+      "source": "S7",
+      "status": "mechanic"
     }
   ],
   "captiveLabor": {

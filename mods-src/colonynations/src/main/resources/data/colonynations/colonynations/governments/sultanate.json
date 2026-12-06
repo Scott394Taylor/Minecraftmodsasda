@@ -37,31 +37,39 @@
   "institutions": [
     {
       "id": "jizya",
-      "source": "S1"
+      "source": "S1",
+      "status": "mechanic"
     },
     {
       "id": "devshirme",
-      "source": "S3"
+      "source": "S3",
+      "status": "mechanic"
     },
     {
       "id": "janissaries",
-      "source": "S4"
+      "source": "S4",
+      "status": "mechanic"
     },
     {
       "id": "rulers_fifth",
-      "source": "S4"
+      "source": "S4",
+      "status": "mechanic"
     },
     {
       "id": "timar",
-      "source": "S5"
+      "source": "S5",
+      "status": "planned"
     },
     {
       "id": "divan",
-      "source": "S7"
+      "source": "S7",
+      "status": "office"
     },
     {
       "id": "communal_autonomy",
-      "source": "S8"
+      "source": "S8",
+      "status": "waits",
+      "module": "07"
     }
   ],
   "captiveExits": [

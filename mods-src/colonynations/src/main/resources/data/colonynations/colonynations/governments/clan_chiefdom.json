@@ -36,23 +36,28 @@
   "institutions": [
     {
       "id": "tanistry",
-      "source": "S1"
+      "source": "S1",
+      "status": "mechanic"
     },
     {
       "id": "brehon_judges",
-      "source": "S2"
+      "source": "S2",
+      "status": "planned"
     },
     {
       "id": "poet",
-      "source": "S4"
+      "source": "S4",
+      "status": "planned"
     },
     {
       "id": "cattle_wealth",
-      "source": "S4"
+      "source": "S4",
+      "status": "planned"
     },
     {
       "id": "fosterage",
-      "source": "S4"
+      "source": "S4",
+      "status": "mechanic"
     }
   ],
   "captiveExits": [

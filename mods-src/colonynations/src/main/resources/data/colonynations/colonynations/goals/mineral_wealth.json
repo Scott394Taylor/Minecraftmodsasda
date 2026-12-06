@@ -4,7 +4,7 @@
     "polis": 1.5
   },
   "basis": {
-    "mining_free_town": "basis-mining_free_town S1; basis-mining_free_town S3",
+    "mining_free_town": "basis-mining_free_town S1; basis-mining_free_town S5",
     "polis": "basis-polis S7"
   },
   "climates": {

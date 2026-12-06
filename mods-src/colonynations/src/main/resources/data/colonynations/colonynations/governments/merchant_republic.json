@@ -36,27 +36,33 @@
   "institutions": [
     {
       "id": "doge_election",
-      "source": "S1"
+      "source": "S1",
+      "status": "mechanic"
     },
     {
       "id": "great_council",
-      "source": "S1"
+      "source": "S1",
+      "status": "planned"
     },
     {
       "id": "council_of_ten",
-      "source": "S3"
+      "source": "S3",
+      "status": "planned"
     },
     {
       "id": "arsenal",
-      "source": "S4"
+      "source": "S4",
+      "status": "planned"
     },
     {
       "id": "state_convoys",
-      "source": "S5"
+      "source": "S5",
+      "status": "mechanic"
     },
     {
       "id": "hired_companies",
-      "source": "S6"
+      "source": "S6",
+      "status": "planned"
     }
   ],
   "captiveExits": [

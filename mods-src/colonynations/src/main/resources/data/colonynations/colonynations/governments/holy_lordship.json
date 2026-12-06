@@ -36,19 +36,23 @@
   "institutions": [
     {
       "id": "divine_kingship",
-      "source": "S1"
+      "source": "S1",
+      "status": "mechanic"
     },
     {
       "id": "council_rule",
-      "source": "S1"
+      "source": "S1",
+      "status": "mechanic"
     },
     {
       "id": "subordinate_lords",
-      "source": "S4"
+      "source": "S4",
+      "status": "planned"
     },
     {
       "id": "monument_records",
-      "source": "S5"
+      "source": "S5",
+      "status": "mechanic"
     }
   ],
   "captiveExits": [

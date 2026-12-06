@@ -1422,8 +1422,18 @@ public final class GovernmentService
         }
         for (final GovernmentDef.Institution i : g.institutions)
         {
-            rows.add(Row.line(Component.translatable("colonynations.gov.institution", Component.translatable("colonynations.institution." + g.id + "." + i.id),
-                Component.translatable("colonynations.institution." + g.id + "." + i.id + ".desc"))));
+            final Component name = Component.translatable("colonynations.institution." + g.id + "." + i.id);
+            final Component desc = Component.translatable("colonynations.institution." + g.id + "." + i.id + ".desc");
+            if (i.status == null)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.institution", name, desc)));
+                continue;
+            }
+            // Phase 7 part 3b (design section 26): say whether the institution acts in play yet.
+            final Component status = "waits".equals(i.status)
+                ? Component.translatable("colonynations.gov.institution_status.waits", Component.translatable("colonynations.factions_module." + i.module))
+                : Component.translatable("colonynations.gov.institution_status." + i.status);
+            rows.add(Row.line(Component.translatable("colonynations.gov.institution_status", name, desc, status)));
         }
     }
 

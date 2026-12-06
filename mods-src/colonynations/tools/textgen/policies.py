@@ -71,7 +71,7 @@ POLICIES = {
     "tithes": ("Tithes", "A tenth of the yield goes to the church and its lord.", "ecclesiastical_principality", None,
                {"influence": 0.4, "legitimacy": 2, "morale": -2}, {"faith_propagation": 1.0}, "basis-ecclesiastical_principality S3"),
     "mining_freedom": ("Mining Freedom", "Anyone may stake a claim, owing the town a share of the ore.", "mining_free_town", None,
-                       {"production": 0.1, "stability": -2}, {"mineral_wealth": 1.0}, "basis-mining_free_town S3"),
+                       {"production": 0.1, "stability": -2}, {"mineral_wealth": 1.0}, "basis-mining_free_town S5"),
     "recruitment": ("Recruitment", "New members are recruited from abroad.", "military_order_state", None,
                     {"warSupport": 8, "stability": 2}, {"territorial_expansion": 0.5}, "basis-military_order_state S1"),
     "janissary_corps": ("Janissary Corps", "Salaried elite infantry, loyal while they are paid.", "sultanate", None,

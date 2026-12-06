@@ -87,7 +87,7 @@
         "mine_wages"
       ],
       "basis": [
-        "basis-mining_free_town S3"
+        "basis-mining_free_town S5"
       ]
     },
     {
@@ -107,7 +107,7 @@
         "mining_court"
       ],
       "basis": [
-        "basis-mining_free_town S3"
+        "basis-mining_free_town S5"
       ]
     },
     {
@@ -125,7 +125,7 @@
         "mining_freedom"
       ],
       "basis": [
-        "basis-mining_free_town S3"
+        "basis-mining_free_town S5"
       ]
     },
     {
@@ -139,7 +139,7 @@
         "mining_freedom"
       ],
       "basis": [
-        "basis-mining_free_town S3"
+        "basis-mining_free_town S5"
       ]
     },
     {
@@ -181,7 +181,7 @@
         "mining_court"
       ],
       "basis": [
-        "basis-mining_free_town S3"
+        "basis-mining_free_town S5"
       ]
     }
   ]

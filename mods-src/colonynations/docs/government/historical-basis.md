@@ -280,7 +280,7 @@ remain `UNVERIFIED` as exact titles (descriptive English labels).
 | Quipu-keeper seat (fewer stockouts) | S3 |
 | No Internal Market (state-to-state trade only) | S1 |
 | Inspector (tokoyrikoq) role in the Overseer of Works seat | S2 |
-| Mitma: resettle a conquered settlement's citizens into loyal settlements (Phase 7) | S4 |
+| Mitma: resettle a conquered settlement's citizens into loyal settlements (waits for settlements that change hands, modules 05 and 08; see institution-audit.md) | S4 |
 | Heir chosen by the ruler with nobles' and queen's influence | S2 |
 
 **Spec items:** mitma: **confirmed** (S4).
@@ -531,26 +531,40 @@ Note: S1–S3 were checked by the spec's author; this pass did not re-open them.
 - Under the code (as summarised by Kutišová, a law thesis): the king's share (urbura) was one-eighth, later
   one-tenth; urburers were the highest royal mining officials; a mining court needed an urburer and two sworn
   assessors; a mine was divided into 32 shares held by owners' companies; workers were paid wages, on time, or could
-  claim shares they had worked; the mintmaster (mincmistr) became the central royal official. [S3]
+  claim shares they had worked; the mintmaster (mincmistr) became the central royal official. [S3] (secondary,
+  thesis: since Phase 7 no mechanic rests on S3 alone; the points the mechanics use are in S5.)
 - Britannica describes the code as a model for central European mining law. [S4]
+- Bulín, a published legal-history study of the code's fourth book (procedure), in Czech: the code (*Ius regale
+  montanorum*, *Constitutiones juris metallici*) is the first Bohemian law with the character of a true code (p. 86);
+  shareholders inherited or bought single mine shares (kuksy) and formed elaborately organised mining companies
+  (těžařstva), while the work in the mines was done "mostly as wage labourers" ("většinou jako námezdní dělníci"),
+  and the royal urbura brought the crown great income (p. 89); among the code's subjects are the search right
+  (*de stollonibus quaerentibus*), the grants of mines (*concessiones*) (p. 93), "the so-called mining freedom, the
+  search right, the right of priority of discovery" and what income the king has from granted mines (p. 96); the
+  urburer, or a judge he appoints, may sit in the mining court only with at least two sworn jurors present (p. 93),
+  and only the jurors find the law (p. 98); smiths, miners and other workers could sue for withheld wages in the
+  summary procedure ("žaloby kovářů, havířů a jiných dělníků o zadrženou mzdu", p. 103). Bulín does not give the
+  urbura's fraction or the number of shares in a mine; those stay with S3 and no mechanic uses them. [S5]
 
 **Mechanics and their basis**
 
 | Mechanic | Basis |
 |---|---|
-| Mining Freedom: claims and shares, royalty (urbura) to the treasury | S3 |
-| Mining Court resolves disputes | S3 |
+| Mining Freedom: claims and shares, royalty (urbura) to the treasury | S5 (S3 adds the fraction, not used) |
+| Mining Court resolves disputes | S5 |
 | Mint: ore to emerald coinage (rate from 06 Economy) | S1, S2 |
 | Ore Depletion and Flooding | S1 |
-| Wage labour in the mines | S3 |
+| Wage labour in the mines | S5 |
 
 - **Labeled departure:** Minecraft has no silver; emeralds stand in for silver coinage.
 - **Labeled departure:** the town, mines and mint answered to the Bohemian crown; here it is an independent
   chartered town whose burgher council chooses the Mintmaster (spec).
-- S3 is a student thesis; its points are labeled "secondary (thesis)" in the codex until checked against a
-  published work (risk R-G3).
+- S3 is a student thesis. Phase 7 (R-G3, resolved) checked its points against a published study (S5): claims and
+  mining freedom, shares held by companies, the king's income, the mining court and wage labour are in S5, and the
+  institutions now cite S5. The urbura's fraction (one-eighth, later one-tenth) and the 32 shares are in S3 only;
+  they stay labeled "secondary (thesis)" and no mechanic uses them.
 
-**Spec items:** wage labour: **confirmed** (S3, secondary). Royal mining code: confirmed (S1); the spec cited
+**Spec items:** wage labour: **confirmed** (S5; S3 agrees). Royal mining code: confirmed (S1); the spec cited
 Britannica, but the Britannica entry read for this appendix only calls it a model for other mining laws (S4).
 
 **Sources**
@@ -559,6 +573,10 @@ Britannica, but the Britannica entry read for this appendix only calls it a mode
 - S3 A. Kutišová, *Ius regale montanorum a mincovní reforma*, diploma thesis, Faculty of Law, University of West
   Bohemia, Plzeň, 2013. https://dspace5.zcu.cz/bitstream/11025/9546/1/Ius%20regale%20montanorum%20%20a%20mincovni%20reforma.pdf
 - S4 Britannica, "Ius Regale Montanorum". https://britannica.com/topic/Ius-Regale-Montanorum
+- S5 H. Bulín, "Nejstarší kodifikace procesního práva v Čechách (Poznámky ke IV. knize horního zákoníku Václava
+  II.)", *Právněhistorické studie* 2 (1956), from p. 85 (Charles University, Karolinum archive; in Czech).
+  https://karolinum.cz/data/clanek/16315/PHS_2_1_0085.pdf (issue listing:
+  https://karolinum.cz/en/journal/pravnehistoricke-studie/year-2/issue-1/issue-year-1956)
 
 ---
 
@@ -732,7 +750,8 @@ documented work (a "farmer" for Norse farm work or crown-estate fields, a "miner
   the main sources. Wikipedia is used where it cites scholarship, and the scholarly source is named.
 - The University of Vermont page (Polis S4) has no named author; its points are also in Britannica S1–S3, except the
   treasurers and boards of ten.
-- The Kutná Hora details (S3) come from a student thesis: labeled.
+- The Kutná Hora details first came from a student thesis (S3); since Phase 7 the mechanics cite Bulín's published
+  study (S5), and the two points found only in the thesis stay labeled and unused.
 - `UNVERIFIED` items left after this pass are listed in [risks-and-questions.md](risks-and-questions.md) (R-G1).
 
 ---

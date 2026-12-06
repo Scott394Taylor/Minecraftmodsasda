@@ -33,27 +33,33 @@
   "institutions": [
     {
       "id": "alternate_attendance",
-      "source": "S1"
+      "source": "S1",
+      "status": "mechanic"
     },
     {
       "id": "rice_assessment",
-      "source": "S2"
+      "source": "S2",
+      "status": "planned"
     },
     {
       "id": "elder_council",
-      "source": "S3"
+      "source": "S3",
+      "status": "office"
     },
     {
       "id": "magistrates",
-      "source": "S4"
+      "source": "S4",
+      "status": "office"
     },
     {
       "id": "closed_ports",
-      "source": "S5"
+      "source": "S5",
+      "status": "planned"
     },
     {
       "id": "status_order",
-      "source": "S6"
+      "source": "S6",
+      "status": "planned"
     }
   ],
   "captiveExits": [

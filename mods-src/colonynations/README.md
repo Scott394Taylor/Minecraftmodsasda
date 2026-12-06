@@ -90,6 +90,11 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   freed thralls stay as free citizens. Popular Support now counts the franchise: adult citizens who are not captives
   (`government.polisFranchise = HISTORICAL` counts a Polis's adult men only, as Athens did). Config
   `government.captives.realCitizens`.
+  Government Phase 7 part 3b (design section 26): the Institutions page says which institutions act in play, which are
+  council seats, which are not in play yet and which come with a later module
+  ([institution audit](docs/government/institution-audit.md)). The data check now also refuses any killing rite
+  outside the history notes and any person as an item or trade listing. The Mining Free Town's mining institutions cite a published
+  study instead of a thesis.
   Factions, module 02, Phase 1 ([docs/factions/design.md](docs/factions/design.md)): all of a player's colonies form
   one faction; invite other players (`/colonynations faction invite|accept|leave|stay`), who get Officer or Friend rank
   in every faction colony; leaving takes your colonies after 3 days; a lost capital passes to the next settlement by
