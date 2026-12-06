@@ -33,7 +33,7 @@ Starting templates (datapack `settlement_templates`): hamlet pop 3 (Town Hall 1,
 - Existing worlds, `existingWorldMode`:
   - `UNEXPLORED_ONLY` (default, Scott 2026-12-05): inhabited time of 5 chunks (centre and ±48 blocks diagonally) is read from disk; if the sum exceeds `exploredTicks` (1200 = one minute) the region is rejected for good.
   - `ANYWHERE`, or `NEW_WORLDS_ONLY` (nothing is planned if the mod was first run after the world's first day).
-- Founding checks on loaded chunks (Materializer): ground height standard deviation ≤ `maxRoughness` 3.5 over an 8-block grid of radius 40, water ≤ `maxWater` 15%, no vanilla structure start/reference within 64 blocks. The planned spot and 8 alternatives 32 blocks away are tried in order.
+- Founding checks on loaded chunks (Materializer): ground height standard deviation ≤ `maxRoughness` 3.5 over an 8-block grid of radius 40, water ≤ `maxWater` 15%, no vanilla structure start/reference within 64 blocks. Ground height looks through trees (logs, leaves, cacti, bamboo, huge mushrooms); only structure pieces at ground level count (mineshafts and other underground structures do not). The planned spot and then every loaded spot on a 24-block grid up to 144 blocks away are tried, nearest first; a site where none fits is tried again a day later.
 
 Worked example (`worldgen/SitePlannerTest`, `sim/SoakTest`): a 9×9-region world with seed 12345 yields 79 settlements in 66 nations.
 

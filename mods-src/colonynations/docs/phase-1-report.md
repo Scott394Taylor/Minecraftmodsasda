@@ -21,7 +21,7 @@
 | D3 | Full hand-off both ways | Phase 1 copies buildings only, population stays abstract | MineColonies spawns its own first citizens; copying that count would shrink towns |
 | D4 | Rotation of buildings | all buildings face the same way (no rotation) | simplest correct layout; rotation toward the Town Hall in Phase 2 |
 | D5 | All template buildings placed | only those inside the colony's initial claim (about 9 at default size); the rest stay unplaced | huts outside the claim do not register |
-| D6 | Blocked sites | stay abstract with a reason (shown by `inspect`) | relocation is Phase 2 |
+| D6 | Blocked sites | the planned spot and loaded spots up to 144 blocks away are tried; if none fits, the site waits a day and tries again (reason shown by `inspect`) | relocation further away is Phase 2 |
 
 ## Not yet verified
 

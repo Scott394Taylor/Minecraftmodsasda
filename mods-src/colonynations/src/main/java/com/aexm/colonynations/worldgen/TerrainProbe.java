@@ -5,6 +5,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -61,9 +64,14 @@ public final class TerrainProbe
         return true;
     }
 
-    /** True if any structure (village, outpost, ...) starts in or reaches into the square. Loaded chunks only. */
+    /**
+     * True if a structure piece (village house, outpost, ruin, ...) stands at ground level anywhere in the square.
+     * Structures that only pass underneath (mineshafts, strongholds, ancient cities) do not count: their pieces are
+     * below the surface, and nearly every chunk is crossed by a mineshaft reference. Loaded chunks only.
+     */
     public static boolean touchesStructure(final ServerLevel level, final int x, final int z, final int radius)
     {
+        final Set<Structure> nearby = new java.util.HashSet<>();
         for (int cx = (x - radius) >> 4; cx <= (x + radius) >> 4; cx++)
         {
             for (int cz = (z - radius) >> 4; cz <= (z + radius) >> 4; cz++)
@@ -73,19 +81,72 @@ public final class TerrainProbe
                 {
                     if (e.getValue() != null && e.getValue().isValid())
                     {
-                        return true;
+                        nearby.add(e.getKey());
                     }
                 }
-                for (final var refs : chunk.getAllReferences().values())
+                for (final var e : chunk.getAllReferences().entrySet())
                 {
-                    if (refs != null && !refs.isEmpty())
+                    if (e.getValue() != null && !e.getValue().isEmpty())
                     {
-                        return true;
+                        nearby.add(e.getKey());
+                    }
+                }
+            }
+        }
+        if (nearby.isEmpty())
+        {
+            return false;
+        }
+        final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int dx = -radius; dx <= radius; dx += 8)
+        {
+            for (int dz = -radius; dz <= radius; dz += 8)
+            {
+                final int ground = groundTop(level, x + dx, z + dz);
+                for (final int dy : new int[] {0, 3})
+                {
+                    pos.set(x + dx, ground + dy, z + dz);
+                    for (final Structure structure : nearby)
+                    {
+                        if (level.structureManager().getStructureWithPieceAt(pos, structure).isValid())
+                        {
+                            return true;
+                        }
                     }
                 }
             }
         }
         return false;
+    }
+
+    /** Blocks that stand on the ground but are not the ground: tree trunks and crowns, cacti, bamboo, huge mushrooms. */
+    private static boolean notGround(final BlockState state)
+    {
+        return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.is(Blocks.CACTUS) || state.is(Blocks.BAMBOO)
+            || state.is(Blocks.BROWN_MUSHROOM_BLOCK) || state.is(Blocks.RED_MUSHROOM_BLOCK) || state.is(Blocks.MUSHROOM_STEM);
+    }
+
+    /**
+     * Y of the top ground block in a loaded column, looking through trees. MOTION_BLOCKING_NO_LEAVES alone stops at
+     * tree trunks, which made forest sites look far rougher than they are (Aldford/Darara, 2026-12-05).
+     */
+    public static int groundTop(final ServerLevel level, final int x, final int z)
+    {
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        final int min = level.getMinBuildHeight();
+        final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, y, z);
+        int steps = 0;
+        while (y > min && steps++ < 40)
+        {
+            pos.setY(y);
+            final BlockState state = level.getBlockState(pos);
+            if (!notGround(state) && (state.blocksMotion() || !state.getFluidState().isEmpty()))
+            {
+                break;
+            }
+            y--;
+        }
+        return y;
     }
 
     /** Height and water statistics of the loaded surface on an 8-block grid. */
@@ -104,8 +165,9 @@ public final class TerrainProbe
         {
             for (int dz = -radius; dz <= radius; dz += 8)
             {
-                final int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz);
-                pos.set(x + dx, h - 1, z + dz);
+                final int top = groundTop(level, x + dx, z + dz);
+                final int h = top + 1;
+                pos.set(x + dx, top, z + dz);
                 if (!level.getFluidState(pos).isEmpty())
                 {
                     wet++;

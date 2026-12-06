@@ -30,7 +30,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jetbrains.annotations.NotNull;
@@ -75,7 +74,27 @@ public final class Materializer
     private static final int STRUCTURE_RADIUS = 64;
     private static final long RESOLVE_TIMEOUT = 1200;
     private static final long PLACE_TIMEOUT = 12000;
-    private static final int[][] ALTERNATIVES = {{0, 0}, {32, 0}, {-32, 0}, {0, 32}, {0, -32}, {32, 32}, {-32, 32}, {32, -32}, {-32, -32}};
+    /** Candidate centres: the planned spot, then a 24-block grid out to 144 blocks, nearest first. */
+    private static final List<int[]> ALTERNATIVES = alternatives(144, 24);
+    /** A site that did not fit is tried again after this many in-game days (the player may stand elsewhere then). */
+    private static final long RETRY_DAYS = 1;
+
+    private static List<int[]> alternatives(final int radius, final int step)
+    {
+        final List<int[]> out = new ArrayList<>();
+        for (int dx = -radius; dx <= radius; dx += step)
+        {
+            for (int dz = -radius; dz <= radius; dz += step)
+            {
+                if (dx * dx + dz * dz <= radius * radius)
+                {
+                    out.add(new int[] {dx, dz});
+                }
+            }
+        }
+        out.sort(Comparator.comparingInt(o -> o[0] * o[0] + o[1] * o[1]));
+        return List.copyOf(out);
+    }
 
     private enum Phase
     {
@@ -222,13 +241,14 @@ public final class Materializer
             final String dim = player.serverLevel().dimension().location().toString();
             for (final Settlement s : service.state().settlements.values())
             {
-                if (s.state != SettlementState.ABSTRACT || s.playerOwned || s.blockedReason != null || !dim.equals(s.dimension))
+                if (s.state != SettlementState.ABSTRACT || s.playerOwned || !dim.equals(s.dimension)
+                    || (s.blockedReason != null && service.state().day - s.blockedDay < RETRY_DAYS))
                 {
                     continue;
                 }
                 final long dx = s.x - player.getBlockX();
                 final long dz = s.z - player.getBlockZ();
-                if (dx * dx + dz * dz <= r2 && TerrainProbe.loaded(player.serverLevel(), s.x, s.z, STRUCTURE_RADIUS + 16))
+                if (dx * dx + dz * dz <= r2 && TerrainProbe.loaded(player.serverLevel(), s.x, s.z, SITE_RADIUS + 16))
                 {
                     return s;
                 }
@@ -245,16 +265,21 @@ public final class Materializer
             block(service, s, "dimension");
             return;
         }
-        if (!TerrainProbe.loaded(level, s.x, s.z, STRUCTURE_RADIUS + 16))
+        if (!TerrainProbe.loaded(level, s.x, s.z, SITE_RADIUS + 16))
         {
             return; // try again when the chunks are loaded
         }
         final String siteProblem = chooseCentre(level, s);
+        if ("unloaded".equals(siteProblem))
+        {
+            return; // nothing could be checked yet; try again when more chunks are loaded
+        }
         if (siteProblem != null)
         {
             block(service, s, siteProblem);
             return;
         }
+        s.blockedReason = null;
         final Content content = service.content();
         final Nation nation = service.state().nation(s.nation);
         final CultureDef culture = nation == null ? null : content.cultures.get(nation.culture);
@@ -337,17 +362,24 @@ public final class Materializer
         return StructurePacks.getStructurePack(pack).getSubPath(path);
     }
 
-    /** Picks a centre among the planned spot and 8 alternatives 32 blocks away. Returns a problem id, or null. */
+    /**
+     * Picks a centre: the planned spot, else the nearest loaded spot up to 144 blocks away that is flat, dry and free
+     * of surface structures. Returns a problem id (the most common reason candidates failed), or null.
+     */
     private static String chooseCentre(final ServerLevel level, final Settlement s)
     {
-        String problem = "terrain";
         final int minColony = NationsConfig.MIN_COLONY_DISTANCE.get();
+        int rough = 0;
+        int wet = 0;
+        int structure = 0;
+        int unloaded = 0;
         for (final int[] o : ALTERNATIVES)
         {
             final int x = s.x + o[0];
             final int z = s.z + o[1];
             if (!TerrainProbe.loaded(level, x, z, STRUCTURE_RADIUS))
             {
+                unloaded++;
                 continue;
             }
             final IColony near = IColonyManager.getInstance().getClosestColony(level, new BlockPos(x, s.y, z));
@@ -357,18 +389,23 @@ public final class Materializer
                 final long dz = near.getCenter().getZ() - z;
                 if (dx * dx + dz * dz < (long) minColony * minColony)
                 {
-                    return "colony";
+                    continue;
                 }
             }
             final TerrainProbe.Surface surface = TerrainProbe.surface(level, x, z, SITE_RADIUS);
-            if (surface.roughness() > NationsConfig.MAX_ROUGHNESS.get() || surface.water() > NationsConfig.MAX_WATER.get())
+            if (surface.water() > NationsConfig.MAX_WATER.get())
             {
-                problem = "terrain";
+                wet++;
+                continue;
+            }
+            if (surface.roughness() > NationsConfig.MAX_ROUGHNESS.get())
+            {
+                rough++;
                 continue;
             }
             if (TerrainProbe.touchesStructure(level, x, z, STRUCTURE_RADIUS))
             {
-                problem = "structure";
+                structure++;
                 continue;
             }
             s.x = x;
@@ -376,7 +413,11 @@ public final class Materializer
             s.y = (int) Math.round(surface.meanHeight());
             return null;
         }
-        return problem;
+        if (rough + wet + structure == 0)
+        {
+            return unloaded > 0 ? "unloaded" : "colony";
+        }
+        return rough >= wet && rough >= structure ? "terrain" : wet >= structure ? "water" : "structure";
     }
 
     private void advance(final NationsService service, final long now)
@@ -539,7 +580,7 @@ public final class Materializer
         {
             for (int z = minZ; z < minZ + bp.getSizeZ(); z += 2)
             {
-                tops.add(j.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1);
+                tops.add(TerrainProbe.groundTop(j.level, x, z));
             }
         }
         tops.sort(Integer::compare);
@@ -553,7 +594,7 @@ public final class Materializer
         {
             for (int z = minZ; z < minZ + bp.getSizeZ(); z++)
             {
-                final int top = j.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+                final int top = TerrainProbe.groundTop(j.level, x, z);
                 for (int y = top + 1; y < bottom && y <= top + MAX_FILL; y++)
                 {
                     p.set(x, y, z);
@@ -635,6 +676,7 @@ public final class Materializer
     private static void block(final NationsService service, final Settlement s, final String reason)
     {
         s.blockedReason = reason;
+        s.blockedDay = service.state().day;
         service.markDirty();
         ColonyNations.LOGGER.info("[colonynations] {} cannot be founded at {} {}: {}", s.name, s.x, s.z, reason);
     }

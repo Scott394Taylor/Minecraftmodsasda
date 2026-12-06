@@ -42,6 +42,8 @@ public final class Settlement
     public boolean playerOwned;
     /** Why this planned settlement cannot be founded where it is (terrain, a colony moved in, ...); null if it can. */
     public String blockedReason;
+    /** Day {@link #blockedReason} was set; the site is tried again a day later. -1 = never (older saves retry at once). */
+    public long blockedDay = -1;
 
     public long foundedDay;
     public long lastSimDay = -1;
