@@ -386,14 +386,18 @@ public final class TradeGameTests
 
             // Two missed payments break the supply contract.
             final List<ItemStack> all = trade.warehouse(home).extract(emeraldStack, 100000);
+            // Trust below 50 drifts back +0.1 a day (Relations.TRUST_DRIFT), so the cost is read on the day it breaks.
             final double trust1 = rel.trust;
+            double trustBeforeBreak = rel.trust;
             for (int i = 0; i < 14 && Contracts.find(state, supply.id) != null; i++)
             {
+                trustBeforeBreak = rel.trust;
                 svc.advanceDays(1);
             }
             check(Contracts.find(state, supply.id) == null && ledgerKeys(state, self, ai).contains("colonynations.ledger.contract_broken"),
                 "two missed payments did not break the supply contract");
-            check(Math.abs(rel.trust - (trust1 - 10)) < 0.5, "breaking by missed payments cost " + (trust1 - rel.trust) + " trust");
+            check(Math.abs((trustBeforeBreak - rel.trust) - 10) < 0.5, "breaking by missed payments cost " + (trustBeforeBreak - rel.trust)
+                + " trust on the day it broke");
             store.insert(new ItemStack(Items.EMERALD, Math.max(1, WarehouseStore.total(all))));
             note("cancelled (trust " + trust0 + " -> " + trust1 + ") and broken by two missed payments (trust -> " + rel.trust + ")");
 
