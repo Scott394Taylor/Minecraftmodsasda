@@ -24,6 +24,11 @@ public final class War
     public int sieges;
     /** Defender settlements the attacker holds (abstract occupation; nothing in the world changes hands). */
     public List<String> occupied = new ArrayList<>();
+    /**
+     * Phase 5 part 2 (design 20.3): attacker settlements the defender holds, taken by a player who held their Town Hall
+     * area. Abstract like {@link #occupied}.
+     */
+    public List<String> occupiedByDefender = new ArrayList<>();
     /** Factions whose treaties brought them in, contributing strength (design 18.3). */
     public List<String> attackerAllies = new ArrayList<>();
     public List<String> defenderAllies = new ArrayList<>();
@@ -95,6 +100,12 @@ public final class War
         offerUntil = -1;
     }
 
+    /** Settlements of {@code nation}'s enemy that {@code nation} holds in this war. */
+    public List<String> heldBy(final String nation)
+    {
+        return nation.equals(attacker) ? occupied : occupiedByDefender;
+    }
+
     public void clearRaid()
     {
         raidSettlement = null;
@@ -109,6 +120,7 @@ public final class War
     public void repair()
     {
         if (occupied == null) occupied = new ArrayList<>();
+        if (occupiedByDefender == null) occupiedByDefender = new ArrayList<>();
         if (attackerAllies == null) attackerAllies = new ArrayList<>();
         if (defenderAllies == null) defenderAllies = new ArrayList<>();
         if (log == null) log = new ArrayList<>();

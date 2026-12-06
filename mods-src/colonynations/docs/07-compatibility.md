@@ -26,3 +26,13 @@ or Colony Nations' `government.war.raidsMayBreakBlocks` is on. Otherwise the rai
 colony is not touched. MineColonies' own refusals apply too (Peaceful difficulty, `enableColonyRaids` off, nobody
 important near, colony too small). A war raid counts as the colony's raid for MineColonies' raid timer. CustomRaids is
 not in the pack and is not used.
+
+## MineColonies ranks during a war (Government Phase 5 part 2)
+
+While a player's faction is at war with an AI faction (with `againstPlayers` on and `government.war.hostileGuards` on,
+the default), Colony Nations gives the faction's members MineColonies' Hostile rank in the AI faction's real colonies,
+so their guards attack them and they may fight back (design 20.3). It changes only a Neutral rank, records what it
+gave in `Settlement.hostileTo`, and takes only those back at peace, the same way it handles Friend ranks for open
+borders. MineColonies' default Hostile rank may hurt citizens and visitors and see the map border, and has no right to
+place or break blocks (`core/colony/permissions/Permissions.java` `loadRanks`, lines 208-213, at the pinned tag);
+MineColonies' `pvp_mode`, which lets a hostile player break a Town Hall, is never changed.

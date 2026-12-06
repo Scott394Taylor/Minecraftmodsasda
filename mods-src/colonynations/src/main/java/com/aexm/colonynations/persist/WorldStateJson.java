@@ -187,6 +187,7 @@ public final class WorldStateJson
             if (st.lastNeed == null) st.lastNeed = new java.util.LinkedHashMap<>();
             if (st.lastSurplus == null) st.lastSurplus = new java.util.LinkedHashMap<>();
             if (st.bordersOpenTo == null) st.bordersOpenTo = new java.util.LinkedHashSet<>();
+            if (st.hostileTo == null) st.hostileTo = new java.util.LinkedHashSet<>();
             if (st.grantedRanks == null) st.grantedRanks = new java.util.LinkedHashMap<>();
             if (st.visitedBy == null) st.visitedBy = new java.util.LinkedHashSet<>();
         });

@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.4.1-keys (new default keys, PR #28) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.16.0-government4 | 0.6.1-tools (no Government yet) | #37 Government Phase 5 part 1 (0.17.0-government5) | Government Phase 5 part 2, Phases 6-7, then Factions 03-08 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
+| Colony Nations | 0.17.0-government5 | 0.6.1-tools (no Government yet) | #38 Government Phase 5 part 2 (0.18.0-government5b) | Government Phases 6-7, then Factions 03-08 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -121,14 +121,22 @@ check every addon still needs.
   honour rules, abstract battles and sieges, war score, peace terms); players who met both sides get the news; Faction
   panel war rows; config `government.war`; War 'N Taxes detected by mod id `minecolonytax` (checked in CI). R-G20,
   D-G14. No save schema change (additive fields).
-- Open: Government Phase 5 part 1 (PR #37, branch `claude/project-thread-y3grm8`, 0.17.0-government5), design
-  section 19: wars with a player's faction behind `government.war.againstPlayers` (OFF by default, spec 01 "only when
+- Government Phase 5 part 1 (PR #37, merged 57d11f9 by the Factions thread, CI run 47663665842 green with 15
+  GameTests, 0.17.0-government5), design section 19: wars with a player's faction behind `government.war.againstPlayers` (OFF by default, spec 01 "only when
   enabled"): ultimatum first, raids through MineColonies' raid manager only while its raiders cannot break blocks or
   doors (otherwise settled without raiders), culture raid types, caravan interdiction, peace answered by the player,
   War Room on a foreign faction's Diplomacy tab (Sovereign only). R-G21, R-G22, D-G15..D-G17. No save schema change
   (additive fields).
-- Next: Government Phase 5 part 2 (sieges of objectives: contested joint projects; capturing an AI settlement by
-  holding its Town Hall area), then Phases 6 and 7 and specs 03 to 08 (`docs/government/roadmap.md`).
+- Open: Government Phase 5 part 2 (PR #38, branch `claude/project-thread-y3grm8`, 0.18.0-government5b), design
+  section 20: built joint projects between the two sides of an AI-versus-player war are contested objectives (nobody
+  holds one at first; its benefits serve only the holder), besieged by the side ahead with the settlement-siege
+  numbers; a faction member takes a real AI town by holding 16 blocks around its Town Hall for 300 seconds with no
+  guard of the town in the area (config `captureRadius`, `captureSeconds`); during the war the faction's members get
+  MineColonies' Hostile rank in the AI's real towns (`hostileGuards`, ranks recorded in `Settlement.hostileTo` and
+  taken back at peace); occupation and liberation work for either side (`War.occupiedByDefender`). D-G18, R-G23
+  (guard combat not seen in a real game). No save schema change (additive fields).
+- Next: Government Phases 6 (reforms, revolutions, events, balance pass, 200-day soak) and 7 (section 1.5 historical
+  elements), then specs 03 to 08 (`docs/government/roadmap.md`).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

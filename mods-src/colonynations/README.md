@@ -53,6 +53,11 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   intercepted; the player answers peace offers and proposes terms. The War Room on a foreign faction's Diplomacy tab
   shows the war (score, losses, strength estimate, allies, raids) and gives the Sovereign Meet/Refuse, Accept/Decline,
   the peace composer and declarations. Player against player stays off (and is left to War 'N Taxes when loaded).
+  Government Phase 5 part 2 (design section 20): joint projects between the two sides become contested objectives
+  that the side ahead besieges, and only the side holding one gets its benefits; a member of the player's faction
+  takes an AI town by holding the area around its Town Hall (16 blocks, 300 seconds) while none of its guards is in it,
+  and during the war that town's guards treat the faction's members as hostile (MineColonies' Hostile rank, taken back
+  at peace). A taken town is occupied, not handed over.
   Factions, module 02, Phase 1 ([docs/factions/design.md](docs/factions/design.md)): all of a player's colonies form
   one faction; invite other players (`/colonynations faction invite|accept|leave|stay`), who get Officer or Friend rank
   in every faction colony; leaving takes your colonies after 3 days; a lost capital passes to the next settlement by

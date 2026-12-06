@@ -97,6 +97,21 @@ reading only.
   - `calculateSpawnLocation()` (`RaidManager.java:487`) picks a random direction each call and changes nothing.
   - A raider's colony: `AbstractEntityMinecoloniesRaider#getColony()` (line 391). A citizen's colony id:
     `AbstractEntityCitizen#getCitizenColonyHandler().getColonyId()`.
+- Phase 5 part 2 additions (**verified** at the pinned tag, used by `core/WarService`, design 20.3):
+  - Guards attack a player whose rank in their colony is hostile: `AbstractEntityAIGuard.java:834`
+    (`colony.getPermissions().getRank(player).isHostile() || colony.isValidAttackingPlayer(player)`).
+  - A player with a hostile rank may hit that colony's guards: `ColonyPermissionEventHandler.java:685`. The default
+    Hostile rank's permissions are `HURT_CITIZEN`, `HURT_VISITOR` and `MAP_BORDER`, with no `PLACE_BLOCKS` or
+    `BREAK_BLOCKS` (`core/colony/permissions/Permissions.java` `loadRanks`, 208-213). Breaking a Town
+    Hall block as a hostile player is only possible with MineColonies' `pvp_mode` (`BlockHutTownHall.java:82`); Colony
+    Nations never changes that.
+  - Ranks through the API: `IPermissions#getRankHostile()`, `getRankNeutral()`, `getRank(UUID)`,
+    `addPlayer(UUID, String, Rank)`, `removePlayer(UUID)` (`api/colony/permissions/IPermissions.java:63,69,153,88,175`);
+    `Rank#isHostile()` (`Rank.java:93`).
+  - A guard citizen: `ICitizenData#getJob()` (`api/colony/ICitizenData.java:67`) and `IJob#isGuard()`
+    (`api/colony/jobs/IJob.java:290`, false by default, true in `core/colony/jobs/AbstractJobGuard.java:53`).
+  - Town Hall position: `getServerBuildingManager().hasTownHall()` / `getTownHall().getPosition()` (as in
+    `core/TownKeeper`); colony dimension `IColony#getDimension()` (`IColony.java:290`).
 
 ## 4. Happiness
 

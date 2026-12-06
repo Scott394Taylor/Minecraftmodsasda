@@ -1,9 +1,11 @@
 package com.aexm.colonynations.api.event;
 
 /**
- * Government Phase 4 (spec 01, "Battle resolved"): an engagement of a war between AI factions was decided. {@code kind}
- * is battle, siege_won, siege_lost or liberated; {@code settlementId} is set for sieges and liberations;
- * {@code scoreChange} is the change of the war score from the attacker's side.
+ * Government Phase 4 (spec 01, "Battle resolved"): an engagement of a war was decided. {@code kind} is battle,
+ * siege_won, siege_lost or liberated; Phase 5 adds raid and raid_ended, Phase 5 part 2 objective_taken, objective_held
+ * and captured. {@code settlementId} is the settlement of sieges, liberations, raids and captures, and the joint
+ * project's id for objective_taken and objective_held (null for a battle); {@code scoreChange} is the change of the war
+ * score from the attacker's side.
  */
 public class BattleResolvedEvent extends NationsEvent
 {

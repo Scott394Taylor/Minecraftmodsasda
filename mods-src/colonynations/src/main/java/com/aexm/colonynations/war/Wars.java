@@ -24,6 +24,7 @@ import com.aexm.colonynations.government.GovStats;
 import com.aexm.colonynations.government.Ministries;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.project.JointProject;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.settlement.Strength;
@@ -190,7 +191,15 @@ public final class Wars
         /** A peace offer waits for a player ({@code a} who offers, {@code b} who answers, {@code detail} the term). */
         OFFERED,
         /** A player turned an offer down ({@code a} who refused, {@code b} who offered, {@code detail} the term). */
-        OFFER_REFUSED
+        OFFER_REFUSED,
+        /**
+         * Phase 5 part 2 (design 20.2): a siege of a contested joint project; {@code a} the besieger, {@code b} the other
+         * side, {@code detail} the project id. TAKEN: the besieger holds it now; HELD: the siege failed.
+         */
+        OBJECTIVE_TAKEN,
+        OBJECTIVE_HELD,
+        /** Design 20.3: a player's faction held an AI town's Town Hall area ({@code a} the player's faction, {@code detail} the town). */
+        CAPTURED
     }
 
     /** What became of a peace proposal (Phase 5): {@code refused} is a reason id, {@code peace} set when peace was made. */
@@ -401,7 +410,7 @@ public final class Wars
     {
         for (final War w : state.wars)
         {
-            if (w.running() && w.occupied.contains(settlementId))
+            if (w.running() && (w.occupied.contains(settlementId) || w.occupiedByDefender.contains(settlementId)))
             {
                 return true;
             }
@@ -752,7 +761,8 @@ public final class Wars
                 out.add(makePeace(state, content, w, WHITE_PEACE, null, day, s));
                 continue;
             }
-            w.score = clampScore(w.score + OCCUPATION_PER_DAY * w.occupied.size());
+            w.score = clampScore(w.score + OCCUPATION_PER_DAY * (w.occupied.size() - w.occupiedByDefender.size()
+                + Sieges.held(state, w, w.attacker) - Sieges.held(state, w, w.defender)));
             final long age = day - w.startDay;
             if (age > 0 && age % s.battleInterval() == 0)
             {
@@ -871,14 +881,17 @@ public final class Wars
     /**
      * One engagement (design 18.5): a siege when the attacker is ahead and a defender settlement is free, else a battle.
      * Phase 5 (design 19.3): in a war between an AI faction and a player's, every other engagement is the AI's raid on
-     * the player's colony nearest its capital (while no raid runs), the others field battles; no settlement is besieged.
+     * the player's colony nearest its capital (while no raid runs); no settlement is besieged. Phase 5 part 2 (design
+     * 20.2): the others are sieges of contested joint projects by the side ahead while it does not hold them all, else
+     * field battles. A field battle the attacker loses frees one defender settlement it holds; one it wins frees one of
+     * its own the defender holds (20.3).
      */
     public static News engage(final WorldState state, final Content content, final War w, final Nation a, final Nation d, final long day,
                               final SplittableRandom rng, final Raider raider)
     {
         final Nation player = !d.isAi() ? d : !a.isAi() ? a : null;
         final Nation ai = player == d ? a : d;
-        if (player != null && ai.isAi() && w.raidSettlement == null && (w.battles + w.raids) % 2 == 0)
+        if (player != null && ai.isAi() && w.raidSettlement == null && (w.battles + w.raids + w.sieges) % 2 == 0)
         {
             final Settlement colony = raidTarget(state, player, ai);
             if (colony != null)
@@ -890,6 +903,16 @@ public final class Wars
         final double sd = side(state, content, d, w.defenderAllies);
         final double p = chance(sa, sd);
         final double u = rng.nextDouble();
+        if (player != null)
+        {
+            final Nation besieger = p >= 0.5 ? a : d;
+            final JointProject objective = Sieges.target(state, w, besieger.id);
+            if (objective != null)
+            {
+                return Sieges.besiege(state, content, w, besieger, besieger == a ? d : a, objective, besieger == a ? sa : sd, besieger == a ? sd : sa, u,
+                    day);
+            }
+        }
         final Settlement target = p >= 0.5 && player == null ? siegeTarget(state, content, d) : null;
         if (target != null)
         {
@@ -932,6 +955,14 @@ public final class Wars
                 log(w, day, "liberated", freed, delta);
                 return new News(Kind.LIBERATED, w, a.id, d.id, freed, MathUtil.round2(delta));
             }
+        }
+        else if (!w.occupiedByDefender.isEmpty())
+        {
+            final String freed = w.occupiedByDefender.remove(w.occupiedByDefender.size() - 1);
+            delta += LIBERATED;
+            w.score = clampScore(w.score + delta);
+            log(w, day, "liberated", freed, delta);
+            return new News(Kind.LIBERATED, w, d.id, a.id, freed, MathUtil.round2(delta));
         }
         w.score = clampScore(w.score + delta);
         log(w, day, "battle", winner.id, delta);
@@ -1081,6 +1112,8 @@ public final class Wars
             spend(state, w.attacker, w.defender, w.casusBelli);
         }
         w.occupied.clear();
+        w.occupiedByDefender.clear();
+        Sieges.release(state, w);
         if (a != null && d != null)
         {
             Factions.record(a, day, FactionEvent.PEACE, d.name, term);
@@ -1623,7 +1656,7 @@ public final class Wars
         return MathUtil.round2(MathUtil.clamp(v, -100, 100));
     }
 
-    private static void log(final War w, final long day, final String kind, final String detail, final double delta)
+    static void log(final War w, final long day, final String kind, final String detail, final double delta)
     {
         w.log.add(day + " " + kind + " " + detail + " " + String.format(Locale.ROOT, "%+.2f", delta));
         while (w.log.size() > LOG_CAP)

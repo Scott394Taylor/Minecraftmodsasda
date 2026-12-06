@@ -238,7 +238,8 @@ legitimacy, authority, influence, war support, council names, and whether a play
 `policies`, `rejectedUntil`, `heir`, `heirSince`, `mode`, `electedDay`, `lastSuccession`, `support`, and for
 player factions `delegation`, `reserve` and `advice`. All are additive fields with defaults (an older schema 2 save
 loads with no policies, no heir and Advisory ministries), so the save schema stays at 2 and no migration is
-needed; `GovState.repair` fills missing collections.
+needed; `GovState.repair` fills missing collections. Phase 5 part 2 adds `JointProject.heldBy`,
+`War.occupiedByDefender` and `Settlement.hostileTo`, also additive (an older save loads with nobody holding anything).
 
 Save schema goes from 1 to 2 (`persist/WorldStateJson.migrate1to2`):
 
@@ -289,6 +290,9 @@ the same nations in the same places as before (all earlier simulation and soak t
 | `war.raidsMayBreakBlocks` | false | Phase 5: run war raids through MineColonies even while its raiders may break blocks or doors (19.3) |
 | `war.interdictRadius` | 600 (0 to 10000) | Phase 5: how close (blocks) a caravan's road must pass to an enemy settlement to be at risk (19.4) |
 | `war.ultimatumDays` | 3 (1 to 30) | Phase 5: days a player's faction has to answer an AI's ultimatum (19.2) |
+| `war.captureRadius` | 16 (4 to 64) | Phase 5 part 2: blocks around an AI town's Town Hall a player must hold to take it (20.3) |
+| `war.captureSeconds` | 300 (10 to 3600) | Phase 5 part 2: seconds the Town Hall area must be held with no guard in it (20.3) |
+| `war.hostileGuards` | true | Phase 5 part 2: while at war, the player faction's members get MineColonies' Hostile rank in the AI's real towns, so their guards attack them (20.3) |
 
 With `enabled` false the seat modules are still present on the Town Hall (the module list must be the same on
 client and server and is fixed at startup), but nobody can be appointed. AI nations keep a government and its state
@@ -344,6 +348,16 @@ either way, because Colony Nations' diplomacy reads its decision numbers from th
   ultimatum comes first, the War Room answers it (a stranger cannot), the raid under MineColonies' default config
   changes no block and no citizen, a forged acceptance is refused, a white peace from the War Room ends the war, a
   declaration from the War Room starts one and switching off ends it.
+
+- Phase 5 part 2 unit tests: `SiegesTest` (9): benefits of a contested project serve only its holder and come back at
+  peace, the side ahead besieges between raids (20.2 worked example), a failed siege and a holder's local defence, a
+  player ahead besieges too, holding scores daily, the capture clock, taking towns on the defender's and the
+  attacker's list (with liberation and peace), save and load.
+- Phase 5 part 2 GameTest: `SiegeGameTests.siegesAndCaptures` (batch `colonynations_siege`): a player's real colony
+  and an AI faction with a real town (FakePlayer-owned colony) share a monument; the war pauses its prestige, gives the
+  player the Hostile rank in the AI town, the second engagement besieges the monument, standing in the Town Hall area
+  starts a capture (shown in the War Room), leaving ends it, holding it takes the town (+15), and a white peace gives
+  everything back and removes the rank.
 
 The spec's remaining GameTest (200-day soak) belongs to Phase 6.
 
@@ -879,7 +893,7 @@ need the player" (section 4). Section 5.4: the War Room shows war goals, war sco
 active raids and sieges, allies' contributions and a peace proposal composer.
 
 Part 1 (this section) builds the switches, ultimatums, raids, interdiction, peace with a player and the War Room.
-Part 2 builds sieges of objectives (19.8). Code: `war/Wars` (pure), `war/Demand`, `core/WarService` (the game side),
+Part 2 (section 20) builds sieges of objectives and the capture of AI towns. Code: `war/Wars` (pure), `war/Demand`, `core/WarService` (the game side),
 `core/WarRoom` (the panel rows). Every number is game balance, not a historical claim.
 
 ### 19.1 Switches
@@ -913,8 +927,9 @@ to day 161.
 ### 19.3 Raids
 
 In a war between an AI faction and a player's, every other engagement (18.5) is the AI's raid on the player's real
-colony nearest its capital (same dimension), and the others are field battles. No settlement of a player is ever
-besieged or occupied, and the player's colony never loses a citizen to the abstract war.
+colony nearest its capital (same dimension), and the others are sieges of contested joint projects (20.2) or field
+battles. No settlement of a player is ever besieged or occupied, and the player's colony never loses a citizen to the
+abstract war.
 
 A raid goes through MineColonies' raid manager (`IRaiderManager#raiderEvent`, ground truth section 3) only when all of
 these hold; otherwise it is settled abstractly:
@@ -991,7 +1006,8 @@ buttons are taken (D-G16). It shows, for the viewer's faction against that one:
 - the war: goal, casus belli, start day, war score from the viewer's side, attacker or defender; battles, sieges,
   raids and both sides' losses; the strength of the viewer's side and the enemy's as a band (weaker, about as strong,
   stronger, much stronger: ratio below 2/3, up to 1.5, up to 3, above), allies on both sides, a running raid with its
-  count so far, occupied settlements;
+  count so far, the towns each side holds of the other's, each contested joint project and who holds it, and a capture
+  under way or how to start one (section 20);
 - a peace offer with **Accept** and **Decline**, or the viewer's own offer waiting;
 - the proposal composer (white peace; each term for us or for them);
 - with no war: truces, and the declarations the rules allow (`Wars.declarable`: each casus belli held with each goal
@@ -1009,10 +1025,104 @@ ruler's threaten, war and peace lines; ultimatums, raids, interceptions and offe
 rest goes to players who know both, as in 18.7. With MineColonies' default config the player is told once per raid
 that it was settled without raiders, and why. `BattleResolvedEvent` also fires for raids.
 
-### 19.8 Not built yet (Phase 5 part 2 and later)
+### 19.8 Not built yet
 
-- Sieges of objectives (contested joint projects; outposts and border settlements need modules 05 and 03), and a
-  player capturing an AI settlement by holding its Town Hall area.
+- Sieges of outposts and border settlements (they need modules 05 and 03); joint projects are built in section 20.
 - Delegating war to a council (spec section 4 keeps declarations with the player anyway).
-- Captives from raids (Phase 7).
+- Captives from raids and sieges (Phase 7).
+
+## 20. Sieges of objectives and taking towns (Phase 5, part 2)
+
+Spec 01 section 3.4, AI vs player: "Sieges of objectives: contested outposts, border settlements, or joint projects.
+Never block damage to player colonies by default", and "The player can attack enemy settlements: capturing a
+settlement means holding its Town Hall area against defenders for a set time". Outposts (module 05) and border
+settlements (module 03) do not exist yet, so the objectives are joint projects (D-G18). Code: `war/Sieges` (pure,
+`SiegesTest`), `war/Wars.engage`, `project/Projects.serves`, `core/WarService` (hostile ranks, the capture clock),
+`core/WarRoom`. Every number is game balance, not a historical claim; the siege numbers are those of 18.5.
+
+### 20.1 Contested objectives
+
+A joint project (Phase 5 of the nations spec, docs/14) is an **objective** once it is built (COMPLETE, or DECAYING for
+want of upkeep) and its two nations, the player's faction and the AI faction, are at war. `JointProject.heldBy` says
+which side holds it; at the start of every war **nobody** does (D-G18). While it is contested:
+
+| Benefit | Serves |
+|---|---|
+| prestige, research speed, raid warning, the player's draws from a shared granary, defence of the funding colony | the player's side only while it holds the project |
+| town morale and defence, the AI town's use of a shared granary | the AI side only while it holds the project |
+| caravan speed and risk, water crossing, market fair prices, the opinion modifiers between the two | nobody (trade between them is refused anyway, 19.4) |
+
+Upkeep and condition run as before (docs/14). At peace `heldBy` is cleared and the project serves both sides again.
+A new joint project is refused while the two are at war (it counts as an embargo, as trade does).
+
+### 20.2 Sieges of objectives
+
+In a war between an AI faction and a player's, an engagement that is not a raid (19.3) goes to an objective when there
+is one: the side ahead (`P = side(attacker) / (side(attacker) + side(defender))`; the attacker when `P ≥ 0.5`, else
+the defender) besieges an objective it does not hold, one that nobody holds first, then the lowest id. When it holds
+them all, the engagement is a field battle (18.5).
+
+```
+P(siege) = S_besieger / (S_besieger + held)
+held     = 1.25 × local + 0.5 × max(0, S_other − local)
+local    = power × factor of the holder's settlement nearest the site (same dimension); 0 when nobody holds it
+won:  the besieger holds it; +15 war score for its side; the other side's nearest simulated town loses 5 % of its people
+lost: −8 for the besieger's side; its largest simulated town loses 5 % of its people
+```
+
+A real colony never loses anyone (18.5). Each day, a side gains 0.5 war score for every objective it holds, as for an
+occupied town (18.5). `w.sieges` counts objective sieges and captures, and the raid turn is now every other one of
+battles + raids + sieges (unchanged for part 1, where AI-versus-player sieges were always 0).
+
+Worked examples [SiegesTest]: an AI with five hamlets (side 15) against a player's one-colony faction (side 3, power 4
+× factor 0.75): nobody holds the Temple or Monument, so `held = 0 + 0.5 × 3 = 1.5` and `P = 15 / 16.5 = 0.909`; won,
+the AI holds it (+15) and the player's prestige from it stays at 0. Held by the player: `local = 4 × 0.75 = 3`,
+`held = 1.25 × 3 + 0.5 × max(0, 3 − 3) = 3.75`, `P = 15 / 18.75 = 0.8`; lost, −8 for the AI. A player's faction
+whose colony is the stronger side besieges an objective the AI holds (the score is kept from the attacker's side).
+
+### 20.3 Taking a town
+
+A member of a player's faction at war with an AI faction (with `againstPlayers` on) takes one of its **real** towns
+(a MineColonies colony; an abstract town has nothing to stand in) that is not already occupied by holding its Town
+Hall area:
+
+- **Area**: `captureRadius` (16) blocks around the Town Hall block, across and up or down (the colony centre when the
+  colony has no Town Hall building).
+- **Defenders**: living guard citizens of that colony (`IJob#isGuard`, MineColonies API) in the area. While their
+  factions are at war (and `hostileGuards` is on), the player faction's members get MineColonies' **Hostile** rank in
+  the AI faction's real towns: MineColonies' guards then attack them (`AbstractEntityAIGuard.java:834`: a player whose
+  rank in the colony is hostile is a target) and they may fight the guards back
+  (`ColonyPermissionEventHandler.java:685`). Only a Neutral rank is changed; the ranks given are recorded in
+  `Settlement.hostileTo` and only those are taken back at peace, as with open borders (Phase 3). MineColonies' default
+  Hostile rank may also hurt the town's citizens and has no right to place or break blocks (ground truth section 3).
+- **Clock** (once a second, `Sieges.step`): it runs while a member of that faction and no defender is in the area,
+  stands still while a defender is in it, and the attempt ends when nobody of the faction is in it (leaving or dying).
+  After `captureSeconds` (300) the town is taken. The progress shows above the hotbar; a capture under way is kept in
+  memory only (a server restart ends it).
+- **Taken**: the town is occupied by the player's side (`War.occupied` when the player attacked,
+  `War.occupiedByDefender` when it defends), +15 war score for that side (+25 for the AI's capital), counted as a
+  siege. As in 18.5 nothing in the world changes hands: the town adds nothing to the AI's strength, the player's side
+  gains 0.5 a day for it, and the AI frees it again by winning a field battle (liberation, +5, now for either side) or
+  at peace. Capital transfer belongs to module 08.
+
+Worked example [SiegesTest]: an AI attacker with three hamlets; the defending player takes the second (score −15 from
+the attacker's side), then the capital (−25 more); a day later −1 more for the two held; the AI wins a battle and
+frees the capital (`+5 + 10 × P + 5`); peace frees the other.
+
+### 20.4 What a player sees
+
+- News: "X took the Temple or Monument at Y from Z after a siege", "Z held ... against a siege by X", "X took Y from Z
+  by holding its Town Hall" (public to players who know both sides, as sieges in 18.7). `BattleResolvedEvent` fires
+  with kinds `objective_taken`, `objective_held` and `captured`.
+- On entering an enemy Town Hall area: a chat line with the time and radius; then the clock or "N guard(s) in the Town
+  Hall area" above the hotbar; a failed attempt is told to the faction.
+- On getting the Hostile rank: "The guards of Y will attack you on sight".
+- War Room (19.6): each contested project and who holds it, the towns each side holds, a capture under way or how to
+  start one.
+
+### 20.5 Not verified in a real game
+
+The GameTest (CI) checks the rank, the clock, the occupation and the War Room on real colonies, but no guard is in
+its colonies, so that MineColonies' guards really engage a hostile player near an AI Town Hall (and that the AI colony
+ticks while only a hostile player is near) is read from MineColonies' source, not seen (R-G23).
 

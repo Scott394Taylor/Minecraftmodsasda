@@ -193,7 +193,7 @@ public final class NationsCommands
         {
             ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.command.war.line", DiplomacyService.name(state.nation(w.attacker)),
                 DiplomacyService.name(state.nation(w.defender)), String.valueOf(w.startDay), String.format(java.util.Locale.ROOT, "%+.1f", w.score),
-                Component.translatable("colonynations.war_goal." + w.goal), String.valueOf(w.battles + w.sieges), String.valueOf(w.occupied.size())),
+                Component.translatable("colonynations.war_goal." + w.goal), String.valueOf(w.battles + w.sieges), String.valueOf(w.occupied.size() + w.occupiedByDefender.size())),
                 false);
         }
         final List<String> addons = svc.wars().addons();

@@ -189,8 +189,10 @@ public final class NationsApi implements INationsApi
                 }
                 final var b = com.aexm.colonynations.project.Projects.benefit(def, "defense");
                 final Settlement town = p.town == null ? null : s.settlement(p.town);
-                final boolean funder = p.colonyId == colonyId && dimension.equals(p.dimension);
-                final boolean builtWith = town != null && town.colonyId == colonyId && dimension.equals(town.dimension);
+                final boolean funder = p.colonyId == colonyId && dimension.equals(p.dimension)
+                    && com.aexm.colonynations.project.Projects.serves(s, p, p.a);
+                final boolean builtWith = town != null && town.colonyId == colonyId && dimension.equals(town.dimension)
+                    && com.aexm.colonynations.project.Projects.serves(s, p, p.b);
                 if (funder || builtWith)
                 {
                     sum += com.aexm.colonynations.project.Projects.number(b, "amount", 0);

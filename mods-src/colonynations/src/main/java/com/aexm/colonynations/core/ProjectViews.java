@@ -343,7 +343,7 @@ final class ProjectViews
         }
         rows.add(Row.line(Component.translatable("colonynations.gui.project_granary", DiplomacyService.fmt(p.reserve),
             DiplomacyService.fmt(Projects.number(b, "amount", 200))), NationsViewPayload.HEADER));
-        if (!Projects.active(p) || p.reserve <= 1e-6)
+        if (!Projects.serves(state(), p, p.a) || p.reserve <= 1e-6)
         {
             return;
         }

@@ -15,6 +15,8 @@ import com.aexm.colonynations.faction.FactionRank;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.project.JointProject;
+import com.aexm.colonynations.project.Projects;
 import com.aexm.colonynations.settlement.HandOff;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
@@ -22,6 +24,7 @@ import com.aexm.colonynations.sim.Economy;
 import com.aexm.colonynations.util.MathUtil;
 import com.aexm.colonynations.util.Rng;
 import com.aexm.colonynations.war.Demand;
+import com.aexm.colonynations.war.Sieges;
 import com.aexm.colonynations.war.War;
 import com.aexm.colonynations.war.WarAddons;
 import com.aexm.colonynations.war.Wars;
@@ -29,6 +32,7 @@ import com.minecolonies.api.IMinecoloniesAPI;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.managers.interfaces.IRaiderManager;
+import com.minecolonies.api.colony.permissions.IPermissions;
 import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
 import com.minecolonies.api.entity.mobs.AbstractEntityMinecoloniesRaider;
 import net.minecraft.ChatFormatting;
@@ -36,15 +40,21 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Government Phases 4 and 5 in the world (design sections 18 and 19): runs {@link Wars#day} once a day after AI
@@ -52,7 +62,8 @@ import java.util.Set;
  * lets the leaders speak their war, threat, demand and peace lines, and posts the API events. Phase 5: wars that
  * involve a player's faction (config {@code government.war.againstPlayers}, off by default): ultimatums, raids through
  * MineColonies' raid manager (only while its raiders cannot break blocks or doors), caravan interdiction and the
- * War Room actions on the Faction panel.
+ * War Room actions on the Faction panel. Phase 5 part 2 (design section 20): the enemy's guards defend its towns
+ * against the player's faction (MineColonies' Hostile rank) and a member who holds a town's Town Hall area takes it.
  */
 public final class WarService
 {
@@ -62,6 +73,8 @@ public final class WarService
     private static final long RAID_GRACE_TICKS = 24000;
     /** Spawn points tried to find one on the enemy's side of the colony. */
     private static final int SPAWN_TRIES = 5;
+    /** How often the capture clocks run (ticks): once a second. */
+    private static final int CAPTURE_TICKS = 20;
 
     private final NationsService service;
     private final DiplomacyService diplomacy;
@@ -69,6 +82,24 @@ public final class WarService
     private List<String> addons;
     /** Wars whose MineColonies raid has been seen running (in memory; after a restart the grace time applies). */
     private final Set<String> raidSeen = new HashSet<>();
+    /** Captures under way (design 20.3), by town id. In memory: an attempt does not survive a restart. */
+    private final Map<String, Capture> captures = new LinkedHashMap<>();
+
+    /** A capture under way: the town, the war, the player's faction taking it and the seconds held so far. */
+    private static final class Capture
+    {
+        final String town;
+        final String war;
+        final String faction;
+        double held;
+
+        Capture(final String town, final String war, final String faction)
+        {
+            this.town = town;
+            this.war = war;
+            this.faction = faction;
+        }
+    }
 
     WarService(final NationsService service, final DiplomacyService diplomacy)
     {
@@ -258,9 +289,34 @@ public final class WarService
         return best;
     }
 
-    /** Checks running war raids every 5 seconds; a raid MineColonies finished (or never started) is scored. */
+    /**
+     * Every second the capture clocks (20.3); every 5 seconds the enemy guards' ranks (20.3) and running war raids (a raid
+     * MineColonies finished, or never started, is scored).
+     */
     void tick(final long ticks)
     {
+        if (!DiplomacyService.enabled() || !NationsConfig.government())
+        {
+            return;
+        }
+        try
+        {
+            if (ticks % CAPTURE_TICKS == 0)
+            {
+                captureTick();
+            }
+            if (ticks % RAID_POLL_TICKS == 0)
+            {
+                syncHostile();
+            }
+        }
+        catch (final RuntimeException e)
+        {
+            if (errors++ < 3)
+            {
+                ColonyNations.LOGGER.error("[colonynations] war sieges failed", e);
+            }
+        }
         if (ticks % RAID_POLL_TICKS != 0 || state().wars.isEmpty())
         {
             return;
@@ -358,6 +414,299 @@ public final class WarService
                 service.markDirty();
                 return;
             }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ captures (20.3)
+
+    /** The faction a player speaks for: the one they are a member of, or one they own without members. */
+    static Nation factionOfPlayer(final WorldState state, final String uuid)
+    {
+        final Nation n = Factions.factionOf(state, uuid);
+        if (n != null || uuid == null)
+        {
+            return n;
+        }
+        for (final Nation x : state.nations.values())
+        {
+            if (!x.isAi() && !x.ended() && x.members.isEmpty() && uuid.equals(x.ownerUuid))
+            {
+                return x;
+            }
+        }
+        return null;
+    }
+
+    /** Where a real town's Town Hall stands: its Town Hall building, else the colony centre. */
+    static BlockPos hall(final IColony colony)
+    {
+        if (colony.getServerBuildingManager().hasTownHall() && colony.getServerBuildingManager().getTownHall() != null)
+        {
+            return colony.getServerBuildingManager().getTownHall().getPosition();
+        }
+        return colony.getCenter();
+    }
+
+    static boolean inArea(final ServerPlayer p, final IColony colony, final BlockPos hall, final int r)
+    {
+        if (!p.level().dimension().equals(colony.getDimension()))
+        {
+            return false;
+        }
+        final BlockPos at = p.blockPosition();
+        return Math.abs(at.getX() - hall.getX()) <= r && Math.abs(at.getY() - hall.getY()) <= r && Math.abs(at.getZ() - hall.getZ()) <= r;
+    }
+
+    /** Defenders in the Town Hall area: living guard citizens of that colony ({@code IJob#isGuard}, MineColonies API). */
+    static int defenders(final IColony colony, final BlockPos hall, final int r)
+    {
+        final AABB box = new AABB(hall.getX() - r, hall.getY() - r, hall.getZ() - r, hall.getX() + r + 1, hall.getY() + r + 1, hall.getZ() + r + 1);
+        return colony.getWorld().getEntitiesOfClass(AbstractEntityCitizen.class, box, c -> c.isAlive()
+            && c.getCitizenColonyHandler().getColonyId() == colony.getID() && c.getCitizenData() != null && c.getCitizenData().getJob() != null
+            && c.getCitizenData().getJob().isGuard()).size();
+    }
+
+    private void captureTick()
+    {
+        final Wars.Settings s = settings();
+        if (!s.enabled() || !s.againstPlayers())
+        {
+            captures.clear();
+            return;
+        }
+        if (state().wars.isEmpty() && captures.isEmpty())
+        {
+            return;
+        }
+        captureStep(service.server().getPlayerList().getPlayers(), CAPTURE_TICKS / 20.0);
+    }
+
+    /**
+     * One step of every capture (design 20.3), {@code seconds} after the last one: who of {@code players} stands in an
+     * enemy town's Town Hall area starts or keeps a capture; guards of that town in the area stop the clock; nobody of
+     * the faction in it ends the attempt; a town held for {@code captureSeconds} is taken. GameTests pass their own players.
+     */
+    public void captureStep(final Collection<ServerPlayer> players, final double seconds)
+    {
+        final WorldState state = state();
+        final Wars.Settings s = settings();
+        final int r = NationsConfig.WAR_CAPTURE_RADIUS.get();
+        final double need = NationsConfig.WAR_CAPTURE_SECONDS.get();
+        final Map<String, List<ServerPlayer>> inside = new LinkedHashMap<>();
+        final Map<String, IColony> colonies = new LinkedHashMap<>();
+        for (final ServerPlayer pl : players)
+        {
+            if (!pl.isAlive() || pl.isSpectator())
+            {
+                continue;
+            }
+            final Nation own = factionOfPlayer(state, pl.getStringUUID());
+            if (own == null || own.isAi())
+            {
+                continue;
+            }
+            for (final War w : state.wars)
+            {
+                final Nation enemy = w.running() && w.involves(own.id) ? state.nation(w.enemyOf(own.id)) : null;
+                if (enemy == null || !enemy.isAi())
+                {
+                    continue;
+                }
+                for (final Settlement t : Factions.holdings(state, enemy))
+                {
+                    if (Sieges.capturable(state, own, t, s) != null)
+                    {
+                        continue;
+                    }
+                    final IColony colony = colonies.computeIfAbsent(t.id, k -> RealColonies.colony(t));
+                    if (colony != null && inArea(pl, colony, hall(colony), r))
+                    {
+                        inside.computeIfAbsent(t.id, k -> new ArrayList<>()).add(pl);
+                        if (!captures.containsKey(t.id))
+                        {
+                            captures.put(t.id, new Capture(t.id, w.id, own.id));
+                            diplomacy.tell(pl.getStringUUID(), Component.translatable("colonynations.war.capture.started", t.name,
+                                time(need), String.valueOf(r)).withStyle(ChatFormatting.GOLD));
+                        }
+                    }
+                }
+            }
+        }
+        for (final Capture c : List.copyOf(captures.values()))
+        {
+            final Settlement t = state.settlement(c.town);
+            final Nation own = state.nation(c.faction);
+            final Nation ai = t == null ? null : state.nation(t.nation);
+            final War w = own == null || ai == null ? null : Wars.war(state, own.id, ai.id);
+            if (w == null || !w.id.equals(c.war) || Sieges.capturable(state, own, t, s) != null)
+            {
+                captures.remove(c.town);
+                continue;
+            }
+            final List<ServerPlayer> attackers = new ArrayList<>();
+            for (final ServerPlayer pl : inside.getOrDefault(c.town, List.of()))
+            {
+                if (factionOfPlayer(state, pl.getStringUUID()) == own)
+                {
+                    attackers.add(pl);
+                }
+            }
+            final IColony colony = colonies.computeIfAbsent(t.id, k -> RealColonies.colony(t));
+            final int guards = colony == null ? 0 : defenders(colony, hall(colony), r);
+            final Sieges.Clock clock = Sieges.step(c.held, attackers.size(), guards, seconds, need);
+            c.held = clock.seconds();
+            switch (clock.status())
+            {
+                case FAILED -> {
+                    captures.remove(c.town);
+                    for (final String uuid : hearers(own))
+                    {
+                        diplomacy.tell(uuid, Component.translatable("colonynations.war.capture.failed", t.name).withStyle(ChatFormatting.YELLOW));
+                    }
+                }
+                case CAPTURED -> {
+                    captures.remove(c.town);
+                    announce(Sieges.captured(state, w, own, ai, t, state.day), state.day);
+                    service.markDirty();
+                }
+                case CONTESTED -> {
+                    for (final ServerPlayer pl : attackers)
+                    {
+                        pl.displayClientMessage(Component.translatable("colonynations.war.capture.contested", t.name, String.valueOf(guards),
+                            time(c.held), time(need)).withStyle(ChatFormatting.RED), true);
+                    }
+                }
+                case RUNNING -> {
+                    for (final ServerPlayer pl : attackers)
+                    {
+                        pl.displayClientMessage(Component.translatable("colonynations.war.capture.progress", t.name, time(c.held), time(need))
+                            .withStyle(ChatFormatting.GOLD), true);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Seconds held so far of a capture under way at {@code townId}, or -1 (GameTests, the War Room). */
+    public double captureHeld(final String townId)
+    {
+        final Capture c = captures.get(townId);
+        return c == null ? -1 : c.held;
+    }
+
+    /** The town {@code faction} is taking from {@code enemy} now, or null. */
+    String captureOf(final String faction, final String enemy)
+    {
+        for (final Capture c : captures.values())
+        {
+            final Settlement t = state().settlement(c.town);
+            if (c.faction.equals(faction) && t != null && enemy.equals(t.nation))
+            {
+                return c.town;
+            }
+        }
+        return null;
+    }
+
+    static String time(final double seconds)
+    {
+        final int t = (int) Math.floor(seconds + 1e-9);
+        return String.format(Locale.ROOT, "%d:%02d", t / 60, t % 60);
+    }
+
+    private static List<String> hearers(final Nation n)
+    {
+        final List<String> out = new ArrayList<>(n.members.keySet());
+        if (n.ownerUuid != null && !out.contains(n.ownerUuid))
+        {
+            out.add(n.ownerUuid);
+        }
+        return out;
+    }
+
+    /**
+     * Design 20.3: while an AI faction is at war with a player's faction (and {@code hostileGuards} is on), that faction's
+     * members get MineColonies' Hostile rank in the AI faction's real towns, so their guards attack them
+     * (AbstractEntityAIGuard: a player whose rank is hostile is a target) and the members may fight the guards back
+     * (ColonyPermissionEventHandler). Only a Neutral rank is changed; only ranks given here are set back, at peace.
+     */
+    public void syncHostile()
+    {
+        final WorldState state = state();
+        final Wars.Settings s = settings();
+        final boolean on = s.enabled() && s.againstPlayers() && NationsConfig.WAR_HOSTILE_GUARDS.get();
+        for (final Nation ai : state.nations.values())
+        {
+            if (!ai.isAi())
+            {
+                continue;
+            }
+            final Set<String> want = new LinkedHashSet<>();
+            if (on && !ai.ended())
+            {
+                for (final War w : state.wars)
+                {
+                    final Nation other = w.running() && w.involves(ai.id) ? state.nation(w.enemyOf(ai.id)) : null;
+                    if (other != null && !other.isAi())
+                    {
+                        want.addAll(hearers(other));
+                    }
+                }
+            }
+            for (final String sid : ai.settlements)
+            {
+                final Settlement t = state.settlement(sid);
+                if (t == null || want.isEmpty() && t.hostileTo.isEmpty())
+                {
+                    continue;
+                }
+                final IColony colony = RealColonies.colony(t);
+                if (colony == null)
+                {
+                    continue;
+                }
+                final IPermissions perms = colony.getPermissions();
+                for (final String uuid : want)
+                {
+                    final UUID id = uuid(uuid);
+                    if (t.hostileTo.contains(uuid) || id == null)
+                    {
+                        continue;
+                    }
+                    if (perms.getRank(id).getId() == perms.getRankNeutral().getId() && perms.addPlayer(id, diplomacy.playerName(uuid), perms.getRankHostile()))
+                    {
+                        t.hostileTo.add(uuid);
+                        service.markDirty();
+                        diplomacy.tell(uuid, Component.translatable("colonynations.war.hostile_town", t.name).withStyle(ChatFormatting.RED));
+                    }
+                }
+                for (final String uuid : List.copyOf(t.hostileTo))
+                {
+                    if (want.contains(uuid))
+                    {
+                        continue;
+                    }
+                    final UUID id = uuid(uuid);
+                    if (id != null && perms.getRank(id).getId() == perms.getRankHostile().getId())
+                    {
+                        perms.removePlayer(id);
+                    }
+                    t.hostileTo.remove(uuid);
+                    service.markDirty();
+                }
+            }
+        }
+    }
+
+    private static UUID uuid(final String s)
+    {
+        try
+        {
+            return s == null ? null : UUID.fromString(s);
+        }
+        catch (final IllegalArgumentException e)
+        {
+            return null;
         }
     }
 
@@ -554,7 +903,8 @@ public final class WarService
                 }
                 NeoForge.EVENT_BUS.post(new WarDeclaredEvent(w.id, w.attacker, w.defender, w.casusBelli, w.goal));
             }
-            case BATTLE, SIEGE_WON, SIEGE_LOST, LIBERATED, RAID, RAID_ENDED -> NeoForge.EVENT_BUS.post(new BattleResolvedEvent(w.id,
+            case BATTLE, SIEGE_WON, SIEGE_LOST, LIBERATED, RAID, RAID_ENDED, OBJECTIVE_TAKEN, OBJECTIVE_HELD, CAPTURED -> NeoForge.EVENT_BUS.post(
+                new BattleResolvedEvent(w.id,
                 n.kind().name().toLowerCase(Locale.ROOT), n.kind() == Wars.Kind.BATTLE ? null : n.detail().split("\\|")[0], n.delta(), w.score));
             case PEACE -> NeoForge.EVENT_BUS.post(new PeaceSignedEvent(w.id, w.attacker, w.defender, w.term, w.winner));
             default -> {
@@ -681,6 +1031,12 @@ public final class WarService
             case OFFERED -> Component.translatable("colonynations.news.offered", an, bn, Component.translatable("colonynations.peace_term." + n.detail()));
             case OFFER_REFUSED -> Component.translatable("colonynations.news.offer_refused", an, bn,
                 Component.translatable("colonynations.peace_term." + n.detail()));
+            case OBJECTIVE_TAKEN, OBJECTIVE_HELD -> {
+                final JointProject p = Projects.find(state(), n.detail());
+                yield Component.translatable(n.kind() == Wars.Kind.OBJECTIVE_TAKEN ? "colonynations.news.objective_taken" : "colonynations.news.objective_held",
+                    an, bn, p == null ? Component.literal("?") : ProjectService.name(p.type), p == null ? Component.literal("?") : town(p.town));
+            }
+            case CAPTURED -> Component.translatable("colonynations.news.captured", an, bn, town(n.detail()));
         };
     }
 
