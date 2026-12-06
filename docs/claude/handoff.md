@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #28 merged and the Phase 3 PR opened). 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.4.1-keys (new default keys, PR #28) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.9.0-factions2 | 0.6.1-tools (no Government yet) | Factions 02 Phase 3 (0.10.0-factions3) | Factions 02 Phases 4-5, then Government Phases 2-7, then Factions 03-08 | `docs/specs/factions/02_...` + `mods-src/colonynations/docs/factions/roadmap.md` |
+| Colony Nations | 0.10.0-factions3 | 0.6.1-tools (no Government yet) | Factions 02 Phase 4 (0.11.0-factions4) | Factions 02 Phase 5, then Government Phases 2-7, then Factions 03-08 | `docs/specs/factions/02_...` + `mods-src/colonynations/docs/factions/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -81,13 +81,21 @@ check every addon still needs.
   O is Iris), met factions only (the server never sends an unmet faction), cards, detail tabs, pins, show-on-map to
   chat, shared keybind registry (`docs/factions/keybinds.md`); Colony Relations 0.4.1-keys moved its defaults off
   G and J. Design section 11. Portraits still need a look in game (R-F4).
-- Open: Factions 02 Phase 3 PR (branch `claude/project-thread-y3grm8`, 0.10.0-factions3): the faction network.
-  Connectivity to the capital (`faction/Network.java`, design section 12 with a worked example), abstract AI roads,
+- Also on `main`: 0.10.0-factions3 (PR #29, merge 99dd66e, 2026-12-06 11:09 UTC; CI run 47641879810 green, 11/11
+  GameTests): the faction network. Connectivity to the capital (`faction/Network.java`, design section 12 with a worked example), abstract AI roads,
   cut-off settlements (route past a Hostile faction) lose morale and faction Stability, freight, migration, knowledge
   and settlement roles (datapack `settlement_roles/`) in towns Colony Nations simulates, reinforcement as a hook,
   open-borders Friend rank for every faction member (R-F7), config `factions.network`, events
   `SettlementCutOffEvent` and `FactionRoadEvent`, API `connectivity`/`cutOff`/`settlementRole`, own-faction network
   view in the panel. No save schema change.
+- Open: Factions 02 Phase 4 PR (branch `claude/project-thread-y3grm8`, 0.11.0-factions4): faction goals. 11 goals
+  and an 11-entry interaction matrix (datapack `goals/`, `goal_interactions/`, from `tools/textgen/factions.py`);
+  government weights cite Historical Basis section 14 (sources G1-G9). `faction/Goals.java` and `faction/Terrain.java`
+  (pure, `GoalsTest`); `FactionService#runGoals` at dawn (capital terrain probed once from the biome source, review
+  every 30 days with 15 % hysteresis, forced by a new leader, government or capital; Opinion drift "Goals" capped at
+  +-25). Goals weigh treaty factors, proposal chance, reach of new settlements, build needs, road length and raids.
+  Config `factions.goals`, `GoalChangedEvent`, API `goals`, panel rows by insight. Design section 13, risks
+  R-F22..R-F26. No save schema change.
 - Next: Factions 02 Phases 4 and 5 (`docs/factions/roadmap.md`). Then Government Phase 2: policies and decrees, Stability and
   Legitimacy change, succession per type, player delegation (`docs/government/roadmap.md`); risk R-G2 needs a cited
   source for Monarchy hereditary succession first. Then specs 03 to 08.
