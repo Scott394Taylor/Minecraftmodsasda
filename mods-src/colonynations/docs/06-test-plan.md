@@ -11,6 +11,7 @@
 | `trade/TradeTest` | prices, embargo, caravans (B4, B5) |
 | `trade/MarketTest` | Phase 4: stock, keep and room, quotes and refusals, purse, trade opinion, caravans (merge, loss, payment), contracts (deliver, miss, break, short, complete, limit, lapse), save ([13](13-phase-4.md)) |
 | `project/FundingTest` | funding and reneging (04) |
+| `event/EventsTest`, `diplomacy/AiDiplomacyTest`, `nation/SuccessionTest`, `sim/WorldSoakTest` | Phase 6: the event rate, triggers, choices and defaults, AI-to-AI decisions, incidents, embargoes and trade, successions, and a 100-day world of 80 settlements timed per day ([15](15-phase-6.md)) |
 | `project/ProjectsTest` | Phase 5: the AI's weighing and counter-offers, goods by value, a trade road funded, built, kept up and paused, reneging both ways, leaving, limits, market fair, prestige, granary, save ([14](14-phase-5.md)) |
 | `worldgen/SitePlannerTest` | deterministic sites, spawn distance, neighbour rule |
 | `nation/FoundingTest`, `nation/PlayerNationsTest` | culture choice, joining, player nations, colony deletion |
@@ -72,6 +73,19 @@ Data: `tools/validate_data.py` (JSON schemas, cross references, lang keys, at le
 4. Once both sides have paid, `/colonynations projects` shows it building; `projects finish <id>` and `advance 1` finish it. The market page of their towns now shows fewer days on the road.
 5. Leave a funding project from its page: the confirmation states trust -15 and opinion -20; the nation page then shows "Reneged on a joint project".
 
-## 100-day soak in game (Phase 6)
+## GameTests (Phase 6)
 
-A test world with 30+ settlements, `/colonynations advance` in 10-day steps, measuring tick time with Spark. Exit: no tick over 50 ms caused by Colony Nations, no growing save.
+`EventGameTests#eventsAndSoak`, batch `colonynations_phase6`, same CI job: events against a real colony (an aid request paid from the warehouse by value, a gift unloaded by caravan, a default on the due day with the happiness modifier on every citizen, a leader change with news and its event), then the 100-day soak: 30+ more AI settlements, the player meets every nation, eventFrequency 3.5, and 100 days pass with the mod's own tick simulating the towns. It checks the event count against 100 x 0.5 within 4 sd, AI treaties signed and reported, a new day under 25 ms on average with at most 3 over 50 ms, and the mod's tick under 2 ms on average; the numbers are in the log. Details in [15-phase-6.md](15-phase-6.md) section 7.
+
+## In-game checks for Phase 6 (manual)
+
+1. `/colonynations diplomacy meet <nation>`, then `/colonynations events fire gift_received <nation>`: an event card appears in chat. Hover each choice: the preview lists what it does. Click Accept: the outcome lines follow; after the caravan's days (`/colonynations advance 1` per day) the luxury goods are in the warehouse.
+2. Open the Town Hall's Nations bookmark: "Diplomatic events" on the left page; the event page shows days left, the default and a Choose button per choice (or why not).
+3. Fire `envoy_insulted` and do not answer; `/colonynations advance 3`: chat says it took the default; citizens' happiness drops a little for 7 days.
+4. `/colonynations leader <nation>`: chat news of the new ruler; A New Ruler opens; the nation's page says "Ruling since day N".
+5. `/colonynations ai decide` a few times, then `/colonynations ai`: treaties between AI nations; a nation's page lists its dealings with nations you know.
+6. Play a while, then `/colonynations perf`: Colony Nations' mean tick time and the cost of each new day.
+
+## 100-day soak in game (Phase 6, on a copy of Scott's world)
+
+A copy of the world with 30+ settlements, `/colonynations advance` in 10-day steps, `/colonynations perf` and Spark for tick time. Exit: no tick over 50 ms caused by Colony Nations, no growing save. The CI soak (above) covers the rules; this one covers the real pack.

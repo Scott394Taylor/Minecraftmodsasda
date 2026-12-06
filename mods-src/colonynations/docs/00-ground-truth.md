@@ -92,6 +92,8 @@ Every MineColonies/Structurize call Colony Nations makes:
 | `IColony#getServerBuildingManager().getWareHouses()`, `IWareHouse#getID, getContainers`, `AbstractTileEntityRack#getInventory` (racks and the warehouse hut itself), `IColony#getRequestManager().onColonyUpdate(IDeliverable#matches)`, `IColony#getCenter, getName, getDimension` | core/WarehouseStore, TradeService (Phase 4: caravans unload into and contracts take from the warehouse) |
 | `IColony#getResearchManager().getResearchTree().getResearchInProgress()`, `ILocalResearch#getProgress, setProgress, getBranch, getId, getDepth`, `IGlobalResearchTree#getInstance().getBranchData(branch).getBaseTime(depth)`, `IResearchManager#markDirty` | core/ProjectService (Phase 5: academy research speed) |
 | `IColony#getRaiderManager().willRaidTonight()`, `IColony#getPermissions().getOwner()` | core/ProjectService (Phase 5: watchtower raid warning) |
+| `ICitizenData#getCitizenHappinessHandler()`, `ICitizenHappinessHandler#getModifier, addModifier`, `ExpirationBasedHappinessModifier`, `StaticHappinessSupplier` (MineColonies drops unknown modifier ids on load, `CitizenHappinessHandler#read`, so it is re-applied every minute) | core/EventService (Phase 6: event happiness) |
+| `ICitizenManager#spawnOrCreateCivilian, getMaxCitizens, getCurrentCitizenCount` | core/EventService (Phase 6: refugees join) |
 | `IColonyManager#getBuildingView, getColonyView`, `IColonyView#getClientBuildingManager().getTownHall`, `ITownHallView` (client) | ui/ClientEvents |
 | `AbstractWindowTownHall`, `BuildingTownHall.View` (**core classes**, client) and BlockUI `Loader, BOScreen, BOWindow, Pane, Button, Text, ScrollingList` | ui/TownHallTabs, ui/WindowNations (the Nations page, built like Colony Trade's Trade page) |
 

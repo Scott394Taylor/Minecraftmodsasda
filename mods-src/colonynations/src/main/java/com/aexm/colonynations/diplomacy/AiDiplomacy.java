@@ -36,8 +36,10 @@ import java.util.function.Predicate;
  *   trade    : weekly, partners with a trade agreement (or an alliance) move up to 4 units of each resource from
  *              the capital that can spare it to the capital that needs it; the value counts as trade (Phase 4 rule)
  * </pre>
- * Worked example (AiDiplomacyTest): two Valeborn monarchies (same culture +10, same government +3) start Neutral
- * at opinion 13 with trust 50. On the first decision both value open borders above their threshold and sign it.
+ * Worked example (AiDiplomacyTest): two Valeborn monarchies whose rulers are peaceful and mercantile start at base
+ * 28 (culture +10, government +3, traits +15), Cordial. A trade agreement is worth U = 14.56 to each (terms 14.56,
+ * relation 7, risk 2, threshold 5). With multiplier 3 a monarchy decides every 6 days: on day 6 n1 proposes the
+ * trade agreement and n2 accepts; n2, now Friendly at opinion 40, then proposes non-aggression (17.16) and n1 accepts.
  */
 public final class AiDiplomacy
 {

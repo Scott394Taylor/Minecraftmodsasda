@@ -9,6 +9,6 @@
 | **3** (PR, 2026-12-06; [12](12-phase-3.md)) | Diplomacy core: meeting nations, envoys, treaties, proposal composer, ledger, Town Hall Nations tab, network, native alliance mirroring | Sign and break each treaty in game; the AI's answers match the formulas |
 | **4** (PR, 2026-12-06; [13](13-phase-4.md)) | Trade: markets per settlement, contracts, caravans to the warehouse, Trade Post coins | Buy and sell with prices from B4; a caravan arrives after the computed days |
 | **5** (PR, 2026-12-06; [14](14-phase-5.md)) | Joint projects: funding, building, upkeep, benefits | Fund and finish a trade road; reneging costs trust |
-| **6** | Events, AI-to-AI diplomacy, leader changes, balance, in-game 100-day soak | 30+ settlements, no TPS loss, events fire at the configured rate |
+| **6** (PR, 2026-12-06; [15](15-phase-6.md)) | Events, AI-to-AI diplomacy, leader changes, balance, in-game 100-day soak | 30+ settlements, no TPS loss, events fire at the configured rate |
 
 Each phase is its own PR, built by CI, installed on Scott's PC only after a backup and his go-ahead.

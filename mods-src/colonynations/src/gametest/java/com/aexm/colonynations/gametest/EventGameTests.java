@@ -69,6 +69,7 @@ import java.util.Set;
  *   <li><b>Give</b>: an aid request started with the admin helper; the generous answer is refused while the
  *       warehouse is short, then takes food and wood by value from the real warehouse and raises opinion and trust.</li>
  *   <li><b>Receive</b>: accepting a gift sends a caravan that unloads luxury goods into the warehouse.</li>
+ *   <li><b>Refugees</b>: welcomed refugees become citizens of the colony (up to its free beds) and leave their town.</li>
  *   <li><b>Default</b>: an insult nobody answers takes its default on the due day; the colony's citizens get the
  *       Colony Nations happiness modifier (factor 1 - 3/10).</li>
  *   <li><b>Leader change</b>: a new ruler, the news in the ledger and the leader_change event.</li>
@@ -361,7 +362,26 @@ public final class EventGameTests
             check(luxGot + 1e-6 >= 6 / Events.ITEMS_PER_UNIT, "the warehouse got " + luxGot + " luxury units, expected at least " + 6 / Events.ITEMS_PER_UNIT);
             note("gift arrived after " + giftDays + " days: +" + round(luxGot) + " luxury units");
 
-            // 3. Default: an insult nobody answers.
+            // 3. Refugees: welcomed ones become citizens of the colony, up to its free beds.
+            insert(store, item("minecraft:bread"), Projects.itemsFor(content.tradeGoods.get("bread"), 32 / Events.ITEMS_PER_UNIT) + 16);
+            note("fire refugees: " + events.adminFire(self, "refugees", ai).getString());
+            final GameEvent refugees = Events.openWith(state, self.id, ai.id);
+            check(refugees != null && refugees.type.equals("refugees"), "no open refugees event");
+            final Settlement refugeeTown = state.settlement(refugees.town);
+            final int townPeople = refugeeTown.population;
+            final int citizensBefore = home.getCitizenManager().getCurrentCitizenCount();
+            final int freeBeds = Math.max(0, home.getCitizenManager().getMaxCitizens() - citizensBefore);
+            note("welcome refugees: " + events.choose(player, refugees.id, "welcome").getString());
+            check(refugees.state == GameEvent.State.ANSWERED, "the refugees event is " + refugees.state);
+            final int joined = home.getCitizenManager().getCurrentCitizenCount() - citizensBefore;
+            check(joined >= 1 && joined <= Math.min(3, freeBeds), joined + " newcomers joined with " + freeBeds + " free beds");
+            check(refugeeTown.population == Math.max(1, townPeople - joined), refugeeTown.name + " has " + refugeeTown.population + " people, had "
+                + townPeople);
+            note(joined + " refugees joined (free beds " + freeBeds + "); " + refugeeTown.name + " " + townPeople + " -> " + refugeeTown.population
+                + " people; the welcome's own -3 happiness applies too");
+            state.moods.removeIf(m -> refugees.id.equals(m.event));
+
+            // 4. Default: an insult nobody answers.
             note("fire envoy_insulted: " + events.adminFire(self, "envoy_insulted", ai).getString());
             final GameEvent insult = Events.openWith(state, self.id, ai.id);
             check(insult != null && insult.type.equals("envoy_insulted"), "no open insult event");
@@ -385,11 +405,11 @@ public final class EventGameTests
                     with++;
                 }
             }
-            check(with == citizens, with + " of " + citizens + " citizens have the 0.7 happiness modifier");
+            check(citizens > 0 && with == citizens, with + " of " + citizens + " citizens have the 0.7 happiness modifier");
             note("insult defaulted to '" + insult.choice + "' on day " + state.day + "; " + with + " of " + citizens
                 + " citizens have happiness factor 0.7 until day " + mood.untilDay);
 
-            // 4. Leader change: a new ruler, news and the leader_change event.
+            // 5. Leader change: a new ruler, news and the leader_change event.
             final String oldLeader = ai.leaderName;
             final int successions = ai.successions;
             final Succession.Change change = svc.ai().forceSuccession(ai);

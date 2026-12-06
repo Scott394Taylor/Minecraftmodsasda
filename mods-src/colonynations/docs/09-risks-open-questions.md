@@ -17,6 +17,7 @@
 | R11 | Friend rank from open borders is MineColonies' stock Friend rank (includes hitting citizens) | low | a player with open borders can hurt townsfolk | hurting townsfolk still costs standing ([10](10-player-relations.md)), which ends the treaty when it falls far enough |
 | R12 | Caravans put goods straight into warehouse racks (Phase 4); MineColonies' warehouse bookkeeping might not see them until its next scan | low | couriers notice delivered goods late | the request system is told after each arrival (`onColonyUpdate`); racks are the same blocks couriers fill |
 | R13 | An AI town trades from its abstract stock, also while its real colony is awake (its real warehouse is never stocked, R3) | by design | what you see in their warehouse does not match the market | the market page shows the abstract stock's effect directly (available lots, room); `/colonynations trade market <town>` prints the stock |
+| R14 | Event happiness uses a modifier id MineColonies does not know; it drops it when a citizen loads and its happiness window does not list it | certain | the effect is invisible in MineColonies' window and gone for up to a minute after a load | re-applied every minute from Colony Nations' save; the chat card and event page say what it does; `eventColonyHappiness` turns it off |
 
 ## Open questions for Scott
 
@@ -34,6 +35,9 @@
 - **Q12 Trade Post coins.** Trade Post is not in the pack and its coin's item id could not be confirmed, so `tradePostCoinItem` is empty and emeralds are the currency. Add Trade Post, or stay with emeralds?
 - **Q13 Project structures.** Joint projects are simulated (no blocks placed). Build real structures at the site (needs blueprints for 8 projects and a builder), or keep them abstract?
 - **Q14 Morale and defense for your colony.** The market fair, monument, watchtowers and fortress only help the AI town. Also give your colony a happiness or guard bonus (needs MineColonies core calls), or leave it?
+- **Q15 Event pace.** One event a week on average while you are online (`eventFrequency` 1), at most 2 waiting. More, fewer, or also while you are offline?
+- **Q16 AI politics pace.** AI nations decide 5 times less often than you can send envoys (`aiDecisionMultiplier` 5). In the 100-day test about 160 treaties were signed among 67 nations and no pair turned Hostile. Livelier (lower multiplier, more incidents) or calmer?
+- **Q17 War.** Hostile AI pairs only embargo each other (and post `HostilityEvent`). Should AI nations ever fight (raids between towns, towns changing hands), or stay at embargoes?
 
 ## Unverified
 

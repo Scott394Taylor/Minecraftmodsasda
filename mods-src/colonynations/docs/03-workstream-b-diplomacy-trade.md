@@ -74,6 +74,8 @@ Markets per town (keep a week's use, sell the rest, buy into free storage, pay f
 
 14 datapack events (aid request, border dispute, refugees, caravan attacked, envoy insulted, festival invitation, project overrun, take sides, smuggling, scholar exchange, treaty renewal, leader change, plague rumor, gift received), each with 3-4 choices that all have a cost and a benefit, and a default choice if the player does not answer within `responseDays`. Effect types are listed in `tools/textgen/events.py` and checked by `tools/validate_data.py`.
 
+Built in Phase 6 ([15-phase-6.md](15-phase-6.md)): the daily roll (`eventFrequency` per week, only while the owner is online), triggers per event, the chat card and Town Hall pages, defaults that never take anything, effects on the real colony (warehouse, caravans, happiness, newcomers, research), AI-to-AI diplomacy (B6 of the spec: the same treaty rules among AI nations at a lower frequency, incidents, embargoes, trade, news to players who know both) and leader changes.
+
 ## B7. Hostility stops short of war
 
 Hostile nations can embargo, close borders and protest; Colony Nations never attacks. Each hostile step posts `HostilityEvent` (cancellable) so a war addon can take over. `mapHostileRank` (off) would give hostile players MineColonies' Hostile rank in AI colonies; MineColonies guards attack Hostile-rank players (`core/colony/permissions/Permissions.java:233`, `core/colony/pvp/AttackingPlayer.java:63`), so it stays off by default.
