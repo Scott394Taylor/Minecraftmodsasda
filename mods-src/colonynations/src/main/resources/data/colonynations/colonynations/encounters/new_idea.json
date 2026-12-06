@@ -1,0 +1,38 @@
+{
+  "weight": 1.0,
+  "minStanding": "neutral",
+  "options": [
+    {
+      "id": "praise_invention",
+      "virtues": [
+        "flattery",
+        "curiosity"
+      ]
+    },
+    {
+      "id": "warn_old_ways",
+      "virtues": [
+        "tradition"
+      ]
+    },
+    {
+      "id": "test_it",
+      "virtues": [
+        "courage",
+        "curiosity"
+      ]
+    },
+    {
+      "id": "ask_price",
+      "virtues": [
+        "thrift"
+      ]
+    },
+    {
+      "id": "mock_it",
+      "virtues": [
+        "mockery"
+      ]
+    }
+  ]
+}

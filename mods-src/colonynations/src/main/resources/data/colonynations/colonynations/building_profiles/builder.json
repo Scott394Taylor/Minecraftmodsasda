@@ -1,0 +1,8 @@
+{
+  "type": "builder",
+  "blueprint": "builder",
+  "produces": {
+    "goods": 0.2
+  },
+  "buildPoints": 4
+}

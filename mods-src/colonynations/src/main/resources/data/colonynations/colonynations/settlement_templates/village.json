@@ -1,0 +1,51 @@
+{
+  "tier": "village",
+  "population": 8,
+  "buildings": [
+    {
+      "type": "townhall",
+      "level": 2,
+      "count": 1
+    },
+    {
+      "type": "residence",
+      "level": 2,
+      "count": 3
+    },
+    {
+      "type": "farmer",
+      "level": 2,
+      "count": 1
+    },
+    {
+      "type": "fisherman",
+      "level": 1,
+      "count": 1
+    },
+    {
+      "type": "builder",
+      "level": 2,
+      "count": 1
+    },
+    {
+      "type": "lumberjack",
+      "level": 1,
+      "count": 1
+    },
+    {
+      "type": "miner",
+      "level": 1,
+      "count": 1
+    },
+    {
+      "type": "warehouse",
+      "level": 1,
+      "count": 1
+    },
+    {
+      "type": "guardtower",
+      "level": 1,
+      "count": 1
+    }
+  ]
+}

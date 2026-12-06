@@ -1,0 +1,271 @@
+package com.aexm.colonynations.core;
+
+import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.api.event.RelationChangedEvent;
+import com.aexm.colonynations.api.event.SettlementTierChangedEvent;
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.NationsDataLoader;
+import com.aexm.colonynations.diplomacy.Relation;
+import com.aexm.colonynations.diplomacy.Relations;
+import com.aexm.colonynations.diplomacy.Standing;
+import com.aexm.colonynations.persist.NationsSavedData;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Materializer;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.sim.DayReport;
+import com.aexm.colonynations.sim.TimeSlicer;
+import com.aexm.colonynations.sim.WorldSim;
+import com.aexm.colonynations.worldgen.SiteWatcher;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * The server-side heart of Colony Nations: owns the saved {@link WorldState}, advances the day clock, time-slices
+ * the abstract simulation (spec: at most {@code settlementsPerTick} settlement-days per tick, never a loop over all
+ * settlements in one tick), and drives the {@link SiteWatcher} (planning) and {@link Materializer} (founding).
+ * Everything runs on the server thread. Any exception is caught and logged so a bug here never stops the server tick.
+ */
+public final class NationsService
+{
+    private static volatile NationsService current;
+
+    private final MinecraftServer server;
+    private final NationsSavedData data;
+    private final TimeSlicer slicer = new TimeSlicer();
+    private final SiteWatcher watcher = new SiteWatcher();
+    private final Materializer materializer = new Materializer();
+    private final Map<String, Standing> lastStanding = new HashMap<>();
+    private final Set<String> awake = new HashSet<>();
+    private final TalkService talk = new TalkService(this);
+    private long ticks;
+    private boolean coloniesSynced;
+    private int errors;
+
+    private NationsService(final MinecraftServer server)
+    {
+        this.server = server;
+        this.data = NationsSavedData.get(server);
+    }
+
+    public static Optional<NationsService> current()
+    {
+        return Optional.ofNullable(current);
+    }
+
+    public static NationsService of(final MinecraftServer server)
+    {
+        NationsService s = current;
+        if (s == null || s.server != server)
+        {
+            s = new NationsService(server);
+            current = s;
+        }
+        return s;
+    }
+
+    public static void clear()
+    {
+        current = null;
+    }
+
+    public static void onServerTick(final ServerTickEvent.Post event)
+    {
+        if (!NationsConfig.loaded() || !NationsConfig.ENABLED.get())
+        {
+            return;
+        }
+        final NationsService service = of(event.getServer());
+        try
+        {
+            service.tick();
+        }
+        catch (final RuntimeException e)
+        {
+            // Never let an addon bug stop the server tick; log the first few with stack traces, then count.
+            if (service.errors++ < 5)
+            {
+                ColonyNations.LOGGER.error("[colonynations] tick failed; skipping this tick", e);
+            }
+        }
+    }
+
+    public MinecraftServer server()
+    {
+        return server;
+    }
+
+    public WorldState state()
+    {
+        return data.state();
+    }
+
+    public Content content()
+    {
+        return NationsDataLoader.content();
+    }
+
+    public SiteWatcher watcher()
+    {
+        return watcher;
+    }
+
+    public Materializer materializer()
+    {
+        return materializer;
+    }
+
+    public TalkService talk()
+    {
+        return talk;
+    }
+
+    public boolean isAwake(final String settlementId)
+    {
+        return awake.contains(settlementId);
+    }
+
+    public void markDirty()
+    {
+        data.setDirty();
+    }
+
+    void tick()
+    {
+        ticks++;
+        final Content content = content();
+        if (content.cultures.isEmpty())
+        {
+            return;
+        }
+        final WorldState state = state();
+        final ServerLevel overworld = server.overworld();
+        if (state.installedGameTime < 0)
+        {
+            state.installedGameTime = overworld.getGameTime();
+            markDirty();
+        }
+
+        if (!coloniesSynced)
+        {
+            coloniesSynced = true;
+            MineColoniesHooks.registerExisting(this);
+        }
+
+        advanceClock(overworld.getDayTime() / 24000L);
+
+        if (NationsConfig.SIMULATION.get())
+        {
+            simulateSlice(content, NationsConfig.SETTLEMENTS_PER_TICK.get());
+        }
+        if (ticks % 20 == 0)
+        {
+            AwakeTracker.update(this, awake);
+        }
+        TownKeeper.tick(this, awake, ticks);
+        if (NationsConfig.SPAWNING.get())
+        {
+            if (ticks % 40 == 0)
+            {
+                watcher.planAroundPlayers(this);
+            }
+            watcher.poll(this);
+            materializer.tick(this, ticks);
+        }
+    }
+
+    /**
+     * Days follow the overworld clock (sleeping skips a night = a new day, like MineColonies), but only forward:
+     * {@code /time set} backwards never rewinds the simulation. Jumps are applied at once; catch-up per settlement
+     * is capped by {@code maxCatchUpDays}.
+     */
+    void advanceClock(final long clockDay)
+    {
+        final WorldState state = state();
+        if (state.clockDay < 0 || clockDay < state.clockDay)
+        {
+            state.clockDay = clockDay;
+            markDirty();
+            return;
+        }
+        if (clockDay > state.clockDay)
+        {
+            state.day += clockDay - state.clockDay;
+            state.clockDay = clockDay;
+            onNewDay();
+        }
+    }
+
+    /** Forces the clock forward (command {@code /colonynations advance}). */
+    public void advanceDays(final int days)
+    {
+        state().day += days;
+        onNewDay();
+    }
+
+    /** Command helper: simulate everything queued right now instead of over the next ticks. Returns settlements run. */
+    public int runAllPending()
+    {
+        int n = 0;
+        while (slicer.pending() > 0)
+        {
+            n += Math.min(slicer.pending(), 64);
+            simulateSlice(content(), 64);
+        }
+        return n;
+    }
+
+    private void onNewDay()
+    {
+        final WorldState state = state();
+        final List<String> ids = state.settlements.values().stream().filter(s -> WorldSim.simulated(s, awake.contains(s.id))).map(s -> s.id).toList();
+        slicer.enqueueAll(ids);
+        for (final Relation r : state.relations.values())
+        {
+            Relations.prune(r, state.day);
+            Relations.dailyDrift(r);
+            final Standing now = Relations.standing(r, state.day);
+            final Standing before = lastStanding.put(r.key(), now);
+            if (before != null && before != now)
+            {
+                NeoForge.EVENT_BUS.post(new RelationChangedEvent(r.a, r.b, before.id(), now.id()));
+            }
+        }
+        talk.onNewDay(state.day);
+        markDirty();
+    }
+
+    private void simulateSlice(final Content content, final int perTick)
+    {
+        if (slicer.pending() == 0)
+        {
+            return;
+        }
+        final WorldState state = state();
+        for (final String id : slicer.take(perTick))
+        {
+            final Settlement s = state.settlement(id);
+            if (s == null || !WorldSim.simulated(s, awake.contains(id)))
+            {
+                continue;
+            }
+            for (final DayReport report : WorldSim.catchUp(state, content, s, NationsConfig.MAX_CATCH_UP_DAYS.get()))
+            {
+                if (report.tierChanged())
+                {
+                    NeoForge.EVENT_BUS.post(new SettlementTierChangedEvent(s.id, report.tierBefore.id(), report.tierAfter.id()));
+                }
+            }
+            markDirty();
+        }
+    }
+}

@@ -1,0 +1,24 @@
+{
+  "requiresStanding": "allied",
+  "requiresTreaties": [
+    "non_aggression"
+  ],
+  "durationDays": 120,
+  "risk": 15,
+  "factors": {
+    "security": 8,
+    "trade": 4,
+    "prestige": 3,
+    "peace": 3,
+    "independence": -4
+  },
+  "signOpinion": 20,
+  "breakOpinion": -60,
+  "breakTrust": -50,
+  "includes": [
+    "open_borders",
+    "trade_agreement",
+    "non_aggression",
+    "defensive_pact"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "type": "guardtower",
+  "blueprint": "guardtower",
+  "defensePerLevel": 3,
+  "buildPoints": 5,
+  "repeatable": true
+}

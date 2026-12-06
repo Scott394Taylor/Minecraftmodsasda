@@ -1,0 +1,51 @@
+{
+  "settlementPrefixes": [
+    "Jin",
+    "Lan",
+    "Mei",
+    "Shu",
+    "Tao",
+    "Yun",
+    "Hua",
+    "Lin",
+    "Qing",
+    "Ren",
+    "Bai",
+    "Xiu"
+  ],
+  "settlementSuffixes": [
+    "zhou",
+    "an",
+    "ling",
+    "he",
+    "shan",
+    "tai",
+    "men",
+    "ping"
+  ],
+  "nationForms": [
+    "colonynations.nationform.court",
+    "colonynations.nationform.dominion",
+    "colonynations.nationform.realm"
+  ],
+  "leaderFirst": [
+    "Lian",
+    "Wei",
+    "Mei",
+    "Jun",
+    "Xiulan",
+    "Hao",
+    "Yue",
+    "Shen",
+    "Ying",
+    "Bo"
+  ],
+  "leaderLast": [
+    "of the Jade Gate",
+    "Lantai",
+    "Qingshan",
+    "of the Nine Terraces",
+    "Yunhe",
+    "Baili"
+  ]
+}

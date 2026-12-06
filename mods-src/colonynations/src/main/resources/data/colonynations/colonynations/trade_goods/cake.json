@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:cake",
+  "resource": "luxury",
+  "basePrice": 0.6,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

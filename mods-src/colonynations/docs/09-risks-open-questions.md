@@ -1,0 +1,30 @@
+# 09 Risks and open questions
+
+## Risks
+
+| # | Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|---|
+| R1 | MineColonies changes internal behaviour the founding relies on (fancy placement registering huts, `onUpgradeComplete`) | medium on updates | founding breaks | only public API used; pinned `[1.1.1420,)`; re-run the in-game founding check on every MineColonies update |
+| R2 | A fake-player-owned colony behaves oddly (owner offline forever, permissions UI) | medium | cosmetic or protection issues | owner removed from subscribers; real players get MineColonies' default Neutral rank (cannot break blocks) |
+| R3 | Real AI colonies have citizens without food when a player is near (MineColonies simulates them for real) | medium | starving citizens visible | Phase 2 stocks the warehouse from the abstract stock on wake |
+| R4 | Raids in AI colonies (MineColonies raids active colonies) | medium | buildings damaged while the player watches | allowed (it is MineColonies' world); the next sleep sync copies the real state |
+| R5 | Mixed styles when a pack lacks a hut | high for some packs | looks patchy | fallback order: culture packs, then Minecolonies Original |
+| R6 | Terrain fill/clearing looks rough on slopes | medium | cosmetic | roughness limit 3.5, max fill 8, 9 candidate centres |
+| R7 | Save growth from rejected-region records | low | small | one short string per region; could be compacted later |
+| R8 | Chunk loads during a paste if the player leaves mid-founding | low | brief load | one founding at a time; Structurize finishes in seconds |
+| R9 | Unexplored check misses chunks a player only flew over | by design | a settlement may appear in land seen from far | threshold is time spent (1 minute), as Scott chose |
+
+## Open questions for Scott
+
+- **Q1 Colony Trade overlap.** Keep the two mods separate with the same caravan rules (recommended), or later fold Colony Trade's routes into Colony Nations?
+- **Q2 Density.** Default one settlement per 1500×1500 region and none within 1000 blocks of spawn (spec default). Fine for your world?
+- **Q3 Player colonies.** One nation per colony (spec default) or one nation for all your colonies (`groupPlayerColonies`)?
+- **Q4 Marriage alliances.** Colony Relations handles relationships inside one colony. A marriage between your leader and an AI leader needs cross-colony support there. Build that in Colony Relations (Phase 3 here), or drop marriage alliances?
+- **Q5 Hostile rank.** Keep `mapHostileRank` off (hostile nations only embargo and protest, guards never attack you), or turn it on?
+- **Q6 Currency.** Emeralds (spec default) unless Trade Post is added.
+
+## Unverified
+
+- War 'N Taxes on 1.21.1 NeoForge: I cannot confirm this.
+- Dynasty internals: no source available.
+- The founding pipeline has compiled in CI but has not been run in game yet.

@@ -1,0 +1,65 @@
+{
+  "trigger": "project_overrun",
+  "weight": 0.8,
+  "responseDays": 4,
+  "defaultChoice": "pause",
+  "choices": [
+    {
+      "id": "pay_share",
+      "effects": [
+        {
+          "type": "project_cost",
+          "multiplier": 1.2
+        },
+        {
+          "type": "trust",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "pay_all",
+      "effects": [
+        {
+          "type": "project_cost",
+          "multiplier": 1.4
+        },
+        {
+          "type": "opinion",
+          "amount": 12,
+          "days": 40,
+          "reason": "colonynations.modifier.paid_overrun"
+        },
+        {
+          "type": "trust",
+          "amount": 6
+        }
+      ]
+    },
+    {
+      "id": "pause",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": -4,
+          "days": 20,
+          "reason": "colonynations.modifier.project_paused"
+        }
+      ]
+    },
+    {
+      "id": "cancel",
+      "effects": [
+        {
+          "type": "project_cancel"
+        },
+        {
+          "type": "opinion",
+          "amount": -12,
+          "days": 40,
+          "reason": "colonynations.modifier.project_cancelled"
+        }
+      ]
+    }
+  ]
+}

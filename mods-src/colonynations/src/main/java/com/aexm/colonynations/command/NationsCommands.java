@@ -1,0 +1,388 @@
+package com.aexm.colonynations.command;
+
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.diplomacy.Relation;
+import com.aexm.colonynations.diplomacy.Relations;
+import com.aexm.colonynations.diplomacy.Reputation;
+import com.aexm.colonynations.diplomacy.Reputations;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.BuildingRecord;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.settlement.Strength;
+import com.aexm.colonynations.util.MathUtil;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * {@code /colonynations}. {@code talk <token> <action> [option]} is for everyone: it is what the clickable chat menu
+ * of a town conversation runs (core/TalkService). Everything else is admin and test tooling (op level 2):
+ * <ul>
+ *   <li>{@code status}: day, counts, founding progress.</li>
+ *   <li>{@code list}: nations; {@code list settlements}: the 15 nearest settlements.</li>
+ *   <li>{@code inspect <settlementId>}: tier, population, morale, buildings, stock.</li>
+ *   <li>{@code nearest}: the nearest settlement and its state.</li>
+ *   <li>{@code found <settlementId>}: found a planned settlement now (site checks still apply).</li>
+ *   <li>{@code plan}: plan the regions around you now instead of waiting for the next scan.</li>
+ *   <li>{@code advance <days>}: run the simulation forward.</li>
+ *   <li>{@code relation <nationA> <nationB>}: opinion, trust and standing.</li>
+ *   <li>{@code reputation <settlementId> [set <opinion>]}: your standing with a town; {@code set} moves it (testing).</li>
+ * </ul>
+ */
+public final class NationsCommands
+{
+    private NationsCommands()
+    {
+    }
+
+    public static void register(final RegisterCommandsEvent event)
+    {
+        final var root = Commands.literal("colonynations");
+        // Player-facing: the clickable chat menu of a town conversation (core/TalkService).
+        root.then(Commands.literal("talk").requires(CommandSourceStack::isPlayer)
+            .then(Commands.argument("token", IntegerArgumentType.integer())
+                .then(Commands.argument("action", StringArgumentType.word()).executes(c -> talk(c, null))
+                    .then(Commands.argument("option", StringArgumentType.word()).executes(c -> talk(c, StringArgumentType.getString(c, "option")))))));
+        // Admin and test tooling (op level 2).
+        root.then(admin("status").executes(NationsCommands::status));
+        root.then(admin("list").executes(NationsCommands::listNations)
+            .then(Commands.literal("settlements").executes(NationsCommands::listSettlements)));
+        root.then(admin("inspect").then(Commands.argument("settlement", StringArgumentType.word())
+            .suggests((c, b) -> SharedSuggestionProvider.suggest(ids(true), b)).executes(NationsCommands::inspect)));
+        root.then(admin("nearest").executes(NationsCommands::nearest));
+        root.then(admin("found").then(Commands.argument("settlement", StringArgumentType.word())
+            .suggests((c, b) -> SharedSuggestionProvider.suggest(ids(true), b)).executes(NationsCommands::found)));
+        root.then(admin("plan").executes(NationsCommands::plan));
+        root.then(admin("advance").then(Commands.argument("days", IntegerArgumentType.integer(1, 365)).executes(NationsCommands::advance)));
+        root.then(admin("relation").then(Commands.argument("a", StringArgumentType.word())
+            .suggests((c, b) -> SharedSuggestionProvider.suggest(ids(false), b))
+            .then(Commands.argument("b", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(ids(false), b))
+                .executes(NationsCommands::relation))));
+        root.then(admin("reputation").then(Commands.argument("settlement", StringArgumentType.word())
+            .suggests((c, b) -> SharedSuggestionProvider.suggest(ids(true), b)).executes(NationsCommands::reputation)
+            .then(Commands.literal("set").then(Commands.argument("opinion", IntegerArgumentType.integer(-100, 100))
+                .executes(NationsCommands::setReputation)))));
+        event.getDispatcher().register(root);
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> admin(final String name)
+    {
+        return Commands.literal(name).requires(s -> s.hasPermission(2));
+    }
+
+    private static int talk(final CommandContext<CommandSourceStack> ctx, final String option)
+    {
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        if (player == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.only_player"));
+            return 0;
+        }
+        return NationsService.current().map(svc -> svc.talk().handle(player, IntegerArgumentType.getInteger(ctx, "token"),
+            StringArgumentType.getString(ctx, "action"), option)).orElse(0);
+    }
+
+    private static int reputation(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        if (svc == null || player == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "settlement");
+        final Settlement s = svc.state().settlement(id);
+        if (s == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+            return 0;
+        }
+        final Reputation r = Reputations.find(svc.state(), s.id, player.getStringUUID());
+        if (r == null)
+        {
+            say(ctx, "colonynations.command.reputation_none", s.name, player.getGameProfile().getName());
+            return 1;
+        }
+        final long day = svc.state().day;
+        say(ctx, "colonynations.command.reputation", s.name, player.getGameProfile().getName(),
+            MathUtil.round2(Reputations.opinion(svc.state(), r, day)), MathUtil.round2(r.trust),
+            Component.translatable(Reputations.standing(svc.state(), r, day).translationKey()), r.questsDone, r.questsFailed);
+        return 1;
+    }
+
+    private static int setReputation(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        if (svc == null || player == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "settlement");
+        final Settlement s = svc.state().settlement(id);
+        if (s == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+            return 0;
+        }
+        final long day = svc.state().day;
+        final Reputation r = Reputations.get(svc.state(), s, player.getStringUUID(), player.getGameProfile().getName(), day);
+        Reputations.setOpinion(svc.state(), r, IntegerArgumentType.getInteger(ctx, "opinion"), day);
+        svc.markDirty();
+        return reputation(ctx);
+    }
+
+    private static List<String> ids(final boolean settlements)
+    {
+        return NationsService.current().map(s -> List.copyOf(settlements ? s.state().settlements.keySet() : s.state().nations.keySet())).orElse(List.of());
+    }
+
+    private static NationsService service(final CommandContext<CommandSourceStack> ctx)
+    {
+        if (!NationsConfig.loaded() || !NationsConfig.ENABLED.get())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.disabled"));
+            return null;
+        }
+        return NationsService.of(ctx.getSource().getServer());
+    }
+
+    private static void say(final CommandContext<CommandSourceStack> ctx, final String key, final Object... args)
+    {
+        final Object[] text = new Object[args.length];
+        for (int i = 0; i < args.length; i++)
+        {
+            text[i] = args[i] instanceof Component ? args[i] : String.valueOf(args[i]);
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable(key, text), false);
+    }
+
+    private static Component tier(final Settlement s)
+    {
+        return Component.translatable("colonynations.tier." + s.tier.id());
+    }
+
+    private static Component stateName(final Settlement s)
+    {
+        return Component.translatable("colonynations.state." + s.state.name().toLowerCase(Locale.ROOT));
+    }
+
+    private static int status(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState st = svc.state();
+        final Map<SettlementState, Long> byState = st.settlements.values().stream().collect(Collectors.groupingBy(s -> s.state, Collectors.counting()));
+        final long blocked = st.settlements.values().stream().filter(s -> s.blockedReason != null).count();
+        say(ctx, "colonynations.command.status", st.day, st.nations.size(), st.settlements.size(), byState.getOrDefault(SettlementState.ABSTRACT, 0L),
+            byState.getOrDefault(SettlementState.REAL, 0L), byState.getOrDefault(SettlementState.RUIN, 0L), blocked,
+            st.plannedRegions.size() + st.rejectedRegions.size(), svc.materializer().describe());
+        return 1;
+    }
+
+    private static int listNations(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState st = svc.state();
+        say(ctx, "colonynations.command.list.header", st.nations.size(), st.settlements.size(), st.day);
+        for (final Nation n : st.nations.values())
+        {
+            say(ctx, "colonynations.command.list.nation", n.name, n.id,
+                n.culture == null ? Component.literal("player") : Component.translatable("colonynations.culture." + n.culture),
+                n.government == null ? Component.literal("-") : Component.translatable("colonynations.government." + n.government),
+                n.settlements.size());
+        }
+        return st.nations.size();
+    }
+
+    private static List<Settlement> byDistance(final WorldState st, final Vec3 from, final String dim)
+    {
+        return st.settlements.values().stream().filter(s -> dim.equals(s.dimension))
+            .sorted(Comparator.comparingDouble(s -> dist(s, from))).toList();
+    }
+
+    private static double dist(final Settlement s, final Vec3 from)
+    {
+        return Math.hypot(s.x - from.x, s.z - from.z);
+    }
+
+    private static int listSettlements(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final Vec3 at = ctx.getSource().getPosition();
+        final List<Settlement> list = byDistance(svc.state(), at, ctx.getSource().getLevel().dimension().location().toString());
+        if (list.isEmpty())
+        {
+            say(ctx, "colonynations.command.none");
+            return 0;
+        }
+        for (final Settlement s : list.subList(0, Math.min(15, list.size())))
+        {
+            say(ctx, "colonynations.command.list.settlement", s.name, s.id, tier(s), stateName(s), Math.round(dist(s, at)),
+                s.x + " " + s.y + " " + s.z);
+        }
+        return list.size();
+    }
+
+    private static int nearest(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final Vec3 at = ctx.getSource().getPosition();
+        final List<Settlement> list = byDistance(svc.state(), at, ctx.getSource().getLevel().dimension().location().toString());
+        if (list.isEmpty())
+        {
+            say(ctx, "colonynations.command.none");
+            return 0;
+        }
+        final Settlement s = list.get(0);
+        say(ctx, "colonynations.command.nearest", s.name + " (" + s.id + ")", Math.round(dist(s, at)), stateName(s), s.x + " " + s.y + " " + s.z);
+        if (s.blockedReason != null)
+        {
+            say(ctx, "colonynations.command.blocked", s.blockedReason);
+        }
+        return 1;
+    }
+
+    private static int inspect(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "settlement");
+        final Settlement s = svc.state().settlement(id);
+        if (s == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+            return 0;
+        }
+        final Nation n = svc.state().nation(s.nation);
+        say(ctx, "colonynations.command.inspect.settlement", s.name, n == null ? "-" : n.name, s.x + " " + s.y + " " + s.z, tier(s), s.population,
+            Math.round(s.morale), s.buildings.size(), stateName(s));
+        for (final BuildingRecord b : s.buildings)
+        {
+            say(ctx, "colonynations.command.inspect.building", b.type + (b.placed ? "" : " *"), b.level);
+        }
+        final String stock = s.stock.entrySet().stream().map(e -> e.getKey() + " " + MathUtil.round2(e.getValue())).collect(Collectors.joining(", "));
+        say(ctx, "colonynations.command.inspect.stock", stock);
+        final int strength = Strength.of(s);
+        say(ctx, "colonynations.command.inspect.strength", strength, Component.translatable(Strength.rank(strength).translationKey()),
+            MathUtil.round2(Strength.averageLevel(s)), Strength.skillTarget(s));
+        final long day = svc.state().day;
+        for (final Reputation r : svc.state().reputations.values())
+        {
+            if (s.id.equals(r.settlement))
+            {
+                say(ctx, "colonynations.command.inspect.reputation", r.playerName == null ? r.player : r.playerName,
+                    Component.translatable(Reputations.standing(svc.state(), r, day).translationKey()),
+                    MathUtil.round2(Reputations.opinion(svc.state(), r, day)), MathUtil.round2(r.trust));
+            }
+        }
+        if (s.blockedReason != null)
+        {
+            say(ctx, "colonynations.command.blocked", s.blockedReason);
+        }
+        return 1;
+    }
+
+    private static int found(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "settlement");
+        final Settlement s = svc.state().settlement(id);
+        if (s == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+            return 0;
+        }
+        final String result = svc.materializer().forceStart(svc, s, ctx.getSource().getServer().getTickCount());
+        say(ctx, "colonynations.command.found", s.name, result);
+        return "started".equals(result) ? 1 : 0;
+    }
+
+    private static int plan(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final int before = svc.state().settlements.size();
+        svc.watcher().planAroundPlayers(svc);
+        say(ctx, "colonynations.command.planned", svc.state().settlements.size() - before);
+        return 1;
+    }
+
+    private static int advance(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final int days = IntegerArgumentType.getInteger(ctx, "days");
+        final long t0 = System.nanoTime();
+        svc.advanceDays(days);
+        final int n = svc.runAllPending();
+        say(ctx, "colonynations.command.advanced", days, (System.nanoTime() - t0) / 1_000_000, n);
+        return 1;
+    }
+
+    private static int relation(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final String a = StringArgumentType.getString(ctx, "a");
+        final String b = StringArgumentType.getString(ctx, "b");
+        final Relation r = svc.state().relation(a, b);
+        if (r == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", a + "/" + b));
+            return 0;
+        }
+        final long day = svc.state().day;
+        say(ctx, "colonynations.command.relation", a, b, MathUtil.round2(Relations.opinion(r, day)), MathUtil.round2(r.trust),
+            Component.translatable(Relations.standing(r, day).translationKey()));
+        return 1;
+    }
+}

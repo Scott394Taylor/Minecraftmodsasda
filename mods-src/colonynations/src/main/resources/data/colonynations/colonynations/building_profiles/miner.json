@@ -1,0 +1,9 @@
+{
+  "type": "miner",
+  "blueprint": "miner",
+  "produces": {
+    "stone": 2,
+    "ore": 1
+  },
+  "buildPoints": 5
+}

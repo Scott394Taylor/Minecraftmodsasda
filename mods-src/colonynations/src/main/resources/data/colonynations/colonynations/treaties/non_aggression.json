@@ -1,0 +1,13 @@
+{
+  "requiresStanding": "neutral",
+  "durationDays": 90,
+  "risk": 2,
+  "factors": {
+    "peace": 6,
+    "security": 3,
+    "expansion": -2
+  },
+  "signOpinion": 10,
+  "breakOpinion": -40,
+  "breakTrust": -35
+}

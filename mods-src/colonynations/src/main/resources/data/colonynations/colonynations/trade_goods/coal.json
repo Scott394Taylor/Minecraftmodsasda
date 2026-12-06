@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:coal",
+  "resource": "ore",
+  "basePrice": 0.07,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

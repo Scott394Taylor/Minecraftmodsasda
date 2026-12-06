@@ -1,0 +1,6 @@
+{
+  "decisionIntervalDays": 2,
+  "acceptanceThreshold": 5.0,
+  "successionChance": 0.008,
+  "allowedTreaties": []
+}

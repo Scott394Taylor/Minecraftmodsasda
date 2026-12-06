@@ -1,0 +1,26 @@
+{
+  "cost": {
+    "wood": 100,
+    "stone": 80,
+    "ore": 10
+  },
+  "buildDays": 15,
+  "upkeepPerWeek": {
+    "wood": 3
+  },
+  "sites": [
+    "border",
+    "either"
+  ],
+  "benefits": [
+    {
+      "type": "route_water",
+      "value": true
+    },
+    {
+      "type": "opinion",
+      "amount": 8,
+      "reason": "colonynations.modifier.shared_crossing"
+    }
+  ]
+}

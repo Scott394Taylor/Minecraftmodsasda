@@ -1,0 +1,55 @@
+package com.aexm.colonynations.sim;
+
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.CultureDef;
+import com.aexm.colonynations.data.PersonalityDef;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Pure simulation entry points used by the server scheduler and by the soak test. Catches up missed days
+ * (server was off, or a settlement was skipped) up to {@code maxCatchUpDays} at once.
+ */
+public final class WorldSim
+{
+    private WorldSim()
+    {
+    }
+
+    /** Settlements the abstract economy runs for: AI-owned, not ruins, not currently awake. */
+    public static boolean simulated(final Settlement s, final boolean awake)
+    {
+        return !s.playerOwned && s.state != SettlementState.RUIN && s.state != SettlementState.MATERIALIZING && !awake;
+    }
+
+    /**
+     * Simulates one settlement up to {@code state.day}. Returns the reports of the days run (possibly empty).
+     */
+    public static List<DayReport> catchUp(final WorldState state, final Content content, final Settlement s, final int maxCatchUpDays)
+    {
+        final Nation nation = state.nation(s.nation);
+        final CultureDef culture = nation == null ? null : content.cultures.get(nation.culture);
+        final List<PersonalityDef> traits = nation == null ? List.of()
+            : nation.personalities.stream().map(content.personalities::get).filter(Objects::nonNull).toList();
+        final BuildPlanner planner = new BuildPlanner(content, traits);
+        final java.util.ArrayList<DayReport> reports = new java.util.ArrayList<>();
+        if (s.lastSimDay < 0)
+        {
+            s.lastSimDay = state.day;
+            return reports;
+        }
+        long days = state.day - s.lastSimDay;
+        days = Math.min(days, maxCatchUpDays);
+        for (long i = 0; i < days && s.state != SettlementState.RUIN; i++)
+        {
+            reports.add(Economy.simulateDay(s, content, culture, planner, 0));
+        }
+        s.lastSimDay = state.day;
+        return reports;
+    }
+}

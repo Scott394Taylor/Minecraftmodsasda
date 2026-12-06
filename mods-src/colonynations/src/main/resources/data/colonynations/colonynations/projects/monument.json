@@ -1,0 +1,26 @@
+{
+  "cost": {
+    "stone": 140,
+    "luxury": 25,
+    "goods": 20
+  },
+  "buildDays": 14,
+  "upkeepPerWeek": {
+    "stone": 2
+  },
+  "sites": [
+    "either",
+    "border",
+    "midpoint"
+  ],
+  "benefits": [
+    {
+      "type": "morale",
+      "amount": 8
+    },
+    {
+      "type": "prestige",
+      "amount": 5
+    }
+  ]
+}

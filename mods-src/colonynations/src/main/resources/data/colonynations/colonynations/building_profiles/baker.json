@@ -1,0 +1,10 @@
+{
+  "type": "baker",
+  "blueprint": "baker",
+  "produces": {
+    "food": 1.5,
+    "luxury": 0.2
+  },
+  "buildPoints": 5,
+  "minTier": "village"
+}

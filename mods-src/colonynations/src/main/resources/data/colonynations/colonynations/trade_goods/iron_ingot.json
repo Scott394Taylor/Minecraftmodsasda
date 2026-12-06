@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:iron_ingot",
+  "resource": "ore",
+  "basePrice": 1.0,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

@@ -1,0 +1,32 @@
+{
+  "weight": 1.0,
+  "minStanding": "unfriendly",
+  "options": [
+    {
+      "id": "listen_quietly",
+      "virtues": [
+        "humility",
+        "tradition"
+      ]
+    },
+    {
+      "id": "ask_questions",
+      "virtues": [
+        "curiosity"
+      ]
+    },
+    {
+      "id": "tell_own_story",
+      "virtues": [
+        "boasting"
+      ]
+    },
+    {
+      "id": "correct_details",
+      "virtues": [
+        "honesty",
+        "mockery"
+      ]
+    }
+  ]
+}

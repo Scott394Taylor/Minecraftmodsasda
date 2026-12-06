@@ -1,0 +1,9 @@
+{
+  "type": "cook",
+  "blueprint": "cook",
+  "produces": {
+    "food": 1,
+    "luxury": 0.2
+  },
+  "buildPoints": 5
+}

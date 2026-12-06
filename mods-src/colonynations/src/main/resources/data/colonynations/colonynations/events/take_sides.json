@@ -1,0 +1,85 @@
+{
+  "trigger": "third_party_dispute",
+  "weight": 0.7,
+  "responseDays": 4,
+  "defaultChoice": "neutral",
+  "choices": [
+    {
+      "id": "side_them",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": 15,
+          "days": 60,
+          "reason": "colonynations.modifier.took_their_side"
+        },
+        {
+          "type": "opinion",
+          "amount": -20,
+          "days": 60,
+          "reason": "colonynations.modifier.sided_against",
+          "with": "third"
+        }
+      ]
+    },
+    {
+      "id": "side_third",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": -20,
+          "days": 60,
+          "reason": "colonynations.modifier.sided_against"
+        },
+        {
+          "type": "opinion",
+          "amount": 15,
+          "days": 60,
+          "reason": "colonynations.modifier.took_their_side",
+          "with": "third"
+        }
+      ]
+    },
+    {
+      "id": "mediate",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": 5,
+          "days": 30,
+          "reason": "colonynations.modifier.mediated"
+        },
+        {
+          "type": "opinion",
+          "amount": 5,
+          "days": 30,
+          "reason": "colonynations.modifier.mediated",
+          "with": "third"
+        },
+        {
+          "type": "give",
+          "resource": "currency",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "neutral",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": -5,
+          "days": 30,
+          "reason": "colonynations.modifier.stayed_out"
+        },
+        {
+          "type": "opinion",
+          "amount": -5,
+          "days": 30,
+          "reason": "colonynations.modifier.stayed_out",
+          "with": "third"
+        }
+      ]
+    }
+  ]
+}

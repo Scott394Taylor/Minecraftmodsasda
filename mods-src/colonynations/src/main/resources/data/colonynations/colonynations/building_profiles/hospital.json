@@ -1,0 +1,8 @@
+{
+  "type": "hospital",
+  "blueprint": "hospital",
+  "prestigePerLevel": 0.5,
+  "defensePerLevel": 0.5,
+  "buildPoints": 6,
+  "minTier": "village"
+}

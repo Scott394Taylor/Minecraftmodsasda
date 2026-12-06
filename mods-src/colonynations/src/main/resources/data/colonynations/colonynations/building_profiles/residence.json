@@ -1,0 +1,7 @@
+{
+  "type": "residence",
+  "blueprint": "residence",
+  "housingPerLevel": 1,
+  "buildPoints": 4,
+  "repeatable": true
+}

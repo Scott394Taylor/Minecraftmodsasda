@@ -1,0 +1,12 @@
+{
+  "requiresStanding": "cordial",
+  "durationDays": 60,
+  "risk": 4,
+  "factors": {
+    "trade": 8,
+    "peace": 1
+  },
+  "signOpinion": 12,
+  "breakOpinion": -25,
+  "breakTrust": -20
+}

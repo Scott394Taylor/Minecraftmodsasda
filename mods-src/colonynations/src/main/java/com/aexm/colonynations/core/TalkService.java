@@ -1,0 +1,627 @@
+package com.aexm.colonynations.core;
+
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.CultureDef;
+import com.aexm.colonynations.data.EncounterDef;
+import com.aexm.colonynations.diplomacy.Reputation;
+import com.aexm.colonynations.diplomacy.Reputations;
+import com.aexm.colonynations.diplomacy.Standing;
+import com.aexm.colonynations.event.Encounters;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.quest.Quest;
+import com.aexm.colonynations.quest.Quests;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.settlement.Strength;
+import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.SplittableRandom;
+import java.util.UUID;
+
+/**
+ * Talking to an AI town (Scott, 2026-12-05). Right-click any townsperson of an AI settlement (not sneaking) to get a
+ * chat menu: who they are, the town's strength, your standing, a line from the townsperson that matches the culture
+ * and standing, and clickable options:
+ * <ul>
+ *   <li>[Talk]: a culture conversation ({@link Encounters}), once per day; Unfriendly or better.</li>
+ *   <li>[Ask for work]: a supply quest (Cold or better); [Ask what they demand]: tribute (Unfriendly, Hostile).</li>
+ *   <li>[Hand over ...]: deliver the current quest's items from your inventory.</li>
+ * </ul>
+ * Clicks run {@code /colonynations talk <token> <action> [option]}; the token belongs to this player's open
+ * conversation, expires after 5 minutes, and the player must stay within 24 blocks of where it started.
+ * Hurting a townsperson (at most once per 5 seconds per town) or killing one lowers the standing.
+ */
+public final class TalkService
+{
+    private static final long SESSION_TICKS = 6000;
+    private static final double MAX_DISTANCE = 24;
+    private static final long CLICK_COOLDOWN = 10;
+    private static final long HURT_COOLDOWN = 100;
+
+    private final NationsService service;
+    private final SplittableRandom rng = new SplittableRandom(System.nanoTime());
+    private final Map<UUID, Session> sessions = new HashMap<>();
+    private final Map<UUID, Long> lastClick = new HashMap<>();
+    private final Map<String, Long> lastHurt = new HashMap<>();
+
+    private static final class Session
+    {
+        final int token;
+        final String settlement;
+        final BlockPos at;
+        final long expires;
+        String encounter;
+        Quest offer;
+
+        Session(final int token, final String settlement, final BlockPos at, final long expires)
+        {
+            this.token = token;
+            this.settlement = settlement;
+            this.at = at;
+            this.expires = expires;
+        }
+    }
+
+    TalkService(final NationsService service)
+    {
+        this.service = service;
+    }
+
+    private static boolean enabled()
+    {
+        return NationsConfig.loaded() && NationsConfig.ENABLED.get() && NationsConfig.PLAYER_RELATIONS.get();
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // Events
+    // ---------------------------------------------------------------------------------------------------------
+
+    public static void onInteract(final PlayerInteractEvent.EntityInteract event)
+    {
+        if (event.getLevel().isClientSide() || event.getHand() != InteractionHand.MAIN_HAND || !enabled())
+        {
+            return;
+        }
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.isShiftKeyDown()
+            || !(event.getTarget() instanceof AbstractEntityCitizen citizen))
+        {
+            return;
+        }
+        final NationsService svc = NationsService.current().orElse(null);
+        if (svc == null)
+        {
+            return;
+        }
+        final Settlement s = svc.talk().settlementOf(citizen);
+        if (s == null)
+        {
+            return;
+        }
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        svc.talk().open(player, s, citizen);
+    }
+
+    public static void onDamage(final LivingDamageEvent.Post event)
+    {
+        if (event.getEntity().level().isClientSide() || !enabled() || event.getNewDamage() <= 0)
+        {
+            return;
+        }
+        if (event.getEntity() instanceof AbstractEntityCitizen citizen && event.getSource().getEntity() instanceof ServerPlayer player)
+        {
+            NationsService.current().ifPresent(svc -> svc.talk().offense(player, citizen, false));
+        }
+    }
+
+    public static void onDeath(final LivingDeathEvent event)
+    {
+        if (event.getEntity().level().isClientSide() || !enabled())
+        {
+            return;
+        }
+        if (event.getEntity() instanceof AbstractEntityCitizen citizen && event.getSource().getEntity() instanceof ServerPlayer player)
+        {
+            NationsService.current().ifPresent(svc -> svc.talk().offense(player, citizen, true));
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // Lookups
+    // ---------------------------------------------------------------------------------------------------------
+
+    /** The AI settlement a citizen belongs to, or null (player colonies and unknown colonies). */
+    Settlement settlementOf(final Entity citizenEntity)
+    {
+        if (!(citizenEntity instanceof AbstractEntityCitizen citizen))
+        {
+            return null;
+        }
+        final int colonyId = citizen.getCitizenColonyHandler().getColonyId();
+        if (colonyId <= 0)
+        {
+            return null;
+        }
+        final String dim = citizen.level().dimension().location().toString();
+        for (final Settlement s : service.state().settlements.values())
+        {
+            if (s.colonyId == colonyId && dim.equals(s.dimension) && !s.playerOwned && s.state == SettlementState.REAL)
+            {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    private long gameTime()
+    {
+        return service.server().overworld().getGameTime();
+    }
+
+    private String cultureId(final Settlement s)
+    {
+        final Nation n = service.state().nation(s.nation);
+        if (n != null && n.culture != null && service.content().cultures.containsKey(n.culture))
+        {
+            return n.culture;
+        }
+        return service.content().cultures.keySet().stream().findFirst().orElse("valeborn");
+    }
+
+    private static String currency()
+    {
+        final String id = NationsConfig.CURRENCY.get();
+        final ResourceLocation rl = ResourceLocation.tryParse(id);
+        return rl != null && BuiltInRegistries.ITEM.containsKey(rl) ? id : "minecraft:emerald";
+    }
+
+    private static Item item(final String id)
+    {
+        final ResourceLocation rl = ResourceLocation.tryParse(id == null ? "" : id);
+        return rl == null ? Items.AIR : BuiltInRegistries.ITEM.get(rl);
+    }
+
+    private static int maxStack(final String id)
+    {
+        final Item it = item(id);
+        return it == Items.AIR ? 64 : new ItemStack(it).getMaxStackSize();
+    }
+
+    private static Component itemName(final String id)
+    {
+        final Item it = item(id);
+        return it == Items.AIR ? Component.literal(String.valueOf(id)) : new ItemStack(it).getHoverName();
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // Conversation
+    // ---------------------------------------------------------------------------------------------------------
+
+    private void open(final ServerPlayer player, final Settlement s, final AbstractEntityCitizen citizen)
+    {
+        final long now = gameTime();
+        final Long last = lastClick.put(player.getUUID(), now);
+        if (last != null && now - last < CLICK_COOLDOWN && sessions.containsKey(player.getUUID()))
+        {
+            return;
+        }
+        final WorldState state = service.state();
+        final long day = state.day;
+        final Reputation r = Reputations.get(state, s, player.getStringUUID(), player.getGameProfile().getName(), day);
+        expireQuest(player, s, r, day);
+        final Session session = new Session(rng.nextInt(1, Integer.MAX_VALUE), s.id, citizen.blockPosition(), now + SESSION_TICKS);
+        sessions.put(player.getUUID(), session);
+        service.markDirty();
+
+        final String culture = cultureId(s);
+        final Nation nation = state.nation(s.nation);
+        final Standing standing = Reputations.standing(state, r, day);
+        final int strength = Strength.of(s);
+
+        player.sendSystemMessage(Component.translatable("colonynations.talk.title", s.name).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        player.sendSystemMessage(Component.translatable("colonynations.talk.about",
+            Component.translatable("colonynations.culture." + culture),
+            Component.translatable("colonynations.tier." + s.tier.id()),
+            nation == null ? "-" : nation.name,
+            Component.translatable(Strength.rank(strength).translationKey()),
+            String.valueOf(strength), String.valueOf(s.population),
+            String.format(Locale.ROOT, "%.1f", Strength.averageLevel(s))).withStyle(ChatFormatting.GRAY));
+        player.sendSystemMessage(standingLine(state, r, standing, day));
+
+        final ICitizenData data = citizen.getCitizenData();
+        final Component speaker = data != null ? Component.literal(data.getName()) : Component.translatable("colonynations.talk.townsfolk");
+        final int line = 1 + rng.nextInt(20);
+        player.sendSystemMessage(Component.translatable("colonynations.talk.says", speaker,
+            Component.translatable("colonynations.dialogue." + culture + "." + standing.id() + "." + line, s.name)));
+        if (standing == Standing.HOSTILE)
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.talk.hostile", s.name).withStyle(ChatFormatting.RED));
+        }
+        if (r.quest != null)
+        {
+            player.sendSystemMessage(activeQuest(s, r.quest, day));
+        }
+        player.sendSystemMessage(menu(session, r, standing));
+    }
+
+    private Component standingLine(final WorldState state, final Reputation r, final Standing standing, final long day)
+    {
+        return Component.translatable("colonynations.talk.standing",
+            Component.translatable(standing.translationKey()).withStyle(color(standing)),
+            String.valueOf(Math.round(Reputations.opinion(state, r, day))), String.valueOf(Math.round(r.trust)));
+    }
+
+    private static ChatFormatting color(final Standing s)
+    {
+        return switch (s)
+        {
+            case HOSTILE -> ChatFormatting.DARK_RED;
+            case UNFRIENDLY -> ChatFormatting.RED;
+            case COLD -> ChatFormatting.GOLD;
+            case NEUTRAL -> ChatFormatting.WHITE;
+            case CORDIAL -> ChatFormatting.AQUA;
+            case FRIENDLY -> ChatFormatting.GREEN;
+            case ALLIED -> ChatFormatting.DARK_GREEN;
+        };
+    }
+
+    private static Component activeQuest(final Settlement s, final Quest q, final long day)
+    {
+        return Component.translatable("colonynations.quest.active", itemName(q.item), String.valueOf(q.amount), s.name,
+            String.valueOf(Math.max(0, q.dueDay - day))).withStyle(ChatFormatting.YELLOW);
+    }
+
+    private static MutableComponent button(final Session session, final String action, final String arg, final Component label,
+                                           final String hoverKey, final ChatFormatting colour)
+    {
+        final String command = "/colonynations talk " + session.token + " " + action + (arg == null ? "" : " " + arg);
+        return label.copy().withStyle(style -> style.withColor(colour)
+            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
+            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable(hoverKey))));
+    }
+
+    private static Component menu(final Session session, final Reputation r, final Standing standing)
+    {
+        final List<Component> parts = new ArrayList<>();
+        if (standing.atLeast(Standing.UNFRIENDLY))
+        {
+            parts.add(button(session, "talk", null, Component.translatable("colonynations.talk.option.talk"), "colonynations.talk.hover.talk",
+                ChatFormatting.AQUA));
+        }
+        if (r.quest != null)
+        {
+            parts.add(button(session, "deliver", null,
+                Component.translatable("colonynations.talk.option.deliver", itemName(r.quest.item), String.valueOf(r.quest.amount)),
+                "colonynations.talk.hover.deliver", ChatFormatting.GREEN));
+        }
+        else if (standing.level() >= -1)
+        {
+            parts.add(button(session, "work", null, Component.translatable("colonynations.talk.option.work"), "colonynations.talk.hover.work",
+                ChatFormatting.YELLOW));
+        }
+        else
+        {
+            parts.add(button(session, "work", null, Component.translatable("colonynations.talk.option.demand"), "colonynations.talk.hover.demand",
+                ChatFormatting.YELLOW));
+        }
+        parts.add(button(session, "leave", null, Component.translatable("colonynations.talk.option.leave"), "colonynations.talk.option.leave",
+            ChatFormatting.GRAY));
+        final MutableComponent row = Component.empty();
+        for (int i = 0; i < parts.size(); i++)
+        {
+            if (i > 0)
+            {
+                row.append("  ");
+            }
+            row.append(parts.get(i));
+        }
+        return row;
+    }
+
+    /** Handles a click. Returns 1 if the action ran. */
+    public int handle(final ServerPlayer player, final int token, final String action, final String arg)
+    {
+        if (!enabled())
+        {
+            return 0;
+        }
+        final Session session = sessions.get(player.getUUID());
+        final WorldState state = service.state();
+        final Settlement s = session == null ? null : state.settlement(session.settlement);
+        if (session == null || session.token != token || gameTime() > session.expires || s == null || s.state != SettlementState.REAL)
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.talk.expired").withStyle(ChatFormatting.GRAY));
+            return 0;
+        }
+        if (player.distanceToSqr(session.at.getX() + 0.5, session.at.getY(), session.at.getZ() + 0.5) > MAX_DISTANCE * MAX_DISTANCE)
+        {
+            sessions.remove(player.getUUID());
+            player.sendSystemMessage(Component.translatable("colonynations.talk.too_far").withStyle(ChatFormatting.GRAY));
+            return 0;
+        }
+        final long day = state.day;
+        final Reputation r = Reputations.get(state, s, player.getStringUUID(), player.getGameProfile().getName(), day);
+        expireQuest(player, s, r, day);
+        final Standing before = Reputations.standing(state, r, day);
+        switch (action)
+        {
+            case "talk" -> talk(player, session, s, r, before, day);
+            case "answer" -> answer(player, session, s, r, arg, day);
+            case "work" -> work(player, session, s, r, before, day);
+            case "accept" -> accept(player, session, r);
+            case "decline" -> {
+                session.offer = null;
+                r.lastQuestDay = day;
+                player.sendSystemMessage(Component.translatable("colonynations.talk.leave").withStyle(ChatFormatting.GRAY));
+            }
+            case "deliver" -> deliver(player, s, r, day);
+            case "leave" -> {
+                sessions.remove(player.getUUID());
+                player.sendSystemMessage(Component.translatable("colonynations.talk.bye." + cultureId(s)).withStyle(ChatFormatting.GRAY));
+            }
+            default -> {
+                return 0;
+            }
+        }
+        service.markDirty();
+        announceChange(player, s, r, before, day);
+        return 1;
+    }
+
+    private void announceChange(final ServerPlayer player, final Settlement s, final Reputation r, final Standing before, final long day)
+    {
+        final Standing after = Reputations.standing(service.state(), r, day);
+        if (after != before)
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.talk.standing_changed", s.name,
+                Component.translatable(after.translationKey()).withStyle(color(after))).withStyle(ChatFormatting.BOLD));
+        }
+    }
+
+    private void talk(final ServerPlayer player, final Session session, final Settlement s, final Reputation r, final Standing standing,
+                      final long day)
+    {
+        if (!standing.atLeast(Standing.UNFRIENDLY))
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.talk.hostile", s.name).withStyle(ChatFormatting.RED));
+            return;
+        }
+        final EncounterDef e = Encounters.canTalk(r, day) ? Encounters.pick(service.content(), r, standing, rng) : null;
+        if (e == null)
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.talk.busy").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        session.encounter = e.id;
+        player.sendSystemMessage(Component.translatable("colonynations.encounter." + e.id + "." + cultureId(s) + ".text", s.name)
+            .withStyle(ChatFormatting.ITALIC));
+        for (final EncounterDef.Option o : e.options)
+        {
+            player.sendSystemMessage(Component.literal("  ").append(button(session, "answer", o.id,
+                Component.literal("> ").append(Component.translatable("colonynations.encounter." + e.id + ".option." + o.id)),
+                "colonynations.talk.hover.answer", ChatFormatting.AQUA)));
+        }
+    }
+
+    private void answer(final ServerPlayer player, final Session session, final Settlement s, final Reputation r, final String arg, final long day)
+    {
+        final Content content = service.content();
+        final EncounterDef e = session.encounter == null ? null : content.encounters.get(session.encounter);
+        final EncounterDef.Option option = e == null || arg == null ? null
+            : e.options.stream().filter(o -> arg.equals(o.id)).findFirst().orElse(null);
+        if (option == null || !Encounters.canTalk(r, day))
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.talk.expired").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        session.encounter = null;
+        final String culture = cultureId(s);
+        final CultureDef def = content.cultures.get(culture);
+        final Encounters.Outcome outcome = Encounters.answer(r, def, e, option, day);
+        final String reaction = outcome.reaction().name().toLowerCase(Locale.ROOT);
+        final ChatFormatting colour = switch (outcome.reaction())
+        {
+            case GOOD -> ChatFormatting.GREEN;
+            case NEUTRAL -> ChatFormatting.GRAY;
+            case BAD -> ChatFormatting.RED;
+        };
+        final String delta = outcome.delta() > 0 ? "+" + outcome.delta() : String.valueOf(outcome.delta());
+        player.sendSystemMessage(Component.translatable("colonynations.talk.reaction",
+            Component.translatable("colonynations.reaction." + culture + "." + reaction + "." + (1 + rng.nextInt(3))), delta).withStyle(colour));
+        final String virtue = Encounters.lesson(def, option, outcome.reaction());
+        if (virtue != null)
+        {
+            player.sendSystemMessage(Component.translatable(
+                outcome.reaction() == Encounters.Reaction.GOOD ? "colonynations.talk.lesson.likes" : "colonynations.talk.lesson.dislikes",
+                Component.translatable("colonynations.culture." + culture + ".people"),
+                Component.translatable("colonynations.virtue." + virtue)).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        }
+    }
+
+    private void work(final ServerPlayer player, final Session session, final Settlement s, final Reputation r, final Standing standing,
+                      final long day)
+    {
+        if (r.quest != null)
+        {
+            player.sendSystemMessage(activeQuest(s, r.quest, day));
+            return;
+        }
+        final Quest q = Quests.canOffer(r, day)
+            ? Quests.offer(service.content(), s, standing, day, rng, currency(), TalkService::maxStack) : null;
+        if (q == null)
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.talk.no_work").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        session.offer = q;
+        final String days = String.valueOf(q.dueDay - day);
+        if (q.kind == Quest.Kind.TRIBUTE)
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.quest.tribute", s.name, itemName(q.item), String.valueOf(q.amount), days)
+                .withStyle(ChatFormatting.YELLOW));
+        }
+        else
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.quest.supply", s.name, itemName(q.item), String.valueOf(q.amount), days,
+                itemName(currency()), String.valueOf(q.reward)).withStyle(ChatFormatting.YELLOW));
+        }
+        player.sendSystemMessage(Component.empty()
+            .append(button(session, "accept", null, Component.translatable("colonynations.talk.option.accept"), "colonynations.talk.option.accept",
+                ChatFormatting.GREEN))
+            .append("  ")
+            .append(button(session, "decline", null, Component.translatable("colonynations.talk.option.decline"), "colonynations.talk.option.decline",
+                ChatFormatting.GRAY)));
+    }
+
+    private void accept(final ServerPlayer player, final Session session, final Reputation r)
+    {
+        if (session.offer == null || r.quest != null)
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.talk.expired").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        r.quest = session.offer;
+        session.offer = null;
+        player.sendSystemMessage(Component.translatable("colonynations.quest.accepted", itemName(r.quest.item), String.valueOf(r.quest.amount))
+            .withStyle(ChatFormatting.YELLOW));
+        player.sendSystemMessage(menu(session, r, Reputations.standing(service.state(), r, service.state().day)));
+    }
+
+    private void deliver(final ServerPlayer player, final Settlement s, final Reputation r, final long day)
+    {
+        final Quest q = r.quest;
+        if (q == null)
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.talk.no_work").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        final Item wanted = item(q.item);
+        final int have = wanted == Items.AIR ? 0 : player.getInventory().countItem(wanted);
+        if (have < q.amount)
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.quest.missing", itemName(q.item), String.valueOf(q.amount),
+                String.valueOf(have)).withStyle(ChatFormatting.RED));
+            return;
+        }
+        player.getInventory().clearOrCountMatchingItems(stack -> stack.is(wanted), q.amount, player.inventoryMenu.getCraftSlots());
+        player.inventoryMenu.broadcastChanges();
+        final Quest.Kind kind = q.kind;
+        final int reward = q.reward;
+        Quests.complete(r, s, day);
+        if (kind == Quest.Kind.TRIBUTE)
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.quest.tribute_paid", s.name).withStyle(ChatFormatting.GREEN));
+            return;
+        }
+        final Item pay = item(currency());
+        int left = reward;
+        while (left > 0 && pay != Items.AIR)
+        {
+            final ItemStack stack = new ItemStack(pay, Math.min(left, new ItemStack(pay).getMaxStackSize()));
+            left -= stack.getCount();
+            ItemHandlerHelper.giveItemToPlayer(player, stack);
+        }
+        player.sendSystemMessage(Component.translatable("colonynations.quest.done", s.name, itemName(currency()), String.valueOf(reward))
+            .withStyle(ChatFormatting.GREEN));
+    }
+
+    private void expireQuest(final ServerPlayer player, final Settlement s, final Reputation r, final long day)
+    {
+        if (Quests.expire(r, day) && player != null)
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.quest.failed", s.name).withStyle(ChatFormatting.RED));
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // Daily upkeep and offenses
+    // ---------------------------------------------------------------------------------------------------------
+
+    /** Called once per new day: prunes modifiers, drifts trust and fails overdue quests (telling online players). */
+    void onNewDay(final long day)
+    {
+        final WorldState state = service.state();
+        for (final Reputation r : state.reputations.values())
+        {
+            Reputations.daily(r, day);
+            final Settlement s = state.settlement(r.settlement);
+            ServerPlayer online = null;
+            try
+            {
+                online = service.server().getPlayerList().getPlayer(UUID.fromString(r.player));
+            }
+            catch (final IllegalArgumentException ignored)
+            {
+                // not a UUID (tests or hand-edited data)
+            }
+            if (s != null)
+            {
+                expireQuest(online, s, r, day);
+            }
+            else
+            {
+                Quests.expire(r, day);
+            }
+        }
+        final long now = gameTime();
+        sessions.values().removeIf(x -> now > x.expires);
+    }
+
+    private void offense(final ServerPlayer player, final AbstractEntityCitizen citizen, final boolean killed)
+    {
+        final Settlement s = settlementOf(citizen);
+        if (s == null)
+        {
+            return;
+        }
+        final WorldState state = service.state();
+        final long day = state.day;
+        final Reputation r = Reputations.get(state, s, player.getStringUUID(), player.getGameProfile().getName(), day);
+        final Standing before = Reputations.standing(state, r, day);
+        if (killed)
+        {
+            Reputations.killed(r, day);
+        }
+        else
+        {
+            final String key = Reputations.key(s.id, player.getStringUUID());
+            final long now = gameTime();
+            final Long last = lastHurt.get(key);
+            if (last != null && now - last < HURT_COOLDOWN)
+            {
+                return;
+            }
+            lastHurt.put(key, now);
+            Reputations.attacked(r, day);
+        }
+        service.markDirty();
+        announceChange(player, s, r, before, day);
+    }
+}

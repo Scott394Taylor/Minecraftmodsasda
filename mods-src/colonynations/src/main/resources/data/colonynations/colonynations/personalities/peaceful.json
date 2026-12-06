@@ -1,0 +1,19 @@
+{
+  "values": {
+    "peace": 1.6,
+    "security": 1.2,
+    "expansion": 0.5
+  },
+  "needs": {
+    "food": 1.2,
+    "defense": 0.8
+  },
+  "likes": [
+    "peaceful",
+    "pious",
+    "scholarly"
+  ],
+  "dislikes": [
+    "expansionist"
+  ]
+}

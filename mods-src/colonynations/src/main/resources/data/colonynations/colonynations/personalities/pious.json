@@ -1,0 +1,17 @@
+{
+  "values": {
+    "faith": 1.6,
+    "peace": 1.2,
+    "knowledge": 0.9
+  },
+  "needs": {
+    "prestige": 1.2
+  },
+  "likes": [
+    "pious",
+    "peaceful"
+  ],
+  "dislikes": [
+    "opportunistic"
+  ]
+}

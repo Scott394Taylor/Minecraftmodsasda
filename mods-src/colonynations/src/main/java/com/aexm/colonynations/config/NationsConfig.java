@@ -1,0 +1,216 @@
+package com.aexm.colonynations.config;
+
+import com.aexm.colonynations.nation.Founding;
+import com.aexm.colonynations.worldgen.SitePlanner;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+import java.util.List;
+
+/**
+ * Server config, {@code saves/<world>/serverconfig/colonynations-server.toml}. Every system can be switched off
+ * (spec hard constraint). Keys for later phases are already here so the file never has to be reshaped; each says
+ * which phase uses it.
+ */
+public final class NationsConfig
+{
+    public enum ExistingWorldMode
+    {
+        /** Scott's choice (2026-12-05): settlements only appear on land nobody has spent time in. */
+        UNEXPLORED_ONLY,
+        ANYWHERE,
+        NEW_WORLDS_ONLY
+    }
+
+    public enum Removal
+    {
+        RUINS,
+        REMOVE
+    }
+
+    public enum Preview
+    {
+        FULL,
+        HINTS,
+        HIDDEN
+    }
+
+    public static final ModConfigSpec SPEC;
+
+    public static final ModConfigSpec.BooleanValue ENABLED;
+    // Spawning
+    public static final ModConfigSpec.BooleanValue SPAWNING;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> DIMENSIONS;
+    public static final ModConfigSpec.IntValue REGION_SIZE;
+    public static final ModConfigSpec.DoubleValue DENSITY;
+    public static final ModConfigSpec.IntValue MIN_SPAWN_DISTANCE;
+    public static final ModConfigSpec.IntValue MIN_SETTLEMENT_DISTANCE;
+    public static final ModConfigSpec.IntValue MIN_COLONY_DISTANCE;
+    public static final ModConfigSpec.EnumValue<ExistingWorldMode> EXISTING_WORLD;
+    public static final ModConfigSpec.IntValue EXPLORED_TICKS;
+    public static final ModConfigSpec.IntValue PLAN_RADIUS_REGIONS;
+    public static final ModConfigSpec.IntValue FOUND_RADIUS;
+    public static final ModConfigSpec.DoubleValue MAX_ROUGHNESS;
+    public static final ModConfigSpec.DoubleValue MAX_WATER;
+    public static final ModConfigSpec.DoubleValue JOIN_CHANCE;
+    public static final ModConfigSpec.IntValue MAX_SETTLEMENTS_PER_NATION;
+    public static final ModConfigSpec.DoubleValue VILLAGE_CHANCE;
+    public static final ModConfigSpec.DoubleValue TOWN_CHANCE;
+    public static final ModConfigSpec.BooleanValue NEW_SETTLERS;
+    public static final ModConfigSpec.BooleanValue CONVERT_VILLAGES;
+    // Simulation
+    public static final ModConfigSpec.BooleanValue SIMULATION;
+    public static final ModConfigSpec.IntValue SETTLEMENTS_PER_TICK;
+    public static final ModConfigSpec.IntValue MAX_CATCH_UP_DAYS;
+    public static final ModConfigSpec.IntValue WAKE_RADIUS;
+    // Diplomacy (Phase 3+)
+    public static final ModConfigSpec.BooleanValue DIPLOMACY;
+    public static final ModConfigSpec.DoubleValue AGGRESSIVENESS;
+    public static final ModConfigSpec.EnumValue<Preview> PROPOSAL_PREVIEW;
+    public static final ModConfigSpec.BooleanValue GROUP_PLAYER_COLONIES;
+    public static final ModConfigSpec.BooleanValue MAP_HOSTILE_RANK;
+    public static final ModConfigSpec.BooleanValue MIRROR_NATIVE_ALLIANCE;
+    public static final ModConfigSpec.IntValue LEDGER_SIZE;
+    public static final ModConfigSpec.BooleanValue AI_DIPLOMACY;
+    // Trade (Phase 4+)
+    public static final ModConfigSpec.BooleanValue TRADE;
+    public static final ModConfigSpec.ConfigValue<String> CURRENCY;
+    public static final ModConfigSpec.BooleanValue USE_TRADE_POST_COINS;
+    public static final ModConfigSpec.IntValue CARAVAN_BLOCKS_PER_DAY;
+    public static final ModConfigSpec.DoubleValue CARAVAN_RISK_PER_1000;
+    // Projects and events (Phase 5-6)
+    public static final ModConfigSpec.BooleanValue PROJECTS;
+    public static final ModConfigSpec.BooleanValue EVENTS;
+    public static final ModConfigSpec.DoubleValue EVENT_FREQUENCY;
+    public static final ModConfigSpec.BooleanValue MARRIAGE_ALLIANCES;
+    // Removal
+    public static final ModConfigSpec.EnumValue<Removal> ON_REMOVAL;
+    // Player relations and town life
+    public static final ModConfigSpec.BooleanValue PLAYER_RELATIONS;
+    public static final ModConfigSpec.BooleanValue TOWN_LIFE;
+    public static final ModConfigSpec.IntValue TOWN_LIFE_INTERVAL;
+    public static final ModConfigSpec.IntValue NEW_CITIZENS_PER_RUN;
+    public static final ModConfigSpec.BooleanValue TRAIN_CITIZENS;
+
+    static
+    {
+        final ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        ENABLED = b.comment("Master switch. Off: nothing is planned, simulated or founded; saved data is kept.").define("enabled", true);
+
+        b.push("spawning");
+        SPAWNING = b.comment("Plan and found AI settlements.").define("enableSpawning", true);
+        DIMENSIONS = b.comment("Dimensions that get AI settlements.")
+            .defineListAllowEmpty("dimensions", List.of("minecraft:overworld"), () -> "minecraft:overworld", o -> o instanceof String);
+        final SitePlanner.Settings site = SitePlanner.Settings.defaults();
+        REGION_SIZE = b.comment("Side of one planning region in blocks. At most one settlement per region (spec default ~1 per 1500x1500).")
+            .defineInRange("regionSize", site.regionSize(), 256, 16384);
+        DENSITY = b.comment("Chance that a region holds a settlement (0..1).").defineInRange("density", site.density(), 0.0, 1.0);
+        MIN_SPAWN_DISTANCE = b.comment("No settlement within this many blocks of world spawn.").defineInRange("minSpawnDistance", site.minSpawnDistance(), 0, 100000);
+        MIN_SETTLEMENT_DISTANCE = b.comment("Minimum distance between two AI settlements.").defineInRange("minSettlementDistance", site.minSettlementDistance(), 64, 10000);
+        MIN_COLONY_DISTANCE = b.comment("No AI settlement within this many blocks of any existing MineColonies colony (player or not).")
+            .defineInRange("minColonyDistance", 500, 64, 10000);
+        EXISTING_WORLD = b.comment("Where settlements may appear in a world that already existed: UNEXPLORED_ONLY (land players have spent",
+                "almost no time in, read from each chunk's inhabited time), ANYWHERE, or NEW_WORLDS_ONLY.")
+            .defineEnum("existingWorldMode", ExistingWorldMode.UNEXPLORED_ONLY);
+        EXPLORED_TICKS = b.comment("A site counts as explored when its centre chunks together have more inhabited time than this (ticks; 1200 = 1 minute).")
+            .defineInRange("exploredTicks", 1200, 0, 1_000_000);
+        PLAN_RADIUS_REGIONS = b.comment("Regions around each player that are planned (abstract settlements created, no chunks loaded).")
+            .defineInRange("planRadiusRegions", 3, 1, 16);
+        FOUND_RADIUS = b.comment("A planned settlement is founded (real colony and buildings placed) once a player is within this many blocks",
+                "and its chunks are loaded. Chunks are never force-loaded.")
+            .defineInRange("foundRadius", 176, 64, 512);
+        MAX_ROUGHNESS = b.comment("Largest standard deviation of ground height (blocks) on a founding site.").defineInRange("maxRoughness", 3.5, 0.5, 20.0);
+        MAX_WATER = b.comment("Largest share of water surface on a founding site.").defineInRange("maxWater", 0.15, 0.0, 1.0);
+        final Founding.Settings f = Founding.Settings.defaults();
+        JOIN_CHANCE = b.comment("Chance a new settlement joins a nearby nation of its culture instead of founding its own.")
+            .defineInRange("joinChance", f.joinChance(), 0.0, 1.0);
+        MAX_SETTLEMENTS_PER_NATION = b.comment("Most settlements an AI nation starts with.").defineInRange("maxSettlementsPerNation", f.maxSettlements(), 1, 16);
+        VILLAGE_CHANCE = b.comment("Share of new settlements that start as villages.").defineInRange("villageChance", f.villageChance(), 0.0, 1.0);
+        TOWN_CHANCE = b.comment("Share of new settlements that start as towns.").defineInRange("townChance", f.townChance(), 0.0, 1.0);
+        NEW_SETTLERS = b.comment("Phase 6. New settlers arrive over time in unexplored regions.").define("newSettlers", false);
+        CONVERT_VILLAGES = b.comment("Phase 6. Turn vanilla villages into nation settlements (spec default off).").define("convertVanillaVillages", false);
+        b.pop();
+
+        b.push("simulation");
+        SIMULATION = b.comment("Run the abstract economy (growth, decline).").define("enableSimulation", true);
+        SETTLEMENTS_PER_TICK = b.comment("Settlement-days simulated per server tick (time slicing).").defineInRange("settlementsPerTick", 2, 1, 64);
+        MAX_CATCH_UP_DAYS = b.comment("Most missed days simulated at once for one settlement (after downtime).").defineInRange("maxCatchUpDays", 30, 1, 365);
+        WAKE_RADIUS = b.comment("Phase 2. Within this many blocks of a player, a real settlement is 'awake' and MineColonies is its truth.")
+            .defineInRange("wakeRadius", 160, 32, 1024);
+        b.pop();
+
+        b.push("diplomacy");
+        DIPLOMACY = b.comment("Phase 3. Diplomacy tab, envoys, treaties.").define("enableDiplomacy", true);
+        AGGRESSIVENESS = b.comment("Scales AI proposal thresholds: below 1 AI nations accept more, above 1 they are harder to convince.")
+            .defineInRange("aggressiveness", 1.0, 0.25, 4.0);
+        PROPOSAL_PREVIEW = b.comment("How much the proposal composer reveals about the AI's likely answer: FULL, HINTS or HIDDEN.")
+            .defineEnum("proposalPreview", Preview.HINTS);
+        GROUP_PLAYER_COLONIES = b.comment("One nation per player instead of one per colony (spec default: no).").define("groupPlayerColonies", false);
+        MAP_HOSTILE_RANK = b.comment("Give players with Hostile standing MineColonies' Hostile rank in AI colonies. Off by default:",
+                "that rank makes guards attack, which is war (out of scope); Hostile standing then means Neutral rank + closed borders.")
+            .define("mapHostileRank", false);
+        MIRROR_NATIVE_ALLIANCE = b.comment("Mirror an Alliance treaty into MineColonies' own colony diplomacy (gate-house connections) where the two",
+                "colonies are connected.").define("mirrorNativeAlliance", true);
+        LEDGER_SIZE = b.comment("Entries kept in each nation's Diplomatic Ledger.").defineInRange("ledgerSize", 200, 20, 5000);
+        AI_DIPLOMACY = b.comment("Phase 6. AI nations deal with each other.").define("enableAiDiplomacy", true);
+        b.pop();
+
+        b.push("trade");
+        TRADE = b.comment("Phase 4. Markets, contracts, caravans.").define("enableTrade", true);
+        CURRENCY = b.comment("Currency item.").define("currencyItem", "minecraft:emerald");
+        USE_TRADE_POST_COINS = b.comment("Use Trade Post's Trade Coins as currency when that mod is installed.").define("useTradePostCoins", true);
+        CARAVAN_BLOCKS_PER_DAY = b.comment("Caravan speed (blocks per in-game day), same default as Colony Trade.").defineInRange("caravanBlocksPerDay", 1000, 100, 100000);
+        CARAVAN_RISK_PER_1000 = b.comment("Chance per 1000 blocks that an unprotected caravan is lost.").defineInRange("caravanRiskPer1000", 0.02, 0.0, 0.5);
+        b.pop();
+
+        b.push("projects_events");
+        PROJECTS = b.comment("Phase 5. Joint projects.").define("enableProjects", true);
+        EVENTS = b.comment("Phase 6. Diplomatic events.").define("enableEvents", true);
+        EVENT_FREQUENCY = b.comment("Multiplier on event chances.").defineInRange("eventFrequency", 1.0, 0.0, 10.0);
+        MARRIAGE_ALLIANCES = b.comment("Marriage alliances when Colony Relations is installed (soft dependency).").define("marriageAlliances", true);
+        b.pop();
+
+        b.push("player_relations");
+        PLAYER_RELATIONS = b.comment("Each AI town keeps a standing with each player (Hostile, Unfriendly, Cold, Neutral, Cordial, Friendly, Allied).",
+                "Right-click a townsperson to talk, take quests and hand over goods. Hurting or killing townsfolk lowers it.")
+            .define("enablePlayerRelations", true);
+        b.pop();
+
+        b.push("town_life");
+        TOWN_LIFE = b.comment("While a player is near, AI towns are kept alive: citizens move in up to the town's population (as far as",
+                "its houses allow), hungry citizens get food from the town's stock, and skills are raised to the town's strength.")
+            .define("enableTownLife", true);
+        TOWN_LIFE_INTERVAL = b.comment("Ticks between town-life updates of an awake AI town (1200 = one minute).")
+            .defineInRange("townLifeIntervalTicks", 1200, 200, 24000);
+        NEW_CITIZENS_PER_RUN = b.comment("At most this many citizens move into one town per update.").defineInRange("newCitizensPerRun", 2, 0, 10);
+        TRAIN_CITIZENS = b.comment("Raise citizens' skills to the level the town's strength gives (never lowers a skill).").define("trainCitizens", true);
+        b.pop();
+
+        b.push("removal");
+        ON_REMOVAL = b.comment("Phase 2. When an AI settlement is dissolved (or with /colonynations dissolve): RUINS keeps the buildings as a protected,",
+                "inert colony; REMOVE deletes the colony (buildings stay as plain blocks).").defineEnum("onRemoval", Removal.RUINS);
+        b.pop();
+
+        SPEC = b.build();
+    }
+
+    private NationsConfig()
+    {
+    }
+
+    public static boolean loaded()
+    {
+        return SPEC.isLoaded();
+    }
+
+    public static SitePlanner.Settings siteSettings()
+    {
+        return new SitePlanner.Settings(REGION_SIZE.get(), DENSITY.get(), MIN_SPAWN_DISTANCE.get(),
+            Math.min(150, REGION_SIZE.get() / 10), MIN_SETTLEMENT_DISTANCE.get());
+    }
+
+    public static Founding.Settings foundingSettings()
+    {
+        return new Founding.Settings(JOIN_CHANCE.get(), REGION_SIZE.get() * 2, MAX_SETTLEMENTS_PER_NATION.get(), VILLAGE_CHANCE.get(),
+            TOWN_CHANCE.get(), (int) Math.round(REGION_SIZE.get() * 2.33));
+    }
+}

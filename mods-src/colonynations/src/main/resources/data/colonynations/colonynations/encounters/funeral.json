@@ -1,0 +1,31 @@
+{
+  "weight": 1.0,
+  "minStanding": "neutral",
+  "options": [
+    {
+      "id": "pay_respects",
+      "virtues": [
+        "humility",
+        "piety"
+      ]
+    },
+    {
+      "id": "speak_honestly",
+      "virtues": [
+        "honesty"
+      ]
+    },
+    {
+      "id": "give_gift",
+      "virtues": [
+        "generosity"
+      ]
+    },
+    {
+      "id": "keep_moving",
+      "virtues": [
+        "haste"
+      ]
+    }
+  ]
+}

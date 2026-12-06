@@ -1,0 +1,12 @@
+{
+  "type": "townhall",
+  "blueprint": "townhall",
+  "produces": {
+    "food": 0.5,
+    "goods": 0.2
+  },
+  "housingPerLevel": 1,
+  "defensePerLevel": 1,
+  "prestigePerLevel": 1,
+  "buildPoints": 8
+}

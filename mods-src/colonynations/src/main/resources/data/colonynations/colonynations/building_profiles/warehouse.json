@@ -1,0 +1,8 @@
+{
+  "type": "warehouse",
+  "blueprint": "warehouse",
+  "produces": {
+    "goods": 0.1
+  },
+  "buildPoints": 6
+}

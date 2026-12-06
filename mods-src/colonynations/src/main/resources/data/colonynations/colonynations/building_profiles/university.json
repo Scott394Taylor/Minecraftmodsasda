@@ -1,0 +1,7 @@
+{
+  "type": "university",
+  "blueprint": "university",
+  "prestigePerLevel": 2,
+  "buildPoints": 10,
+  "minTier": "town"
+}

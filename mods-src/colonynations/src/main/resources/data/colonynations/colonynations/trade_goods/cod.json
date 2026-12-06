@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:cod",
+  "resource": "food",
+  "basePrice": 0.1,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

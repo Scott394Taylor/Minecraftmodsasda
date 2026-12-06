@@ -1,0 +1,71 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All Rights Reserved"
+issueTrackerURL = "https://github.com/Scott394Taylor/Minecraftmodsasda/issues"
+
+[[mods]]
+modId = "colonynations"
+version = "${file.jarVersion}"
+displayName = "Colony Nations"
+authors = "Scott (Arcanus Ex Machina personal build)"
+description = '''
+AI nations of MineColonies settlements on unexplored land, with diplomacy, trade and joint projects.
+Built on MineColonies' public API, Structurize, NeoForge events and datapacks (no mixins).
+'''
+
+[[dependencies.colonynations]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.200,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.colonynations]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.colonynations]]
+modId = "minecolonies"
+type = "required"
+versionRange = "[1.1.1420,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.colonynations]]
+modId = "structurize"
+type = "required"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.colonynations]]
+modId = "blockui"
+type = "required"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+# Soft integrations: load after them when present, never required.
+[[dependencies.colonynations]]
+modId = "colonytrade"
+type = "optional"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.colonynations]]
+modId = "colonyrelations"
+type = "optional"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.colonynations]]
+modId = "mctradepost"
+type = "optional"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"

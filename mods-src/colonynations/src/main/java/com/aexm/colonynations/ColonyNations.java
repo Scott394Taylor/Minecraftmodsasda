@@ -1,0 +1,59 @@
+package com.aexm.colonynations;
+
+import com.aexm.colonynations.api.NationsApi;
+import com.aexm.colonynations.command.NationsCommands;
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.core.MineColoniesHooks;
+import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.core.TalkService;
+import com.aexm.colonynations.data.NationsDataLoader;
+import com.mojang.logging.LogUtils;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.slf4j.Logger;
+
+/**
+ * Colony Nations: AI nations of MineColonies settlements, diplomacy, trade and joint projects.
+ * <p>
+ * Design rule (docs/01-architecture.md): no Mixins, no reflection, no access transformers. Everything goes through
+ * MineColonies' public API and event bus, Structurize's public placement API, NeoForge events and datapacks. The
+ * {@code mixin} package is intentionally empty; docs/01-architecture.md section 6 lists what would justify one.
+ */
+@Mod(ColonyNations.MOD_ID)
+public final class ColonyNations
+{
+    /** Mod id in one place (spec: keep it configurable in one constant). */
+    public static final String MOD_ID = "colonynations";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public ColonyNations(final IEventBus modBus, final ModContainer container)
+    {
+        container.registerConfig(ModConfig.Type.SERVER, NationsConfig.SPEC);
+        modBus.addListener(ColonyNations::onCommonSetup);
+
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, NationsService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, NationsDataLoader::register);
+        NeoForge.EVENT_BUS.addListener(NationsCommands::register);
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, e -> NationsService.clear());
+        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, TalkService::onInteract);
+        NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Post.class, TalkService::onDamage);
+        NeoForge.EVENT_BUS.addListener(LivingDeathEvent.class, TalkService::onDeath);
+
+        NationsApi.install();
+    }
+
+    private static void onCommonSetup(final FMLCommonSetupEvent event)
+    {
+        event.enqueueWork(MineColoniesHooks::register);
+    }
+}

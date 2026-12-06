@@ -1,0 +1,33 @@
+{
+  "weight": 1.0,
+  "minStanding": "unfriendly",
+  "options": [
+    {
+      "id": "leave_offering",
+      "virtues": [
+        "piety",
+        "generosity"
+      ]
+    },
+    {
+      "id": "bow_and_pass",
+      "virtues": [
+        "humility",
+        "tradition"
+      ]
+    },
+    {
+      "id": "ask_plainly",
+      "virtues": [
+        "honesty",
+        "curiosity"
+      ]
+    },
+    {
+      "id": "walk_past",
+      "virtues": [
+        "haste"
+      ]
+    }
+  ]
+}

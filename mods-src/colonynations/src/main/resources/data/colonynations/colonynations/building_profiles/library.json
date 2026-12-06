@@ -1,0 +1,10 @@
+{
+  "type": "library",
+  "blueprint": "library",
+  "prestigePerLevel": 1,
+  "produces": {
+    "luxury": 0.1
+  },
+  "buildPoints": 6,
+  "minTier": "village"
+}

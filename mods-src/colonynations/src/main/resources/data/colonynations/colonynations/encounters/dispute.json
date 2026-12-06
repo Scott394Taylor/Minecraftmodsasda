@@ -1,0 +1,33 @@
+{
+  "weight": 1.0,
+  "minStanding": "neutral",
+  "options": [
+    {
+      "id": "follow_custom",
+      "virtues": [
+        "tradition",
+        "humility"
+      ]
+    },
+    {
+      "id": "plain_truth",
+      "virtues": [
+        "honesty",
+        "courage"
+      ]
+    },
+    {
+      "id": "broker_deal",
+      "virtues": [
+        "thrift",
+        "curiosity"
+      ]
+    },
+    {
+      "id": "settle_quickly",
+      "virtues": [
+        "haste"
+      ]
+    }
+  ]
+}

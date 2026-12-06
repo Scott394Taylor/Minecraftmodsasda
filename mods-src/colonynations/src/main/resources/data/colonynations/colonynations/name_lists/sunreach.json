@@ -1,0 +1,51 @@
+{
+  "settlementPrefixes": [
+    "Qas",
+    "Zah",
+    "Mir",
+    "Sal",
+    "Kar",
+    "Ash",
+    "Tam",
+    "Nur",
+    "Dar",
+    "Sef",
+    "Ba",
+    "Il"
+  ],
+  "settlementSuffixes": [
+    "ara",
+    "im",
+    "abad",
+    "esh",
+    "oun",
+    "ir",
+    "ah",
+    "et"
+  ],
+  "nationForms": [
+    "colonynations.nationform.league",
+    "colonynations.nationform.emirate",
+    "colonynations.nationform.republic"
+  ],
+  "leaderFirst": [
+    "Samira",
+    "Idris",
+    "Layla",
+    "Karim",
+    "Nadia",
+    "Tariq",
+    "Zaina",
+    "Rami",
+    "Yasmin",
+    "Omar"
+  ],
+  "leaderLast": [
+    "al-Qasar",
+    "ibn Salim",
+    "Mirabi",
+    "Darwen",
+    "of the Seven Wells",
+    "Kharif"
+  ]
+}

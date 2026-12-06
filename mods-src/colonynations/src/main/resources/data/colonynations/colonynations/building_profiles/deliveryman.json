@@ -1,0 +1,9 @@
+{
+  "type": "deliveryman",
+  "blueprint": "deliveryman",
+  "produces": {
+    "goods": 0.2
+  },
+  "buildPoints": 4,
+  "minTier": "village"
+}

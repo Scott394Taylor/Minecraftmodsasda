@@ -1,0 +1,69 @@
+{
+  "trigger": "treaty_renewal",
+  "weight": 1.0,
+  "responseDays": 5,
+  "defaultChoice": "let_lapse",
+  "choices": [
+    {
+      "id": "accept_terms",
+      "effects": [
+        {
+          "type": "give",
+          "resource": "currency",
+          "amount": 6
+        },
+        {
+          "type": "opinion",
+          "amount": 6,
+          "days": 30,
+          "reason": "colonynations.modifier.renewed"
+        },
+        {
+          "type": "trust",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "counter",
+      "effects": [
+        {
+          "type": "give",
+          "resource": "currency",
+          "amount": 3
+        },
+        {
+          "type": "opinion",
+          "amount": 2,
+          "days": 20,
+          "reason": "colonynations.modifier.renewed"
+        }
+      ]
+    },
+    {
+      "id": "renew_as_is",
+      "effects": [
+        {
+          "type": "treaty_review"
+        },
+        {
+          "type": "opinion",
+          "amount": -4,
+          "days": 20,
+          "reason": "colonynations.modifier.hard_bargain"
+        }
+      ]
+    },
+    {
+      "id": "let_lapse",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": -6,
+          "days": 30,
+          "reason": "colonynations.modifier.treaty_lapsed"
+        }
+      ]
+    }
+  ]
+}

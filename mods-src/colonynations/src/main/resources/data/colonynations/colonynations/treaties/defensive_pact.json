@@ -1,0 +1,16 @@
+{
+  "requiresStanding": "friendly",
+  "requiresTreaties": [
+    "non_aggression"
+  ],
+  "durationDays": 90,
+  "risk": 10,
+  "factors": {
+    "security": 8,
+    "peace": 2,
+    "independence": -2
+  },
+  "signOpinion": 15,
+  "breakOpinion": -40,
+  "breakTrust": -35
+}

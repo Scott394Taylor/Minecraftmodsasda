@@ -1,0 +1,39 @@
+{
+  "weight": 1.0,
+  "minStanding": "cold",
+  "options": [
+    {
+      "id": "offer_hunt",
+      "virtues": [
+        "courage",
+        "generosity"
+      ]
+    },
+    {
+      "id": "ask_reward",
+      "virtues": [
+        "thrift"
+      ]
+    },
+    {
+      "id": "advise_prayer",
+      "virtues": [
+        "piety",
+        "humility"
+      ]
+    },
+    {
+      "id": "study_tracks",
+      "virtues": [
+        "curiosity"
+      ]
+    },
+    {
+      "id": "laugh_fear",
+      "virtues": [
+        "mockery",
+        "boasting"
+      ]
+    }
+  ]
+}

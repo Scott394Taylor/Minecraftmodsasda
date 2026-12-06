@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:oak_log",
+  "resource": "wood",
+  "basePrice": 0.1,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

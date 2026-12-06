@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "settlementPrefixes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 4
+    },
+    "settlementSuffixes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 4
+    },
+    "nationForms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "leaderFirst": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 4
+    },
+    "leaderLast": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 4
+    }
+  },
+  "required": [
+    "settlementPrefixes",
+    "settlementSuffixes",
+    "nationForms",
+    "leaderFirst",
+    "leaderLast"
+  ],
+  "additionalProperties": false
+}

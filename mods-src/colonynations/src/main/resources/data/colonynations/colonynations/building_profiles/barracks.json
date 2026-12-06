@@ -1,0 +1,8 @@
+{
+  "type": "barracks",
+  "blueprint": "barracks",
+  "defensePerLevel": 6,
+  "prestigePerLevel": 0.5,
+  "buildPoints": 10,
+  "minTier": "town"
+}

@@ -1,0 +1,27 @@
+{
+  "cost": {
+    "goods": 60,
+    "food": 60,
+    "luxury": 10
+  },
+  "buildDays": 6,
+  "upkeepPerWeek": {
+    "food": 5
+  },
+  "sites": [
+    "either",
+    "midpoint"
+  ],
+  "benefits": [
+    {
+      "type": "price_multiplier",
+      "multiplier": 0.9,
+      "periodDays": 14,
+      "durationDays": 3
+    },
+    {
+      "type": "morale",
+      "amount": 5
+    }
+  ]
+}

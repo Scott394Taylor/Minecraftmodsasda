@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:honey_bottle",
+  "resource": "luxury",
+  "basePrice": 0.4,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

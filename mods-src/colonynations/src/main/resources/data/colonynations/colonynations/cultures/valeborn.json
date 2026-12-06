@@ -1,0 +1,49 @@
+{
+  "stylePacks": [
+    "Medieval Oak",
+    "Medieval Birch",
+    "Medieval Dark Oak",
+    "Colonial",
+    "Minecolonies Original"
+  ],
+  "biomeTags": {
+    "c:is_plains": 1.0,
+    "c:is_forest": 0.8,
+    "c:is_temperate/overworld": 0.5,
+    "c:is_birch_forest": 0.6
+  },
+  "avoidBiomeTags": [
+    "c:is_ocean",
+    "c:is_river",
+    "c:is_desert",
+    "c:is_icy"
+  ],
+  "resourceBonus": {
+    "food": 1.15,
+    "wood": 1.1
+  },
+  "governments": {
+    "monarchy": 3,
+    "council": 2,
+    "merchant_republic": 1
+  },
+  "personalities": {
+    "peaceful": 1.5,
+    "mercantile": 1.2,
+    "pious": 1.0,
+    "proud": 0.8
+  },
+  "virtues": {
+    "generosity": 1.0,
+    "humility": 0.8,
+    "tradition": 0.6,
+    "piety": 0.4,
+    "honesty": 0.3,
+    "thrift": -0.4,
+    "haste": -0.6,
+    "boasting": -0.8,
+    "mockery": -1.0
+  },
+  "weight": 1.2,
+  "names": "valeborn"
+}

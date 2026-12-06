@@ -1,0 +1,11 @@
+{
+  "type": "tavern",
+  "blueprint": "tavern",
+  "housingPerLevel": 1,
+  "produces": {
+    "luxury": 0.5
+  },
+  "prestigePerLevel": 1,
+  "buildPoints": 6,
+  "minTier": "village"
+}

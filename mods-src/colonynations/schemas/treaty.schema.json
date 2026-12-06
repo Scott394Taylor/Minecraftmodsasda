@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "requiresStanding": {
+      "enum": [
+        "hostile",
+        "unfriendly",
+        "cold",
+        "neutral",
+        "cordial",
+        "friendly",
+        "allied"
+      ]
+    },
+    "durationDays": {
+      "type": "integer",
+      "minimum": -1
+    },
+    "risk": {
+      "type": "number",
+      "minimum": 0
+    },
+    "factors": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "signOpinion": {
+      "type": "number"
+    },
+    "breakOpinion": {
+      "type": "number"
+    },
+    "breakTrust": {
+      "type": "number"
+    },
+    "includes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "permanent": {
+      "type": "boolean"
+    },
+    "renewable": {
+      "type": "boolean"
+    },
+    "requiresMod": {
+      "type": "string"
+    },
+    "requiresTreaties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "requiresStanding",
+    "factors"
+  ],
+  "additionalProperties": false
+}

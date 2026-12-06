@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:white_wool",
+  "resource": "goods",
+  "basePrice": 0.1,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

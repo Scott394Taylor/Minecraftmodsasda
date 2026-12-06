@@ -1,0 +1,40 @@
+package com.aexm.colonynations.api;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Read-only query API for other mods (spec: "public API + events for war/diplomacy addons"). Obtain it with
+ * {@link NationsApi#get()}. All methods are server-side and return snapshots; they never expose mutable state.
+ * Writes go through the agreed mechanics only (treaties, proposals), never through this interface.
+ */
+public interface INationsApi
+{
+    /** Every nation known to the world (AI and player). Empty before the server has started. */
+    List<NationInfo> nations();
+
+    Optional<NationInfo> nation(String nationId);
+
+    /** The nation a MineColonies colony belongs to, if any. {@code dimension} is e.g. "minecraft:overworld". */
+    Optional<NationInfo> nationOfColony(String dimension, int colonyId);
+
+    /** The settlement record of a MineColonies colony, if Colony Nations knows it. */
+    Optional<SettlementInfo> settlementOfColony(String dimension, int colonyId);
+
+    List<SettlementInfo> settlements(String nationId);
+
+    /** Current opinion of the two nations of each other (-100..100); empty if they have never met. */
+    Optional<Double> opinion(String nationA, String nationB);
+
+    /** Standing id ("hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"); empty if they have never met. */
+    Optional<String> standing(String nationA, String nationB);
+
+    /** Treaty type ids active between the two nations. */
+    List<String> activeTreaties(String nationA, String nationB);
+
+    record NationInfo(String id, String name, boolean ai, String culture, String government, List<String> personalities,
+                      String capitalSettlementId, List<String> settlementIds, String ownerUuid) {}
+
+    record SettlementInfo(String id, String nationId, String name, String tier, String state, String dimension,
+                          int x, int y, int z, int colonyId, int population, boolean playerOwned) {}
+}

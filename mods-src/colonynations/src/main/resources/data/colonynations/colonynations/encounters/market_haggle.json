@@ -1,0 +1,32 @@
+{
+  "weight": 1.0,
+  "minStanding": "unfriendly",
+  "options": [
+    {
+      "id": "haggle_hard",
+      "virtues": [
+        "thrift"
+      ]
+    },
+    {
+      "id": "pay_full",
+      "virtues": [
+        "generosity",
+        "humility"
+      ]
+    },
+    {
+      "id": "honest_price",
+      "virtues": [
+        "honesty"
+      ]
+    },
+    {
+      "id": "mock_price",
+      "virtues": [
+        "mockery",
+        "haste"
+      ]
+    }
+  ]
+}

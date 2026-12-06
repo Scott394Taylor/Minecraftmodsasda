@@ -1,0 +1,68 @@
+{
+  "trigger": "leader_change",
+  "weight": 0.5,
+  "responseDays": 4,
+  "defaultChoice": "wait",
+  "choices": [
+    {
+      "id": "congratulate",
+      "effects": [
+        {
+          "type": "give",
+          "resource": "luxury",
+          "amount": 4
+        },
+        {
+          "type": "opinion",
+          "amount": 10,
+          "days": 40,
+          "reason": "colonynations.modifier.congratulated"
+        },
+        {
+          "type": "insight",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "envoy",
+      "effects": [
+        {
+          "type": "treaty_review"
+        },
+        {
+          "type": "trust",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "wait",
+      "effects": [
+        {
+          "type": "treaty_review"
+        }
+      ]
+    },
+    {
+      "id": "pressure",
+      "effects": [
+        {
+          "type": "receive",
+          "resource": "currency",
+          "amount": 6
+        },
+        {
+          "type": "opinion",
+          "amount": -12,
+          "days": 40,
+          "reason": "colonynations.modifier.pressured"
+        },
+        {
+          "type": "trust",
+          "amount": -4
+        }
+      ]
+    }
+  ]
+}

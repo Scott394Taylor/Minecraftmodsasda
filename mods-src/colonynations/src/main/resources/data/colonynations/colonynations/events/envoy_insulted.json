@@ -1,0 +1,68 @@
+{
+  "trigger": "envoy_insulted",
+  "weight": 0.6,
+  "responseDays": 3,
+  "defaultChoice": "ignore",
+  "choices": [
+    {
+      "id": "protest",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": -5,
+          "days": 20,
+          "reason": "colonynations.modifier.protest"
+        },
+        {
+          "type": "morale",
+          "target": "us",
+          "amount": 3,
+          "days": 7
+        }
+      ]
+    },
+    {
+      "id": "demand_apology",
+      "effects": [
+        {
+          "type": "receive",
+          "resource": "luxury",
+          "amount": 6
+        },
+        {
+          "type": "opinion",
+          "amount": -10,
+          "days": 30,
+          "reason": "colonynations.modifier.demanded_apology"
+        }
+      ]
+    },
+    {
+      "id": "ignore",
+      "effects": [
+        {
+          "type": "morale",
+          "target": "us",
+          "amount": -3,
+          "days": 7
+        }
+      ]
+    },
+    {
+      "id": "send_gift",
+      "effects": [
+        {
+          "type": "give",
+          "resource": "luxury",
+          "amount": 4
+        },
+        {
+          "type": "opinion",
+          "amount": 10,
+          "days": 30,
+          "reason": "colonynations.modifier.gift"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:leather",
+  "resource": "goods",
+  "basePrice": 0.15,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

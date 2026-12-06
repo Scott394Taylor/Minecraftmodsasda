@@ -1,0 +1,26 @@
+{
+  "cost": {
+    "food": 150,
+    "wood": 40,
+    "stone": 30
+  },
+  "buildDays": 8,
+  "upkeepPerWeek": {
+    "wood": 1
+  },
+  "sites": [
+    "either",
+    "midpoint"
+  ],
+  "benefits": [
+    {
+      "type": "famine_reserve",
+      "amount": 200
+    },
+    {
+      "type": "opinion",
+      "amount": 6,
+      "reason": "colonynations.modifier.shared_granary"
+    }
+  ]
+}

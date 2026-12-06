@@ -1,0 +1,68 @@
+{
+  "trigger": "border_dispute",
+  "weight": 0.8,
+  "responseDays": 4,
+  "defaultChoice": "stall",
+  "choices": [
+    {
+      "id": "cede",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": 15,
+          "days": 60,
+          "reason": "colonynations.modifier.border_ceded"
+        },
+        {
+          "type": "morale",
+          "target": "us",
+          "amount": -5,
+          "days": 10
+        }
+      ]
+    },
+    {
+      "id": "split",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": 5,
+          "days": 40,
+          "reason": "colonynations.modifier.border_compromise"
+        },
+        {
+          "type": "trust",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "hold",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": -15,
+          "days": 60,
+          "reason": "colonynations.modifier.border_dispute"
+        },
+        {
+          "type": "morale",
+          "target": "us",
+          "amount": 5,
+          "days": 10
+        }
+      ]
+    },
+    {
+      "id": "stall",
+      "effects": [
+        {
+          "type": "opinion",
+          "amount": -5,
+          "days": 20,
+          "reason": "colonynations.modifier.border_stalled"
+        }
+      ]
+    }
+  ]
+}
