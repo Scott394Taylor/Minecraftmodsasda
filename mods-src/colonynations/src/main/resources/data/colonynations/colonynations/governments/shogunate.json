@@ -1,0 +1,59 @@
+{
+  "decisionIntervalDays": 5,
+  "acceptanceThreshold": 8.0,
+  "successionChance": 0.004,
+  "allowedTreaties": [
+    "trade_agreement",
+    "non_aggression",
+    "defensive_pact"
+  ],
+  "basis": "basis-shogunate",
+  "climates": {
+    "highland": 1.5,
+    "temperate": 1.5
+  },
+  "otherClimates": 0.5,
+  "stylePacks": [
+    "Pagoda"
+  ],
+  "forcedStylePacks": [],
+  "nameForms": [
+    "shogunate"
+  ],
+  "succession": "hereditary_ceremonial",
+  "stats": {
+    "stability": 70,
+    "legitimacy": 60,
+    "authority": 65
+  },
+  "personalityNudge": {
+    "isolationist": 0.5,
+    "proud": 0.2
+  },
+  "institutions": [
+    {
+      "id": "alternate_attendance",
+      "source": "S1"
+    },
+    {
+      "id": "rice_assessment",
+      "source": "S2"
+    },
+    {
+      "id": "elder_council",
+      "source": "S3"
+    },
+    {
+      "id": "magistrates",
+      "source": "S4"
+    },
+    {
+      "id": "closed_ports",
+      "source": "S5"
+    },
+    {
+      "id": "status_order",
+      "source": "S6"
+    }
+  ]
+}

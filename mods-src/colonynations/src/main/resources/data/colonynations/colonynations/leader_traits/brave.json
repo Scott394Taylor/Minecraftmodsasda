@@ -1,0 +1,12 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "warSupport": 10
+  },
+  "drawbacks": {
+    "riskTaking": 0.2
+  },
+  "excludes": [
+    "cautious"
+  ]
+}

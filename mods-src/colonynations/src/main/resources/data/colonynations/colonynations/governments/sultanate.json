@@ -1,0 +1,67 @@
+{
+  "decisionIntervalDays": 3,
+  "acceptanceThreshold": 6.0,
+  "successionChance": 0.006,
+  "allowedTreaties": [
+    "open_borders",
+    "trade_agreement",
+    "non_aggression",
+    "defensive_pact",
+    "alliance",
+    "marriage_alliance"
+  ],
+  "basis": "basis-sultanate",
+  "climates": {
+    "arid": 1.5,
+    "temperate": 1.2,
+    "maritime": 1.2
+  },
+  "otherClimates": 0.5,
+  "stylePacks": [
+    "Desert Oasis"
+  ],
+  "forcedStylePacks": [],
+  "nameForms": [
+    "sultanate"
+  ],
+  "succession": "open_dynastic",
+  "stats": {
+    "stability": 60,
+    "legitimacy": 65,
+    "authority": 75
+  },
+  "personalityNudge": {
+    "expansionist": 0.4,
+    "pious": 0.2
+  },
+  "institutions": [
+    {
+      "id": "jizya",
+      "source": "S1"
+    },
+    {
+      "id": "devshirme",
+      "source": "S3"
+    },
+    {
+      "id": "janissaries",
+      "source": "S4"
+    },
+    {
+      "id": "rulers_fifth",
+      "source": "S4"
+    },
+    {
+      "id": "timar",
+      "source": "S5"
+    },
+    {
+      "id": "divan",
+      "source": "S7"
+    },
+    {
+      "id": "communal_autonomy",
+      "source": "S8"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "tradePrice": 0.1
+  },
+  "drawbacks": {
+    "tradeDropUnrest": 1
+  },
+  "governments": {
+    "merchant_republic": 3
+  },
+  "climates": {
+    "maritime": 2
+  }
+}

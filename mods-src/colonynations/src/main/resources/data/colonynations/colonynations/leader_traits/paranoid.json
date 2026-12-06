@@ -1,0 +1,12 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "plotResistance": 0.3
+  },
+  "drawbacks": {
+    "treatyChance": -0.2
+  },
+  "excludes": [
+    "honorable"
+  ]
+}

@@ -22,11 +22,6 @@
     "food": 1.1,
     "luxury": 1.15
   },
-  "governments": {
-    "council": 2,
-    "theocracy": 2,
-    "monarchy": 1
-  },
   "personalities": {
     "scholarly": 1.6,
     "pious": 1.3,
@@ -43,5 +38,15 @@
     "mockery": -1.0
   },
   "weight": 0.9,
-  "names": "jadecourt"
+  "names": "jadecourt",
+  "governments": {
+    "shogunate": 3,
+    "holy_lordship": 3,
+    "sapa_empire": 2
+  },
+  "traitWeights": {
+    "bureaucratic": 1.5,
+    "honor_bound": 1.5,
+    "grandiose": 1.2
+  }
 }

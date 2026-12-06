@@ -21,7 +21,10 @@ public final class CultureDef
     public List<String> avoidBiomeTags = new ArrayList<>();
     /** Multipliers on production in this culture's settlements, by resource id. */
     public Map<String, Double> resourceBonus = new LinkedHashMap<>();
+    /** Government id -> weight C in the government selection (docs/government/design.md). */
     public Map<String, Double> governments = new LinkedHashMap<>();
+    /** Government trait id -> roll multiplier for this culture (missing = 1). */
+    public Map<String, Double> traitWeights = new LinkedHashMap<>();
     public Map<String, Double> personalities = new LinkedHashMap<>();
     /** Name list id (data/.../name_lists/&lt;id&gt;.json). */
     public String names;

@@ -22,7 +22,7 @@ import java.util.Set;
 public final class WorldState
 {
     /** Increase when the layout changes and add a step to {@link WorldStateJson#migrate}. */
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
 
     public int schema = SCHEMA_VERSION;
     /** Simulation day (one in-game day = 24000 ticks of overworld game time). */

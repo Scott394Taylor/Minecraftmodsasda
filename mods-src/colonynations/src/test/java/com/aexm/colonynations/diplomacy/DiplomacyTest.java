@@ -83,7 +83,7 @@ class DiplomacyTest
     {
         final Content c = TestContent.get();
         final Nation a = nation("a", "valeborn", "monarchy", "peaceful", "mercantile");
-        final Nation b = nation("b", "valeborn", "council", "pious", "scholarly");
+        final Nation b = nation("b", "valeborn", "polis", "pious", "scholarly");
         assertEquals(25, Relations.base(a, b, c), 1e-9);
     }
 
@@ -120,7 +120,7 @@ class DiplomacyTest
     void refuseWorkedExampleGivesAReason()
     {
         final Content c = TestContent.get();
-        final Nation stone = nation("n", "stonehold", "council", "isolationist", "proud");
+        final Nation stone = nation("n", "stonehold", "polis", "isolationist", "proud");
         final Relation r = new Relation();
         final var res = ProposalEvaluator.evaluate(stone, c.treaties.get("open_borders"), r, 0, c, 1.0, ctx(0.2));
         assertFalse(res.accepted());
@@ -141,7 +141,7 @@ class DiplomacyTest
         assertTrue(ProposalEvaluator.evaluate(n, c.treaties.get("alliance"), r, 0, c, 1.0, ctx(0, "non_aggression")).accepted());
         assertEquals(ProposalEvaluator.Reason.MOD_MISSING,
             ProposalEvaluator.evaluate(n, c.treaties.get("marriage_alliance"), r, 0, c, 1.0, ctx(0)).reason());
-        final Nation council = nation("c", "valeborn", "council", "peaceful", "mercantile");
+        final Nation council = nation("c", "valeborn", "polis", "peaceful", "mercantile");
         assertEquals(ProposalEvaluator.Reason.GOVERNMENT_FORBIDS,
             ProposalEvaluator.evaluate(council, c.treaties.get("marriage_alliance"), r, 0, c, 1.0, new ProposalEvaluator.Context()
             {

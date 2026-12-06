@@ -1,0 +1,16 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "pirateResistance": 0.3
+  },
+  "drawbacks": {
+    "inlandDefense": -0.1
+  },
+  "governments": {
+    "jarldom": 3,
+    "merchant_republic": 3
+  },
+  "climates": {
+    "maritime": 2
+  }
+}

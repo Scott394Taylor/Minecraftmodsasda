@@ -1,0 +1,14 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "happiness": 0.5,
+    "loyalty": 5
+  },
+  "drawbacks": {
+    "upkeep": 0.1
+  },
+  "excludes": [
+    "greedy",
+    "cruel"
+  ]
+}

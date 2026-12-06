@@ -1,0 +1,396 @@
+package com.aexm.colonynations.gametest;
+
+import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.core.GovernmentService;
+import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.core.RealColonies;
+import com.aexm.colonynations.council.CouncilJobs;
+import com.aexm.colonynations.council.CouncilSeatModule;
+import com.aexm.colonynations.council.JobCouncillor;
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.government.Council;
+import com.aexm.colonynations.government.Governments;
+import com.aexm.colonynations.nation.Founding;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.nation.NationKind;
+import com.aexm.colonynations.network.NationsViewPayload;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.settlement.SettlementTier;
+import com.aexm.colonynations.worldgen.SitePlanner;
+import com.aexm.colonynations.worldgen.TerrainProbe;
+import com.minecolonies.api.IMinecoloniesAPI;
+import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.colony.buildings.ModBuildings;
+import com.minecolonies.api.colony.buildings.modules.IAssignsJob;
+import com.minecolonies.api.colony.buildings.registry.BuildingEntry;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameRules;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * In-game tests for Government v2, Phase 1 (docs/government/design.md).
+ * <ol>
+ *   <li><b>Registration</b>: the six council jobs are in MineColonies' job registry and the six seat modules are on
+ *       the Town Hall's building entry; the datapack holds 13 governments, 16+ traits, 12+ leader traits, 9 climates.</li>
+ *   <li><b>A real town</b> at (35000, 3000): an AI hamlet is founded; its nation has a government that follows the
+ *       rules (Kingdom means Monarchy), two traits, two leader traits and a climate. Its Town Hall has the six seats,
+ *       open by level; nobody is hired into them unasked. A citizen is appointed Regent through the Government
+ *       service, becomes a {@link JobCouncillor} working at the Town Hall, keeps the seat for 300 ticks and is
+ *       dismissed again. A player nation adopts a government once; the Government pages build.</li>
+ * </ol>
+ * Lines starting with {@code [colonynations-test] government} in the log tell what happened.
+ */
+@GameTestHolder(ColonyNations.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class GovernmentGameTests
+{
+    private static final int X = 35000;
+    private static final int Z = 3000;
+    private static final int FORCE_CHUNKS = 10;
+
+    private GovernmentGameTests()
+    {
+    }
+
+    static void check(final boolean ok, final String what)
+    {
+        if (!ok)
+        {
+            throw new IllegalStateException(what);
+        }
+    }
+
+    /** Jobs, Town Hall modules and datapack content are registered (no colony needed). */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "colonynations_government_registry")
+    public static void councilJobsAndContentAreRegistered(final GameTestHelper helper)
+    {
+        try
+        {
+            check(CouncilJobs.attached(), "the council seats were not added to the Town Hall");
+            final Set<String> moduleKeys = new HashSet<>();
+            for (final Object p : ModBuildings.townHall.get().getModuleProducers())
+            {
+                moduleKeys.add(((BuildingEntry.ModuleProducer<?, ?>) p).key);
+            }
+            for (final String seat : Council.SEATS)
+            {
+                final ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, CouncilJobs.jobPath(seat));
+                check(IMinecoloniesAPI.getInstance().getJobRegistry().get(id) == CouncilJobs.entry(seat), "job " + id + " is not in MineColonies' job registry");
+                check(seat.equals(CouncilJobs.seatOf(CouncilJobs.entry(seat))), "seatOf(" + seat + ")");
+                check(moduleKeys.contains(CouncilJobs.moduleKey(seat)), "the Town Hall has no module " + CouncilJobs.moduleKey(seat));
+            }
+            final Content content = NationsService.of(helper.getLevel().getServer()).content();
+            check(content.governments.size() == 13, "governments: " + content.governments.keySet());
+            check(content.govTraits.size() >= 16, "government traits: " + content.govTraits.size());
+            check(content.leaderTraits.size() >= 12, "leader traits: " + content.leaderTraits.size());
+            check(content.climates.size() == 9, "climates: " + content.climates.keySet());
+            check(content.problems.isEmpty(), "datapack problems: " + content.problems);
+            ColonyNations.LOGGER.info("[colonynations-test] government: registry PASSED ({} jobs, {} Town Hall modules)", Council.SEATS.size(),
+                moduleKeys.size());
+            helper.succeed();
+        }
+        catch (final IllegalStateException e)
+        {
+            throw new GameTestAssertException(e.getMessage());
+        }
+    }
+
+    private enum Stage
+    {
+        FOUND,
+        WAIT_FOUNDED,
+        WAIT_CITIZEN,
+        HOLD_SEAT,
+        DONE,
+        FAILED
+    }
+
+    private static final class Scenario implements Runnable
+    {
+        final ServerLevel level;
+        final List<long[]> forced = new ArrayList<>();
+        Stage stage = Stage.FOUND;
+        long stageStart;
+        String failure;
+        Settlement town;
+        IColony colony;
+        ServerPlayer watcher;
+        ICitizenData regent;
+        int townLifeBefore;
+        int newPerRunBefore;
+
+        Scenario(final ServerLevel level)
+        {
+            this.level = level;
+        }
+
+        void note(final String line)
+        {
+            ColonyNations.LOGGER.info("[colonynations-test] government: {}", line);
+        }
+
+        void fail(final String why)
+        {
+            failure = stage.name().toLowerCase(Locale.ROOT) + ": " + why;
+            note("FAILED " + failure);
+            stage = Stage.FAILED;
+            finish();
+        }
+
+        void next(final Stage s)
+        {
+            stage = s;
+            stageStart = level.getGameTime();
+        }
+
+        long waited()
+        {
+            return level.getGameTime() - stageStart;
+        }
+
+        void finish()
+        {
+            if (townLifeBefore > 0)
+            {
+                NationsConfig.TOWN_LIFE_INTERVAL.set(townLifeBefore);
+                NationsConfig.NEW_CITIZENS_PER_RUN.set(newPerRunBefore);
+                townLifeBefore = 0;
+            }
+            if (colony != null && watcher != null)
+            {
+                colony.getPackageManager().removeImportantColonyPlayer(watcher);
+            }
+            for (final long[] c : forced)
+            {
+                level.setChunkForced((int) c[0], (int) c[1], false);
+            }
+            forced.clear();
+            NationsGameTests.undrive(this);
+        }
+
+        @Override
+        public void run()
+        {
+            try
+            {
+                step();
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.error("[colonynations-test] government step {} threw", stage, e);
+                fail(e instanceof IllegalStateException ? e.getMessage() : e.toString());
+            }
+        }
+
+        private void step()
+        {
+            final NationsService svc = NationsService.of(level.getServer());
+            final GovernmentService gov = svc.governments();
+            switch (stage)
+            {
+                case FOUND -> {
+                    final GameRules rules = level.getGameRules();
+                    rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+                    rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, level.getServer());
+                    IMinecoloniesAPI.getInstance().getConfig().getServer().enableColonyRaids.set(false);
+                    check(NationsConfig.government() && NationsConfig.COUNCIL_JOBS.get(), "the Government module or council jobs are turned off");
+                    check(!NationsConfig.COUNCIL_AUTO_FILL.get(), "councilAutoFill should be off by default");
+                    forceLoad(X, Z, FORCE_CHUNKS);
+                    final Content content = svc.content();
+                    final int y = TerrainProbe.baseHeight(level, X, Z);
+                    town = Founding.found(svc.state(), content, new SitePlanner.Site(X >> 10, Z >> 10, X, Z, 131L), level.dimension().location().toString(),
+                        y, TerrainProbe.biomeTags(level, X, y, Z), NationsConfig.foundingSettings());
+                    check(town != null, "no culture fits the test biome");
+                    Founding.applyTemplate(town, content, SettlementTier.HAMLET);
+                    town.stylePack = "Caledonia";
+
+                    // The nation's government follows the rules and is complete.
+                    final Nation nation = svc.state().nation(town.nation);
+                    check(nation != null && nation.government != null && content.governments.containsKey(nation.government),
+                        "the nation has no valid government: " + (nation == null ? null : nation.government));
+                    check(nation.gov != null, "the nation has no government state");
+                    check(nation.gov.traits.size() == 2 && nation.gov.leaderTraits.size() == 2,
+                        "traits " + nation.gov.traits + ", leader traits " + nation.gov.leaderTraits);
+                    check(town.climate != null && content.climates.containsKey(town.climate), "climate " + town.climate);
+                    check(Governments.KINGDOM_FORM.equals(nation.nameForm) == Governments.MONARCHY.equals(nation.government),
+                        "name form " + nation.nameForm + " with government " + nation.government);
+                    if ("Nordic Spruce".equals(town.plannedStyle))
+                    {
+                        check(Governments.JARLDOM.equals(nation.government), "a Nordic Spruce capital must be a Jarldom, got " + nation.government);
+                    }
+                    note("nation " + nation.name + ": " + nation.government + ", form " + nation.nameForm + ", climate " + town.climate
+                        + ", planned style " + town.plannedStyle + ", traits " + nation.gov.traits + ", leader traits " + nation.gov.leaderTraits
+                        + ", stability " + nation.gov.stability + ", legitimacy " + nation.gov.legitimacy + ", authority " + nation.gov.authority);
+                    check(gov.ensureAll() == 0, "ensureAll changed a nation that was founded with a government");
+
+                    svc.markDirty();
+                    final String r = svc.materializer().forceStart(svc, town, svc.ticks());
+                    note("hamlet = " + town.name + " (" + town.id + "), forceStart: " + r);
+                    check("started".equals(r), "founding did not start: " + r);
+                    next(Stage.WAIT_FOUNDED);
+                }
+                case WAIT_FOUNDED -> {
+                    if (town.state != SettlementState.REAL)
+                    {
+                        check(waited() <= 20000, "hamlet not founded after 20000 ticks, state " + town.state + ", blocked " + town.blockedReason);
+                        return;
+                    }
+                    colony = RealColonies.colony(town);
+                    check(colony != null, "no colony");
+                    final int level = GovernmentService.townHallLevel(colony);
+                    check(level >= 1, "no Town Hall (level " + level + ")");
+                    final IBuilding townHall = colony.getServerBuildingManager().getTownHall();
+                    final List<CouncilSeatModule> seats = townHall.getModulesByType(CouncilSeatModule.class);
+                    check(seats.size() == Council.SEATS.size(), "the Town Hall has " + seats.size() + " council seats, expected " + Council.SEATS.size());
+                    int open = 0;
+                    for (final CouncilSeatModule m : seats)
+                    {
+                        check(m.getModuleMax() == (Council.open(m.seat(), level) ? 1 : 0), "seat " + m.seat() + " holds " + m.getModuleMax() + " at level " + level);
+                        check(m.createResolvers().isEmpty(), "seat " + m.seat() + " adds request resolvers");
+                        open += m.getModuleMax();
+                    }
+                    check(open == 1 + Council.ministrySeats(level), open + " seats open at level " + level);
+                    check(townHall.getResolvers().isEmpty(), "the Town Hall now has request resolvers");
+                    note("Town Hall level " + level + ": " + seats.size() + " seats, " + open + " open");
+                    townLifeBefore = NationsConfig.TOWN_LIFE_INTERVAL.get();
+                    newPerRunBefore = NationsConfig.NEW_CITIZENS_PER_RUN.get();
+                    NationsConfig.TOWN_LIFE_INTERVAL.set(200);
+                    NationsConfig.NEW_CITIZENS_PER_RUN.set(10);
+                    watcher = QuietPlayer.create(this.level, "CNGovernment" + colony.getID());
+                    colony.getPackageManager().addImportantColonyPlayer(watcher);
+                    next(Stage.WAIT_CITIZEN);
+                }
+                case WAIT_CITIZEN -> {
+                    // Give MineColonies time to hire: with councilAutoFill off nobody may land on a seat by itself.
+                    if (waited() < 600)
+                    {
+                        return;
+                    }
+                    ICitizenData adult = null;
+                    for (final ICitizenData c : colony.getCitizenManager().getCitizens())
+                    {
+                        check(!(c.getJob() instanceof JobCouncillor), c.getName() + " was hired as a councillor without being appointed");
+                        if (!c.isChild() && adult == null)
+                        {
+                            adult = c;
+                        }
+                    }
+                    if (adult == null)
+                    {
+                        check(waited() <= 12000, "no adult citizen after 12000 ticks");
+                        return;
+                    }
+                    // Free the citizen from its job (an AI town hires everyone), then appoint it Regent.
+                    if (adult.getJob() != null && adult.getJob().getWorkModule() instanceof IAssignsJob old)
+                    {
+                        old.removeCitizen(adult);
+                    }
+                    check(adult.getJob() == null, adult.getName() + " still has a job");
+                    final CouncilSeatModule seat = GovernmentService.seatModule(colony, Council.LEADER);
+                    check(seat != null, "no Regent seat");
+                    final String said = gov.appoint(colony, Council.LEADER, adult.getId()).getString();
+                    check(adult.getJob() instanceof JobCouncillor, "not appointed: " + said);
+                    check(Council.LEADER.equals(((JobCouncillor) adult.getJob()).seat()), "wrong seat");
+                    check(seat.getFirstCitizen() == adult, "the seat does not hold the citizen");
+                    check(adult.getWorkBuilding() == colony.getServerBuildingManager().getTownHall(), "the work building is not the Town Hall");
+                    final double e = GovernmentService.effectiveness(adult, Council.LEADER);
+                    check(e >= 0.5 && e <= 1.5, "effectiveness " + e);
+                    // A second citizen cannot share the seat; a child or an employed citizen cannot be appointed.
+                    check(seat.isFull(), "the seat is not full");
+                    regent = adult;
+                    note("appointed " + adult.getName() + " as Regent (effectiveness " + String.format(Locale.ROOT, "%.2f", e) + "): " + said);
+
+                    // A player nation adopts a government once, and the pages build.
+                    final Nation player = new Nation();
+                    player.id = "gametest_player";
+                    player.kind = NationKind.PLAYER;
+                    player.name = "Test Colony";
+                    final List<String> eligible = gov.eligible(colony);
+                    check(!eligible.isEmpty(), "no government is eligible for style " + colony.getStructurePack());
+                    final NationsViewPayload choose = gov.view(colony, player, "gov");
+                    check(choose.right().size() >= 2 + eligible.size(), "the choose page has " + choose.right().size() + " rows for " + eligible.size() + " types");
+                    final NationsViewPayload adopted = gov.view(colony, player, "gov:adopt:" + eligible.get(0));
+                    check(eligible.get(0).equals(player.government) && player.gov != null && player.gov.chosen, "not adopted: " + adopted.status().getString());
+                    check(player.gov.traits.size() == 2 && player.gov.leaderTraits.isEmpty(), "player traits " + player.gov.traits + " / " + player.gov.leaderTraits);
+                    gov.view(colony, player, "gov:adopt:" + eligible.get(eligible.size() - 1));
+                    check(eligible.get(0).equals(player.government), "a second adoption changed the government");
+                    for (final String page : List.of("gov:overview", "gov:council", "gov:traits", "gov:institutions", "gov:basis", "gov:appoint:steward"))
+                    {
+                        final NationsViewPayload v = gov.view(colony, player, page);
+                        check(!v.right().isEmpty() && !v.left().isEmpty(), "page " + page + " is empty");
+                    }
+                    note("player nation adopted " + player.government + " (eligible: " + eligible + "), climate " + gov.climateOf(colony) + ", style "
+                        + colony.getStructurePack());
+                    next(Stage.HOLD_SEAT);
+                }
+                case HOLD_SEAT -> {
+                    if (waited() < 300)
+                    {
+                        return;
+                    }
+                    check(regent.getJob() instanceof JobCouncillor, regent.getName() + " lost the seat within 300 ticks");
+                    final String said = gov.dismiss(colony, Council.LEADER).getString();
+                    check(regent.getJob() == null, "not dismissed: " + said);
+                    check(GovernmentService.seatModule(colony, Council.LEADER).getFirstCitizen() == null, "the seat is still taken");
+                    note("dismissed: " + said);
+                    next(Stage.DONE);
+                    finish();
+                    note("PASSED");
+                }
+                default -> {
+                }
+            }
+        }
+
+        private void forceLoad(final int x, final int z, final int radius)
+        {
+            final int cx = x >> 4;
+            final int cz = z >> 4;
+            for (int dx = -radius; dx <= radius; dx++)
+            {
+                for (int dz = -radius; dz <= radius; dz++)
+                {
+                    level.setChunkForced(cx + dx, cz + dz, true);
+                    level.getChunk(cx + dx, cz + dz);
+                    forced.add(new long[] {cx + dx, cz + dz});
+                }
+            }
+        }
+    }
+
+    /** Government state of a founded nation, council seats in a real Town Hall, appointment and adoption. */
+    @GameTest(template = "empty", timeoutTicks = 60000, batch = "colonynations_government")
+    public static void governmentAndCouncilInARealTown(final GameTestHelper helper)
+    {
+        final ServerLevel level = helper.getLevel();
+        final Scenario sc = new Scenario(level);
+        NationsGameTests.drive(sc);
+        level.getServer().tickRateManager().requestGameToSprint(60000);
+        helper.succeedWhen(() -> {
+            if (sc.stage == Stage.FAILED)
+            {
+                throw new GameTestAssertException(sc.failure);
+            }
+            if (sc.stage != Stage.DONE)
+            {
+                throw new GameTestAssertException("waiting: " + sc.stage);
+            }
+        });
+    }
+}

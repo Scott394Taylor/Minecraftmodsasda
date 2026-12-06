@@ -1,0 +1,13 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "researchSpeed": 0.2
+  },
+  "drawbacks": {
+    "guardStrength": -0.1
+  },
+  "governments": {
+    "polis": 3
+  },
+  "climates": {}
+}

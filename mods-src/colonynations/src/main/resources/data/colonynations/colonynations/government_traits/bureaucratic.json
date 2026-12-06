@@ -1,0 +1,15 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "stockouts": -0.25
+  },
+  "drawbacks": {
+    "decisionDays": 1
+  },
+  "governments": {
+    "pharaonic_throne": 3,
+    "sapa_empire": 3,
+    "shogunate": 3
+  },
+  "climates": {}
+}

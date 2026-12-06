@@ -1,0 +1,8 @@
+{
+  "priority": 50,
+  "tags": [
+    "c:is_jungle",
+    "c:is_swamp",
+    "c:is_tree/jungle"
+  ]
+}

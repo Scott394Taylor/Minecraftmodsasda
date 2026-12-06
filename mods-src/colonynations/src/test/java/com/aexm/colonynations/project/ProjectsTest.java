@@ -52,7 +52,7 @@ class ProjectsTest
         ai.id = "n2";
         ai.name = "Aldford";
         ai.culture = "valeborn";
-        ai.government = "council";
+        ai.government = "polis";
         state.nations.put(player.id, player);
         state.nations.put(ai.id, ai);
         town = new Settlement();

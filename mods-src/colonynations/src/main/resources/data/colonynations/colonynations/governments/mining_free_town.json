@@ -1,0 +1,58 @@
+{
+  "decisionIntervalDays": 3,
+  "acceptanceThreshold": 6.0,
+  "successionChance": 0.006,
+  "allowedTreaties": [
+    "open_borders",
+    "trade_agreement",
+    "non_aggression",
+    "research_exchange",
+    "defensive_pact",
+    "alliance"
+  ],
+  "basis": "basis-mining_free_town",
+  "climates": {
+    "highland": 1.5,
+    "subterranean": 2.0
+  },
+  "otherClimates": 0.5,
+  "stylePacks": [
+    "Cavern",
+    "Stalactite Caves"
+  ],
+  "forcedStylePacks": [],
+  "nameForms": [
+    "free_mining_town"
+  ],
+  "succession": "council_election",
+  "stats": {
+    "stability": 55,
+    "legitimacy": 55,
+    "authority": 40
+  },
+  "personalityNudge": {
+    "mercantile": 0.4
+  },
+  "institutions": [
+    {
+      "id": "mining_freedom",
+      "source": "S3"
+    },
+    {
+      "id": "mining_court",
+      "source": "S3"
+    },
+    {
+      "id": "mint",
+      "source": "S1"
+    },
+    {
+      "id": "ore_depletion",
+      "source": "S1"
+    },
+    {
+      "id": "mine_wages",
+      "source": "S3"
+    }
+  ]
+}

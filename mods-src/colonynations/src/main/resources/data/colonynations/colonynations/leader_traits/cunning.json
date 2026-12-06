@@ -1,0 +1,13 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "tradePrice": 0.05,
+    "plotResistance": 0.1
+  },
+  "drawbacks": {
+    "neighbourOpinion": -5
+  },
+  "excludes": [
+    "honorable"
+  ]
+}

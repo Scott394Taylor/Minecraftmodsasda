@@ -1,0 +1,55 @@
+{
+  "decisionIntervalDays": 4,
+  "acceptanceThreshold": 7.0,
+  "successionChance": 0.005,
+  "allowedTreaties": [
+    "open_borders",
+    "trade_agreement",
+    "non_aggression",
+    "defensive_pact",
+    "alliance"
+  ],
+  "basis": "basis-ecclesiastical_principality",
+  "climates": {},
+  "otherClimates": 1.0,
+  "stylePacks": [
+    "Medieval Oak",
+    "Medieval Dark Oak",
+    "Ancient Athens"
+  ],
+  "forcedStylePacks": [],
+  "nameForms": [
+    "prince_bishopric"
+  ],
+  "succession": "chapter_election",
+  "stats": {
+    "stability": 70,
+    "legitimacy": 70,
+    "authority": 55
+  },
+  "personalityNudge": {
+    "pious": 0.6
+  },
+  "institutions": [
+    {
+      "id": "chapter_election",
+      "source": "S1"
+    },
+    {
+      "id": "tithes",
+      "source": "S3"
+    },
+    {
+      "id": "church_estates",
+      "source": "S4"
+    },
+    {
+      "id": "almonry",
+      "source": "S3"
+    },
+    {
+      "id": "lay_advocate",
+      "source": "S2"
+    }
+  ]
+}

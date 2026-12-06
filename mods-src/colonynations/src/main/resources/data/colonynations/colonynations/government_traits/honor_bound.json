@@ -1,0 +1,14 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "trust": 10
+  },
+  "drawbacks": {
+    "canBreakTreaties": -1
+  },
+  "governments": {
+    "shogunate": 2,
+    "clan_chiefdom": 2
+  },
+  "climates": {}
+}

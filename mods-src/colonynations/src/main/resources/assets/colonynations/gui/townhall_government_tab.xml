@@ -1,0 +1,10 @@
+<!-- The Government bookmark (Factions module 01) added to every MineColonies town hall page, below the Nations
+     bookmark. Positions are re-laid out in code (ui/TownHallTabs). Stock MineColonies textures only. -->
+<window>
+    <image id="colonynations_gov0" pos="56 265" size="31 14" source="minecolonies:textures/gui/bookmark_short_ribbon_04.png"/>
+    <button id="colonynations_govExt" pos="-17 265" size="104 14" source="minecolonies:textures/gui/bookmark_medium_ribbon_04.png" visible="false"
+            label="$(colonynations.gov.tab)"
+            textalign="MIDDLE_LEFT" textcolor="White" textoffset="8 1"/>
+    <button id="colonynations_gov" size="17 17" pos="62 263" onHoverId="colonynations_govExt"
+            source="minecolonies:textures/gui/red_wax_blank_hollow.png"/>
+</window>
