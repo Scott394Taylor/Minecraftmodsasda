@@ -194,7 +194,7 @@ public final class FactionNetworkGameTests
             check(EVENTS.stream().anyMatch(e -> e instanceof FactionRoadEvent r && "cut".equals(r.stage()) && f.id.equals(r.factionId())),
                 "no road-cut event: " + EVENTS);
             check(f.history.stream().anyMatch(h -> FactionEvent.ROAD_CUT.equals(h.type)), "no road-cut history entry");
-            near(55.56, NationsApi.get().connectivity(b.id).orElse(-1.0), "API connectivity of B");
+            near(55.56, NationsApi.get().orElseThrow().connectivity(b.id).orElse(-1.0), "API connectivity of B");
             note("road A-B cut: B " + b.connectivity + " (API agrees), event and history recorded");
 
             // 3. A Hostile camp next to D blocks every route to it.
@@ -214,7 +214,7 @@ public final class FactionNetworkGameTests
                 "no cut-off event: " + EVENTS);
             near(moraleBefore - 1.0, d.morale, "morale of the cut-off settlement");
             near(stabilityBefore - 0.25, f.gov.stability, "faction Stability");
-            check(NationsApi.get().cutOff(d.id), "the API does not report D cut off");
+            check(NationsApi.get().orElseThrow().cutOff(d.id), "the API does not report D cut off");
             check(f.history.stream().anyMatch(h -> FactionEvent.CUT_OFF.equals(h.type)), "no cut-off history entry");
             note("hostile camp: D cut off, morale " + moraleBefore + " -> " + d.morale + ", Stability " + stabilityBefore + " -> " + f.gov.stability);
 
