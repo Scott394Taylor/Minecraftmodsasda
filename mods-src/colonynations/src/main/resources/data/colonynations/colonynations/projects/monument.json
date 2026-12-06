@@ -1,4 +1,10 @@
 {
+  "factors": {
+    "prestige": 5,
+    "faith": 3
+  },
+  "risk": 2,
+  "requiresStanding": "cordial",
   "cost": {
     "stone": 140,
     "luxury": 25,

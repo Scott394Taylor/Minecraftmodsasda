@@ -130,6 +130,20 @@ final class TradeViews
         rows.add(Row.line(Component.translatable("colonynations.gui.market_route", String.valueOf(trade.caravanDays(home, town)),
             TradeService.percent(trade.caravanRisk(home, town, trade.hostileLand(self, ai))))));
         rows.add(Row.line(Component.translatable("colonynations.gui.market_purse", DiplomacyService.fmt(Market.purse(town, day)), money)));
+        if (terms.fair() < 1 - 1e-9)
+        {
+            final long pct = Math.round((1 - terms.fair()) * 100);
+            rows.add(Row.line(Component.translatable("colonynations.gui.market_fair_today", String.valueOf(pct), String.valueOf(pct)),
+                NationsViewPayload.GOOD));
+        }
+        else
+        {
+            final long next = com.aexm.colonynations.project.Projects.nextFair(state, service.content(), self.id, ai.id, day);
+            if (next > 0)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gui.market_fair_next", String.valueOf(next))));
+            }
+        }
         if (terms.embargo() || terms.standing() == Standing.HOSTILE)
         {
             rows.add(Row.line(Component.translatable("colonynations.gui.trade_closed",
@@ -343,7 +357,8 @@ final class TradeViews
             }
             else
             {
-                line = Component.translatable(c.kind == Caravan.Kind.BUY ? "colonynations.gui.board_incoming" : "colonynations.gui.board_outgoing",
+                line = Component.translatable(c.kind == Caravan.Kind.BUY ? "colonynations.gui.board_incoming"
+                        : c.kind == Caravan.Kind.FUND ? "colonynations.gui.board_fund" : "colonynations.gui.board_outgoing",
                     TradeService.cargo(c), trade.townName(c.town), String.valueOf(Math.max(0, c.arriveDay - day)), TradeService.percent(c.risk));
             }
             rows.add(Row.line(line, c.waitingSince >= 0 ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));

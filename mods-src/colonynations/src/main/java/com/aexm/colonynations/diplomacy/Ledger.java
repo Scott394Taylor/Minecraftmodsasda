@@ -15,6 +15,7 @@ import java.util.List;
  *     <li>{@code town:<settlement id>}: the town's current name (Phase 4);</li>
  *     <li>{@code item:<item id>}: the item's name (Phase 4);</li>
  *     <li>{@code cargo:<item id>=<count>,...}: a caravan's load, e.g. "16 Bread, 64 Wheat" (Phase 4);</li>
+ *     <li>{@code project:<type>}: the joint project's translated name (Phase 5);</li>
  *     <li>anything else: shown as written (numbers).</li>
  * </ul>
  */
@@ -26,6 +27,7 @@ public final class Ledger
     public static final String TOWN = "town:";
     public static final String ITEM = "item:";
     public static final String CARGO = "cargo:";
+    public static final String PROJECT = "project:";
 
     private Ledger()
     {
@@ -54,6 +56,11 @@ public final class Ledger
     public static String item(final String itemId)
     {
         return ITEM + itemId;
+    }
+
+    public static String project(final String type)
+    {
+        return PROJECT + type;
     }
 
     /** Newest first, at most {@code max} entries of one nation's ledger, optionally only those involving {@code other}. */

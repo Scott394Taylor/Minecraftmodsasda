@@ -62,6 +62,35 @@
           "type"
         ]
       }
+    },
+    "factors": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "risk": {
+      "type": "number",
+      "minimum": 0
+    },
+    "requiresStanding": {
+      "type": "string",
+      "enum": [
+        "hostile",
+        "unfriendly",
+        "cold",
+        "neutral",
+        "cordial",
+        "friendly",
+        "allied"
+      ]
+    },
+    "fundingDays": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "blueprint": {
+      "type": "string"
     }
   },
   "required": [

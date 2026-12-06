@@ -16,7 +16,9 @@ public final class Envoy
         /** Asks to extend an active treaty ({@link #treatyId}). */
         RENEW,
         /** Carries a gift of {@link #amount} currency. */
-        GIFT
+        GIFT,
+        /** Proposes a joint project of type {@link #treaty} with town {@link #treatyId}; {@link #amount} is the player's share in percent. */
+        PROJECT
     }
 
     public String id;
@@ -42,4 +44,7 @@ public final class Envoy
     public int distance;
     /** Decided when it leaves (chance from {@code Caravans.risk}); a lost envoy never arrives. */
     public boolean lost;
+    /** PROJECT: the player colony that would fund it (its warehouse) and its dimension. */
+    public int colonyId = -1;
+    public String dimension;
 }

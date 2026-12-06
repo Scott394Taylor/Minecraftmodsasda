@@ -15,6 +15,7 @@ import com.aexm.colonynations.diplomacy.Treaties;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.PlayerNations;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.project.Projects;
 import com.aexm.colonynations.settlement.Resource;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
@@ -128,7 +129,7 @@ public final class TradeService
         final Diplomacy.View v = Diplomacy.view(state(), self, ai, day);
         final Relation r = state().relation(self.id, ai.id);
         return new Market.Terms(v.standing(), Treaties.covers(state(), content(), self.id, ai.id, Contracts.TREATY, day), thirdParty(self, ai, day),
-            r != null && r.embargo);
+            r != null && r.embargo, Projects.fair(state(), content(), self.id, ai.id, day));
     }
 
     /** Price terms in person: what this town thinks of the player, with the treaties and embargoes of the player's nations. */
@@ -141,6 +142,7 @@ public final class TradeService
         boolean agreement = false;
         boolean embargo = false;
         boolean third = false;
+        double fair = 1;
         if (ai != null)
         {
             for (final Nation mine : Diplomacy.nationsOf(state, player.getStringUUID()))
@@ -149,9 +151,10 @@ public final class TradeService
                 final Relation r = state.relation(mine.id, ai.id);
                 embargo |= r != null && r.embargo;
                 third |= thirdParty(mine, ai, day);
+                fair = Math.min(fair, Projects.fair(state, content(), mine.id, ai.id, day));
             }
         }
-        return new Market.Terms(standing, agreement, third, embargo);
+        return new Market.Terms(standing, agreement, third, embargo, fair);
     }
 
     /** Spec B4: dealing with a rival's partner costs 15 % more (the buyer has a treaty with a nation this one embargoes). */
@@ -205,12 +208,24 @@ public final class TradeService
 
     int caravanDays(final Settlement home, final Settlement town)
     {
-        return Caravans.days(DiplomacyService.distance(home, town), NationsConfig.CARAVAN_BLOCKS_PER_DAY.get());
+        return Caravans.days(DiplomacyService.distance(home, town), NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(), routeOf(home, town));
     }
 
     double caravanRisk(final Settlement home, final Settlement town, final boolean hostile)
     {
-        return Caravans.risk(DiplomacyService.distance(home, town), NationsConfig.CARAVAN_RISK_PER_1000.get(), false, hostile, false);
+        return Caravans.risk(DiplomacyService.distance(home, town), NationsConfig.CARAVAN_RISK_PER_1000.get(), routeOf(home, town), hostile);
+    }
+
+    /** Phase 5: what finished joint projects (trade road, bridge) do to caravans between two nations. */
+    Caravans.Route route(final Nation self, final Nation ai)
+    {
+        return self == null || ai == null ? Caravans.Route.PLAIN : Projects.route(state(), content(), self.id, ai.id);
+    }
+
+    private Caravans.Route routeOf(final Settlement home, final Settlement town)
+    {
+        return home == null || town == null || home.nation == null || town.nation == null ? Caravans.Route.PLAIN
+            : Projects.route(state(), content(), home.nation, town.nation);
     }
 
     // ------------------------------------------------------------------------------------------------ colonies
@@ -233,7 +248,7 @@ public final class TradeService
     }
 
     /** The player-owned settlement record of a colony (where its caravans come and go), else the nation's capital. */
-    private Settlement home(final Nation self, final int colonyId, final String dimension)
+    Settlement home(final Nation self, final int colonyId, final String dimension)
     {
         final Settlement s = PlayerNations.find(state(), dimension, colonyId);
         return s != null ? s : state().settlement(self.capital);
@@ -370,7 +385,7 @@ public final class TradeService
         {
             c = Caravans.send(state(), Caravan.Kind.BUY, town.id, ai.id, self.id, colony.getID(), dimension, player.getStringUUID(),
                 player.getGameProfile().getName(), DiplomacyService.distance(home, town), NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(),
-                NationsConfig.CARAVAN_RISK_PER_1000.get(), hostileLand(self, ai), rng.nextDouble(), day);
+                NationsConfig.CARAVAN_RISK_PER_1000.get(), route(self, ai), hostileLand(self, ai), rng.nextDouble(), day);
         }
         Caravans.load(c, goodId, good.item, q.items(), q.units());
         c.value += q.total();
@@ -416,7 +431,7 @@ public final class TradeService
         {
             c = Caravans.send(state(), Caravan.Kind.SELL, town.id, ai.id, self.id, colony.getID(), dimension, player.getStringUUID(),
                 player.getGameProfile().getName(), DiplomacyService.distance(home, town), NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(),
-                NationsConfig.CARAVAN_RISK_PER_1000.get(), hostileLand(self, ai), rng.nextDouble(), day);
+                NationsConfig.CARAVAN_RISK_PER_1000.get(), route(self, ai), hostileLand(self, ai), rng.nextDouble(), day);
         }
         Caravans.load(c, goodId, good.item, q.items(), q.units());
         c.value += q.total();
@@ -575,7 +590,7 @@ public final class TradeService
             Market.sold(town, good, new Market.Quote(c.good, true, c.lots, c.items, c.lots, c.price / (double) c.items, c.price, Market.Refusal.NONE), day);
             final Caravan cv = Caravans.send(state, Caravan.Kind.BUY, town.id, ai.id, self.id, c.colonyId, c.dimension, c.player, c.playerName,
                 DiplomacyService.distance(home, town), NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(), NationsConfig.CARAVAN_RISK_PER_1000.get(),
-                hostileLand(self, ai), rng.nextDouble(), day);
+                route(self, ai), hostileLand(self, ai), rng.nextDouble(), day);
             cv.contract = c.id;
             cv.value = c.price;
             Caravans.load(cv, c.good, c.item, c.items, c.lots);
@@ -604,7 +619,7 @@ public final class TradeService
             Market.paid(town, c.price, day);
             final Caravan out = Caravans.send(state, Caravan.Kind.SELL, town.id, ai.id, self.id, c.colonyId, c.dimension, c.player, c.playerName,
                 DiplomacyService.distance(home, town), NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(), NationsConfig.CARAVAN_RISK_PER_1000.get(),
-                hostileLand(self, ai), rng.nextDouble(), day);
+                route(self, ai), hostileLand(self, ai), rng.nextDouble(), day);
             out.contract = c.id;
             out.value = c.price;
             Caravans.load(out, c.good, c.item, c.items, c.lots);
@@ -656,6 +671,15 @@ public final class TradeService
             {
                 diplomacy.tell(c.player, Component.translatable("colonynations.trade.caravan_lost", cargo(c), townName(c.town)).withStyle(ChatFormatting.RED));
             }
+            else if (c.kind == Caravan.Kind.FUND)
+            {
+                diplomacy.tell(c.player, Component.translatable("colonynations.project.delivery_lost", cargo(c), townName(c.town))
+                    .withStyle(ChatFormatting.RED));
+            }
+            return;
+        }
+        if (c.kind == Caravan.Kind.FUND && service.projects().arrived(c, day))
+        {
             return;
         }
         if (c.kind == Caravan.Kind.SELL)

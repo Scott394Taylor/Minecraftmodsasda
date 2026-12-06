@@ -108,12 +108,12 @@ public final class DiplomacyService
         return state().day;
     }
 
-    private static int cap()
+    static int cap()
     {
         return NationsConfig.LEDGER_SIZE.get();
     }
 
-    private static double aggressiveness()
+    static double aggressiveness()
     {
         return NationsConfig.AGGRESSIVENESS.get();
     }
@@ -382,6 +382,7 @@ public final class DiplomacyService
                 final double value = Diplomacy.gift(state(), from, to, e.amount, day, cap());
                 tell(e.player, Component.translatable("colonynations.diplomacy.gift_given", name(to), fmt(value)).withStyle(ChatFormatting.GREEN));
             }
+            case PROJECT -> service.projects().answer(e, from, to, day);
         }
         service.markDirty();
     }
@@ -542,8 +543,8 @@ public final class DiplomacyService
         }
     }
 
-    private Component sendEnvoy(final ServerPlayer player, final Nation self, final Settlement from, final Nation ai, final Envoy.Kind kind,
-                                final String treaty, final String treatyId, final int amount)
+    Component sendEnvoy(final ServerPlayer player, final Nation self, final Settlement from, final Nation ai, final Envoy.Kind kind,
+                        final String treaty, final String treatyId, final int amount)
     {
         final WorldState state = state();
         if (Envoys.onTheRoad(state, self.id, ai.id) != null)
@@ -555,7 +556,8 @@ public final class DiplomacyService
         final Relation r = state.relation(self.id, ai.id);
         final boolean hostileLand = r != null && !Diplomacy.view(state, self, ai, day()).standing().atLeast(Standing.COLD);
         final Envoy e = Envoys.send(state, kind, self.id, ai.id, player.getStringUUID(), player.getGameProfile().getName(), distance,
-            NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(), NationsConfig.CARAVAN_RISK_PER_1000.get(), hostileLand,
+            NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(), NationsConfig.CARAVAN_RISK_PER_1000.get(),
+            com.aexm.colonynations.project.Projects.route(state, content(), self.id, ai.id), hostileLand,
             content().governments.get(ai.government), rng.nextDouble(), day(), cap());
         e.treaty = treaty;
         e.treatyId = treatyId;
@@ -577,7 +579,7 @@ public final class DiplomacyService
     }
 
     /** The AI nation with this id if the player (or the nation's owner) knows it. */
-    private Nation knownAi(final String id, final String uuid, final Nation self)
+    Nation knownAi(final String id, final String uuid, final Nation self)
     {
         final Nation ai = state().nation(id);
         if (ai == null || !ai.isAi() || !(Diplomacy.knows(ai, uuid) || Diplomacy.knows(ai, self.ownerUuid)))
@@ -1028,6 +1030,11 @@ public final class DiplomacyService
         {
             status = service.trade().act(player, self, colony, action);
             page = service.trade().pageAfter(action, TradeService.lotsOf(action));
+        }
+        else if (ProjectService.isAction(action))
+        {
+            status = service.projects().act(player, self, colony, action);
+            page = service.projects().pageAfter(action);
         }
         views.colony(colony);
         return views.build(player, colony.getID(), self, page, status);

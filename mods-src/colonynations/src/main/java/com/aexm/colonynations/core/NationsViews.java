@@ -36,7 +36,8 @@ import java.util.List;
  * Builds what the Town Hall's Nations page shows (server side; the client only lays it out). Pages:
  * "open" (first known nation), "nation:&lt;id&gt;", "ledger", "ledger:&lt;id&gt;", "confirmbreak:&lt;treaty&gt;", and the Phase 4
  * trade pages of {@link TradeViews} ("market:&lt;town&gt;:&lt;lots&gt;", "contracts:&lt;town&gt;:&lt;lots&gt;", "board",
- * "confirmcancel:&lt;contract&gt;").
+ * "confirmcancel:&lt;contract&gt;"), and the Phase 5 project pages of {@link ProjectViews} ("projects:&lt;nation&gt;:&lt;share&gt;",
+ * "pview:&lt;project&gt;", "pconfirmleave:&lt;project&gt;", "pboard").
  * How much is shown about a nation follows the player's insight (docs/12-phase-3.md, "What you know"):
  * heard of = name only; met = culture, government, leader, towns, standing and its reasons, treaties, proposals with
  * hints; dealt with (a treaty or a finished task) = their character traits and, with proposalPreview FULL, the score.
@@ -111,6 +112,11 @@ final class NationsViews
             left.add(new Row(Component.translatable("colonynations.gui.board_all"), "board", Component.translatable("colonynations.gui.open"),
                 NationsViewPayload.HEADER));
         }
+        if (ProjectViews.enabled())
+        {
+            left.add(new Row(Component.translatable("colonynations.gui.projects_board_all"), "pboard", Component.translatable("colonynations.gui.open"),
+                NationsViewPayload.HEADER));
+        }
 
         String p = page == null || page.isEmpty() || page.equals("open") ? (known.isEmpty() ? "ledger" : "nation:" + known.get(0).id) : page;
         final List<Row> right = new ArrayList<>();
@@ -182,6 +188,14 @@ final class NationsViews
             {
                 rightTitle = Component.translatable("colonynations.gui.board_title");
                 new TradeViews(service).board(right, self);
+            }
+        }
+        if (ProjectViews.enabled() && ProjectViews.isPage(p))
+        {
+            final Component title = new ProjectViews(service, diplomacy).page(right, player, self, colony, p, known);
+            if (title != null)
+            {
+                rightTitle = title;
             }
         }
         if (right.isEmpty() && !p.startsWith("ledger"))
@@ -368,6 +382,7 @@ final class NationsViews
             rows.add(road == null ? Row.button(line, "gift:" + ai.id + ":" + g, Component.translatable("colonynations.gui.send")) : Row.line(line));
         }
         new TradeViews(service).nationSection(rows, player, self, ai, colony);
+        new ProjectViews(service, diplomacy).nationSection(rows, self, ai);
         rows.add(Row.button(Component.translatable("colonynations.gui.ledger_nation"), "ledger:" + ai.id, Component.translatable("colonynations.gui.ledger")));
     }
 
@@ -396,6 +411,8 @@ final class NationsViews
             }
             case GIFT -> Component.translatable("colonynations.gui.envoy.gift", String.valueOf(e.amount));
             case INTRODUCE -> Component.translatable("colonynations.gui.envoy.introduce");
+            case PROJECT -> Component.translatable("colonynations.gui.envoy.project", Component.translatable("colonynations.project." + e.treaty),
+                String.valueOf(e.amount));
         };
         return Component.translatable("colonynations.gui.envoy_road", what, String.valueOf(Math.max(0, e.answerDay - day)));
     }
@@ -526,6 +543,10 @@ final class NationsViews
         if (a.startsWith(Ledger.CARGO))
         {
             return TradeService.cargoText(a);
+        }
+        if (a.startsWith(Ledger.PROJECT))
+        {
+            return Component.translatable("colonynations.project." + a.substring(Ledger.PROJECT.length()));
         }
         return a;
     }

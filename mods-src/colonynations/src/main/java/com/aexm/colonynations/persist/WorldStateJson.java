@@ -87,6 +87,12 @@ public final class WorldStateJson
             if (c.cargo == null) c.cargo = new java.util.ArrayList<>();
         });
         s.contracts.removeIf(c -> c == null || c.id == null);
+        if (s.projects == null) s.projects = d.projects;
+        s.projects.removeIf(p -> p == null || p.id == null || p.type == null || p.a == null || p.b == null || p.stage == null);
+        s.projects.forEach(p -> {
+            if (p.paid == null) p.paid = new java.util.LinkedHashMap<>();
+            if (p.delivered == null) p.delivered = new java.util.LinkedHashMap<>();
+        });
         s.relations.values().forEach(r -> {
             if (r.modifiers == null) r.modifiers = new java.util.ArrayList<>();
             if (r.proposals == null) r.proposals = new java.util.LinkedHashMap<>();

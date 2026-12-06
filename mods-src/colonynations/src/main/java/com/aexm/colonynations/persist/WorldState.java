@@ -50,6 +50,8 @@ public final class WorldState
     public List<com.aexm.colonynations.trade.Caravan> caravans = new ArrayList<>();
     /** Trade contracts in force (Phase 4). */
     public List<com.aexm.colonynations.trade.Contract> contracts = new ArrayList<>();
+    /** Joint projects (Phase 5), from counter-offer to completion. */
+    public List<com.aexm.colonynations.project.JointProject> projects = new ArrayList<>();
 
     public String newId(final String prefix)
     {

@@ -16,7 +16,9 @@ public final class Caravan
         /** Goods the player sold: from the player colony's warehouse to the AI town's stores. */
         SELL,
         /** Currency a town pays for a contract delivery: into the player colony's warehouse. */
-        PAY
+        PAY,
+        /** The player's share of a joint project: from the warehouse to the project's site (Phase 5, {@link #project}). */
+        FUND
     }
 
     /** One kind of item on board. */
@@ -45,6 +47,8 @@ public final class Caravan
     public Kind kind;
     /** Contract this caravan serves, or null for a spot trade. */
     public String contract;
+    /** Joint project this caravan serves (FUND deliveries and granary draws), or null. */
+    public String project;
     /** The AI town (settlement id) at the other end. */
     public String town;
     public String nation;

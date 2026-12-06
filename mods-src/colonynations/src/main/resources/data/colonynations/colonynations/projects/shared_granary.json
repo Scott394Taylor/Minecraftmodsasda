@@ -1,4 +1,10 @@
 {
+  "factors": {
+    "aid": 6,
+    "peace": 1
+  },
+  "risk": 3,
+  "requiresStanding": "cordial",
   "cost": {
     "food": 150,
     "wood": 40,

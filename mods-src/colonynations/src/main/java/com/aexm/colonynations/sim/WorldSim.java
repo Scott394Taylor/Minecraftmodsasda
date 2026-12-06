@@ -45,9 +45,13 @@ public final class WorldSim
         }
         long days = state.day - s.lastSimDay;
         days = Math.min(days, maxCatchUpDays);
+        // Finished joint projects built with this town (Phase 5, docs/14): morale on the morale target, defense on top.
+        final double morale = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "morale");
+        final double defense = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "defense");
         for (long i = 0; i < days && s.state != SettlementState.RUIN; i++)
         {
-            reports.add(Economy.simulateDay(s, content, culture, planner, 0));
+            reports.add(Economy.simulateDay(s, content, culture, planner, morale));
+            s.defense += defense;
         }
         s.lastSimDay = state.day;
         return reports;

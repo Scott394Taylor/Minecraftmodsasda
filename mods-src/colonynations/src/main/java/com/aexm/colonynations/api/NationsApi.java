@@ -101,6 +101,40 @@ public final class NationsApi implements INationsApi
             .map(t -> t.type).toList()).orElse(List.of());
     }
 
+    @Override
+    public List<ProjectInfo> projects(final String nationA, final String nationB)
+    {
+        return state().map(s -> com.aexm.colonynations.project.Projects.between(s, nationA, nationB).stream()
+            .map(p -> new ProjectInfo(p.id, p.type, p.a, p.b, p.stage.name().toLowerCase(java.util.Locale.ROOT), p.condition)).toList())
+            .orElse(List.of());
+    }
+
+    @Override
+    public double projectDefense(final String dimension, final int colonyId)
+    {
+        return state().map(s -> {
+            final com.aexm.colonynations.data.Content content = com.aexm.colonynations.data.NationsDataLoader.content();
+            double sum = 0;
+            for (final com.aexm.colonynations.project.JointProject p : s.projects)
+            {
+                final com.aexm.colonynations.data.ProjectDef def = content.projects.get(p.type);
+                if (def == null || !com.aexm.colonynations.project.Projects.active(p))
+                {
+                    continue;
+                }
+                final var b = com.aexm.colonynations.project.Projects.benefit(def, "defense");
+                final Settlement town = p.town == null ? null : s.settlement(p.town);
+                final boolean funder = p.colonyId == colonyId && dimension.equals(p.dimension);
+                final boolean builtWith = town != null && town.colonyId == colonyId && dimension.equals(town.dimension);
+                if (funder || builtWith)
+                {
+                    sum += com.aexm.colonynations.project.Projects.number(b, "amount", 0);
+                }
+            }
+            return sum;
+        }).orElse(0.0);
+    }
+
     static Optional<Settlement> findColony(final WorldState s, final String dimension, final int colonyId)
     {
         return s.settlements.values().stream().filter(st -> st.colonyId == colonyId && dimension.equals(st.dimension)).findFirst();

@@ -1,4 +1,9 @@
 {
+  "factors": {
+    "knowledge": 8
+  },
+  "risk": 3,
+  "requiresStanding": "friendly",
   "cost": {
     "goods": 80,
     "luxury": 30,

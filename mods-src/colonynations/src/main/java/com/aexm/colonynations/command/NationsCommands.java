@@ -118,7 +118,45 @@ public final class NationsCommands
             .then(Commands.literal("purse").then(Commands.argument("settlement", StringArgumentType.word())
                 .suggests((c, b) -> SharedSuggestionProvider.suggest(ids(true), b))
                 .then(Commands.argument("amount", IntegerArgumentType.integer(0, 100000)).executes(NationsCommands::tradePurse)))));
+        // Phase 5 test tooling: every joint project; count the player's share as delivered, or finish building at the next day.
+        root.then(admin("projects").executes(NationsCommands::projects)
+            .then(Commands.literal("fund").then(projectArg().executes(c -> projectDo(c, "fund"))))
+            .then(Commands.literal("finish").then(projectArg().executes(c -> projectDo(c, "finish")))));
         event.getDispatcher().register(root);
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, String> projectArg()
+    {
+        return Commands.argument("project", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(
+            NationsService.current().map(x -> x.state().projects.stream().map(p -> p.id).toList()).orElse(List.of()), b));
+    }
+
+    /** {@code /colonynations projects}: every joint project with its stage, funding and condition. */
+    private static int projects(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        for (final Component line : svc.projects().adminList())
+        {
+            ctx.getSource().sendSuccess(() -> line, false);
+        }
+        return 1;
+    }
+
+    private static int projectDo(final CommandContext<CommandSourceStack> ctx, final String what)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "project");
+        final Component line = what.equals("fund") ? svc.projects().adminFund(id) : svc.projects().adminFinish(id);
+        ctx.getSource().sendSuccess(() -> line, false);
+        return 1;
     }
 
     private static Settlement settlementArg(final CommandContext<CommandSourceStack> ctx, final NationsService svc)

@@ -1,4 +1,10 @@
 {
+  "factors": {
+    "trade": 5,
+    "prestige": 1
+  },
+  "risk": 2,
+  "requiresStanding": "neutral",
   "cost": {
     "goods": 60,
     "food": 60,

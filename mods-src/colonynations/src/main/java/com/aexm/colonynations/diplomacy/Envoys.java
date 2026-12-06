@@ -64,6 +64,16 @@ public final class Envoys
                              final String playerName, final double distance, final double blocksPerDay, final double riskPer1000,
                              final boolean hostileLand, final GovernmentDef receiverGov, final double roll, final long day, final int ledgerCap)
     {
+        return send(state, kind, from, to, player, playerName, distance, blocksPerDay, riskPer1000, Caravans.Route.PLAIN, hostileLand, receiverGov,
+            roll, day, ledgerCap);
+    }
+
+    /** Sends an envoy along a route (a trade road between the two nations makes it faster and safer, Phase 5). */
+    public static Envoy send(final WorldState state, final Envoy.Kind kind, final String from, final String to, final String player,
+                             final String playerName, final double distance, final double blocksPerDay, final double riskPer1000,
+                             final Caravans.Route route, final boolean hostileLand, final GovernmentDef receiverGov, final double roll,
+                             final long day, final int ledgerCap)
+    {
         final Envoy e = new Envoy();
         e.id = state.newId("e");
         e.kind = kind;
@@ -73,9 +83,9 @@ public final class Envoys
         e.playerName = playerName;
         e.sentDay = day;
         e.distance = (int) Math.round(distance);
-        e.arriveDay = day + travelDays(distance, blocksPerDay);
+        e.arriveDay = day + Caravans.days(distance, blocksPerDay, route);
         e.answerDay = e.arriveDay + deliberation(receiverGov);
-        e.lost = roll < risk(distance, riskPer1000, hostileLand);
+        e.lost = roll < Caravans.risk(distance, riskPer1000, route, hostileLand);
         state.envoys.add(e);
         state.log(new LedgerEntry(day, from, to, "colonynations.ledger.envoy_sent",
             List.of(Ledger.nation(from), Ledger.nation(to), String.valueOf(e.answerDay - day))), ledgerCap);

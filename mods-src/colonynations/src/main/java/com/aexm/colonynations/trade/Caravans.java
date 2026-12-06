@@ -33,6 +33,39 @@ public final class Caravans
     {
     }
 
+    /**
+     * What joint projects do to a route (Phase 5, docs/14): {@code speed} multiplies blocks per day (trade road 1.5),
+     * {@code risk} multiplies the loss chance (trade road 0.25), {@code distance} multiplies the distance (bridge or
+     * harbor 0.75). {@link #PLAIN} changes nothing.
+     */
+    public record Route(double speed, double risk, double distance)
+    {
+        public static final Route PLAIN = new Route(1, 1, 1);
+
+        public boolean plain()
+        {
+            return speed == 1 && risk == 1 && distance == 1;
+        }
+    }
+
+    /** Whole days on the road along a route (rounded up, at least 1). */
+    public static int days(final double distance, final double blocksPerDay, final Route route)
+    {
+        final double d = distance * route.distance();
+        return (int) Math.ceil(Math.max(MIN_DAYS, d / (blocksPerDay * route.speed())) - 1e-9);
+    }
+
+    /** Loss chance along a route: B5's formula with the route's multipliers instead of the road flag. */
+    public static double risk(final double distance, final double baseRiskPer1000, final Route route, final boolean hostileTerritory)
+    {
+        double r = baseRiskPer1000 * distance * route.distance() / 1000.0 * route.risk();
+        if (hostileTerritory)
+        {
+            r *= 1.5;
+        }
+        return MathUtil.round2(MathUtil.clamp(r, 0, 0.5));
+    }
+
     public static double travelDays(final double distance, final double blocksPerDay, final boolean road, final double minDays)
     {
         return Math.max(minDays, distance / (blocksPerDay * (road ? 1.5 : 1.0)));
@@ -89,6 +122,16 @@ public final class Caravans
                                final int colonyId, final String dimension, final String player, final String playerName, final double distance,
                                final double blocksPerDay, final double riskPer1000, final boolean hostileLand, final double roll, final long day)
     {
+        return send(state, kind, town, nation, playerNation, colonyId, dimension, player, playerName, distance, blocksPerDay, riskPer1000,
+            Route.PLAIN, hostileLand, roll, day);
+    }
+
+    /** Sends a caravan along a route (joint projects may shorten it or make it safer). */
+    public static Caravan send(final WorldState state, final Caravan.Kind kind, final String town, final String nation, final String playerNation,
+                               final int colonyId, final String dimension, final String player, final String playerName, final double distance,
+                               final double blocksPerDay, final double riskPer1000, final Route route, final boolean hostileLand,
+                               final double roll, final long day)
+    {
         final Caravan c = new Caravan();
         c.id = state.newId("c");
         c.kind = kind;
@@ -109,8 +152,8 @@ public final class Caravans
         }
         else
         {
-            c.arriveDay = day + days(distance, blocksPerDay);
-            c.risk = risk(distance, riskPer1000, false, hostileLand, false);
+            c.arriveDay = day + days(distance, blocksPerDay, route);
+            c.risk = risk(distance, riskPer1000, route, hostileLand);
             c.lost = roll < c.risk;
         }
         state.caravans.add(c);

@@ -84,8 +84,35 @@ public final class Market
     }
 
     /** What decides a price besides the town itself (spec B4 multipliers). */
-    public record Terms(Standing standing, boolean tradeAgreement, boolean thirdParty, boolean embargo)
+    /**
+     * Who is trading with whom. {@code fair} is 1 normally and the market fair's multiplier (0.9) on its fair days
+     * (Phase 5, docs/14): buying costs x fair, selling pays x (2 - fair).
+     */
+    public record Terms(Standing standing, boolean tradeAgreement, boolean thirdParty, boolean embargo, double fair)
     {
+        public Terms(final Standing standing, final boolean tradeAgreement, final boolean thirdParty, final boolean embargo)
+        {
+            this(standing, tradeAgreement, thirdParty, embargo, 1.0);
+        }
+
+        public Terms withFair(final double multiplier)
+        {
+            return new Terms(standing, tradeAgreement, thirdParty, embargo, multiplier);
+        }
+    }
+
+    /** Price per item the player pays, with the fair (B4 price x fair). */
+    static double unitBuy(final TradeGoodDef good, final Settlement s, final Terms terms)
+    {
+        final double p = Prices.buyPrice(good, s, terms.standing(), terms.tradeAgreement(), terms.thirdParty(), terms.embargo());
+        return terms.fair() == 1.0 || Double.isNaN(p) ? p : MathUtil.round2(p * terms.fair());
+    }
+
+    /** Price per item the town pays, with the fair (B4 sell price x (2 - fair)). */
+    static double unitSell(final TradeGoodDef good, final Settlement s, final Terms terms)
+    {
+        final double p = Prices.sellPrice(Prices.buyPrice(good, s, terms.standing(), terms.tradeAgreement(), terms.thirdParty(), terms.embargo()));
+        return terms.fair() == 1.0 || Double.isNaN(p) ? p : MathUtil.round2(p * (2 - terms.fair()));
     }
 
     public static boolean validLots(final int lots)
@@ -163,7 +190,7 @@ public final class Market
             return new Quote(goodId, true, lots, items, lots, Double.NaN, 0, Refusal.UNKNOWN_GOOD);
         }
         final Refusal closed = closed(terms);
-        final double unit = Prices.buyPrice(good, s, terms.standing(), terms.tradeAgreement(), terms.thirdParty(), terms.embargo());
+        final double unit = unitBuy(good, s, terms);
         if (closed != Refusal.NONE)
         {
             return new Quote(goodId, true, lots, items, lots, unit, 0, closed);
@@ -181,7 +208,7 @@ public final class Market
             return new Quote(goodId, false, lots, items, lots, Double.NaN, 0, Refusal.UNKNOWN_GOOD);
         }
         final Refusal closed = closed(terms);
-        final double unit = Prices.sellPrice(Prices.buyPrice(good, s, terms.standing(), terms.tradeAgreement(), terms.thirdParty(), terms.embargo()));
+        final double unit = unitSell(good, s, terms);
         if (closed != Refusal.NONE)
         {
             return new Quote(goodId, false, lots, items, lots, unit, 0, closed);
