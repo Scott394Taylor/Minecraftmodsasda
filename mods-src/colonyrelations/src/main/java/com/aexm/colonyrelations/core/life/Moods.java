@@ -17,9 +17,11 @@ import java.util.List;
  * because MineColonies only restores happiness modifiers it knows by name (ground truth #6).
  * <ul>
  * <li><b>Happiness</b>: an {@code ExpirationBasedHappinessModifier} with id "cr_&lt;id&gt;". MineColonies averages
- * modifier factors by weight (happiness = 10 x sum(factor x weight) / sum(weight), CitizenHappinessHandler line 139),
- * so "points" map to weight = |points| / 3 at factor 2 (good) or 0 (bad). With MineColonies' own weights of about 15
- * at an average factor near 0.7, +10 points is roughly +2.3 on the 0-10 scale and -15 is roughly -1.8.</li>
+ * modifier factors by weight, leaving out every factor that is exactly 1.0 (happiness = min(10, 10 x sum(factor x
+ * weight) / sum(weight)), CitizenHappinessHandler lines 139-156), so "points" map to weight = |points| / 3 at factor
+ * 2 (good) or 0 (bad). The size on the 0-10 scale depends on how many of MineColonies' own factors are not neutral:
+ * with 14.5 weight of them averaging 0.7 (happiness 7), +8 points gives 9.0 and -15 gives 5.2; worked in
+ * docs/phase-2-report.md. UNVERIFIED in game.</li>
  * <li><b>Work speed</b>: no hook exists (ground truth #7), so vanilla Speed/Haste or Slowness/Mining Fatigue on the
  * entity, refreshed each in-game hour. UNVERIFIED how much real output changes per job.</li>
  * <li><b>Leave</b>: {@code ICitizen#setPaused}, undone when the leave ends.</li>

@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.IntPredicate;
 
 /**
@@ -288,6 +290,30 @@ public final class ColonyBook
             pending.removeIf(p -> p.roles().containsValue(party));
             scheduled.removeIf(q -> q.roles().containsValue(party));
         }
+    }
+
+    /** Every citizen id this book holds records or traits for, in order. */
+    public Set<Integer> citizensMentioned()
+    {
+        final Set<Integer> out = new TreeSet<>(traits.keySet());
+        for (final RelationshipRecord r : records.values())
+        {
+            for (final String key : new String[] {r.fromKey, r.toKey})
+            {
+                if (key.startsWith("c:"))
+                {
+                    try
+                    {
+                        out.add(citizenId(key));
+                    }
+                    catch (final NumberFormatException ignored)
+                    {
+                        // A corrupt key names nobody.
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     public static int citizenId(final String key)

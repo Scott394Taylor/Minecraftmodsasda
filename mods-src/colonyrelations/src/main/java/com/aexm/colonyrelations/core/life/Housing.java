@@ -21,7 +21,7 @@ public final class Housing
     @Nullable
     private static LivingBuildingModule living(@Nullable final IBuilding building)
     {
-        return building != null && building.hasModule(LivingBuildingModule.class) ? building.getFirstModuleOccurance(LivingBuildingModule.class) : null;
+        return building == null ? null : building.getModule(LivingBuildingModule.class);
     }
 
     public static boolean together(final ICitizenData a, final ICitizenData b)

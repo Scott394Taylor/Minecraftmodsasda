@@ -86,6 +86,17 @@ class LifeSaveTest
     }
 
     @Test
+    void citizensMentionedListsEveryoneWithRecordsOrTraits()
+    {
+        final ColonyBook book = sample();
+        book.getOrCreate("c:4", "p:00000000-0000-0000-0000-000000000001", 12, 24, id -> false);
+        book.setTraits(11, List.of(com.aexm.colonyrelations.api.Trait.WARM));
+        assertEquals(List.of(4, 9, 11), List.copyOf(book.citizensMentioned()));
+        book.forget("c:9");
+        assertEquals(List.of(4, 11), List.copyOf(book.citizensMentioned()));
+    }
+
+    @Test
     void forgettingACitizenDropsEverythingThatNamesThem()
     {
         final ColonyBook book = sample();

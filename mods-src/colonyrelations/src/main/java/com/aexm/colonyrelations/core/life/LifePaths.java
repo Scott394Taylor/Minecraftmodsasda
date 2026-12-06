@@ -169,6 +169,7 @@ public final class LifePaths
         }
         if (SEEN_THIS_SESSION.add(colony.getDimension().location() + "|" + colony.getID()))
         {
+            sweep(svc);
             // Happiness modifiers of ours are not saved by MineColonies (ground truth #6): put them back after a load.
             Moods.daily(svc, svc.today());
         }
@@ -198,6 +199,36 @@ public final class LifePaths
         book.setMark(LifeClock.HOUR, to);
         svc.markDirty();
         return (int) (to - last);
+    }
+
+    /**
+     * Once per session and colony: drops the records of citizens MineColonies no longer has. Deaths are handled when
+     * they happen (CitizenDiedModEvent), but builds up to 0.1.1 never removed a dead citizen's records, so older saves
+     * still hold some. Skipped while the colony lists no citizens at all.
+     */
+    private static void sweep(final RelationsService svc)
+    {
+        if (svc.colony().getCitizenManager().getCitizens().isEmpty())
+        {
+            return;
+        }
+        final List<Integer> gone = new ArrayList<>();
+        for (final int id : svc.book().citizensMentioned())
+        {
+            if (svc.citizen(id) == null)
+            {
+                gone.add(id);
+            }
+        }
+        for (final int id : gone)
+        {
+            svc.forgetCitizen(id);
+        }
+        if (!gone.isEmpty())
+        {
+            ColonyRelations.LOGGER.info("[colonyrelations] colony {}: dropped the records of {} citizens who are no longer in the colony: {}",
+                svc.colony().getID(), gone.size(), gone);
+        }
     }
 
     /** Debug: the colony lives this many extra hours, a few per second, without the world's clock moving. */
@@ -349,14 +380,10 @@ public final class LifePaths
 
     /**
      * Spec 5: "the proposer files a normal colony request for a Wedding Ring". The request is made by the Town Hall
-     * (a citizen can only request through a workplace, and a suitor may have none), so it shows up with the colony's
-     * other requests and a Blacksmith, a courier or the player can fill it. One open order at a time.
-     * UNVERIFIED in game; any failure is logged and the proposal falls back to going ahead without a ring.
-     */
-    /**
-     * Asks the colony for a Wedding Ring, as a request of the Town Hall building (a jobless citizen cannot file one:
-     * ICivilianData#createRequest goes through the work building). One open ring request at a time. UNVERIFIED in
-     * game; if it cannot be filed the proposal simply goes ahead without a ring after ringWaitDays.
+     * building (a jobless citizen cannot file one: ICivilianData#createRequest goes through the work building), so it
+     * shows up with the colony's other requests and a Blacksmith, a courier or the player can fill it. One open ring
+     * request at a time. UNVERIFIED in game; if it cannot be filed the failure is logged and the proposal goes ahead
+     * without a ring after ringWaitDays.
      */
     private static void requestRing(final RelationsService svc)
     {

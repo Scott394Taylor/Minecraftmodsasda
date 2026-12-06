@@ -22,15 +22,22 @@ api/        PUBLIC, versioned (ColonyRelationsAPI.API_VERSION = 1): IColonyRelat
 core/       pure: RomanceGate, StatMath, TierRules, Compatibility, TraitRoller, RelationshipRecord, ColonyBook
             server: RelationsService (IRelationshipManager), SocialService (actions + tab content),
             SocialScheduler (1/60 of citizens per second), MineColoniesHooks (event bus)
+core/life/  Phase 2. pure: LifeEngine (courtship rules), LifeClock (colony clock), LifeTuning, Relations, LifeView,
+            LifeSignal. game: LifePaths (runs the engine each colony hour; ring, wedding, births, deaths, housing),
+            ServiceRelations (Relations over RelationsService), Moods (timed happiness/speed/leave), Housing,
+            ColonyStorage
+events/     Phase 2: EventDef + EventLoader (datapack relationship_events), EventService (fire, alert, window,
+            choose, defaults, scheduled items), Effects (effect and requirement types)
 content/    datapack loaders: traits, gift_tastes, dialogue, job_groups; Dialogue (fragment assembly)
 data/       ColonyRelationsSavedData
-network/    payloads + registration
-client/     Relationships bookmark (ScreenEvent + BlockUI Loader) and WindowCitizenRelations
+network/    payloads + registration (Phase 2: EventOpenPayload to the client, EventChoicePayload to the server)
+client/     Relationships bookmark (ScreenEvent + BlockUI Loader), WindowCitizenRelations, WindowRelationEvent
 command/    /colonyrelations
 config/     server config (all spec keys)
 ```
 
-Planned packages from the spec (`events`, `effects`, `dialogue` window, `ui` for event/journal/family tree) arrive with Phases 2–4.
+Effects live in `events/Effects` rather than their own package. Still planned: `dialogue` window (Phase 3), journal and
+family tree windows (Phases 3–4).
 
 ## Data flow
 
@@ -45,6 +52,19 @@ flowchart LR
   R -->|listeners, traits, diminishing, RomanceGate| B[(ColonyBook / colonyrelations_ID.dat)]
   SS --> V[CitizenSocialView] --> UI[WindowCitizenRelations]
   DP[datapacks: traits, gift_tastes, dialogue, job_groups] --> SS
+```
+
+## Phase 2 flow
+
+```mermaid
+flowchart LR
+  S[SocialScheduler, every second] --> L[LifePaths.tick: colony clock, up to 6 hours]
+  L --> E[LifeEngine: hour and daily rules]
+  E -->|signals| L
+  L --> EV[EventService.fire] --> C[chat alert with Resolve] --> W[WindowRelationEvent]
+  W -->|EventChoicePayload| EV2[EventService.choose] --> FX[Effects]
+  L -->|each hour| D[EventService.hourly: defaults, scheduled items, wedding at noon] --> FX
+  MCD[CitizenDiedModEvent] --> G[LifePaths.onDeath: grief, Grief event] --> F[forget records]
 ```
 
 ## Next to Colony Minds
