@@ -2,6 +2,7 @@
   "tier": "moderate",
   "strength": 1.0,
   "reach": 1.0,
+  "founding": 1.0,
   "naval": false,
   "basis": [
     "basis-goals G8",

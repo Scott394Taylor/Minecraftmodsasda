@@ -18,7 +18,8 @@ import java.util.List;
  *   <li>Every settlement of a faction that has not ended is a source, except ruins; abstract (simulated) settlements
  *       count, because they exist politically before their blocks do.</li>
  *   <li>Strength: {@link Influence#strength} with the settlement's tier, capital flag and population, the faction's
- *       Stability (50 without a government) and its government's expansion drive (moderate, 1 x 1, without data).</li>
+ *       Stability (50 without a government) and its government's expansion drive (moderate, 1 x 1, without data),
+ *       times the drive modifier {@link #driveModifier} (goal, leader traits, Balance of Power; Phase 5).</li>
  *   <li>Naval capacity: {@link #naval}.</li>
  *   <li>Roads: every finished {@link FactionRoad} between two of its settlements, drawn chunk by chunk.</li>
  *   <li>Colonies: the MineColonies colony id of each real settlement, so its claimed chunks are forced inside.</li>
@@ -44,8 +45,8 @@ public final class TerritoryInputs
 
     /**
      * Naval capacity (spec 03 section 2.1): the government's expansion drive says so (Jarldom, Merchant Republic, Polis),
-     * or the faction's government has the Seafaring trait. Ports and harbours count once a building for them exists
-     * (docs/territory/risks-and-questions.md R-T7).
+     * or the faction's government has the Seafaring trait. Ports and harbours: see {@link #harbour}
+     * (docs/territory/design.md section 11.2).
      */
     public static boolean naval(final ExpansionDriveDef drive, final Nation n)
     {
@@ -54,9 +55,94 @@ public final class TerritoryInputs
 
     /** Government trait id that gives naval capacity. */
     public static final String SEAFARING = "seafaring";
+    /** Joint project type that is a harbour (or bridge) between two partners. */
+    public static final String HARBOUR_PROJECT = "bridge_harbor";
+    /** Goal factor tag that says how much a faction's goals favour expansion (goals/*.json {@code factors}). */
+    public static final String EXPANSION = "expansion";
+
+    /**
+     * Phase 5 (spec 03 section 2.5, "Modifiers"): {@code goalWeight} scales how far the goals' expansion factor moves the
+     * drive (0 = not at all); the product is kept within [{@code min}, {@code max}]; {@code harbourNaval}: a finished
+     * Bridge or Harbor joint project gives both partners naval capacity. Game balance (config {@code territory.drive}).
+     */
+    public record DriveParams(double goalWeight, double min, double max, boolean harbourNaval)
+    {
+        public static DriveParams defaults()
+        {
+            return new DriveParams(0.3, 0.7, 1.4, true);
+        }
+
+        /** No modifier and no harbours: Phase 1 to 4 behaviour. */
+        public static DriveParams none()
+        {
+            return new DriveParams(0, 1, 1, false);
+        }
+    }
+
+    /**
+     * Balance of Power (spec 04) adjusts the drive: a multiplier by faction id, 1 until module 04 sets it. Kept as a hook
+     * so module 03 does not depend on 04.
+     */
+    public static volatile java.util.function.ToDoubleFunction<String> balanceOfPower = id -> 1.0;
+
+    /**
+     * The drive modifier of a faction (multiplies its strength):
+     * <pre>
+     *   goal   = 1 + goalWeight x (expansion factor of its goals - 1)     (Goals.factor; 1 without goals: players)
+     *   traits = product over leader traits of (1 + expansionDrive effect) (Ambitious +0.1, Cautious -0.1)
+     *   power  = balanceOfPower(faction)                                  (1 until module 04)
+     *   modifier = clamp(goal x traits x power, min, max)
+     * </pre>
+     */
+    public static double driveModifier(final Content content, final Nation n, final DriveParams dp)
+    {
+        if (content == null || n == null)
+        {
+            return 1.0;
+        }
+        final double goal = 1 + dp.goalWeight() * (com.aexm.colonynations.faction.Goals.factor(content, n, EXPANSION) - 1);
+        double traits = 1;
+        if (n.gov != null && n.gov.leaderTraits != null)
+        {
+            for (final String t : n.gov.leaderTraits)
+            {
+                final com.aexm.colonynations.data.LeaderTraitDef d = content.leaderTraits.get(t);
+                if (d != null)
+                {
+                    traits *= Math.max(0, 1 + d.effect("expansionDrive"));
+                }
+            }
+        }
+        final double power = balanceOfPower.applyAsDouble(n.id);
+        return Math.max(dp.min(), Math.min(dp.max(), goal * traits * power));
+    }
+
+    /**
+     * Ports (spec 03 section 2.1 "naval capacity (a port or harbour, or a seafaring government)"; Phase 5): a finished
+     * Bridge or Harbor joint project the faction is a partner of, and which serves it (not held by an enemy in a war).
+     * MineColonies 1.1.1420 has no building that marks a port (R-T7, UNVERIFIED), so the joint project is the marker.
+     */
+    public static boolean harbour(final WorldState state, final Nation n)
+    {
+        for (final com.aexm.colonynations.project.JointProject p : state.projects)
+        {
+            if (HARBOUR_PROJECT.equals(p.type) && (n.id.equals(p.a) || n.id.equals(p.b))
+                && com.aexm.colonynations.project.Projects.serves(state, p, n.id))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     public static List<Influence.FactionInput> build(final WorldState state, final Content content, final Influence.Params p,
                                                      final String dimension, final long day)
+    {
+        return build(state, content, p, DriveParams.none(), dimension, day);
+    }
+
+    public static List<Influence.FactionInput> build(final WorldState state, final Content content, final Influence.Params p,
+                                                     final DriveParams dp, final String dimension, final long day)
     {
         final List<Influence.FactionInput> out = new ArrayList<>();
         for (final Nation n : state.nations.values())
@@ -66,7 +152,9 @@ public final class TerritoryInputs
                 continue;
             }
             final ExpansionDriveDef drive = drive(content, n);
-            final Influence.FactionInput f = new Influence.FactionInput(n.id, Influence.lambda(p, drive.reach), naval(drive, n));
+            final boolean naval = naval(drive, n) || dp.harbourNaval() && harbour(state, n);
+            final Influence.FactionInput f = new Influence.FactionInput(n.id, Influence.lambda(p, drive.reach), naval);
+            final double driveStrength = drive.strength * driveModifier(content, n, dp);
             final double stability = n.gov == null ? 50 : n.gov.stability;
             for (final String sid : n.settlements)
             {
@@ -75,7 +163,7 @@ public final class TerritoryInputs
                 {
                     continue;
                 }
-                final double strength = Influence.strength(p, s.tier.ordinal(), sid.equals(n.capital), s.population, drive.strength, stability);
+                final double strength = Influence.strength(p, s.tier.ordinal(), sid.equals(n.capital), s.population, driveStrength, stability);
                 f.sources.add(new Influence.Source(sid, s.x >> 4, s.z >> 4, strength));
                 if (s.colonyId >= 0)
                 {

@@ -16,6 +16,13 @@ import com.aexm.colonynations.government.Governments;
 import com.aexm.colonynations.nation.Founding;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.Succession;
+import com.aexm.colonynations.territory.Adjacency;
+import com.aexm.colonynations.territory.BorderDay;
+import com.aexm.colonynations.territory.BorderEffects;
+import com.aexm.colonynations.territory.Influence;
+import com.aexm.colonynations.territory.TerrainRules;
+import com.aexm.colonynations.territory.TerritoryEngine;
+import com.aexm.colonynations.territory.TerritoryInputs;
 import com.aexm.colonynations.war.Wars;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
@@ -66,7 +73,7 @@ class FactionSoakTest
                   Map<String, Integer> successions, Map<String, Integer> policyEvents, Map<String, Integer> policiesHeld, double[] statMeans, double[] statRange, Map<String, Integer> councils, double[] eRange, Map<Integer, Integer> townHalls,
                   Map<String, Integer> wars, double[] warScore, Map<String, Integer> reforms, Map<String, Integer> events, double lowestStability,
                   int unrestDays, Map<String, Integer> captives, int maxHeld, double maxRatio, Map<String, Double> sultanate,
-                  Map<String, Integer> institutions)
+                  Map<String, Integer> institutions, Map<String, Double> borders)
     {
         double rate(final String cls)
         {
@@ -139,6 +146,16 @@ class FactionSoakTest
      */
     static Report run(final long seed, final int days, final boolean events, final boolean forcedWars)
     {
+        return run(seed, days, events, forcedWars, false);
+    }
+
+    /**
+     * {@code territory}: Territory Phase 5 (docs/territory/design.md section 11.5, R-T20) runs the territory engine every
+     * day on gentle synthetic plains (the server's own order: inputs, fields, owners, adjacency), then the border day
+     * (opinion drift and disputes, {@link BorderDay#run}) before the AI's diplomacy, with its own random stream.
+     */
+    static Report run(final long seed, final int days, final boolean events, final boolean forcedWars, final boolean territory)
+    {
         final Content content = content();
         final WorldState state = new WorldState();
         final List<Nation> factions = new ArrayList<>();
@@ -190,6 +207,16 @@ class FactionSoakTest
         final Map<String, Double> sultanate = new TreeMap<>();
         // Government Phase 7 part 3c (design section 27): what the other institutions did (progress, relief, compensation, raids).
         final Map<String, Integer> institutions = new TreeMap<>();
+        // Territory Phase 5: borders, their drift and disputes (only when on).
+        final Map<String, Double> borders = new TreeMap<>();
+        final TerrainRules rules = new TerrainRules(content.terrainCosts.values());
+        final TerritoryEngine engine = territory ? new TerritoryEngine(rules, Influence.Params.defaults()) : null;
+        final Adjacency adjacency = new Adjacency();
+        final TerritoryEngine.Sampler plains = (cx, cz, cache) -> {
+            final int h = 66 + (int) Math.round(5 * Math.sin(cx / 9.0) * Math.cos(cz / 11.0));
+            cache.put(cx, cz, rules.classify(Set.of("c:is_plains"), h, h), h, false);
+            return true;
+        };
         long first = 0;
         long worst = 0;
         long total = 0;
@@ -240,6 +267,42 @@ class FactionSoakTest
                 Relations.prune(r, day);
                 Relations.dailyDrift(r);
                 pairDays.merge(pairClass(state, content, state.nation(r.a), state.nation(r.b)), 1L, Long::sum);
+            }
+            if (engine != null)
+            {
+                final long tt = System.nanoTime();
+                engine.setInputs(TerritoryInputs.build(state, content, Influence.Params.defaults(), TerritoryInputs.DriveParams.defaults(), "minecraft:overworld",
+                    day));
+                engine.requestEvaluation();
+                while (!engine.idle())
+                {
+                    engine.step(Long.MAX_VALUE / 4, plains);
+                }
+                adjacency.update(engine.map, engine.drainAdjacencyRegions());
+                engine.drainChanges();
+                engine.drainContested();
+                final Map<String, Adjacency.Counts> counts = new LinkedHashMap<>();
+                int contested = 0;
+                for (final Map.Entry<String[], Adjacency.Counts> e : adjacency.pairs(engine.map))
+                {
+                    final String k = BorderDay.key(e.getKey()[0], e.getKey()[1]);
+                    counts.put(k, k.startsWith(e.getKey()[0] + "|") ? e.getValue() : e.getValue().flip());
+                    contested += e.getValue().contested();
+                }
+                final List<BorderDay.Dispute> disputes = BorderDay.run(state, content, day, BorderEffects.Params.defaults(), counts, (k, a, b) -> true,
+                    new SplittableRandom(seed * 104_729 + day), CAP);
+                borders.merge("disputes", (double) disputes.size(), Double::sum);
+                borders.merge("touching pairs (most)", (double) counts.size(), Math::max);
+                borders.merge("touching pair-days", (double) counts.size(), Double::sum);
+                borders.merge("contested chunks (most)", (double) contested, Math::max);
+                for (final Relation r : state.relations.values())
+                {
+                    final double m = BorderDay.current(r);
+                    borders.merge("border modifier (lowest)", m, Math::min);
+                    borders.merge("border modifier (highest)", m, Math::max);
+                }
+                borders.merge("territory ms", (System.nanoTime() - tt) / 1e6, Double::sum);
+                borders.merge("territory ms (worst day)", (System.nanoTime() - tt) / 1e6, Math::max);
             }
             Treaties.expire(state, content, day, CAP);
             for (final AiDiplomacy.News news : AiDiplomacy.day(state, content, day, ai, rng, (k, a, b) -> true))
@@ -429,7 +492,7 @@ class FactionSoakTest
         sultanate.replaceAll((k, v) -> Math.round(v * 100) / 100.0);
         return new Report(foundedByGoal, goalDays, expansion, seclusion, unclaimed, signedByClass, pairDays, conflicts, cooperative, raids, embargoes, hostile, first / 1e6, worst / 1e6,
             total / 1e6, goals.toString(), successions, policyEvents, held, means, range, councils, eRange, townHalls, wars, warScore, reforms, fired, lowest,
-            unrestDays, captives, maxHeld, maxRatio, sultanate, institutions);
+            unrestDays, captives, maxHeld, maxRatio, sultanate, institutions, borders);
     }
 
     private static int heldCaptives(final WorldState state)
@@ -617,6 +680,46 @@ class FactionSoakTest
         assertTrue(maxRatio < 0.5, "no faction holds as many captives as half its people: " + maxRatio);
         // Government Phase 7 part 2 (design section 24.7).
         assertTrue(levies >= 1, "the devshirme levy takes someone in 3 x 200 days: " + levies);
+    }
+
+    /**
+     * Territory Phase 5 (docs/territory/design.md section 11.5, risk R-T20): the 200-day soak with government events, run
+     * for each seed once without territory and once with it (borders every day, the "Shared border" opinion drift and
+     * Border Disputes between AI factions), so the effect of borders on wars, incidents and treaties is measured.
+     */
+    @Test
+    void twoHundredDaysWithAndWithoutTerritory()
+    {
+        final Map<String, Integer> warsOff = new TreeMap<>();
+        final Map<String, Integer> warsOn = new TreeMap<>();
+        final Map<String, Double> borders = new TreeMap<>();
+        int treatiesOff = 0;
+        int treatiesOn = 0;
+        int hostileOff = 0;
+        int hostileOn = 0;
+        for (final long seed : new long[] {1, 2, 3})
+        {
+            final Report off = run(seed, 200, true, false, false);
+            final Report on = run(seed, 200, true, false, true);
+            off.wars().forEach((k, v) -> warsOff.merge(k, v, Integer::sum));
+            on.wars().forEach((k, v) -> warsOn.merge(k, v, Integer::sum));
+            treatiesOff += off.signedByClass().values().stream().mapToInt(Integer::intValue).sum();
+            treatiesOn += on.signedByClass().values().stream().mapToInt(Integer::intValue).sum();
+            hostileOff += off.hostilePairs();
+            hostileOn += on.hostilePairs();
+            System.out.printf("[territory-soak] seed %d: without territory wars %s, hostile pairs at the end %d; with territory wars %s, hostile pairs %d, "
+                + "borders %s%n", seed, off.wars(), off.hostilePairs(), on.wars(), on.hostilePairs(), on.borders());
+            on.borders().forEach((k, v) -> borders.merge(k, v, k.contains("(lowest)") ? Math::min : k.contains("(most)") || k.contains("(highest)")
+                || k.contains("(worst") ? Math::max : Double::sum));
+            assertTrue(on.borders().getOrDefault("border modifier (lowest)", 0.0) >= -20 - 1e-9
+                && on.borders().getOrDefault("border modifier (highest)", 0.0) <= 20 + 1e-9, "the border modifier stays within +-20: " + on.borders());
+        }
+        System.out.printf("[territory-soak] 3 seeds x 200 days x 10 factions: wars without territory %s, with territory %s; treaties %d / %d; "
+            + "hostile pairs at day 200 %d / %d; borders %s%n", warsOff, warsOn, treatiesOff, treatiesOn, hostileOff, hostileOn, borders);
+        assertTrue(borders.getOrDefault("touching pair-days", 0.0) > 0, "factions' lands touch in this soak: " + borders);
+        // disputes are rolled at most 0.025 a day per touching pair (D-T12), so they cannot outnumber 0.025 x touching pair-days by much
+        final double cap = 0.025 * borders.getOrDefault("touching pair-days", 0.0);
+        assertTrue(borders.getOrDefault("disputes", 0.0) <= cap + 4 * Math.sqrt(Math.max(1, cap)), "disputes " + borders + " against a cap of " + cap);
     }
 
     /**

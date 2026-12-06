@@ -17,6 +17,11 @@ public final class ExpansionDriveDef
     public String tier = "moderate";
     public double strength = 1.0;
     public double reach = 1.0;
+    /**
+     * Phase 5 (spec 03 section 2.5, "how many settlements it founds"): multiplies the reach within which a newly
+     * founded settlement joins this faction and the most settlements it holds ({@code nation.Founding}). Game balance.
+     */
+    public double founding = 1.0;
     public boolean naval;
     public List<String> basis = new ArrayList<>();
     public boolean unverified;

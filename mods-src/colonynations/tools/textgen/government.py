@@ -437,10 +437,10 @@ LEADER_TRAITS = {
                     benefits={"tradePrice": 0.05, "plotResistance": 0.1}, drawbacks={"neighbourOpinion": -5}, excludes=["honorable"]),
     "pious_leader": dict(name="Pious", benefit="Unity among the faithful", drawback="Less patient with other faiths",
                          benefits={"stability": 5}, drawbacks={"otherFaithOpinion": -5}),
-    "ambitious": dict(name="Ambitious", benefit="Pushes growth and projects", drawback="Restless council",
-                      benefits={"buildSpeed": 0.1}, drawbacks={"stability": -5}, excludes=["cautious"]),
+    "ambitious": dict(name="Ambitious", benefit="Pushes growth, projects and borders", drawback="Restless council",
+                      benefits={"buildSpeed": 0.1, "expansionDrive": 0.1}, drawbacks={"stability": -5}, excludes=["cautious"]),
     "cautious": dict(name="Cautious", benefit="Avoids costly mistakes", drawback="Misses opportunities",
-                     benefits={"riskTaking": -0.2}, drawbacks={"treatyChance": -0.1}, excludes=["brave", "ambitious"]),
+                     benefits={"riskTaking": -0.2}, drawbacks={"treatyChance": -0.1, "expansionDrive": -0.1}, excludes=["brave", "ambitious"]),
     "generous": dict(name="Generous", benefit="Loved by citizens and guards", drawback="Drains the treasury",
                      benefits={"happiness": 0.5, "loyalty": 5}, drawbacks={"upkeep": 0.1}, excludes=["greedy", "cruel"]),
 }

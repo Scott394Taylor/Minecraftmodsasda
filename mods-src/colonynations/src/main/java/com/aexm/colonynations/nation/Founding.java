@@ -39,12 +39,36 @@ import java.util.SplittableRandom;
  */
 public final class Founding
 {
-    public record Settings(double joinChance, int joinDistance, int maxSettlements, double villageChance, double townChance, int relationRadius)
+    /**
+     * @param tierFounding territory Phase 5 (spec 03 section 2.5): the government's expansion drive tier scales the reach
+     *                     within which a new settlement joins a faction and how many it may hold
+     *                     ({@code ExpansionDriveDef.founding})
+     */
+    public record Settings(double joinChance, int joinDistance, int maxSettlements, double villageChance, double townChance, int relationRadius,
+                           boolean tierFounding)
     {
+        public Settings(final double joinChance, final int joinDistance, final int maxSettlements, final double villageChance,
+                        final double townChance, final int relationRadius)
+        {
+            this(joinChance, joinDistance, maxSettlements, villageChance, townChance, relationRadius, true);
+        }
+
         public static Settings defaults()
         {
             return new Settings(0.35, 3000, 4, 0.30, 0.10, 3500);
         }
+    }
+
+    /**
+     * How far (and how many settlements) a faction's founding reaches: its goals' found_settlement weight (spec 02,
+     * 0.5 to 1.5) times its government's drive tier (spec 03 section 2.5: high 1.25, moderate 1, low (trade) 0.8, low
+     * (consolidating) 0.75), kept within 0.4 to 1.6.
+     */
+    public static double foundingReach(final Content content, final Nation n, final Settings settings)
+    {
+        final double goals = com.aexm.colonynations.faction.Goals.reach(content, n);
+        final double tier = settings.tierFounding() ? com.aexm.colonynations.territory.TerritoryInputs.drive(content, n).founding : 1.0;
+        return Math.max(0.4, Math.min(1.6, goals * tier));
     }
 
     private Founding()
@@ -176,7 +200,7 @@ public final class Founding
             {
                 continue;
             }
-            final double reach = com.aexm.colonynations.faction.Goals.reach(content, n);
+            final double reach = foundingReach(content, n, settings);
             if (n.settlements.size() >= Math.max(1, Math.round(settings.maxSettlements() * reach)))
             {
                 continue;

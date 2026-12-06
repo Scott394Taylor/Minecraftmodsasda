@@ -63,6 +63,11 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue TERRITORY_SYNC_CHECKS;
     public static final ModConfigSpec.IntValue TERRITORY_EXPLORE_RADIUS;
     public static final ModConfigSpec.BooleanValue ADJACENCY;
+    public static final ModConfigSpec.DoubleValue DRIVE_GOAL_WEIGHT;
+    public static final ModConfigSpec.DoubleValue DRIVE_MIN;
+    public static final ModConfigSpec.DoubleValue DRIVE_MAX;
+    public static final ModConfigSpec.BooleanValue DRIVE_HARBOUR_NAVAL;
+    public static final ModConfigSpec.BooleanValue DRIVE_TIER_FOUNDING;
     public static final ModConfigSpec.IntValue ADJ_BORDER_FULL;
     public static final ModConfigSpec.IntValue ADJ_CONTESTED_FULL;
     public static final ModConfigSpec.DoubleValue ADJ_DRIFT_RATE;
@@ -624,6 +629,18 @@ public final class NationsConfig
         ADJ_PATH_MAX_NODES = b.comment("Most chunks one capital-to-capital search expands before it gives up (no distance).")
             .defineInRange("pathMaxNodes", 20000, 100, 1000000);
         b.pop();
+        b.push("drive");
+        DRIVE_GOAL_WEIGHT = b.comment("Expansion drive modifiers (spec 03 section 2.5; docs/territory/design.md section 11). How far a faction's",
+            "goals move its drive: modifier = 1 + this x (the goals' expansion factor - 1); 0 = goals do not matter.")
+            .defineInRange("goalWeight", 0.3, 0.0, 2.0);
+        DRIVE_MIN = b.comment("Lowest drive modifier (goal x leader traits x Balance of Power).").defineInRange("modifierMin", 0.7, 0.1, 1.0);
+        DRIVE_MAX = b.comment("Highest drive modifier.").defineInRange("modifierMax", 1.4, 1.0, 4.0);
+        DRIVE_HARBOUR_NAVAL = b.comment("A finished Bridge or Harbor joint project gives both partners naval capacity (spec 03 section 2.1).")
+            .define("harbourGivesNaval", true);
+        DRIVE_TIER_FOUNDING = b.comment("The government's expansion drive tier scales how far, and how many, new settlements join a faction",
+            "(high 1.25, moderate 1, low trade 0.8, low consolidating 0.75; expansion_drive data, field founding).")
+            .define("tierFounding", true);
+        b.pop();
         b.pop();
 
         SPEC = b.build();
@@ -758,7 +775,18 @@ public final class NationsConfig
     public static Founding.Settings foundingSettings()
     {
         return new Founding.Settings(JOIN_CHANCE.get(), REGION_SIZE.get() * 2, MAX_SETTLEMENTS_PER_NATION.get(), VILLAGE_CHANCE.get(),
-            TOWN_CHANCE.get(), (int) Math.round(REGION_SIZE.get() * 2.33));
+            TOWN_CHANCE.get(), (int) Math.round(REGION_SIZE.get() * 2.33), DRIVE_TIER_FOUNDING.get());
+    }
+
+    /** Territory Phase 5 drive modifiers ({@code territory.drive}); the defaults while the config is not loaded. */
+    public static com.aexm.colonynations.territory.TerritoryInputs.DriveParams driveParams()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.territory.TerritoryInputs.DriveParams.defaults();
+        }
+        return new com.aexm.colonynations.territory.TerritoryInputs.DriveParams(DRIVE_GOAL_WEIGHT.get(), DRIVE_MIN.get(), DRIVE_MAX.get(),
+            DRIVE_HARBOUR_NAVAL.get());
     }
 
     /** Factions module 03: territory is computed ({@code territory.enabled}). */

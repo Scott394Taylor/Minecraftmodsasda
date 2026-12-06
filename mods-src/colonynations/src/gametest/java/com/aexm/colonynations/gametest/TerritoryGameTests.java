@@ -29,13 +29,23 @@ import com.aexm.colonynations.trade.Caravans;
 import com.aexm.colonynations.worldgen.TerrainProbe;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
+import com.aexm.colonynations.territory.TerrainCache;
+import com.aexm.colonynations.territory.TerrainRules;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -66,6 +76,8 @@ import java.util.Map;
  *   <li><b>Sync</b> (Phases 2 and 3): what a viewer who met one faction is sent, in modes known and explored.</li>
  *   <li><b>Adjacency</b> (Phase 4): border and contested counts kept region by region equal a full count and a count
  *       by hand; API, capital cost distance, caravan risk and the player border event hook.</li>
+ *   <li><b>Real generator</b> (Phase 5): the cost of one estimated sample ({@link TerritoryService#estimate}, the
+ *       server's own path) against the vanilla overworld noise generator, since this world is superflat.</li>
  * </ol>
  * The mountain ridge, ocean strait, river snap and hysteresis cases need terrain the superflat GameTest world does not
  * have; they run as unit tests on synthetic worlds (TerritoryTest). Lines starting with
@@ -417,6 +429,77 @@ public final class TerritoryGameTests
 
             // 7. Border adjacency (Phase 4).
             adjacency(svc, engine, ax, tx, cz);
+
+            // 8. Cost of the real (non-flat) generator (Phase 5).
+            realGenerator(engine);
+        }
+
+        /**
+         * Phase 5 (docs/territory/design.md section 11.4): times {@link TerritoryService#estimate}, the path the server
+         * takes for every chunk that is not loaded, against the vanilla overworld noise generator and biome source built
+         * from this server's registries and seed (the GameTest world itself is superflat). 64 chunks warm the JIT, then
+         * 400 chunks on a 20 x 20 grid 5 chunks apart are timed one by one. Nothing here touches the level's chunks: the
+         * check after the run looks for a chunk holder at every timed position. The pack's Terralith replaces the
+         * overworld's terrain and biomes, so its cost differs (R-T23).
+         */
+        private void realGenerator(final TerritoryEngine engine)
+        {
+            final RegistryAccess reg = level.registryAccess();
+            final Holder<NoiseGeneratorSettings> settings = reg.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+            final MultiNoiseBiomeSource biomes = MultiNoiseBiomeSource.createFromPreset(
+                reg.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST).getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD));
+            final NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(biomes, settings);
+            // the same call vanilla's ChunkMap makes for a noise generator's random state
+            final RandomState random = RandomState.create(settings.value(), reg.lookupOrThrow(Registries.NOISE), level.getSeed());
+            final TerrainRules rules = engine.rules();
+            final TerrainCache cache = new TerrainCache();
+            final int x0 = 4000;
+            final int z0 = -4000;
+            for (int i = 0; i < 64; i++)
+            {
+                TerritoryService.estimate(generator, random, level, x0 - 200 + i * 3, z0 - 200, cache, rules);
+            }
+            final List<Long> times = new ArrayList<>();
+            int low = Integer.MAX_VALUE;
+            int high = Integer.MIN_VALUE;
+            final java.util.Set<Integer> kinds = new java.util.TreeSet<>();
+            for (int i = 0; i < 20; i++)
+            {
+                for (int j = 0; j < 20; j++)
+                {
+                    final int cx = x0 + i * 5;
+                    final int cz = z0 + j * 5;
+                    final long t0 = System.nanoTime();
+                    TerritoryService.estimate(generator, random, level, cx, cz, cache, rules);
+                    times.add(System.nanoTime() - t0);
+                    check(cache.sampled(cx, cz) && !cache.real(cx, cz), "chunk " + cx + "," + cz + " was not estimated");
+                    final int h = cache.height(cx, cz);
+                    check(h >= level.getMinBuildHeight() && h <= level.getMaxBuildHeight(), "planned surface " + h + " at " + cx + "," + cz);
+                    low = Math.min(low, h);
+                    high = Math.max(high, h);
+                    kinds.add(cache.rule(cx, cz));
+                }
+            }
+            for (int i = 0; i < 20; i++)
+            {
+                for (int j = 0; j < 20; j++)
+                {
+                    check(level.getChunk(x0 + i * 5, z0 + j * 5, ChunkStatus.EMPTY, false) == null,
+                        "chunk " + (x0 + i * 5) + "," + (z0 + j * 5) + " has a chunk holder after it was estimated");
+                }
+            }
+            final List<Long> sorted = new ArrayList<>(times);
+            Collections.sort(sorted);
+            final double mean = sorted.stream().mapToLong(Long::longValue).sum() / 1000.0 / sorted.size();
+            final java.util.List<String> names = new ArrayList<>();
+            for (final int k : kinds)
+            {
+                names.add(rules.rule(k).id);
+            }
+            note(String.format(Locale.ROOT, "real generator: %d estimated chunks of the vanilla overworld (seed %d): mean %.1f us, median %.1f us, "
+                    + "95th percentile %.1f us, max %.1f us a chunk (%.1f chunks per 500 us slice); planned surface %d to %d; terrain rules %s",
+                sorted.size(), level.getSeed(), mean, sorted.get(sorted.size() / 2) / 1000.0, sorted.get((int) Math.floor(sorted.size() * 0.95)) / 1000.0,
+                sorted.get(sorted.size() - 1) / 1000.0, 500.0 / Math.max(0.001, mean), low, high, names));
         }
 
         /**

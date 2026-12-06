@@ -2,6 +2,7 @@
   "tier": "low_trade",
   "strength": 0.9,
   "reach": 0.9,
+  "founding": 0.8,
   "naval": true,
   "basis": [
     "basis-expansion E3",
