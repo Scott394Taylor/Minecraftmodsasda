@@ -556,7 +556,8 @@ public final class NationsConfig
         TERRITORY_VISIBILITY = b.comment("Whose territory a player is sent (spec 03 section 3.3): \"known\" = their own faction and factions they",
                 "have met (default; an unmet faction's land never reaches the client), \"everything\" = every faction (admins, creative play).",
                 "Xaero's map draws territory only over chunks the player has explored, in both modes.")
-            .defineInList("visibility", "known", java.util.List.of("known", "everything"));
+            // Arrays.asList, not List.of: NeoForge tests a missing value (null) with contains(), which List.of refuses.
+            .defineInList("visibility", "known", java.util.Arrays.asList("known", "everything"));
         TERRITORY_SYNC_RADIUS = b.comment("Regions of 32 x 32 chunks around the player that are sent, in each direction (16 = 8192 blocks).")
             .defineInRange("radiusRegions", 16, 1, 128);
         TERRITORY_SYNC_BYTES_PER_SECOND = b.comment("Bandwidth budget per player in steady state, in bytes per second (spec 03 section 3.4).")
