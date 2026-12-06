@@ -316,7 +316,7 @@ paths:
   (6, perf 1.648 ms per dawn for 60 factions), GameTest step 4c in `FactionPanelGameTests`. Nothing else reads the
   index yet; `TerritoryInputs.balanceOfPower` stays 1 until Phase 3.
   Merged as PR #52 (merge f8bedd8, CI green: 17/17 GameTests, 48 factions ranked in 2.46 ms).
-- Balance of Power Phase 2 (0.32.0-power2, PR #53): design sections 10 (perception) and 11 (threat), D-P12..D-P20,
+- Balance of Power Phase 2 (0.32.0-power2, PR #53, merge a56b072, CI green): design sections 10 (perception) and 11 (threat), D-P12..D-P20,
   R-P9..R-P11. `power/perception` (`Intel` NONE/ENVOYS/TRADE/ALLIANCE from relation, trade_agreement, alliance or a
   spy registered through `registerIntelligenceSource`; bands 0.40/0.20/0.15/0.05; `Perception.estimate`: mid = true x
   (1 + bias) x (1 + band x u), range mid/(1+band)..mid/(1-band), u stable per observer/target/value/10-day report;
@@ -330,6 +330,22 @@ paths:
   Commands `power threats <faction>`, `power perceive <observer> <target>`; config `power.threat`. Tests
   `PerceptionTest` (5), `ThreatTest` (7, perf 4.56-4.91 ms per dawn for 60 factions), GameTest step 4c bands.
   No AI behaviour reads threats yet.
-- Next: Balance of Power Phases 3 (strategies; Historical Basis section 16), 4 (soak), then specs 05 to 08.
+- Balance of Power Phase 3a (0.33.0-power3a): design section 12, D-P21..D-P25, R-P12..R-P14. Phase 3 split: 3a = choice,
+  3b = effects. Pure `power/strategy` (`Strategy` 7 ids, `Strategies` math: score = W(gov) x M(traits) x fit, fits in
+  design 12.2; `StrategyDay` daily run after `ThreatDay.runFull` (which now also returns all records and the World);
+  `StrategyRecord` in `WorldState.strategies` keyed `observer|target`, plus `WorldState.strategiesDay` so the first
+  run ever posts no events; schema stays 2). Pairs: threats of level >= 1 weigh all 7; non-threat neighbours
+  (proximity >= 0.30) with superiority or distraction weigh only Opportunist/Hegemonic and need score 0.25. AI
+  factions with a government only. Hysteresis: hold 30 days, sharp change 0.15, margin 1.10. Honour
+  (`Wars.keepsWord`): no Bandwagon while allied/pacted with someone at war with the target; no Opportunist/Hegemonic
+  toward a treaty partner. Data `strategy_weights/<gov>.json` (Historical Basis section 16 `basis-strategies`, sources
+  B1-B18; every weight != 1 cites; Mining Free Town empty + `UNVERIFIED` note; no Buck-pass weights),
+  `trait_modifiers/` gains `strategies` multipliers (10 traits), `threat_coefficients` gains `strategy` settings, all
+  from `tools/textgen/power.py`; validator `strategy_checks`. API `strategy`, `strategies`, `strategiesToward`,
+  `StrategyChangedEvent`. Panel block "How others respond to you" (strategy named from trade-agreement intel up).
+  Commands `power strategies <faction>`, `power strategy <observer> <target>`. Config `power.strategies`.
+  `StrategyTest` (9; 2.06 ms per dawn for 60 factions). Without territory, proximity <= 0.30 so no opportunities
+  (R-P13). Nothing acts on strategies until 3b.
+- Next: Balance of Power Phase 3b (effects, costs, tribute/vassal treaty, coalitions), 4 (soak), then specs 05 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

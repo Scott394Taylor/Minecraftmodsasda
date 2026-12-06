@@ -1,0 +1,7 @@
+{
+  "kind": "government",
+  "strategies": {
+    "seclusion": 1.5,
+    "buck_pass": 1.3
+  }
+}

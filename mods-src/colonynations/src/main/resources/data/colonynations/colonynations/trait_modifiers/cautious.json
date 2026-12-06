@@ -1,0 +1,8 @@
+{
+  "kind": "leader",
+  "strategies": {
+    "balance": 1.2,
+    "bandwagon": 1.2,
+    "opportunist": 0.8
+  }
+}

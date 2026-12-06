@@ -1,0 +1,7 @@
+{
+  "kind": "government",
+  "strategies": {
+    "balance": 1.3,
+    "opportunist": 1.3
+  }
+}

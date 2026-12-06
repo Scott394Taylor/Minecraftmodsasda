@@ -1,0 +1,20 @@
+{
+  "weights": {
+    "accommodate": 2.0,
+    "balance": 1.5,
+    "bandwagon": 1.5
+  },
+  "basis": {
+    "accommodate": [
+      "basis-merchant_republic S5",
+      "basis-strategies B3"
+    ],
+    "balance": [
+      "basis-strategies B2",
+      "basis-strategies B1"
+    ],
+    "bandwagon": [
+      "basis-strategies B3"
+    ]
+  }
+}

@@ -80,6 +80,7 @@ public final class ThreatDay
         final Map<String, Integer> grievances = new HashMap<>();
         final Set<String> ultimatums = new HashSet<>();
         final Set<String> atWar = new HashSet<>();
+        final Map<String, Set<String>> enemies = new HashMap<>();
         final Map<String, Double> weakerShare = new HashMap<>();
 
         public World(final WorldState state, final Content content, final long day)
@@ -110,6 +111,11 @@ public final class ThreatDay
                 if (w.running())
                 {
                     atWar.add(pair(w.attacker, w.defender));
+                    if (w.attacker != null && w.defender != null)
+                    {
+                        enemies.computeIfAbsent(w.attacker, k -> new HashSet<>()).add(w.defender);
+                        enemies.computeIfAbsent(w.defender, k -> new HashSet<>()).add(w.attacker);
+                    }
                 }
                 if (w.attacker != null && w.startDay >= from)
                 {
@@ -140,9 +146,22 @@ public final class ThreatDay
             }
         }
 
-        List<Treaty> between(final String a, final String b)
+        /** Treaties in force between {@code a} and {@code b}. */
+        public List<Treaty> between(final String a, final String b)
         {
             return treaties.getOrDefault(pair(a, b), List.of());
+        }
+
+        /** {@code a} and {@code b} are at war with each other. */
+        public boolean atWar(final String a, final String b)
+        {
+            return atWar.contains(pair(a, b));
+        }
+
+        /** Factions {@code id} is at war with (Phase 3: a faction at war elsewhere is distracted). */
+        public Set<String> enemies(final String id)
+        {
+            return enemies.getOrDefault(id, Set.of());
         }
 
         static String pair(final String a, final String b)
@@ -151,8 +170,22 @@ public final class ThreatDay
         }
     }
 
+    /**
+     * One day's run: the level changes, every pair worked out (with its level, saved or not, by observer) and the
+     * world index, which the strategy run (Phase 3, {@code power/strategy/StrategyDay}) reuses.
+     */
+    public record Result(List<Crossing> crossings, Map<String, List<ThreatRecord>> all, World world)
+    {
+    }
+
     /** Runs every pair, saves what is worth keeping and returns the level changes (none on the very first run). */
     public static List<Crossing> run(final WorldState state, final Content content, final Proximity proximity, final Spies spies, final long day)
+    {
+        return runFull(state, content, proximity, spies, day).crossings();
+    }
+
+    /** {@link #run}, also returning every pair worked out and the world index. */
+    public static Result runFull(final WorldState state, final Content content, final Proximity proximity, final Spies spies, final long day)
     {
         final World w = new World(state, content, day);
         final boolean first = state.threats.isEmpty();
@@ -194,7 +227,7 @@ public final class ThreatDay
         }
         state.threats.clear();
         state.threats.putAll(keep);
-        return crossings;
+        return new Result(crossings, byObserver, w);
     }
 
     /** A's view of B today: estimate, terms, threat and reasons (level not set). */

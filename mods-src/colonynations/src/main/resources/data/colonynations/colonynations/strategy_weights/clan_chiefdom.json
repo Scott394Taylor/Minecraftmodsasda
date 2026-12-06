@@ -1,0 +1,18 @@
+{
+  "weights": {
+    "balance": 1.5,
+    "bandwagon": 1.5,
+    "opportunist": 1.5
+  },
+  "basis": {
+    "balance": [
+      "basis-strategies B10"
+    ],
+    "bandwagon": [
+      "basis-strategies B11"
+    ],
+    "opportunist": [
+      "basis-clan_chiefdom S4"
+    ]
+  }
+}

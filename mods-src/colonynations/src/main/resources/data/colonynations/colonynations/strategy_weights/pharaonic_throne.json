@@ -1,0 +1,16 @@
+{
+  "weights": {
+    "opportunist": 1.5,
+    "accommodate": 1.5
+  },
+  "basis": {
+    "opportunist": [
+      "basis-pharaonic_throne S3",
+      "basis-pharaonic_throne S6",
+      "basis-strategies B14"
+    ],
+    "accommodate": [
+      "basis-strategies B14"
+    ]
+  }
+}

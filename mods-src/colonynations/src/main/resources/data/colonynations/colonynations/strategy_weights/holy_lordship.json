@@ -1,0 +1,22 @@
+{
+  "weights": {
+    "hegemonic": 1.5,
+    "bandwagon": 1.5,
+    "balance": 1.5,
+    "opportunist": 1.5
+  },
+  "basis": {
+    "hegemonic": [
+      "basis-goals G8"
+    ],
+    "bandwagon": [
+      "basis-goals G8"
+    ],
+    "balance": [
+      "basis-goals G8"
+    ],
+    "opportunist": [
+      "basis-holy_lordship S5"
+    ]
+  }
+}

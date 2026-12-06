@@ -136,6 +136,29 @@ public interface INationsApi
     void registerIntelligenceSource(String id, java.util.function.BiPredicate<String, String> hasSpy);
 
     /**
+     * Balance of Power Phase 3 (spec 04 section 3; design section 12): the strategy AI faction {@code observerFactionId}
+     * followed toward {@code targetFactionId} at the last dawn. Empty when it follows none (no significant threat and no
+     * opportunity) or the observer is a player's faction.
+     */
+    Optional<StrategyInfo> strategy(String observerFactionId, String targetFactionId);
+
+    /** Balance of Power Phase 3: every strategy a faction followed at the last dawn, most threatening target first. */
+    List<StrategyInfo> strategies(String observerFactionId);
+
+    /** Balance of Power Phase 3: the strategies other factions follow toward {@code targetFactionId}. */
+    List<StrategyInfo> strategiesToward(String targetFactionId);
+
+    /**
+     * A chosen strategy (see {@link #strategy}): id (balance, bandwagon, buck_pass, opportunist, hegemonic, seclusion,
+     * accommodate), the day it was chosen, its score, the threat score of the pair, whether the target is a threat (else
+     * an opportunity), whether a weak faction's Balance means seeking a protector, and every candidate's score.
+     */
+    record StrategyInfo(String observerId, String targetId, String strategy, long sinceDay, long day, double score, double threat,
+                        boolean threatPair, boolean protector, java.util.Map<String, Double> scores)
+    {
+    }
+
+    /**
      * An estimate of a faction's Balance of Power (see {@link #perceivedPower}): each value with the lowest and highest
      * the observer thinks possible. {@code intelligence}: none, envoys, trade or alliance; {@code band}: the error share
      * (0.2 = 20%); {@code bias}: the ruler's skew; {@code exact}: the observer's own faction.

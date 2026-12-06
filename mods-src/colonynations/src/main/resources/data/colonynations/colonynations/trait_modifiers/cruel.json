@@ -1,0 +1,6 @@
+{
+  "kind": "leader",
+  "strategies": {
+    "opportunist": 1.3
+  }
+}

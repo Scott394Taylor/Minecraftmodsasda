@@ -27,7 +27,9 @@ FOLDERS = {
     "casus_belli": "casus_belli", "war_goals": "war_goal", "peace_terms": "peace_term",
     "government_events": "government_event", "terrain_costs": "terrain_cost", "expansion_drive": "expansion_drive",
     "bop_weights": "bop_weights", "threat_coefficients": "threat_coefficients", "trait_modifiers": "trait_modifiers",
+    "strategy_weights": "strategy_weights",
 }
+STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
 STANDINGS = ["hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"]
 
@@ -208,6 +210,43 @@ def power_checks(data, lang, need):
     for trait, m in data["trait_modifiers"].items():
         known = data["leader_traits"] if m["kind"] == "leader" else data["government_traits"]
         need(trait in known, f"trait_modifiers {trait}: no {m['kind']} trait with that id")
+    for sid in STRATEGIES:
+        need(f"colonynations.power.strategy.{sid}" in lang, f"power: no lang name for strategy {sid}")
+        need(f"colonynations.power.strategy.{sid}.toward" in lang, f"power: no lang phrase for strategy {sid} toward a player")
+
+
+def strategy_checks(mod_dir, data, lang, need):
+    """Balance of Power Phase 3 (spec 04 section 3.1): every government has strategy weights, and a weight other than 1
+    cites the Historical Basis appendix (spec 00 Rule 1): section 16 (basis-strategies), the goal sources (basis-goals)
+    or the government's own section; a row without any weight carries an UNVERIFIED note."""
+    basis_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
+    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    for gov in data["governments"]:
+        need(gov in data["strategy_weights"], f"government {gov}: no strategy_weights file (spec 04 section 3.1: 13 rows)")
+    table = basis.split('<a id="basis-strategies"></a>', 1)[-1] if '<a id="basis-strategies"></a>' in basis else ""
+    need(table, "Historical Basis: no section 16 (anchor basis-strategies)")
+    for gid, d in data["strategy_weights"].items():
+        need(gid in data["governments"], f"strategy_weights {gid}: unknown government")
+        weights = d["weights"]
+        for sid, w in weights.items():
+            if w != 1:
+                need(d["basis"].get(sid), f"strategy_weights {gid}: {sid} weighs {w} but cites no Historical Basis source (spec 00 Rule 1)")
+        for sid, cites in d["basis"].items():
+            need(weights.get(sid, 1) != 1, f"strategy_weights {gid}: basis for {sid}, which has no weight")
+            for one in cites:
+                anchor, label = one.split(" ")
+                mark = f'<a id="{anchor}"></a>'
+                section = basis.split(mark, 1)[1].split('<a id="basis-', 1)[0] if mark in basis else ""
+                need(section, f"strategy_weights {gid}: Historical Basis anchor {anchor} not found")
+                need(f"\n- {label} " in section, f"strategy_weights {gid}: {anchor} lists no source {label}")
+                if anchor not in ("basis-goals", "basis-expansion", "basis-strategies"):
+                    need(anchor == f"basis-{gid}", f"strategy_weights {gid}: cites {anchor}, another government's section")
+            need(f"| {gid} | {sid} |" in table, f"strategy_weights {gid}: no row for {sid} in Historical Basis section 16")
+        if not weights:
+            need("UNVERIFIED" in (d.get("note") or ""), f"strategy_weights {gid}: no weight and no UNVERIFIED note")
+    for trait, m in data["trait_modifiers"].items():
+        for sid, v in m.get("strategies", {}).items():
+            need(sid in STRATEGIES, f"trait_modifiers {trait}: unknown strategy {sid}")
 
 
 def goal_checks(mod_dir, data, lang, need):
@@ -584,6 +623,7 @@ def main(mod_dir):
     gov_event_checks(mod_dir, data, lang, need)
     territory_checks(mod_dir, data, lang, need)
     power_checks(data, lang, need)
+    strategy_checks(mod_dir, data, lang, need)
     content_rule_checks(data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):

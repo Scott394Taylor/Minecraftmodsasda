@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  * Folders under {@code data/<namespace>/colonynations/}: cultures, governments, personalities, treaties, events,
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
  * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
- * government_events, terrain_costs, expansion_drive, bop_weights, threat_coefficients, trait_modifiers.
+ * government_events, terrain_costs, expansion_drive, bop_weights, threat_coefficients, trait_modifiers, strategy_weights.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -29,7 +29,7 @@ public final class Content
         "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
         "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines", "casus_belli", "war_goals", "peace_terms",
         "government_events", "terrain_costs", "expansion_drive", "bop_weights", "threat_coefficients",
-        "trait_modifiers");
+        "trait_modifiers", "strategy_weights");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -72,6 +72,8 @@ public final class Content
     public final Map<String, ThreatDef> threatSets;
     /** Balance of Power Phase 2: modifiers by trait id (leader or government trait). */
     public final Map<String, TraitModifierDef> traitModifiers;
+    /** Balance of Power Phase 3: strategy weights by government id (Historical Basis section 16). */
+    public final Map<String, StrategyWeightsDef> strategyWeights;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -107,6 +109,7 @@ public final class Content
         bopWeightSets = Collections.unmodifiableMap(b.bopWeights);
         threatSets = Collections.unmodifiableMap(b.threatSets);
         traitModifiers = Collections.unmodifiableMap(b.traitModifiers);
+        strategyWeights = Collections.unmodifiableMap(b.strategyWeights);
         problems = List.copyOf(b.problems);
     }
 
@@ -163,6 +166,7 @@ public final class Content
         final Map<String, BopWeightsDef> bopWeights = new LinkedHashMap<>();
         final Map<String, ThreatDef> threatSets = new LinkedHashMap<>();
         final Map<String, TraitModifierDef> traitModifiers = new LinkedHashMap<>();
+        final Map<String, StrategyWeightsDef> strategyWeights = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -271,6 +275,10 @@ public final class Content
                         d.repair();
                     });
                     case "trait_modifiers" -> put(traitModifiers, id, GSON.fromJson(json, TraitModifierDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "strategy_weights" -> put(strategyWeights, id, GSON.fromJson(json, StrategyWeightsDef.class), d -> {
                         d.id = id;
                         d.repair();
                     });

@@ -318,6 +318,51 @@ public final class NationsApi implements INationsApi
         com.aexm.colonynations.core.PowerService.registerSpies(id, hasSpy);
     }
 
+    @Override
+    public Optional<StrategyInfo> strategy(final String observerFactionId, final String targetFactionId)
+    {
+        if (observerFactionId == null || targetFactionId == null)
+        {
+            return Optional.empty();
+        }
+        return com.aexm.colonynations.core.NationsService.current().map(svc -> strategyInfo(svc.state().strategies.get(
+            com.aexm.colonynations.power.strategy.StrategyRecord.key(observerFactionId, targetFactionId))));
+    }
+
+    @Override
+    public List<StrategyInfo> strategies(final String observerFactionId)
+    {
+        final List<StrategyInfo> out = new java.util.ArrayList<>();
+        if (observerFactionId != null)
+        {
+            com.aexm.colonynations.core.NationsService.current().ifPresent(svc ->
+                com.aexm.colonynations.power.strategy.StrategyDay.of(svc.state(), observerFactionId).forEach(r -> out.add(strategyInfo(r))));
+        }
+        return out;
+    }
+
+    @Override
+    public List<StrategyInfo> strategiesToward(final String targetFactionId)
+    {
+        final List<StrategyInfo> out = new java.util.ArrayList<>();
+        if (targetFactionId != null)
+        {
+            com.aexm.colonynations.core.NationsService.current().ifPresent(svc ->
+                com.aexm.colonynations.power.strategy.StrategyDay.toward(svc.state(), targetFactionId).forEach(r -> out.add(strategyInfo(r))));
+        }
+        return out;
+    }
+
+    static StrategyInfo strategyInfo(final com.aexm.colonynations.power.strategy.StrategyRecord r)
+    {
+        if (r == null)
+        {
+            return null;
+        }
+        return new StrategyInfo(r.observer, r.target, r.strategy, r.sinceDay, r.day, r.score, r.threat, r.threatPair, r.protector,
+            java.util.Map.copyOf(r.scores));
+    }
+
     static PowerEstimate estimateInfo(final com.aexm.colonynations.power.perception.Estimate e)
     {
         if (e == null)

@@ -73,6 +73,13 @@ public final class WorldState
     public Map<String, com.aexm.colonynations.power.PowerRecord> power = new LinkedHashMap<>();
     /** Balance of Power Phase 2: threat one faction perceives from another, keyed "observer|source" (design 11.4). */
     public Map<String, com.aexm.colonynations.power.threat.ThreatRecord> threats = new LinkedHashMap<>();
+    /**
+     * Balance of Power Phase 3 (spec 04 section 3): the strategy each AI faction follows toward a threat or an
+     * opportunity, keyed {@code observer|target} (docs/power/design.md section 12).
+     */
+    public Map<String, com.aexm.colonynations.power.strategy.StrategyRecord> strategies = new LinkedHashMap<>();
+    /** Day strategies were last worked out (-1: never), so the very first run reports no changes. */
+    public long strategiesDay = -1;
 
     public String newId(final String prefix)
     {

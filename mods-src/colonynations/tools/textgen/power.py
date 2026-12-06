@@ -1,4 +1,5 @@
-"""Balance of Power (Factions module 04, spec 04): bop_weights data and player-facing text.
+"""Balance of Power (Factions module 04, spec 04): bop_weights, threat_coefficients, trait_modifiers and
+strategy_weights data and player-facing text.
 
 Every number here is game balance (docs/power/design.md), except the treaty order, which follows spec 04 section 1.1
 ("Alliance > Defensive Pact > Non-Aggression > Trade").
@@ -45,13 +46,104 @@ THREAT = {
     },
     "levels": {"significant": 0.45, "severe": 0.65, "hysteresis": 0.03},
     "store": {"min": 0.40, "top": 5},
+    # Phase 3 (design section 12): every number is game balance, except that the spec asks for hysteresis (3.1).
+    "strategy": {
+        "holdDays": 30, "sharpChange": 0.15, "switchMargin": 1.10,
+        "weakFrom": 0.75, "weakFull": 0.90, "lowBop": 40,
+        "hegemonyFrom": 1.5, "hegemonyFull": 3.0,
+        "neighbour": 0.30, "opportunityMin": 0.25, "partnerShare": 0.4, "falling": 0.5,
+        "leaderMin": 0.6, "leaderMax": 1.6,
+    },
 }
 
 # Spec 04 section 2.1: "Paranoid leaders overestimate rivals; Ambitious leaders underestimate them. State each bias
 # size." Leader traits are fictional (spec 01 section 1.4): the sizes are game design.
+#
+# Phase 3 (spec 04 section 3.1, design section 12.3): "strategies" multiplies a strategy's score. The traits and the
+# direction of each shift are the spec's "typical drivers" (section 3 table) and its two government-trait rules
+# (Militaristic favours Balance by arming and Opportunist); the sizes are game design. Honor-bound is a rule, not a
+# multiplier (it never breaks a treaty to change strategy; StrategyDay).
 TRAIT_MODIFIERS = {
     "paranoid": {"kind": "leader", "perception": 0.20},
-    "ambitious": {"kind": "leader", "perception": -0.15},
+    "ambitious": {"kind": "leader", "perception": -0.15, "strategies": {"opportunist": 1.3, "hegemonic": 1.2}},
+    "cautious": {"kind": "leader", "strategies": {"balance": 1.2, "bandwagon": 1.2, "opportunist": 0.8}},
+    "wise": {"kind": "leader", "strategies": {"balance": 1.2}},
+    "greedy": {"kind": "leader", "strategies": {"bandwagon": 1.2}},
+    "cruel": {"kind": "leader", "strategies": {"opportunist": 1.3}},
+    "militaristic": {"kind": "government", "strategies": {"balance": 1.3, "opportunist": 1.3}},
+    "expansionist": {"kind": "government", "strategies": {"opportunist": 1.3, "hegemonic": 1.2}},
+    "isolationist": {"kind": "government", "strategies": {"seclusion": 1.5, "buck_pass": 1.3}},
+    "mercantile": {"kind": "government", "strategies": {"accommodate": 1.4}},
+}
+
+STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
+
+# Phase 3 (spec 04 section 3.1): strategy weights per government. A weight other than 1 is a historical claim and cites
+# the Historical Basis appendix (docs/government/historical-basis.md): section 16 ("basis-strategies B<n>"), the goal
+# sources of section 14 ("basis-goals G<n>"), or the government's own section. Scale as in section 14: 2.0 documented
+# main behaviour, 1.5 secondary, partial or debated (labelled there), 0.5 documented opposition, 1 not documented.
+B = "basis-strategies"
+STRATEGY_WEIGHTS = {
+    "monarchy": {
+        "weights": {"hegemonic": 2.0, "balance": 1.5},
+        "basis": {"hegemonic": ["basis-goals G3", B + " B8"], "balance": [B + " B9"]},
+    },
+    "jarldom": {
+        "weights": {"opportunist": 2.0, "bandwagon": 1.5, "accommodate": 1.5},
+        "basis": {"opportunist": ["basis-jarldom S7", "basis-goals G2", B + " B15"], "bandwagon": [B + " B7"],
+                  "accommodate": ["basis-goals G2", "basis-jarldom S8"]},
+    },
+    "shogunate": {
+        "weights": {"seclusion": 2.0, "bandwagon": 1.5, "accommodate": 1.5},
+        "basis": {"seclusion": ["basis-shogunate S5"], "bandwagon": [B + " B4"], "accommodate": ["basis-shogunate S5"]},
+    },
+    "pharaonic_throne": {
+        "weights": {"opportunist": 1.5, "accommodate": 1.5},
+        "basis": {"opportunist": ["basis-pharaonic_throne S3", "basis-pharaonic_throne S6", B + " B14"],
+                  "accommodate": [B + " B14"]},
+    },
+    "sapa_empire": {
+        "weights": {"hegemonic": 2.0, "opportunist": 1.5},
+        "basis": {"hegemonic": [B + " B6", "basis-goals G1"], "opportunist": [B + " B6"]},
+    },
+    "polis": {
+        "weights": {"balance": 2.0, "hegemonic": 2.0, "opportunist": 1.5},
+        "basis": {"balance": ["basis-goals G7"], "hegemonic": ["basis-goals G7"], "opportunist": [B + " B12"]},
+    },
+    "merchant_republic": {
+        "weights": {"accommodate": 2.0, "balance": 1.5, "bandwagon": 1.5},
+        "basis": {"accommodate": ["basis-merchant_republic S5", B + " B3"], "balance": [B + " B2", B + " B1"],
+                  "bandwagon": [B + " B3"]},
+    },
+    "clan_chiefdom": {
+        "weights": {"balance": 1.5, "bandwagon": 1.5, "opportunist": 1.5},
+        "basis": {"balance": [B + " B10"], "bandwagon": [B + " B11"], "opportunist": ["basis-clan_chiefdom S4"]},
+    },
+    "holy_lordship": {
+        "weights": {"hegemonic": 1.5, "bandwagon": 1.5, "balance": 1.5, "opportunist": 1.5},
+        "basis": {"hegemonic": ["basis-goals G8"], "bandwagon": ["basis-goals G8"], "balance": ["basis-goals G8"],
+                  "opportunist": ["basis-holy_lordship S5"]},
+    },
+    "ecclesiastical_principality": {
+        "weights": {"balance": 1.5},
+        "basis": {"balance": [B + " B13"]},
+    },
+    "mining_free_town": {
+        "weights": {},
+        "basis": {},
+        "note": "UNVERIFIED: no foreign policy of the town itself is documented in the sources read (Historical Basis "
+                "section 16); every strategy weighs 1 and the traits decide.",
+    },
+    "military_order_state": {
+        "weights": {"opportunist": 2.0, "hegemonic": 1.5},
+        "basis": {"opportunist": [B + " B16", "basis-military_order_state S3"],
+                  "hegemonic": ["basis-military_order_state S1", "basis-military_order_state S2"]},
+    },
+    "sultanate": {
+        "weights": {"hegemonic": 2.0, "opportunist": 2.0, "balance": 1.5, "accommodate": 1.5},
+        "basis": {"hegemonic": ["basis-goals G4"], "opportunist": ["basis-goals G5"], "balance": [B + " B5"],
+                  "accommodate": [B + " B5", B + " B3"]},
+    },
 }
 
 LANG = {
@@ -112,6 +204,36 @@ LANG = {
     "colonynations.command.power.threats_none": "%1$s perceives no saved threat.",
     "colonynations.command.power.perceive": "%1$s sees %2$s at about %3$s (%4$s to %5$s): %6$s, error up to %7$s, bias %8$s; true value %9$s.",
     "colonynations.command.power.perceive_none": "No estimate: %1$s has no Balance of Power yet.",
+    # Phase 3: strategies
+    "colonynations.power.strategy.balance": "Balance",
+    "colonynations.power.strategy.bandwagon": "Bandwagon",
+    "colonynations.power.strategy.buck_pass": "Buck-pass",
+    "colonynations.power.strategy.opportunist": "Opportunist",
+    "colonynations.power.strategy.hegemonic": "Hegemonic",
+    "colonynations.power.strategy.seclusion": "Seclusion",
+    "colonynations.power.strategy.accommodate": "Accommodate",
+    "colonynations.power.strategy.protector": "Seek a protector",
+    "colonynations.power.strategy.balance.toward": "balancing against you: looking for allies and arming",
+    "colonynations.power.strategy.bandwagon.toward": "bandwagoning with you: ready to pay tribute or trade on your terms",
+    "colonynations.power.strategy.buck_pass.toward": "leaving others to face you",
+    "colonynations.power.strategy.opportunist.toward": "watching for a chance to strike while you are busy or weak",
+    "colonynations.power.strategy.hegemonic.toward": "pressing you as the stronger side",
+    "colonynations.power.strategy.seclusion.toward": "keeping to itself and fortifying",
+    "colonynations.power.strategy.accommodate.toward": "seeking good relations with you",
+    "colonynations.power.strategy.protector.toward": "seeking a protector against you",
+    "colonynations.panel.stat_stance_header": "How others respond to you",
+    "colonynations.panel.stat_stance": "%1$s: %2$s (since day %3$s)",
+    "colonynations.panel.stat_stance_hidden": "%1$s has chosen a response to you; a trade agreement or better would tell you which.",
+    "colonynations.panel.stat_stance_none": "No faction you know has chosen a response to you yet.",
+    "colonynations.command.power.strategies": "Strategies %1$s follows on day %2$s:",
+    "colonynations.command.power.strategy_row": "  toward %1$s: %2$s, score %3$s, since day %4$s (threat %5$s, %6$s)",
+    "colonynations.command.power.strategies_none": "%1$s follows no strategy: it feels no significant threat and sees no opportunity (or it is a player's faction).",
+    "colonynations.command.power.strategy_explain": "%1$s toward %2$s: threat %3$s (%4$s), power %5$s, proximity %6$s, intent %7$s; chosen %8$s",
+    "colonynations.command.power.strategy_score": "  %1$s: weight %2$s x traits %3$s x fit %4$s = %5$s",
+    "colonynations.command.power.strategy_blocked": "  not open to it: %1$s",
+    "colonynations.command.power.strategy_none": "%1$s chooses no strategy toward %2$s today.",
+    "colonynations.command.power.pair_threat": "a threat",
+    "colonynations.command.power.pair_opportunity": "an opportunity",
 }
 
 
@@ -120,4 +242,6 @@ def write(data, lang, write_json):
     write_json(os.path.join(data, "threat_coefficients", "default.json"), THREAT)
     for trait, d in TRAIT_MODIFIERS.items():
         write_json(os.path.join(data, "trait_modifiers", trait + ".json"), d)
+    for gov, d in STRATEGY_WEIGHTS.items():
+        write_json(os.path.join(data, "strategy_weights", gov + ".json"), d)
     lang.update(LANG)

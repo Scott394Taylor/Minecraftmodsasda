@@ -213,7 +213,8 @@ public final class FactionPanelGameTests
             widths.append(i == 0 ? "" : ", ").append(levels[i].id()).append(' ').append(String.format(java.util.Locale.ROOT, "%.2f", e.bop().width()));
         }
         note("error bands narrow with intelligence (BoP range widths): " + widths + "; threats worked out in "
-            + String.format(java.util.Locale.ROOT, "%.2f", svc.power().threatNanos() / 1e6) + " ms, " + state.threats.size() + " saved");
+            + String.format(java.util.Locale.ROOT, "%.2f", svc.power().threatNanos() / 1e6) + " ms, " + state.threats.size() + " saved; strategies (part of it) "
+            + String.format(java.util.Locale.ROOT, "%.2f", svc.power().strategyNanos() / 1e6) + " ms, " + state.strategies.size() + " saved");
         final PowerRecord top = byRank.get(0);
         note(String.format(java.util.Locale.ROOT, "balance of power: %d factions ranked in %.2f ms; largest gap between BoP and the weighted pillars "
             + "%.4f; rank 1 %s at %.2f; own faction exact, a met faction estimated until an Alliance", ranked, svc.power().lastNanos() / 1e6, worst,

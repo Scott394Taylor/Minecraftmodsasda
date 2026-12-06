@@ -1,0 +1,21 @@
+{
+  "weights": {
+    "opportunist": 2.0,
+    "bandwagon": 1.5,
+    "accommodate": 1.5
+  },
+  "basis": {
+    "opportunist": [
+      "basis-jarldom S7",
+      "basis-goals G2",
+      "basis-strategies B15"
+    ],
+    "bandwagon": [
+      "basis-strategies B7"
+    ],
+    "accommodate": [
+      "basis-goals G2",
+      "basis-jarldom S8"
+    ]
+  }
+}

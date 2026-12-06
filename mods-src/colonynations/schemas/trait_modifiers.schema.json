@@ -3,7 +3,12 @@
   "type": "object",
   "properties": {
     "kind": {"enum": ["leader", "government"]},
-    "perception": {"type": "number", "minimum": -0.5, "maximum": 0.5}
+    "perception": {"type": "number", "minimum": -0.5, "maximum": 0.5},
+    "strategies": {
+      "type": "object",
+      "propertyNames": {"enum": ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]},
+      "additionalProperties": {"type": "number", "exclusiveMinimum": 0, "maximum": 5}
+    }
   },
   "required": ["kind"],
   "additionalProperties": false

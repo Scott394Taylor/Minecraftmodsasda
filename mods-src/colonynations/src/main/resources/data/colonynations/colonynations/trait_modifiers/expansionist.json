@@ -1,0 +1,7 @@
+{
+  "kind": "government",
+  "strategies": {
+    "opportunist": 1.3,
+    "hegemonic": 1.2
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "weights": {
+    "balance": 2.0,
+    "hegemonic": 2.0,
+    "opportunist": 1.5
+  },
+  "basis": {
+    "balance": [
+      "basis-goals G7"
+    ],
+    "hegemonic": [
+      "basis-goals G7"
+    ],
+    "opportunist": [
+      "basis-strategies B12"
+    ]
+  }
+}

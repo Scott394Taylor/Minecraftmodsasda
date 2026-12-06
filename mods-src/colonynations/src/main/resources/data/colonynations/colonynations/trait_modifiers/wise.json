@@ -1,0 +1,6 @@
+{
+  "kind": "leader",
+  "strategies": {
+    "balance": 1.2
+  }
+}

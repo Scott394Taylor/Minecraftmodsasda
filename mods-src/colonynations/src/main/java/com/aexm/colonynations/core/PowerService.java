@@ -2,6 +2,7 @@ package com.aexm.colonynations.core;
 
 import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.api.event.PowerRankChangedEvent;
+import com.aexm.colonynations.api.event.StrategyChangedEvent;
 import com.aexm.colonynations.api.event.ThreatThresholdCrossedEvent;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.data.BopWeightsDef;
@@ -12,6 +13,8 @@ import com.aexm.colonynations.power.PowerDay;
 import com.aexm.colonynations.power.PowerInputs;
 import com.aexm.colonynations.power.PowerSources;
 import com.aexm.colonynations.power.perception.Estimate;
+import com.aexm.colonynations.power.strategy.StrategyDay;
+import com.aexm.colonynations.power.strategy.StrategyRecord;
 import com.aexm.colonynations.power.threat.ThreatDay;
 import com.aexm.colonynations.power.threat.ThreatRecord;
 import com.aexm.colonynations.settlement.Settlement;
@@ -64,6 +67,8 @@ public final class PowerService
     private final Set<String> failedProviders = new HashSet<>();
     private long lastNanos;
     private long threatNanos;
+    private long strategyNanos;
+    private int strategyErrors;
     private int errors;
     private int threatErrors;
 
@@ -179,11 +184,13 @@ public final class PowerService
         final long t0 = System.nanoTime();
         try
         {
-            for (final ThreatDay.Crossing c : ThreatDay.run(svc.state(), svc.content(), proximity(), this::spy, day))
+            final ThreatDay.Result result = ThreatDay.runFull(svc.state(), svc.content(), proximity(), this::spy, day);
+            for (final ThreatDay.Crossing c : result.crossings())
             {
                 NeoForge.EVENT_BUS.post(new ThreatThresholdCrossedEvent(c.observer(), c.source(), c.oldLevel(), c.newLevel(), c.threat()));
             }
             svc.markDirty();
+            strategies(result, day);
         }
         catch (final RuntimeException e)
         {
@@ -196,6 +203,79 @@ public final class PowerService
         {
             threatNanos = System.nanoTime() - t0;
         }
+    }
+
+    /** Phase 3: every AI faction's strategies (design section 12.5); an error keeps yesterday's. */
+    private void strategies(final ThreatDay.Result result, final long day)
+    {
+        if (!NationsConfig.POWER_STRATEGIES.get())
+        {
+            return;
+        }
+        final long t0 = System.nanoTime();
+        try
+        {
+            for (final StrategyDay.Change c : StrategyDay.run(svc.state(), svc.content(), result, day))
+            {
+                NeoForge.EVENT_BUS.post(new StrategyChangedEvent(c.observer(), c.target(), c.oldStrategy() == null ? null : c.oldStrategy().id(),
+                    c.newStrategy() == null ? null : c.newStrategy().id(), c.score()));
+            }
+            svc.markDirty();
+        }
+        catch (final RuntimeException e)
+        {
+            if (strategyErrors++ < 5)
+            {
+                ColonyNations.LOGGER.error("[colonynations] Balance of Power strategies failed today; keeping yesterday's", e);
+            }
+        }
+        finally
+        {
+            strategyNanos = System.nanoTime() - t0;
+        }
+    }
+
+    /** Time the last strategy run took (GameTest note). */
+    public long strategyNanos()
+    {
+        return strategyNanos;
+    }
+
+    /**
+     * Phase 3: works out {@code observer}'s choice toward {@code target} now with every candidate's score (the
+     * command's explanation, design 12). Null when either has no Balance of Power, the observer is a player's faction,
+     * or the pair calls for no strategy.
+     */
+    public StrategyRecord strategyNow(final String observer, final String target)
+    {
+        final WorldState state = svc.state();
+        final Nation a = state.nation(observer);
+        final Nation b = state.nation(target);
+        if (a == null || b == null || a == b || !a.isAi() || a.gov == null || !state.power.containsKey(observer) || !state.power.containsKey(target))
+        {
+            return null;
+        }
+        final ThreatRecord r = threatNow(observer, target);
+        if (r == null)
+        {
+            return null;
+        }
+        final ThreatDay.World w = new ThreatDay.World(state, svc.content(), state.day);
+        final ThreatDay.Result saved = new ThreatDay.Result(List.of(), currentThreats(state), w);
+        final StrategyDay.Index ix = new StrategyDay.Index(state, saved);
+        return StrategyDay.choose(svc.content(), svc.content().threat().strategy, w, ix, a, b, r,
+            state.strategies.get(StrategyRecord.key(observer, target)), state.day);
+    }
+
+    /** The saved threats grouped by observer (the strategy index of a command run). */
+    private static Map<String, List<ThreatRecord>> currentThreats(final WorldState state)
+    {
+        final Map<String, List<ThreatRecord>> out = new LinkedHashMap<>();
+        for (final ThreatRecord r : state.threats.values())
+        {
+            out.computeIfAbsent(r.observer, k -> new java.util.ArrayList<>()).add(r);
+        }
+        return out;
     }
 
     /** The territory module's proximity while it runs (spec 03 Phase 4), else null (the straight-distance fallback). */

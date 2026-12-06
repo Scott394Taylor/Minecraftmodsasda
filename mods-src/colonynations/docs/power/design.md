@@ -211,11 +211,12 @@ The Statistics tab gains a Balance of Power block:
 ## 9. Later phases (spec 04 roadmap)
 
 - **Phase 2, perception and threat**: built, sections 10 and 11.
-- **Phase 3, strategies**: Balance, Bandwagon, Buck-pass, Opportunist, Hegemonic, Seclusion, Accommodate, weighted by
-  the 13 governments (Historical Basis section 16, cited per government), government traits (Honor-bound,
-  Militaristic) and leader traits, with hysteresis; effects on the war formula, treaty evaluation, opinion drift,
-  armament, and the territory drive hook (`TerritoryInputs.balanceOfPower`); `strategy_weights/`; events strategy
-  changed and coalition formed.
+- **Phase 3a, strategy choice**: built, section 12. Balance, Bandwagon, Buck-pass, Opportunist, Hegemonic, Seclusion,
+  Accommodate, weighted by the 13 governments (Historical Basis section 16, cited per government), government and
+  leader traits, with hysteresis and the Honor-bound rule; `strategy_weights/`; `StrategyChangedEvent`.
+- **Phase 3b, strategy effects**: the war formula, treaty evaluation, opinion drift, armament, the territory drive hook
+  (`TerritoryInputs.balanceOfPower`), the costs of each strategy (spec 00 Rule 9), tribute and the vassal treaty,
+  coalitions and `CoalitionFormedEvent`.
 - **Phase 4, balance and soak**: 200 days, 10 factions, one with a large economic head start; whether a balancing
   coalition forms, strategies chosen, wars, treaties, tick cost; the spec's GameTests for error bands, the weak
   faction that bandwagons or seeks a protector, and Honor-bound factions that never break treaties.
@@ -362,4 +363,140 @@ now), `threats(observer)` (saved, highest first), `registerIntelligenceSource(id
 
 The own faction's Statistics tab lists up to 5 threats, highest first: "Northmark: threat 54 of 100, significant",
 the four terms ("power 44, proximity 70, offense 41, intent 62 (each of 100)") and why ("aims at Territorial
-Expansion, broken trust"). Each faction's chosen strategy toward the player comes with Phase 3.
+Expansion, broken trust"). Each faction's chosen strategy toward the player is listed below it (section 12.5).
+
+## 12. Strategies (Phase 3a; spec 04 section 3; `power/strategy`)
+
+Phase 3a decides and shows what each AI faction does about each threat. Nothing acts on the choice yet: Phase 3b wires
+it into wars, treaties, opinion, armament and territory (R-P12).
+
+### 12.1 The seven strategies
+
+Spec 04 section 3 names them; the theory behind the names is in ground-truth section 3 (Walt's balance of threat,
+"very weak states are more likely to bandwagon with the rising threat"; buck-passing after Mearsheimer, "particularly
+common in multipolar" systems).
+
+| Strategy | Id | Spec 04 meaning | Chosen toward |
+|---|---|---|---|
+| Balance | `balance` | alliances against the threat, arming; a very weak faction seeks a protector | a threat |
+| Bandwagon | `bandwagon` | align with the threat: tribute, vassalage, favourable trade | a threat |
+| Buck-pass | `buck_pass` | let a third party face the threat | a threat |
+| Opportunist | `opportunist` | strike a weakening or distracted neighbour | a threat or an opportunity |
+| Hegemonic | `hegemonic` | use superiority to demand submission or tribute | a threat or an opportunity |
+| Seclusion | `seclusion` | ignore the threat unless adjacent, fortify | a threat |
+| Accommodate | `accommodate` | good relations with a strong but non-hostile power | a threat |
+
+Pairs (reading D-P21): every AI faction A takes every faction B whose threat to A is significant or severe (level 1 or
+2, section 11.5), and every B that is no threat but is a neighbour (proximity 0.30 or more) that A outweighs
+(superiority above 0) or that is distracted (above 0). A threat pair weighs all seven; an opportunity weighs only
+Opportunist and Hegemonic and needs a score of 0.25 or more, else A does nothing about B.
+
+### 12.2 Fit to the situation
+
+    score(k) = W(government, k) x M(traits, k) x fit(k)
+
+Fit is 0..1. It uses the day's threat record (section 11): T the threat, r = P / (P + own) the power ratio, p the
+proximity, i the intent, own A's exact BoP and P B's BoP as A estimates it. Game balance, numbers in
+`threat_coefficients/default.json` `strategy` (D-P23):
+
+| Term | Formula |
+|---|---|
+| weakness w | clamp((r - 0.75) / 0.15): 0 while B is under 3 times A, 1 from 9 times ("very weak", Walt) |
+| superiority | clamp((own / P - 1.5) / 1.5): 0 below 1.5 times B, 1 from 3 times |
+| lowBop | clamp(1 - own / 40) |
+| advantage | clamp(2 x (1 - r)): 1 while A is at least as strong |
+| distraction | 1 when B is at war with a third faction; else 0.5 when B's 30-day trend falls (shown from trade-agreement intelligence up, D-P15); else 0 |
+| partners | A has an ally or defensive-pact partner other than B, or a contact (a relation) that also feels B as a significant threat |
+| others exposed | another faction closer to B than A (higher proximity) feels B as a significant threat |
+
+| Strategy | fit |
+|---|---|
+| Balance | T x (1 - w) x (0.6 + 0.4 x partners) |
+| Bandwagon | T x max(w, 0.5 x lowBop) x (0.5 + 0.5 p) |
+| Buck-pass | others exposed ? T x (1 - p) : 0 |
+| Opportunist | p x distraction x advantage |
+| Hegemonic | p x superiority |
+| Seclusion | T x (1 - p) |
+| Accommodate | r x (1 - i) |
+
+Balance chosen while w > 0 is shown as "seeks a protector" (D-P25): a weak faction balances by leaning on allies
+rather than by arming alone.
+
+**Worked example** (spec 04 test "a weak faction next to a strong hostile one chooses Bandwagon or seeks a protector";
+unit test `StrategyTest#workedExampleAWeakFactionSeeksAProtectorOrBandwagons`). A is a Clan Chiefdom (weights
+balance, bandwagon, opportunist 1.5, section 12.3) with BoP 15, no traits. B is estimated at 70, proximity 0.7,
+offense 0.8, intent 0.6.
+
+- r = 70 / 85 = 0.8235; T = 0.30 x 0.8235 + 0.25 x 0.7 + 0.20 x 0.8 + 0.25 x 0.6 = 0.7321 (severe)
+- w = (0.8235 - 0.75) / 0.15 = 0.4902; lowBop = 1 - 15 / 40 = 0.625, half of it 0.3125 < w
+- Bandwagon: 0.7321 x 0.4902 x (0.5 + 0.35) x 1.5 = **0.4575**
+- Balance with an ally: 0.7321 x 0.5098 x 1.0 x 1.5 = **0.5598**; alone: x 0.6 = **0.3359**
+- Accommodate 0.8235 x 0.4 = 0.3294; Seclusion 0.7321 x 0.3 = 0.2196; Buck-pass, Opportunist, Hegemonic 0
+- With an ally A seeks a protector (Balance 0.5598 > 0.4575); alone it bandwagons (0.4575 > 0.3359).
+
+### 12.3 Weights and traits
+
+W comes from `strategy_weights/<government>.json` (generated by `tools/textgen/power.py`): every weight other than 1
+cites Historical Basis section 16 (`basis-strategies B<n>`, `basis-<government> S<n>` or `basis-goals G<n>`) and
+the validator and `StrategyTest#everyGovernmentHasWeightsWithABasisOrAnUnverifiedNote` refuse one without. Mining
+Free Town has none and an `UNVERIFIED` note (no foreign policy of the town itself in the sources read). No government
+weighs Buck-pass: no source read documents it for any model.
+
+M = product of the government traits' multipliers x clamp(product of the leader traits' multipliers, 0.6, 1.6)
+(spec 04 3.1: "Leader traits shift weights within bounds"). From `trait_modifiers/` (game design, D-P24):
+
+| Trait | Kind | Multipliers |
+|---|---|---|
+| Militaristic | government | balance 1.3, opportunist 1.3 |
+| Expansionist | government | opportunist 1.3, hegemonic 1.2 |
+| Isolationist | government | seclusion 1.5, buck_pass 1.3 |
+| Mercantile | government | accommodate 1.4 |
+| Ambitious | leader | opportunist 1.3, hegemonic 1.2 (and perception -0.15, section 10.3) |
+| Cautious | leader | balance 1.2, bandwagon 1.2, opportunist 0.8 |
+| Wise | leader | balance 1.2 |
+| Greedy | leader | bandwagon 1.2 |
+| Cruel | leader | opportunist 1.3 |
+| Paranoid | leader | none (perception +0.20, section 10.3) |
+
+Honor-bound is a rule, not a multiplier (section 12.4).
+
+### 12.4 Hysteresis and honour
+
+Spec 04 3.1: "Strategies persist for a minimum period unless the threat changes sharply." A kept strategy changes only
+when (`Strategies.keepOrSwitch`):
+
+- it is no longer a candidate (blocked, or the pair turned from threat to opportunity); or
+- the threat moved by 0.15 or more since the day it was chosen; or
+- 30 days have passed since it was chosen and the best strategy scores at least 1.10 times the kept one.
+
+Honour (spec 04 3.1: "An Honor-bound faction never breaks treaties to change strategy"): a faction that keeps its word
+(government trait Honor-bound or leader trait Honorable, the war system's `Wars.keepsWord`) cannot choose Bandwagon
+toward B while it holds an alliance or defensive pact with someone at war with B, and cannot choose Opportunist or
+Hegemonic toward a faction it holds any treaty with. The record lists what was blocked (`bandwagon:honour`).
+Unit test `StrategyTest#anHonourBoundFactionNeverBreaksATreatyToChangeStrategy`.
+
+### 12.5 Daily run, events, API, panel, commands
+
+Each dawn right after the threats (section 11.4), from the same run's full threat list: every AI faction with a
+government (player factions decide for themselves), every pair of section 12.1. Saved in `WorldState.strategies`
+(key `observer|target`, record `version` 1: strategy, since day, threat at choice, day, threat, score, threat or
+opportunity, protector, every candidate's score and every fit, blocked) and `WorldState.strategiesDay`; schema stays
+2. A pair no longer worked out ends its strategy. An error keeps yesterday's and is logged (at most 5 times).
+
+`StrategyChangedEvent(observer, target, oldStrategy, newStrategy, score)` fires for every change, a new strategy
+(old null) and an end (new null); not on the first run ever (`strategiesDay` -1), so loading an old world announces
+nothing. API: `strategy(observer, target)`, `strategies(observer)`, `strategiesToward(target)` (record `StrategyInfo`).
+
+Cost (unit test `StrategyTest#sixtyFactionsCostLittle`, the strategy step alone, average over 50 dawns after 9 warm-up
+dawns): 60 factions, 142 pairs with a strategy: **2.06 ms per dawn**. In that random world with the territory module
+off the choices were Balance 128, Accommodate 10, Seclusion 3, Buck-pass 1; no opportunity, because proximity without
+territory never reaches 0.30 (R-P13). GameTest step 4c logs the real run's time.
+
+Panel: the own faction's Statistics tab shows "How others respond to you" under the threat list: up to 5 met AI
+factions with a strategy toward it, most threatening first, "Northmark: balancing against you: looking for allies and
+arming (since day 41)". Which strategy is shown only from trade-agreement intelligence up, like the trend (D-P22);
+below that "Northmark has chosen a response to you". Config `power.strategies` (default on; needs `power.threat`).
+
+Commands: `/colonynations power strategies <faction>` (each target, strategy, score, since) and
+`/colonynations power strategy <observer> <target>` (worked out now: weight x traits x fit = score for every
+candidate, what was blocked and why).

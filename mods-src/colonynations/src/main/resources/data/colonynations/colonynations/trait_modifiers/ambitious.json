@@ -1,4 +1,8 @@
 {
   "kind": "leader",
-  "perception": -0.15
+  "perception": -0.15,
+  "strategies": {
+    "opportunist": 1.3,
+    "hegemonic": 1.2
+  }
 }

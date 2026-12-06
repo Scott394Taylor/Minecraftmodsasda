@@ -1,0 +1,6 @@
+{
+  "kind": "leader",
+  "strategies": {
+    "bandwagon": 1.2
+  }
+}

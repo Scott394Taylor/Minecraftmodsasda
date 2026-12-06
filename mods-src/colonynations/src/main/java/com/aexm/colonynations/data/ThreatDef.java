@@ -25,6 +25,8 @@ public final class ThreatDef
     public Intent intent = new Intent();
     public Levels levels = new Levels();
     public Store store = new Store();
+    /** Phase 3: how a faction chooses its response strategy (docs/power/design.md section 12). */
+    public StrategySettings strategy = new StrategySettings();
 
     /** Offensive capability (spec 04 2.2): B's mobilized military and outposts near A (spec 05; 0 until it exists). */
     public static final class Offense
@@ -81,6 +83,38 @@ public final class ThreatDef
     {
         public double min = 0.40;
         public int top = 5;
+    }
+
+    /** Phase 3 (design section 12): the situational fit of each strategy and the hysteresis of the choice. */
+    public static final class StrategySettings
+    {
+        /** A strategy is kept at least this many days unless the threat changes sharply (spec 04 3.1 "Hysteresis"). */
+        public int holdDays = 30;
+        /** A change of the threat score by at least this since the choice counts as sharp. */
+        public double sharpChange = 0.15;
+        /** After the hold, another strategy takes over only when its score is at least this times the current one's. */
+        public double switchMargin = 1.10;
+        /** Power ratio P / (P + own) from which the observer is "very weak" (0.75: the source is 3x as strong) ... */
+        public double weakFrom = 0.75;
+        /** ... and at which weakness is full (0.90: 9x as strong). */
+        public double weakFull = 0.90;
+        /** Own Balance of Power below this counts as low (bandwagon fit), scaled 1 at 0 to 0 at this. */
+        public double lowBop = 40;
+        /** Own BoP over the source's estimate from which superiority starts (hegemonic fit) ... */
+        public double hegemonyFrom = 1.5;
+        /** ... and at which it is full. */
+        public double hegemonyFull = 3.0;
+        /** Proximity from which a weaker or distracted faction that is no threat is still a target (opportunity). */
+        public double neighbour = 0.30;
+        /** Score an opportunity (Opportunist or Hegemonic toward a faction that is no threat) needs to be chosen. */
+        public double opportunityMin = 0.25;
+        /** Balance fit x ((1 - partnerShare) + partnerShare x partners available). */
+        public double partnerShare = 0.4;
+        /** A falling 30-day trend counts as this much distraction (a war elsewhere counts 1). */
+        public double falling = 0.5;
+        /** Bounds of the product of leader-trait multipliers (spec 04 3.1: "Leader traits shift weights within bounds"). */
+        public double leaderMin = 0.6;
+        public double leaderMax = 1.6;
     }
 
     public double coefficient(final String term)
@@ -141,5 +175,10 @@ public final class ThreatDef
         }
         if (levels == null) levels = new Levels();
         if (store == null) store = new Store();
+        if (strategy == null) strategy = new StrategySettings();
+        if (strategy.holdDays < 0) strategy.holdDays = 30;
+        if (strategy.weakFull <= strategy.weakFrom) strategy.weakFull = strategy.weakFrom + 0.15;
+        if (strategy.hegemonyFull <= strategy.hegemonyFrom) strategy.hegemonyFull = strategy.hegemonyFrom + 1.5;
+        if (strategy.leaderMax < strategy.leaderMin) strategy.leaderMax = strategy.leaderMin;
     }
 }
