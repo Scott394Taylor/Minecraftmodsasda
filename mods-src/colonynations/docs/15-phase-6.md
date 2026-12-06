@@ -155,11 +155,12 @@ half the time; incidents are daily per pair (1/40) and stronger so rivalries for
 freshly founded world does not decide all at once (that made one day take 45 ms before the cap and a per-pair
 treaty index).
 
-**In game** (GameTest, section 7; first run, CI run of commit 2437bff): 49 new settlements (55 AI settlements and 42
-nations in the world), the player met 38 nations, 100 days with eventFrequency 3.5. Colony Nations' own tick: 3939
-ticks, mean 56 us, worst 2.28 ms, none over 5 ms. New days: mean 3.24 ms, median 2.25 ms, worst 27.94 ms, none over
-50 ms. Events: 46 rolled (expected 50, sd 5): gift 17, insult 14, sickness 12, ambush 2, aid 1; every default
-applied. AI nations signed 98 treaties among themselves; the player's ledger got 104 news entries. The CI machine is
+**In game** (GameTest, section 7; CI runs of commits 2437bff and 8b86619, run 47612703179): 49 new settlements (55
+AI settlements and 42 nations in the world), the player met 38 nations, 100 days with eventFrequency 3.5. Colony
+Nations' own tick over 3939 ticks: mean 56 / 61.5 us, worst 2.28 / 5.11 ms, 0 / 1 tick over 5 ms. New days: mean
+3.24 / 4.31 ms, median 2.25 / 3.10 ms, worst 27.94 / 33.91 ms, none over 50 ms. Events: 46 rolled in both runs
+(expected 50, sd 5; the roll is seeded by the world seed and the day): gift 17, insult 14, sickness 12, ambush and
+aid 3; every default applied. AI nations signed 98 treaties among themselves; the player's ledger got 104 news entries. The CI machine is
 not Scott's PC and the test server runs nothing else, so these numbers show the mod's own cost, not the pack's TPS.
 
 ## 7. Tests
