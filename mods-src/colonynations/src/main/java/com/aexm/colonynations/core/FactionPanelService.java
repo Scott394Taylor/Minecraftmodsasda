@@ -742,6 +742,12 @@ public final class FactionPanelService
             a = "-";
             b = Component.translatable("colonynations.sultanate.history." + (e.a == null ? "levy" : e.a) + "." + k[0], k.length > 1 ? k[1] : "0");
         }
+        else if (FactionEvent.INSTITUTION.equals(e.type))
+        {
+            // Government Phase 7 part 3c: a = the institution (or "compensation"), b = the other town or faction.
+            a = "-";
+            b = Component.translatable("colonynations.institution.history." + (e.a == null ? "compensation" : e.a), e.b == null ? "-" : e.b);
+        }
         else
         {
             a = FactionEvent.JOINED.equals(e.type) || FactionEvent.LEFT.equals(e.type) ? playerName(e.a) : e.a == null ? "-" : e.a;

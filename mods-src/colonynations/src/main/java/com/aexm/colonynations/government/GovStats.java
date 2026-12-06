@@ -42,7 +42,7 @@ public final class GovStats
         final GovernmentDef def = content.governments.get(n.government);
         // Phase 6 part 2: lasting event effects move the target for their days (design section 22).
         double t = Governments.resting(st, def, content, stat) + Policies.effect(content, st, stat) + Ministries.effect(st, stat)
-            + GovEvents.effect(st, stat);
+            + GovEvents.effect(st, stat) + Institutions.stat(content, n, stat);
         if ("stability".equals(stat))
         {
             t += (support - 50) * SUPPORT_WEIGHT;
@@ -62,6 +62,12 @@ public final class GovStats
         return INFLUENCE_BASE + st.legitimacy / 100.0 + Policies.effect(content, st, "influence") + Ministries.effect(st, "influence");
     }
 
+    /** Same, with what the faction's institutions add (Phase 7 part 3c: the skald's praise). */
+    public static double influencePerDay(final Content content, final Nation n)
+    {
+        return influencePerDay(content, n.gov) + Institutions.influence(content, n);
+    }
+
     /** One day for one faction. {@code support} is its Popular Support (0..100). */
     public static void day(final Content content, final Nation n, final double support)
     {
@@ -77,7 +83,7 @@ public final class GovStats
             final double step = MathUtil.clamp((target(content, n, stat, st.support) - v) * RATE, -MAX_STEP, MAX_STEP);
             set(st, stat, v + step);
         }
-        st.influence = MathUtil.round2(MathUtil.clamp(st.influence + influencePerDay(content, st), 0, INFLUENCE_CAP));
+        st.influence = MathUtil.round2(MathUtil.clamp(st.influence + influencePerDay(content, n), 0, INFLUENCE_CAP));
     }
 
     /** Moves a stat at once (a shock), clamped to 0..100. */

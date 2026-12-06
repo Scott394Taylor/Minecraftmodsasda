@@ -50,22 +50,22 @@
     {
       "id": "retinue",
       "source": "S3",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "ship_levy",
       "source": "S2",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "skald",
       "source": "S4",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "feud_compensation",
       "source": "S5",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "thralls",

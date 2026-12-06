@@ -76,6 +76,11 @@ def skip_levy():
     return {"type": "skip_levy"}
 
 
+def drain():
+    """Government Phase 7 part 3c: drainage works; ore depletion counts again from today (a choice only)."""
+    return {"type": "drain"}
+
+
 # Emeralds per captive (game balance). Must equal war/Captives.RANSOM_PRICE; CaptivesTest checks the lang text.
 RANSOM_PRICE = 12
 
@@ -311,7 +316,7 @@ EVENTS = {
         "default": "shallow_workings",
         "choices": [
             choice("shallow_workings", "Move the crews to shallower workings", [production(0.05, 40), stat("stability", -2)]),
-            choice("drainage_works", "Pay for drainage works", [influence(-20), production(0.15, 40)]),
+            choice("drainage_works", "Pay for drainage works", [influence(-20), production(0.15, 40), drain()]),
         ],
     },
     # ------------------------------------------------------------------ any government: no historical claim
@@ -492,6 +497,8 @@ def effects_text(effects):
             parts.append(f"jizya {round(e['amount'] * 100):+d}% for {e['days']} days")
         elif t == "skip_levy":
             parts.append("the coming levy is not made")
+        elif t == "drain":
+            parts.append("ore depletion starts over")
     return "; ".join(parts) if parts else "no further effect"
 
 

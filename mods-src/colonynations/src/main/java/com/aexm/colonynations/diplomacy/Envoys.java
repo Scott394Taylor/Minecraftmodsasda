@@ -74,6 +74,9 @@ public final class Envoys
                              final Caravans.Route route, final boolean hostileLand, final GovernmentDef receiverGov, final double roll,
                              final long day, final int ledgerCap)
     {
+        // Government Phase 7 part 3c (design section 27): relay runners on royal roads; envoys to the faction go as on a trade road.
+        final Caravans.Route way = com.aexm.colonynations.government.Institutions.has(receiverGov, com.aexm.colonynations.government.Institutions.RELAY_RUNNERS)
+            ? com.aexm.colonynations.government.Institutions.relay(route) : route;
         final Envoy e = new Envoy();
         e.id = state.newId("e");
         e.kind = kind;
@@ -83,9 +86,9 @@ public final class Envoys
         e.playerName = playerName;
         e.sentDay = day;
         e.distance = (int) Math.round(distance);
-        e.arriveDay = day + Caravans.days(distance, blocksPerDay, route);
+        e.arriveDay = day + Caravans.days(distance, blocksPerDay, way);
         e.answerDay = e.arriveDay + deliberation(receiverGov);
-        e.lost = roll < Caravans.risk(distance, riskPer1000, route, hostileLand);
+        e.lost = roll < Caravans.risk(distance, riskPer1000, way, hostileLand);
         state.envoys.add(e);
         state.log(new LedgerEntry(day, from, to, "colonynations.ledger.envoy_sent",
             List.of(Ledger.nation(from), Ledger.nation(to), String.valueOf(e.answerDay - day))), ledgerCap);

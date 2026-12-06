@@ -38,12 +38,12 @@
     {
       "id": "assembly",
       "source": "S1",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "sortition",
       "source": "S1",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "elected_generals",
@@ -63,7 +63,7 @@
     {
       "id": "metics",
       "source": "S6",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "laurion_mines",

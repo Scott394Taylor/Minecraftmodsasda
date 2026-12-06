@@ -47,7 +47,7 @@
     {
       "id": "nome_governors",
       "source": "S3",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "ration_economy",
@@ -58,7 +58,7 @@
     {
       "id": "flood_measure",
       "source": "S4",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "temple_exemption",

@@ -67,7 +67,7 @@ GOVERNMENTS = {
         institutions=[
             ("royal_decrees", "Royal Decrees", "Decrees go out under the Chancellor's seal.", "S2"),
             ("fealty", "Fealty", "Vassal settlements owe 40 days of levy service a year, or scutage instead.", "S4"),
-            ("royal_progress", "Royal Progress", "The ruler travels to a settlement; its Stability rises.", "S1"),
+            ("royal_progress", "Royal Progress", "The ruler travels to a settlement; its morale rises.", "S1"),
             ("baronial_council", "Baronial Council", "Levies and taxes above the usual need the barons' counsel.", "S6"),
             ("demesne_labour", "Demesne Labour", "Unfree tenants owe work on the lord's land.", "S5"),
             ("ransom", "Ransom", "Captured nobles go home for a ransom agreed through diplomacy.", "S7"),
@@ -91,7 +91,7 @@ GOVERNMENTS = {
         institutions=[
             ("the_thing", "The Thing", "A seasonal assembly approves laws, settles feuds and can reject the jarl.", "S1"),
             ("lawspeaker", "Lawspeaker", "Proclaims the law at the Thing.", "S1"),
-            ("retinue", "The Retinue", "Armed companions of the jarl; their Loyalty depends on provisions and pay.", "S3"),
+            ("retinue", "The Retinue", "Armed companions of the jarl; they fight well while the hall is fed.", "S3"),
             ("ship_levy", "Ship Levy", "Coastal settlements supply a ship and crew (Viking-Age date debated).", "S2"),
             ("skald", "Skald", "Court poetry in praise of the ruler raises Legitimacy and Influence.", "S4"),
             ("feud_compensation", "Feud Compensation", "Killings and insults can be settled by payment instead of war.", "S5"),
@@ -218,7 +218,7 @@ GOVERNMENTS = {
             ("doge_election", "Doge Election", "Rounds of lot and vote choose a Doge for life: slow but hard to capture.", "S1"),
             ("great_council", "Great Council", "Major decisions need the Great Council.", "S1"),
             ("council_of_ten", "Council of Ten", "Guards the regime against plots: counter-espionage and Stability.", "S3"),
-            ("arsenal", "The Arsenal", "A state shipyard builds ships and caravans fast.", "S4"),
+            ("arsenal", "The Arsenal", "A state shipyard and arms works builds fast.", "S4"),
             ("state_convoys", "State Convoys", "State-owned trade routes are auctioned to merchant citizens.", "S5"),
             ("hired_companies", "Hired Companies", "Land wars are fought by hired captains paid from the treasury.", "S6"),
         ],
@@ -240,7 +240,7 @@ GOVERNMENTS = {
         personalityNudge={"proud": 0.3, "isolationist": 0.2},
         institutions=[
             ("tanistry", "Tanistry", "An heir is named from the ruling kin while the chief lives; rivals may contest.", "S1"),
-            ("brehon_judges", "Brehon Judges", "Compensation settles disputes and lowers Tension.", "S2"),
+            ("brehon_judges", "Brehon Judges", "Compensation settles disputes instead of feud.", "S2"),
             ("poet", "The Poet", "Praise or satire shifts Legitimacy, a rival's too.", "S4"),
             ("cattle_wealth", "Cattle Wealth", "Herds count as wealth; cattle raids are low-level hostility.", "S4"),
             ("fosterage", "Fosterage", "Children fostered with allies bind families together (platonic only).", "S4"),
@@ -288,7 +288,7 @@ GOVERNMENTS = {
             ("chapter_election", "Chapter Election", "The cathedral chapter elects the ruler: no dynasty, no heir crises.", "S1"),
             ("tithes", "Tithes", "A tenth of income funds the treasury, the clergy and the poor.", "S3"),
             ("church_estates", "Church Estates", "Church lands with labour dues are the realm's base.", "S4"),
-            ("almonry", "Almonry", "Charity relieves unhappiness and famine.", "S3"),
+            ("almonry", "Almonry", "Charity eases unhappiness, above all in famine.", "S3"),
             ("lay_advocate", "Lay Advocate", "A lay protector (Vogt) leads the armed men and holds the courts.", "S2"),
         ],
         strengths=["High unity", "Orderly succession", "Charitable relief"],
@@ -517,27 +517,37 @@ CAPTIVE_EXITS = {
 DEFAULT_CAPTIVE_EXITS = ["ransom", "exchange"]
 
 # Government Phase 7 part 3b (design section 26, docs/government/institution-audit.md): whether each institution acts
-# in play. "mechanic" = a rule of its own (policy, succession, event, captives, Sultanate); "office" = it is a council
-# seat, whose holder's effectiveness E drives that ministry (design 16.1); "planned" = not in play yet (Phase 7 part
-# 3c); ("waits", "NN") = it needs Factions module NN. An institution missing here is "planned".
+# in play. "mechanic" = a rule of its own (policy, succession, event, captives, Sultanate, or since part 3c the rules
+# in government/Institutions.java, design section 27); "office" = it is a council seat, whose holder's effectiveness E
+# drives that ministry (design 16.1); "planned" = not in play yet; ("waits", "NN") = it needs Factions module NN. An
+# institution missing here is "planned" (none since part 3c).
+M = "mechanic"
 INSTITUTION_STATUS = {
-    "monarchy": {"royal_decrees": "mechanic", "ransom": "mechanic", "fealty": ("waits", "04")},
-    "jarldom": {"the_thing": "mechanic", "thralls": "mechanic", "lawspeaker": "office"},
-    "shogunate": {"alternate_attendance": "mechanic", "elder_council": "office", "magistrates": "office"},
-    "pharaonic_throne": {"inundation_corvee": "mechanic", "crown_estate_captives": "mechanic", "vizier": "office",
-                         "ration_economy": ("waits", "06"), "temple_exemption": ("waits", "07")},
-    "sapa_empire": {"labour_tribute": "mechanic", "no_internal_market": ("waits", "06"), "mitma": ("waits", "08")},
-    "polis": {"elected_generals": "mechanic", "ostracism": "mechanic", "liturgies": "mechanic",
-              "laurion_mines": "mechanic"},
-    "merchant_republic": {"doge_election": "mechanic", "state_convoys": "mechanic"},
-    "clan_chiefdom": {"tanistry": "mechanic", "fosterage": "mechanic"},
-    "holy_lordship": {"divine_kingship": "mechanic", "council_rule": "mechanic", "monument_records": "mechanic"},
-    "ecclesiastical_principality": {"chapter_election": "mechanic", "tithes": "mechanic", "lay_advocate": "office"},
-    "mining_free_town": {"mining_freedom": "mechanic", "mint": ("waits", "06"), "mine_wages": ("waits", "06")},
-    "military_order_state": {"chapter_election": "mechanic", "recruitment": "mechanic", "officer_seats": "office",
-                             "conquest_conversion": ("waits", "07")},
-    "sultanate": {"jizya": "mechanic", "devshirme": "mechanic", "janissaries": "mechanic", "rulers_fifth": "mechanic",
-                  "divan": "office", "communal_autonomy": ("waits", "07")},
+    "monarchy": {"royal_decrees": M, "ransom": M, "fealty": ("waits", "04"),
+                 "royal_progress": M, "baronial_council": M, "demesne_labour": M},
+    "jarldom": {"the_thing": M, "thralls": M, "lawspeaker": "office",
+                "retinue": M, "ship_levy": M, "skald": M, "feud_compensation": M},
+    "shogunate": {"alternate_attendance": M, "elder_council": "office", "magistrates": "office",
+                  "rice_assessment": M, "closed_ports": M, "status_order": M},
+    "pharaonic_throne": {"inundation_corvee": M, "crown_estate_captives": M, "vizier": "office",
+                         "ration_economy": ("waits", "06"), "temple_exemption": ("waits", "07"),
+                         "nome_governors": M, "flood_measure": M},
+    "sapa_empire": {"labour_tribute": M, "no_internal_market": ("waits", "06"), "mitma": ("waits", "08"),
+                    "storehouse_network": M, "relay_runners": M, "quipu_keeper": M, "inspectors": M},
+    "polis": {"elected_generals": M, "ostracism": M, "liturgies": M, "laurion_mines": M,
+              "assembly": M, "sortition": M, "metics": M},
+    "merchant_republic": {"doge_election": M, "state_convoys": M,
+                          "great_council": M, "council_of_ten": M, "arsenal": M, "hired_companies": M},
+    "clan_chiefdom": {"tanistry": M, "fosterage": M, "brehon_judges": M, "poet": M, "cattle_wealth": M},
+    "holy_lordship": {"divine_kingship": M, "council_rule": M, "monument_records": M, "subordinate_lords": M},
+    "ecclesiastical_principality": {"chapter_election": M, "tithes": M, "lay_advocate": "office",
+                                    "church_estates": M, "almonry": M},
+    "mining_free_town": {"mining_freedom": M, "mint": ("waits", "06"), "mine_wages": ("waits", "06"),
+                         "mining_court": M, "ore_depletion": M},
+    "military_order_state": {"chapter_election": M, "recruitment": M, "officer_seats": "office",
+                             "conquest_conversion": ("waits", "07"), "commanderies": M},
+    "sultanate": {"jizya": M, "devshirme": M, "janissaries": M, "rulers_fifth": M,
+                  "divan": "office", "communal_autonomy": ("waits", "07"), "timar": M},
 }
 FACTIONS_MODULES = {"03": "Territory and Borders", "04": "Balance of Power", "05": "Outposts", "06": "Emerald Economy",
                     "07": "Religion", "08": "Capital Settlements"}

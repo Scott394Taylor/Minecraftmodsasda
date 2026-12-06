@@ -334,8 +334,10 @@ def gov_event_checks(mod_dir, data, lang, need):
                     need(x["outcome"] in outcomes, f"government event {eid}: unknown succession outcome {x['outcome']}")
                 if x["type"] == "council_rule":
                     need(govs == ["holy_lordship"], f"government event {eid}: council_rule is a Holy Lordship mode")
+                if x["type"] == "drain":
+                    need(govs == ["mining_free_town"], f"government event {eid}: drain is the Mining Free Town's ore depletion")
         for x in e.get("effects", []):
-            need(x["type"] not in ("ruler", "repeal", "council_rule", "new_heir", "free_captives", "ransom", "skip_levy"),
+            need(x["type"] not in ("ruler", "repeal", "council_rule", "new_heir", "free_captives", "ransom", "skip_levy", "drain"),
                  f"government event {eid}: {x['type']} must be a choice")
         if e["trigger"] == "divine_low":
             need(govs == ["holy_lordship"], f"government event {eid}: divine_low is a Holy Lordship trigger")

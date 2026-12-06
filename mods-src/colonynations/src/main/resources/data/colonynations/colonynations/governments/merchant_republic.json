@@ -42,17 +42,17 @@
     {
       "id": "great_council",
       "source": "S1",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "council_of_ten",
       "source": "S3",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "arsenal",
       "source": "S4",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "state_convoys",
@@ -62,7 +62,7 @@
     {
       "id": "hired_companies",
       "source": "S6",
-      "status": "planned"
+      "status": "mechanic"
     }
   ],
   "captiveExits": [

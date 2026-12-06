@@ -69,6 +69,8 @@ public final class GovEvents
     /** Phase 7 part 2: a jizya rate change, per unit of rate and day (+0.25 for 60 days = 3); skipping a levy. */
     public static final double JIZYA_VALUE = 0.2;
     public static final double SKIP_LEVY_VALUE = -2;
+    /** Phase 7 part 3c: drainage works start ore depletion over (worth more the deeper the mines have sunk). */
+    public static final double DRAIN_VALUE = 1;
     /** Outcomes of rulers brought in by force: their day is not a succession event's day. */
     public static final Set<String> FORCED = Set.of(Reforms.REVOLUTION_OUTCOME, Reforms.COUP_OUTCOME);
     public static final Set<String> CONTESTED = Set.of("contested", "princes");
@@ -250,7 +252,10 @@ public final class GovEvents
             {
                 continue;
             }
-            out.put(def.id, def.weight * (def.policies.stream().anyMatch(n.gov.policies::contains) ? POLICY_WEIGHT : 1));
+            // Phase 7 part 3c (design section 27): inspectors make a corruption scandal half as likely.
+            final double inspected = Institutions.CORRUPTION_EVENT.equals(def.id) && Institutions.has(content, n, Institutions.INSPECTORS)
+                ? Institutions.CORRUPTION_WEIGHT : 1;
+            out.put(def.id, def.weight * inspected * (def.policies.stream().anyMatch(n.gov.policies::contains) ? POLICY_WEIGHT : 1));
         }
         return out;
     }
@@ -409,6 +414,7 @@ public final class GovEvents
                 case "ransom" -> RANSOM_VALUE;
                 case "jizya" -> e.amount * e.days * JIZYA_VALUE;
                 case "skip_levy" -> SKIP_LEVY_VALUE;
+                case "drain" -> DRAIN_VALUE;
                 default -> 0;
             };
         }
@@ -505,6 +511,8 @@ public final class GovEvents
                     }
                 }
                 case "skip_levy" -> st.mods.add(new Mod("levy", -1, Sultanate.nextLevyDay(n, day) + 1, def.id));
+                // Phase 7 part 3c (design section 27): drainage works; ore depletion counts again from today.
+                case "drain" -> st.drainedDay = day;
                 case "ruler" -> {
                     // A player is the sovereign and is never replaced (D-G1, D-G19); AI-only choices are never offered to them.
                     if (n.isAi() && cfg.ai() != null && out == null)

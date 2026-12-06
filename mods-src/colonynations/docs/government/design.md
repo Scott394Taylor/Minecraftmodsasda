@@ -1881,3 +1881,118 @@ least two sworn jurors, who alone find the law; miners working "mostly as wage l
 withheld wages. Two details are only in the thesis: the urbura's fraction (one-eighth, later one-tenth) and the 32
 shares of a mine. They stay labeled "secondary (thesis)", and no mechanic uses them. The unique policy Mining
 Freedom, the goal weight for Mineral Wealth and the Mining Free Town's leader lines now cite S5. R-G3 is resolved.
+
+## 27. The 33 institutions that had no rule (Phase 7, part 3c)
+
+Spec 01 section 1.5: "Every government includes the documented institutions of its model as mechanics, harsh ones
+included." The audit of part 3b (section 26.3) found 33 institutions in the data with a description and a source but
+no rule. Part 3c gives each one a rule, in the pure class `government/Institutions.java`, and flips its status to
+`mechanic` in `tools/textgen/government.py` and in [institution-audit.md](institution-audit.md). Divine Kingship (a
+mechanic since Phase 2) also gains the battle rule its description promised. Version 0.25.0-government7e.
+
+What each institution was, and its source, is in the Historical Basis (the source column below is that government's
+label there). **Every number in this section is game balance**, chosen to be felt but smaller than a policy (policies
+move a target by 5 to 10). Where the rule is a simplification of the institution, the last column says so.
+
+A rule belongs to the institution id in the government data, not to the government: `Institutions.has(content, n,
+id)` is true while the faction's government lists the institution (and its status is not `waits`), so a reform that
+changes the government changes the rules with it. Each id appears in exactly one government (`InstitutionsTest`).
+
+### 27.1 The rules
+
+| Government | Institution (source) | Rule | Who | Labeled simplification |
+|---|---|---|---|---|
+| Monarchy | royal_progress (S1) | Every 30 days (staggered by faction id) the ruler visits the simulated town with the lowest morale: its morale +10, Legitimacy +1 | AI | A town's morale stands for the spec's "Stability rises" (towns have morale, factions have Stability) |
+| Monarchy | baronial_council (S6) | Heavy Taxes and Conscription always go to the council vote, whatever Authority | all | Only the two policies that raise levies or taxes |
+| Monarchy | demesne_labour (S5) | Capital output +5% | simulated towns | The tenants are not counted; the demesne is a share of output |
+| Jarldom | retinue (S3) | War strength x1.1 while the capital is fed, x0.9 while it is in famine | all | Pay is not modelled (the Hall's Loyalty to pay waits for module 06's wages) |
+| Jarldom | ship_levy (S2) | War strength +5% per coastal or island settlement, at most +20% | all | No ships exist in play; the Viking-Age date stays labeled as debated |
+| Jarldom | skald (S4) | Legitimacy target +2 x E(spiritual seat); Influence +0.1 x E a day | all | |
+| Jarldom | feud_compensation (S5) | On review days a grievance over a border dispute, an insult or a raid between two AI factions at peace is settled: the offender pays 10 emeralds (if it can), the grievance ends, opinion +5 for 30 days | AI pairs | Players keep their own tools (peace, tribute) |
+| Shogunate | rice_assessment (S2) | Each town's share of war strength x clamp(0.5 + 0.5 x food made / food needed, 0.75, 1.25) | all | Taxes are not assessed per domain (module 06 has none yet) |
+| Shogunate | closed_ports (S5) | An AI Shogunate trades only with a faction that holds a trade agreement with it; otherwise trade is refused as under an embargo | AI | One rule for all foreigners; the designated partners are "holders of a trade agreement" |
+| Shogunate | status_order (S6) | Stability target +2; war strength x1.05 | all | Warriors are not separate citizens, so their bar from trade and land is not modelled |
+| Pharaonic Throne | nome_governors (S3) | A simulated town in famine gets food from the capital: min(25% of the capital's stock, 3 days of the town's need) | AI | |
+| Pharaonic Throne | flood_measure (S4) | River towns' output + the year's flood, uniform in [-15%, +15%], one number per faction per 120-day year | simulated towns | A game year is 120 days |
+| Sapa Empire | storehouse_network (S1) | As nome governors, from the best-stocked town that is not itself in famine | AI | |
+| Sapa Empire | relay_runners (S1) | Envoys to the faction travel as on a trade road: speed x1.5, risk x0.25 (a better road stays better) | all | Messages other than envoys have no travel time |
+| Sapa Empire | quipu_keeper (S3) | Food use -5% | simulated towns | Better accounts stand for less waste |
+| Sapa Empire | inspectors (S2) | Authority target +2; the corruption scandal event is half as likely | all | |
+| Polis | assembly (S1) | An AI Polis whose Popular Support is below 40 declares no war (war review) and signs no treaty (refusal reason `assembly`) | AI | Peace is not put to the vote, so a war can always end |
+| Polis | sortition (S1) | AI councillors' skills are drawn from 5..95 instead of 15..75 | AI | |
+| Polis | metics (S6) | Growth +10% in simulated towns; AI factions collect 0.002 emeralds a person a day | simulated towns / AI | Metics are not separate people; the tax is a share of the whole town |
+| Merchant Republic | great_council (S1) | No decree: every policy and every reform goes to the council vote | all | |
+| Merchant Republic | council_of_ten (S3) | Stability target +2; when an AI faction's crisis would start a rising, half of the time the plot is uncovered instead (no rising, 60-day cooldown, history line) | all / AI | Counter-espionage has no system to act on |
+| Merchant Republic | arsenal (S4) | Building +10% | simulated towns | No ships exist in play, so the shipyard is building speed |
+| Merchant Republic | hired_companies (S6) | An AI faction at war pays 0.5 emeralds a day; on a day the pay is met (or the day after) its war strength is x1.2 | AI | |
+| Clan Chiefdom | brehon_judges (S2) | As feud compensation | AI pairs | Tension comes with module 04; until then the settlement raises opinion |
+| Clan Chiefdom | poet (S4) | Legitimacy target +2 x E(spiritual seat); while at war, each enemy's Legitimacy target -2 (satire, a lasting effect renewed daily) | all | |
+| Clan Chiefdom | cattle_wealth (S4) | On review days, chance 0.25 for each Unfriendly or Hostile AI neighbour at peace of a cattle raid: min(20, 10% of their capital's food) moves to the raider's capital, opinion -5 for 30 days, and the victim gains a raid grievance (`incident:raid_blamed`) | AI pairs | Herds are not counted apart from food |
+| Holy Lordship | divine_kingship (S1) | While the king rules (not Council Rule), Legitimacy +3 for each battle won, -3 for each battle lost | all | |
+| Holy Lordship | subordinate_lords (S4) | Morale +5 in every town but the capital; Authority target -3 | simulated towns / all | The lords are not people in play |
+| Ecclesiastical Principality | church_estates (S4) | Capital output +5% | simulated towns | The estates are a share of output |
+| Ecclesiastical Principality | almonry (S3) | Morale +5 in a town in famine or below morale 40 | simulated towns | Alms do not move food |
+| Mining Free Town | mining_court (S5) | Stability target +2 while Mining Freedom is adopted | all | |
+| Mining Free Town | ore_depletion (S1) | Output -1% for every 30 days since the government began or since the last drainage works, at most -15%; the `mines_flood` event's answer `drainage_works` has the new choice-only effect `drain`, which starts the count again | simulated towns | |
+| Military Order State | commanderies (S1) | A town's own building defence x1.25 | simulated towns | |
+| Sultanate | timar (S5) | Output -5% in every town but the capital (its revenues go to the cavalry); those towns' war strength x1.1 | simulated towns / all | |
+
+"All" means player factions too. Rules on simulated towns act only where Colony Nations runs the abstract economy
+(`WorldSim`); a player's colonies are MineColonies colonies and are not changed. "AI" rules run in
+`Institutions.day`, which returns early for a player faction after the satire rule.
+
+### 27.2 Where the rules act
+
+| Hook | Rules |
+|---|---|
+| `GovStats.target` + `Institutions.stat` | skald, poet (Legitimacy); status order, Council of Ten, mining court (Stability); inspectors, subordinate lords (Authority) |
+| `GovStats.influencePerDay(content, Nation)` + `Institutions.influence` | skald (also shown on the Policies page) |
+| `Policies.approval(content, n, policy)` + `Institutions.decreeAllowed` | baronial council, Great Council (policies in `Policies.adopt`, reforms in `Reforms.vote`, both pages of the Government tab) |
+| `Ministries.aiEffectiveness` | sortition (`aiSkills(seed, ministry, name, 5, 95)`) |
+| `WorldSim.catchUp` + `Institutions.town` | production (demesne labour, church estates, timar, flood, ore depletion), build (arsenal), consumption (quipu-keeper), growth (metics, new fourth field of `Economy.Mods`), morale (subordinate lords, almonry), defence (commanderies) |
+| `Wars.strength` | per town `Institutions.power` (rice assessment, timar); whole host `Institutions.war` (retinue, ship levy, status order, hired companies) |
+| `Wars` battle | `Institutions.battle` (Divine Kingship) |
+| `Wars.review`, `ProposalEvaluator.evaluate` | assembly (no war, no treaty; reason `colonynations.reason.assembly`) |
+| `Reforms.day` | Council of Ten |
+| `GovEvents.candidates`, `GovEvents.apply` | inspectors (weight x0.5), effect `drain` (ore depletion) |
+| `Envoys.send` | relay runners (`Institutions.relay(route)`) |
+| `TradeService.terms`, `personTerms` | closed ports (counted as an embargo; the refusal text now names both) |
+| `GovernmentDay.run` -> `Institutions.day` | satire, royal progress, famine relief, hired companies' pay, metics' tax, compensation, cattle raids |
+
+New saved fields (additive, older saves get the defaults): `GovState.companiesPaidDay` and `GovState.drainedDay`
+(both -1). New history type `institution` (a = royal_progress, council_of_ten, cattle_wealth or compensation; b = the
+other town or faction). The Institutions page shows each rule under its institution ("In play: ...", lang
+`colonynations.institution.effect.<id>`, from `tools/textgen/institutions.py`), and a Monarchy's or Merchant
+Republic's Policies page says which policies its council always votes on. Config `government.institutions.enabled`
+(default true) switches every rule of this section off; the Institutions page then says "switched off in the config".
+
+### 27.3 Worked examples (`InstitutionsTest`, 19 tests)
+
+- Skald with the spiritual seat's E = 1.2: Legitimacy target +2.4, Influence +0.12 a day.
+- A Monarchy at Authority 90: Light Taxes decreed (approval 1); Heavy Taxes and Conscription voted, approval
+  0.5 + (50 - 50)/100 + (50 - 50)/200 = 0.5; a reform decreed. A Merchant Republic at Authority 90 votes on all.
+- Rice assessment: food made 6 for a need of 4 (surplus 2): 0.5 + 0.5 x 6/4 = 1.25; made 2: 0.75; made 3: 0.875.
+- Jarldom, fed capital, 2 coastal or island towns: 1.1 x 1.10 = 1.21; 7 such towns: 1.1 x 1.20 = 1.32; capital in
+  famine: 0.9 x 1.20 = 1.08.
+- Hired companies with 1 emerald: paid day 100 (0.5 left) and 101 (0 left), unpaid on 102, so x1.2 on days 100 to
+  102 and x1 from day 103.
+- Ore depletion from day 0: day 95 is 3 steps of 30 days, output -3%; day 3000, -15%; drainage works on day 300,
+  then 0 on day 310 and -1% on day 330.
+- Nome governors: the capital holds 40 food, a famished town needs 4 a day: min(10, 12) = 10 moves. Storehouses:
+  the best-stocked town holds 200: min(50, 12) = 12 moves.
+- Feud compensation: an insult grievance and a conquest claim against an offender with 15 emeralds: the insult is
+  settled (10 paid, 5 left, opinion +5), the conquest claim stays; a later raid grievance stays because 5 < 10.
+- Cattle raid on a capital with 300 food: min(20, 30) = 20 moves; about one Hostile neighbour in four is raided on a
+  review day (40 trials, between 4 and 19).
+- Council of Ten at Stability 10, Legitimacy 20: crisis chance 0.75; of the crises, about half (within 0.08 over 400
+  trials) are uncovered.
+- Relay runners: 900 blocks at 100 blocks a day take 9 days, to a Sapa Empire 6.
+
+### 27.4 Soak
+
+The 200-day soak (`FactionSoakTest#twoHundredDaysWithTenAiFactionsAndGovernmentEvents`, 10 AI factions, 3 seeds)
+now reports what the daily rules did: 120 compensations (54, 38, 28) and 13 cattle raids (9, 3, 1); no famine, so no
+relief; no Monarchy in the soak, so no royal progress. Compared with `main` before part 3c (same seeds): wars declared 2
+(was 3), treaties formed 108 (was 107), lowest Stability 47.0 (was 46.9), events 98 (same), worst day 15.1 ms (was
+13.8). Compensation settles many small grievances; that is the institution's documented purpose, and it may be
+why one fewer war started (R-G30).

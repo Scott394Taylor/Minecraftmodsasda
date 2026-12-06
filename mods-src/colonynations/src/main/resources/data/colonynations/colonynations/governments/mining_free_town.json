@@ -42,7 +42,7 @@
     {
       "id": "mining_court",
       "source": "S5",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "mint",
@@ -53,7 +53,7 @@
     {
       "id": "ore_depletion",
       "source": "S1",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "mine_wages",

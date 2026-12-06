@@ -44,6 +44,9 @@
           "type": "production",
           "amount": 0.15,
           "days": 40
+        },
+        {
+          "type": "drain"
         }
       ]
     }

@@ -98,15 +98,24 @@ public final class Ministries
         {
             return Council.VACANT;
         }
-        final int[] skills = aiSkills(st.seed, ministry, name);
+        // Phase 7 part 3c (design section 27): offices filled by lot get any citizen, the able and the unable alike.
+        final int[] skills = Institutions.has(content, n, Institutions.SORTITION)
+            ? aiSkills(st.seed, ministry, name, Institutions.MIN_SKILL_BY_LOT, Institutions.MAX_SKILL_BY_LOT)
+            : aiSkills(st.seed, ministry, name);
         return MathUtil.clamp(Council.effectiveness(skills[0], skills[1]) + seatBonus(content, st), 0.5, 1.5);
     }
 
     /** The primary and secondary skill (15..75) of an AI minister. */
     public static int[] aiSkills(final long seed, final String ministry, final String name)
     {
+        return aiSkills(seed, ministry, name, SKILL_MIN, SKILL_MAX);
+    }
+
+    /** The same two skills drawn from {@code min..max} (sortition: 5..95). */
+    public static int[] aiSkills(final long seed, final String ministry, final String name, final int min, final int max)
+    {
         final SplittableRandom r = new SplittableRandom(Rng.mix(seed ^ ministry.hashCode() * 0x9E3779B97F4A7C15L ^ name.hashCode() ^ SKILL_SALT));
-        return new int[] {SKILL_MIN + r.nextInt(SKILL_MAX - SKILL_MIN + 1), SKILL_MIN + r.nextInt(SKILL_MAX - SKILL_MIN + 1)};
+        return new int[] {min + r.nextInt(max - min + 1), min + r.nextInt(max - min + 1)};
     }
 
     /** Sum of the leader traits' seatBonus (Wise: +0.1). */

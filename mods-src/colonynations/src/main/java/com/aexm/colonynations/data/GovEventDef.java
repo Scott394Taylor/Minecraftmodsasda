@@ -17,9 +17,10 @@ public final class GovEventDef
 {
     /** Effect types (validated by tools/validate_data.py). */
     public static final List<String> EFFECTS = List.of("stat", "influence", "production", "morale", "repeal", "council_rule", "ruler", "new_heir",
-        "captives_flee", "free_captives", "ransom", "jizya", "skip_levy");
+        "captives_flee", "free_captives", "ransom", "jizya", "skip_levy", "drain");
     /** Effects that act once (a choice only); the others may also be the event's own effects. */
-    public static final List<String> CHOICE_ONLY = List.of("repeal", "council_rule", "ruler", "new_heir", "free_captives", "ransom", "skip_levy");
+    public static final List<String> CHOICE_ONLY = List.of("repeal", "council_rule", "ruler", "new_heir", "free_captives", "ransom", "skip_levy",
+        "drain");
     /** Triggers: when the event can happen (design section 22.2). */
     public static final List<String> TRIGGERS = List.of("review", "famine", "war", "heir", "divine_low", "succession", "succession_contested",
         "captives", "ransom", "jizya", "levy_due");

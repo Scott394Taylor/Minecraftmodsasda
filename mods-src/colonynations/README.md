@@ -95,6 +95,13 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   ([institution audit](docs/government/institution-audit.md)). The data check now also refuses any killing rite
   outside the history notes and any person as an item or trade listing. The Mining Free Town's mining institutions cite a published
   study instead of a thesis.
+  Government Phase 7 part 3c (design section 27): every institution that is not waiting for a later module now acts in
+  play, and the Institutions page says how under each one ("In play: ..."). For example a Monarchy's barons vote on
+  heavy taxes and conscription, a Merchant Republic's Great Council votes on every policy and its Council of Ten
+  uncovers plots, an unhappy Polis Assembly blocks war and treaties, a Shogunate trades only with holders of a trade
+  agreement, a Jarldom's ship levy and retinue change its war strength, Clan Chiefdoms raid cattle and settle feuds
+  by compensation, river towns of the Pharaonic Throne live by the flood, and the Mining Free Town's mines thin out
+  until drainage works are paid for. The numbers are game balance. Config `government.institutions.enabled`.
   Factions, module 02, Phase 1 ([docs/factions/design.md](docs/factions/design.md)): all of a player's colonies form
   one faction; invite other players (`/colonynations faction invite|accept|leave|stay`), who get Officer or Friend rank
   in every faction colony; leaving takes your colonies after 3 days; a lost capital passes to the next settlement by

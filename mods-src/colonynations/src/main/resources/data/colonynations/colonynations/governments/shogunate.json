@@ -39,7 +39,7 @@
     {
       "id": "rice_assessment",
       "source": "S2",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "elder_council",
@@ -54,12 +54,12 @@
     {
       "id": "closed_ports",
       "source": "S5",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "status_order",
       "source": "S6",
-      "status": "planned"
+      "status": "mechanic"
     }
   ],
   "captiveExits": [

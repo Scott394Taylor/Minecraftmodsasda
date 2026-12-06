@@ -37,6 +37,8 @@ public final class ProposalEvaluator
         STANDING_TOO_LOW("colonynations.reason.standing"),
         MISSING_PREREQUISITE("colonynations.reason.prerequisite"),
         GOVERNMENT_FORBIDS("colonynations.reason.government"),
+        /** Phase 7 part 3c: an AI Polis whose Popular Support is below 40; its Assembly votes treaties down. */
+        ASSEMBLY("colonynations.reason.assembly"),
         MOD_MISSING("colonynations.reason.mod_missing"),
         ALREADY_ACTIVE("colonynations.reason.already_active"),
         EMBARGO("colonynations.reason.embargo"),
@@ -120,6 +122,10 @@ public final class ProposalEvaluator
         if (gov != null && !gov.allowedTreaties.isEmpty() && !gov.allowedTreaties.contains(treaty.id))
         {
             return refuse(Reason.GOVERNMENT_FORBIDS, threshold);
+        }
+        if (com.aexm.colonynations.government.Institutions.assemblyRefuses(content, evaluator))
+        {
+            return refuse(Reason.ASSEMBLY, threshold);
         }
         if (!standing.atLeast(Standing.byId(treaty.requiresStanding)))
         {
