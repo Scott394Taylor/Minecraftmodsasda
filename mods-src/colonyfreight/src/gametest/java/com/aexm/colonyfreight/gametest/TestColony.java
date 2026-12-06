@@ -55,6 +55,10 @@ final class TestColony
     static final String PACK = "Colonial";
     private static final int PLACE_TIMEOUT = 12000;
     private static final int SPAWN_WAIT = 100;
+    /** MineColonies initialColonySize for test colonies (chunks around the centre); the bench needs 21 building slots. */
+    static final int CLAIM_CHUNKS = 10;
+    /** Chunks force-loaded around the centre: the claim plus one. */
+    private static final int FORCE_CHUNKS = CLAIM_CHUNKS + 1;
 
     /** What to build. Consumer hut names are blueprint names without level, for example {@code "bakery"}. */
     record Spec(String name, int centreX, int centreZ, int warehouseLevel, int courierHuts, List<String> consumerHuts, int citizens)
@@ -209,8 +213,8 @@ final class TestColony
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
         rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, level.getServer());
         final ServerConfiguration cfg = IMinecoloniesAPI.getInstance().getConfig().getServer();
-        // Room for 20+ buildings; raids off so no colony loses citizens to barbarians during a run.
-        cfg.initialColonySize.set(8);
+        // Room for 21+ buildings of up to ~40 blocks; raids off so no colony loses citizens to barbarians during a run.
+        cfg.initialColonySize.set(CLAIM_CHUNKS);
         cfg.enableColonyRaids.set(false);
     }
 
@@ -222,12 +226,12 @@ final class TestColony
             fail("structure pack '" + PACK + "' not found; packs: " + StructurePacks.getPackMetas().stream().map(m -> m.getName()).toList());
             return;
         }
-        // Force-load the claim (8 chunks around the centre) plus a margin, and load it now.
+        // Force-load the claim plus a margin, and load it now.
         final int ccx = spec.centreX() >> 4;
         final int ccz = spec.centreZ() >> 4;
-        for (int dx = -9; dx <= 9; dx++)
+        for (int dx = -FORCE_CHUNKS; dx <= FORCE_CHUNKS; dx++)
         {
-            for (int dz = -9; dz <= 9; dz++)
+            for (int dz = -FORCE_CHUNKS; dz <= FORCE_CHUNKS; dz++)
             {
                 level.setChunkForced(ccx + dx, ccz + dz, true);
                 level.getChunk(ccx + dx, ccz + dz);
@@ -519,9 +523,9 @@ final class TestColony
         }
         final int ccx = spec.centreX() >> 4;
         final int ccz = spec.centreZ() >> 4;
-        for (int dx = -9; dx <= 9; dx++)
+        for (int dx = -FORCE_CHUNKS; dx <= FORCE_CHUNKS; dx++)
         {
-            for (int dz = -9; dz <= 9; dz++)
+            for (int dz = -FORCE_CHUNKS; dz <= FORCE_CHUNKS; dz++)
             {
                 level.setChunkForced(ccx + dx, ccz + dz, false);
             }
