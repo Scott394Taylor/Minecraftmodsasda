@@ -1,0 +1,54 @@
+{
+  "decisionIntervalDays": 3,
+  "acceptanceThreshold": 6.0,
+  "successionChance": 0.008,
+  "allowedTreaties": [
+    "open_borders",
+    "trade_agreement",
+    "non_aggression",
+    "defensive_pact",
+    "alliance",
+    "marriage_alliance"
+  ],
+  "basis": "basis-holy_lordship",
+  "climates": {
+    "tropical": 2.0
+  },
+  "otherClimates": 0.5,
+  "stylePacks": [
+    "Jungle Treehouse",
+    "Dark Oak Treehouse"
+  ],
+  "forcedStylePacks": [],
+  "nameForms": [
+    "holy_lordship"
+  ],
+  "succession": "dual_mode",
+  "stats": {
+    "stability": 55,
+    "legitimacy": 70,
+    "authority": 70
+  },
+  "personalityNudge": {
+    "pious": 0.3,
+    "proud": 0.3
+  },
+  "institutions": [
+    {
+      "id": "divine_kingship",
+      "source": "S1"
+    },
+    {
+      "id": "council_rule",
+      "source": "S1"
+    },
+    {
+      "id": "subordinate_lords",
+      "source": "S4"
+    },
+    {
+      "id": "monument_records",
+      "source": "S5"
+    }
+  ]
+}

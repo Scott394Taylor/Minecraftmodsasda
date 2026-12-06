@@ -1,0 +1,12 @@
+{
+  "weight": 0.25,
+  "benefits": {
+    "bribeFund": 0.05
+  },
+  "drawbacks": {
+    "income": -0.1,
+    "legitimacyDecay": 0.1
+  },
+  "governments": {},
+  "climates": {}
+}

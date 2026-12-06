@@ -22,11 +22,6 @@
     "food": 1.15,
     "wood": 1.1
   },
-  "governments": {
-    "monarchy": 3,
-    "council": 2,
-    "merchant_republic": 1
-  },
   "personalities": {
     "peaceful": 1.5,
     "mercantile": 1.2,
@@ -45,5 +40,14 @@
     "mockery": -1.0
   },
   "weight": 1.2,
-  "names": "valeborn"
+  "names": "valeborn",
+  "governments": {
+    "monarchy": 4,
+    "ecclesiastical_principality": 2,
+    "merchant_republic": 1
+  },
+  "traitWeights": {
+    "agrarian": 1.5,
+    "pious": 1.2
+  }
 }

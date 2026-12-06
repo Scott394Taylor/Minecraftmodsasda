@@ -1,0 +1,7 @@
+{
+  "priority": 10,
+  "tags": [
+    "c:is_cave",
+    "c:is_underground"
+  ]
+}

@@ -39,7 +39,7 @@ class DiplomacyCoreTest
         ai.id = "n2";
         ai.name = "Aldford";
         ai.culture = "valeborn";
-        ai.government = "council";
+        ai.government = "polis";
         state.nations.put(player.id, player);
         state.nations.put(ai.id, ai);
         state.nextId = 10;
@@ -192,10 +192,10 @@ class DiplomacyCoreTest
     @Test
     void envoysTravelAnswerAndGetLost()
     {
-        final var council = content.governments.get("council");
+        final var council = content.governments.get("polis");
         final Envoy e = Envoys.send(state, Envoy.Kind.PROPOSE, player.id, ai.id, "u1", "Scott", 2600, 1000, 0.02, false, council, 0.5, 10, CAP);
         assertEquals(13, e.arriveDay, "ceil(2.6) = 3 days");
-        assertEquals(15, e.answerDay, "council deliberates 5 / 2 = 2 days");
+        assertEquals(15, e.answerDay, "polis deliberates 5 / 2 = 2 days");
         assertFalse(e.lost);
         assertEquals(0.05, Envoys.risk(2600, 0.02, false), 1e-9);
         assertSame(e, Envoys.onTheRoad(state, ai.id, player.id));

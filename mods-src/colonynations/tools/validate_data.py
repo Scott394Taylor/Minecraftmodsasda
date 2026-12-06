@@ -21,7 +21,9 @@ FOLDERS = {
     "cultures": "culture", "governments": "government", "personalities": "personality", "treaties": "treaty",
     "events": "event", "projects": "project", "trade_goods": "trade_good", "building_profiles": "building_profile",
     "settlement_templates": "settlement_template", "name_lists": "name_list", "encounters": "encounter",
+    "government_traits": "government_trait", "leader_traits": "leader_trait", "climates": "climate",
 }
+MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
 STANDINGS = ["hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"]
 
 
@@ -34,6 +36,57 @@ def delta(weights, virtues):
 def load(path):
     with open(path, encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def government_checks(mod_dir, data, lang, need):
+    """Government v2 (spec 01): counts, Historical Basis citations, the jizya and captive-labour rules, lang keys."""
+    basis_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
+    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    need(basis, f"missing {basis_path}")
+    need(len(data["governments"]) >= 13, f"only {len(data['governments'])} governments (spec: 13)")
+    need(len(data["government_traits"]) >= 16, f"only {len(data['government_traits'])} government traits (spec: 16+)")
+    need(len(data["leader_traits"]) >= 12, f"only {len(data['leader_traits'])} leader traits (spec: 12+)")
+    need(any(not c["tags"] for c in data["climates"].values()), "no fallback climate (one climate must have no tags)")
+    for gid, g in data["governments"].items():
+        anchor = g.get("basis")
+        need(anchor and f'<a id="{anchor}"></a>' in basis, f"government {gid}: Historical Basis anchor {anchor} not found")
+        # Every institution cites a source label that the government's Historical Basis section lists.
+        section = basis.split(f'<a id="{anchor}"></a>', 1)[1].split('<a id="basis-', 1)[0] if anchor and f'<a id="{anchor}"></a>' in basis else ""
+        for inst in g.get("institutions", []):
+            need(f"\n- {inst['source']} " in section, f"government {gid}: institution {inst['id']} cites {inst['source']}, not a source of its basis section")
+            need(f"colonynations.institution.{gid}.{inst['id']}" in lang, f"government {gid}: no lang for institution {inst['id']}")
+            if inst["id"] == "jizya":
+                need(gid == "sultanate", f"government {gid}: the jizya belongs to the Sultanate only (spec 1.5)")
+        if "captiveLabor" in g:
+            need(gid in ("jarldom", "polis", "pharaonic_throne"), f"government {gid}: captive labour without a documented basis")
+        for c in list(g.get("climates", {})):
+            need(c in data["climates"], f"government {gid}: unknown climate {c}")
+        for form in g.get("nameForms", []):
+            need(f"colonynations.nationform.{form}" in lang, f"government {gid}: missing lang for name form {form}")
+        for key in ("", ".ruler", ".ruler_female", ".model", ".period", ".strengths", ".weaknesses"):
+            need(f"colonynations.government.{gid}{key}" in lang, f"government {gid}: missing lang key colonynations.government.{gid}{key}")
+        for m in MINISTRIES:
+            need(f"colonynations.office.{gid}.{m}" in lang, f"government {gid}: no office name for {m}")
+        need(f"colonynations.succession.{g.get('succession')}" in lang, f"government {gid}: unknown succession {g.get('succession')}")
+        for t in g.get("allowedTreaties", []):
+            need(t in data["treaties"], f"government {gid}: unknown treaty {t}")
+    kingdoms = [gid for gid, g in data["governments"].items() if "kingdom" in g.get("nameForms", [])]
+    need(kingdoms == ["monarchy"], f"the Kingdom name form must belong to the Monarchy only, found {kingdoms}")
+    for kind, folder in (("gov_trait", "government_traits"), ("leader_trait", "leader_traits")):
+        for tid, t in data[folder].items():
+            for key in ("", ".benefit", ".drawback"):
+                need(f"colonynations.{kind}.{tid}{key}" in lang, f"{folder} {tid}: missing lang key colonynations.{kind}.{tid}{key}")
+            for g in t.get("governments", {}):
+                need(g in data["governments"], f"{folder} {tid}: unknown government {g}")
+            for c in t.get("climates", {}):
+                need(c in data["climates"], f"{folder} {tid}: unknown climate {c}")
+            for x in t.get("excludes", []):
+                need(x in data[folder], f"{folder} {tid}: excludes unknown trait {x}")
+    for cid, c in data["cultures"].items():
+        for t in c.get("traitWeights", {}):
+            need(t in data["government_traits"], f"culture {cid}: unknown government trait {t}")
+    for cid in data["climates"]:
+        need(f"colonynations.climate.{cid}" in lang and f"colonynations.climate.{cid}.strain" in lang, f"climate {cid}: missing lang")
 
 
 def main(mod_dir):
@@ -70,9 +123,7 @@ def main(mod_dir):
     for pid, p in data["personalities"].items():
         for other in p.get("likes", []) + p.get("dislikes", []):
             need(other in data["personalities"], f"personality {pid}: unknown personality {other}")
-    for gid, g in data["governments"].items():
-        for t in g.get("allowedTreaties", []):
-            need(t in data["treaties"], f"government {gid}: unknown treaty {t}")
+    government_checks(mod_dir, data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):
             need(other in data["treaties"], f"treaty {tid}: unknown treaty {other}")

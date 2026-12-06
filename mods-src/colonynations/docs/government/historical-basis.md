@@ -1,0 +1,652 @@
+# Government v2: Historical Basis appendix
+
+Spec: `01_Government_System_Subagent_Prompt_v2.md` (deliverable 8), under `00_Shared_Project_Rules.md` Rule 1.
+Factions, rulers and places in game are fictional. Every office, institution, law, tax and labour system below is
+modelled on the named society in the named period. Each claim cites a source that was **opened and read** for this
+appendix (December 2026). Where a source only partly supports a claim, the entry says so.
+
+Status words used below:
+
+- **Confirmed**: a cited source states it.
+- **Corrected**: the spec's wording was changed to match the sources.
+- **Removed**: no source found, or the model's period excludes it; the game does not use it.
+- **Labeled departure / simplification**: the game deliberately differs from history, and says so in the codex.
+- `UNVERIFIED`: still unchecked; the game does not build a mechanic on it until it is checked (risk register R-G1).
+
+Each heading's anchor (for example `#basis-monarchy`) is what the datapack's `basis` field points to. A unit test
+(`GovernmentContentTest`) fails if a government cites an anchor that is missing here.
+
+Presentation limits (Rule 1) apply everywhere: no graphic violence; people are never items or trade listings;
+captive or unfree status blocks courtship, romance and marriage; rites involving killing are codex-only; no real
+deity or holy figure appears as a character; no tradition is mocked or ranked.
+
+---
+
+<a id="basis-monarchy"></a>
+## 1. Monarchy (Kingdom): Angevin England, c. 1150–1300
+
+**How it operated**
+
+- The king's small council (curia regis) travelled with him; government by itineration was the norm. For wider
+  advice he summoned a great council of tenants-in-chief. [S1]
+- The chancellor kept the Great Seal, headed the chancery (writing office), was usually a cleric and chief royal
+  chaplain. Office in England since at least 1066. [S2]
+- The constable was originally commander of the royal armies; the office dates from 1139; constable and marshal
+  together presided over the court of chivalry. [S3]
+- Knight service: land held in return for knights, normally 40 days a year; scutage could be paid instead; in
+  England owed to the king. [S4]
+- Unfree peasants (serfs) were compelled to cultivate the lord's demesne and owed a share of their grain and use of
+  the lord's mill; labour services were abandoned in western Europe by the 14th century. [S5]
+- Magna Carta (1215) cl. 12: no scutage or aid without the common counsel of the kingdom; cl. 14: magnates summoned
+  with 40 days' notice. By the 12th century general taxation already required baronial counsel. [S6]
+- Ransom: Richard I was captured in December 1192, held by Emperor Henry VI and released for 150,000 marks (plus
+  surrendering England as a fief). [S7] In the later Hundred Years' War, prisoners of all ranks were ransomed. [S8]
+
+**Mechanics and their basis**
+
+| Mechanic | Basis |
+|---|---|
+| Royal Decrees under the Chancellor's seal | S2 |
+| Fealty: vassal settlements owe levies (40-day service, scutage alternative) | S4 |
+| Royal Progress: the ruler's visit raises Stability | S1 (itinerant court) |
+| Hereditary succession | general (see R-G2) |
+| Baronial Council: taxes and levies above a threshold need council consent | S6 |
+| Labour dues on demesne (serf labour) | S5 |
+| Ransom of captured nobles (diplomacy only) | S7, S8 |
+
+- **Simplification:** "Fealty" settlements are faction settlements, not separate lordships.
+- Captive labour: **not used**. The model's documented practice is ransom, not labour.
+
+**Spec items:** ransom: confirmed in-period (S7); the spec's late-medieval source (S8) is kept and labeled as a
+later period. Vassal military service: **confirmed** (S4). Labour dues of unfree peasants: **confirmed** (S5).
+Office names Steward, Master of Works, Court chaplain: Steward and Master of Works remain `UNVERIFIED` as titles;
+Chancellor (S2) and Constable (S3) confirmed; "Court chaplain" **corrected** to the chancellor's documented role as
+chief royal chaplain (S2), so the spiritual seat is called "Royal chaplain".
+
+**Sources**
+- S1 Wikipedia, "Curia regis" (cites Green 1986; Maddicott 2010). https://en.wikipedia.org/wiki/Curia_regis
+- S2 Wikipedia, "Lord Chancellor", history section. https://en.wikipedia.org/wiki/Lord_Chancellor
+- S3 Wikipedia, "Lord High Constable of England". https://en.wikipedia.org/wiki/Lord_High_Constable_of_England
+- S4 Britannica, "Knight service". https://www.britannica.com/topic/knight-service
+- S5 Britannica, "Serfdom". https://www.britannica.com/topic/serfdom
+- S6 J. Nelson, "Magna Carta and counselling the king", The National Archives, History of Government blog, 15 June
+  2015. https://history.blog.gov.uk/2015/06/15/magna-carta-and-counselling-the-king/
+- S7 Britannica, "Richard I: Imprisonment". https://www.britannica.com/biography/Richard-I-king-of-England/Imprisonment
+- S8 R. Ambühl, *Prisoners of War in the Hundred Years War* (Cambridge UP, 2013); University of Southampton news
+  release. https://www.southampton.ac.uk/news/2013/01/soliders-in-the-late-middle-ages.page
+
+---
+
+<a id="basis-jarldom"></a>
+## 2. Jarldom: Viking-Age Norway and Iceland, c. 900–1050
+
+**How it operated**
+
+- Iceland's Althing was founded in 930 at Þingvellir. Its legislative section (Lögrétta) held the district
+  chieftains (goðar) and the lawspeaker, who proclaimed the procedural law each year; it also judged disputes. [S1]
+- Coastal districts (skipreiða) each supplied one ship and crew to the levy (leiðangr). First mentioned for Norway
+  in 985 skaldic verse; the detailed institution is documented in the 12th–13th centuries, and whether it existed
+  in the Viking Age is debated (Lund vs. Bagge). [S2]
+- The hird began as an informal retinue of a lord's armed companions and later became the royal household. [S3]
+- Skalds composed oral court poetry, 9th–13th centuries, including praise of kings. [S4]
+- The Gulating law (written down in the 1000s) let a killer who owned the deed pay compensation; insults and violence
+  could be compensated in money. [S5] Icelandic wergild was owed by the killer's kin. [S6]
+- Thralls were taken in raids made for that purpose or as prisoners of war; the *Rígsþula* shows them fixing
+  fences, dunging fields, tending pigs and goats and digging peat. Owners could free them at any time; self-purchase
+  was rare; freed people stayed bound to former owners and were never fully equal to the freeborn. [S7]
+
+**Mechanics and their basis**
+
+| Mechanic | Basis |
+|---|---|
+| The Thing: seasonal assembly approves laws, settles feuds, can reject the jarl | S1 |
+| Lawspeaker seat | S1 |
+| Hall: household-guard Loyalty | S3 (retinue) |
+| Ship Levy from coastal settlements | S2 (labeled: Viking-Age date debated) |
+| Skald: Legitimacy and Influence | S4 |
+| Feud compensation instead of war | S5, S6 |
+| Captive labour: farm work only; manumission exit; freed keep an obligation | S7 |
+
+- **Labeled simplification:** jarls were usually earls under kings; here a jarl may head an independent faction
+  (spec).
+- **Labeled simplification:** the Thing is Icelandic in form (Althing); Norwegian law-things (Gulating) were
+  similar regional assemblies (S5).
+- **Corrected:** the spec's "household guards' Loyalty depends on feasts and gifts". The sources read here confirm
+  the retinue (S3) but not gift-giving as its bond, so the Hall mechanic ties Loyalty to provisions and pay, and the
+  gift wording is `UNVERIFIED`.
+
+**Spec items:** thralls: confirmed (S7). Compensation for killings: **confirmed** (S5, S6).
+
+**Sources**
+- S1 Wikipedia, "Althing". https://en.wikipedia.org/wiki/Althing
+- S2 Wikipedia, "Leidang". https://en.wikipedia.org/wiki/Leidang
+- S3 Wikipedia, "Hird". https://en.wikipedia.org/wiki/Hird
+- S4 Britannica, "Skaldic poetry". https://www.britannica.com/art/skaldic-poetry
+- S5 L. Biørnstad and I. P. Nuse, "'Twas dangerous to insult a Viking", ScienceNorway, interviewing A. I. Riisøy
+  (University of South-Eastern Norway). https://sciencenorway.no/forskningno-norway-society-culture/twas-dangerous-to-insult-a-viking/1436516
+- S6 "Choosing the Avenger: Some Aspects of the Bloodfeud in Medieval Iceland and England", *Law and History Review*
+  (American Society for Legal History, 1983), notes 7 and 81. https://cambridge.org/core/journals/law-and-history-review/article/choosing-the-avenger-some-aspects-of-the-bloodfeud-in-medieval-iceland-and-england/9D280501C2531E72AE8A8540CF56D51A
+- S7 N. Price, "The Little-Known Role of Slavery in Viking Society", *Smithsonian Magazine*, adapted from *Children of
+  Ash and Elm* (2020). https://www.smithsonianmag.com/history/little-known-role-slavery-viking-society-180975597/
+
+---
+
+<a id="basis-shogunate"></a>
+## 3. Shogunate: Tokugawa Japan, 1603–1868
+
+**How it operated**
+
+- Alternate attendance (sankin kōtai), from 1635 under Iemitsu: daimyo lived in Edo for part of each year and left
+  wives and families there when returning to their domains; their debts piled up; virtually abolished in 1862. [S1]
+- Domains were assessed in koku of rice (kokudaka); the koku was also the standard for levying military service. [S2]
+- The rōjū (4–5 elders, fudai daimyo) were the highest council; they oversaw daimyo, foreign relations and the
+  finance, works and city magistrates. [S3]
+- Magistrates (bugyō): kanjō-bugyō (finance), jisha-bugyō (temples and shrines), machi-bugyō (cities), sakuji-bugyō
+  (works), fushin-bugyō (public works). [S4]
+- Seclusion (later called sakoku): foreign trade only with the Chinese and the Dutch; Christianity forbidden. [S5]
+- Status order: samurai status was hereditary and samurai were barred from owning land or engaging in business;
+  merchants were socially inferior. Since about 1995 scholars treat peasants, artisans and merchants as a
+  classification rather than a ranking. [S6]
+
+**Mechanics and their basis**
+
+| Mechanic | Basis |
+|---|---|
+| Alternate Attendance (vassal leaders reside at the capital; lowers rebellion, costs them resources) | S1 |
+| Rice Assessment (taxes and levies set by farm output) | S2 |
+| Elder Council (rōjū) and magistrate seats | S3, S4 |
+| Closed Ports (foreign trade through designated partners only) | S5 |
+| Ceremonial Throne (imperial court supplies Legitimacy) | `UNVERIFIED` (R-G2) |
+| Status order: guards (samurai) cannot take trade jobs | S6 |
+
+- **Corrected:** the spec's "rigid status limits job changes" becomes "samurai status is hereditary and samurai may
+  not trade"; commoner occupations are not ranked (S6).
+- **Removed:** captive labour. No source places it in the Tokugawa period; Hideyoshi's Korean campaigns (1592–98)
+  predate the model.
+
+**Office names:** Finance magistrate (kanjō-bugyō), Works magistrate (sakuji-bugyō), Elder councillor (rōjū),
+Temple official (jisha-bugyō): **confirmed** (S3, S4). "Senior retainer" as marshal seat stays `UNVERIFIED`.
+
+**Sources**
+- S1 Britannica, "sankin kōtai". https://www.britannica.com/topic/sankin-kotai
+- S2 Britannica, "koku". https://www.britannica.com/topic/koku
+- S3 Samurai Archives, "Roju". https://samurai-archives.com/wiki/Roju
+- S4 Wikipedia, "Bugyō". https://en.wikipedia.org/wiki/Bugy%C5%8D
+- S5 Britannica, "national isolation (sakoku)". https://www.britannica.com/topic/sakoku
+- S6 Wikipedia, "Edo society". https://en.wikipedia.org/wiki/Edo_society
+
+---
+
+<a id="basis-pharaonic_throne"></a>
+## 4. Pharaonic Throne: Old Kingdom Egypt, c. 2575–2130 BCE
+
+**How it operated**
+
+- The vizier (tjaty) was the highest office from the 4th Dynasty; he organised pyramid workforces; the treasury and
+  the granary were key institutions. [S1] From the 5th Dynasty viziers oversaw jurisdiction, scribes, archives,
+  granaries, the treasury, redistribution and royal building projects. [S2]
+- Nomarchs were the chief officials of the provinces (nomes); in famines they provided food. [S3]
+- Building "must have relied on drafting vast numbers of men"; estate workers were not free to move and paid dues. [S3]
+  Rotating inundation-season labour crews were paid in provisions (spec source). [S4]
+- The Palermo Stone records a campaign to Lower Nubia under Snefru [S3] and the height of the yearly Nile flood. [S4]
+- Foreign prisoners of war were enslaved (sqr-ꜥnḫ) in the Old Kingdom; the general population was drawn into
+  corvée, with exemptions for religious service. [S5] Stadelmann's reading (quoted by Scalf) is that captured people
+  from the Nubian and Libyan campaigns were "presumably settled in the thirty-five crown estates". [S6]
+
+**Mechanics and their basis**
+
+| Mechanic | Basis |
+|---|---|
+| Inundation Corvée (seasonal Great Works bonus, needs food stores) | S3, S4 |
+| Vizier seat; Nome Governors per settlement | S1, S2, S3 |
+| Ration Economy (wages in food) | S4 |
+| Flood Measure (yearly harvest variance in river biomes) | S4 |
+| Temple-service exemption from corvée | S5 |
+| Captive labour: farm work on crown estates | S5; S6 **(labeled scholarly inference)** |
+
+**Spec items:** captives put to labour in the Old Kingdom: **confirmed** that POWs were enslaved (S5); the kind of
+labour is an inference (S6) and is labeled in the codex.
+
+**Office names:** Vizier confirmed (S1, S2). "Treasury overseer", "Overseer of Works", "High priest", "General"
+remain `UNVERIFIED` as exact titles (descriptive English labels).
+
+**Sources**
+- S1 UCL Digital Egypt, "Old Kingdom administration". https://www.ucl.ac.uk/museums-static/digitalegypt/administration/ok.html
+- S2 Wikipedia, "Vizier (Ancient Egypt)". https://en.wikipedia.org/wiki/Vizier_(Ancient_Egypt)
+- S3 Britannica, "Ancient Egypt: The Old Kingdom". https://www.britannica.com/place/ancient-Egypt/The-Old-Kingdom-c-2575-c-2130-bce-and-the-First-Intermediate-period-c-2130-1938-bce
+- S4 Royal Ontario Museum, Egyptian labour and the Inundation; "The Palermo Stone". https://www.rom.on.ca/en/node/9047 ; https://rom.on.ca/en/node/9041
+- S5 A. Loprieno, "Slavery and Servitude", *UCLA Encyclopedia of Egyptology* 1(1), 2012. https://escholarship.org/uc/item/8mx2073f
+- S6 F. Scalf, "Rereading the 7th Count of Snefru in the Palermo Stone", *Göttinger Miszellen* 220 (2009) 89–94. https://isac.uchicago.edu/sites/default/files/uploads/shared/docs/7th_count_of_sneferu_in_the_palermo_stone.pdf
+
+---
+
+<a id="basis-sapa_empire"></a>
+## 5. Sapa Empire: Inca Empire (Tawantinsuyu), 15th–early 16th century
+
+**How it operated**
+
+- No common currency and no markets; subjects paid tax in labour (mit'a) that built and kept roads, waystations and
+  storehouses (qullqa); chasqui were elite messengers exempt from other labour; kurakas tracked every taxpaying
+  household. [S1]
+- Four quarters, each under a governor reporting to Cuzco; independent inspectors (tokoyrikoq, "he who sees all")
+  checked censuses and officials; decimal grouping; nobles and the queen influenced the choice of heir, rarely
+  simply the eldest son. [S2]
+- Khipu-keepers kept checks-and-balances accounts at state storage facilities (Inkawasi). [S3]
+- Mitma resettlement: groups likely to rebel were broken up and moved far away; resettled people worked as
+  specialist farmers, herders, miners and artisans and were set over local populations; a quarter to a third of the
+  Andean population may have been moved (numbers debated; Spanish colonial sources are biased). [S4]
+
+**Mechanics and their basis**
+
+| Mechanic | Basis |
+|---|---|
+| Labor Tribute (work turns on state projects) | S1 |
+| Storehouse Network (famine relief, redistribution) | S1, S2 |
+| Royal Roads and Relay Runners | S1 |
+| Quipu-keeper seat (fewer stockouts) | S3 |
+| No Internal Market (state-to-state trade only) | S1 |
+| Inspector (tokoyrikoq) role in the Overseer of Works seat | S2 |
+| Mitma: resettle a conquered settlement's citizens into loyal settlements (Phase 7) | S4 |
+| Heir chosen by the ruler with nobles' and queen's influence | S2 |
+
+**Spec items:** mitma: **confirmed** (S4).
+
+**Office names:** Quipu-keeper confirmed (S3). "Road warden" has no confirmed Quechua office name; it is a
+**labeled descriptive title**. "Royal envoy" and "High priest" stay `UNVERIFIED`.
+
+**Sources**
+- S1 E. Arp, "Labor and Power in the Incan Economy", *Michigan Journal of Economics*, 2022. https://sites.lsa.umich.edu/mje/2022/12/19/labor-and-power-in-the-incan-economy/
+- S2 M. Cartwright, "Inca Government", *World History Encyclopedia*, 2015. https://www.worldhistory.org/Inca_Government/
+- S3 G. Urton and A. Chu, "Accounting in the King's Storehouse: The Inkawasi Khipu Archive", *Latin American
+  Antiquity* 26(4), 2015, 512–529. https://www.cambridge.org/core/journals/latin-american-antiquity/article/accounting-in-the-kings-storehouse-the-inkawasi-khipu-archive/417CED6AB7ED0F6D37DC7A3E84F698D5
+- S4 R. Davidson, L. Fehren-Schmitz and B. Llamas, "A Multidisciplinary Review of the Inka Imperial Resettlement
+  Policy and Implications for Future Investigations", *Genes* 12(2):215, 2021. https://pmc.ncbi.nlm.nih.gov/articles/PMC7913103/
+
+---
+
+<a id="basis-polis"></a>
+## 6. Polis: Classical Athens, 5th–4th century BCE
+
+**How it operated**
+
+- From 508 BCE a Council (boule) of 500, chosen by lot each year, 50 from each of the ten tribes, aged 30+, drafted
+  business (probouleumata) for the Assembly. [S1]
+- An annual board of 10 generals (strategoi), elected rather than chosen by lot, re-electable without limit; army
+  command after 487 BCE; influence in foreign affairs; treaties needed the Assembly's ratification. [S2]
+- Ostracism: leave Attica within 10 days for 10 years, keeping property; first used 488/487, last probably 417. [S3]
+- Many boards of ten chosen by lot for a year; liturgies (funding a trireme or a chorus) imposed on the wealthy;
+  treasurers of Athena; the Assembly received foreign delegations. [S4]
+- Metics were resident aliens (including freed slaves) between visitors and citizens, with limits on marriage and
+  property [S5]; they paid the metoikion (12 drachmas a year for men), did military service and liturgies and could
+  not own land in Attica without a grant. [S6]
+- Laurion: mining was left to slaves; a silver vein found in 483/482 paid, at Themistocles' urging, for 200
+  triremes; the state leased mining rights. [S7]
+
+**Mechanics and their basis**
+
+| Mechanic | Basis |
+|---|---|
+| Assembly Votes on war, peace, treaties | S1, S2 |
+| Sortition: council seats by lot, so skill varies | S1, S4 |
+| Elected Generals: leader = most-elected strategos, yearly re-election | S2 |
+| Ostracism: 10-year exile of a councillor or leader | S3 |
+| Liturgies: wealthy citizens fund projects | S4 |
+| Metics: immigrants live and work without the franchise, pay a residence tax | S5, S6 |
+| Captive labour: state silver (emerald) mines only; mine revenue funds the fleet | S7 |
+
+- **Franchise (Rule 1 / spec hard constraint):** Athenian citizenship excluded women, foreigners and enslaved people
+  (S5, S6). In game the franchise is a config option, `polisFranchise`, default **all adult citizens**: a
+  **labeled departure**.
+- **Labeled simplification:** "Elected envoys" (the spec says the Assembly elected ambassadors) is `UNVERIFIED`; the
+  sources read confirm only that the Assembly received delegations (S4).
+
+**Spec items:** Laurion: confirmed (S7). Metics and liturgies: **confirmed** (S4–S6).
+
+**Sources**
+- S1 Britannica, "Boule". https://www.britannica.com/topic/boule-ancient-Greek-council
+- S2 Britannica, "Strategus". https://www.britannica.com/topic/strategus
+- S3 Britannica, "Ostracism". https://www.britannica.com/topic/ostracism
+- S4 University of Vermont course notes, "Athenian Democracy". https://www.uvm.edu/~jbailly/courses/clas21/notes/atheniandemocracy.html
+- S5 Britannica, "Metic". https://www.britannica.com/topic/metic
+- S6 Wikipedia, "Metic" (metoikion figure cites R. F. Kennedy, *Immigrant Women in Athens*, 2014). https://en.wikipedia.org/wiki/Metic
+- S7 Livius, "Laurion". https://www.livius.org/articles/place/laurion/
+
+---
+
+<a id="basis-merchant_republic"></a>
+## 7. Merchant Republic: Republic of Venice, c. 1310–1500
+
+**How it operated**
+
+- The doge normally ruled for life; election rules of 1268 (in force to 1797) alternated lot and vote: 30 Great
+  Council members by lot, reduced to 9, who named 40, and so on to 41 electors; the doge was kept under strict
+  surveillance. [S1] The rounds were 30→9→40→12→25→9→45→11→41, with 25 votes of the 41 needed. [S2]
+- The Council of Ten was created in 1310 after the Tiepolo plot, with exceptional powers, to police the patrician
+  order and defend the regime. [S3]
+- The Arsenal, a government-controlled factory for ships and weapons, was established in 1104. [S4]
+- Merchant galley convoys (mude), 1315–1533: the state provided 2–5 galleys per voyage and leased them to merchant
+  companies by public auction (incanto) under Senate rules. [S5]
+- Venice fought its land wars with condottieri hired under contract (condotta); Carmagnola led Venice's wars and was
+  executed in 1432. [S6]
+- The Patriarchate of Venice was created in 1451; the Senate elected the patriarch. [S7]
+- Venetian merchants took part in the Balkan and Black Sea slave trades (Sudak, Tana), mainly supplying domestic
+  servants in Italy and slave soldiers to Mamluk Egypt; the trade shrank after 1453 and the Ottoman conquest of the
+  Crimea in 1475. [S8]
+
+**Mechanics and their basis**
+
+| Mechanic | Basis |
+|---|---|
+| Doge Election (multi-round lot and vote; slow, capture-resistant) | S1, S2 |
+| Great Council approvals | S1 |
+| Council of Ten (counter-espionage, Stability) | S3 |
+| Arsenal (fast ship and caravan production) | S4 |
+| State Convoys (trade routes auctioned to merchant citizens) | S5 |
+| Hired Companies (war armies cost the treasury) | S6 |
+
+- **Codex only (Rule 1, people are never items):** the slave trade (S8) is recorded in the codex and this appendix.
+  No mechanic trades, lists or prices people. Captive labour is **not used**.
+- **Corrected:** spiritual seat "Patriarch's office" exists only from 1451 (S7); the in-game title is "Patriarch",
+  and the codex notes the 1451 date.
+- "Trading Posts by treaty" stays `UNVERIFIED` (not checked).
+
+**Sources**
+- S1 Wikipedia, "Doge (title)". https://en.wikipedia.org/wiki/Doge_(title)
+- S2 Internet Medieval Sourcebook (Fordham), "The Election of the Doge of Venice", from E. M. Tappan (ed.), *The
+  World's Story* V (1914) 51–54. https://sourcebooks.web.fordham.edu/source/dogesvenice.asp
+- S3 Britannica, "Council of Ten". https://www.britannica.com/topic/Council-of-Ten-Venetian-political-organization
+- S4 T. F. Thomas, "Arsenale", *World History Encyclopedia*, 2025. https://www.worldhistory.org/article/2776/arsenale/
+- S5 "Muda (convoy)" (mirror of the Wikipedia article; cites B. Doumerc, "Il dominio del mare", *Storia di Venezia*
+  IV, 1996; S. Montemezzo 2012). https://wikimili.com/en/Muda_(convoy)
+- S6 Britannica, "Condottiere". https://www.britannica.com/topic/condottiere
+- S7 Wikipedia, "Patriarch of Venice". https://en.wikipedia.org/wiki/Patriarch_of_Venice
+- S8 Wikipedia, "Venetian slave trade" (cites *Cambridge World History of Slavery* vol. 2; Roşu 2021; Phillips 1985). https://en.wikipedia.org/wiki/Venetian_slave_trade
+
+---
+
+<a id="basis-clan_chiefdom"></a>
+## 8. Clan Chiefdom: Gaelic Ireland, c. 1250–1600
+
+The spec names "Gaelic Ireland and the Scottish Highlands". Rule 1 asks for one model and one period, so the model
+is **late-medieval Gaelic Ireland**; the Highland (Caledonia) styling is a **labeled extension** of a related Gaelic
+culture.
+
+**How it operated**
+
+- Tanistry: the heir (tanist) was chosen with the king, "the eldest and most worthy of the same blood" (brother,
+  nephew or cousin); abolished in Scotland in the early 17th century. [S1]
+- Brehons were arbitrators and expounders of the law; reparations were paid to the victim's family. [S2] A killer paid
+  a fixed body-fine (éraic) and an honour-price to the kin; Brehon law was outlawed in stages (Statutes of Kilkenny
+  1367, surrender and regrant) and superseded in the 17th century. [S3]
+- Cattle were the main form of wealth; the cattle raid was a social institution; fosterage bound families and
+  allies; poets (filí) praised the king and satirized injustice; masters (ollam) were hereditary. [S4]
+- "Slavery in Ireland had died out by 1200." [S4]
+
+**Mechanics and their basis**
+
+| Mechanic | Basis |
+|---|---|
+| Tanistry (heir named from kin during the chief's life; contests possible) | S1, S4 |
+| Brehon Judges (compensation lowers Tension) | S2, S3 |
+| Poet: praise or satire shifts Legitimacy | S4 |
+| Cattle Wealth; cattle raids as low-level hostility | S4 |
+| Fosterage (platonic only; Relationship addon) | S4 |
+
+- **Removed:** captive labour and slavery. The model period begins after slavery had died out (S4).
+- **Kept `UNVERIFIED`, not implemented:** hostages given to overlords (only passing mentions found).
+
+**Sources**
+- S1 Britannica, "Tanistry". https://www.britannica.com/topic/tanistry
+- S2 Britannica, "Brehon laws". https://www.britannica.com/topic/Brehon-laws
+- S3 Wikipedia, "Early Irish law". https://en.wikipedia.org/wiki/Early_Irish_law
+- S4 Wikipedia, "Gaelic Ireland" (cites K. Nicholls). https://en.wikipedia.org/wiki/Gaelic_Ireland
+
+---
+
+<a id="basis-holy_lordship"></a>
+## 9. Holy Lordship: Classic-period Maya city-states, c. 250–900 CE
+
+**How it operated**
+
+- Divine kingship (k'uhul ajaw); council houses (popol nah) where rulers and lineage heads deliberated; a Terminal
+  Classic shift toward shared council rule (spec sources, kept). [S1–S3]
+- Courts held titles such as sajal, ajk'uhuun, ti'huun, yajaw k'ahk' and the undeciphered "banded bird"; courts
+  combined them differently, and only one polity is known to have held all five. [S4]
+- Captives were a common theme on Late Classic monuments; texts show a variety of fates, so monuments are a poor
+  guide to what happened to them. [S5]
+
+**Mechanics and their basis**
+
+| Mechanic | Basis |
+|---|---|
+| Divine Kingship / Council Rule modes; crisis can shift to Council Rule | S1–S3 |
+| Subordinate Lords (sajal) for secondary settlements | S4 |
+| Monument Records (captures and reigns raise Legitimacy) | S5 |
+| Overlordship among city-states | spec source S2 (`UNVERIFIED` detail) |
+
+- **Captives:** taken in war and recorded on monuments: **confirmed** (S5). **Not put to labour** (no documented
+  labour; S5 says fates varied). Exits: exchange and release.
+- **Codex only:** any rite involving killing or bloodletting (S5 discusses sacrifice) is never performed by NPCs.
+
+**Office names:** Subordinate lord (sajal) confirmed (S4). "Treasurer of tribute", "Master of works", "War captain"
+and "Scribe of records" stay `UNVERIFIED` as descriptive labels.
+
+**Sources**
+- S1 Halperin et al., Ucanal council house, *Antiquity* (spec source). https://www.cambridge.org/core/product/262FF8752F379E82E1CC1F25A2083615
+- S2 *Antiquity* news, "Ancient architecture shows public opinion influenced Maya divine kings" (spec source). https://www.antiquity.ac.uk/news/2026/ancient-architecture-shows-public-opinion-influenced-maya-divine-kings
+- S3 Fash et al., Copán popol nah, *Ancient Mesoamerica* (spec source). https://www.cambridge.org/core/journals/ancient-mesoamerica/article/maya-community-buildings-two-late-classic-popal-nahs-at-copan-honduras/3A0BA709BEA205DFB54237252E499F79
+- S4 University of Cincinnati news on S. E. Jackson, *Politics of the Maya Court* (University of Oklahoma Press, 2013). https://uc.edu/news/articles/legacy/enews/2013/06/uc-research-describes-how-maya-court--and-its-occasionally-exotic-members--tried-to-save-society.html
+- S5 C. C. Earley, "Warfare, Sacrifice, and the Captive Body in Late Classic Maya Sculpture", *Ancient Mesoamerica*
+  34(1), 2023. https://www.cambridge.org/core/journals/ancient-mesoamerica/article/warfare-sacrifice-and-the-captive-body-in-late-classic-maya-sculpture/DF088F2979788BFF06B34A8CDDDEB1E0
+
+Note: S1–S3 were checked by the spec's author; this pass did not re-open them.
+
+---
+
+<a id="basis-ecclesiastical_principality"></a>
+## 10. Ecclesiastical Principality: prince-bishoprics of the Holy Roman Empire, 13th–16th century
+
+**How it operated**
+
+- Prince-bishops were elected by their cathedral chapters and held spiritual and temporal authority; princely
+  status confirmed in 1220 and 1232; market and minting rights; abolished in 1803. [S1]
+- Lay advocates (Vogt, advocatus ecclesiae) protected church institutions, held their courts and led their
+  men-at-arms, in return for supplies, services or a share of church property. [S2]
+- Tithes: a tenth of income in money or produce, enforced by secular law from the 8th century, supporting clergy,
+  churches and the poor. [S3]
+- Labour services on lords' demesnes (serfdom) [S4]; church lords held demesnes like lay lords (general manorial
+  practice; **labeled** as general, not prince-bishopric-specific).
+
+**Mechanics and their basis**
+
+| Mechanic | Basis |
+|---|---|
+| Chapter Election (no dynasty) | S1 |
+| Tithes fund the treasury | S3 |
+| Church Estates as land base, with labour dues | S1, S4 |
+| Almonry: charity relieves unhappiness and famine | S3 (tithe for the poor) |
+| Lay protector (Vogt) leads the military seat | S2 |
+| Holy Days | owned by Religion (07) |
+
+**Office names:** "Lay protector's captain" **corrected** to "Advocate (Vogt)" (S2). "Almoner and treasurer",
+"Cathedral works master", "Chapter envoy" stay `UNVERIFIED` as descriptive labels.
+
+**Sources**
+- S1 H. Tüchle, "Prince-bishop", *New Catholic Encyclopedia* (via Encyclopedia.com). https://encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/prince-bishop
+- S2 Wikipedia, "Advocatus" (cites 1911 Britannica; 1913 Catholic Encyclopedia; C. West 2009). https://en.wikipedia.org/wiki/Advocatus
+- S3 Britannica, "Tithe". https://www.britannica.com/topic/tithe
+- S4 Britannica, "Serfdom". https://www.britannica.com/topic/serfdom
+
+---
+
+<a id="basis-mining_free_town"></a>
+## 11. Mining Free Town: Kutná Hora, c. 1300–1547
+
+**How it operated**
+
+- Silver mined from 1260; in 1300 Wenceslaus II issued the royal mining code (Ius regale montanorum); the town
+  became the seat of the central mint striking Prague groschen; flooding in the deepest mines and thinning ore cut
+  production in the 1530s; the main zone closed in 1543 and groschen production ended in 1547. [S1]
+- The mint was consolidated at the Italian Court after Wenceslaus II's reform; the office of supreme master minter
+  lasted to the 18th century. [S2]
+- Under the code (as summarised by Kutišová, a law thesis): the king's share (urbura) was one-eighth, later
+  one-tenth; urburers were the highest royal mining officials; a mining court needed an urburer and two sworn
+  assessors; a mine was divided into 32 shares held by owners' companies; workers were paid wages, on time, or could
+  claim shares they had worked; the mintmaster (mincmistr) became the central royal official. [S3]
+- Britannica describes the code as a model for central European mining law. [S4]
+
+**Mechanics and their basis**
+
+| Mechanic | Basis |
+|---|---|
+| Mining Freedom: claims and shares, royalty (urbura) to the treasury | S3 |
+| Mining Court resolves disputes | S3 |
+| Mint: ore to emerald coinage (rate from 06 Economy) | S1, S2 |
+| Ore Depletion and Flooding | S1 |
+| Wage labour in the mines | S3 |
+
+- **Labeled departure:** Minecraft has no silver; emeralds stand in for silver coinage.
+- **Labeled departure:** the town, mines and mint answered to the Bohemian crown; here it is an independent
+  chartered town whose burgher council chooses the Mintmaster (spec).
+- S3 is a student thesis; its points are labeled "secondary (thesis)" in the codex until checked against a
+  published work (risk R-G3).
+
+**Spec items:** wage labour: **confirmed** (S3, secondary). Royal mining code: confirmed (S1); the spec cited
+Britannica, but the Britannica entry read for this appendix only calls it a model for other mining laws (S4).
+
+**Sources**
+- S1 Wikipedia, "Kutná Hora" (cites the town's history and UNESCO). https://en.wikipedia.org/wiki/Kutna_Hora
+- S2 Wikipedia, "Italian Court". https://en.wikipedia.org/wiki/Italian_Court
+- S3 A. Kutišová, *Ius regale montanorum a mincovní reforma*, diploma thesis, Faculty of Law, University of West
+  Bohemia, Plzeň, 2013. https://dspace5.zcu.cz/bitstream/11025/9546/1/Ius%20regale%20montanorum%20%20a%20mincovni%20reforma.pdf
+- S4 Britannica, "Ius Regale Montanorum". https://britannica.com/topic/Ius-Regale-Montanorum
+
+---
+
+<a id="basis-military_order_state"></a>
+## 12. Military Order State: the Teutonic Order in Prussia, c. 1230–1525
+
+**How it operated**
+
+- The grand master was assisted by a grand commander (deputy), a marshal (arms and war), a hospitaller (medical
+  care), a keeper of the wardrobe (drapier) and a treasurer; holdings formed provinces (Balleien) under land
+  commanders; the chapter elected grand masters (1498, 1511 recorded). [S1]
+- The conquest of Prussia began in 1231–33 under Hermann Balk with volunteer laymen from Germany; most of the native
+  Prussian population was killed, especially in the 1261–83 rebellion; German peasants were brought in. [S1, S2]
+- The campaigns aimed to Christianize the Prussians under duress; the Treaty of Christburg (1249) gave converts
+  liberties, partly lost after the uprising. [S3]
+- Tannenberg (Grunwald), 15 July 1410, was a disastrous defeat; Albrecht turned Prussia into a secular duchy. [S1]
+
+**Mechanics and their basis**
+
+| Mechanic | Basis |
+|---|---|
+| Chapter Election of the Grand Master | S1 |
+| Officer seats map one-to-one to the council | S1 |
+| Commanderies (each settlement a fortified house under a commander) | S1 |
+| Recruitment from outside (members by vow, not birth) | S1 (recruits from Germany); vows `UNVERIFIED` |
+| Conquest with conversion pressure on conquered settlements (Religion 07) | S2, S3 |
+
+- **Presentation (Rule 1):** the conquest's killings are recorded in the codex as history, never depicted.
+- **Not applicable:** the jizya (spec; Rule 1).
+
+**Spec items:** conquest and conversion of the Prussians: **confirmed** (S1–S3).
+
+**Sources**
+- S1 "Teutonic Knights", *New Catholic Encyclopedia* (via Encyclopedia.com). https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/teutonic-knights
+- S2 Britannica, "Teutonic Order". https://www.britannica.com/topic/Teutonic-Order
+- S3 Wikipedia, "Prussian Crusade" (cites E. Christiansen; M. Wyatt). https://en.wikipedia.org/wiki/Prussian_Crusade
+
+---
+
+<a id="basis-sultanate"></a>
+## 13. Sultanate: Ottoman Empire, 15th–16th century
+
+**How it operated**
+
+- Jizya: paid by non-Muslim men of means, who received protection of life and property and the right to practise
+  their religion; the poor, the elderly, women, serfs, religious functionaries and the mentally ill generally did
+  not pay; ʿUmar exempted a tribe that agreed to serve in the army. [S1] In the Ottoman Empire the cizye was paid by
+  Christian and Jewish subjects and was a major revenue; in 1585 about 2,000 villagers near Debar revolted over an
+  increase; a 1686 register lists a third of the previous year's payers as fugitives. [S2]
+- Devshirme: first recorded 1438; boys about 7–20 from Christian subjects, taken every 3–4 years (sometimes yearly);
+  orphans, only sons, married men, Muslims (except Bosnians), Jews and the major cities were exempt; recruits were
+  converted; Muslims were admitted from 1594; it effectively stopped by 1648 and was abolished early in Ahmet III's
+  reign. [S3]
+- The state took one-fifth of slaves captured in war; the first Janissary units came from prisoners of war and
+  slaves; Janissaries were salaried (3 akçe a day under Ahmet I), received accession donatives, first revolted for pay
+  in 1449, and could not marry before retirement until 1566; their commander was the ağa. [S4]
+- Timars: grants of revenue in return for service, often in place of salaries; the ruling class and the subject
+  reaya; communities with considerable autonomy. [S5, S6]
+- The Imperial Council (Divan) was chaired by the Grand Vizier from Mehmed II's reign; members included viziers,
+  kadıaskers, defterdars (treasurers) and the nişancı. [S7]
+- Millet: "no such system existed in the fifteenth century" (Braude); before the 19th century communities had
+  significant autonomy without a systematic structure. [S8]
+- Succession: open succession among the sultan's sons, who held provincial governorships; the first to seize the
+  capital usually ruled; fratricide on accession was practised. [S9]
+
+**Mechanics and their basis**
+
+| Mechanic | Basis |
+|---|---|
+| Jizya: per-head emerald tax on adult men of a protected religion; exempt poor, elderly, women, religious functionaries; payers keep their religion and are exempt from the guard levy | S1, S2 |
+| Conversion to the state religion ends the payment | **labeled inference** from dhimmi status (S1 does not state it) |
+| Devshirme Levy: periodic levy of subject-faith citizens into Janissary or palace training | S3 |
+| Janissary Corps: salaried elite guards, Loyalty depends on pay | S4 |
+| Ruler's fifth of war captives (pençik) | S4 |
+| Timar Grants: settlements granted to cavalry commanders for service | S5, S6 |
+| Grand Vizier presides over the Divan | S7 |
+| Communal autonomy for protected religions | S8 (**corrected**: not a formal "millet system") |
+| Open dynastic succession among sons with provincial governorships | S9 |
+
+- **Labeled simplification (spec):** the levy applies only to citizens at the moment they come of age; the mechanic
+  never acts on child citizens.
+- **Codex only (Rule 1):** fratricide is recorded, never performed by an NPC; succession contests resolve as
+  political events.
+- **Event basis:** "Jizya exemption dispute" and "Resistance to the devshirme levy" draw on S2 (1585 revolt, fugitives)
+  and S3 (exemptions).
+
+**Spec items:** pençik: **confirmed** (S4). Timar: **confirmed** (S5, S6). Grand Vizier and Divan: **confirmed**
+(S7). Millet: **corrected** (S8). Succession: **confirmed** (S9).
+
+**Office names:** Chief treasurer (Baş defterdar; S7 confirms defterdars), Commander of the Janissaries (ağa; S4),
+Grand Vizier (S7): confirmed. "Chief architect" and "Chief religious authority" stay `UNVERIFIED`.
+
+**Sources**
+- S1 Britannica, "Jizya". https://www.britannica.com/topic/jizya
+- S2 Wikipedia, "Taxation in the Ottoman Empire" (cites Zürcher 2010; F. Acun 2002; N. Malcolm). https://en.wikipedia.org/wiki/Taxation_in_the_Ottoman_Empire
+- S3 Wikipedia, "Devshirme" (cites S. Shaw 1976; H. İnalcık; C. Kafadar; others). https://en.wikipedia.org/wiki/Devshirme
+- S4 Wikipedia, "Janissary" (one-fifth tax cites C. Kafadar 1995; marriage cites Cleveland and Bunton 2013). https://en.wikipedia.org/wiki/Janissary
+- S5 Britannica, "Timar". https://www.britannica.com/topic/timar
+- S6 Britannica, "Ottoman Empire: Classical Ottoman society and administration". https://www.britannica.com/place/Ottoman-Empire/Classical-Ottoman-society-and-administration
+- S7 Wikipedia, "Imperial Council (Ottoman Empire)". https://en.wikipedia.org/wiki/Imperial_Council_(Ottoman_Empire)
+- S8 Wikipedia, "Millet (Ottoman Empire)" (cites B. Braude, "Foundation Myths of the Millet System"). https://en.wikipedia.org/wiki/Millet_(Ottoman_Empire)
+- S9 Wikipedia, "Ottoman dynasty" (cites D. Quataert 2005; H. E. Çıpa 2017). https://en.wikipedia.org/wiki/Ottoman_dynasty
+
+---
+
+## Captive labour: which governments may use it (section 1.5)
+
+Only where the model documents it, and only the documented work:
+
+| Government | Captive labour | Work | Exits | Basis |
+|---|---|---|---|---|
+| Jarldom | yes | farm (fences, fields, livestock, peat) | manumission (freed keep an obligation), ransom, exchange | Jarldom S7 |
+| Polis | yes | state (emerald) mines only | ransom, exchange | Polis S7 |
+| Pharaonic Throne | yes | farm on crown estates (**labeled inference**) | exchange | Pharaonic S5, S6 |
+| Monarchy | no (ransom only) | none | ransom, exchange | Monarchy S7, S8 |
+| Sultanate | no labour; the ruler's fifth of captives feeds the Janissary corps (adults only) | guard training | ransom, exchange | Sultanate S4 |
+| Holy Lordship | captives recorded on monuments, no labour | none | exchange, release | Holy Lordship S5 |
+| All others | no | none | ransom, exchange | removed or not documented |
+
+Rule 1 limits apply in every row: never children (labeled departure), never items or listings, never courtship,
+romance or marriage, no graphic depiction. Config `enableCaptiveLabor` (default on) switches all of it off.
+
+## Source quality notes
+
+- Encyclopedias (Britannica, New Catholic Encyclopedia), university and museum pages and peer-reviewed articles are
+  the main sources. Wikipedia is used where it cites scholarship, and the scholarly source is named.
+- The University of Vermont page (Polis S4) has no named author; its points are also in Britannica S1–S3, except the
+  treasurers and boards of ten.
+- The Kutná Hora details (S3) come from a student thesis: labeled.
+- `UNVERIFIED` items left after this pass are listed in [risks-and-questions.md](risks-and-questions.md) (R-G1).

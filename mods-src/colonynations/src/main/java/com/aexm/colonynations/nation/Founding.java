@@ -6,6 +6,8 @@ import com.aexm.colonynations.data.NameList;
 import com.aexm.colonynations.data.SettlementTemplate;
 import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Relations;
+import com.aexm.colonynations.government.Climates;
+import com.aexm.colonynations.government.Governments;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.BuildingRecord;
 import com.aexm.colonynations.settlement.Resource;
@@ -31,6 +33,8 @@ import java.util.SplittableRandom;
  *         culture whose capital is within {@code joinDistance} and that has fewer than {@code maxSettlements}
  *         (default 4); otherwise it founds a new nation and becomes its capital.</li>
  *     <li>Starting tier: Hamlet 60%, Village 30%, Town 10% (config); buildings from settlement_templates.</li>
+ *     <li>Government (Government v2, spec 01): {@link Governments#found} from culture, climate, style pack and
+ *         personalities; the settlement's climate comes from its biome tags ({@link Climates}).</li>
  * </ul>
  */
 public final class Founding
@@ -96,6 +100,8 @@ public final class Founding
         s.state = SettlementState.ABSTRACT;
         s.leaderName = Names.leader(names, rng);
 
+        s.climate = Climates.classify(content, biomeTags);
+
         final double tierRoll = rng.nextDouble();
         final SettlementTier tier = tierRoll < settings.townChance() ? SettlementTier.TOWN
             : tierRoll < settings.townChance() + settings.villageChance() ? SettlementTier.VILLAGE : SettlementTier.HAMLET;
@@ -109,6 +115,11 @@ public final class Founding
         if (nation == null)
         {
             nation = newNation(state, content, culture, names, s, rng, settings);
+        }
+        if (s.plannedStyle == null)
+        {
+            // A town that joins a nation builds in a style that suits the nation's government when its culture has one.
+            s.plannedStyle = Governments.plannedStylePack(culture, nation.government == null ? null : content.governments.get(nation.government), s.id);
         }
         s.nation = nation.id;
         nation.settlements.add(s.id);
@@ -180,19 +191,24 @@ public final class Founding
         n.kind = NationKind.AI;
         n.culture = culture.id;
         n.name = capital.name;
+        // The name-list form is only the fallback now: the government gives the form (a Kingdom is always a Monarchy).
         n.nameForm = Names.form(names, rng);
-        String gov = Rng.weighted(rng, culture.governments);
-        if (gov == null && !content.governments.isEmpty())
-        {
-            gov = content.governments.keySet().iterator().next();
-        }
-        n.government = gov;
+        // One draw, where the government used to be rolled, so every later roll of the founding stream is unchanged.
+        final long govSeed = rng.nextLong();
         n.personalities = twoPersonalities(content, culture, rng);
         n.capital = capital.id;
         n.leaderName = capital.leaderName;
         n.leaderSeed = rng.nextLong();
         n.foundedDay = state.day;
         n.lastDecisionDay = state.day;
+        // Government v2 (docs/government/design.md): style pack first, then the government from culture, climate,
+        // style and personalities, then its traits, the leader's traits, the stats and the council.
+        capital.plannedStyle = Governments.plannedStylePack(culture, null, capital.id);
+        Governments.found(n, content, culture, capital.climate, capital.plannedStyle, names, govSeed, state.day);
+        if (n.government == null && !content.governments.isEmpty())
+        {
+            n.government = content.governments.keySet().iterator().next();
+        }
         state.nations.put(n.id, n);
 
         // AI nations whose capitals are within relationRadius know each other from the start (neighbours), so AI-to-AI

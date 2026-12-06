@@ -1,0 +1,58 @@
+{
+  "decisionIntervalDays": 2,
+  "acceptanceThreshold": 4.0,
+  "successionChance": 0.012,
+  "allowedTreaties": [
+    "open_borders",
+    "trade_agreement",
+    "non_aggression",
+    "defensive_pact",
+    "alliance",
+    "marriage_alliance"
+  ],
+  "basis": "basis-clan_chiefdom",
+  "climates": {
+    "highland": 1.5,
+    "cold": 1.5
+  },
+  "otherClimates": 0.5,
+  "stylePacks": [
+    "Caledonia"
+  ],
+  "forcedStylePacks": [],
+  "nameForms": [
+    "clan"
+  ],
+  "succession": "tanistry",
+  "stats": {
+    "stability": 50,
+    "legitimacy": 55,
+    "authority": 50
+  },
+  "personalityNudge": {
+    "proud": 0.3,
+    "isolationist": 0.2
+  },
+  "institutions": [
+    {
+      "id": "tanistry",
+      "source": "S1"
+    },
+    {
+      "id": "brehon_judges",
+      "source": "S2"
+    },
+    {
+      "id": "poet",
+      "source": "S4"
+    },
+    {
+      "id": "cattle_wealth",
+      "source": "S4"
+    },
+    {
+      "id": "fosterage",
+      "source": "S4"
+    }
+  ]
+}

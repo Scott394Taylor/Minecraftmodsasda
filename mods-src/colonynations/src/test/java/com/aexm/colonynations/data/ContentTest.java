@@ -14,7 +14,7 @@ class ContentTest
         final Content c = TestContent.get();
         assertEquals(java.util.List.of(), c.problems, "datapack problems");
         assertTrue(c.cultures.size() >= 5, "5 cultures");
-        assertEquals(5, c.governments.size());
+        assertEquals(13, c.governments.size());
         assertEquals(8, c.personalities.size());
         assertTrue(c.treaties.keySet().containsAll(java.util.List.of("open_borders", "trade_agreement", "non_aggression",
             "research_exchange", "defensive_pact", "alliance", "marriage_alliance")));

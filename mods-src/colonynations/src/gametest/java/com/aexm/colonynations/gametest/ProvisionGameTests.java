@@ -189,6 +189,12 @@ public final class ProvisionGameTests
                     rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
                     rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, level.getServer());
                     IMinecoloniesAPI.getInstance().getConfig().getServer().enableColonyRaids.set(false);
+                    // Citizens work by day, so how long hoeing and planting take depends on the hour this batch starts at,
+                    // and that depends on the batches that ran before it. Start at dawn, so the 36000-tick limit of
+                    // WAIT_CROPS means the same in every run; the hour found is logged.
+                    final long hour = level.getDayTime() % 24000L;
+                    level.setDayTime(level.getDayTime() - hour + 24000L);
+                    note("day time at batch start was " + hour + " of 24000; set to dawn");
                     check(Provisioner.enabled() && NationsConfig.PROVIDE_TOOLS.get() && NationsConfig.AI_PLANTING.get(),
                         "tools or planting are turned off in the config");
                     forceLoad(X, Z, FORCE_CHUNKS);

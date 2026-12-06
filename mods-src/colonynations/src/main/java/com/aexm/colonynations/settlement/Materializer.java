@@ -327,7 +327,10 @@ public final class Materializer
         job = j;
     }
 
-    /** Style packs to try, in order: the culture's own that are installed (rotated per settlement), then the default. */
+    /**
+     * Style packs to try, in order: the pack already used, the pack planned at founding (Government v2: it decided the
+     * government), the culture's own that are installed (rotated per settlement), then the default.
+     */
     static List<String> packs(final Settlement s, final CultureDef culture)
     {
         final List<String> own = new ArrayList<>();
@@ -345,6 +348,10 @@ public final class Materializer
         if (s.stylePack != null && StructurePacks.hasPack(s.stylePack))
         {
             out.add(s.stylePack);
+        }
+        if (s.plannedStyle != null && StructurePacks.hasPack(s.plannedStyle))
+        {
+            out.add(s.plannedStyle);
         }
         if (!own.isEmpty())
         {

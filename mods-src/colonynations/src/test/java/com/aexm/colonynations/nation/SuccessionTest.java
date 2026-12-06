@@ -50,8 +50,8 @@ class SuccessionTest
     {
         final Content content = TestContent.get();
         assertEquals(0.004, Succession.dailyChance(content.governments.get("monarchy")), 1e-12, "0.008 / 2");
-        assertEquals(0.0008, Succession.dailyChance(content.governments.get("council")), 1e-12, "0.004 / 5");
-        assertEquals(0.006, Succession.dailyChance(content.governments.get("tribal_chiefdom")), 1e-12, "0.012 / 2");
+        assertEquals(0.0008, Succession.dailyChance(content.governments.get("polis")), 1e-12, "0.004 / 5");
+        assertEquals(0.006, Succession.dailyChance(content.governments.get("clan_chiefdom")), 1e-12, "0.012 / 2");
     }
 
     @Test

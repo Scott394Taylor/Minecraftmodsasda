@@ -1,0 +1,74 @@
+{
+  "decisionIntervalDays": 5,
+  "acceptanceThreshold": 8.0,
+  "successionChance": 0.004,
+  "allowedTreaties": [
+    "open_borders",
+    "trade_agreement",
+    "non_aggression",
+    "research_exchange",
+    "defensive_pact",
+    "alliance"
+  ],
+  "basis": "basis-polis",
+  "climates": {
+    "savanna": 1.5,
+    "maritime": 1.5,
+    "temperate": 1.2
+  },
+  "otherClimates": 0.5,
+  "stylePacks": [
+    "Ancient Athens"
+  ],
+  "forcedStylePacks": [],
+  "nameForms": [
+    "polis"
+  ],
+  "succession": "elected_yearly",
+  "stats": {
+    "stability": 55,
+    "legitimacy": 75,
+    "authority": 30
+  },
+  "personalityNudge": {
+    "scholarly": 0.5,
+    "mercantile": 0.2
+  },
+  "institutions": [
+    {
+      "id": "assembly",
+      "source": "S1"
+    },
+    {
+      "id": "sortition",
+      "source": "S1"
+    },
+    {
+      "id": "elected_generals",
+      "source": "S2"
+    },
+    {
+      "id": "ostracism",
+      "source": "S3"
+    },
+    {
+      "id": "liturgies",
+      "source": "S4"
+    },
+    {
+      "id": "metics",
+      "source": "S6"
+    },
+    {
+      "id": "laurion_mines",
+      "source": "S7"
+    }
+  ],
+  "captiveLabor": {
+    "work": "mine",
+    "exits": [
+      "ransom",
+      "exchange"
+    ]
+  }
+}

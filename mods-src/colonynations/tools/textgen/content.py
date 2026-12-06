@@ -15,7 +15,6 @@ CULTURES = {
         biomeTags={"c:is_plains": 1.0, "c:is_forest": 0.8, "c:is_temperate/overworld": 0.5, "c:is_birch_forest": 0.6},
         avoidBiomeTags=["c:is_ocean", "c:is_river", "c:is_desert", "c:is_icy"],
         resourceBonus={"food": 1.15, "wood": 1.1},
-        governments={"monarchy": 3, "council": 2, "merchant_republic": 1},
         personalities={"peaceful": 1.5, "mercantile": 1.2, "pious": 1.0, "proud": 0.8},
         virtues={"generosity": 1.0, "humility": 0.8, "tradition": 0.6, "piety": 0.4, "honesty": 0.3, "thrift": -0.4, "haste": -0.6, "boasting": -0.8, "mockery": -1.0},
         weight=1.2),
@@ -25,7 +24,6 @@ CULTURES = {
         biomeTags={"c:is_taiga": 1.0, "c:is_snowy": 0.8, "c:is_cold/overworld": 0.6, "c:is_tree/coniferous": 0.5},
         avoidBiomeTags=["c:is_ocean", "c:is_river", "c:is_hot/overworld", "c:is_desert"],
         resourceBonus={"wood": 1.2, "ore": 1.1, "food": 0.9},
-        governments={"tribal_chiefdom": 3, "monarchy": 2, "council": 1},
         personalities={"proud": 1.4, "expansionist": 1.2, "isolationist": 1.1, "pious": 0.8},
         virtues={"courage": 1.0, "honesty": 1.0, "boasting": 0.4, "thrift": 0.2, "humility": -0.3, "mockery": -0.4, "flattery": -1.0},
         weight=1.0),
@@ -35,7 +33,6 @@ CULTURES = {
         biomeTags={"c:is_desert": 1.0, "c:is_savanna": 0.8, "c:is_badlands": 0.5, "c:is_hot/overworld": 0.5, "c:is_dry/overworld": 0.4},
         avoidBiomeTags=["c:is_ocean", "c:is_river", "c:is_snowy", "c:is_icy"],
         resourceBonus={"goods": 1.2, "luxury": 1.2, "food": 0.85},
-        governments={"merchant_republic": 3, "theocracy": 1, "monarchy": 1},
         personalities={"mercantile": 1.8, "opportunistic": 1.2, "scholarly": 1.0, "pious": 0.8},
         virtues={"thrift": 1.0, "curiosity": 0.6, "flattery": 0.4, "generosity": 0.3, "honesty": 0.2, "tradition": -0.2, "haste": -0.4, "mockery": -1.0},
         weight=1.0),
@@ -45,7 +42,6 @@ CULTURES = {
         biomeTags={"c:is_jungle": 1.0, "c:is_lush": 0.7, "c:is_wet/overworld": 0.5, "c:is_swamp": 0.4, "c:is_floral": 0.4},
         avoidBiomeTags=["c:is_ocean", "c:is_river", "c:is_snowy", "c:is_desert"],
         resourceBonus={"food": 1.1, "luxury": 1.15},
-        governments={"council": 2, "theocracy": 2, "monarchy": 1},
         personalities={"scholarly": 1.6, "pious": 1.3, "peaceful": 1.1, "isolationist": 0.9},
         virtues={"tradition": 1.0, "humility": 1.0, "piety": 0.6, "flattery": 0.2, "haste": -1.0, "boasting": -1.0, "mockery": -1.0},
         weight=0.9),
@@ -55,7 +51,6 @@ CULTURES = {
         biomeTags={"c:is_mountain": 1.0, "c:is_hill": 0.8, "c:is_windswept": 0.7, "c:is_plateau": 0.5, "c:is_stony_shores": 0.3},
         avoidBiomeTags=["c:is_ocean", "c:is_river", "c:is_mountain/peak"],
         resourceBonus={"stone": 1.3, "ore": 1.25, "food": 0.85},
-        governments={"council": 2, "monarchy": 2, "tribal_chiefdom": 1},
         personalities={"proud": 1.5, "isolationist": 1.3, "scholarly": 1.0, "expansionist": 0.8},
         virtues={"tradition": 0.8, "honesty": 0.8, "thrift": 0.6, "courage": 0.4, "curiosity": -0.4, "haste": -0.5, "flattery": -0.8},
         weight=0.9),
@@ -101,17 +96,7 @@ NATION_FORMS = {
     "court": "Court of %s", "dominion": "Dominion of %s", "hold": "Hold of %s", "thanedom": "Thanedom of %s",
 }
 
-GOVERNMENTS = {
-    "council": dict(name="Council", decisionIntervalDays=5, acceptanceThreshold=8.0, successionChance=0.004,
-                    allowedTreaties=["open_borders", "trade_agreement", "non_aggression", "research_exchange", "defensive_pact", "alliance"]),
-    "monarchy": dict(name="Monarchy", decisionIntervalDays=2, acceptanceThreshold=5.0, successionChance=0.008, allowedTreaties=[]),
-    "merchant_republic": dict(name="Merchant Republic", decisionIntervalDays=3, acceptanceThreshold=6.0, successionChance=0.006,
-                              allowedTreaties=["open_borders", "trade_agreement", "non_aggression", "research_exchange", "defensive_pact", "alliance"]),
-    "theocracy": dict(name="Theocracy", decisionIntervalDays=4, acceptanceThreshold=7.0, successionChance=0.005,
-                      allowedTreaties=["open_borders", "trade_agreement", "non_aggression", "defensive_pact", "alliance", "marriage_alliance"]),
-    "tribal_chiefdom": dict(name="Tribal Chiefdom", decisionIntervalDays=2, acceptanceThreshold=4.0, successionChance=0.012,
-                            allowedTreaties=["open_borders", "trade_agreement", "non_aggression", "defensive_pact", "alliance", "marriage_alliance"]),
-}
+# Governments: see government.py (Government v2, spec 01). Cultures get their government weights there too.
 
 PERSONALITIES = {
     "mercantile": dict(name="Mercantile", values={"trade": 1.6, "peace": 1.1, "independence": 0.9}, needs={"production": 1.3},

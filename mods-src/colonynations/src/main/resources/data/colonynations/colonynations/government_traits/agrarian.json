@@ -1,0 +1,16 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "food": 0.15
+  },
+  "drawbacks": {
+    "production": -0.1
+  },
+  "governments": {
+    "pharaonic_throne": 2
+  },
+  "climates": {
+    "temperate": 1.5,
+    "savanna": 1.5
+  }
+}

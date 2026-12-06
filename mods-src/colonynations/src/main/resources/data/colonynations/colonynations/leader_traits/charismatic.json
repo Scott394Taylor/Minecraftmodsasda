@@ -1,0 +1,11 @@
+{
+  "weight": 1.0,
+  "benefits": {
+    "legitimacy": 8,
+    "influence": 0.1
+  },
+  "drawbacks": {
+    "successionShock": 0.2
+  },
+  "excludes": []
+}

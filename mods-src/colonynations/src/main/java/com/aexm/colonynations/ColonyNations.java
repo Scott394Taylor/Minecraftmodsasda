@@ -6,6 +6,7 @@ import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.MineColoniesHooks;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.TalkService;
+import com.aexm.colonynations.council.CouncilJobs;
 import com.aexm.colonynations.data.NationsDataLoader;
 import com.aexm.colonynations.network.NationsNetwork;
 import com.mojang.logging.LogUtils;
@@ -42,6 +43,7 @@ public final class ColonyNations
         container.registerConfig(ModConfig.Type.SERVER, NationsConfig.SPEC);
         modBus.addListener(ColonyNations::onCommonSetup);
         modBus.addListener(NationsNetwork::register);
+        CouncilJobs.register(modBus);
 
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, NationsService::onServerTick);
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, NationsDataLoader::register);
@@ -57,5 +59,7 @@ public final class ColonyNations
     private static void onCommonSetup(final FMLCommonSetupEvent event)
     {
         event.enqueueWork(MineColoniesHooks::register);
+        // Government v2: the six council seats become jobs in the Town Hall (docs/government/ground-truth.md).
+        event.enqueueWork(CouncilJobs::attachToTownHall);
     }
 }

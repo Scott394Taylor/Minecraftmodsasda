@@ -1,0 +1,8 @@
+{
+  "priority": 80,
+  "tags": [
+    "c:is_taiga",
+    "c:is_snowy",
+    "c:is_cold/overworld"
+  ]
+}

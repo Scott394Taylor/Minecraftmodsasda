@@ -11,8 +11,8 @@ import java.util.List;
  * Envoys (spec B1; Phase 3, docs/12-phase-3.md "Envoys"). Travel uses the caravan formulas so both feel the same:
  * <pre>
  *   travel days = ceil(max(1, distance / blocksPerDay))                     (no roads in Phase 3)
- *   answer day  = arrival + floor(government.decisionIntervalDays / 2)      (council 2, merchant republic 1,
- *                                                                            monarchy 1, theocracy 2, tribal chiefdom 1)
+ *   answer day  = arrival + floor(government.decisionIntervalDays / 2)      (polis 2, merchant republic 1,
+ *                                                                            monarchy 1, ecclesiastical principality 2, clan chiefdom 1)
  *   lost        = roll &lt; Caravans.risk(distance, riskPer1000, no road, hostile land when standing is Unfriendly or worse, no escort)
  * </pre>
  * One envoy per pair of nations at a time. The answer is known to the sender on the answer day (no return trip is

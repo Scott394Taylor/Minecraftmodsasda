@@ -1,0 +1,72 @@
+{
+  "decisionIntervalDays": 4,
+  "acceptanceThreshold": 7.0,
+  "successionChance": 0.005,
+  "allowedTreaties": [
+    "open_borders",
+    "trade_agreement",
+    "non_aggression",
+    "defensive_pact",
+    "alliance",
+    "marriage_alliance"
+  ],
+  "basis": "basis-pharaonic_throne",
+  "climates": {
+    "arid": 2.0,
+    "savanna": 1.2
+  },
+  "otherClimates": 0.5,
+  "stylePacks": [
+    "Desert Oasis"
+  ],
+  "forcedStylePacks": [],
+  "nameForms": [
+    "throne"
+  ],
+  "succession": "hereditary",
+  "stats": {
+    "stability": 60,
+    "legitimacy": 70,
+    "authority": 75
+  },
+  "personalityNudge": {
+    "proud": 0.4,
+    "pious": 0.2
+  },
+  "institutions": [
+    {
+      "id": "inundation_corvee",
+      "source": "S3"
+    },
+    {
+      "id": "vizier",
+      "source": "S2"
+    },
+    {
+      "id": "nome_governors",
+      "source": "S3"
+    },
+    {
+      "id": "ration_economy",
+      "source": "S4"
+    },
+    {
+      "id": "flood_measure",
+      "source": "S4"
+    },
+    {
+      "id": "temple_exemption",
+      "source": "S5"
+    },
+    {
+      "id": "crown_estate_captives",
+      "source": "S5"
+    }
+  ],
+  "captiveLabor": {
+    "work": "farm",
+    "exits": [
+      "exchange"
+    ]
+  }
+}

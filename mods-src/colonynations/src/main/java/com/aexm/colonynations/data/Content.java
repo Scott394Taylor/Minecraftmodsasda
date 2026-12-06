@@ -17,13 +17,15 @@ import java.util.function.Consumer;
  * cross-reference checks are unit tested; {@code NationsDataLoader} feeds it from the resource manager on /reload.
  * <p>
  * Folders under {@code data/<namespace>/colonynations/}: cultures, governments, personalities, treaties, events,
- * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters. Ids are the file names; a later
+ * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
+ * climates. Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
 public final class Content
 {
     public static final List<String> FOLDERS = List.of("cultures", "governments", "personalities", "treaties", "events",
-        "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters");
+        "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
+        "leader_traits", "climates");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -38,6 +40,10 @@ public final class Content
     public final Map<String, BuildingProfile> buildings;
     public final Map<String, SettlementTemplate> templates;
     public final Map<String, EncounterDef> encounters;
+    public final Map<String, GovTraitDef> govTraits;
+    public final Map<String, LeaderTraitDef> leaderTraits;
+    /** Sorted by priority (lowest first), so classification walks them in order. */
+    public final Map<String, ClimateDef> climates;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -53,6 +59,12 @@ public final class Content
         buildings = Collections.unmodifiableMap(b.buildings);
         templates = Collections.unmodifiableMap(b.templates);
         encounters = Collections.unmodifiableMap(b.encounters);
+        govTraits = Collections.unmodifiableMap(b.govTraits);
+        leaderTraits = Collections.unmodifiableMap(b.leaderTraits);
+        final Map<String, ClimateDef> sorted = new LinkedHashMap<>();
+        b.climates.values().stream().sorted(java.util.Comparator.comparingInt((ClimateDef c) -> c.priority).thenComparing(c -> c.id))
+            .forEach(c -> sorted.put(c.id, c));
+        climates = Collections.unmodifiableMap(sorted);
         problems = List.copyOf(b.problems);
     }
 
@@ -74,6 +86,9 @@ public final class Content
         final Map<String, BuildingProfile> buildings = new LinkedHashMap<>();
         final Map<String, SettlementTemplate> templates = new LinkedHashMap<>();
         final Map<String, EncounterDef> encounters = new LinkedHashMap<>();
+        final Map<String, GovTraitDef> govTraits = new LinkedHashMap<>();
+        final Map<String, LeaderTraitDef> leaderTraits = new LinkedHashMap<>();
+        final Map<String, ClimateDef> climates = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -111,6 +126,9 @@ public final class Content
                         }
                     });
                     case "encounters" -> put(encounters, id, GSON.fromJson(json, EncounterDef.class), d -> d.id = id);
+                    case "government_traits" -> put(govTraits, id, GSON.fromJson(json, GovTraitDef.class), d -> d.id = id);
+                    case "leader_traits" -> put(leaderTraits, id, GSON.fromJson(json, LeaderTraitDef.class), d -> d.id = id);
+                    case "climates" -> put(climates, id, GSON.fromJson(json, ClimateDef.class), d -> d.id = id);
                     default -> problems.add("unknown folder " + folder + " for " + id);
                 }
             }
@@ -136,6 +154,68 @@ public final class Content
         {
             crossCheck();
             return new Content(this);
+        }
+
+        /**
+         * Government v2: fills null collections a datapack left out, drops unknown climates, governments and traits
+         * from the weight maps, and drops leader-trait exclusions that point nowhere.
+         */
+        private void governmentChecks()
+        {
+            for (final GovernmentDef g : governments.values())
+            {
+                if (g.allowedTreaties == null) g.allowedTreaties = new ArrayList<>();
+                if (g.climates == null) g.climates = new LinkedHashMap<>();
+                if (g.stylePacks == null) g.stylePacks = new ArrayList<>();
+                if (g.forcedStylePacks == null) g.forcedStylePacks = new ArrayList<>();
+                if (g.nameForms == null) g.nameForms = new ArrayList<>();
+                if (g.stats == null) g.stats = new LinkedHashMap<>();
+                if (g.personalityNudge == null) g.personalityNudge = new LinkedHashMap<>();
+                if (g.institutions == null) g.institutions = new ArrayList<>();
+                if (!climates.isEmpty())
+                {
+                    g.climates.keySet().removeIf(c -> {
+                        final boolean bad = !climates.containsKey(c);
+                        if (bad)
+                        {
+                            problems.add("government " + g.id + ": unknown climate " + c);
+                        }
+                        return bad;
+                    });
+                }
+            }
+            for (final GovTraitDef t : govTraits.values())
+            {
+                if (t.benefits == null) t.benefits = new LinkedHashMap<>();
+                if (t.drawbacks == null) t.drawbacks = new LinkedHashMap<>();
+                if (t.governments == null) t.governments = new LinkedHashMap<>();
+                if (t.climates == null) t.climates = new LinkedHashMap<>();
+                t.governments.keySet().removeIf(g -> !governments.containsKey(g));
+                if (t.benefits.isEmpty() || t.drawbacks.isEmpty())
+                {
+                    problems.add("government trait " + t.id + ": needs at least one benefit and one drawback");
+                }
+            }
+            for (final LeaderTraitDef t : leaderTraits.values())
+            {
+                if (t.benefits == null) t.benefits = new LinkedHashMap<>();
+                if (t.drawbacks == null) t.drawbacks = new LinkedHashMap<>();
+                if (t.excludes == null) t.excludes = new ArrayList<>();
+                t.excludes.removeIf(x -> !leaderTraits.containsKey(x));
+                if (t.benefits.isEmpty() || t.drawbacks.isEmpty())
+                {
+                    problems.add("leader trait " + t.id + ": needs at least one benefit and one drawback");
+                }
+            }
+            for (final ClimateDef c : climates.values())
+            {
+                if (c.tags == null) c.tags = new ArrayList<>();
+            }
+            for (final CultureDef c : cultures.values())
+            {
+                if (c.traitWeights == null) c.traitWeights = new LinkedHashMap<>();
+                c.traitWeights.keySet().removeIf(t -> !govTraits.containsKey(t));
+            }
         }
 
         /** Drops definitions that point at things that do not exist, so the simulation never meets a dangling id. */
@@ -168,6 +248,7 @@ public final class Content
                     return bad;
                 });
             }
+            governmentChecks();
             for (final TreatyDef t : treaties.values())
             {
                 for (final String req : t.requiresTreaties)

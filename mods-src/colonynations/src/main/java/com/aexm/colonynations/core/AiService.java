@@ -170,6 +170,7 @@ public final class AiService
     void succeeded(final Succession.Change c, final long day)
     {
         final Nation n = c.nation();
+        NeoForge.EVENT_BUS.post(new com.aexm.colonynations.api.event.LeaderChangedEvent(n.id, c.oldLeader(), n.leaderName));
         for (final Treaties.Change t : c.ended())
         {
             announce(AiDiplomacy.news(t));
