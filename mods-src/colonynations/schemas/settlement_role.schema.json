@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "capitalOnly": {
+      "type": "boolean"
+    },
+    "assignable": {
+      "type": "boolean"
+    },
+    "match": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "requires": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "bonus": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0.5,
+        "maximum": 2
+      }
+    },
+    "reinforcement": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 3
+    }
+  },
+  "required": [
+    "match",
+    "requires",
+    "bonus"
+  ],
+  "additionalProperties": false
+}

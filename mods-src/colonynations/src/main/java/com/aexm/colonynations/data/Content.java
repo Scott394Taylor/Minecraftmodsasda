@@ -25,7 +25,7 @@ public final class Content
 {
     public static final List<String> FOLDERS = List.of("cultures", "governments", "personalities", "treaties", "events",
         "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
-        "leader_traits", "climates");
+        "leader_traits", "climates", "settlement_roles");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -44,6 +44,8 @@ public final class Content
     public final Map<String, LeaderTraitDef> leaderTraits;
     /** Sorted by priority (lowest first), so classification walks them in order. */
     public final Map<String, ClimateDef> climates;
+    /** Factions module 02 Phase 3: settlement roles, by id. */
+    public final Map<String, SettlementRoleDef> roles;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -65,6 +67,7 @@ public final class Content
         b.climates.values().stream().sorted(java.util.Comparator.comparingInt((ClimateDef c) -> c.priority).thenComparing(c -> c.id))
             .forEach(c -> sorted.put(c.id, c));
         climates = Collections.unmodifiableMap(sorted);
+        roles = Collections.unmodifiableMap(b.roles);
         problems = List.copyOf(b.problems);
     }
 
@@ -89,6 +92,7 @@ public final class Content
         final Map<String, GovTraitDef> govTraits = new LinkedHashMap<>();
         final Map<String, LeaderTraitDef> leaderTraits = new LinkedHashMap<>();
         final Map<String, ClimateDef> climates = new LinkedHashMap<>();
+        final Map<String, SettlementRoleDef> roles = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -129,6 +133,12 @@ public final class Content
                     case "government_traits" -> put(govTraits, id, GSON.fromJson(json, GovTraitDef.class), d -> d.id = id);
                     case "leader_traits" -> put(leaderTraits, id, GSON.fromJson(json, LeaderTraitDef.class), d -> d.id = id);
                     case "climates" -> put(climates, id, GSON.fromJson(json, ClimateDef.class), d -> d.id = id);
+                    case "settlement_roles" -> put(roles, id, GSON.fromJson(json, SettlementRoleDef.class), d -> {
+                        d.id = id;
+                        if (d.match == null) d.match = new LinkedHashMap<>();
+                        if (d.requires == null) d.requires = new LinkedHashMap<>();
+                        if (d.bonus == null) d.bonus = new LinkedHashMap<>();
+                    });
                     default -> problems.add("unknown folder " + folder + " for " + id);
                 }
             }

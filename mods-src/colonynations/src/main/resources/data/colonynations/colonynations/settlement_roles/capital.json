@@ -1,0 +1,10 @@
+{
+  "capitalOnly": true,
+  "assignable": true,
+  "match": {},
+  "requires": {},
+  "bonus": {
+    "goods": 1.1,
+    "luxury": 1.1
+  }
+}

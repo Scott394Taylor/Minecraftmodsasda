@@ -61,6 +61,10 @@ public final class Nation
     public List<com.aexm.colonynations.faction.FactionEvent> history = new ArrayList<>();
     /** Day the faction ended (no settlement left, spec 08 section 1.3); -1 while it exists. */
     public long endedDay = -1;
+    /** Roads between the faction's own settlements (spec 02 section 2, Phase 3), open or being built. */
+    public List<com.aexm.colonynations.faction.FactionRoad> roads = new ArrayList<>();
+    /** What the faction network did on its last day (Phase 3), for the Faction panel. */
+    public com.aexm.colonynations.faction.Network.Stats network = new com.aexm.colonynations.faction.Network.Stats();
 
     public boolean ended()
     {

@@ -26,7 +26,10 @@ public final class Economy
     {
     }
 
-    /** Production per day by resource (before morale): sum over buildings of produces[r] * level * culture bonus. */
+    /**
+     * Production per day by resource (before morale): sum over buildings of produces[r] * level * culture bonus *
+     * faction role multiplier (docs/factions/design.md section 12.5).
+     */
     public static Map<Resource, Double> production(final Settlement s, final Content content, final CultureDef culture)
     {
         final Map<Resource, Double> out = new EnumMap<>(Resource.class);
@@ -55,6 +58,8 @@ public final class Economy
                 }
             });
         }
+        // Factions module 02 Phase 3: the settlement's role in its faction, scaled by connectivity (1 without a role).
+        out.replaceAll((r, v) -> v * com.aexm.colonynations.faction.Network.roleMultiplier(content, s, r));
         return out;
     }
 
@@ -233,7 +238,8 @@ public final class Economy
             s.building = null;
             return;
         }
-        s.buildProgress += BUILD_POINTS_BASE + BUILD_POINTS_PER_BUILDER_LEVEL * s.levelOf("builder");
+        // Factions module 02 Phase 3: knowledge shared in the faction speeds building (0 without a network).
+        s.buildProgress += (BUILD_POINTS_BASE + BUILD_POINTS_PER_BUILDER_LEVEL * s.levelOf("builder")) * (1 + Math.max(0, s.knowledgeBonus));
         final int targetLevel = BuildPlanner.targetLevel(s, p);
         final double cost = p.buildPoints * targetLevel;
         if (s.buildProgress >= cost)

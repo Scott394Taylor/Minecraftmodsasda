@@ -1,0 +1,18 @@
+{
+  "capitalOnly": false,
+  "assignable": true,
+  "match": {
+    "farmer": 1.0,
+    "fisherman": 0.5,
+    "cowboy": 0.5,
+    "shepherd": 0.5,
+    "chickenherder": 0.5,
+    "swineherder": 0.5
+  },
+  "requires": {
+    "farmer": 1
+  },
+  "bonus": {
+    "food": 1.15
+  }
+}

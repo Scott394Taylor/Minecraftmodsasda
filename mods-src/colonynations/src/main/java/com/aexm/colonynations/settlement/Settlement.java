@@ -58,6 +58,16 @@ public final class Settlement
      * shows its exact location to them and their faction; others see it rounded (spec 02 section 5.2).
      */
     public Set<String> visitedBy = new LinkedHashSet<>();
+    /**
+     * Factions module 02 Phase 3 (docs/factions/design.md section 12): connectivity to the faction's capital, 0 to 100
+     * (-1 = not computed, no network effects), whether it is cut off and since how many days, its role in the faction
+     * (a {@code settlement_roles} id or null) and the build-speed bonus shared knowledge gives it (0 to 0.2).
+     */
+    public double connectivity = -1;
+    public boolean cutOff;
+    public int cutOffDays;
+    public String role;
+    public double knowledgeBonus;
     /** Why this planned settlement cannot be founded where it is (terrain, a colony moved in, ...); null if it can. */
     public String blockedReason;
     /** Day {@link #blockedReason} was set; the site is tried again a day later. -1 = never (older saves retry at once). */

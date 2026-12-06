@@ -705,6 +705,11 @@ public final class DiplomacyService
                 if (!p.isAi() && !p.ended() && p.ownerUuid != null && Treaties.covers(state, content(), p.id, ai.id, "open_borders", day))
                 {
                     open.add(p.ownerUuid);
+                    if (NationsConfig.factions())
+                    {
+                        // Spec 02 Phase 3 (risk R-F7): every member of the player faction, not only its Sovereign.
+                        open.addAll(p.members.keySet());
+                    }
                 }
             }
             for (final String sid : ai.settlements)

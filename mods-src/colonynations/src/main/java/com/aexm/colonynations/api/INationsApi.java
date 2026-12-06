@@ -50,6 +50,18 @@ public interface INationsApi
     /** Factions (spec 02): true once the faction has ended (no settlement left, or merged into another). */
     boolean factionEnded(String factionId);
 
+    /**
+     * Faction network (spec 02 Phase 3): how well a settlement is connected to its faction's capital, 0 to 100 (100 for
+     * the capital, 0 when cut off). Empty when the settlement is unknown, has no faction or has not been measured yet.
+     */
+    Optional<Double> connectivity(String settlementId);
+
+    /** Faction network: true when the settlement has no unblocked route to its faction's capital. */
+    boolean cutOff(String settlementId);
+
+    /** Faction network: the settlement's role id (capital, breadbasket, mining_town, port, fortress, outpost), if any. */
+    Optional<String> settlementRole(String settlementId);
+
     /** {@code stage}: negotiating, funding, building, complete, decaying. */
     record ProjectInfo(String id, String type, String nationA, String nationB, String stage, double condition) {}
 

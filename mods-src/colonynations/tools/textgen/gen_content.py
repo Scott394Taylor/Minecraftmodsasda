@@ -13,6 +13,7 @@ import dialogue as D  # noqa: E402
 import encounters as X  # noqa: E402
 import events as E  # noqa: E402
 import government as G  # noqa: E402
+import factions as F  # noqa: E402
 
 STATIC_LANG = {
     # Standings and tiers
@@ -756,7 +757,6 @@ STATIC_LANG.update({
     "colonynations.panel.stat_treasury": "Treasury: not measured yet (the emerald economy comes with a later module)",
     "colonynations.panel.stat_trade": "Trade with your faction so far: %1$s",
     "colonynations.panel.stat_military": "Military: %1$s",
-    "colonynations.panel.stats_note": "Network statistics (treasury, freight, migration, reinforcements) come in the next update.",
     # Relations
     "colonynations.panel.your_standing": "Their view of you: %1$s, opinion %2$s, trust %3$s",
     "colonynations.panel.treaties": "Treaties: %1$s",
@@ -806,6 +806,7 @@ def main(mod_dir):
         lang[f"colonynations.nationform.{key}"] = text.replace("%s", "%1$s")
     lang["colonynations.nationform.realm"] = "Realm of %1$s"
     G.write(data, lang, write_json)
+    F.write(data, lang, write_json)
     for pid, p in C.PERSONALITIES.items():
         write_json(os.path.join(data, "personalities", pid + ".json"), {k: v for k, v in p.items() if k != "name"})
         lang[f"colonynations.personality.{pid}"] = p["name"]
