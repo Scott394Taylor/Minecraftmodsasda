@@ -142,6 +142,7 @@ public final class EventsGameTests
         final List<ICitizenData> adults = new ArrayList<>();
         final List<ICitizenData> children = new ArrayList<>();
         RomanceGate.Pool poolBefore;
+        Boolean offlineBefore;
         int failuresBefore;
         long runDay;
         long marriedDay = -1;
@@ -174,6 +175,10 @@ public final class EventsGameTests
             if (poolBefore != null)
             {
                 RelationsConfig.PLAYER_ROMANCE_POOL.set(poolBefore);
+            }
+            if (offlineBefore != null)
+            {
+                RelationsConfig.IGNORE_WHEN_OFFLINE.set(offlineBefore);
             }
         }
 
@@ -238,6 +243,10 @@ public final class EventsGameTests
             cfg.enableColonyRaids.set(false);
             poolBefore = RelationsConfig.PLAYER_ROMANCE_POOL.get();
             RelationsConfig.PLAYER_ROMANCE_POOL.set(RomanceGate.Pool.ADULT_ANY);
+            // The leader here is never in the player list, so with the default (windows pause while no leader is
+            // online) an unanswered event would wait forever; the server option makes windows run out regardless.
+            offlineBefore = RelationsConfig.IGNORE_WHEN_OFFLINE.get();
+            RelationsConfig.IGNORE_WHEN_OFFLINE.set(true);
             Effects.useRandom(new Lucky());
             failuresBefore = Effects.failures();
 
@@ -473,7 +482,9 @@ public final class EventsGameTests
             };
             final int mercifulBefore = Reputation.points(svc, leader.getUUID()).get(Reputation.Profile.MERCIFUL);
             answer("rival_suitors", "step_aside", a16, a13, -1, courting);
-            check(svc.state(c(a16), me()) == RomanticState.NONE, "stepped aside: the courtship ended");
+            // Romance 20 is the Interested line, so they are left Interested (RelationsService#updateInterest), not courting.
+            check(svc.state(c(a16), me()) == RomanticState.INTERESTED && svc.state(me(), c(a16)) == RomanticState.NONE,
+                "stepped aside: the courtship ended (" + svc.state(c(a16), me()) + " / " + svc.state(me(), c(a16)) + ")");
             check(Math.round(svc.get(c(a16), me()).get(Stat.ROMANCE)) == 20, "their Romance for the leader is 20");
             check(Reputation.points(svc, leader.getUUID()).get(Reputation.Profile.MERCIFUL) == mercifulBefore + 3, "Merciful +3");
             bond(a16, a13, RomanticState.NONE);
@@ -569,7 +580,8 @@ public final class EventsGameTests
 
             // The Social page builds for the leader.
             final SocialViewPayload page = SocialViews.build(leader, svc, false);
-            check(page.left().stream().anyMatch(r -> r.text().getString().contains(svc.citizen(a4).getName())), "the Social page lists the couples");
+            // By the row's Family tree button, not its text: the test server may not have this mod's translations.
+            check(page.left().stream().anyMatch(r -> ("family:c:" + a4).equals(r.action())), "the Social page lists the couples");
             check(!page.right().isEmpty(), "and the reputation side");
 
             // One event left unanswered falls back to its default when the window ends.
@@ -587,6 +599,13 @@ public final class EventsGameTests
             final int a1 = id(1);
             if (svc.state(c(a0), c(a1)) != RomanticState.MARRIED)
             {
+                // The wedding is the next day at weddingHour: live the colony's hours one at a time until it has been.
+                if (svc.today() > runDay + 2)
+                {
+                    fail("no wedding by day " + svc.today() + ": " + svc.state(c(a0), c(a1)));
+                    return;
+                }
+                LifePaths.skip(svc, 1);
                 return;
             }
             if (marriedDay < 0)
