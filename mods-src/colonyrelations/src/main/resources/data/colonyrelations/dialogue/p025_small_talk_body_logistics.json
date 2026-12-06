@@ -1,0 +1,12 @@
+{
+  "context": "small_talk",
+  "part": "body",
+  "job_groups": [
+    "logistics"
+  ],
+  "lines": [
+    "colonyrelations.dlg.small_talk.body.p25.1",
+    "colonyrelations.dlg.small_talk.body.p25.2",
+    "colonyrelations.dlg.small_talk.body.p25.3"
+  ]
+}

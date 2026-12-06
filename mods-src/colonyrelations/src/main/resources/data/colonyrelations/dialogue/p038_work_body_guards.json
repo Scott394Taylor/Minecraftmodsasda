@@ -1,0 +1,11 @@
+{
+  "context": "work",
+  "part": "body",
+  "job_groups": [
+    "guards"
+  ],
+  "lines": [
+    "colonyrelations.dlg.work.body.p38.1",
+    "colonyrelations.dlg.work.body.p38.2"
+  ]
+}

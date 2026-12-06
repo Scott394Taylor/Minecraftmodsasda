@@ -1,0 +1,11 @@
+{
+  "jobs": [
+    "minecolonies:blacksmith",
+    "minecolonies:smelter",
+    "minecolonies:stonemason",
+    "minecolonies:stonesmeltery",
+    "minecolonies:crusher",
+    "minecolonies:sifter",
+    "minecolonies:concretemixer"
+  ]
+}

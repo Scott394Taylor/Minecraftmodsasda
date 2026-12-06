@@ -1,0 +1,13 @@
+{
+  "context": "small_talk",
+  "part": "opener",
+  "moods": [
+    "low"
+  ],
+  "lines": [
+    "colonyrelations.dlg.small_talk.opener.p6.1",
+    "colonyrelations.dlg.small_talk.opener.p6.2",
+    "colonyrelations.dlg.small_talk.opener.p6.3",
+    "colonyrelations.dlg.small_talk.opener.p6.4"
+  ]
+}

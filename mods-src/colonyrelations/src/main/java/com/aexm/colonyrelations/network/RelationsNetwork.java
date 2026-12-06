@@ -1,0 +1,48 @@
+package com.aexm.colonyrelations.network;
+
+import com.aexm.colonyrelations.client.ClientPayloads;
+import com.aexm.colonyrelations.core.SocialService;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/**
+ * Packets (spec section 11). Server-authoritative: handlers run on the main thread and re-check permissions,
+ * range and limits; clients only display what the server sends.
+ */
+public final class RelationsNetwork
+{
+    private static final String PROTOCOL = "1";
+
+    private RelationsNetwork()
+    {
+    }
+
+    public static void register(final RegisterPayloadHandlersEvent event)
+    {
+        // optional(): a client without the mod can still join; it just has no Relationships tab.
+        final PayloadRegistrar registrar = event.registrar(PROTOCOL).optional();
+
+        registrar.playToServer(RequestCitizenSocialPayload.TYPE, RequestCitizenSocialPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> {
+                if (ctx.player() instanceof ServerPlayer player)
+                {
+                    SocialService.sendView(player, payload.colonyId(), payload.dimension(), payload.citizenId());
+                }
+            }));
+
+        registrar.playToServer(PerformSocialActionPayload.TYPE, PerformSocialActionPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> {
+                if (ctx.player() instanceof ServerPlayer player)
+                {
+                    SocialService.perform(player, payload);
+                }
+            }));
+
+        registrar.playToClient(CitizenSocialViewPayload.TYPE, CitizenSocialViewPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> ClientPayloads.onView(payload)));
+
+        registrar.playToClient(DialogueLinePayload.TYPE, DialogueLinePayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> ClientPayloads.onLine(payload)));
+    }
+}

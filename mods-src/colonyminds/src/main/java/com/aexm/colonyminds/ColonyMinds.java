@@ -22,6 +22,7 @@ import com.aexm.colonyminds.textevent.TextEventService;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -72,6 +73,10 @@ public final class ColonyMinds
     {
         event.enqueueWork(() -> {
             CompatDetector.logFindings();
+            if (ModList.get().isLoaded(COLONY_RELATIONS))
+            {
+                LOGGER.info("[colonyminds] Colony Relations is installed: Colony Minds' own relationship graph (workstream C) is off");
+            }
             MineColoniesHooks.register();
             HazardReporter.registerValidators();
             ApprovalService.registerValidators();
@@ -91,6 +96,18 @@ public final class ColonyMinds
     {
         ColonyScheduler.clear();
         ColonyMindsState.clear();
+    }
+
+    /** Mod id of Colony Relations, which owns relationships when installed (Scott's decision, 2026-12-05). */
+    public static final String COLONY_RELATIONS = "colonyrelations";
+
+    /**
+     * Whether Colony Minds' relationship graph runs: on when enabled in config, unless Colony Relations is installed,
+     * in which case Colony Relations owns relationships and Colony Minds steps aside so nothing is counted twice.
+     */
+    public static boolean relationshipsActive()
+    {
+        return ColonyMindsConfig.loaded() && ColonyMindsConfig.RELATIONSHIPS_ENABLED.get() && !ModList.get().isLoaded(COLONY_RELATIONS);
     }
 
     public static IRelationshipApi relationships()

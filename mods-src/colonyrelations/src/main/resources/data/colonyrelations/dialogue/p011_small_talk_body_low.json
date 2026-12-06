@@ -1,0 +1,11 @@
+{
+  "context": "small_talk",
+  "part": "body",
+  "moods": [
+    "low"
+  ],
+  "lines": [
+    "colonyrelations.dlg.small_talk.body.p11.1",
+    "colonyrelations.dlg.small_talk.body.p11.2"
+  ]
+}
