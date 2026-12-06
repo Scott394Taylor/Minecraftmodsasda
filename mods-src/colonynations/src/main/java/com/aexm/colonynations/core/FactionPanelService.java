@@ -462,8 +462,8 @@ public final class FactionPanelService
             {
                 rows.add(Row.line(Component.translatable("colonynations.panel.no_own_faction")));
             }
-            rows.add(Row.line(Component.translatable("colonynations.panel.wars", Component.translatable("colonynations.panel.none"))));
         }
+        warRows(rows, n, day);
         rows.add(Row.line(Component.translatable(mine ? "colonynations.panel.our_relations" : "colonynations.panel.their_relations"),
             NationsViewPayload.HEADER));
         int shown = 0;
@@ -692,6 +692,17 @@ public final class FactionPanelService
                 : Component.translatable("colonynations.office." + n.government + "." + e.a);
             b = Component.translatable("colonynations.council_reason." + (e.b == null ? "food" : e.b));
         }
+        else if (FactionEvent.WAR.equals(e.type))
+        {
+            // Government Phase 4: a = the enemy's name, b = casus belli id or "none".
+            a = e.a == null ? "-" : e.a;
+            b = WarService.cbName(e.b);
+        }
+        else if (FactionEvent.PEACE.equals(e.type) || FactionEvent.ULTIMATUM.equals(e.type))
+        {
+            a = e.a == null ? "-" : e.a;
+            b = Component.translatable("colonynations.peace_term." + (e.b == null ? "white_peace" : e.b));
+        }
         else if (FactionEvent.SUCCESSION.equals(e.type))
         {
             a = e.a == null ? "-" : e.a;
@@ -704,6 +715,34 @@ public final class FactionPanelService
         }
         return Component.translatable("colonynations.panel.history_line", String.valueOf(e.day),
             Component.translatable("colonynations.faction.history." + e.type, a, b));
+    }
+
+    /** Government Phase 4: the faction's wars (war score from its side) and truces; wars are public knowledge. */
+    private void warRows(final List<Row> rows, final Nation n, final long day)
+    {
+        final WorldState state = state();
+        int shown = 0;
+        for (final com.aexm.colonynations.war.War w : com.aexm.colonynations.war.Wars.wars(state, n.id))
+        {
+            final Nation enemy = state.nation(w.enemyOf(n.id));
+            rows.add(Row.line(Component.translatable("colonynations.war.at_war", DiplomacyService.name(enemy), String.valueOf(w.startDay),
+                String.format(Locale.ROOT, "%+.1f", w.scoreFor(n.id)), Component.translatable("colonynations.war_goal." + w.goal),
+                WarService.cbName(w.casusBelli)), NationsViewPayload.WARN));
+            shown++;
+        }
+        for (final com.aexm.colonynations.diplomacy.Relation r : state.relations.values())
+        {
+            if ((r.a.equals(n.id) || r.b.equals(n.id)) && r.truceUntil > day)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.war.truce", DiplomacyService.name(state.nation(r.other(n.id))),
+                    String.valueOf(r.truceUntil))));
+                shown++;
+            }
+        }
+        if (shown == 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.wars", Component.translatable("colonynations.panel.none"))));
+        }
     }
 
     private static Component goalName(final String id)

@@ -72,15 +72,26 @@ paths:
   War Support, Influence, AI proposal chance); AI council every 10 days: score = need x government weight (through
   goals) x leader weight (leader traits' `ministries` data) x E - cost, course recorded as history event `council`
   (shown with insight Dealt). Config `government.ministries`. Player factions have no course (D-G12). New R-G15, R-G16.
-- Government Phase 3 part 2 (0.15.0-government3b, PR #34): design section 17. `tools/textgen/leader_lines.py` ->
+- Government Phase 3 part 2 (0.15.0-government3b, PR #34, merge 416aaf2, CI 47656979785 green): design section 17. `tools/textgen/leader_lines.py` ->
   `leader_lines/<gov>.json` (30 lines each: 9 greetings in 3 bands, 4 accept, 5 refuse, 3 each demand/threaten/war/
   peace) and `trait_<trait>.json` (greeting/accept/refuse). A line naming an institution lists it and carries that
   institution's own `basis-<gov> S<n>`; Content drops mismatches, validator + `LeaderLinesTest` fail on them. No
   honorifics; avoid office titles still UNVERIFIED in R-G1. `government/LeaderLines.pick` (trait line 30%).
   Used by `DiplomacyService.answerText` and the Audience on the Faction panel's Diplomacy tab (proposals by envoy,
-  Sovereign/Lords only). Demand/threaten/war/peace lines wait for war. D-G13, R-G17 (no council portraits), R-G18.
+  Sovereign/Lords only). War/demand/peace lines speak since Phase 4; threaten lines wait for Phase 5. D-G13, R-G17 (no council portraits), R-G18.
   R-G19 / issue #35: a Colonial-style founding placed only the town hall; founding GameTests pin their style because
   settlement ids share `WorldState.newId` with envoys, treaties and events.
-- Next: Government Phase 4 (casus belli, declarations, AI-vs-AI war, peace), then Phases 5 to 7, then specs 03 to 08.
+- Government Phase 4 (0.16.0-government4, PR #36): design section 18. Package `war` (pure `Wars`, saved `War` and
+  `Grievance` in `WorldState.wars/grievances`, `Relation.truceUntil`, `GovState.warWeariness`), `core/WarService`
+  (daily run, news to players who met both sides, leader war/demand/peace lines, API events WarDeclared/
+  BattleResolved/PeaceSigned, HostilityEvent kind `war` can cancel), data `casus_belli/`, `war_goals/`,
+  `peace_terms/` from `tools/textgen/war.py` (game rules, not historical claims; unavailable goals/terms name the
+  module that brings them). D = V x P x J x WS/100 x A - gap - weariness - penalties, threshold 8, review every 10
+  days, ultimatum when the target's chance < 0.3; honor-bound needs a casus belli and never breaks a treaty for war;
+  truce 60 days binds both sides. AI vs AI only (players: Phase 5). Config `government.war`. `/colonynations war`.
+  `WarsTest` (11), GameTest `WarGameTests` (batch `colonynations_war`), soak reports wars. R-G6 updated, R-G20 (war
+  frequency: 1 war + 1 ultimatum in 3,000 soak faction-days), D-G14 (reading of the declaration formula).
+- Next: Government Phase 5 (AI-vs-player war: raids, interdiction, objective sieges, War Room), then Phases 6 and 7,
+  then specs 03 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

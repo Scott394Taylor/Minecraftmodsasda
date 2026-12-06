@@ -64,6 +64,9 @@ public final class GovState
     public String focusReason;
     public double focusNeed;
     public long focusDay = -1;
+    // Phase 4 (design section 18). Additive.
+    /** War weariness 0..100: rises each day at war and with casualties, falls in peace; lowers War Support's target. */
+    public double warWeariness;
 
     /** Fills collections a save left out. */
     public void repair()

@@ -27,6 +27,8 @@ public final class GovStats
     public static final double SUPPORT_WEIGHT = 0.2;
     public static final double INFLUENCE_BASE = 0.5;
     public static final double INFLUENCE_CAP = 100;
+    /** War Support's target falls by this much per point of war weariness (Phase 4). */
+    public static final double WEARINESS_WEIGHT = 0.5;
 
     private GovStats()
     {
@@ -40,6 +42,11 @@ public final class GovStats
         if ("stability".equals(stat))
         {
             t += (support - 50) * SUPPORT_WEIGHT;
+        }
+        else if ("warSupport".equals(stat))
+        {
+            // Government Phase 4 (design 18.5): war weariness pulls War Support down.
+            t -= st.warWeariness * WEARINESS_WEIGHT;
         }
         return MathUtil.clamp(t, 0, 100);
     }

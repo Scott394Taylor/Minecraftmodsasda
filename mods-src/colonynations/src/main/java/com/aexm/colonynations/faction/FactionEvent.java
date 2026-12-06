@@ -33,6 +33,12 @@ public final class FactionEvent
     public static final String HEIR = "heir";
     /** Government Phase 3: the council's focus changed; a = ministry, b = reason (famine, food, housing, threat, ...). */
     public static final String COUNCIL = "council";
+    /** Government Phase 4: a war began (a = the enemy's name, b = casus belli id or "none"). */
+    public static final String WAR = "war";
+    /** Government Phase 4: a war ended (a = the enemy's name, b = peace term id). */
+    public static final String PEACE = "peace";
+    /** Government Phase 4: an ultimatum was met without war (a = the other faction's name, b = peace term id). */
+    public static final String ULTIMATUM = "ultimatum";
 
     public long day;
     public String type;

@@ -171,6 +171,11 @@ public final class WorldStateJson
             n.members.values().removeIf(java.util.Objects::isNull);
         });
         if (s.factionPins == null) s.factionPins = d.factionPins;
+        if (s.wars == null) s.wars = d.wars;
+        s.wars.removeIf(w -> w == null || w.id == null || w.attacker == null || w.defender == null);
+        s.wars.forEach(com.aexm.colonynations.war.War::repair);
+        if (s.grievances == null) s.grievances = d.grievances;
+        s.grievances.removeIf(g -> g == null || g.holder == null || g.target == null || g.casusBelli == null);
         if (s.plannedRegions == null) s.plannedRegions = d.plannedRegions;
         if (s.rejectedRegions == null) s.rejectedRegions = d.rejectedRegions;
         s.settlements.values().forEach(st -> {

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Casus belli (Government Phase 4, spec 01 section 6)",
+  "type": "object",
+  "properties": {
+    "days": {"type": "integer", "minimum": 1},
+    "justification": {"type": "number", "minimum": 0, "maximum": 1},
+    "goals": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "sources": {"type": "array", "items": {"type": "string", "pattern": "^(incident:[a-z_]+|treaty_broken|settlement_lost)$"}}
+  },
+  "required": ["days", "justification", "goals", "sources"],
+  "additionalProperties": false
+}

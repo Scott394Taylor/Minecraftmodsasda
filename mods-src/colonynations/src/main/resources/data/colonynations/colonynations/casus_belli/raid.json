@@ -1,0 +1,12 @@
+{
+  "days": 90,
+  "justification": 0.7,
+  "goals": [
+    "tribute",
+    "resource_concession",
+    "humiliation"
+  ],
+  "sources": [
+    "incident:raid_blamed"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Peace term (Government Phase 4, spec 01 section 6)",
+  "type": "object",
+  "properties": {
+    "cost": {"type": "number", "minimum": 0},
+    "effects": {
+      "type": "object",
+      "properties": {
+        "treasuryShare": {"type": "number", "minimum": 0, "maximum": 1},
+        "stockShare": {"type": "number", "minimum": 0, "maximum": 1},
+        "loserLegitimacy": {"type": "number"},
+        "loserInfluence": {"type": "number"},
+        "winnerLegitimacy": {"type": "number"}
+      },
+      "additionalProperties": false
+    },
+    "available": {"type": "boolean"},
+    "needs": {"type": "string"}
+  },
+  "required": ["cost", "effects", "available"],
+  "if": {"properties": {"available": {"const": false}}},
+  "then": {"required": ["needs"]},
+  "additionalProperties": false
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "War goal (Government Phase 4, spec 01 section 6)",
+  "type": "object",
+  "properties": {
+    "value": {"type": "number", "minimum": 0},
+    "minScore": {"type": "number", "minimum": 0, "maximum": 100},
+    "term": {"type": "string"},
+    "available": {"type": "boolean"},
+    "needs": {"type": "string"}
+  },
+  "required": ["value", "minScore", "term", "available"],
+  "if": {"properties": {"available": {"const": false}}},
+  "then": {"required": ["needs"]},
+  "additionalProperties": false
+}

@@ -1,0 +1,9 @@
+{
+  "cost": 15,
+  "effects": {
+    "loserLegitimacy": -10,
+    "loserInfluence": -20,
+    "winnerLegitimacy": 5
+  },
+  "available": true
+}

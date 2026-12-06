@@ -1,6 +1,6 @@
 package com.aexm.colonynations.api.event;
 
-/** Hook for war addons (spec: war out of scope, hooks only). Posted when a nation turns hostile toward another or takes a hostile step (embargo, closed borders, protest). kind: became_hostile, embargo, closed_borders, protest. Cancel to suppress Colony Nations' own follow-up (e.g. because your mod takes over). */
+/** Hook for war addons (spec: war out of scope, hooks only). Posted when a nation turns hostile toward another or takes a hostile step (embargo, closed borders, protest). kind: became_hostile, embargo, closed_borders, protest, and (Government Phase 4) war, posted before an AI faction declares war. Cancel to suppress Colony Nations' own follow-up (e.g. because your mod takes over). */
 public class HostilityEvent extends NationsEvent implements net.neoforged.bus.api.ICancellableEvent
 {
     private final String kind;

@@ -1,0 +1,11 @@
+{
+  "days": 365,
+  "justification": 0.8,
+  "goals": [
+    "border_settlement",
+    "capture_capital"
+  ],
+  "sources": [
+    "settlement_lost"
+  ]
+}

@@ -60,6 +60,9 @@ public final class WorldState
     public Map<String, Integer> researchBank = new LinkedHashMap<>();
     /** Factions module 02, Phase 2: each player's pinned factions in the Faction panel (player UUID -> faction ids). */
     public Map<String, List<String>> factionPins = new LinkedHashMap<>();
+    /** Government Phase 4: wars, running and recently ended (oldest first), and the casus belli factions hold. */
+    public List<com.aexm.colonynations.war.War> wars = new ArrayList<>();
+    public List<com.aexm.colonynations.war.Grievance> grievances = new ArrayList<>();
 
     public String newId(final String prefix)
     {

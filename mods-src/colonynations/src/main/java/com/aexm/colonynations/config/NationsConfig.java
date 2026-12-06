@@ -102,6 +102,15 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue GOV_STAT_CHANGE;
     public static final ModConfigSpec.IntValue GOV_ELECTION_DAYS;
     public static final ModConfigSpec.BooleanValue GOV_MINISTRIES;
+    // Government Phase 4: war (design section 18)
+    public static final ModConfigSpec.BooleanValue WAR;
+    public static final ModConfigSpec.IntValue WAR_TRUCE_DAYS;
+    public static final ModConfigSpec.DoubleValue WAR_DECLARE_THRESHOLD;
+    public static final ModConfigSpec.IntValue WAR_MAX_DAYS;
+    public static final ModConfigSpec.IntValue WAR_MAX_ACTIVE;
+    public static final ModConfigSpec.IntValue WAR_DISTANCE;
+    public static final ModConfigSpec.IntValue WAR_BATTLE_INTERVAL;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> WAR_ADDON_IDS;
     // Player relations and town life
     public static final ModConfigSpec.BooleanValue PLAYER_RELATIONS;
     public static final ModConfigSpec.BooleanValue TOWN_LIFE;
@@ -309,6 +318,25 @@ public final class NationsConfig
                 "compressed).").defineInRange("electionDays", 120, 10, 3650);
         GOV_MINISTRIES = b.comment("Phase 3: council seat effectiveness changes outcomes, and AI councils choose a focus every 10 days. Off: no",
                 "ministry effect (seats can still be staffed).").define("ministries", true);
+        b.push("war");
+        WAR = b.comment("Phase 4: AI factions declare war on each other, fight abstract campaigns and make peace (design section 18).",
+                "Only AI factions fight: wars that involve a player's faction come with Phase 5. Off: no new wars; running wars",
+                "go on until peace.").define("enabled", true);
+        WAR_TRUCE_DAYS = b.comment("Days after a peace (or an ultimatum that was met) before the two may go to war again.")
+            .defineInRange("truceDays", 60, 0, 3650);
+        WAR_DECLARE_THRESHOLD = b.comment("An AI faction declares war when the war's value D reaches this (design 18.4). Higher: fewer wars.")
+            .defineInRange("declareThreshold", 8.0, 0.0, 1000.0);
+        WAR_MAX_DAYS = b.comment("A war still running after this many days ends in a white peace (both sides exhausted).")
+            .defineInRange("maxWarDays", 120, 10, 3650);
+        WAR_MAX_ACTIVE = b.comment("At most this many wars at once in the world.").defineInRange("maxActiveWars", 4, 0, 100);
+        WAR_DISTANCE = b.comment("Factions only go to war with rivals whose capital is at most this many blocks from theirs.")
+            .defineInRange("warDistance", 4000, 100, 100000);
+        WAR_BATTLE_INTERVAL = b.comment("Days between two engagements of a war; peace talks fall half-way between them.")
+            .defineInRange("battleIntervalDays", 5, 2, 60);
+        WAR_ADDON_IDS = b.comment("Mod ids of war addons besides War 'N Taxes (detected by its own id). When one is loaded, Colony Nations",
+                "leaves player-vs-player war to it. Fyrd 'N Fealty's id could not be confirmed, so it is not listed by default.")
+            .defineListAllowEmpty("addonModIds", java.util.List.of(), () -> "", o -> o instanceof String);
+        b.pop();
         b.pop();
 
         b.push("factions");
@@ -425,6 +453,13 @@ public final class NationsConfig
     {
         return new com.aexm.colonynations.government.GovernmentDay.Settings(government() && GOV_POLICIES.get(), government() && GOV_STAT_CHANGE.get(),
             GOV_ELECTION_DAYS.get(), government() && GOV_MINISTRIES.get());
+    }
+
+    /** Government Phase 4: war settings (enabled only with the government module). */
+    public static com.aexm.colonynations.war.Wars.Settings warSettings()
+    {
+        return new com.aexm.colonynations.war.Wars.Settings(government() && WAR.get(), WAR_TRUCE_DAYS.get(), WAR_DECLARE_THRESHOLD.get(),
+            WAR_MAX_DAYS.get(), WAR_MAX_ACTIVE.get(), WAR_DISTANCE.get(), WAR_BATTLE_INTERVAL.get(), LEDGER_SIZE.get());
     }
 
     /** Government module on (also false while the config is not loaded yet). */

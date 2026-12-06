@@ -30,6 +30,21 @@ jobs:
         run: |
           python -m pip install --quiet "jsonschema==4.26.0"
           python -I tools/validate_data.py .
+      - name: War 'N Taxes mod id
+        # Risk R-G6: Colony Nations detects War 'N Taxes by mod id (war/WarAddons.java). This step reads the id from the
+        # mod's own neoforge.mods.toml (CurseForge project 1129258, file 8532793) and fails when the constant differs.
+        # A download failure is only a warning, so CI does not depend on CurseForge being reachable.
+        run: |
+          mkdir -p /tmp/wnt
+          url="https://cursemaven.com/curse/maven/minecolonies-war-n-taxes-1129258/8532793/minecolonies-war-n-taxes-1129258-8532793.jar"
+          if ! curl -fsSL --retry 3 -o /tmp/wnt/wnt.jar "$url"; then
+            echo "::warning::Could not download War 'N Taxes file 8532793; mod id not checked"
+            exit 0
+          fi
+          found=$(unzip -p /tmp/wnt/wnt.jar META-INF/neoforge.mods.toml | grep -m1 -E '^[[:space:]]*modId[[:space:]]*=' | sed -E 's/.*=[[:space:]]*"([^"]*)".*/\1/')
+          ours=$(grep -oE 'WAR_N_TAXES = "[^"]+"' src/main/java/com/aexm/colonynations/war/WarAddons.java | sed -E 's/.*"([^"]+)"/\1/')
+          echo "War 'N Taxes mod id in its jar: '$found'; WarAddons.WAR_N_TAXES: '$ours'"
+          test -n "$found" && test "$found" = "$ours"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

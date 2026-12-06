@@ -198,7 +198,8 @@ public final class Ministries
                     }
                     threat = Math.max(threat, MathUtil.clamp(FactionDirectory.strength(state, other) / own - 0.5, 0, 1));
                 }
-                yield new Need(ministry, threat, "threat");
+                // Government Phase 4: a faction at war needs its Marshal above all.
+                yield com.aexm.colonynations.war.Wars.atWar(state, n.id) ? new Need(ministry, 1.0, "war") : new Need(ministry, threat, "threat");
             }
             case Council.ENVOY -> {
                 int partners = 0;

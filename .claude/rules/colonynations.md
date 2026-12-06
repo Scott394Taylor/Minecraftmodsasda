@@ -9,9 +9,9 @@ paths:
 - Spec: `docs/specs/MineColonies_NPC_Nations_and_Diplomacy_Subagent_Prompt.md` (Scott's upload, 2026-12-05), Phase 0
   plus roadmap phases 1 to 6 (`docs/08-roadmap.md`). Spec 00 renames "nation" to "faction"; the Factions modules
   01 to 08 are built inside this mod (see `.claude/rules/factions.md`).
-- Source: `mods-src/colonynations`, 0.14.0-government3 on `main` (2026-12-06): Phases 0+1 (PR #11), Phases 2-6
+- Source: `mods-src/colonynations`, 0.15.0-government3b on `main` (2026-12-06): Phases 0+1 (PR #11), Phases 2-6
   (`docs/11` to `docs/15`) and 6.1 tools/planting (`docs/16`) (PR #19), Government v2 Phase 0+1 (PR #23), the
-  issue #24 fix (PR #26), Factions 02 Phases 1-5 (PRs #27-#31) Government Phase 2 (PR #32) and Phase 3 part 1 (PR #33; part 2 in PR #34); see `.claude/rules/factions.md`. Phase 6 CI run 47612703179 was green, including a soak of 55 AI settlements over
+  issue #24 fix (PR #26), Factions 02 Phases 1-5 (PRs #27-#31) Government Phase 2 (PR #32) and Phase 3 (PRs #33, #34; Phase 4 war in PR #36); see `.claude/rules/factions.md`. Phase 6 CI run 47612703179 was green, including a soak of 55 AI settlements over
   100 days (worst day 33.9 ms). Don't reuse branch `claude/project-thread-y09okx` (PR #21 was merged into it by
   mistake after PR #19 closed); start new branches from `main`.
 - The GameTest `toolsandplanting` failed on `main` (issue #24, risk R-G11). PR #26 (0.7.1-cures, merged 6c14dac, CI
@@ -40,7 +40,9 @@ paths:
   drifts +0.1/day; GameTest classes need public methods. `EventService.treatAsOnline` is a GameTest hook.
 - Data is generated: edit `tools/textgen/*.py`, then run the generator as the mod's `README.md` says; validate with
   `python3 -I tools/validate_data.py .`.
-- None of Dynasty, Tensura x MC, Colonies at War, War 'N Taxes, Trade Post or ColonyAutopilot are in the pack.
+- None of Dynasty, Tensura x MC, Colonies at War, War 'N Taxes, Trade Post or ColonyAutopilot are in the pack. War 'N Taxes
+  has a NeoForge 1.21.1 build (CurseForge 1129258, file 8532793); Government Phase 4 detects its mod id (`war/WarAddons`,
+  checked against the jar by a CI step).
 - On the PC: 0.6.1-tools (same source as PR #19's merge, no Government) installed 2026-12-05 after Scott said "install" (jar from run 47616098571, 640,049 bytes);
   backup `colonynations-update-20261205-2310` (0.6.0 jar, server config + .bak files,
   `saves\TEST\data\colonynations.dat`). Not played yet. Scott was asked to try trading in TEST; no report yet.
