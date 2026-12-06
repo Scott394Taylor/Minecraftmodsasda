@@ -92,6 +92,9 @@ final class Bench
     final Map<Integer, Vec3> lastPos = new HashMap<>();
     String dispatcher = "none";
     boolean done;
+    /** Extra ticks after the last day with no new orders, so late orders can finish instead of being dropped. */
+    long drainTicks = Workload.DAY;
+    long endTick = -1;
 
     // Tick cost of the whole server tick while the run is active.
     private static Bench active;
@@ -207,9 +210,11 @@ final class Bench
             poll(now);
             sampleCouriers();
         }
-        if (t >= days * Workload.DAY)
+        final long end = days * Workload.DAY;
+        if (t >= end + drainTicks || (t >= end && open.isEmpty()))
         {
             done = true;
+            endTick = now;
             active = null;
         }
     }
@@ -405,6 +410,10 @@ final class Bench
 
     private static double sec(final double ticks)
     {
+        if (Double.isNaN(ticks))
+        {
+            return Double.NaN;
+        }
         return Math.round(ticks / 20.0 * 10.0) / 10.0;
     }
 
@@ -452,10 +461,49 @@ final class Bench
             perDay.add(day);
         }
         o.add("perDay", perDay);
+        o.add("openAtEnd", openDetails());
         final JsonArray log = new JsonArray();
         tc.log.forEach(log::add);
         o.add("setupLog", log);
         return o;
+    }
+
+    /** State of every order still open, with its children's states, to show where it is stuck. */
+    private JsonArray openDetails()
+    {
+        final JsonArray out = new JsonArray();
+        final IRequestManager rm = tc.colony.getRequestManager();
+        final long now = endTick >= 0 ? endTick : tc.level.getGameTime();
+        for (final Map.Entry<IToken<?>, Open> e : open.entrySet())
+        {
+            final JsonObject o = new JsonObject();
+            o.addProperty("hut", tc.consumers.get(e.getValue().hut()).getBuildingDisplayName());
+            o.addProperty("ageSeconds", sec(now - e.getValue().created()));
+            o.addProperty("createdAtDayTick", (e.getValue().created() - start) % Workload.DAY);
+            try
+            {
+                final IRequest<?> r = rm.getRequestForToken(e.getKey());
+                if (r != null)
+                {
+                    o.addProperty("state", r.getState().name());
+                    o.addProperty("request", r.getShortDisplayString().getString());
+                    final JsonArray children = new JsonArray();
+                    for (final IToken<?> c : r.getChildren())
+                    {
+                        final IRequest<?> cr = rm.getRequestForToken(c);
+                        children.add(cr == null ? "gone" : cr.getClass().getSimpleName() + " " + cr.getState().name() + " "
+                            + cr.getShortDisplayString().getString());
+                    }
+                    o.add("children", children);
+                }
+            }
+            catch (final RuntimeException ex)
+            {
+                o.addProperty("error", ex.toString());
+            }
+            out.add(o);
+        }
+        return out;
     }
 
     void write(final String name)

@@ -82,7 +82,7 @@ public final class FreightGameTests
      * Smoke and vanilla-toggle round trip: a small colony gets six orders in dispatch mode; the addon is switched to
      * vanilla and back while they are open; every order must still be delivered (docs/08 "Vanilla toggle round trip").
      */
-    @GameTest(template = "empty", timeoutTicks = 36000, batch = "colonyfreight_smoke")
+    @GameTest(template = "empty", timeoutTicks = 54000, batch = "colonyfreight_smoke")
     public static void toggleRoundTrip(final GameTestHelper helper)
     {
         if (benchMode() != null)
@@ -135,9 +135,8 @@ public final class FreightGameTests
                             FreightActions.setEnabled(data, true);
                             tc.note("toggled back to dispatch with " + bench[0].open.size() + " open orders");
                         }
-                        if (bench[0].done || (t > 6000 && bench[0].nextOrder >= bench[0].orders.size() && bench[0].open.isEmpty()))
+                        if (bench[0].done)
                         {
-                            bench[0].done = true;
                             bench[0].write("smoke-toggle");
                             outcome[0] = bench[0].open.isEmpty() && bench[0].failed == 0 ? "ok"
                                 : bench[0].open.size() + " orders still open, " + bench[0].failed + " failed";
@@ -151,7 +150,7 @@ public final class FreightGameTests
             }
         };
         drive(driver);
-        level.getServer().tickRateManager().requestGameToSprint(36000);
+        level.getServer().tickRateManager().requestGameToSprint(54000);
         await(helper, () -> {
             if (outcome[0] == null)
             {
@@ -168,7 +167,7 @@ public final class FreightGameTests
      * The benchmark (deliverable 7): 60+ citizens, 8 couriers, 12 consumer huts and a builder's large order, run for
      * 10 in-game days in one mode. CI runs it once per mode and compares the two JSON reports.
      */
-    @GameTest(template = "empty", timeoutTicks = 270000, batch = "colonyfreight_bench")
+    @GameTest(template = "empty", timeoutTicks = 300000, batch = "colonyfreight_bench")
     public static void benchmark(final GameTestHelper helper)
     {
         final String m = benchMode();
@@ -218,7 +217,7 @@ public final class FreightGameTests
             }
         };
         drive(driver);
-        level.getServer().tickRateManager().requestGameToSprint(270000);
+        level.getServer().tickRateManager().requestGameToSprint(300000);
         await(helper, () -> {
             if (outcome[0] == null)
             {
