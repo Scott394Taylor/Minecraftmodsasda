@@ -6,6 +6,9 @@ import com.aexm.colonynations.data.BopWeightsDef;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.power.Pillar;
 import com.aexm.colonynations.power.PowerRecord;
+import com.aexm.colonynations.power.perception.Estimate;
+import com.aexm.colonynations.power.threat.ThreatDay;
+import com.aexm.colonynations.power.threat.ThreatRecord;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -21,8 +24,8 @@ import java.util.Map;
 
 /**
  * Operator commands of Factions module 04 (docs/power/design.md section 8), under {@code /colonynations power}:
- * the world ranking (exact, so operators only), one faction's pillars and every raw input, and {@code now} to work the
- * index out without waiting for dawn.
+ * the world ranking (exact, so operators only), one faction's pillars and every raw input, {@code now} to work the
+ * index out without waiting for dawn, and (Phase 2) {@code threats <faction>} and {@code perceive <observer> <target>}.
  */
 public final class PowerCommands
 {
@@ -34,7 +37,63 @@ public final class PowerCommands
     {
         return Commands.literal("power").requires(s -> s.hasPermission(2)).executes(PowerCommands::ranking)
             .then(Commands.literal("now").executes(PowerCommands::now))
-            .then(Commands.literal("faction").then(Commands.argument("faction", StringArgumentType.word()).executes(PowerCommands::faction)));
+            .then(Commands.literal("faction").then(Commands.argument("faction", StringArgumentType.word()).executes(PowerCommands::faction)))
+            .then(Commands.literal("threats").then(Commands.argument("faction", StringArgumentType.word()).executes(PowerCommands::threats)))
+            .then(Commands.literal("perceive").then(Commands.argument("observer", StringArgumentType.word())
+                .then(Commands.argument("target", StringArgumentType.word()).executes(PowerCommands::perceive))));
+    }
+
+    /** Phase 2: the threats a faction perceived at the last dawn, with the four terms (design section 11). */
+    private static int threats(final CommandContext<CommandSourceStack> ctx)
+    {
+        if (off(ctx))
+        {
+            return 0;
+        }
+        final NationsService svc = NationsService.of(ctx.getSource().getServer());
+        final String id = StringArgumentType.getString(ctx, "faction");
+        final List<ThreatRecord> list = ThreatDay.of(svc.state(), id);
+        if (list.isEmpty())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.power.threats_none", name(svc, id)));
+            return 0;
+        }
+        say(ctx, "colonynations.command.power.threats", name(svc, id), list.get(0).day);
+        for (final ThreatRecord r : list)
+        {
+            say(ctx, "colonynations.command.power.threat_row", name(svc, r.source) + " (" + r.source + ")", pct(r.threat),
+                Component.translatable("colonynations.power.threat." + r.level), pct(r.power), pct(r.proximity), pct(r.offense), pct(r.intent),
+                Component.translatable("colonynations.power.intel." + r.intel), one(r.perceivedBop));
+        }
+        return list.size();
+    }
+
+    /** Phase 2: one faction's estimate of another next to the true value (operators only; design section 10). */
+    private static int perceive(final CommandContext<CommandSourceStack> ctx)
+    {
+        if (off(ctx))
+        {
+            return 0;
+        }
+        final NationsService svc = NationsService.of(ctx.getSource().getServer());
+        final String observer = StringArgumentType.getString(ctx, "observer");
+        final String target = StringArgumentType.getString(ctx, "target");
+        final Estimate e = svc.power().estimate(observer, target);
+        final PowerRecord r = svc.state().power.get(target);
+        if (e == null || r == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.power.perceive_none", name(svc, target)));
+            return 0;
+        }
+        say(ctx, "colonynations.command.power.perceive", name(svc, observer), name(svc, target), one(e.bop().mid()), one(e.bop().low()),
+            one(e.bop().high()), Component.translatable("colonynations.power.intel." + e.intel().id()), Math.round(e.band() * 100) + "%",
+            String.format(Locale.ROOT, "%+.0f%%", e.bias() * 100), one(r.bop));
+        return 1;
+    }
+
+    private static String pct(final double share)
+    {
+        return String.valueOf(Math.round(share * 100));
     }
 
     private static boolean off(final CommandContext<CommandSourceStack> ctx)

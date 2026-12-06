@@ -315,7 +315,21 @@ paths:
   factions' power is sent. `/colonynations power [now|faction <id>]`. Tests `PowerIndexTest` (4), `PowerSourcesTest`
   (6, perf 1.648 ms per dawn for 60 factions), GameTest step 4c in `FactionPanelGameTests`. Nothing else reads the
   index yet; `TerritoryInputs.balanceOfPower` stays 1 until Phase 3.
-- Next: Balance of Power Phases 2 (perception and threat), 3 (strategies; Historical Basis section 16), 4 (soak), then
-  specs 05 to 08.
+  Merged as PR #52 (merge f8bedd8, CI green: 17/17 GameTests, 48 factions ranked in 2.46 ms).
+- Balance of Power Phase 2 (0.32.0-power2, PR #53): design sections 10 (perception) and 11 (threat), D-P12..D-P20,
+  R-P9..R-P11. `power/perception` (`Intel` NONE/ENVOYS/TRADE/ALLIANCE from relation, trade_agreement, alliance or a
+  spy registered through `registerIntelligenceSource`; bands 0.40/0.20/0.15/0.05; `Perception.estimate`: mid = true x
+  (1 + bias) x (1 + band x u), range mid/(1+band)..mid/(1-band), u stable per observer/target/value/10-day report;
+  bias Paranoid +0.20, Ambitious -0.15, AI only, not toward alliance/defensive-pact partners). `power/threat`
+  (`Threat`: (0.30 PowerRatio + 0.25 Proximity + 0.20 Offense + 0.25 Intent)/sum; intent parts in design 11.2;
+  levels 0.45/0.65, hysteresis 0.03; `ThreatDay` daily run after the Power Index, saves top 5 per observer, >= 0.40
+  or level > 0 in `WorldState.threats`, record version 1, schema stays 2; no events on the first run). Data
+  `threat_coefficients/`, `trait_modifiers/` (from `tools/textgen/power.py`). API `perceivedPower`, `threat`,
+  `threats`, event `ThreatThresholdCrossedEvent`. Panel: estimates on met factions' Statistics tab (heard-of: nothing),
+  threat list and ranking block on the own tab, faction list Power sort by BoP estimate (no exact strength leak).
+  Commands `power threats <faction>`, `power perceive <observer> <target>`; config `power.threat`. Tests
+  `PerceptionTest` (5), `ThreatTest` (7, perf 4.56-4.91 ms per dawn for 60 factions), GameTest step 4c bands.
+  No AI behaviour reads threats yet.
+- Next: Balance of Power Phases 3 (strategies; Historical Basis section 16), 4 (soak), then specs 05 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

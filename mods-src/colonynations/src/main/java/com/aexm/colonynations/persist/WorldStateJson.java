@@ -154,6 +154,9 @@ public final class WorldStateJson
         if (s.power == null) s.power = d.power;
         s.power.values().removeIf(java.util.Objects::isNull);
         s.power.values().forEach(com.aexm.colonynations.power.PowerRecord::repair);
+        if (s.threats == null) s.threats = d.threats;
+        s.threats.values().removeIf(r -> r == null || r.observer == null || r.source == null);
+        s.threats.values().forEach(com.aexm.colonynations.power.threat.ThreatRecord::repair);
         s.relations.values().forEach(r -> {
             if (r.modifiers == null) r.modifiers = new java.util.ArrayList<>();
             if (r.proposals == null) r.proposals = new java.util.LinkedHashMap<>();

@@ -111,6 +111,53 @@ public interface INationsApi
     void registerPowerInput(com.aexm.colonynations.power.PowerInputs.Provider provider);
 
     /**
+     * Balance of Power Phase 2 (spec 04 section 2.1; docs/power/design.md section 10): what {@code observerFactionId}
+     * believes about {@code targetFactionId}'s power today: exact for its own faction, else an estimate whose error band
+     * its intelligence sets (no contact 40%, met 20%, trade agreement 15%, alliance or spy 5%), skewed for AI rulers by
+     * their traits (Paranoid +20%, Ambitious -15%). A null observer is a player without a faction (no contact). Empty
+     * when the target has no Balance of Power yet.
+     */
+    Optional<PowerEstimate> perceivedPower(String observerFactionId, String targetFactionId);
+
+    /**
+     * Balance of Power Phase 2 (spec 04 section 2.2; design section 11): the threat {@code observerFactionId} perceives
+     * from {@code sourceFactionId}, worked out now. Empty when either has no Balance of Power or they are the same.
+     */
+    Optional<ThreatInfo> threat(String observerFactionId, String sourceFactionId);
+
+    /** Balance of Power Phase 2: the threats a faction perceived at the last dawn (those worth saving), highest first. */
+    List<ThreatInfo> threats(String observerFactionId);
+
+    /**
+     * Balance of Power Phase 2: another mod's spies (spec 04 2.1 "Alliance or spy"). The predicate gets (observer faction,
+     * target faction) and returns true when the observer has a spy there, which gives alliance-level intelligence. Called
+     * on the server thread; a source with the same id replaces the old one.
+     */
+    void registerIntelligenceSource(String id, java.util.function.BiPredicate<String, String> hasSpy);
+
+    /**
+     * An estimate of a faction's Balance of Power (see {@link #perceivedPower}): each value with the lowest and highest
+     * the observer thinks possible. {@code intelligence}: none, envoys, trade or alliance; {@code band}: the error share
+     * (0.2 = 20%); {@code bias}: the ruler's skew; {@code exact}: the observer's own faction.
+     */
+    record PowerEstimate(String observerId, String targetId, String intelligence, double band, double bias, boolean exact, long day,
+                         double bop, double bopLow, double bopHigh, double military, double militaryLow, double militaryHigh,
+                         double diplomacy, double diplomacyLow, double diplomacyHigh, double economics, double economicsLow,
+                         double economicsHigh)
+    {
+    }
+
+    /**
+     * One faction's perceived threat from another (see {@link #threat}). Every term 0..1: power ratio, proximity,
+     * offense, intent; {@code level} 0 low, 1 significant, 2 severe; {@code reasons} name what makes the intent hostile
+     * (at_war, goal:&lt;goal id&gt;, wars_on_you, wars_on_others, grievance, distrust, hostile_opinion, ultimatum).
+     */
+    record ThreatInfo(String observerId, String sourceId, long day, double threat, int level, double power, double proximity, double offense,
+                      double intent, String intelligence, double perceivedBop, List<String> reasons)
+    {
+    }
+
+    /**
      * One faction's Balance of Power: score 0..100, world rank of {@code of}, each pillar with its latent (could field)
      * and mobilized (fields now) halves (NaN when a half has no input), and the change over the last {@code trendDays}.
      */

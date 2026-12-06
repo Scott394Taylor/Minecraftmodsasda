@@ -7,6 +7,7 @@ import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.data.BopWeightsDef;
 import com.aexm.colonynations.diplomacy.Diplomacy;
 import com.aexm.colonynations.diplomacy.Envoys;
+import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Treaty;
 import com.aexm.colonynations.faction.FactionDirectory;
 import com.aexm.colonynations.faction.Factions;
@@ -17,6 +18,8 @@ import com.aexm.colonynations.network.FactionListViewPayload;
 import com.aexm.colonynations.network.NationsViewPayload;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.power.PowerRecord;
+import com.aexm.colonynations.power.perception.Estimate;
+import com.aexm.colonynations.power.perception.Intel;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import io.netty.buffer.Unpooled;
@@ -155,27 +158,65 @@ public final class FactionPanelGameTests
         check(ownStats.contains("colonynations.panel.stat_power_pillar") && !ownStats.contains("colonynations.panel.stat_power_hidden"),
             "the own faction's Balance of Power is not shown: " + ownStats);
         String metStats = plain(panel.detail(uuid, player, met.id, "statistics"));
-        check(metStats.contains("colonynations.panel.stat_power_hidden") && !metStats.contains("colonynations.panel.stat_power_pillar"),
-            "a faction without an alliance shows exact Balance of Power: " + metStats);
+        check(metStats.contains("colonynations.panel.stat_power_estimate") && !metStats.contains("colonynations.panel.stat_power_pillar"),
+            "a faction without an alliance must show an estimate, not exact Balance of Power: " + metStats);
+        check(ownStats.contains("colonynations.panel.stat_threat_header") && ownStats.contains("colonynations.panel.stat_ranking_header"),
+            "the own faction's threat list or world ranking is missing: " + ownStats);
+        // Phase 2, spec 04 deliverable 5 "Error bands narrow with intelligence" (design section 10): no contact, met,
+        // trade agreement, alliance, on the real world state; the true value lies inside every range.
+        final PowerRecord truth = state.power.get(met.id);
+        final Relation savedRelation = state.relations.remove(Relation.key(own.id, met.id));
+        final Treaty trade = new Treaty();
+        trade.id = "cnpanel_trade";
+        trade.type = "trade_agreement";
+        trade.a = own.id;
+        trade.b = met.id;
+        trade.signedDay = state.day;
         final Treaty alliance = new Treaty();
         alliance.id = "cnpanel_alliance";
         alliance.type = "alliance";
         alliance.a = own.id;
         alliance.b = met.id;
         alliance.signedDay = state.day;
-        state.treaties.add(alliance);
+        final List<Estimate> bands = new ArrayList<>();
         try
         {
+            bands.add(svc.power().estimate(own.id, met.id));
+            state.relationOrCreate(own.id, met.id);
+            bands.add(svc.power().estimate(own.id, met.id));
+            state.treaties.add(trade);
+            bands.add(svc.power().estimate(own.id, met.id));
+            state.treaties.add(alliance);
+            bands.add(svc.power().estimate(own.id, met.id));
             metStats = plain(panel.detail(uuid, player, met.id, "statistics"));
             check(metStats.contains("colonynations.panel.stat_power_pillar"), "an ally's Balance of Power is not shown: " + metStats);
         }
         finally
         {
             state.treaties.remove(alliance);
+            state.treaties.remove(trade);
+            state.relations.remove(Relation.key(own.id, met.id));
+            if (savedRelation != null)
+            {
+                state.relations.put(Relation.key(own.id, met.id), savedRelation);
+            }
         }
+        final Intel[] levels = {Intel.NONE, Intel.ENVOYS, Intel.TRADE, Intel.ALLIANCE};
+        final double[] expected = {0.40, 0.20, 0.15, 0.05};
+        final StringBuilder widths = new StringBuilder();
+        for (int i = 0; i < bands.size(); i++)
+        {
+            final Estimate e = bands.get(i);
+            check(e != null && e.intel() == levels[i] && Math.abs(e.band() - expected[i]) < 1e-9, "intelligence " + i + ": " + e);
+            check(e.bop().contains(truth.bop), "the true BoP " + truth.bop + " is outside " + e.bop());
+            check(i == 0 || e.bop().width() < bands.get(i - 1).bop().width(), "the band did not narrow: " + bands);
+            widths.append(i == 0 ? "" : ", ").append(levels[i].id()).append(' ').append(String.format(java.util.Locale.ROOT, "%.2f", e.bop().width()));
+        }
+        note("error bands narrow with intelligence (BoP range widths): " + widths + "; threats worked out in "
+            + String.format(java.util.Locale.ROOT, "%.2f", svc.power().threatNanos() / 1e6) + " ms, " + state.threats.size() + " saved");
         final PowerRecord top = byRank.get(0);
         note(String.format(java.util.Locale.ROOT, "balance of power: %d factions ranked in %.2f ms; largest gap between BoP and the weighted pillars "
-            + "%.4f; rank 1 %s at %.2f; own faction exact, a met faction hidden until an Alliance", ranked, svc.power().lastNanos() / 1e6, worst,
+            + "%.4f; rank 1 %s at %.2f; own faction exact, a met faction estimated until an Alliance", ranked, svc.power().lastNanos() / 1e6, worst,
             state.power.entrySet().stream().filter(e -> e.getValue() == top).map(java.util.Map.Entry::getKey).findFirst().orElse("?"), top.bop));
     }
 

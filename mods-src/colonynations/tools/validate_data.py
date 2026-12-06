@@ -26,7 +26,7 @@ FOLDERS = {
     "policies": "policy", "leader_lines": "leader_lines",
     "casus_belli": "casus_belli", "war_goals": "war_goal", "peace_terms": "peace_term",
     "government_events": "government_event", "terrain_costs": "terrain_cost", "expansion_drive": "expansion_drive",
-    "bop_weights": "bop_weights",
+    "bop_weights": "bop_weights", "threat_coefficients": "threat_coefficients", "trait_modifiers": "trait_modifiers",
 }
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
 STANDINGS = ["hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"]
@@ -186,6 +186,28 @@ def power_checks(data, lang, need):
             need(tw[a] > tw[b], f"bop_weights {wid}: {a} must weigh more than {b} (spec 04 section 1.1)")
     for p in ("military", "diplomacy", "economics"):
         need(f"colonynations.power.{p}" in lang, f"power: no lang name for pillar {p}")
+    # Phase 2: threat coefficients and trait modifiers (spec 04 "Datapack: threat_coefficients/, trait_modifiers/")
+    need("default" in data["threat_coefficients"], "threat_coefficients: no default.json (spec 04 'Datapack: threat_coefficients/')")
+    for tid, t in data["threat_coefficients"].items():
+        need(sum(t["coefficients"].values()) > 0, f"threat_coefficients {tid}: coefficients add up to 0")
+        bands = t["intelligence"]
+        need(bands["none"] >= bands["envoys"] >= bands["trade"] >= bands["alliance"],
+             f"threat_coefficients {tid}: error bands must narrow with intelligence (spec 04 section 2.1)")
+        for treaty in t.get("treatyIntelligence", {}):
+            need(treaty in data["treaties"], f"threat_coefficients {tid}: unknown treaty {treaty}")
+        intent = t.get("intent", {})
+        for key in ("goals", "goalsAgainstWeaker"):
+            for goal in intent.get(key, {}):
+                need(goal in data["goals"], f"threat_coefficients {tid}: unknown goal {goal} in intent.{key}")
+                need(f"colonynations.goal.{goal}" in lang, f"threat_coefficients {tid}: goal {goal} has no lang name")
+        levels = t.get("levels", {})
+        if "significant" in levels and "severe" in levels:
+            need(levels["significant"] < levels["severe"], f"threat_coefficients {tid}: significant must be below severe")
+        for lv in ("none", "envoys", "trade", "alliance"):
+            need(f"colonynations.power.intel.{lv}" in lang, f"power: no lang for intelligence level {lv}")
+    for trait, m in data["trait_modifiers"].items():
+        known = data["leader_traits"] if m["kind"] == "leader" else data["government_traits"]
+        need(trait in known, f"trait_modifiers {trait}: no {m['kind']} trait with that id")
 
 
 def goal_checks(mod_dir, data, lang, need):

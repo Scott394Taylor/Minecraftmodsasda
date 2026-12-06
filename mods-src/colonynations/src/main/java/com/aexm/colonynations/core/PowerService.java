@@ -2,6 +2,7 @@ package com.aexm.colonynations.core;
 
 import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.api.event.PowerRankChangedEvent;
+import com.aexm.colonynations.api.event.ThreatThresholdCrossedEvent;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.data.BopWeightsDef;
 import com.aexm.colonynations.faction.Factions;
@@ -10,6 +11,9 @@ import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.power.PowerDay;
 import com.aexm.colonynations.power.PowerInputs;
 import com.aexm.colonynations.power.PowerSources;
+import com.aexm.colonynations.power.perception.Estimate;
+import com.aexm.colonynations.power.threat.ThreatDay;
+import com.aexm.colonynations.power.threat.ThreatRecord;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.territory.TerritoryMap;
 import com.minecolonies.api.colony.ICitizenData;
@@ -34,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiPredicate;
 
 /**
  * Server side of Factions module 04, Phase 1 (docs/power/design.md section 5): each dawn reads what only the server can
@@ -44,6 +49,8 @@ public final class PowerService
 {
     /** Other mods' inputs (API {@code registerPowerInput}); kept across servers. */
     private static final List<PowerInputs.Provider> PROVIDERS = new CopyOnWriteArrayList<>();
+    /** Other mods' spies (API {@code registerIntelligenceSource}): true gives alliance-level intelligence. By id. */
+    private static final Map<String, BiPredicate<String, String>> SPIES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** MineColonies research effects that strengthen guards (ResearchConstants, ground-truth section 1.4). */
     private static final List<ResourceLocation> MILITARY_RESEARCH = List.of(ResearchConstants.MELEE_DAMAGE, ResearchConstants.ARCHER_DAMAGE,
@@ -56,7 +63,9 @@ public final class PowerService
     private final NationsService svc;
     private final Set<String> failedProviders = new HashSet<>();
     private long lastNanos;
+    private long threatNanos;
     private int errors;
+    private int threatErrors;
 
     PowerService(final NationsService svc)
     {
@@ -70,6 +79,44 @@ public final class PowerService
             PROVIDERS.removeIf(p -> p.id().equals(provider.id()));
             PROVIDERS.add(provider);
         }
+    }
+
+    /** Adds or replaces another mod's spy source (spec 04 2.1 "Alliance or spy"). A source that throws counts false. */
+    public static void registerSpies(final String id, final BiPredicate<String, String> source)
+    {
+        if (id != null && source != null)
+        {
+            SPIES.put(id, source);
+        }
+    }
+
+    /** True when any registered source reports a spy of {@code observer} with {@code target}. */
+    private boolean spy(final String observer, final String target)
+    {
+        for (final Map.Entry<String, BiPredicate<String, String>> e : SPIES.entrySet())
+        {
+            try
+            {
+                if (e.getValue().test(observer, target))
+                {
+                    return true;
+                }
+            }
+            catch (final RuntimeException ex)
+            {
+                if (failedProviders.add("spy:" + e.getKey()))
+                {
+                    ColonyNations.LOGGER.warn("[colonynations] intelligence source '{}' failed; it counts as no spy", e.getKey(), ex);
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Wall time of the last threat run, nanoseconds. */
+    public long threatNanos()
+    {
+        return threatNanos;
     }
 
     /** Wall time of the last computation, nanoseconds. */
@@ -105,6 +152,7 @@ public final class PowerService
                 NeoForge.EVENT_BUS.post(new PowerRankChangedEvent(c.faction(), c.oldRank(), c.newRank(), c.bop()));
             }
             svc.markDirty();
+            threats(day);
             return state.power.size();
         }
         catch (final RuntimeException e)
@@ -119,6 +167,94 @@ public final class PowerService
         {
             lastNanos = System.nanoTime() - t0;
         }
+    }
+
+    /** Phase 2: every pair's threat (design section 11.4); an error keeps yesterday's threats. */
+    private void threats(final long day)
+    {
+        if (!NationsConfig.POWER_THREAT.get())
+        {
+            return;
+        }
+        final long t0 = System.nanoTime();
+        try
+        {
+            for (final ThreatDay.Crossing c : ThreatDay.run(svc.state(), svc.content(), proximity(), this::spy, day))
+            {
+                NeoForge.EVENT_BUS.post(new ThreatThresholdCrossedEvent(c.observer(), c.source(), c.oldLevel(), c.newLevel(), c.threat()));
+            }
+            svc.markDirty();
+        }
+        catch (final RuntimeException e)
+        {
+            if (threatErrors++ < 5)
+            {
+                ColonyNations.LOGGER.error("[colonynations] Balance of Power threats failed today; keeping yesterday's", e);
+            }
+        }
+        finally
+        {
+            threatNanos = System.nanoTime() - t0;
+        }
+    }
+
+    /** The territory module's proximity while it runs (spec 03 Phase 4), else null (the straight-distance fallback). */
+    private ThreatDay.Proximity proximity()
+    {
+        if (!TerritoryAdjacency.enabled())
+        {
+            return null;
+        }
+        final TerritoryAdjacency adj = svc.territory().adjacency();
+        return adj == null ? null : (a, b) -> adj.view(a, b).proximity();
+    }
+
+    /**
+     * What {@code observer} (a faction id; null for a player with no faction) believes about {@code target}'s power
+     * today (design section 10): exact for its own faction, else an estimate with its intelligence's error band. Null
+     * when the target has no Balance of Power yet.
+     */
+    public Estimate estimate(final String observer, final String target)
+    {
+        final WorldState state = svc.state();
+        final ThreatDay.World w = new ThreatDay.World(state, svc.content(), state.day);
+        final Nation o = observer == null ? null : state.nation(observer);
+        return ThreatDay.perceive(w, this::spy, o, target);
+    }
+
+    /** The same for many targets at once (the panel's ranking), sharing one index of the world. */
+    public Map<String, Estimate> estimates(final String observer, final java.util.Collection<String> targets)
+    {
+        final WorldState state = svc.state();
+        final ThreatDay.World w = new ThreatDay.World(state, svc.content(), state.day);
+        final Nation o = observer == null ? null : state.nation(observer);
+        final Map<String, Estimate> out = new LinkedHashMap<>();
+        for (final String t : targets)
+        {
+            final Estimate e = ThreatDay.perceive(w, this::spy, o, t);
+            if (e != null)
+            {
+                out.put(t, e);
+            }
+        }
+        return out;
+    }
+
+    /** The threat {@code observer} perceives from {@code source} right now (computed, not read from the save); null if not known. */
+    public ThreatRecord threatNow(final String observer, final String source)
+    {
+        final WorldState state = svc.state();
+        final Nation a = state.nation(observer);
+        final Nation b = state.nation(source);
+        if (a == null || b == null || a == b || !state.power.containsKey(observer) || !state.power.containsKey(source))
+        {
+            return null;
+        }
+        final ThreatDay.World w = new ThreatDay.World(state, svc.content(), state.day);
+        final ThreatRecord r = ThreatDay.pair(w, proximity(), this::spy, a, b);
+        final ThreatRecord old = state.threats.get(ThreatRecord.key(observer, source));
+        r.level = com.aexm.colonynations.power.threat.Threat.level(w.def, old == null ? 0 : old.level, r.threat);
+        return r;
     }
 
     /** Territory chunks held per faction over every dimension (spec 03), empty when territory is off. */

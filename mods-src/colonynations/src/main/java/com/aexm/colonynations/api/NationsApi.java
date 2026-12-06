@@ -280,6 +280,65 @@ public final class NationsApi implements INationsApi
         com.aexm.colonynations.core.PowerService.register(provider);
     }
 
+    @Override
+    public Optional<PowerEstimate> perceivedPower(final String observerFactionId, final String targetFactionId)
+    {
+        if (targetFactionId == null)
+        {
+            return Optional.empty();
+        }
+        return com.aexm.colonynations.core.NationsService.current().map(svc -> estimateInfo(svc.power().estimate(observerFactionId, targetFactionId)));
+    }
+
+    @Override
+    public Optional<ThreatInfo> threat(final String observerFactionId, final String sourceFactionId)
+    {
+        if (observerFactionId == null || sourceFactionId == null)
+        {
+            return Optional.empty();
+        }
+        return com.aexm.colonynations.core.NationsService.current().map(svc -> threatInfo(svc.power().threatNow(observerFactionId, sourceFactionId)));
+    }
+
+    @Override
+    public List<ThreatInfo> threats(final String observerFactionId)
+    {
+        final List<ThreatInfo> out = new java.util.ArrayList<>();
+        if (observerFactionId != null)
+        {
+            com.aexm.colonynations.core.NationsService.current().ifPresent(svc ->
+                com.aexm.colonynations.power.threat.ThreatDay.of(svc.state(), observerFactionId).forEach(r -> out.add(threatInfo(r))));
+        }
+        return out;
+    }
+
+    @Override
+    public void registerIntelligenceSource(final String id, final java.util.function.BiPredicate<String, String> hasSpy)
+    {
+        com.aexm.colonynations.core.PowerService.registerSpies(id, hasSpy);
+    }
+
+    static PowerEstimate estimateInfo(final com.aexm.colonynations.power.perception.Estimate e)
+    {
+        if (e == null)
+        {
+            return null;
+        }
+        return new PowerEstimate(e.observer(), e.target(), e.intel().id(), e.band(), e.bias(), e.exact(), e.day(), e.bop().mid(), e.bop().low(),
+            e.bop().high(), e.military().mid(), e.military().low(), e.military().high(), e.diplomacy().mid(), e.diplomacy().low(),
+            e.diplomacy().high(), e.economics().mid(), e.economics().low(), e.economics().high());
+    }
+
+    static ThreatInfo threatInfo(final com.aexm.colonynations.power.threat.ThreatRecord r)
+    {
+        if (r == null)
+        {
+            return null;
+        }
+        return new ThreatInfo(r.observer, r.source, r.day, r.threat, r.level, r.power, r.proximity, r.offense, r.intent, r.intel, r.perceivedBop,
+            List.copyOf(r.reasons));
+    }
+
     static PowerInfo powerInfo(final com.aexm.colonynations.core.NationsService svc, final String id, final com.aexm.colonynations.power.PowerRecord r)
     {
         if (r == null || r.day < 0)

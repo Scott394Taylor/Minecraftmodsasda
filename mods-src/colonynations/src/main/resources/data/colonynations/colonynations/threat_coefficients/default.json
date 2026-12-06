@@ -1,0 +1,60 @@
+{
+  "coefficients": {
+    "power": 0.3,
+    "proximity": 0.25,
+    "offense": 0.2,
+    "intent": 0.25
+  },
+  "intelligence": {
+    "none": 0.4,
+    "envoys": 0.2,
+    "trade": 0.15,
+    "alliance": 0.05
+  },
+  "treatyIntelligence": {
+    "alliance": "alliance",
+    "trade_agreement": "trade"
+  },
+  "revisionDays": 10,
+  "offense": {
+    "mobilized": 0.9,
+    "outposts": 0.1,
+    "outpostsFull": 4
+  },
+  "proximityFallback": {
+    "capitalWeight": 0.3,
+    "capitalScale": 40
+  },
+  "intent": {
+    "atWar": 1.0,
+    "goals": {
+      "territorial_expansion": 0.5,
+      "raiding_and_tribute": 0.2,
+      "hegemony": 0.2
+    },
+    "goalsAgainstWeaker": {
+      "raiding_and_tribute": 0.6,
+      "hegemony": 0.5
+    },
+    "warsOnYou": 0.3,
+    "warsOnYouMax": 0.6,
+    "warsOnOthers": 0.1,
+    "warsOnOthersMax": 0.2,
+    "aggressionDays": 100,
+    "grievance": 0.1,
+    "grievanceMax": 0.3,
+    "distrust": 0.3,
+    "hostileOpinion": 0.3,
+    "ultimatum": 0.4,
+    "religion": 0.0
+  },
+  "levels": {
+    "significant": 0.45,
+    "severe": 0.65,
+    "hysteresis": 0.03
+  },
+  "store": {
+    "min": 0.4,
+    "top": 5
+  }
+}

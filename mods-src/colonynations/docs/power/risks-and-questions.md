@@ -35,6 +35,43 @@
   level of an encyclopedia article citing the original works (ground-truth section 3); the books themselves were not
   read. The design uses the terms with those citations and says so (R-P7).
 
+## Readings and game-balance choices (Phase 2)
+
+- **D-P12 Intelligence levels.** The spec names four levels (no contact, envoys exchanged, trade agreement, alliance or
+  spy network). Readings: "no contact" = heard of but never met (no relation); "envoys" = a relation exists, which is
+  how this mod records any meeting (envoy, visit, neighbours at founding); "trade agreement" and "alliance" = those
+  treaties in force (`treatyIntelligence`, data; other treaties give envoys). No spy system exists in this mod, so
+  "spy network" is an API hook (`registerIntelligenceSource`) for another mod or a later module (design 10.1).
+- **D-P13 Bias sizes and scope.** Paranoid +0.20, Ambitious -0.15 (`trait_modifiers/`, data). Spec 04 asks to state
+  the sizes; leader traits are fictional (spec 01 section 1.4), so the numbers are game design. Applied only to AI
+  factions (a player reads the numbers themselves), never toward alliance or defensive-pact partners (the spec says
+  "rivals"), summed and kept within +-0.5 (design 10.3).
+- **D-P14 Noise and range.** The spec gives band sizes but not how an estimate is drawn. Chosen: the middle is the
+  true value times (1 + band x u), u fixed per observer, target, value and 10-day report, and the shown range is
+  mid / (1 + band) to mid / (1 - band), so it always holds the truth without bias and a player cannot average the
+  noise away by watching daily (design 10.2). The 10-day report period is data (`revisionDays`). Game design.
+- **D-P15 What an estimate shows.** Another faction's Statistics tab shows BoP and pillar estimates with their range
+  and band; the trend word appears only from trade-agreement intelligence up (the trend compares a 30-day-old value,
+  which envoys would not know). Heard-of factions still show nothing, as in Phase 1 (design 10.4).
+- **D-P16 World ranking screen.** The Faction panel has five tab buttons and no room for a sixth, so the spec's "world
+  ranking screen" is (a) the faction list's Power sort, now by BoP estimate, and (b) a ranking block of up to 20 rows on
+  the own faction's Statistics tab, each with its range (design 10.4).
+- **D-P17 Threat coefficients.** 0.30 power ratio, 0.25 proximity, 0.20 offense, 0.25 intent, divided by their sum
+  (data). The Walt abstract quoted in ground-truth section 3 names the four sources but gives no weights, so the
+  weights are game balance (R-P11).
+  Offense = 0.9 x estimated mobilized military + 0.1 x outposts near the observer (spec 05, 0 until built); siege
+  capacity is counted only through the war system's strength (labelled simplification, design 11.1).
+- **D-P18 Who knows goals.** Intent counts the source's goals. AI factions know each other's goals; a player faction
+  counts them only once a member has dealt with the source (insight Dealt, the level at which the Faction panel
+  already shows goals, spec 02). Otherwise a player's threat list would reveal hidden goals (design 11.2).
+- **D-P19 Levels, events, storage.** Significant from 0.45, severe from 0.65, left only 0.03 below (hysteresis).
+  `ThreatThresholdCrossedEvent` fires for changes from the second daily run on, so loading an old world does not
+  announce every existing threat at once. Saved per observer: top 5, every pair at 0.40 or more, every pair above low
+  (361 of 1,202 pairs in the 60-faction test); the rest is recomputed each dawn (design 11.4, 11.5). Game balance.
+- **D-P20 Proximity without territory.** With the territory module off, proximity is only its capital term,
+  0.30 x exp(-d / 40), d the straight distance between capitals in chunks (0 across dimensions), so threats still fall
+  with distance (design 11.1). A simplification of spec 03's figure.
+
 ## Risks
 
 - **R-P1 Guard types by job id.** A guard's training skill is read by its MineColonies job id (knight, ranger,
@@ -63,8 +100,18 @@
 - **R-P8 Phase 3 needs a Historical Basis.** Spec 04 section 3.1: each government's strategy weights must cite
   documented foreign-policy behaviour of its model or be labelled `UNVERIFIED`. Planned as Historical Basis section 16
   (`docs/government/historical-basis.md`), same model and period per government as sections 14 and 15.
+- **R-P9 Threat changes no behaviour yet.** Phase 2 computes, saves, shows and announces threats; no AI decision reads
+  them until Phase 3 wires strategies. Another mod listening to `ThreatThresholdCrossedEvent` sees them now.
+- **R-P10 Faction list sort changed.** Spec 02's Power sort used the war system's exact strength, which leaked an exact
+  number about every foreign faction to the client. It now sorts by BoP: exact for the own faction and allies, the
+  estimate's middle for others (D-P16). The order a player sees can differ from before and can change when a new
+  10-day report redraws the noise.
+- **R-P11 Threat weights have no source.** Walt's four sources of threat are quoted from his 1988 article's abstract,
+  which gives no weights; the full article was not read (R-P7), so whether it ranks the four is `UNVERIFIED`. The
+  coefficients and the intent parts' sizes are game balance (D-P17) and will be tuned in Phase 4.
 
 ## Questions for Scott (none blocking)
 
 None new. The three open decisions above use the spec's defaults; Scott can change D-P1 by datapack and D-P2 by
-config.
+config. The Phase 2 readings (D-P12 to D-P20) are game design or readings of the spec's wording; all their numbers are
+data (`threat_coefficients/`, `trait_modifiers/`).

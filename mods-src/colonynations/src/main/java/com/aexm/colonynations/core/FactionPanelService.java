@@ -24,6 +24,10 @@ import com.aexm.colonynations.network.NationsViewPayload;
 import com.aexm.colonynations.network.NationsViewPayload.Row;
 import com.aexm.colonynations.network.RequestFactionDetailPayload;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.power.perception.Estimate;
+import com.aexm.colonynations.power.perception.Intel;
+import com.aexm.colonynations.power.threat.ThreatDay;
+import com.aexm.colonynations.power.threat.ThreatRecord;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.Strength;
 import net.minecraft.ChatFormatting;
@@ -115,25 +119,52 @@ public final class FactionPanelService
         final WorldState state = state();
         final Nation own = Factions.factionOf(state, uuid);
         final List<FactionListViewPayload.Card> cards = new ArrayList<>();
+        final List<Nation> met = FactionDirectory.visible(state, uuid);
+        final Map<String, Estimate> estimates = cardEstimates(uuid, own, met);
         if (own != null)
         {
-            cards.add(card(uuid, own, own));
+            cards.add(card(uuid, own, own, estimates));
         }
-        final List<Nation> met = FactionDirectory.visible(state, uuid);
         for (final Nation n : met)
         {
             if (cards.size() >= FactionListViewPayload.MAX_CARDS)
             {
                 break;
             }
-            cards.add(card(uuid, own, n));
+            cards.add(card(uuid, own, n, estimates));
         }
         final Component status = met.isEmpty() ? Component.translatable("colonynations.panel.none_met")
             : Component.translatable("colonynations.panel.count", String.valueOf(met.size()));
         return new FactionListViewPayload(own == null ? "" : own.id, cards, status);
     }
 
-    FactionListViewPayload.Card card(final String uuid, final Nation own, final Nation n)
+    /**
+     * Balance of Power Phase 2: the number the list's "Power" sort uses (design section 10.4): the BoP estimate's middle
+     * for factions the player has met (exact for the own faction and, with {@code power.alliesSeeExact}, allies), so the
+     * sorted list is the world ranking by the player's own estimates. Empty when power or threat is off.
+     */
+    private Map<String, Estimate> cardEstimates(final String uuid, final Nation own, final List<Nation> met)
+    {
+        if (!NationsConfig.POWER.get() || !NationsConfig.POWER_THREAT.get())
+        {
+            return Map.of();
+        }
+        final List<String> ids = new ArrayList<>();
+        if (own != null)
+        {
+            ids.add(own.id);
+        }
+        for (final Nation n : met)
+        {
+            if (FactionDirectory.insight(state(), n, uuid) >= Diplomacy.MET)
+            {
+                ids.add(n.id);
+            }
+        }
+        return service.power().estimates(own == null ? null : own.id, ids);
+    }
+
+    FactionListViewPayload.Card card(final String uuid, final Nation own, final Nation n, final Map<String, Estimate> estimates)
     {
         final WorldState state = state();
         final long day = state.day;
@@ -172,8 +203,20 @@ public final class FactionPanelService
             relation = Component.translatable("colonynations.panel.relation_unknown", power);
         }
         final double distance = met ? FactionDirectory.distance(FactionDirectory.home(state, uuid), state.settlement(n.capital)) : -1;
+        final double sortPower;
+        if (!NationsConfig.POWER.get() || !NationsConfig.POWER_THREAT.get())
+        {
+            sortPower = met ? strength : -1;
+        }
+        else
+        {
+            final Estimate e = met ? estimates.get(n.id) : null;
+            final boolean exact = mayKnowPower(state, own, n, mine, NationsConfig.POWER_ALLIES_EXACT.get());
+            final com.aexm.colonynations.power.PowerRecord rec = state.power.get(n.id);
+            sortPower = exact && rec != null && rec.day >= 0 ? rec.bop : e == null ? -1 : e.bop().mid();
+        }
         return new FactionListViewPayload.Card(n.id, name, leader, identity, relation, mine ? Diplomacy.TRUSTED : insight, pinned,
-            met ? strength : -1, opinion, distance, portrait(n, met));
+            sortPower, opinion, distance, portrait(n, met));
     }
 
     // ------------------------------------------------------------------------------------------------ detail
@@ -235,7 +278,7 @@ public final class FactionPanelService
             switch (tab)
             {
                 case "settlements" -> settlements(rows, uuid, n, mine);
-                case "statistics" -> statistics(rows, own, n, mine);
+                case "statistics" -> statistics(rows, uuid, own, n, mine);
                 case "relations" -> relations(rows, uuid, own, n, mine);
                 case "diplomacy" -> diplomacy(rows, player, uuid, own, n);
                 case "members" -> members(rows, n);
@@ -416,7 +459,7 @@ public final class FactionPanelService
         }
     }
 
-    private void statistics(final List<Row> rows, final Nation own, final Nation n, final boolean mine)
+    private void statistics(final List<Row> rows, final String uuid, final Nation own, final Nation n, final boolean mine)
     {
         final WorldState state = state();
         final int pop = FactionDirectory.population(state, n);
@@ -431,7 +474,7 @@ public final class FactionPanelService
             rows.add(Row.line(Component.translatable("colonynations.panel.stat_trade", r == null ? "0" : DiplomacyService.fmt(r.tradeVolume))));
         }
         rows.add(Row.line(Component.translatable("colonynations.panel.stat_military", strengthText(FactionDirectory.strength(state, n), mine))));
-        power(rows, own, n, mine);
+        power(rows, uuid, own, n, mine);
         if (mine && NationsConfig.network())
         {
             rows.add(Row.line(Component.translatable("colonynations.panel.stat_network_header"), NationsViewPayload.HEADER));
@@ -454,11 +497,12 @@ public final class FactionPanelService
     }
 
     /**
-     * Balance of Power (spec 04 section 5; docs/power/design.md section 7): score, rank, trend and the three pillar bars,
-     * exact for the player's own faction and, with config {@code power.alliesSeeExact}, for Alliance partners. Nothing
-     * about other factions is sent (their estimates need intelligence, a later phase).
+     * Balance of Power (spec 04 section 5; docs/power/design.md sections 7 and 10.4): score, rank, trend and the three
+     * pillar bars, exact for the player's own faction and, with config {@code power.alliesSeeExact}, for Alliance
+     * partners. Any other faction shows only the estimate the player's faction's intelligence allows (Phase 2), so only
+     * estimates reach the client. The own faction also gets its threat list and the world ranking by its estimates.
      */
-    private void power(final List<Row> rows, final Nation own, final Nation n, final boolean mine)
+    private void power(final List<Row> rows, final String uuid, final Nation own, final Nation n, final boolean mine)
     {
         if (!NationsConfig.POWER.get())
         {
@@ -468,7 +512,14 @@ public final class FactionPanelService
         rows.add(Row.line(Component.translatable("colonynations.panel.stat_power_header"), NationsViewPayload.HEADER));
         if (!mayKnowPower(state, own, n, mine, NationsConfig.POWER_ALLIES_EXACT.get()))
         {
-            rows.add(Row.line(Component.translatable("colonynations.panel.stat_power_hidden")));
+            final Estimate e = NationsConfig.POWER_THREAT.get() ? service.power().estimate(own == null ? null : own.id, n.id) : null;
+            if (e == null)
+            {
+                rows.add(Row.line(Component.translatable(NationsConfig.POWER_THREAT.get() ? "colonynations.panel.stat_power_none"
+                    : "colonynations.panel.stat_power_hidden")));
+                return;
+            }
+            estimateRows(rows, e, state.power.get(n.id));
             return;
         }
         final com.aexm.colonynations.power.PowerRecord r = state.power.get(n.id);
@@ -488,6 +539,153 @@ public final class FactionPanelService
                 bar(r.pillar(p)), one(r.pillar(p)), one(r.latent(p)), one(r.mobilized(p)))));
         }
         rows.add(Row.line(Component.translatable("colonynations.panel.stat_power_note")));
+        if (mine && NationsConfig.POWER_THREAT.get())
+        {
+            threatRows(rows, n);
+            rankingRows(rows, uuid, n);
+        }
+    }
+
+    /** A foreign faction's power as an estimate (design section 10.4): middle, range, the intelligence behind it. */
+    private void estimateRows(final List<Row> rows, final Estimate e, final com.aexm.colonynations.power.PowerRecord r)
+    {
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_power_estimate", one(e.bop().mid()), one(e.bop().low()),
+            one(e.bop().high()), Component.translatable("colonynations.power.intel." + e.intel().id()), percent(e.band()))));
+        for (final com.aexm.colonynations.power.Pillar p : com.aexm.colonynations.power.Pillar.values())
+        {
+            final Estimate.Range range = switch (p)
+            {
+                case MILITARY -> e.military();
+                case DIPLOMACY -> e.diplomacy();
+                case ECONOMICS -> e.economics();
+            };
+            rows.add(Row.line(Component.translatable("colonynations.panel.stat_power_estimate_pillar", Component.translatable("colonynations.power." + p.id()),
+                bar(range.mid()), one(range.mid()), one(range.low()), one(range.high()))));
+        }
+        // the trend is shown from trade-agreement intelligence up (design section 10.4, D-P15)
+        if (r != null && e.intel().ordinal() >= Intel.TRADE.ordinal())
+        {
+            final com.aexm.colonynations.data.BopWeightsDef.Trend t = service.content().bopWeights().trend;
+            rows.add(Row.line(Component.translatable("colonynations.panel.stat_power_estimate_trend",
+                Component.translatable("colonynations.power.trend." + r.trendId(t.days, t.threshold)))));
+        }
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_power_estimate_note")));
+    }
+
+    /** The own faction's threat list (spec 04 section 5 "Own-faction view"; design section 11.6). */
+    private void threatRows(final List<Row> rows, final Nation own)
+    {
+        final WorldState state = state();
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_threat_header"), NationsViewPayload.HEADER));
+        final List<ThreatRecord> list = ThreatDay.of(state, own.id);
+        if (list.isEmpty())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.stat_threat_none")));
+            return;
+        }
+        final int top = Math.max(1, service.content().threat().store.top);
+        for (int i = 0; i < list.size() && i < top; i++)
+        {
+            final ThreatRecord r = list.get(i);
+            final Nation src = state.nation(r.source);
+            if (src == null)
+            {
+                continue;
+            }
+            rows.add(Row.line(Component.translatable("colonynations.panel.stat_threat", DiplomacyService.name(src), whole(r.threat),
+                Component.translatable("colonynations.power.threat." + r.level)), r.level >= 1 ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
+            rows.add(Row.line(Component.translatable("colonynations.panel.stat_threat_parts", whole(r.power), whole(r.proximity), whole(r.offense),
+                whole(r.intent))));
+            rows.add(Row.line(Component.translatable("colonynations.panel.stat_threat_why", reasons(r.reasons))));
+        }
+    }
+
+    /** Reason ids as one line: "aims at Territorial Expansion, attacked you lately". */
+    public static Component reasons(final List<String> ids)
+    {
+        if (ids == null || ids.isEmpty())
+        {
+            return Component.translatable("colonynations.power.reason.none");
+        }
+        final MutableComponent out = Component.empty();
+        for (int i = 0; i < ids.size(); i++)
+        {
+            final String id = ids.get(i);
+            out.append(i == 0 ? Component.empty() : Component.literal(", "));
+            out.append(id.startsWith("goal:") ? Component.translatable("colonynations.power.reason.goal", Component.translatable("colonynations.goal."
+                + id.substring(5))) : Component.translatable("colonynations.power.reason." + id));
+        }
+        return out;
+    }
+
+    /** All met factions and the own one, by the middle of the player's estimates (spec 04 section 5 "World ranking"). */
+    private void rankingRows(final List<Row> rows, final String uuid, final Nation own)
+    {
+        final WorldState state = state();
+        final List<String> ids = new ArrayList<>();
+        ids.add(own.id);
+        for (final Nation o : FactionDirectory.visible(state, uuid))
+        {
+            if (o != own && FactionDirectory.insight(state, o, uuid) >= Diplomacy.MET)
+            {
+                ids.add(o.id);
+            }
+        }
+        final Map<String, Estimate> est = service.power().estimates(own.id, ids);
+        if (est.size() < 2)
+        {
+            return;
+        }
+        final boolean allies = NationsConfig.POWER_ALLIES_EXACT.get();
+        final List<Map.Entry<String, Estimate>> sorted = new ArrayList<>(est.entrySet());
+        sorted.sort(java.util.Comparator.comparingDouble((Map.Entry<String, Estimate> e) -> -shownMid(state, own, e.getKey(), e.getValue(), allies))
+            .thenComparing(Map.Entry::getKey));
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_ranking_header"), NationsViewPayload.HEADER));
+        int place = 0;
+        for (final Map.Entry<String, Estimate> e : sorted)
+        {
+            if (++place > RANKING_ROWS)
+            {
+                break;
+            }
+            final Nation o = state.nation(e.getKey());
+            if (o == null)
+            {
+                continue;
+            }
+            final Estimate x = e.getValue();
+            final boolean exact = mayKnowPower(state, own, o, o == own, allies);
+            rows.add(exact ? Row.line(Component.translatable("colonynations.panel.stat_ranking_exact", String.valueOf(place), DiplomacyService.name(o),
+                    one(shownMid(state, own, o.id, x, allies))), o == own ? NationsViewPayload.GOOD : NationsViewPayload.PLAIN)
+                : Row.line(Component.translatable("colonynations.panel.stat_ranking_row", String.valueOf(place), DiplomacyService.name(o),
+                    one(x.bop().mid()), one(x.bop().low()), one(x.bop().high()))));
+        }
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_ranking_note")));
+    }
+
+    /** Rows of the world ranking at most. */
+    static final int RANKING_ROWS = 20;
+
+    /** The value the ranking sorts and shows: exact BoP where the player may know it, else the estimate's middle. */
+    private static double shownMid(final WorldState state, final Nation own, final String id, final Estimate e, final boolean allies)
+    {
+        final Nation o = state.nation(id);
+        final com.aexm.colonynations.power.PowerRecord r = state.power.get(id);
+        if (o != null && r != null && mayKnowPower(state, own, o, o == own, allies))
+        {
+            return r.bop;
+        }
+        return e.bop().mid();
+    }
+
+    private static String whole(final double share)
+    {
+        return String.valueOf(Math.round(share * 100));
+    }
+
+    private static String percent(final double share)
+    {
+        return Math.round(share * 100) + "%";
     }
 
     /** Exact Balance of Power is shown for the viewer's own faction, and for an Alliance partner when {@code allies} is on. */
