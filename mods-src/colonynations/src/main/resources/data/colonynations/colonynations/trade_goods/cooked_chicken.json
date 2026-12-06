@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:cooked_chicken",
+  "resource": "food",
+  "basePrice": 0.13,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

@@ -32,6 +32,10 @@ class ContentTest
             assertTrue(e.choices.size() >= 2 && e.choices.size() <= 4, e.id + " has 2-4 choices");
             assertTrue(e.responseDays > 0, e.id + " has a response window");
             assertTrue(e.choices.stream().anyMatch(ch -> ch.id.equals(e.defaultChoice)), e.id + " default");
+            // Phase 6: nobody answering must never fail, so the default takes nothing from the player.
+            e.choices.stream().filter(ch -> ch.id.equals(e.defaultChoice)).forEach(ch -> assertTrue(ch.effects.stream()
+                .noneMatch(x -> x.get("type").getAsString().equals("give") || x.get("type").getAsString().equals("project_extra")),
+                e.id + " default takes nothing"));
         }
     }
 

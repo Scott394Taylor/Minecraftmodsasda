@@ -4,6 +4,7 @@ import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.CultureDef;
 import com.aexm.colonynations.data.EncounterDef;
+import com.aexm.colonynations.diplomacy.Diplomacy;
 import com.aexm.colonynations.diplomacy.Reputation;
 import com.aexm.colonynations.diplomacy.Reputations;
 import com.aexm.colonynations.diplomacy.Standing;
@@ -197,9 +198,7 @@ public final class TalkService
 
     private static String currency()
     {
-        final String id = NationsConfig.CURRENCY.get();
-        final ResourceLocation rl = ResourceLocation.tryParse(id);
-        return rl != null && BuiltInRegistries.ITEM.containsKey(rl) ? id : "minecraft:emerald";
+        return BuiltInRegistries.ITEM.getKey(TradeService.currency()).toString();
     }
 
     private static Item item(final String id)
@@ -268,7 +267,7 @@ public final class TalkService
         {
             player.sendSystemMessage(activeQuest(s, r.quest, day));
         }
-        player.sendSystemMessage(menu(session, r, standing));
+        player.sendSystemMessage(menu(session, r, standing, canNegotiate(player, standing)));
     }
 
     private Component standingLine(final WorldState state, final Reputation r, final Standing standing, final long day)
@@ -307,7 +306,19 @@ public final class TalkService
             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable(hoverKey))));
     }
 
-    private static Component menu(final Session session, final Reputation r, final Standing standing)
+    /** True when this player leads a nation (has a colony) and may speak for it here (Phase 3 in-person diplomacy). */
+    private boolean canNegotiate(final ServerPlayer player, final Standing standing)
+    {
+        return DiplomacyService.enabled() && standing.atLeast(Standing.UNFRIENDLY)
+            && !Diplomacy.nationsOf(service.state(), player.getStringUUID()).isEmpty();
+    }
+
+    private static Component menu(final Session session, final Reputation r, final Standing standing, final boolean diplomacy)
+    {
+        return menu(session, r, standing, diplomacy, TradeService.enabled() && standing.atLeast(Standing.UNFRIENDLY));
+    }
+
+    private static Component menu(final Session session, final Reputation r, final Standing standing, final boolean diplomacy, final boolean trade)
     {
         final List<Component> parts = new ArrayList<>();
         if (standing.atLeast(Standing.UNFRIENDLY))
@@ -330,6 +341,16 @@ public final class TalkService
         {
             parts.add(button(session, "work", null, Component.translatable("colonynations.talk.option.demand"), "colonynations.talk.hover.demand",
                 ChatFormatting.YELLOW));
+        }
+        if (diplomacy)
+        {
+            parts.add(button(session, "diplomacy", null, Component.translatable("colonynations.talk.option.diplomacy"),
+                "colonynations.talk.hover.diplomacy", ChatFormatting.LIGHT_PURPLE));
+        }
+        if (trade)
+        {
+            parts.add(button(session, "trade", null, Component.translatable("colonynations.talk.option.trade"), "colonynations.talk.hover.trade",
+                ChatFormatting.GOLD));
         }
         parts.add(button(session, "leave", null, Component.translatable("colonynations.talk.option.leave"), "colonynations.talk.option.leave",
             ChatFormatting.GRAY));
@@ -382,6 +403,10 @@ public final class TalkService
                 player.sendSystemMessage(Component.translatable("colonynations.talk.leave").withStyle(ChatFormatting.GRAY));
             }
             case "deliver" -> deliver(player, s, r, day);
+            case "diplomacy" -> diplomacyMenu(player, session, s, before);
+            case "dact" -> diplomacyAct(player, session, s, before, arg);
+            case "trade" -> tradeMenu(player, session, s, before);
+            case "tbuy", "tsell" -> tradeAct(player, session, s, before, action.equals("tbuy"), arg);
             case "leave" -> {
                 sessions.remove(player.getUUID());
                 player.sendSystemMessage(Component.translatable("colonynations.talk.bye." + cultureId(s)).withStyle(ChatFormatting.GRAY));
@@ -500,6 +525,154 @@ public final class TalkService
                 ChatFormatting.GRAY)));
     }
 
+    private static MutableComponent button(final Session session, final String action, final String arg, final Component label,
+                                           final Component hover, final ChatFormatting colour)
+    {
+        final String command = "/colonynations talk " + session.token + " " + action + (arg == null ? "" : " " + arg);
+        return label.copy().withStyle(style -> style.withColor(colour)
+            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
+            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover)));
+    }
+
+    /**
+     * In-person diplomacy (spec B1, "Visit: speak to the settlement leader in person"): the nation answers at once,
+     * no envoy needed. Breaking a treaty is only done from the Town Hall.
+     */
+    private void diplomacyMenu(final ServerPlayer player, final Session session, final Settlement s, final Standing standing)
+    {
+        final WorldState state = service.state();
+        final Nation ai = state.nation(s.nation);
+        final List<Nation> mine = Diplomacy.nationsOf(state, player.getStringUUID());
+        if (ai == null || mine.isEmpty() || !canNegotiate(player, standing))
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.diplomacy.no_nation").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        final Nation self = mine.get(0);
+        service.diplomacy().meetPlayer(player, player.getStringUUID(), ai, Diplomacy.MET);
+        final Diplomacy.View v = Diplomacy.view(state, self, ai, state.day);
+        player.sendSystemMessage(Component.translatable("colonynations.talk.diplomacy.header", DiplomacyService.name(ai), DiplomacyService.name(self),
+            Component.translatable(v.standing().translationKey()).withStyle(color(v.standing())), DiplomacyService.fmt(v.opinion()),
+            DiplomacyService.fmt(v.trust())).withStyle(ChatFormatting.LIGHT_PURPLE));
+        final List<DiplomacyService.Option> options = service.diplomacy().inPersonOptions(player, self, ai);
+        final MutableComponent row = Component.empty();
+        int n = 0;
+        for (final DiplomacyService.Option o : options)
+        {
+            if (n > 0)
+            {
+                row.append("  ");
+            }
+            final ChatFormatting colour = o.action().startsWith("gift") ? ChatFormatting.GREEN
+                : o.action().startsWith("renew") ? ChatFormatting.AQUA : ChatFormatting.LIGHT_PURPLE;
+            row.append(button(session, "dact", o.action().replace(':', '.'), o.label(), o.hover(), colour));
+            n++;
+        }
+        if (n == 0)
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.talk.diplomacy.none").withStyle(ChatFormatting.GRAY));
+        }
+        else
+        {
+            player.sendSystemMessage(row);
+        }
+    }
+
+    private void diplomacyAct(final ServerPlayer player, final Session session, final Settlement s, final Standing standing, final String arg)
+    {
+        final List<Nation> mine = Diplomacy.nationsOf(service.state(), player.getStringUUID());
+        if (arg == null || mine.isEmpty() || !canNegotiate(player, standing) || arg.startsWith("break"))
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.talk.expired").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        final Nation self = mine.get(0);
+        player.sendSystemMessage(service.diplomacy().act(player, self, service.state().settlement(self.capital), arg.replace('.', ':'), true));
+    }
+
+    /**
+     * In-person trade (Phase 4, spec B4 "Spot trade: buy/sell at a settlement's market"): goods and money change
+     * hands at once with the player's inventory. Prices follow what this town thinks of the player.
+     */
+    private void tradeMenu(final ServerPlayer player, final Session session, final Settlement s, final Standing standing)
+    {
+        if (!TradeService.enabled() || !standing.atLeast(Standing.UNFRIENDLY))
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.trade.refusal.hostile").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        final long day = service.state().day;
+        final com.aexm.colonynations.trade.Market.Terms terms = service.trade().personTerms(player, s, day);
+        player.sendSystemMessage(Component.translatable("colonynations.talk.trade.header", s.name,
+            Component.translatable(terms.standing().translationKey()).withStyle(color(terms.standing())),
+            DiplomacyService.fmt(com.aexm.colonynations.trade.Market.purse(s, day)), TradeService.currencyName()).withStyle(ChatFormatting.GOLD));
+        if (terms.embargo())
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.trade.refusal.embargo").withStyle(ChatFormatting.RED));
+            return;
+        }
+        final List<TradeService.PersonRow> rows = service.trade().personMarket(player, s);
+        if (rows.isEmpty())
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.talk.trade.nothing").withStyle(ChatFormatting.GRAY));
+        }
+        for (final TradeService.PersonRow row : rows)
+        {
+            final MutableComponent line = Component.translatable("colonynations.talk.trade.good", String.valueOf(row.items()), row.name())
+                .withStyle(ChatFormatting.WHITE);
+            if (row.buy().ok())
+            {
+                line.append("  ").append(Component.translatable("colonynations.talk.trade.buy_for", String.valueOf(row.buy().total()))
+                    .withStyle(ChatFormatting.GRAY));
+                for (final int lots : com.aexm.colonynations.trade.Market.LOT_CHOICES)
+                {
+                    line.append(" ").append(button(session, "tbuy", row.good() + "." + lots, Component.literal("[x" + lots + "]"),
+                        Component.translatable("colonynations.talk.trade.hover_buy", String.valueOf(row.items() * lots), row.name(),
+                            String.valueOf(row.buy().total() * lots), TradeService.currencyName()), ChatFormatting.GREEN));
+                }
+            }
+            if (row.sell().ok() && row.carried() >= row.sell().items())
+            {
+                line.append("  ").append(Component.translatable("colonynations.talk.trade.sell_for", String.valueOf(row.sell().total()))
+                    .withStyle(ChatFormatting.GRAY));
+                for (final int lots : com.aexm.colonynations.trade.Market.LOT_CHOICES)
+                {
+                    if (row.carried() >= row.sell().items() * lots)
+                    {
+                        line.append(" ").append(button(session, "tsell", row.good() + "." + lots, Component.literal("[x" + lots + "]"),
+                            Component.translatable("colonynations.talk.trade.hover_sell", String.valueOf(row.items() * lots), row.name(),
+                                String.valueOf(row.sell().total() * lots), TradeService.currencyName()), ChatFormatting.AQUA));
+                    }
+                }
+            }
+            player.sendSystemMessage(line);
+        }
+        player.sendSystemMessage(Component.translatable("colonynations.talk.trade.note").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    private void tradeAct(final ServerPlayer player, final Session session, final Settlement s, final Standing standing, final boolean buy,
+                          final String arg)
+    {
+        final int dot = arg == null ? -1 : arg.lastIndexOf('.');
+        if (dot <= 0 || !standing.atLeast(Standing.UNFRIENDLY))
+        {
+            player.sendSystemMessage(Component.translatable("colonynations.talk.expired").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        int lots;
+        try
+        {
+            lots = Integer.parseInt(arg.substring(dot + 1));
+        }
+        catch (final NumberFormatException e)
+        {
+            lots = -1;
+        }
+        player.sendSystemMessage(service.trade().personTrade(player, s, buy, arg.substring(0, dot), lots));
+        tradeMenu(player, session, s, Reputations.standing(service.state(),
+            Reputations.get(service.state(), s, player.getStringUUID(), player.getGameProfile().getName(), service.state().day), service.state().day));
+    }
+
     private void accept(final ServerPlayer player, final Session session, final Reputation r)
     {
         if (session.offer == null || r.quest != null)
@@ -511,7 +684,8 @@ public final class TalkService
         session.offer = null;
         player.sendSystemMessage(Component.translatable("colonynations.quest.accepted", itemName(r.quest.item), String.valueOf(r.quest.amount))
             .withStyle(ChatFormatting.YELLOW));
-        player.sendSystemMessage(menu(session, r, Reputations.standing(service.state(), r, service.state().day)));
+        final Standing standing = Reputations.standing(service.state(), r, service.state().day);
+        player.sendSystemMessage(menu(session, r, standing, canNegotiate(player, standing)));
     }
 
     private void deliver(final ServerPlayer player, final Settlement s, final Reputation r, final long day)
@@ -535,6 +709,11 @@ public final class TalkService
         final Quest.Kind kind = q.kind;
         final int reward = q.reward;
         Quests.complete(r, s, day);
+        final Nation questNation = service.state().nation(s.nation);
+        if (questNation != null && Diplomacy.learn(questNation, player.getStringUUID(), Diplomacy.DEALT))
+        {
+            service.markDirty();
+        }
         if (kind == Quest.Kind.TRIBUTE)
         {
             player.sendSystemMessage(Component.translatable("colonynations.quest.tribute_paid", s.name).withStyle(ChatFormatting.GREEN));

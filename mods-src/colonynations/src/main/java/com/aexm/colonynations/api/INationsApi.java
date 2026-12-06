@@ -32,6 +32,18 @@ public interface INationsApi
     /** Treaty type ids active between the two nations. */
     List<String> activeTreaties(String nationA, String nationB);
 
+    /** Joint projects between the two nations, any stage (Phase 5). */
+    List<ProjectInfo> projects(String nationA, String nationB);
+
+    /**
+     * Defense from finished joint projects (watchtower line, joint fortress) for a colony: the player colony that
+     * funded them, or the AI town they were built with. Colony Nations has no combat; this is for war addons.
+     */
+    double projectDefense(String dimension, int colonyId);
+
+    /** {@code stage}: negotiating, funding, building, complete, decaying. */
+    record ProjectInfo(String id, String type, String nationA, String nationB, String stage, double condition) {}
+
     record NationInfo(String id, String name, boolean ai, String culture, String government, List<String> personalities,
                       String capitalSettlementId, List<String> settlementIds, String ownerUuid) {}
 

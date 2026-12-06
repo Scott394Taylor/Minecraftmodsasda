@@ -1,0 +1,38 @@
+package com.aexm.colonynations.network;
+
+import com.aexm.colonynations.core.DiplomacyService;
+import com.aexm.colonynations.ui.ClientPayloads;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/**
+ * Registers Colony Nations' packets (docs/05). Server handlers run on the main thread through enqueueWork and
+ * re-check permissions; the client is never trusted.
+ */
+public final class NationsNetwork
+{
+    private static final String PROTOCOL = "1";
+
+    private NationsNetwork()
+    {
+    }
+
+    public static void register(final RegisterPayloadHandlersEvent event)
+    {
+        // optional(): a client without Colony Nations can still join a server that has it (it just has no Nations tab).
+        final PayloadRegistrar registrar = event.registrar(PROTOCOL).optional();
+
+        registrar.playToServer(NationsRequestPayload.TYPE, NationsRequestPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> {
+                if (ctx.player() instanceof ServerPlayer player)
+                {
+                    DiplomacyService.onRequest(player, payload);
+                }
+            }));
+
+        // Client handler: the lambda body only touches client classes when a packet actually arrives on the client.
+        registrar.playToClient(NationsViewPayload.TYPE, NationsViewPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> ClientPayloads.onView(payload)));
+    }
+}

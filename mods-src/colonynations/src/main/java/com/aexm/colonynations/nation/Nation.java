@@ -29,6 +29,9 @@ public final class Nation
     public String leaderName;
     /** Seed for the current leader (re-rolled on succession). */
     public long leaderSeed;
+    /** Phase 6: day the current leader took over (the founding day for the first one) and how many successions so far. */
+    public long leaderSince;
+    public int successions;
     public long foundedDay;
     public long lastDecisionDay;
 

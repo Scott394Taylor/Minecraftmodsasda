@@ -7,6 +7,7 @@ import com.aexm.colonynations.core.MineColoniesHooks;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.TalkService;
 import com.aexm.colonynations.data.NationsDataLoader;
+import com.aexm.colonynations.network.NationsNetwork;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -40,6 +41,7 @@ public final class ColonyNations
     {
         container.registerConfig(ModConfig.Type.SERVER, NationsConfig.SPEC);
         modBus.addListener(ColonyNations::onCommonSetup);
+        modBus.addListener(NationsNetwork::register);
 
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, NationsService::onServerTick);
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, NationsDataLoader::register);

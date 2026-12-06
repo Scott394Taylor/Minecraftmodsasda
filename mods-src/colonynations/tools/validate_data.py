@@ -93,6 +93,10 @@ def main(mod_dir):
     for eid, e in data["events"].items():
         ids = [c["id"] for c in e["choices"]]
         need(e["defaultChoice"] in ids, f"event {eid}: default choice {e['defaultChoice']} is not a choice")
+        for c in e["choices"]:
+            if c["id"] == e["defaultChoice"]:
+                gives = [x for x in c["effects"] if x["type"] in ("give", "project_extra")]
+                need(not gives, f"event {eid}: the default choice {c['id']} must not take anything from the player")
         for key in (f"colonynations.event.{eid}.title", f"colonynations.event.{eid}.text"):
             need(key in lang, f"event {eid}: missing lang key {key}")
         for c in e["choices"]:

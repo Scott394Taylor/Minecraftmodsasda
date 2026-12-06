@@ -1,12 +1,15 @@
 package com.aexm.colonynations.settlement;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Data mapping between the abstract and the real form of a settlement (docs/01, "Hand-off rules"). Pure Java:
- * the world-touching side (placing blueprints, reading MineColonies buildings) lives in {@code worldgen.Materializer}
- * and feeds/consumes these records, and the round trip is unit tested (HandOffTest).
+ * the world-touching side (placing blueprints, reading MineColonies buildings) lives in {@code Materializer} (founding)
+ * and {@code Construction} (wake), which feed and consume these records; the round trip is unit tested (HandOffTest).
  * <p>
  * Truth rules:
  * <ul>
@@ -34,8 +37,45 @@ public final class HandOff
 
     public record Step(Action action, int index, String type, int fromLevel, int toLevel) {}
 
+    private static final Pattern LEVEL_SUFFIX = Pattern.compile("(\\d+)(\\.blueprint)$");
+
     private HandOff()
     {
+    }
+
+    /**
+     * Order in which wake steps are applied: Town Hall upgrades first (a higher Town Hall claims more land), then
+     * other upgrades (each also claims land around its building), then new buildings, smallest index first.
+     */
+    public static List<Step> ordered(final List<Step> steps)
+    {
+        final List<Step> out = new ArrayList<>(steps);
+        out.sort(Comparator.comparingInt(HandOff::rank).thenComparingInt(Step::index));
+        return out;
+    }
+
+    private static int rank(final Step s)
+    {
+        if (s.action() == Action.UPGRADE)
+        {
+            return "townhall".equals(s.type()) ? 0 : 1;
+        }
+        return "townhall".equals(s.type()) ? 2 : 3;
+    }
+
+    /**
+     * The blueprint path of the same building at another level: MineColonies names levels by a trailing number
+     * ({@code fundamentals/townhall1.blueprint} to {@code fundamentals/townhall3.blueprint}). Null if the path has no
+     * level number.
+     */
+    public static String upgradedPath(final String path, final int toLevel)
+    {
+        if (path == null)
+        {
+            return null;
+        }
+        final Matcher m = LEVEL_SUFFIX.matcher(path);
+        return m.find() ? path.substring(0, m.start(1)) + toLevel + m.group(2) : null;
     }
 
     /** Steps that make the real colony match the abstract record. Index points into {@code s.buildings}. */

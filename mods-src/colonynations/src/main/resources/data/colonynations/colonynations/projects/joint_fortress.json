@@ -1,4 +1,11 @@
 {
+  "factors": {
+    "security": 10,
+    "prestige": 2,
+    "independence": -2
+  },
+  "risk": 8,
+  "requiresStanding": "allied",
   "cost": {
     "stone": 250,
     "ore": 40,

@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:pumpkin_pie",
+  "resource": "luxury",
+  "basePrice": 0.25,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

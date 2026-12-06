@@ -8,6 +8,7 @@ import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.util.MathUtil;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * How an AI nation judges a treaty proposal (spec B3). Transparent: every component is returned so the UI can
@@ -79,12 +80,21 @@ public final class ProposalEvaluator
     public static Result evaluate(final Nation evaluator, final TreatyDef treaty, final Relation relation, final long day,
                                   final Content content, final double aggressiveness, final Context ctx)
     {
-        final double opinion = Relations.opinion(relation, day);
-        final Standing standing = Standing.of(opinion, relation.trust);
+        return evaluate(evaluator, treaty, Relations.opinion(relation, day), relation.trust, relation.embargo, content, aggressiveness, ctx);
+    }
+
+    /**
+     * Same formula with the opinion and trust given directly (Phase 3: toward a player nation they include what the
+     * nation's towns think of the player, see {@link Diplomacy#view}).
+     */
+    public static Result evaluate(final Nation evaluator, final TreatyDef treaty, final double opinion, final double trust, final boolean embargo,
+                                  final Content content, final double aggressiveness, final Context ctx)
+    {
+        final Standing standing = Standing.of(opinion, trust);
         final GovernmentDef gov = content.governments.get(evaluator.government);
         final double threshold = (gov == null ? 6.0 : gov.acceptanceThreshold) * aggressiveness;
 
-        if (relation.embargo)
+        if (embargo)
         {
             return refuse(Reason.EMBARGO, threshold);
         }
@@ -112,21 +122,11 @@ public final class ProposalEvaluator
             }
         }
 
-        final List<PersonalityDef> traits = evaluator.personalities.stream().map(content.personalities::get).filter(p -> p != null).toList();
-        double terms = 0;
-        for (final var e : treaty.factors.entrySet())
-        {
-            double w = 1.0;
-            for (final PersonalityDef p : traits)
-            {
-                w *= p.values.getOrDefault(e.getKey(), 1.0);
-            }
-            terms += e.getValue() * w;
-        }
-        final double rel = 0.25 * opinion + 0.15 * (relation.trust - 50);
-        final boolean helpsNeeds = treaty.factors.containsKey("trade") || treaty.factors.containsKey("aid");
+        final double terms = termsValue(evaluator, treaty.factors, content);
+        final double rel = relationValue(opinion, trust);
+        final boolean helpsNeeds = helpsNeeds(treaty.factors);
         final double needs = helpsNeeds ? 8 * MathUtil.clamp(ctx.neediest(), 0, 1) : 0;
-        final double risk = treaty.risk * (100 - relation.trust) / 100.0;
+        final double risk = treaty.risk * (100 - trust) / 100.0;
         final double u = terms + rel + needs - risk - threshold;
 
         if (u >= 0)
@@ -150,6 +150,35 @@ public final class ProposalEvaluator
             reason = Reason.WANT_BETTER_TERMS;
         }
         return new Result(false, MathUtil.round2(u), terms, rel, needs, risk, threshold, reason);
+    }
+
+    /** V_terms: sum over factor tags of value x the product of the evaluator's personality weights for that tag. */
+    public static double termsValue(final Nation evaluator, final Map<String, Double> factors, final Content content)
+    {
+        final List<PersonalityDef> traits = evaluator.personalities.stream().map(content.personalities::get).filter(p -> p != null).toList();
+        double terms = 0;
+        for (final var e : factors.entrySet())
+        {
+            double w = 1.0;
+            for (final PersonalityDef p : traits)
+            {
+                w *= p.values.getOrDefault(e.getKey(), 1.0);
+            }
+            terms += e.getValue() * w;
+        }
+        return terms;
+    }
+
+    /** V_relation = 0.25 x opinion + 0.15 x (trust - 50). */
+    public static double relationValue(final double opinion, final double trust)
+    {
+        return 0.25 * opinion + 0.15 * (trust - 50);
+    }
+
+    /** Proposals with a "trade" or "aid" factor also weigh the evaluator's neediest resource. */
+    public static boolean helpsNeeds(final Map<String, Double> factors)
+    {
+        return factors.containsKey("trade") || factors.containsKey("aid");
     }
 
     private static Result refuse(final Reason reason, final double threshold)

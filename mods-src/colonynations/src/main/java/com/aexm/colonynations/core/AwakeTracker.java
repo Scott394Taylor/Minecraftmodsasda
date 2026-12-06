@@ -18,8 +18,8 @@ import java.util.Set;
  * leaves it alone; when it falls asleep the real colony is copied into the abstract record ({@link HandOff#sync}) and
  * abstract time restarts from today, so no day is counted twice.
  * <p>
- * Phase 1 does the sleep-side sync. Applying abstract progress to the real colony on wake ({@link HandOff#plan}:
- * place/upgrade buildings) is Phase 2; until then the plan is only logged.
+ * On wake, {@link TownKeeper} runs once (citizens toward the abstract population) and {@code Construction} builds
+ * what the record gained meanwhile ({@link HandOff#plan}: place/upgrade buildings).
  */
 final class AwakeTracker
 {
@@ -34,6 +34,7 @@ final class AwakeTracker
         {
             if (s.playerOwned || s.state != SettlementState.REAL)
             {
+                awake.remove(s.id); // a ruin (Removal) is never awake again
                 continue;
             }
             final IColony colony = RealColonies.colony(s);
@@ -45,20 +46,25 @@ final class AwakeTracker
                 final int steps = HandOff.plan(s, RealColonies.snapshot(colony, s)).size();
                 if (steps > 0)
                 {
-                    ColonyNations.LOGGER.debug("[colonynations] {} woke with {} pending build steps (applied from Phase 2)", s.name, steps);
+                    ColonyNations.LOGGER.debug("[colonynations] {} woke with {} pending build step(s)", s.name, steps);
+                    service.construction().wakeAll();
                 }
                 NeoForge.EVENT_BUS.post(new SettlementWakeEvent(s.id, s.colonyId));
                 TownKeeper.runSafely(service, s);
+                Provisioner.runSafely(service, s);
+                service.fieldPlots().wakeAll();
             }
             else if (!now && before)
             {
                 awake.remove(s.id);
                 if (colony != null)
                 {
-                    // Buildings: real wins. Population stays abstract in Phase 1: citizens are not handed off yet
-                    // (MineColonies spawns its own few on first activation), and copying that count back would shrink
-                    // a town to a hamlet. Deviation D3 in docs/phase-1-report.md.
-                    HandOff.syncBuildings(s, RealColonies.snapshot(colony, s));
+                    // Buildings: real wins. Population: the larger of the two (Phase 2). Real growth (births) is
+                    // kept; a real colony that is still filling up (TownKeeper adds citizens while a player is near)
+                    // does not shrink the town.
+                    final HandOff.RealSnapshot real = RealColonies.snapshot(colony, s);
+                    HandOff.syncBuildings(s, real);
+                    s.population = Math.max(s.population, real.population());
                 }
                 s.lastSimDay = state.day;
                 service.markDirty();

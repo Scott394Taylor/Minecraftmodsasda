@@ -2,8 +2,10 @@ package com.aexm.colonynations.settlement;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * A settlement (spec A1). The abstract record exists for every planned site from the moment its region is
@@ -44,6 +46,24 @@ public final class Settlement
     public String blockedReason;
     /** Day {@link #blockedReason} was set; the site is tried again a day later. -1 = never (older saves retry at once). */
     public long blockedDay = -1;
+    /** Founding attempts in a row that found no site; from {@code Materializer.FAR_AFTER} on the search goes further. */
+    public int blockedCount;
+    /**
+     * True once the real colony's beds, racks and workstations are registered with their buildings (set at founding;
+     * towns founded by 0.1.0-phase1 get it on their first wake, see BlockRegistration).
+     */
+    public boolean blocksRegistered;
+    /**
+     * Phase 3: players this town's colony gave MineColonies' Friend rank because of an open-borders treaty (or an
+     * alliance). Only these are demoted again when the treaty ends; ranks set by anyone else are never touched.
+     */
+    public Set<String> bordersOpenTo = new LinkedHashSet<>();
+    /**
+     * Phase 4: the town's purse in currency items (trade/Market). -1 until first used, then it starts at half its
+     * cap; income is added lazily from {@link #purseDay}.
+     */
+    public double purse = -1;
+    public long purseDay = -1;
 
     public long foundedDay;
     public long lastSimDay = -1;

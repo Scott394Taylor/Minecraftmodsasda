@@ -1,4 +1,10 @@
 {
+  "factors": {
+    "trade": 6,
+    "peace": 1
+  },
+  "risk": 3,
+  "requiresStanding": "cordial",
   "cost": {
     "stone": 120,
     "wood": 40

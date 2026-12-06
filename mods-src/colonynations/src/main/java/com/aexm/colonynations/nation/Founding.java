@@ -116,7 +116,8 @@ public final class Founding
         return s;
     }
 
-    static void applyTemplate(final Settlement s, final Content content, final SettlementTier tier)
+    /** Sets tier, buildings and starting stock from the tier's settlement template (also used by the GameTests). */
+    public static void applyTemplate(final Settlement s, final Content content, final SettlementTier tier)
     {
         SettlementTemplate tpl = content.templates.get(tier.id());
         if (tpl == null)

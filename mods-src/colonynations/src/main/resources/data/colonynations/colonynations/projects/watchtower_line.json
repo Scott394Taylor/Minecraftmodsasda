@@ -1,4 +1,10 @@
 {
+  "factors": {
+    "security": 6,
+    "peace": 1
+  },
+  "risk": 4,
+  "requiresStanding": "friendly",
   "cost": {
     "stone": 90,
     "wood": 30,

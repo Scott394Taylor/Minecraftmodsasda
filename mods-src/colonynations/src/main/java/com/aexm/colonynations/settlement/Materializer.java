@@ -48,8 +48,9 @@ import java.util.concurrent.CompletableFuture;
  * <p>
  * Steps, one settlement at a time, spread over ticks:
  * <ol>
- *   <li>Site check on loaded chunks only: flatness, water, no vanilla structure, no colony nearby. Up to 8 nearby
- *       alternative centres are tried; if none fits the settlement stays abstract with a {@code blockedReason}.</li>
+ *   <li>Site check on loaded chunks only: flatness, water, no vanilla structure, no colony nearby. Loaded centres up
+ *       to 144 blocks away are tried (up to 288 after two failed days); if none fits the settlement stays abstract
+ *       with a {@code blockedReason} and is tried again the next day.</li>
  *   <li>Blueprints are resolved asynchronously from the culture's style pack (with fallbacks) and loaded fully
  *       before use (ground truth item 5: a Future that is not done makes Structurize skip the placement silently).</li>
  *   <li>The colony is created through {@code IColonyManager#createColony} with the nation's FakePlayer as owner,
@@ -61,8 +62,8 @@ import java.util.concurrent.CompletableFuture;
  *   <li>When the pastes finish, each building gets its pack, blueprint path, level and {@code onUpgradeComplete},
  *       the same calls MineColonies' own creative paste makes (AbstractBlockHut, ground truth item 4).</li>
  * </ol>
- * Buildings that do not fit inside the colony's initial claim stay in the record with {@code placed = false}; the
- * Phase 2 hand-off places them as the colony grows.
+ * Buildings that do not fit inside the colony's initial claim stay in the record with {@code placed = false};
+ * {@link Construction} places them as the colony's claim grows.
  */
 public final class Materializer
 {
@@ -76,6 +77,12 @@ public final class Materializer
     private static final long PLACE_TIMEOUT = 12000;
     /** Candidate centres: the planned spot, then a 24-block grid out to 144 blocks, nearest first. */
     private static final List<int[]> ALTERNATIVES = alternatives(144, 24);
+    /**
+     * Relocation (Phase 2): after {@value #FAR_AFTER} failed attempts the search continues on a 32-block grid from 144
+     * out to 288 blocks (only loaded chunks are checked, so it finds land near where the player is).
+     */
+    private static final List<int[]> FAR = far(144, 288, 32);
+    public static final int FAR_AFTER = 2;
     /** A site that did not fit is tried again after this many in-game days (the player may stand elsewhere then). */
     private static final long RETRY_DAYS = 1;
 
@@ -96,13 +103,26 @@ public final class Materializer
         return List.copyOf(out);
     }
 
+    private static List<int[]> far(final int inner, final int outer, final int step)
+    {
+        final List<int[]> out = new ArrayList<>();
+        for (final int[] o : alternatives(outer, step))
+        {
+            if (o[0] * o[0] + o[1] * o[1] > inner * inner)
+            {
+                out.add(o);
+            }
+        }
+        return List.copyOf(out);
+    }
+
     private enum Phase
     {
         RESOLVING,
         PLACING
     }
 
-    private record Resolved(String pack, String subPath, Blueprint blueprint)
+    record Resolved(String pack, String subPath, Blueprint blueprint)
     {
     }
 
@@ -143,10 +163,10 @@ public final class Materializer
     }
 
     /** Wraps Structurize's operation so we learn when it has finished (public interface, no Mixin). */
-    private static final class TrackedOperation implements ITickedWorldOperation
+    static final class TrackedOperation implements ITickedWorldOperation
     {
         private final PlaceStructureOperation delegate;
-        private volatile boolean done;
+        volatile boolean done;
 
         TrackedOperation(final PlaceStructureOperation delegate)
         {
@@ -280,6 +300,7 @@ public final class Materializer
             return;
         }
         s.blockedReason = null;
+        s.blockedCount = 0;
         final Content content = service.content();
         final Nation nation = service.state().nation(s.nation);
         final CultureDef culture = nation == null ? null : content.cultures.get(nation.culture);
@@ -340,7 +361,7 @@ public final class Materializer
         return new ArrayList<>(out);
     }
 
-    private static CompletableFuture<Resolved> resolve(final List<String> packs, final int i, final String name, final ServerLevel level)
+    static CompletableFuture<Resolved> resolve(final List<String> packs, final int i, final String name, final ServerLevel level)
     {
         if (i >= packs.size())
         {
@@ -357,7 +378,7 @@ public final class Materializer
         });
     }
 
-    private static String subPath(final String pack, final Path path)
+    static String subPath(final String pack, final Path path)
     {
         return StructurePacks.getStructurePack(pack).getSubPath(path);
     }
@@ -373,7 +394,12 @@ public final class Materializer
         int wet = 0;
         int structure = 0;
         int unloaded = 0;
-        for (final int[] o : ALTERNATIVES)
+        final List<int[]> candidates = new ArrayList<>(ALTERNATIVES);
+        if (s.blockedCount >= FAR_AFTER)
+        {
+            candidates.addAll(FAR);
+        }
+        for (final int[] o : candidates)
         {
             final int x = s.x + o[0];
             final int z = s.z + o[1];
@@ -572,6 +598,12 @@ public final class Materializer
      */
     private static BlockPos anchorFor(final Job j, final Blueprint bp, final int cx, final int cz)
     {
+        return anchorFor(j.level, j.settlement.y, j.filled, bp, cx, cz);
+    }
+
+    static BlockPos anchorFor(final ServerLevel level, final int fallbackY, final List<BlockPos> filled, final Blueprint bp, final int cx,
+                              final int cz)
+    {
         final BlockPos off = bp.getPrimaryBlockOffset();
         final int minX = cx - bp.getSizeX() / 2;
         final int minZ = cz - bp.getSizeZ() / 2;
@@ -580,11 +612,11 @@ public final class Materializer
         {
             for (int z = minZ; z < minZ + bp.getSizeZ(); z += 2)
             {
-                tops.add(TerrainProbe.groundTop(j.level, x, z));
+                tops.add(TerrainProbe.groundTop(level, x, z));
             }
         }
         tops.sort(Integer::compare);
-        final int ground = tops.isEmpty() ? j.settlement.y : tops.get(tops.size() / 2);
+        final int ground = tops.isEmpty() ? fallbackY : tops.get(tops.size() / 2);
         final int groundOffset = BlueprintTagUtils.getGroundAnchorOffset(bp, 1);
         final int anchorY = ground + groundOffset;
         final int bottom = anchorY - off.getY();
@@ -594,14 +626,14 @@ public final class Materializer
         {
             for (int z = minZ; z < minZ + bp.getSizeZ(); z++)
             {
-                final int top = TerrainProbe.groundTop(j.level, x, z);
+                final int top = TerrainProbe.groundTop(level, x, z);
                 for (int y = top + 1; y < bottom && y <= top + MAX_FILL; y++)
                 {
                     p.set(x, y, z);
-                    if (j.level.getBlockState(p).canBeReplaced())
+                    if (level.getBlockState(p).canBeReplaced())
                     {
-                        j.level.setBlock(p, dirt, 2);
-                        j.filled.add(p.immutable());
+                        level.setBlock(p, dirt, 2);
+                        filled.add(p.immutable());
                     }
                 }
             }
@@ -637,6 +669,8 @@ public final class Materializer
             building.setBuildingLevel(e.level);
             building.setRotationMirror(RotationMirror.NONE);
             building.onUpgradeComplete(e.resolved.blueprint(), e.level);
+            // Beds, racks and workstations: the paste ran before the hut block existed (BlockRegistration).
+            BlockRegistration.pasted(j.level, building, e.resolved.blueprint(), e.anchor);
             record.level = e.level;
             record.dx = e.anchor.getX() - s.x;
             record.dz = e.anchor.getZ() - s.z;
@@ -644,6 +678,7 @@ public final class Materializer
             placed++;
         }
         s.state = SettlementState.REAL;
+        s.blocksRegistered = true;
         service.markDirty();
         ColonyNations.LOGGER.info("[colonynations] founded {} (colony {}) with {}/{} buildings in style {}", s.name, s.colonyId, placed,
             s.buildings.size(), s.stylePack);
@@ -677,6 +712,7 @@ public final class Materializer
     {
         s.blockedReason = reason;
         s.blockedDay = service.state().day;
+        s.blockedCount++;
         service.markDirty();
         ColonyNations.LOGGER.info("[colonynations] {} cannot be founded at {} {}: {}", s.name, s.x, s.z, reason);
     }

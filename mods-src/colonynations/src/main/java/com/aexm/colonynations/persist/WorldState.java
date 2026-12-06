@@ -1,5 +1,6 @@
 package com.aexm.colonynations.persist;
 
+import com.aexm.colonynations.diplomacy.Envoy;
 import com.aexm.colonynations.diplomacy.LedgerEntry;
 import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Treaty;
@@ -43,6 +44,20 @@ public final class WorldState
     public Map<String, String> rejectedRegions = new LinkedHashMap<>();
     /** Settlement-to-player reputations, keyed "settlementId|playerUuid" (diplomacy/Reputations). */
     public Map<String, com.aexm.colonynations.diplomacy.Reputation> reputations = new LinkedHashMap<>();
+    /** Envoys on the road (Phase 3), oldest first. */
+    public List<Envoy> envoys = new ArrayList<>();
+    /** Caravans on the road (Phase 4), oldest first. */
+    public List<com.aexm.colonynations.trade.Caravan> caravans = new ArrayList<>();
+    /** Trade contracts in force (Phase 4). */
+    public List<com.aexm.colonynations.trade.Contract> contracts = new ArrayList<>();
+    /** Joint projects (Phase 5), from counter-offer to completion. */
+    public List<com.aexm.colonynations.project.JointProject> projects = new ArrayList<>();
+    /** Diplomatic events (Phase 6): open ones and the most recent answered ones, oldest first. */
+    public List<com.aexm.colonynations.event.GameEvent> events = new ArrayList<>();
+    /** Happiness effects of events on player colonies (Phase 6), re-applied to the citizens until they end. */
+    public List<com.aexm.colonynations.event.ColonyMood> moods = new ArrayList<>();
+    /** Research progress won by events and not yet given to a research in progress, by "dimension|colonyId". */
+    public Map<String, Integer> researchBank = new LinkedHashMap<>();
 
     public String newId(final String prefix)
     {

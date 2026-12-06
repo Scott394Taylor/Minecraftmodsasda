@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:stone",
+  "resource": "stone",
+  "basePrice": 0.05,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

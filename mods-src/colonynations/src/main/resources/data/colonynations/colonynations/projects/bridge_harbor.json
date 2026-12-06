@@ -1,4 +1,10 @@
 {
+  "factors": {
+    "trade": 5,
+    "expansion": 2
+  },
+  "risk": 3,
+  "requiresStanding": "cordial",
   "cost": {
     "wood": 100,
     "stone": 80,
@@ -15,7 +21,7 @@
   "benefits": [
     {
       "type": "route_water",
-      "value": true
+      "multiplier": 0.75
     },
     {
       "type": "opinion",

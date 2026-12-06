@@ -47,6 +47,10 @@ Accept if U ≥ 0. The refusal reason is the weakest component (shown as a hint 
 
 **Worked examples** (`DiplomacyTest`): a mercantile + opportunistic Sunreach nation offered a trade agreement: terms 16.24, relation 5, needs 4, risk 2, U = 17.24, accepted. An isolationist + proud Stonehold council offered open borders: U = −10.26, refused with "want better terms".
 
+### Built in Phase 3
+
+Meeting and insight, the opinion an AI nation has of a player's colony (which adds what its towns think of the player), the treaty lifecycle (sign, renew, expire, break, lapse, withdraw, cooldown), envoys, gifts, embargo and the ledger are specified with worked examples in [12-phase-3.md](12-phase-3.md). The formula above is used unchanged.
+
 ## B4. Trade prices (`trade/Prices`)
 
 - `market = clamp(1 + e × need − e × surplusShare, 0.5, 2)`, `surplusShare = min(1, surplus / (14·use + 1))`, `e` = the good's elasticity
@@ -62,9 +66,15 @@ Accept if U ≥ 0. The refusal reason is the weakest component (shown as a hint 
 
 Worked example (`TradeTest`): 2500 blocks without a road = 2.5 days, risk 0.05; on a road 1.67 days, risk 0.01.
 
+### Built in Phase 4
+
+Markets per town (keep a week's use, sell the rest, buy into free storage, pay from a purse), caravans that carry goods to and from the player's warehouse after whole days on the road, weekly contracts under a Trade Agreement, and the opinion that trade earns are specified with worked examples in [13-phase-4.md](13-phase-4.md). The B4 prices and the B5 risk formula are used unchanged; caravans round days up to whole days (no roads before Phase 5).
+
 ## B6. Events
 
 14 datapack events (aid request, border dispute, refugees, caravan attacked, envoy insulted, festival invitation, project overrun, take sides, smuggling, scholar exchange, treaty renewal, leader change, plague rumor, gift received), each with 3-4 choices that all have a cost and a benefit, and a default choice if the player does not answer within `responseDays`. Effect types are listed in `tools/textgen/events.py` and checked by `tools/validate_data.py`.
+
+Built in Phase 6 ([15-phase-6.md](15-phase-6.md)): the daily roll (`eventFrequency` per week, only while the owner is online), triggers per event, the chat card and Town Hall pages, defaults that never take anything, effects on the real colony (warehouse, caravans, happiness, newcomers, research), AI-to-AI diplomacy (B6 of the spec: the same treaty rules among AI nations at a lower frequency, incidents, embargoes, trade, news to players who know both) and leader changes.
 
 ## B7. Hostility stops short of war
 

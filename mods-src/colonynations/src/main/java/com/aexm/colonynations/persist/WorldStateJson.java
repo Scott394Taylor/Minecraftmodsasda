@@ -79,6 +79,37 @@ public final class WorldStateJson
         if (s.treaties == null) s.treaties = d.treaties;
         if (s.ledgers == null) s.ledgers = d.ledgers;
         if (s.reputations == null) s.reputations = d.reputations;
+        if (s.envoys == null) s.envoys = d.envoys;
+        if (s.caravans == null) s.caravans = d.caravans;
+        if (s.contracts == null) s.contracts = d.contracts;
+        s.caravans.removeIf(c -> c == null || c.id == null);
+        s.caravans.forEach(c -> {
+            if (c.cargo == null) c.cargo = new java.util.ArrayList<>();
+        });
+        s.contracts.removeIf(c -> c == null || c.id == null);
+        if (s.projects == null) s.projects = d.projects;
+        s.projects.removeIf(p -> p == null || p.id == null || p.type == null || p.a == null || p.b == null || p.stage == null);
+        s.projects.forEach(p -> {
+            if (p.paid == null) p.paid = new java.util.LinkedHashMap<>();
+            if (p.delivered == null) p.delivered = new java.util.LinkedHashMap<>();
+        });
+        if (s.events == null) s.events = d.events;
+        s.events.removeIf(e -> e == null || e.id == null || e.type == null || e.state == null);
+        s.events.forEach(e -> {
+            if (e.outcome == null) e.outcome = new java.util.ArrayList<>();
+        });
+        if (s.moods == null) s.moods = d.moods;
+        s.moods.removeIf(m -> m == null || m.dimension == null);
+        if (s.researchBank == null) s.researchBank = d.researchBank;
+        s.relations.values().forEach(r -> {
+            if (r.modifiers == null) r.modifiers = new java.util.ArrayList<>();
+            if (r.proposals == null) r.proposals = new java.util.LinkedHashMap<>();
+            if (r.events == null) r.events = new java.util.LinkedHashMap<>();
+        });
+        s.nations.values().forEach(n -> {
+            if (n.knownBy == null) n.knownBy = new java.util.LinkedHashSet<>();
+            if (n.insight == null) n.insight = new java.util.LinkedHashMap<>();
+        });
         if (s.plannedRegions == null) s.plannedRegions = d.plannedRegions;
         if (s.rejectedRegions == null) s.rejectedRegions = d.rejectedRegions;
         s.settlements.values().forEach(st -> {
@@ -87,6 +118,7 @@ public final class WorldStateJson
             if (st.buildQueue == null) st.buildQueue = new java.util.ArrayList<>();
             if (st.lastNeed == null) st.lastNeed = new java.util.LinkedHashMap<>();
             if (st.lastSurplus == null) st.lastSurplus = new java.util.LinkedHashMap<>();
+            if (st.bordersOpenTo == null) st.bordersOpenTo = new java.util.LinkedHashSet<>();
         });
         return s;
     }

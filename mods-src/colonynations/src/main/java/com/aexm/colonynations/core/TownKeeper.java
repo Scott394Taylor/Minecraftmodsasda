@@ -6,6 +6,7 @@ import com.aexm.colonynations.settlement.Resource;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.settlement.Strength;
+import com.minecolonies.api.IMinecoloniesAPI;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.managers.interfaces.ICitizenManager;
@@ -13,6 +14,7 @@ import com.minecolonies.api.entity.citizen.Skill;
 import com.minecolonies.api.entity.citizen.citizenhandlers.ICitizenSkillHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -27,7 +29,11 @@ import java.util.Set;
  * MineColonies itself runs the citizens (jobs, building, sleeping); this fills the gaps a missing human owner leaves:
  * <ul>
  *   <li>Moving in: citizens are added until the colony has min(abstract population, beds) of them, at most
- *       {@code newCitizensPerRun} per update. MineColonies' own move-in needs an owner online, so it is forced.</li>
+ *       {@code newCitizensPerRun} per update. By itself MineColonies only fills a colony up to its first
+ *       {@code initialCitizenAmount} citizens; more come from births or from visitors a player recruits.</li>
+ *   <li>Moving out (Phase 2): if the town shrank while nobody was there (famine, emigration), citizens without a job
+ *       leave until the colony is back at max(abstract population, initialCitizenAmount), at most
+ *       {@code newCitizensPerRun} per update. They are removed, never killed; workers are never removed.</li>
  *   <li>Food: a citizen with saturation below 10 (of 20) and no food in its inventory gets up to 4 bread, paid from
  *       the town's abstract food stock (1 stock unit = 16 items). If the stock is empty, a starving citizen (below 4)
  *       still gets 1 bread: the town scrapes by.</li>
@@ -43,7 +49,7 @@ final class TownKeeper
     static final int BREAD_PER_CITIZEN = 4;
     static final double ITEMS_PER_UNIT = 16;
 
-    record Result(int moved, int fed, int trained)
+    record Result(int moved, int left, int fed, int trained)
     {
     }
 
@@ -81,10 +87,11 @@ final class TownKeeper
         try
         {
             final Result r = run(s, colony);
-            if (r.moved() + r.fed() + r.trained() > 0)
+            if (r.moved() + r.left() + r.fed() + r.trained() > 0)
             {
                 service.markDirty();
-                ColonyNations.LOGGER.debug("[colonynations] {}: {} moved in, {} fed, {} trained", s.name, r.moved(), r.fed(), r.trained());
+                ColonyNations.LOGGER.debug("[colonynations] {}: {} moved in, {} left, {} fed, {} trained", s.name, r.moved(), r.left(), r.fed(),
+                    r.trained());
             }
         }
         catch (final RuntimeException e)
@@ -113,6 +120,24 @@ final class TownKeeper
             }
         }
 
+        int left = 0;
+        final int floor = Math.max(Math.max(0, s.population), IMinecoloniesAPI.getInstance().getConfig().getServer().initialCitizenAmount.get());
+        int excess = citizens.getCurrentCitizenCount() - floor;
+        for (final ICitizenData c : List.copyOf(citizens.getCitizens()))
+        {
+            if (excess <= 0 || left >= NationsConfig.NEW_CITIZENS_PER_RUN.get())
+            {
+                break;
+            }
+            if (c.getJob() == null && c.getWorkBuilding() == null && !c.isChild())
+            {
+                c.getEntity().ifPresent(e -> e.remove(Entity.RemovalReason.DISCARDED));
+                citizens.removeCivilian(c);
+                left++;
+                excess--;
+            }
+        }
+
         int fed = 0;
         double stock = s.stock(Resource.FOOD);
         for (final ICitizenData c : citizens.getCitizens())
@@ -131,8 +156,8 @@ final class TownKeeper
                 }
                 bread = 1;
             }
-            final ItemStack left = ItemHandlerHelper.insertItemStacked(c.getInventory(), new ItemStack(Items.BREAD, bread), false);
-            final int given = bread - left.getCount();
+            final ItemStack rest = ItemHandlerHelper.insertItemStacked(c.getInventory(), new ItemStack(Items.BREAD, bread), false);
+            final int given = bread - rest.getCount();
             if (given > 0)
             {
                 fed++;
@@ -157,7 +182,7 @@ final class TownKeeper
                 }
             }
         }
-        return new Result(moved, fed, trained);
+        return new Result(moved, left, fed, trained);
     }
 
     private static boolean hasFood(final IItemHandler inventory)

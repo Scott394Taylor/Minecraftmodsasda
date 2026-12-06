@@ -71,16 +71,23 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue MIRROR_NATIVE_ALLIANCE;
     public static final ModConfigSpec.IntValue LEDGER_SIZE;
     public static final ModConfigSpec.BooleanValue AI_DIPLOMACY;
+    public static final ModConfigSpec.IntValue AI_DECISION_MULTIPLIER;
+    public static final ModConfigSpec.BooleanValue AI_INCIDENTS;
+    public static final ModConfigSpec.BooleanValue LEADER_CHANGES;
     // Trade (Phase 4+)
     public static final ModConfigSpec.BooleanValue TRADE;
     public static final ModConfigSpec.ConfigValue<String> CURRENCY;
     public static final ModConfigSpec.BooleanValue USE_TRADE_POST_COINS;
+    public static final ModConfigSpec.ConfigValue<String> TRADE_POST_COIN;
     public static final ModConfigSpec.IntValue CARAVAN_BLOCKS_PER_DAY;
     public static final ModConfigSpec.DoubleValue CARAVAN_RISK_PER_1000;
     // Projects and events (Phase 5-6)
     public static final ModConfigSpec.BooleanValue PROJECTS;
     public static final ModConfigSpec.BooleanValue EVENTS;
     public static final ModConfigSpec.DoubleValue EVENT_FREQUENCY;
+    public static final ModConfigSpec.IntValue MAX_OPEN_EVENTS;
+    public static final ModConfigSpec.BooleanValue EVENT_COLONY_HAPPINESS;
+    public static final ModConfigSpec.BooleanValue EVENT_REFUGEES;
     public static final ModConfigSpec.BooleanValue MARRIAGE_ALLIANCES;
     // Removal
     public static final ModConfigSpec.EnumValue<Removal> ON_REMOVAL;
@@ -90,6 +97,14 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue TOWN_LIFE_INTERVAL;
     public static final ModConfigSpec.IntValue NEW_CITIZENS_PER_RUN;
     public static final ModConfigSpec.BooleanValue TRAIN_CITIZENS;
+    public static final ModConfigSpec.BooleanValue APPLY_GROWTH;
+    public static final ModConfigSpec.IntValue BUILD_STEPS_PER_BATCH;
+    // Provisioning (tools and planting in AI towns)
+    public static final ModConfigSpec.BooleanValue PROVIDE_TOOLS;
+    public static final ModConfigSpec.IntValue TOOL_MAX_LEVEL;
+    public static final ModConfigSpec.BooleanValue AI_PLANTING;
+    public static final ModConfigSpec.IntValue FIELDS_PER_FARMER;
+    public static final ModConfigSpec.IntValue PROVISION_INTERVAL;
 
     static
     {
@@ -151,13 +166,22 @@ public final class NationsConfig
         MIRROR_NATIVE_ALLIANCE = b.comment("Mirror an Alliance treaty into MineColonies' own colony diplomacy (gate-house connections) where the two",
                 "colonies are connected.").define("mirrorNativeAlliance", true);
         LEDGER_SIZE = b.comment("Entries kept in each nation's Diplomatic Ledger.").defineInRange("ledgerSize", 200, 20, 5000);
-        AI_DIPLOMACY = b.comment("Phase 6. AI nations deal with each other.").define("enableAiDiplomacy", true);
+        AI_DIPLOMACY = b.comment("Phase 6. AI nations deal with each other: treaties, renewals, embargoes, incidents, trade between capitals.")
+            .define("enableAiDiplomacy", true);
+        AI_DECISION_MULTIPLIER = b.comment("AI nations decide about each other every (their government's decision interval x this) days;",
+                "with players they decide at the normal interval. Spec: 'at a lower frequency'.").defineInRange("aiDecisionMultiplier", 5, 1, 20);
+        AI_INCIDENTS = b.comment("Random incidents between neighbouring AI nations (border skirmishes, royal visits...) that move their opinion,",
+                "so the political map changes over time.").define("enableAiIncidents", true);
+        LEADER_CHANGES = b.comment("AI rulers change now and then (government successionChance): new traits, treaties reviewed.").define("enableLeaderChanges", true);
         b.pop();
 
         b.push("trade");
         TRADE = b.comment("Phase 4. Markets, contracts, caravans.").define("enableTrade", true);
         CURRENCY = b.comment("Currency item.").define("currencyItem", "minecraft:emerald");
-        USE_TRADE_POST_COINS = b.comment("Use Trade Post's Trade Coins as currency when that mod is installed.").define("useTradePostCoins", true);
+        USE_TRADE_POST_COINS = b.comment("Use Trade Post's Trade Coins as currency when that mod is installed (see tradePostCoinItem).").define("useTradePostCoins", true);
+        TRADE_POST_COIN = b.comment("Item id of Trade Post's Trade Coin (shown with F3+H on the coin's tooltip). Used instead of currencyItem when",
+            "useTradePostCoins is on and this item exists. Empty = not set (Trade Post is not in the pack; its coin id is not confirmed).")
+            .define("tradePostCoinItem", "");
         CARAVAN_BLOCKS_PER_DAY = b.comment("Caravan speed (blocks per in-game day), same default as Colony Trade.").defineInRange("caravanBlocksPerDay", 1000, 100, 100000);
         CARAVAN_RISK_PER_1000 = b.comment("Chance per 1000 blocks that an unprotected caravan is lost.").defineInRange("caravanRiskPer1000", 0.02, 0.0, 0.5);
         b.pop();
@@ -165,7 +189,13 @@ public final class NationsConfig
         b.push("projects_events");
         PROJECTS = b.comment("Phase 5. Joint projects.").define("enableProjects", true);
         EVENTS = b.comment("Phase 6. Diplomatic events.").define("enableEvents", true);
-        EVENT_FREQUENCY = b.comment("Multiplier on event chances.").defineInRange("eventFrequency", 1.0, 0.0, 10.0);
+        EVENT_FREQUENCY = b.comment("Diplomatic events per week for each player nation, on average (chance per day = this / 7, at most 0.9).",
+                "Events only come while the nation's owner is online.").defineInRange("eventFrequency", 1.0, 0.0, 10.0);
+        MAX_OPEN_EVENTS = b.comment("Most unanswered events a player nation has at once; no new one comes while it is at this number.")
+            .defineInRange("maxOpenEvents", 2, 1, 10);
+        EVENT_COLONY_HAPPINESS = b.comment("Event choices that change 'our morale' change the colony's MineColonies happiness for some days.")
+            .define("eventColonyHappiness", true);
+        EVENT_REFUGEES = b.comment("Refugees an event lets in become citizens of your colony (up to its free beds).").define("eventRefugees", true);
         MARRIAGE_ALLIANCES = b.comment("Marriage alliances when Colony Relations is installed (soft dependency).").define("marriageAlliances", true);
         b.pop();
 
@@ -183,6 +213,28 @@ public final class NationsConfig
             .defineInRange("townLifeIntervalTicks", 1200, 200, 24000);
         NEW_CITIZENS_PER_RUN = b.comment("At most this many citizens move into one town per update.").defineInRange("newCitizensPerRun", 2, 0, 10);
         TRAIN_CITIZENS = b.comment("Raise citizens' skills to the level the town's strength gives (never lowers a skill).").define("trainCitizens", true);
+        APPLY_GROWTH = b.comment("Phase 2 hand-off: when a player comes near, an AI town builds what it grew while nobody was there",
+                "(new buildings in free space inside its claim, upgrades pasted over the old level).").define("applyGrowth", true);
+        BUILD_STEPS_PER_BATCH = b.comment("Buildings placed or upgraded per batch; a town with more to do continues with the next batch.")
+            .defineInRange("buildStepsPerBatch", 4, 1, 16);
+        b.pop();
+
+        b.push("provisioning");
+        PROVIDE_TOOLS = b.comment("Workers in AI towns always carry the vanilla tools their job needs (a forester an axe, a miner a pickaxe",
+                "and shovel, ...), and any tool a worker asks for is handed to it. Tools are made from nothing; player colonies are never touched.")
+            .define("provideTools", true);
+        TOOL_MAX_LEVEL = b.comment("Best tool tier handed out unasked: 0 wood, 1 stone, 2 iron, 3 diamond, 4 netherite. The hut's own limit",
+                "still applies (a level-1 hut uses stone at most). A worker whose task needs a better tool still gets one, up to its hut's limit.",
+                "Citizens may drop their tools when they die, so a high value makes AI towns a source of free tools.")
+            .defineInRange("providedToolMaxLevel", 2, 0, 4);
+        AI_PLANTING = b.comment("AI towns can grow what they need, given the building for it: farm fields in farmer huts are registered and",
+                "given a seed, farmers without a field get one laid out next to them, and farmers, foresters, planters and florists",
+                "are handed the seeds, saplings, plants, bone meal or compost they ask for.").define("aiTownsPlant", true);
+        FIELDS_PER_FARMER = b.comment("Farm fields an AI town lays out for each farmer that has fewer (fields built into the farmer's hut count;",
+                "MineColonies lets a farmer work as many fields as its hut level). 0 = never lay out fields.")
+            .defineInRange("aiFieldsPerFarmer", 1, 0, 5);
+        PROVISION_INTERVAL = b.comment("Ticks between tool and seed checks of an awake AI town (200 = 10 seconds).")
+            .defineInRange("provisionIntervalTicks", 200, 20, 6000);
         b.pop();
 
         b.push("removal");

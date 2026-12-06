@@ -26,8 +26,8 @@ Hand-off rules:
 
 | Field | Sleep (real to abstract) | Wake (abstract to real, Phase 2) |
 |---|---|---|
-| Buildings | real wins; unplaced abstract buildings are kept | new and upgraded buildings are placed |
-| Population | Phase 1: kept abstract (citizens not handed off yet, D3) | Phase 2: spawn/remove citizens toward the abstract count, never killing |
+| Buildings | real wins; unplaced abstract buildings are kept | new and upgraded buildings are pasted (`Construction`, [11](11-phase-2.md)) |
+| Population | max(abstract, real) (Phase 2) | citizens move in toward the abstract count (Phase 1+); jobless adults move out down to max(abstract, `initialCitizenAmount`) (Phase 2), never killed |
 | Stock | stays abstract (warehouse contents are not read) | not written to the warehouse |
 | Days | `lastSimDay = today`, so no day is simulated twice | |
 

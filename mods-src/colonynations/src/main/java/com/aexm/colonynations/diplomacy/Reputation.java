@@ -26,4 +26,7 @@ public final class Reputation
     public int questsFailed;
     /** Encounter ids used recently, newest last, so the same conversation does not come back at once. */
     public List<String> recentEncounters = new ArrayList<>();
+    /** Phase 4: what the player traded with this town in person, halving every 15 days (trade/Market). */
+    public double tradeVolume;
+    public long tradeDay = -1;
 }

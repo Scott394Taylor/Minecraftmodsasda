@@ -77,7 +77,7 @@ public final class MineColoniesHooks
         }
     }
 
-    private static void registerPlayerColony(final NationsService svc, final IColony colony)
+    static void registerPlayerColony(final NationsService svc, final IColony colony)
     {
         final WorldState state = svc.state();
         final UUID owner = colony.getPermissions().getOwner();

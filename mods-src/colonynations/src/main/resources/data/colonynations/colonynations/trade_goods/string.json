@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:string",
+  "resource": "goods",
+  "basePrice": 0.07,
+  "elasticity": 0.6,
+  "perUnit": 16
+}

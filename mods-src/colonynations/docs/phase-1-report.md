@@ -23,6 +23,10 @@
 | D5 | All template buildings placed | only those inside the colony's initial claim (about 9 at default size); the rest stay unplaced | huts outside the claim do not register |
 | D6 | Blocked sites | the planned spot and loaded spots up to 144 blocks away are tried; if none fits, the site waits a day and tries again (reason shown by `inspect`) | relocation further away is Phase 2 |
 
+Phase 2 (2026-12-06, [11-phase-2.md](11-phase-2.md)) resolved D3 (population hand-off both ways), D5 (unplaced
+buildings are placed on later visits as the claim grows) and D6 (after 2 failed days the search goes 144 to 288 blocks
+out). D4 (rotation) is unchanged.
+
 ## Not yet verified
 
 The Minecraft-side code compiles in CI; it has not been played. The first in-game run should follow the test plan's Phase 1 checks on a copy of the world.

@@ -1,0 +1,144 @@
+package com.aexm.colonynations.nation;
+
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.CultureDef;
+import com.aexm.colonynations.data.GovernmentDef;
+import com.aexm.colonynations.data.NameList;
+import com.aexm.colonynations.data.TreatyDef;
+import com.aexm.colonynations.diplomacy.AiDiplomacy;
+import com.aexm.colonynations.diplomacy.Diplomacy;
+import com.aexm.colonynations.diplomacy.Ledger;
+import com.aexm.colonynations.diplomacy.LedgerEntry;
+import com.aexm.colonynations.diplomacy.Relation;
+import com.aexm.colonynations.diplomacy.Relations;
+import com.aexm.colonynations.diplomacy.Treaties;
+import com.aexm.colonynations.diplomacy.Treaty;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Settlement;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.SplittableRandom;
+
+/**
+ * Leader changes (spec B5 #12, Phase 6; docs/15-phase-6.md): "a nation's leader changes (new personality roll;
+ * treaties reviewed)".
+ * <pre>
+ *   chance per day = government.successionChance / government.decisionIntervalDays
+ *                    (monarchy 0.008 / 2 = 0.004 a day, one change in 250 days on average; council 0.004 / 5)
+ *   new ruler      : a new name from the culture's list, two new personality traits (same roll as at founding)
+ *   relations      : every base opinion of the nation is worked out again from the new traits
+ *   insight        : what players knew of the old ruler's character is gone (insight above "met" drops to "met")
+ *   AI treaties    : the new ruler keeps a treaty with another AI nation only if it would renew it (utility >= -3),
+ *                    otherwise it withdraws (no penalty). Treaties with players are reviewed through the
+ *                    leader_change event (its default, "wait and see", reviews them), or at once when events are off
+ * </pre>
+ */
+public final class Succession
+{
+    public static final double KEEP_UTILITY = -3;
+
+    /** A succession: who ruled before, the traits before and after, and treaties the new ruler ended. */
+    public record Change(Nation nation, String oldLeader, List<String> oldTraits, List<Treaties.Change> ended)
+    {
+    }
+
+    private Succession()
+    {
+    }
+
+    public static double dailyChance(final GovernmentDef gov)
+    {
+        if (gov == null)
+        {
+            return 0.01 / 3;
+        }
+        return Math.max(0, gov.successionChance) / Math.max(1, gov.decisionIntervalDays);
+    }
+
+    /** One day: every AI nation rolls; returns the changes. */
+    public static List<Change> day(final WorldState state, final Content content, final long day, final SplittableRandom rng,
+                                   final AiDiplomacy.Settings s)
+    {
+        final List<Change> out = new ArrayList<>();
+        for (final Nation n : List.copyOf(state.nations.values()))
+        {
+            if (n.isAi() && rng.nextDouble() < dailyChance(content.governments.get(n.government)))
+            {
+                out.add(succeed(state, content, n, day, rng, s));
+            }
+        }
+        return out;
+    }
+
+    /** {@code n} gets a new ruler today (also the command {@code /colonynations leader <nation>}). */
+    public static Change succeed(final WorldState state, final Content content, final Nation n, final long day, final SplittableRandom rng,
+                                 final AiDiplomacy.Settings s)
+    {
+        final String old = n.leaderName;
+        final List<String> oldTraits = List.copyOf(n.personalities);
+        final CultureDef culture = content.cultures.get(n.culture);
+        final NameList names = culture == null ? null : content.nameLists.get(culture.names);
+        if (names != null)
+        {
+            String name = Names.leader(names, rng);
+            for (int i = 0; i < 4 && name != null && name.equals(old); i++)
+            {
+                name = Names.leader(names, rng);
+            }
+            n.leaderName = name;
+        }
+        n.leaderSeed = rng.nextLong();
+        n.leaderSince = day;
+        n.successions++;
+        if (culture != null)
+        {
+            n.personalities = Founding.twoPersonalities(content, culture, rng);
+        }
+        final Settlement capital = state.settlement(n.capital);
+        if (capital != null)
+        {
+            capital.leaderName = n.leaderName;
+        }
+        for (final Relation r : state.relations.values())
+        {
+            if (r.a.equals(n.id) || r.b.equals(n.id))
+            {
+                final Nation other = state.nation(r.other(n.id));
+                if (other != null)
+                {
+                    r.base = Relations.base(n, other, content);
+                }
+            }
+        }
+        for (final Map.Entry<String, Integer> e : n.insight.entrySet())
+        {
+            if (e.getValue() > Diplomacy.MET)
+            {
+                e.setValue(Diplomacy.MET);
+            }
+        }
+        state.log(new LedgerEntry(day, n.id, null, "colonynations.ledger.leader_changed",
+            List.of(Ledger.nation(n.id), old == null ? "-" : old, n.leaderName == null ? "-" : n.leaderName)), s.ledgerCap());
+        final List<Treaties.Change> ended = new ArrayList<>();
+        for (final Treaty t : List.copyOf(state.treaties))
+        {
+            if (!t.involves(n.id) || !state.treaties.contains(t) || !Treaties.running(t, day))
+            {
+                continue;
+            }
+            final Nation other = state.nation(t.a.equals(n.id) ? t.b : t.a);
+            final TreatyDef def = content.treaties.get(t.type);
+            if (other == null || !other.isAi() || def == null || def.permanent)
+            {
+                continue;
+            }
+            if (AiDiplomacy.value(state, content, n, other, def, t, day, s).utility() < KEEP_UTILITY)
+            {
+                ended.addAll(Treaties.withdraw(state, content, t, n.id, day, s.ledgerCap()));
+            }
+        }
+        return new Change(n, old, oldTraits, ended);
+    }
+}
