@@ -28,7 +28,12 @@ paths:
   delegation). R-G2 needs a cited source for Monarchy hereditary succession first. Issue #24 (failing
   `toolsandplanting` GameTest) is addressed by PR #26.
 - 2026-12-06 09:48 UTC Scott granted full permission for 00 to 08 (all phases, no stop between phases, merge green
-  PRs, install with a backup). Order chosen: spec 02 Factions next (Phase 0 draft in
-  `mods-src/colonynations/docs/factions/ground-truth.md`), then Government Phases 2 to 7, then 03 to 08.
+  PRs, install with a backup). Order chosen: spec 02 Factions next, then Government Phases 2 to 7, then 03 to 08.
+- Spec 02 docs: `mods-src/colonynations/docs/factions/` (ground-truth, design with formulas and worked examples,
+  roadmap Phases 0-5, risks R-F1..R-F12 and questions Q-F1..Q-F10). Phase 1 (PR #27, 0.8.0-factions1): a faction
+  is still the `Nation` class; `faction/Factions.java` (pure, unit-tested) holds membership, grouping and the
+  capital rule; `core/FactionService.java` writes colony ranks (Sovereign/Lord -> Officer, Member -> Friend; grants
+  recorded in `Settlement.grantedRanks`, so hand-set ranks are never touched). Config section `factions`. An ended
+  faction (`endedDay >= 0`) stays in the save but is skipped by AI, events and lists. Next: Phase 2, the panel.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

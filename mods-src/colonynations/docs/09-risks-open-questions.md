@@ -25,7 +25,7 @@
 
 - **Q1 Colony Trade overlap.** Keep the two mods separate with the same caravan rules (recommended), or later fold Colony Trade's routes into Colony Nations?
 - **Q2 Density.** Default one settlement per 1500×1500 region and none within 1000 blocks of spawn (spec default). Fine for your world?
-- **Q3 Player colonies.** One nation per colony (spec default) or one nation for all your colonies (`groupPlayerColonies`)?
+- **Q3 Player colonies.** Closed by spec 02 (2026-12-06): "a player's colonies now form one faction" (`factions.playerColoniesFormOneFaction`, default on; `groupPlayerColonies` is no longer read). See [factions/design.md](factions/design.md) section 2.2.
 - **Q4 Marriage alliances.** Colony Relations handles relationships inside one colony. A marriage between your leader and an AI leader needs cross-colony support there. Build that in Colony Relations (Phase 3 here), or drop marriage alliances?
 - **Q5 Hostile rank.** Keep `mapHostileRank` off (hostile nations only embargo and protest, guards never attack you), or turn it on?
 - **Q6 Currency.** Emeralds (spec default) unless Trade Post is added.

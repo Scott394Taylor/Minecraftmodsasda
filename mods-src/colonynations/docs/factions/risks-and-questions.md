@@ -1,0 +1,36 @@
+# Factions (spec 02): risks and open questions
+
+Spec 00 Rule 11: every `UNVERIFIED` item and open design question is listed here; the stated default is used and
+flagged until Scott decides.
+
+## Risks
+
+| Id | Risk | Impact | Handling |
+|---|---|---|---|
+| R-F1 | MineColonies lets a player own one colony through its UI (`CreateColonyMessage.java:156-160`, ground truth section 1) | A player's faction grows past one colony only through other members, colonies made by commands or other mods, or later specs (outposts 05, capture) | Factions hold settlements by Colony Nations' record (`Settlement.nation`), not by MineColonies ownership |
+| R-F2 | `allowinfinitecolonies` is called "buggy" in MineColonies' own config text | A player who abandons and refounds may leave a stale record | Deleted colonies are removed through `ColonyDeletedModEvent`; abandoning without deleting keeps the record (I cannot confirm what abandoning does to the colony's owner) |
+| R-F3 | Panel key O is unconfirmed across the ~378-mod pack | A key conflict in Phase 2 | Phase 2 logs any mapping sharing the key and reads the PC's `options.txt` (read only) |
+| R-F4 | Leader portraits: the MineColonies citizen renderer for an entity with no client colony is `UNVERIFIED` | Blank portraits | Fallback: the faction banner (ground truth section 5) |
+| R-F5 | Citizen migration and research sharing between colonies are `UNVERIFIED` | Spec 02 section 2 network effects | Fallbacks in the ground truth (abstract migration; a flat research bonus modelled by Colony Nations) |
+| R-F6 | The Nations page acts for the faction of the colony it is opened in. Any colony manager (Officer or owner) of that colony can propose treaties for the whole faction, and Lords are Officers in every faction colony (MineColonies makes Officer a colony manager: `core/colony/permissions/Permissions.java:189`) | A Lord can sign treaties for the faction | Unchanged in Phase 1. Who may conduct diplomacy is Q-F3 |
+| R-F7 | Treaty-based colony ranks (open borders: Friend in the AI colony) still go to the faction's Sovereign only (`DiplomacyService#syncBorders` reads `ownerUuid`) | Lords and Members of a faction with open borders do not get the Friend rank in AI colonies | Phase 3 (network) extends it to members |
+| R-F8 | Grouping older saves ends the extra factions; their relations with AI factions are not merged into the kept one | A player with several old colony-nations keeps only the oldest one's relations | Accepted simplification (design section 2.2); the ended factions' records stay in the save |
+| R-F9 | A member the server has never seen has no profile name; MineColonies stores a name with each permission entry | The colony's permission list shows the UUID instead of a name for that player | Cosmetic; the name is written as soon as one is known on the next grant |
+| R-F10 | AI-to-AI introductions made when a settlement is founded (`Founding.java:231-232`) do not post `FactionMetEvent` | Listeners miss AI-to-AI first contact | Player first contact (the case the panel needs) does post it; AI-to-AI is added in Phase 4 if a goal needs it |
+| R-F11 | Capital transfer: connectivity (step 3) is skipped and distance is straight-line, not "cost distance" (spec 08 section 1.3) | A different capital than the full rule would pick when tier and population tie | Connectivity comes with Phase 3; cost distance with spec 03 territory or spec 08 |
+| R-F12 | Capital-loss effects (Legitimacy and Stability shock, leader moving, outposts eligible last) are not built | Losing a capital has no cost yet | Spec 08 Phase 1 |
+
+## Open questions (defaults in use)
+
+| Id | Question | Default used (flagged) |
+|---|---|---|
+| Q-F1 | Panel keybind | O (Phase 2), after the conflict check in the ground truth |
+| Q-F2 | How does the Sovereign's seat pass to another player? Can the Sovereign leave? | The Sovereign cannot leave while there are other members |
+| Q-F3 | Which members may conduct diplomacy for a player faction? | Unchanged: any colony manager of the colony the Nations page is opened in |
+| Q-F4 | How long does an invitation last? | 7 days (`factions.inviteDays`) |
+| Q-F5 | How much Stability does a faction lose when a member leaves? | 5 points on the 0 to 100 scale (`factions.leaveStabilityPenalty`) |
+| Q-F6 | Spec open decision: can a player belong to more than one faction? | No (spec default) |
+| Q-F7 | Spec open decision: when a member leaves | They take their settlements after a 3-day cooldown (spec default) |
+| Q-F8 | Spec open decision: can AI factions recruit player settlements as vassals? | Only by a treaty the player accepts (spec default; vassal treaties come with Government Phase 4 or spec 04) |
+| Q-F9 | Spec 08 open decision: what happens with no settlements left? | The faction is destroyed (ends) (spec 08 default) |
+| Q-F10 | Should a player faction choose its capital once (spec 08 section 1.1 selection window)? | First colony; the selection window comes with spec 08 |

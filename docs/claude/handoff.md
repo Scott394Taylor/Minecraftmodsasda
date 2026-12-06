@@ -1,7 +1,7 @@
-# Handoff: where each addon stands (2026-12-06, 09:40 UTC)
+# Handoff: where each addon stands (2026-12-06, updated 11:30 UTC)
 
-The cloud sessions stopped here; local Claude Code sessions take over. All cloud work is pushed and nothing is
-uncommitted. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
+Written at 09:40 UTC for a move to local Claude Code; that move was reversed and the cloud project thread for the
+Factions specs resumed (updated after PR #26 merged and PR #27 opened). A local session can pick up at any time. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
 
 ## Summary
 
@@ -10,7 +10,7 @@ uncommitted. Read this with `project-status.md` (PRs, issues) and the addon's `.
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.4.0-phase4 | 0.4.0-phase4, same code as `main` | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.7.0-government1 | 0.6.1-tools (no Government yet) | #26 | Merge #26, then Factions 02 (Phase 0 drafted), Government Phases 2-7, Factions 03-08 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
+| Colony Nations | 0.7.1-cures | 0.6.1-tools (no Government yet) | #27 (Factions 02 Phase 1) | Factions 02 Phases 2-5, then Government Phases 2-7, then Factions 03-08 | `docs/specs/factions/02_...` + `mods-src/colonynations/docs/factions/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -65,18 +65,24 @@ check every addon still needs.
 
 ## Colony Nations (`colonynations`) and the Factions modules
 
-- `main`: 0.7.0-government1 = Nations Phases 0 to 6 plus 6.1 tools/planting (PR #19) and Government v2 Phase 0 and 1
-  (Factions spec 01; PR #21 merged into PR #19's branch by mistake, then PR #23 to `main`, merge f488a42).
+- `main`: 0.7.1-cures = Nations Phases 0 to 6 plus 6.1 tools/planting (PR #19), Government v2 Phase 0 and 1
+  (Factions spec 01; PR #21 merged into PR #19's branch by mistake, then PR #23 to `main`, merge f488a42), and the
+  sick-citizen fix for issue #24 (PR #26, merge 6c14dac; CI run 47636894961 green, all GameTests).
+- Open: PR #27 (branch `claude/project-thread-y3grm8`, 0.8.0-factions1): Factions spec 02 Phase 1. A player's colonies
+  form one faction; invite, accept, leave (3-day cooldown, Stability cost); faction ranks written as MineColonies
+  Officer or Friend ranks in every faction colony (hand-set ranks never touched); a lost capital passes by spec 08's
+  order and a faction with no settlement left ends; faction events and API queries. Docs:
+  `mods-src/colonynations/docs/factions/` (ground-truth, design, roadmap, risks-and-questions). No save schema change.
 - Installed: 0.6.1-tools from run 47616098571; its source matches PR #19's merge (only docs differ). Government is
   NOT installed. Government v2 changes the save to schema 2 (one-way: an older build cannot read it), so back up the
   TEST world before installing it, and never go back to 0.6.x afterwards.
-- CI on `main` after the Government merge (run 47633419377): build and JUnit green, 7 of 8 GameTests green;
-  `toolsandplanting` FAILED (issue #24). PR #26 (0.7.1-cures) fixes the most likely cause: AI-town citizens who fall
-  sick are now handed their cure (below).
-- Next: Government Phase 2: policies and decrees (20+, including each type's unique mechanic), Stability and
-  Legitimacy change, succession per type, player delegation (roadmap in `docs/government/roadmap.md`). Before
-  Phase 2 builds succession, risk R-G2 needs a cited source for Monarchy hereditary succession. After Government
-  (Phases 2 to 7), specs 02 to 08 follow in order.
+- Next: Factions 02 Phase 2 (the Faction panel on a keybind, met factions only, shared keybind registry), then
+  Phases 3 to 5 (`docs/factions/roadmap.md`). Then Government Phase 2: policies and decrees, Stability and
+  Legitimacy change, succession per type, player delegation (`docs/government/roadmap.md`); risk R-G2 needs a cited
+  source for Monarchy hereditary succession first. Then specs 03 to 08.
+- Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key O, Q-F2 the
+  Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
+  last 7 days, Q-F5 leaving costs 5 Stability.
 - Open for Scott, Government (`docs/government/risks-and-questions.md`, defaults in place, nothing blocked):
   D-G1 who rules a player colony (the player, with a Regent seat), D-G2 ministry opening order (Steward 2, Envoy 3,
   Marshal 4, Works and Spiritual 5), D-G3 which governments a player may pick (style pack or climate), D-G4 AI towns
@@ -88,15 +94,15 @@ check every addon still needs.
   density, grouping player colonies, marriage alliances, hostile rank, currency, letters, map, envoys, visible
   caravans, barter, Trade Post, real project structures, bonuses for the player's colony, event pace, AI politics
   pace, war, plantation/florist buildings).
-- Test issue (R-G11, issue #24, PR #26): `toolsandplanting` failed twice in about 17 runs. Most likely cause:
+- Test issue (R-G11, issue #24, closed by PR #26): `toolsandplanting` failed twice in about 17 runs. Most likely cause:
   MineColonies makes citizens sick at random (about 3.5% per run for the farmer), and a sick citizen in a town with no
   hospital never works again. AI towns now hand a sick citizen its cure (`provisioning.cureSickCitizens`), and the
   test checks that. Not proven from the failing run's log, which had no diagnostics; the test now logs the farmer's
   state, so a failure with another cause will show it. Details: `ci-and-testing.md`.
 - Thread work resumed 2026-12-06 ~09:48 UTC in the cloud project (the local migration was reversed). Scott gave
   full permission for specs 00 to 08: every phase without asking between phases, merging green PRs, installing
-  with a backup (never while Minecraft runs). Charter approval items still go to him. Order: issue #24, then spec 02
-  Factions (Phase 0 draft: `mods-src/colonynations/docs/factions/ground-truth.md`), then Government Phases 2 to 7,
+  with a backup (never while Minecraft runs). Charter approval items still go to him. Order: issue #24 (done), then spec 02
+  Factions (Phase 1 in PR #27), then Government Phases 2 to 7,
   then specs 03 to 08.
 - Not tested in a real client: the Government window and bookmark have never been drawn (CI has no client).
 
