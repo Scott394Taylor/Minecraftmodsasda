@@ -58,6 +58,8 @@ public final class WorldState
     public List<com.aexm.colonynations.event.ColonyMood> moods = new ArrayList<>();
     /** Research progress won by events and not yet given to a research in progress, by "dimension|colonyId". */
     public Map<String, Integer> researchBank = new LinkedHashMap<>();
+    /** Factions module 02, Phase 2: each player's pinned factions in the Faction panel (player UUID -> faction ids). */
+    public Map<String, List<String>> factionPins = new LinkedHashMap<>();
 
     public String newId(final String prefix)
     {

@@ -160,7 +160,13 @@ public final class WorldStateJson
             if (n.knownBy == null) n.knownBy = new java.util.LinkedHashSet<>();
             if (n.insight == null) n.insight = new java.util.LinkedHashMap<>();
             if (n.gov != null) n.gov.repair();
+            if (n.members == null) n.members = new java.util.LinkedHashMap<>();
+            if (n.invites == null) n.invites = new java.util.LinkedHashMap<>();
+            if (n.leaving == null) n.leaving = new java.util.LinkedHashMap<>();
+            if (n.history == null) n.history = new java.util.ArrayList<>();
+            n.members.values().removeIf(java.util.Objects::isNull);
         });
+        if (s.factionPins == null) s.factionPins = d.factionPins;
         if (s.plannedRegions == null) s.plannedRegions = d.plannedRegions;
         if (s.rejectedRegions == null) s.rejectedRegions = d.rejectedRegions;
         s.settlements.values().forEach(st -> {
@@ -170,6 +176,8 @@ public final class WorldStateJson
             if (st.lastNeed == null) st.lastNeed = new java.util.LinkedHashMap<>();
             if (st.lastSurplus == null) st.lastSurplus = new java.util.LinkedHashMap<>();
             if (st.bordersOpenTo == null) st.bordersOpenTo = new java.util.LinkedHashSet<>();
+            if (st.grantedRanks == null) st.grantedRanks = new java.util.LinkedHashMap<>();
+            if (st.visitedBy == null) st.visitedBy = new java.util.LinkedHashSet<>();
         });
         return s;
     }

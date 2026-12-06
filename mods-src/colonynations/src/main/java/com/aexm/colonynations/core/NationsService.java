@@ -59,6 +59,7 @@ public final class NationsService
     private final EventService events = new EventService(this, diplomacy, trade, projects);
     private final GovernmentService governments = new GovernmentService(this);
     private final FactionService factions = new FactionService(this);
+    private final FactionPanelService panel = new FactionPanelService(this);
     private final TickStats stats = new TickStats();
     private long ticks;
     private boolean coloniesSynced;
@@ -183,6 +184,12 @@ public final class NationsService
     public FactionService factions()
     {
         return factions;
+    }
+
+    /** The Faction panel's server side (spec 02 Phase 2). */
+    public FactionPanelService panel()
+    {
+        return panel;
     }
 
     public EventService events()

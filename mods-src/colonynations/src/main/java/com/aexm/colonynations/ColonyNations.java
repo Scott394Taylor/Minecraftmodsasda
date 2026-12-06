@@ -9,12 +9,14 @@ import com.aexm.colonynations.core.TalkService;
 import com.aexm.colonynations.council.CouncilJobs;
 import com.aexm.colonynations.data.NationsDataLoader;
 import com.aexm.colonynations.network.NationsNetwork;
+import com.aexm.colonynations.ui.FactionKeys;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -52,6 +54,12 @@ public final class ColonyNations
         NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, TalkService::onInteract);
         NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Post.class, TalkService::onDamage);
         NeoForge.EVENT_BUS.addListener(LivingDeathEvent.class, TalkService::onDeath);
+
+        if (FMLEnvironment.dist.isClient())
+        {
+            // Client-only class: the Faction panel key (spec 02 Phase 2). A dedicated server never loads it.
+            FactionKeys.init(modBus);
+        }
 
         NationsApi.install();
     }

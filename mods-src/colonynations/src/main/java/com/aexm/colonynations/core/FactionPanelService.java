@@ -1,0 +1,552 @@
+package com.aexm.colonynations.core;
+
+import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.diplomacy.Diplomacy;
+import com.aexm.colonynations.diplomacy.Relation;
+import com.aexm.colonynations.diplomacy.Relations;
+import com.aexm.colonynations.diplomacy.Standing;
+import com.aexm.colonynations.diplomacy.Treaties;
+import com.aexm.colonynations.diplomacy.Treaty;
+import com.aexm.colonynations.faction.FactionDirectory;
+import com.aexm.colonynations.faction.FactionEvent;
+import com.aexm.colonynations.faction.FactionRank;
+import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.network.FactionDetailViewPayload;
+import com.aexm.colonynations.network.FactionListViewPayload;
+import com.aexm.colonynations.network.FactionPortrait;
+import com.aexm.colonynations.network.NationsViewPayload;
+import com.aexm.colonynations.network.NationsViewPayload.Row;
+import com.aexm.colonynations.network.RequestFactionDetailPayload;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.Strength;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Factions module 02, Phase 2: what the Faction panel shows (spec 02 section 5; docs/factions/design.md section 11).
+ * Everything is built here on the server; the client only lays it out. Every packet goes through
+ * {@link FactionDirectory}: a faction the player has not met is never listed, and a detail request for one answers
+ * "unknown" without its name. How much is shown follows the player's insight (the Nations page's rules,
+ * docs/12-phase-3.md): heard of = name and roughly where its capital is; met = leader, government, culture,
+ * settlements, standing, treaties; dealt with = character and council. The player's own faction is shown exactly.
+ */
+public final class FactionPanelService
+{
+    public static final List<String> FOREIGN_TABS = List.of("overview", "settlements", "statistics", "relations", "diplomacy");
+    public static final List<String> OWN_TABS = List.of("overview", "settlements", "statistics", "relations", "members");
+    private static final int HISTORY_ROWS = 6;
+
+    private final NationsService service;
+
+    FactionPanelService(final NationsService service)
+    {
+        this.service = service;
+    }
+
+    private WorldState state()
+    {
+        return service.state();
+    }
+
+    public static boolean enabled()
+    {
+        return NationsConfig.factions() && NationsConfig.FACTION_PANEL.get();
+    }
+
+    // ------------------------------------------------------------------------------------------------ packets
+
+    public static void onListRequest(final ServerPlayer player)
+    {
+        NationsService.current().ifPresent(svc -> {
+            try
+            {
+                PacketDistributor.sendToPlayer(player, svc.panel().list(player.getStringUUID()));
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.error("[colonynations] Faction panel list failed", e);
+            }
+        });
+    }
+
+    public static void onDetailRequest(final ServerPlayer player, final RequestFactionDetailPayload request)
+    {
+        NationsService.current().ifPresent(svc -> {
+            try
+            {
+                PacketDistributor.sendToPlayer(player, svc.panel().detail(player.getStringUUID(), player, request.factionId(), request.action()));
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.error("[colonynations] Faction panel detail failed", e);
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------------------------------------ list
+
+    /** The cards for {@code uuid}: their own faction first (if any), then every faction they have met. */
+    public FactionListViewPayload list(final String uuid)
+    {
+        if (!enabled())
+        {
+            return new FactionListViewPayload("", List.of(), Component.translatable("colonynations.panel.off"));
+        }
+        final WorldState state = state();
+        final Nation own = Factions.factionOf(state, uuid);
+        final List<FactionListViewPayload.Card> cards = new ArrayList<>();
+        if (own != null)
+        {
+            cards.add(card(uuid, own, own));
+        }
+        final List<Nation> met = FactionDirectory.visible(state, uuid);
+        for (final Nation n : met)
+        {
+            if (cards.size() >= FactionListViewPayload.MAX_CARDS)
+            {
+                break;
+            }
+            cards.add(card(uuid, own, n));
+        }
+        final Component status = met.isEmpty() ? Component.translatable("colonynations.panel.none_met")
+            : Component.translatable("colonynations.panel.count", String.valueOf(met.size()));
+        return new FactionListViewPayload(own == null ? "" : own.id, cards, status);
+    }
+
+    FactionListViewPayload.Card card(final String uuid, final Nation own, final Nation n)
+    {
+        final WorldState state = state();
+        final long day = state.day;
+        final int insight = FactionDirectory.insight(state, n, uuid);
+        final boolean mine = n == own;
+        final boolean met = mine || insight >= Diplomacy.MET;
+        final boolean pinned = FactionDirectory.pinned(state, uuid, n.id);
+        final MutableComponent name = Component.empty();
+        if (pinned)
+        {
+            name.append(Component.literal("★ ").withStyle(ChatFormatting.GOLD));
+        }
+        name.append(DiplomacyService.name(n).copy().withStyle(s -> s.withColor(TextColor.fromRgb(color(n))).withBold(true)));
+        final Component leader = met ? leaderLine(n) : Component.translatable("colonynations.panel.leader_unknown");
+        final Component identity = met
+            ? Component.translatable("colonynations.panel.identity", government(n), n.isAi() ? DiplomacyService.culture(n) : unknown(), unknown())
+            : Component.translatable("colonynations.panel.heard_of");
+        final int strength = FactionDirectory.strength(state, n);
+        final Component power = met ? strengthText(strength, mine) : unknown();
+        Component relation;
+        double opinion = Double.NaN;
+        if (mine)
+        {
+            relation = Component.translatable("colonynations.panel.own_card", String.valueOf(n.members.size()),
+                String.valueOf(Factions.holdings(state, n).size()), power);
+        }
+        else if (met && own != null)
+        {
+            final Diplomacy.View v = Diplomacy.view(state, own, n, day);
+            opinion = v.opinion();
+            relation = Component.translatable("colonynations.panel.relation", NationsViews.standingText(v.standing()), DiplomacyService.fmt(v.opinion()),
+                treatyList(own, n, day), power);
+        }
+        else
+        {
+            relation = Component.translatable("colonynations.panel.relation_unknown", power);
+        }
+        final double distance = met ? FactionDirectory.distance(FactionDirectory.home(state, uuid), state.settlement(n.capital)) : -1;
+        return new FactionListViewPayload.Card(n.id, name, leader, identity, relation, mine ? Diplomacy.TRUSTED : insight, pinned,
+            met ? strength : -1, opinion, distance, portrait(n, met));
+    }
+
+    // ------------------------------------------------------------------------------------------------ detail
+
+    /** One tab of a faction's detail view, or an action ("pin", "map:&lt;id&gt;") followed by the tab it belongs to. */
+    public FactionDetailViewPayload detail(final String uuid, final ServerPlayer player, final String factionId, final String action)
+    {
+        final WorldState state = state();
+        final Nation n = state.nation(factionId);
+        if (!enabled() || n == null || !FactionDirectory.mayView(state, n, uuid))
+        {
+            // Never say anything about a faction the player has not met, not even its name.
+            return new FactionDetailViewPayload(factionId == null ? "" : factionId, "overview", List.of(),
+                Component.translatable("colonynations.panel.unknown_faction"), FactionPortrait.banner(0x808080),
+                List.of(Row.line(Component.translatable(enabled() ? "colonynations.panel.not_met" : "colonynations.panel.off"))),
+                Component.empty());
+        }
+        final Nation own = Factions.factionOf(state, uuid);
+        final boolean mine = n == own;
+        final List<String> tabs = mine ? OWN_TABS : FOREIGN_TABS;
+        String tab = action == null ? "overview" : action;
+        Component status = Component.empty();
+        if ("pin".equals(tab))
+        {
+            final boolean now = FactionDirectory.togglePin(state, uuid, n.id);
+            service.markDirty();
+            status = Component.translatable(now ? "colonynations.panel.pinned" : "colonynations.panel.unpinned", DiplomacyService.name(n));
+            tab = "overview";
+        }
+        else if (tab.startsWith("map:"))
+        {
+            status = showOnMap(uuid, player, n, tab.substring(4));
+            tab = "settlements";
+        }
+        if (!tabs.contains(tab))
+        {
+            tab = "overview";
+        }
+        final int insight = mine ? Diplomacy.TRUSTED : FactionDirectory.insight(state, n, uuid);
+        final List<Row> rows = new ArrayList<>();
+        if (!mine && insight < Diplomacy.MET)
+        {
+            heardOnly(rows, uuid, n);
+        }
+        else
+        {
+            switch (tab)
+            {
+                case "settlements" -> settlements(rows, uuid, n, mine);
+                case "statistics" -> statistics(rows, own, n, mine);
+                case "relations" -> relations(rows, uuid, own, n, mine);
+                case "diplomacy" -> diplomacy(rows, own, n);
+                case "members" -> members(rows, n);
+                default -> overview(rows, n, mine, insight);
+            }
+        }
+        final MutableComponent title = DiplomacyService.name(n).copy().withStyle(s -> s.withColor(TextColor.fromRgb(color(n))));
+        if (FactionDirectory.pinned(state, uuid, n.id))
+        {
+            title.append(Component.literal(" ★").withStyle(ChatFormatting.GOLD));
+        }
+        return new FactionDetailViewPayload(n.id, tab, tabs, title, portrait(n, mine || insight >= Diplomacy.MET), cap(rows), status);
+    }
+
+    private static List<Row> cap(final List<Row> rows)
+    {
+        return rows.size() <= NationsViewPayload.MAX_ROWS ? rows : rows.subList(0, NationsViewPayload.MAX_ROWS);
+    }
+
+    private void heardOnly(final List<Row> rows, final String uuid, final Nation n)
+    {
+        rows.add(Row.line(Component.translatable("colonynations.panel.heard_only")));
+        final Settlement cap = state().settlement(n.capital);
+        if (cap != null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.capital_near", location(uuid, cap))));
+        }
+    }
+
+    private void overview(final List<Row> rows, final Nation n, final boolean mine, final int insight)
+    {
+        final WorldState state = state();
+        final Settlement cap = state.settlement(n.capital);
+        rows.add(Row.line(Component.translatable("colonynations.panel.leader_header"), NationsViewPayload.HEADER));
+        rows.add(Row.line(leaderLine(n)));
+        if (n.isAi() && n.successions > 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gui.leader_since", String.valueOf(n.leaderSince))));
+        }
+        if (n.isAi())
+        {
+            service.governments().foreignRows(rows, n, insight >= Diplomacy.DEALT);
+            if (insight >= Diplomacy.DEALT && !n.personalities.isEmpty())
+            {
+                final MutableComponent traits = Component.empty();
+                for (int i = 0; i < n.personalities.size(); i++)
+                {
+                    traits.append(i == 0 ? Component.empty() : Component.literal(", "))
+                        .append(Component.translatable("colonynations.personality." + n.personalities.get(i)));
+                }
+                rows.add(Row.line(Component.translatable("colonynations.gui.traits", traits)));
+            }
+            else
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gui.traits_unknown")));
+            }
+        }
+        else
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.government", government(n))));
+        }
+        rows.add(Row.line(Component.translatable("colonynations.panel.culture", n.isAi() ? DiplomacyService.culture(n) : unknown())));
+        rows.add(Row.line(Component.translatable("colonynations.panel.religion", unknown())));
+        rows.add(Row.line(Component.translatable("colonynations.panel.goals", unknown())));
+        rows.add(Row.line(Component.translatable("colonynations.panel.capital", cap == null ? Component.literal("-") : Component.literal(cap.name),
+            String.valueOf(n.foundedDay))));
+
+        rows.add(Row.line(Component.translatable("colonynations.panel.bop_header"), NationsViewPayload.HEADER));
+        rows.add(Row.line(Component.translatable("colonynations.panel.bop_military", strengthText(FactionDirectory.strength(state, n), mine))));
+        rows.add(Row.line(Component.translatable("colonynations.panel.bop_diplomacy", unknown())));
+        rows.add(Row.line(Component.translatable("colonynations.panel.bop_economy", unknown())));
+
+        if (!n.history.isEmpty())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.history_header"), NationsViewPayload.HEADER));
+            for (int i = n.history.size() - 1; i >= Math.max(0, n.history.size() - HISTORY_ROWS); i--)
+            {
+                rows.add(Row.line(historyLine(n.history.get(i))));
+            }
+        }
+    }
+
+    private void settlements(final List<Row> rows, final String uuid, final Nation n, final boolean mine)
+    {
+        final WorldState state = state();
+        for (final Settlement s : Factions.holdings(state, n))
+        {
+            final boolean capital = s.id.equals(n.capital);
+            final boolean seen = mine || FactionDirectory.visited(state, s, uuid);
+            final Component pop = mine ? Component.literal(String.valueOf(s.population))
+                : Component.translatable("colonynations.panel.about", String.valueOf(FactionDirectory.shownPopulation(s.population, false)));
+            final Component text = Component.translatable("colonynations.panel.settlement_row", Component.literal(s.name).withStyle(ChatFormatting.BOLD),
+                Component.translatable(capital ? "colonynations.panel.kind.capital" : "colonynations.panel.kind.settlement"),
+                Component.translatable("colonynations.tier." + s.tier.name().toLowerCase(Locale.ROOT)), pop,
+                Component.translatable("colonynations.strength." + Strength.rank(Strength.of(s)).name().toLowerCase(Locale.ROOT)),
+                location(uuid, s));
+            rows.add(new Row(text, "map:" + s.id, Component.translatable("colonynations.panel.map"), capital ? NationsViewPayload.GOOD
+                : NationsViewPayload.PLAIN));
+            if (seen)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.panel.buildings", String.valueOf(s.buildings.size()),
+                    String.valueOf(Math.max(0, s.levelOf("townhall"))))));
+            }
+        }
+        rows.add(Row.line(Component.translatable("colonynations.panel.settlements_note")));
+    }
+
+    private void statistics(final List<Row> rows, final Nation own, final Nation n, final boolean mine)
+    {
+        final WorldState state = state();
+        final int pop = FactionDirectory.population(state, n);
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_population", mine ? Component.literal(String.valueOf(pop))
+            : Component.translatable("colonynations.panel.about", String.valueOf(FactionDirectory.shownPopulation(pop, false))))));
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_settlements", String.valueOf(Factions.holdings(state, n).size()), "0")));
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_territory", unknown())));
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_treasury", unknown())));
+        if (!mine)
+        {
+            final Relation r = own == null ? null : state.relation(own.id, n.id);
+            rows.add(Row.line(Component.translatable("colonynations.panel.stat_trade", r == null ? "0" : DiplomacyService.fmt(r.tradeVolume))));
+        }
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_military", strengthText(FactionDirectory.strength(state, n), mine))));
+        rows.add(Row.line(Component.translatable("colonynations.panel.stats_note")));
+    }
+
+    private void relations(final List<Row> rows, final String uuid, final Nation own, final Nation n, final boolean mine)
+    {
+        final WorldState state = state();
+        final long day = state.day;
+        if (!mine)
+        {
+            if (own != null)
+            {
+                final Diplomacy.View v = Diplomacy.view(state, own, n, day);
+                rows.add(Row.line(Component.translatable("colonynations.panel.your_standing", NationsViews.standingText(v.standing()),
+                    DiplomacyService.fmt(v.opinion()), DiplomacyService.fmt(v.trust())), NationsViews.styleOf(v.standing())));
+                rows.add(Row.line(Component.translatable("colonynations.panel.treaties", treatyList(own, n, day))));
+            }
+            else
+            {
+                rows.add(Row.line(Component.translatable("colonynations.panel.no_own_faction")));
+            }
+            rows.add(Row.line(Component.translatable("colonynations.panel.wars", Component.translatable("colonynations.panel.none"))));
+        }
+        rows.add(Row.line(Component.translatable(mine ? "colonynations.panel.our_relations" : "colonynations.panel.their_relations"),
+            NationsViewPayload.HEADER));
+        int shown = 0;
+        for (final Nation o : state.nations.values())
+        {
+            if (o == n || o.ended() || (o != own && FactionDirectory.insight(state, o, uuid) < Diplomacy.HEARD))
+            {
+                continue;
+            }
+            final Relation r = state.relation(n.id, o.id);
+            if (r == null)
+            {
+                continue;
+            }
+            final Standing st = Relations.standing(r, day);
+            final int count = Treaties.between(state, n.id, o.id, day).size();
+            rows.add(Row.line(Component.translatable("colonynations.panel.relation_row", DiplomacyService.name(o), NationsViews.standingText(st),
+                String.valueOf(count)), NationsViews.styleOf(st)));
+            shown++;
+        }
+        if (shown == 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.no_relations")));
+        }
+    }
+
+    private void diplomacy(final List<Row> rows, final Nation own, final Nation n)
+    {
+        final WorldState state = state();
+        rows.add(Row.line(Component.translatable("colonynations.panel.diplomacy_person")));
+        if (n.isAi())
+        {
+            final Settlement cap = state.settlement(n.capital);
+            rows.add(Row.line(Component.translatable("colonynations.panel.diplomacy_in_person", cap == null ? "-" : cap.name)));
+            rows.add(Row.line(Component.translatable("colonynations.panel.diplomacy_envoy")));
+            rows.add(Row.line(Component.translatable("colonynations.panel.diplomacy_conversation")));
+        }
+        else
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.diplomacy_players")));
+        }
+        if (own != null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.treaties", treatyList(own, n, state.day))));
+        }
+    }
+
+    private void members(final List<Row> rows, final Nation n)
+    {
+        for (final Map.Entry<String, FactionRank> m : n.members.entrySet())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.faction.member", playerName(m.getKey()),
+                Component.translatable("colonynations.faction.rank." + m.getValue().name().toLowerCase(Locale.ROOT)),
+                n.leaving.containsKey(m.getKey()) ? Component.translatable("colonynations.faction.member.leaving") : Component.empty())));
+        }
+        for (final Map.Entry<String, Long> inv : n.invites.entrySet())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.invited", playerName(inv.getKey()), String.valueOf(inv.getValue()))));
+        }
+        rows.add(Row.line(Component.translatable("colonynations.panel.members_help")));
+    }
+
+    // ------------------------------------------------------------------------------------------------ actions
+
+    /**
+     * "Show on map": the settlement's location goes to chat, exact once visited, rounded otherwise; clicking it copies
+     * the coordinates. A Xaero's World Map waypoint is spec 03's job (Xaero is a soft dependency).
+     */
+    private Component showOnMap(final String uuid, final ServerPlayer player, final Nation n, final String settlementId)
+    {
+        final Settlement s = state().settlement(settlementId);
+        if (s == null || !n.id.equals(s.nation) || !n.settlements.contains(s.id))
+        {
+            return Component.translatable("colonynations.panel.map_gone");
+        }
+        final boolean exact = FactionDirectory.visited(state(), s, uuid);
+        final int x = exact ? s.x : FactionDirectory.approx(s.x);
+        final int z = exact ? s.z : FactionDirectory.approx(s.z);
+        if (player != null)
+        {
+            final String coords = x + " ~ " + z;
+            player.sendSystemMessage(Component.translatable(exact ? "colonynations.panel.map_chat" : "colonynations.panel.map_chat_approx", s.name,
+                    String.valueOf(x), String.valueOf(z), s.dimension)
+                .withStyle(st -> st.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, coords)).withColor(ChatFormatting.AQUA)));
+        }
+        return Component.translatable("colonynations.panel.map_sent", s.name);
+    }
+
+    // ------------------------------------------------------------------------------------------------ pieces
+
+    private Component location(final String uuid, final Settlement s)
+    {
+        if (FactionDirectory.visited(state(), s, uuid))
+        {
+            return Component.translatable("colonynations.panel.location", String.valueOf(s.x), String.valueOf(s.z));
+        }
+        return Component.translatable("colonynations.panel.location_approx", String.valueOf(FactionDirectory.approx(s.x)),
+            String.valueOf(FactionDirectory.approx(s.z)));
+    }
+
+    private Component leaderLine(final Nation n)
+    {
+        final Settlement cap = state().settlement(n.capital);
+        final String capName = cap == null ? "-" : cap.name;
+        if (!n.isAi())
+        {
+            final String sov = Factions.sovereign(n);
+            return Component.translatable("colonynations.panel.sovereign", sov == null ? Component.literal("-") : Component.literal(playerName(sov)),
+                capName);
+        }
+        final String leader = n.leaderName == null ? "-" : n.leaderName;
+        if (n.government != null && service.content().governments.containsKey(n.government))
+        {
+            return Component.translatable("colonynations.panel.leader_title", Component.translatable("colonynations.government." + n.government + ".ruler"),
+                leader, capName);
+        }
+        return Component.translatable("colonynations.panel.leader_plain", leader, capName);
+    }
+
+    private static Component government(final Nation n)
+    {
+        return n.government == null ? Component.translatable("colonynations.gov.title.none")
+            : Component.translatable("colonynations.government." + n.government);
+    }
+
+    private Component historyLine(final FactionEvent e)
+    {
+        final String a = FactionEvent.JOINED.equals(e.type) || FactionEvent.LEFT.equals(e.type) ? playerName(e.a) : e.a;
+        return Component.translatable("colonynations.panel.history_line", String.valueOf(e.day),
+            Component.translatable("colonynations.faction.history." + e.type, a == null ? "-" : a, e.b == null ? "-" : e.b));
+    }
+
+    private Component treatyList(final Nation own, final Nation n, final long day)
+    {
+        final List<Treaty> list = Treaties.between(state(), own.id, n.id, day);
+        if (list.isEmpty())
+        {
+            return Component.translatable("colonynations.panel.none");
+        }
+        final MutableComponent out = Component.empty();
+        for (int i = 0; i < list.size(); i++)
+        {
+            out.append(i == 0 ? Component.empty() : Component.literal(", ")).append(DiplomacyService.treatyName(list.get(i).type));
+        }
+        return out;
+    }
+
+    /** Exact for the own faction; the strength band (Weak, Modest, Strong, Mighty) otherwise. */
+    private static Component strengthText(final int strength, final boolean exact)
+    {
+        final Component band = Component.translatable("colonynations.strength." + Strength.rank(strength).name().toLowerCase(Locale.ROOT));
+        return exact ? Component.translatable("colonynations.panel.strength_exact", band, String.valueOf(strength))
+            : Component.translatable("colonynations.panel.strength_estimate", band);
+    }
+
+    private static Component unknown()
+    {
+        return Component.translatable("colonynations.panel.unknown");
+    }
+
+    private String playerName(final String uuid)
+    {
+        try
+        {
+            final String name = uuid == null ? null : service.factions().playerName(UUID.fromString(uuid));
+            return name == null ? String.valueOf(uuid) : name;
+        }
+        catch (final IllegalArgumentException e)
+        {
+            return String.valueOf(uuid);
+        }
+    }
+
+    private static int color(final Nation n)
+    {
+        return n.color >= 0 ? n.color : Factions.colorFor(n.id);
+    }
+
+    /** The leader's look from their seed (no gender or face data exists; docs/factions/design.md section 11). */
+    static FactionPortrait portrait(final Nation n, final boolean met)
+    {
+        if (!met || !n.isAi() || n.leaderName == null)
+        {
+            return FactionPortrait.banner(color(n));
+        }
+        return new FactionPortrait(true, ((n.leaderSeed >>> 1) & 1L) == 1L, (int) ((n.leaderSeed >>> 8) & 0xffL), color(n));
+    }
+}

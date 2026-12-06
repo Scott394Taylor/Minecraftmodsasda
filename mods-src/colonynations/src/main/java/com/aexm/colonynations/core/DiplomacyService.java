@@ -166,6 +166,11 @@ public final class DiplomacyService
                 {
                     continue;
                 }
+                // Factions module 02, Phase 2: a visit makes the settlement's exact location known in the Faction panel.
+                if (s.visitedBy.add(player.getStringUUID()))
+                {
+                    raisedDirty();
+                }
                 final Nation ai = state().nation(s.nation);
                 if (ai != null && ai.isAi())
                 {
@@ -184,7 +189,7 @@ public final class DiplomacyService
         final boolean metBefore = Diplomacy.insight(ai, uuid) >= Diplomacy.MET;
         final boolean raised = Diplomacy.learn(ai, uuid, level);
         final long day = day();
-        for (final Nation p : Diplomacy.nationsOf(state(), uuid))
+        for (final Nation p : meetingFactions(uuid))
         {
             final boolean fresh = state().relation(p.id, ai.id) == null;
             Diplomacy.meet(state(), content(), p, ai, day);
@@ -593,6 +598,21 @@ public final class DiplomacyService
             return null;
         }
         return ai;
+    }
+
+    /**
+     * The player factions that meet a faction when {@code uuid} meets it: those the player leads, and (Factions module
+     * 02) the faction the player is a member of, so a Lord's or Member's meeting counts for the whole faction.
+     */
+    private List<Nation> meetingFactions(final String uuid)
+    {
+        final List<Nation> out = new ArrayList<>(Diplomacy.nationsOf(state(), uuid));
+        final Nation member = NationsConfig.factions() ? com.aexm.colonynations.faction.Factions.factionOf(state(), uuid) : null;
+        if (member != null && !member.isAi() && !out.contains(member))
+        {
+            out.add(member);
+        }
+        return out;
     }
 
     /** Whose knowledge counts: the better of the player's own and the nation owner's. */

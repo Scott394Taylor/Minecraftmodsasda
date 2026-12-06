@@ -1,0 +1,50 @@
+<!-- Colony Nations: the Faction panel (Factions spec 02 Phase 2), opened with its key (default comma).
+     Left page: a card per faction the player has met, their own first. Right page: the selected faction's tabs.
+     Every text is built by the server (core/FactionPanelService); ui/WindowFactions only lays it out, filters by
+     the search box and sorts. Rows on the right page use the Nations page's row format (up to three lines and an
+     optional button). The book texture is MineColonies' own town hall book, loaded from the MineColonies jar. -->
+<window size="374 243" pause="false">
+    <image source="minecolonies:textures/gui/townhall_book.png" pos="0 0" size="374 243"/>
+
+    <!-- ===== left page: met factions ===== -->
+    <text id="title" pos="25 14" size="160 10" color="black" label="$(colonynations.panel.title)"/>
+    <input id="search" pos="25 26" size="96 14" maxlength="32"/>
+    <button id="sort" pos="124 25" size="61 15" label="" textscale="0.6" color="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+    <list id="cards" pos="25 43" size="160 170">
+        <box size="100% 42" linewidth="1">
+            <entityicon id="portrait" pos="2 3" size="22 36"/>
+            <itemicon id="banner" pos="5 13" size="16 16"/>
+            <text id="name" pos="27 3" size="104 9" color="black" textscale="0.8"/>
+            <button id="open" pos="133 2" size="24 12" label=">" textscale="0.7" color="black"
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+            <text id="leader" pos="27 14" size="130 7" color="black" textscale="0.6"/>
+            <text id="identity" pos="27 21" size="130 7" color="black" textscale="0.6"/>
+            <text id="relation" pos="27 28" size="130 13" color="black" textscale="0.6" wrap="true"/>
+        </box>
+    </list>
+    <text id="status" pos="25 216" size="160 20" color="black" textscale="0.7" wrap="true"/>
+
+    <!-- ===== right page: the selected faction ===== -->
+    <text id="dtitle" pos="193 14" size="126 10" color="black"/>
+    <button id="pin" pos="321 11" size="32 13" label="$(colonynations.panel.pin)" textscale="0.6" color="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+    <button id="tab0" pos="193 26" size="31 13" label="" textscale="0.5" color="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+    <button id="tab1" pos="225 26" size="31 13" label="" textscale="0.5" color="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+    <button id="tab2" pos="257 26" size="31 13" label="" textscale="0.5" color="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+    <button id="tab3" pos="289 26" size="31 13" label="" textscale="0.5" color="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+    <button id="tab4" pos="321 26" size="32 13" label="" textscale="0.5" color="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+    <list id="rows" pos="193 43" size="160 170">
+        <box size="100% 24" linewidth="1">
+            <text id="text" pos="2 2" size="116 20" color="black" textscale="0.7" wrap="true"/>
+            <button id="ract" pos="120 4" size="36 15" label="" textscale="0.7" color="black"
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+        </box>
+    </list>
+    <text id="dstatus" pos="193 216" size="160 20" color="black" textscale="0.7" wrap="true"/>
+</window>

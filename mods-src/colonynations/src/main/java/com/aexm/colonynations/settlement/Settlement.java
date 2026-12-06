@@ -53,6 +53,11 @@ public final class Settlement
      * {@code FactionRank.ColonyRank}). Only these are ever changed or removed again; ranks the owner set stay.
      */
     public Map<String, String> grantedRanks = new LinkedHashMap<>();
+    /**
+     * Factions module 02, Phase 2: players who have been to this settlement (within the wake radius). The Faction panel
+     * shows its exact location to them and their faction; others see it rounded (spec 02 section 5.2).
+     */
+    public Set<String> visitedBy = new LinkedHashSet<>();
     /** Why this planned settlement cannot be founded where it is (terrain, a colony moved in, ...); null if it can. */
     public String blockedReason;
     /** Day {@link #blockedReason} was set; the site is tried again a day later. -1 = never (older saves retry at once). */

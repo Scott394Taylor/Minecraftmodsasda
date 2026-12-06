@@ -113,7 +113,7 @@ public class WindowNations extends AbstractWindowTownHall
      * A row holds three lines of text. Longer text is continued on the next rows (without a button), so nothing the
      * server sends is ever cut off, whatever the language or the length of a nation's name.
      */
-    private static List<NationsViewPayload.Row> fit(final List<NationsViewPayload.Row> rows)
+    static List<NationsViewPayload.Row> fit(final List<NationsViewPayload.Row> rows)
     {
         final List<NationsViewPayload.Row> out = new ArrayList<>();
         for (final NationsViewPayload.Row row : rows)
@@ -184,7 +184,7 @@ public class WindowNations extends AbstractWindowTownHall
         };
     }
 
-    private static MutableComponent styled(final NationsViewPayload.Row row)
+    static MutableComponent styled(final NationsViewPayload.Row row)
     {
         return switch (row.style())
         {

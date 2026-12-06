@@ -111,6 +111,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue CURE_SICK;
     public static final ModConfigSpec.BooleanValue FACTIONS;
     public static final ModConfigSpec.BooleanValue PLAYER_ONE_FACTION;
+    public static final ModConfigSpec.BooleanValue FACTION_PANEL;
     public static final ModConfigSpec.BooleanValue SYNC_COLONY_RANKS;
     public static final ModConfigSpec.IntValue LEAVE_COOLDOWN_DAYS;
     public static final ModConfigSpec.DoubleValue LEAVE_STABILITY_PENALTY;
@@ -283,6 +284,9 @@ public final class NationsConfig
         LEAVE_STABILITY_PENALTY = b.comment("Stability the faction loses when a member leaves (0-100 scale, spec 01).")
             .defineInRange("leaveStabilityPenalty", 5.0, 0.0, 50.0);
         INVITE_DAYS = b.comment("Days an invitation to join a faction stays valid.").defineInRange("inviteDays", 7, 1, 60);
+        FACTION_PANEL = b.comment("The Faction panel (spec 02 Phase 2): a key (default comma, change it in Controls) opens a list of the",
+                "factions you have met and their details. Off: the key does nothing and the server answers no panel requests.")
+            .define("panel", true);
         b.pop();
 
         SPEC = b.build();
