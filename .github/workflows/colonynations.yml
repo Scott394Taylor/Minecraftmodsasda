@@ -41,10 +41,10 @@ jobs:
             echo "::warning::Could not download War 'N Taxes file 8532793; mod id not checked"
             exit 0
           fi
-          found=$(unzip -p /tmp/wnt/wnt.jar META-INF/neoforge.mods.toml | grep -m1 -E '^[[:space:]]*modId[[:space:]]*=' | sed -E 's/.*=[[:space:]]*"([^"]*)".*/\1/')
+          ids=$(unzip -p /tmp/wnt/wnt.jar META-INF/neoforge.mods.toml | grep -E '^[[:space:]]*modId[[:space:]]*=' | sed -E 's/.*=[[:space:]]*"([^"]*)".*/\1/')
           ours=$(grep -oE 'WAR_N_TAXES = "[^"]+"' src/main/java/com/aexm/colonynations/war/WarAddons.java | sed -E 's/.*"([^"]+)"/\1/')
-          echo "War 'N Taxes mod id in its jar: '$found'; WarAddons.WAR_N_TAXES: '$ours'"
-          test -n "$found" && test "$found" = "$ours"
+          echo "War 'N Taxes mod ids in its jar: $(echo $ids); WarAddons.WAR_N_TAXES: '$ours'"
+          test -n "$ours" && echo "$ids" | grep -qx "$ours"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

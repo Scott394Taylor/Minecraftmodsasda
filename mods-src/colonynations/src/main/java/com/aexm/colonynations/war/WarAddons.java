@@ -11,14 +11,14 @@ import java.util.function.Predicate;
  * <ul>
  *   <li>War 'N Taxes (CurseForge project 1129258, NeoForge 1.21.1 builds exist): mod id {@value #WAR_N_TAXES}, read
  *       from {@code META-INF/neoforge.mods.toml} of file 8532793 (WarNTaxes-NeoForge-5.0.3) by the CI step "War 'N
- *       Taxes mod id", which fails if the jar says otherwise.</li>
+ *       Taxes mod id" (PR 36, run 47659708905), which fails if the jar says otherwise.</li>
  *   <li>Fyrd 'N Fealty (a rework of War 'N Taxes by another author): no download or mod id could be confirmed
  *       (UNVERIFIED). Server owners can name further mod ids in config {@code government.war.addonModIds}.</li>
  * </ul>
  */
 public final class WarAddons
 {
-    public static final String WAR_N_TAXES = "warntaxes";
+    public static final String WAR_N_TAXES = "minecolonytax";
 
     private WarAddons()
     {
