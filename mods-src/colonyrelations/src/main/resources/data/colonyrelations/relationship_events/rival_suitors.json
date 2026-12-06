@@ -1,0 +1,143 @@
+{
+  "title": "event.colonyrelations.rival_suitors.title",
+  "text": "event.colonyrelations.rival_suitors.text",
+  "window_days": 2,
+  "personal": true,
+  "needs": [
+    "a",
+    "b",
+    "player"
+  ],
+  "choices": [
+    {
+      "id": "step_aside",
+      "effects": [
+        {
+          "type": "player_state",
+          "with": "a",
+          "set": "none"
+        },
+        {
+          "type": "stat",
+          "stat": "romance",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "set": 20
+        },
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "b"
+          ],
+          "to": "leader",
+          "add": 20
+        },
+        {
+          "type": "court",
+          "pair": [
+            "a",
+            "b"
+          ],
+          "mode": "roll"
+        },
+        {
+          "type": "reputation",
+          "profile": "merciful",
+          "add": 3
+        }
+      ]
+    },
+    {
+      "id": "compete",
+      "default": true,
+      "effects": [
+        {
+          "type": "schedule",
+          "days": 5,
+          "effects": [
+            {
+              "type": "pick",
+              "among": [
+                "leader",
+                "b"
+              ],
+              "by": "stat:romance:from:a",
+              "if": {
+                "leader": [
+                  {
+                    "type": "happiness",
+                    "targets": [
+                      "b"
+                    ],
+                    "points": -10,
+                    "days": 5,
+                    "id": "rival_lost"
+                  }
+                ],
+                "b": [
+                  {
+                    "type": "player_state",
+                    "with": "a",
+                    "set": "none"
+                  },
+                  {
+                    "type": "court",
+                    "pair": [
+                      "a",
+                      "b"
+                    ],
+                    "mode": "force"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "authority",
+      "implicit_upside": true,
+      "requires": [
+        {
+          "type": "owner"
+        }
+      ],
+      "effects": [
+        {
+          "type": "reassign",
+          "targets": [
+            "b"
+          ],
+          "what": "work"
+        },
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "b"
+          ],
+          "to": "leader",
+          "add": -30
+        },
+        {
+          "type": "stat",
+          "stat": "trust",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": -15
+        },
+        {
+          "type": "reputation",
+          "profile": "strict",
+          "add": 3
+        }
+      ]
+    }
+  ]
+}

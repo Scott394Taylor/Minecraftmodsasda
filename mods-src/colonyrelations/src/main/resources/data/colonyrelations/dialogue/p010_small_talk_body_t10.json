@@ -1,0 +1,14 @@
+{
+  "context": "small_talk",
+  "part": "body",
+  "tiers": [
+    "disliked",
+    "rival",
+    "enemy"
+  ],
+  "lines": [
+    "colonyrelations.dlg.small_talk.body.p10.1",
+    "colonyrelations.dlg.small_talk.body.p10.2",
+    "colonyrelations.dlg.small_talk.body.p10.3"
+  ]
+}

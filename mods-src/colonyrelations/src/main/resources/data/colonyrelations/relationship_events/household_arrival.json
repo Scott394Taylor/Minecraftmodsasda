@@ -1,0 +1,88 @@
+{
+  "title": "event.colonyrelations.household_arrival.title",
+  "text": "event.colonyrelations.household_arrival.text",
+  "window_days": 2,
+  "personal": true,
+  "third_role": "child",
+  "needs": [
+    "a",
+    "player",
+    "child"
+  ],
+  "choices": [
+    {
+      "id": "name_it",
+      "implicit_downside": true,
+      "effects": [
+        {
+          "type": "name_child",
+          "target": "child"
+        },
+        {
+          "type": "stat",
+          "stat": "romance",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": 5
+        }
+      ]
+    },
+    {
+      "id": "spouse_names",
+      "default": true,
+      "implicit_downside": true,
+      "effects": [
+        {
+          "type": "happiness",
+          "targets": [
+            "a"
+          ],
+          "points": 8,
+          "days": 3,
+          "id": "naming"
+        }
+      ]
+    },
+    {
+      "id": "celebration",
+      "requires": [
+        {
+          "type": "items",
+          "item": "minecraft:cake",
+          "count": 1
+        }
+      ],
+      "effects": [
+        {
+          "type": "consume",
+          "item": "minecraft:cake",
+          "count": 1
+        },
+        {
+          "type": "happiness",
+          "targets": [
+            "colony"
+          ],
+          "points": 3,
+          "days": 2,
+          "id": "celebration"
+        },
+        {
+          "type": "work_speed",
+          "targets": [
+            "colony"
+          ],
+          "percent": -10,
+          "days": 1
+        },
+        {
+          "type": "reputation",
+          "profile": "generous",
+          "add": 1
+        }
+      ]
+    }
+  ]
+}

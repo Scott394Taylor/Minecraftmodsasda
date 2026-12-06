@@ -183,3 +183,9 @@ Variants are picked by the gender of `gender_subject` (`speaker` or `other`). If
 | care | healer, undertaker |
 | child | pupil, and any citizen with `isChild()` regardless of job |
 | general | unemployed adults and any job not listed (other mods' jobs) |
+
+## Update 2026-12-05: Colony Relations owns relationships
+
+Scott decided that relationships live in the separate Colony Relations addon (`mods-src/colonyrelations`). When it is installed,
+`ColonyMinds.relationshipsActive()` is false: `RelationshipManager#applyDelta` changes nothing and the proximity driver is skipped,
+so the two mods never count the same relationship twice. Without Colony Relations, workstream C behaves as described above.

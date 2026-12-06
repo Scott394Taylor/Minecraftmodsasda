@@ -1,0 +1,11 @@
+{
+  "context": "greeting",
+  "part": "body",
+  "moods": [
+    "low"
+  ],
+  "lines": [
+    "colonyrelations.dlg.greeting.body.p3.1",
+    "colonyrelations.dlg.greeting.body.p3.2"
+  ]
+}

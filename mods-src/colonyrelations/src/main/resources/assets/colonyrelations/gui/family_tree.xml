@@ -1,0 +1,40 @@
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" size="400 244"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd">
+    <!-- Family tree (Phase 4, spec 10): three generations around one person. Parents above, the person and their spouse
+         in the middle, brothers and sisters on the left, children below. Every name is a button that re-centres the tree
+         (when the person is known to this colony); people who died or left are greyed with the day. -->
+    <image source="minecolonies:textures/gui/builderhut/builder_paper_wide2.png" size="400 244"/>
+    <button id="close" size="14 15" pos="375 10" source="minecolonies:textures/gui/button_x.png"/>
+    <button id="back" size="86 15" pos="18 12" label="" textscale="0.7" textcolor="black" visible="false"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+    <text id="title" pos="110 14" size="180 11" color="black" textalign="MIDDLE"/>
+
+    <text id="parentsLabel" pos="130 30" size="140 9" color="#555555" textscale="0.7" textalign="MIDDLE"/>
+    <button id="parent0" wrap="true" pos="110 40" size="86 30" textscale="0.7" textcolor="black" visible="false"
+            source="minecolonies:textures/gui/builderhut/builder_button_large.png"/>
+    <button id="parent1" wrap="true" pos="204 40" size="86 30" textscale="0.7" textcolor="black" visible="false"
+            source="minecolonies:textures/gui/builderhut/builder_button_large.png"/>
+
+    <text id="siblingsLabel" pos="18 82" size="80 9" color="#555555" textscale="0.7"/>
+    <list id="siblings" pos="18 92" size="86 86">
+        <box size="100% 28" linewidth="0">
+            <button id="sibling" wrap="true" pos="0 0" size="80 26" textscale="0.7" textcolor="black"
+                    source="minecolonies:textures/gui/builderhut/builder_button_large.png"/>
+        </box>
+    </list>
+
+    <button id="centre" wrap="true" pos="150 90" size="100 30" textscale="0.75" textcolor="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_large.png"/>
+
+    <text id="spouseLabel" pos="270 82" size="100 9" color="#555555" textscale="0.7"/>
+    <button id="spouse" wrap="true" pos="270 92" size="100 30" textscale="0.7" textcolor="black" visible="false"
+            source="minecolonies:textures/gui/builderhut/builder_button_large.png"/>
+
+    <text id="childrenLabel" pos="110 140" size="180 9" color="#555555" textscale="0.7" textalign="MIDDLE"/>
+    <list id="children" pos="110 150" size="180 80">
+        <box size="100% 28" linewidth="0">
+            <button id="child" wrap="true" pos="0 0" size="172 26" textscale="0.7" textcolor="black"
+                    source="minecolonies:textures/gui/builderhut/builder_button_large.png"/>
+        </box>
+    </list>
+</window>

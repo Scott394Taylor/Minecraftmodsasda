@@ -1,0 +1,15 @@
+{
+  "context": "small_talk",
+  "part": "body",
+  "tiers": [
+    "friend",
+    "close_friend",
+    "confidant"
+  ],
+  "lines": [
+    "colonyrelations.dlg.small_talk.body.p9.1",
+    "colonyrelations.dlg.small_talk.body.p9.2",
+    "colonyrelations.dlg.small_talk.body.p9.3",
+    "colonyrelations.dlg.small_talk.body.p9.4"
+  ]
+}

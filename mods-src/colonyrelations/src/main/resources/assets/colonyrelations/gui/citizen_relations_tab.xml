@@ -1,0 +1,8 @@
+<!-- The Relationships bookmark, added to MineColonies' citizen windows. MineColonies' own tabs start at y 36
+     (minecolonies:gui/citizen/nav.xml) and Colony Minds' Mind tab sits at y 222, so this one goes on top at y 8. -->
+<window>
+    <button id="colonyrelationsTab" size="32 26" pos="0 8"
+            source="minecolonies:textures/gui/modules/tab_left_side4.png"/>
+    <button id="colonyrelationsIcon" size="16 16" pos="7 13"
+            source="colonyrelations:textures/gui/heart.png"/>
+</window>

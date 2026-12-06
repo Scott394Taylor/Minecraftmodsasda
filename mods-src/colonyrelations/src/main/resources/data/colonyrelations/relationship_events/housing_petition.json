@@ -1,0 +1,91 @@
+{
+  "title": "event.colonyrelations.housing_petition.title",
+  "text": "event.colonyrelations.housing_petition.text",
+  "window_days": 2,
+  "choices": [
+    {
+      "id": "build",
+      "implicit_downside": true,
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "a",
+            "b"
+          ],
+          "to": "leader",
+          "add": 6
+        },
+        {
+          "type": "rehouse",
+          "mode": "promise",
+          "pair": [
+            "a",
+            "b"
+          ],
+          "days": 5
+        },
+        {
+          "type": "reputation",
+          "profile": "generous",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "id": "move_out",
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "rehouse",
+          "mode": "evict",
+          "pair": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "type": "stat",
+          "stat": "affinity",
+          "from": [
+            "moved"
+          ],
+          "to": "leader",
+          "add": -10
+        },
+        {
+          "type": "happiness",
+          "targets": [
+            "moved"
+          ],
+          "points": -4,
+          "days": 5,
+          "id": "moved"
+        },
+        {
+          "type": "reputation",
+          "profile": "strict",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "id": "wait",
+      "default": true,
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "trust",
+          "from": [
+            "a",
+            "b"
+          ],
+          "to": "leader",
+          "add": -5
+        }
+      ]
+    }
+  ]
+}

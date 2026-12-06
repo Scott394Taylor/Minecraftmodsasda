@@ -1,0 +1,232 @@
+{
+  "title": "event.colonyrelations.wedding_blessing.title",
+  "text": "event.colonyrelations.wedding_blessing.text",
+  "window_days": 1,
+  "choices": [
+    {
+      "id": "grand_feast",
+      "requires": [
+        {
+          "type": "items",
+          "item": "minecraft:cake",
+          "count": 2
+        },
+        {
+          "type": "items",
+          "tag": "colonyrelations:feast_food",
+          "count": 12
+        }
+      ],
+      "effects": [
+        {
+          "type": "consume",
+          "item": "minecraft:cake",
+          "count": 2
+        },
+        {
+          "type": "consume",
+          "tag": "colonyrelations:feast_food",
+          "count": 12
+        },
+        {
+          "type": "wedding",
+          "pair": [
+            "a",
+            "b"
+          ],
+          "days": 1,
+          "effects": [
+            {
+              "type": "happiness",
+              "targets": [
+                "a",
+                "b"
+              ],
+              "points": 15,
+              "days": 7,
+              "id": "wedding"
+            },
+            {
+              "type": "happiness",
+              "targets": [
+                "guests"
+              ],
+              "points": 4,
+              "days": 5,
+              "id": "wedding_guest"
+            },
+            {
+              "type": "stat",
+              "stat": "loyalty",
+              "from": [
+                "a",
+                "b"
+              ],
+              "to": "leader",
+              "add": 10
+            },
+            {
+              "type": "stat",
+              "stat": "affinity",
+              "from": [
+                "guests"
+              ],
+              "to": [
+                "a",
+                "b"
+              ],
+              "add": 5,
+              "mutual": true
+            },
+            {
+              "type": "work_speed",
+              "targets": [
+                "guests"
+              ],
+              "percent": -10,
+              "days": 1
+            }
+          ]
+        },
+        {
+          "type": "reputation",
+          "profile": "generous",
+          "add": 2
+        }
+      ]
+    },
+    {
+      "id": "simple_ceremony",
+      "default": true,
+      "effects": [
+        {
+          "type": "wedding",
+          "pair": [
+            "a",
+            "b"
+          ],
+          "days": 1,
+          "effects": [
+            {
+              "type": "happiness",
+              "targets": [
+                "a",
+                "b"
+              ],
+              "points": 8,
+              "days": 5,
+              "id": "wedding"
+            },
+            {
+              "type": "happiness",
+              "targets": [
+                "guests"
+              ],
+              "points": 3,
+              "days": 5,
+              "id": "wedding_guest"
+            },
+            {
+              "type": "stat",
+              "stat": "affinity",
+              "from": [
+                "guests"
+              ],
+              "to": [
+                "a",
+                "b"
+              ],
+              "add": 5,
+              "mutual": true
+            },
+            {
+              "type": "stat",
+              "stat": "affinity",
+              "from": [
+                "romantics"
+              ],
+              "to": "leader",
+              "add": -3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "postpone",
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "tension",
+          "between": [
+            "a",
+            "b"
+          ],
+          "add": 15
+        },
+        {
+          "type": "chance",
+          "p": 0.2,
+          "effects": [
+            {
+              "type": "elope",
+              "pair": [
+                "a",
+                "b"
+              ]
+            }
+          ],
+          "else": [
+            {
+              "type": "schedule",
+              "days": 5,
+              "event": "colonyrelations:wedding_blessing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "refuse",
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "a",
+            "b"
+          ],
+          "to": "leader",
+          "add": -20
+        },
+        {
+          "type": "chance",
+          "p": 0.5,
+          "effects": [
+            {
+              "type": "elope",
+              "pair": [
+                "a",
+                "b"
+              ]
+            }
+          ],
+          "else": [
+            {
+              "type": "schedule",
+              "days": 10,
+              "event": "colonyrelations:wedding_blessing"
+            }
+          ]
+        },
+        {
+          "type": "reputation",
+          "profile": "strict",
+          "add": 1
+        }
+      ]
+    }
+  ]
+}

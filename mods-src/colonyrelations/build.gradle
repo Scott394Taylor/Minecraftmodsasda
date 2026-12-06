@@ -1,0 +1,121 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.149'
+}
+
+version = mod_version
+group = mod_group
+
+base {
+    archivesName = "${mod_id}-${minecraft_version}"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// In-game tests (Phase 3: courtship to marriage on a real colony) live in their own source set, never in the mod jar.
+sourceSets {
+    gametest
+}
+
+configurations {
+    // Mods needed to run the game in dev (MineColonies and its required libraries); never published.
+    localRuntime
+    gametestCompileOnly.extendsFrom compileOnly
+    gametestImplementation.extendsFrom implementation
+    gametestRuntimeClasspath.extendsFrom localRuntime
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'CurseMaven'
+                url = 'https://cursemaven.com'
+            }
+        }
+        filter { includeGroup 'curse.maven' }
+    }
+    mavenCentral()
+}
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gametest
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            jvmArgument '-Xmx4G'
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.gametest)
+        }
+    }
+}
+
+// Minecraft + DataFixerUpper on the unit-test classpath, so save/load round trips (codecs, NbtOps) can be tested
+// without starting the game. The tests only touch pure classes; no MineColonies classes are loaded.
+neoForge.addModdingDependenciesTo(sourceSets.test)
+neoForge.addModdingDependenciesTo(sourceSets.gametest)
+
+dependencies {
+    // MineColonies and the libraries its API exposes. Compile only: the pack already ships these jars.
+    compileOnly "curse.maven:minecolonies-245506:${minecolonies_file}"
+    compileOnly "curse.maven:blockui-522992:${blockui_file}"
+    compileOnly "curse.maven:structurize-298744:${structurize_file}"
+    compileOnly "curse.maven:domum-ornamentum-527361:${domum_file}"
+
+    // Runtime only, for the gameTestServer run. MineColonies 1.1.1420 requires these three libraries in its
+    // neoforge.mods.toml (same set as Colony Freight's in-game tests).
+    localRuntime "curse.maven:minecolonies-245506:${minecolonies_file}"
+    localRuntime "curse.maven:blockui-522992:${blockui_file}"
+    localRuntime "curse.maven:structurize-298744:${structurize_file}"
+    localRuntime "curse.maven:domum-ornamentum-527361:${domum_file}"
+    gametestImplementation sourceSets.main.output
+
+    // JUnit tests for the pure models: RomanceGate, stat maths, tiers, compatibility, drift, save round trip.
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+    // Print the totals so CI logs show how many tests actually ran.
+    afterSuite { desc, result ->
+        if (desc.parent == null) {
+            println "Unit tests: ${result.testCount} run, ${result.successfulTestCount} passed, ${result.failedTestCount} failed, ${result.skippedTestCount} skipped"
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+jar {
+    manifest {
+        attributes([
+            'Specification-Title'   : mod_id,
+            'Implementation-Title'  : mod_id,
+            'Implementation-Version': project.version,
+        ])
+    }
+}

@@ -1,0 +1,97 @@
+{
+  "title": "event.colonyrelations.jealousy.title",
+  "text": "event.colonyrelations.jealousy.text",
+  "window_days": 1,
+  "personal": true,
+  "choices": [
+    {
+      "id": "reassure",
+      "requires": [
+        {
+          "type": "holding",
+          "taste": "any",
+          "of": "a"
+        }
+      ],
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "tension",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": -30
+        },
+        {
+          "type": "stat",
+          "stat": "trust",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": 5
+        },
+        {
+          "type": "consume_held"
+        },
+        {
+          "type": "use_action",
+          "targets": [
+            "a"
+          ]
+        },
+        {
+          "type": "reputation",
+          "profile": "romantic",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "id": "promise_distance",
+      "implicit_downside": true,
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "trust",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": 10
+        },
+        {
+          "type": "promise",
+          "kind": "distance",
+          "days": 10
+        }
+      ]
+    },
+    {
+      "id": "dismiss",
+      "default": true,
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "trust",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": -15
+        },
+        {
+          "type": "stat",
+          "stat": "romance",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": -10
+        }
+      ]
+    }
+  ]
+}

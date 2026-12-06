@@ -1,0 +1,39 @@
+---
+paths:
+  - "mods-src/colonynations/**"
+  - ".github/workflows/colonynations.yml"
+---
+
+# Colony Nations (`colonynations`) notes, as of 2026-12-06
+
+- Spec: `docs/specs/MineColonies_NPC_Nations_and_Diplomacy_Subagent_Prompt.md` (Scott's upload, 2026-12-05), Phase 0
+  plus roadmap phases 1 to 6 (`docs/08-roadmap.md`). Spec 00 renames "nation" to "faction"; the Factions modules
+  01 to 08 are built inside this mod (see `.claude/rules/factions.md`).
+- Source: `mods-src/colonynations`. `main` has 0.1.0-phase1 (PR #11). PR #19 (branch `claude/project-thread-y09okx`,
+  open) adds Phases 2-6 (`docs/11` to `docs/15`) and 6.1 tools/planting (`docs/16`) as 0.6.1-tools. Phase 6 CI run
+  47612703179 was green, including a soak of 55 AI settlements over 100 days (worst day 33.9 ms).
+- Researched against MineColonies 1.1.1420 (tag `v1.21.1-1.1.1420`) and Structurize 1.0.840.
+- Scott's decisions: AI settlements only on unexplored land (2026-12-05). 7 town-to-player standings, quests and
+  culture dialogue (2026-12-06, `docs/10`). Phase 6.1 (2026-12-06): AI workers always carry vanilla tools of their
+  job, and AI towns plant what they need with the right building. Questions Q1-Q18 in `docs/09` are undecided.
+- Verified MineColonies facts:
+  - `createColony` needs a Player (a FakePlayer works). A colony with no online owner/officer and no visitor is
+    INACTIVE.
+  - A creative paste of a NEW hut never registers beds/racks (fixed by this mod's `BlockRegistration`).
+  - MineColonies drops unknown happiness-modifier ids when a citizen loads (and the client hides them), so event
+    happiness is re-applied every minute.
+  - Structurize paste calls `Block#setPlacedBy`, so a pasted scarecrow registers its farm field if the spot is
+    claimed; a farmer only claims a field that has a seed.
+- 6.1 design: `core/Provisioner` (job kits, Tool requests filled by insert + `overruleRequest`, growers' seeds etc.),
+  `settlement/FarmFields` + `FieldPlots`, config section `provisioning` (`providedToolMaxLevel` 2 = iron,
+  `aiFieldsPerFarmer` 1). AI towns have no plantation/florist buildings (Q18).
+- Known, not fixed: a village in the "Minecolonies Original" style got 9 of 11 buildings and no warehouse in CI;
+  tests pin style pack Caledonia. The GameTest world is superflat (y -60, no trees).
+- GameTest gotchas: a founded village's centre is near the target, so distances are not round; trust below 50
+  drifts +0.1/day; GameTest classes need public methods. `EventService.treatAsOnline` is a GameTest hook.
+- Data is generated: edit `tools/textgen/*.py`, then run the generator as the mod's `README.md` says; validate with
+  `python3 -I tools/validate_data.py .`.
+- None of Dynasty, Tensura x MC, Colonies at War, War 'N Taxes, Trade Post or ColonyAutopilot are in the pack.
+- On the PC: 0.6.1-tools installed 2026-12-05 after Scott said "install" (jar from run 47616098571, 640,049 bytes);
+  backup `colonynations-update-20261205-2310` (0.6.0 jar, server config + .bak files,
+  `saves\TEST\data\colonynations.dat`). Not played yet. Scott was asked to try trading in TEST; no report yet.

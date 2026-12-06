@@ -1,0 +1,242 @@
+{
+  "title": "event.colonyrelations.love_triangle.title",
+  "text": "event.colonyrelations.love_triangle.text",
+  "window_days": 2,
+  "third_role": "target",
+  "needs": [
+    "a",
+    "b",
+    "target"
+  ],
+  "choices": [
+    {
+      "id": "let_choose",
+      "effects": [
+        {
+          "type": "pick",
+          "among": [
+            "a",
+            "b"
+          ],
+          "by": "stat:romance:from:target",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "romance",
+              "between": [
+                "target",
+                "winner"
+              ],
+              "add": 10
+            },
+            {
+              "type": "court",
+              "pair": [
+                "target",
+                "winner"
+              ],
+              "mode": "force"
+            },
+            {
+              "type": "happiness",
+              "targets": [
+                "loser"
+              ],
+              "points": -15,
+              "days": 3,
+              "id": "heartbroken"
+            },
+            {
+              "type": "stat",
+              "stat": "affinity",
+              "from": [
+                "loser"
+              ],
+              "to": [
+                "winner"
+              ],
+              "lower_to": -40,
+              "mutual": true
+            },
+            {
+              "type": "stat",
+              "stat": "respect",
+              "from": [
+                "loser"
+              ],
+              "to": [
+                "winner"
+              ],
+              "raise_to": 30,
+              "mutual": true
+            }
+          ]
+        },
+        {
+          "type": "reputation",
+          "profile": "just",
+          "add": 2
+        }
+      ]
+    },
+    {
+      "id": "back_a",
+      "effects": [
+        {
+          "type": "court",
+          "pair": [
+            "target",
+            "a"
+          ],
+          "mode": "force"
+        },
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "b"
+          ],
+          "to": "leader",
+          "add": -25
+        },
+        {
+          "type": "stat",
+          "stat": "trust",
+          "from": [
+            "witnesses"
+          ],
+          "with_trait": [
+            "warm",
+            "gentle"
+          ],
+          "to": "leader",
+          "add": -10
+        }
+      ]
+    },
+    {
+      "id": "back_b",
+      "effects": [
+        {
+          "type": "court",
+          "pair": [
+            "target",
+            "b"
+          ],
+          "mode": "force"
+        },
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": -25
+        },
+        {
+          "type": "stat",
+          "stat": "trust",
+          "from": [
+            "witnesses"
+          ],
+          "with_trait": [
+            "warm",
+            "gentle"
+          ],
+          "to": "leader",
+          "add": -10
+        }
+      ]
+    },
+    {
+      "id": "contest",
+      "effects": [
+        {
+          "type": "work_speed",
+          "targets": [
+            "a",
+            "b"
+          ],
+          "percent": 15,
+          "days": 3,
+          "id": "contest"
+        },
+        {
+          "type": "schedule",
+          "days": 3,
+          "effects": [
+            {
+              "type": "pick",
+              "among": [
+                "a",
+                "b"
+              ],
+              "by": "random",
+              "effects": [
+                {
+                  "type": "court",
+                  "pair": [
+                    "target",
+                    "winner"
+                  ],
+                  "mode": "roll"
+                },
+                {
+                  "type": "happiness",
+                  "targets": [
+                    "loser"
+                  ],
+                  "points": -10,
+                  "days": 3,
+                  "id": "contest_lost"
+                }
+              ]
+            },
+            {
+              "type": "chance",
+              "p": 0.2,
+              "effects": [
+                {
+                  "type": "schedule",
+                  "days": 1,
+                  "event": "colonyrelations:workplace_feud"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ignore",
+      "default": true,
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "chance",
+          "p": 0.4,
+          "effects": [
+            {
+              "type": "fight",
+              "pair": [
+                "a",
+                "b"
+              ],
+              "damage": 4
+            },
+            {
+              "type": "happiness",
+              "targets": [
+                "witnesses"
+              ],
+              "points": -5,
+              "days": 2,
+              "id": "fight_seen"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

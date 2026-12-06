@@ -1,0 +1,12 @@
+{
+  "context": "compliment_reply",
+  "part": "body",
+  "tiers": [
+    "stranger",
+    "acquaintance"
+  ],
+  "lines": [
+    "colonyrelations.dlg.compliment_reply.body.p45.1",
+    "colonyrelations.dlg.compliment_reply.body.p45.2"
+  ]
+}

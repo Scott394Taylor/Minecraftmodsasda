@@ -1,0 +1,64 @@
+<window size="210 244" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd" lightbox="false">
+    <layout source="minecolonies:gui/citizen/nav.xml"/>
+    <layout source="colonyrelations:gui/citizen_relations_tab.xml"/>
+
+    <text id="title" pos="33 10" size="164 11" color="black" textalign="MIDDLE"/>
+    <text id="subtitle" pos="33 21" size="164 10" color="#404040" textalign="MIDDLE" textscale="0.8"/>
+    <text id="tierline" pos="33 31" size="164 10" color="black" textalign="MIDDLE"/>
+
+    <!-- Stat bars: label, background, fill (width set from code), value. Hover the bar for the last change and why. -->
+    <text id="bar0_label" pos="36 44" size="50 9" color="black" textscale="0.8"/>
+    <gradient id="bar0_bg" pos="88 45" size="80 6" gradientstart="#40000000" gradientend="#40000000"/>
+    <gradient id="bar0_fill" pos="88 45" size="0 6"/>
+    <text id="bar0_value" pos="172 44" size="26 9" color="black" textscale="0.8"/>
+
+    <text id="bar1_label" pos="36 55" size="50 9" color="black" textscale="0.8"/>
+    <gradient id="bar1_bg" pos="88 56" size="80 6" gradientstart="#40000000" gradientend="#40000000"/>
+    <gradient id="bar1_fill" pos="88 56" size="0 6"/>
+    <text id="bar1_value" pos="172 55" size="26 9" color="black" textscale="0.8"/>
+
+    <text id="bar2_label" pos="36 66" size="50 9" color="black" textscale="0.8"/>
+    <gradient id="bar2_bg" pos="88 67" size="80 6" gradientstart="#40000000" gradientend="#40000000"/>
+    <gradient id="bar2_fill" pos="88 67" size="0 6"/>
+    <text id="bar2_value" pos="172 66" size="26 9" color="black" textscale="0.8"/>
+
+    <text id="bar3_label" pos="36 77" size="50 9" color="black" textscale="0.8"/>
+    <gradient id="bar3_bg" pos="88 78" size="80 6" gradientstart="#40000000" gradientend="#40000000"/>
+    <gradient id="bar3_fill" pos="88 78" size="0 6"/>
+    <text id="bar3_value" pos="172 77" size="26 9" color="black" textscale="0.8"/>
+
+    <text id="actionsleft" pos="33 90" size="124 9" color="black" textalign="MIDDLE" textscale="0.8"/>
+    <!-- Phase 3: opens the dialogue window (romance, dates, comfort) with this citizen. -->
+    <button id="open_dialogue" pos="159 87" size="40 12" label="$(colonyrelations.action.dialogue)" textcolor="black" textscale="0.7"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="act_talk" pos="36 100" size="40 16" label="$(colonyrelations.action.talk)" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="act_ask_work" pos="77 100" size="40 16" label="$(colonyrelations.action.ask_work)" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="act_compliment" pos="118 100" size="40 16" label="$(colonyrelations.action.compliment)" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="act_gift" pos="159 100" size="40 16" label="$(colonyrelations.action.gift)" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+
+    <text id="line" pos="36 120" size="162 28" color="#303030" textscale="0.8" wrap="true"/>
+
+    <text pos="36 150" size="120 9" color="black" textscale="0.8" label="$(colonyrelations.gui.circle)"/>
+    <!-- Phase 4: the family tree around this citizen. -->
+    <button id="family_tree" pos="159 147" size="40 12" label="$(colonyrelations.family.open)" textcolor="black" textscale="0.7"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <text id="circle_empty" pos="36 162" size="162 9" color="#606060" textscale="0.8" label="$(colonyrelations.gui.circle_empty)"/>
+    <list id="circle" pos="36 160" size="164 42">
+        <box size="100% 10" linewidth="0">
+            <text id="circletext" pos="0 1" size="134 9" color="black" textscale="0.8"/>
+            <text id="circlevalue" pos="136 1" size="24 9" color="black" textscale="0.8" textalign="MIDDLE_RIGHT"/>
+        </box>
+    </list>
+
+    <text pos="36 205" size="162 9" color="black" textscale="0.8" label="$(colonyrelations.gui.memories)"/>
+    <text id="memories_empty" pos="36 216" size="162 9" color="#606060" textscale="0.8" label="$(colonyrelations.gui.memories_empty)"/>
+    <list id="memories" pos="36 214" size="164 24">
+        <box size="100% 10" linewidth="0">
+            <text id="memorytext" pos="0 1" size="160 9" color="black" textscale="0.8"/>
+        </box>
+    </list>
+</window>

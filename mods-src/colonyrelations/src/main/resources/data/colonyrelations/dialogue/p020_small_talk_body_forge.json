@@ -1,0 +1,12 @@
+{
+  "context": "small_talk",
+  "part": "body",
+  "job_groups": [
+    "forge"
+  ],
+  "lines": [
+    "colonyrelations.dlg.small_talk.body.p20.1",
+    "colonyrelations.dlg.small_talk.body.p20.2",
+    "colonyrelations.dlg.small_talk.body.p20.3"
+  ]
+}

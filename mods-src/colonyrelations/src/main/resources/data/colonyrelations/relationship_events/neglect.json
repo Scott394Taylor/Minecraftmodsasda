@@ -1,0 +1,136 @@
+{
+  "title": "event.colonyrelations.neglect.title",
+  "text": "event.colonyrelations.neglect.text",
+  "window_days": 1,
+  "personal": true,
+  "choices": [
+    {
+      "id": "plan_date",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "romance",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": 10
+        },
+        {
+          "type": "promise",
+          "kind": "date",
+          "with": "a",
+          "days": 1,
+          "broken": [
+            {
+              "type": "stat",
+              "stat": "trust",
+              "from": [
+                "a"
+              ],
+              "to": "leader",
+              "add": -15
+            },
+            {
+              "type": "memory",
+              "from": [
+                "a"
+              ],
+              "to": "leader",
+              "id": "broken_promise",
+              "valence": -1
+            }
+          ]
+        },
+        {
+          "type": "reputation",
+          "profile": "romantic",
+          "add": 2
+        }
+      ]
+    },
+    {
+      "id": "loved_gift",
+      "requires": [
+        {
+          "type": "holding",
+          "taste": "loved",
+          "of": "a"
+        }
+      ],
+      "effects": [
+        {
+          "type": "consume_held"
+        },
+        {
+          "type": "stat",
+          "stat": "romance",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": 5,
+          "halve_within_days": 10,
+          "memo": "neglect_gift"
+        },
+        {
+          "type": "reputation",
+          "profile": "romantic",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "id": "explain",
+      "effects": [
+        {
+          "type": "pause",
+          "with": "a",
+          "days": 5,
+          "if_trait": {
+            "role": "a",
+            "trait": "practical"
+          }
+        },
+        {
+          "type": "pause",
+          "with": "a",
+          "days": 5,
+          "if_trait": {
+            "role": "a",
+            "trait": "loyal"
+          }
+        },
+        {
+          "type": "stat",
+          "stat": "romance",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": -10,
+          "if_trait": {
+            "role": "a",
+            "trait": "romantic"
+          }
+        }
+      ]
+    },
+    {
+      "id": "say_nothing",
+      "default": true,
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "romance",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": -5
+        }
+      ]
+    }
+  ]
+}

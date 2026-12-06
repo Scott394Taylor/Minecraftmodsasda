@@ -1,0 +1,10 @@
+{
+  "jobs": [
+    "minecolonies:shepherd",
+    "minecolonies:cowboy",
+    "minecolonies:swineherder",
+    "minecolonies:chickenherder",
+    "minecolonies:rabbitherder",
+    "minecolonies:stablemaster"
+  ]
+}

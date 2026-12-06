@@ -1,0 +1,13 @@
+{
+  "context": "compliment_reply",
+  "part": "body",
+  "tiers": [
+    "disliked",
+    "rival",
+    "enemy"
+  ],
+  "lines": [
+    "colonyrelations.dlg.compliment_reply.body.p47.1",
+    "colonyrelations.dlg.compliment_reply.body.p47.2"
+  ]
+}

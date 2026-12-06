@@ -1,0 +1,7 @@
+{
+  "jobs": [
+    "minecolonies:miner",
+    "minecolonies:quarrier",
+    "minecolonies:netherworker"
+  ]
+}

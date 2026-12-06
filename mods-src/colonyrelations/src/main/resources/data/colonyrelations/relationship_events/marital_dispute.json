@@ -1,0 +1,165 @@
+{
+  "title": "event.colonyrelations.marital_dispute.title",
+  "text": "event.colonyrelations.marital_dispute.text",
+  "window_days": 2,
+  "choices": [
+    {
+      "id": "mediate",
+      "requires": [
+        {
+          "type": "stat",
+          "stat": "trust",
+          "from": [
+            "a",
+            "b"
+          ],
+          "to": "leader",
+          "min": 40
+        }
+      ],
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "tension",
+          "between": [
+            "a",
+            "b"
+          ],
+          "set": 20
+        },
+        {
+          "type": "stat",
+          "stat": "trust",
+          "from": [
+            "a",
+            "b"
+          ],
+          "to": "leader",
+          "add": 10
+        },
+        {
+          "type": "consume_social_actions",
+          "targets": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "type": "reputation",
+          "profile": "just",
+          "add": 2
+        }
+      ]
+    },
+    {
+      "id": "side_with_a",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "a"
+          ],
+          "to": "leader",
+          "add": 10
+        },
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "b"
+          ],
+          "to": "leader",
+          "add": -15
+        },
+        {
+          "type": "stat",
+          "stat": "affinity",
+          "from": [
+            "b"
+          ],
+          "to": [
+            "a"
+          ],
+          "add": -10
+        },
+        {
+          "type": "stat",
+          "stat": "tension",
+          "between": [
+            "a",
+            "b"
+          ],
+          "add": -20
+        },
+        {
+          "type": "schedule",
+          "days": 5,
+          "event": "colonyrelations:marital_dispute",
+          "if_trait": {
+            "role": "b",
+            "trait": "stubborn"
+          }
+        }
+      ]
+    },
+    {
+      "id": "leave_day",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "tension",
+          "between": [
+            "a",
+            "b"
+          ],
+          "add": -40
+        },
+        {
+          "type": "happiness",
+          "targets": [
+            "a",
+            "b"
+          ],
+          "points": 6,
+          "days": 3,
+          "id": "dispute_leave"
+        },
+        {
+          "type": "leave_day",
+          "targets": [
+            "a",
+            "b"
+          ],
+          "days": 1
+        },
+        {
+          "type": "reputation",
+          "profile": "merciful",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "id": "ignore",
+      "default": true,
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "schedule",
+          "days": 2,
+          "effects": [
+            {
+              "type": "state",
+              "pair": [
+                "a",
+                "b"
+              ],
+              "set": "separated"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

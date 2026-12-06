@@ -1,0 +1,8 @@
+{
+  "jobs": [
+    "minecolonies:glassblower",
+    "minecolonies:dyer",
+    "minecolonies:fletcher",
+    "minecolonies:mechanic"
+  ]
+}

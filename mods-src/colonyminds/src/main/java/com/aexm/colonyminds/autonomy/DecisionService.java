@@ -46,7 +46,7 @@ public final class DecisionService
         updateNeeds(citizen, entity, mind, data, now);
 
         final ICitizenData nearby = nearestCitizen(citizen, entity);
-        if (nearby != null && ColonyMindsConfig.RELATIONSHIPS_ENABLED.get())
+        if (nearby != null && ColonyMinds.relationshipsActive())
         {
             proximityDriver(citizen, nearby, data, now);
         }

@@ -1,0 +1,11 @@
+{
+  "context": "work",
+  "part": "body",
+  "job_groups": [
+    "forge"
+  ],
+  "lines": [
+    "colonyrelations.dlg.work.body.p36.1",
+    "colonyrelations.dlg.work.body.p36.2"
+  ]
+}

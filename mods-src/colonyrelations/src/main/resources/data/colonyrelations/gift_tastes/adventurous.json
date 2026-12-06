@@ -1,0 +1,13 @@
+{
+  "trait": "adventurous",
+  "loved": [
+    "minecraft:map",
+    "minecraft:filled_map",
+    "minecraft:compass"
+  ],
+  "liked": [
+    "minecraft:chorus_fruit",
+    "minecraft:glow_berries",
+    "minecraft:golden_carrot"
+  ]
+}
