@@ -25,7 +25,10 @@ paths:
 - Docs: `mods-src/colonynations/docs/government/` (historical-basis, ground-truth, design with all formulas and
   worked examples, risks-and-questions R-G1..R-G11 and D-G1..D-G9, roadmap with phases 0 to 7).
 - Next: Government Phase 2 (policies and decrees, Stability and Legitimacy change, succession per type, player
-  delegation). R-G2 needs a cited source for Monarchy hereditary succession first. Fix issue #24 (failing
-  `toolsandplanting` GameTest) before building on top. Then Government Phases 3-7, then specs 02 to 08.
-- No cloud session works on Factions any more. Start new branches from `main`; never reuse
-  `claude/project-thread-y09okx`.
+  delegation). R-G2 needs a cited source for Monarchy hereditary succession first. Issue #24 (failing
+  `toolsandplanting` GameTest) is addressed by PR #26.
+- 2026-12-06 09:48 UTC Scott granted full permission for 00 to 08 (all phases, no stop between phases, merge green
+  PRs, install with a backup). Order chosen: spec 02 Factions next (Phase 0 draft in
+  `mods-src/colonynations/docs/factions/ground-truth.md`), then Government Phases 2 to 7, then 03 to 08.
+- The cloud project thread "Build faction government modules" works on Factions again (branch
+  `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

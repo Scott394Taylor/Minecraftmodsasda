@@ -14,7 +14,9 @@ paths:
   `.claude/rules/factions.md`). Phase 6 CI run 47612703179 was green, including a soak of 55 AI settlements over
   100 days (worst day 33.9 ms). Don't reuse branch `claude/project-thread-y09okx` (PR #21 was merged into it by
   mistake after PR #19 closed); start new branches from `main`.
-- On `main` the GameTest `toolsandplanting` fails (issue #24, risk R-G11): see `docs/claude/ci-and-testing.md`.
+- The GameTest `toolsandplanting` failed on `main` (issue #24, risk R-G11). PR #26 (0.7.1-cures): AI towns hand sick
+  citizens their cure, since MineColonies leaves a sick citizen without a hospital wandering forever (most likely
+  cause, not proven from the failing log). See `docs/claude/ci-and-testing.md`.
 - Researched against MineColonies 1.1.1420 (tag `v1.21.1-1.1.1420`) and Structurize 1.0.840.
 - Scott's decisions: AI settlements only on unexplored land (2026-12-05). 7 town-to-player standings, quests and
   culture dialogue (2026-12-06, `docs/10`). Phase 6.1 (2026-12-06): AI workers always carry vanilla tools of their

@@ -10,7 +10,7 @@ uncommitted. Read this with `project-status.md` (PRs, issues) and the addon's `.
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.4.0-phase4 | 0.4.0-phase4, same code as `main` | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.7.0-government1 | 0.6.1-tools (no Government yet) | none | Government (Factions 01) Phase 2 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
+| Colony Nations | 0.7.0-government1 | 0.6.1-tools (no Government yet) | #26 | Merge #26, then Factions 02 (Phase 0 drafted), Government Phases 2-7, Factions 03-08 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -71,7 +71,8 @@ check every addon still needs.
   NOT installed. Government v2 changes the save to schema 2 (one-way: an older build cannot read it), so back up the
   TEST world before installing it, and never go back to 0.6.x afterwards.
 - CI on `main` after the Government merge (run 47633419377): build and JUnit green, 7 of 8 GameTests green;
-  `toolsandplanting` FAILED (issue #24, below). Fix this before building Phase 2 on top.
+  `toolsandplanting` FAILED (issue #24). PR #26 (0.7.1-cures) fixes the most likely cause: AI-town citizens who fall
+  sick are now handed their cure (below).
 - Next: Government Phase 2: policies and decrees (20+, including each type's unique mechanic), Stability and
   Legitimacy change, succession per type, player delegation (roadmap in `docs/government/roadmap.md`). Before
   Phase 2 builds succession, risk R-G2 needs a cited source for Monarchy hereditary succession. After Government
@@ -87,10 +88,16 @@ check every addon still needs.
   density, grouping player colonies, marriage alliances, hostile rank, currency, letters, map, envoys, visible
   caravans, barter, Trade Post, real project structures, bonuses for the player's colony, event pace, AI politics
   pace, war, plantation/florist buildings).
-- Known test issue (R-G11, issue #24): the older GameTest `toolsandplanting` failed on PR #21's first run, passed
-  twice after it was made to start at dawn, then failed on `main` with the dawn start in place (nothing hoed or
-  planted in 36000 ticks; fewer kits and tool requests handed out than in the passing run). The cause is unknown.
-  Find it; don't raise the limit or skip the test. Details: `ci-and-testing.md`.
+- Test issue (R-G11, issue #24, PR #26): `toolsandplanting` failed twice in about 17 runs. Most likely cause:
+  MineColonies makes citizens sick at random (about 3.5% per run for the farmer), and a sick citizen in a town with no
+  hospital never works again. AI towns now hand a sick citizen its cure (`provisioning.cureSickCitizens`), and the
+  test checks that. Not proven from the failing run's log, which had no diagnostics; the test now logs the farmer's
+  state, so a failure with another cause will show it. Details: `ci-and-testing.md`.
+- Thread work resumed 2026-12-06 ~09:48 UTC in the cloud project (the local migration was reversed). Scott gave
+  full permission for specs 00 to 08: every phase without asking between phases, merging green PRs, installing
+  with a backup (never while Minecraft runs). Charter approval items still go to him. Order: issue #24, then spec 02
+  Factions (Phase 0 draft: `mods-src/colonynations/docs/factions/ground-truth.md`), then Government Phases 2 to 7,
+  then specs 03 to 08.
 - Not tested in a real client: the Government window and bookmark have never been drawn (CI has no client).
 
 ## Colony Freight (`colonyfreight`)
