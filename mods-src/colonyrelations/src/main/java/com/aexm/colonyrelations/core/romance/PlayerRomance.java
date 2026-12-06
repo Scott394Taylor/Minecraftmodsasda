@@ -48,7 +48,7 @@ import java.util.UUID;
  */
 public final class PlayerRomance
 {
-    private static final Random RANDOM = new Random();
+    private static Random random = new Random();
 
     private PlayerRomance()
     {
@@ -57,6 +57,15 @@ public final class PlayerRomance
     /** What an answer produced: the citizen's reply and the page to show next. */
     private record Outcome(@Nullable Component line, String page)
     {
+    }
+
+    /**
+     * In-game tests only: replaces the dice behind flirts, dates, courting and proposals, so a scripted courtship is not
+     * left to chance (src/gametest, PlayerRomanceGameTests). Never called by the mod itself.
+     */
+    public static void useRandom(final Random dice)
+    {
+        random = dice;
     }
 
     // ---- entry -------------------------------------------------------------------------------------------------------
@@ -304,7 +313,7 @@ public final class PlayerRomance
             return refused(player, lock, "romance");
         }
         final LifeTuning t = RelationsConfig.lifeTuning();
-        final boolean success = RANDOM.nextFloat() < RomanceRules.flirtChance(feelings(svc, citizen, player.getUUID()));
+        final boolean success = random.nextFloat() < RomanceRules.flirtChance(feelings(svc, citizen, player.getUUID()));
         SocialService.spent(player, svc, citizen);
         if (success)
         {
@@ -332,7 +341,7 @@ public final class PlayerRomance
             return refused(player, lock, "romance");
         }
         final LifeTuning t = RelationsConfig.lifeTuning();
-        final boolean yes = RANDOM.nextFloat() < RomanceRules.dateChance(feelings(svc, citizen, player.getUUID()));
+        final boolean yes = random.nextFloat() < RomanceRules.dateChance(feelings(svc, citizen, player.getUUID()));
         SocialService.spent(player, svc, citizen);
         if (!yes)
         {
@@ -396,7 +405,7 @@ public final class PlayerRomance
         final LifeTuning t = RelationsConfig.lifeTuning();
         final PartyRef cp = c(svc, citizen);
         final PartyRef pp = p(player);
-        final boolean yes = RANDOM.nextFloat() < RomanceRules.courtChance(feelings(svc, citizen, player.getUUID()), t);
+        final boolean yes = random.nextFloat() < RomanceRules.courtChance(feelings(svc, citizen, player.getUUID()), t);
         SocialService.spent(player, svc, citizen);
         if (yes && svc.setState(cp, pp, RomanticState.COURTING, true))
         {
@@ -423,7 +432,7 @@ public final class PlayerRomance
         final LifeTuning t = RelationsConfig.lifeTuning();
         final PartyRef cp = c(svc, citizen);
         final PartyRef pp = p(player);
-        final boolean yes = RANDOM.nextFloat() < RomanceRules.proposalChance(feelings(svc, citizen, player.getUUID()), true, t);
+        final boolean yes = random.nextFloat() < RomanceRules.proposalChance(feelings(svc, citizen, player.getUUID()), true, t);
         SocialService.spent(player, svc, citizen);
         if (yes && svc.setState(cp, pp, RomanticState.ENGAGED, true))
         {
