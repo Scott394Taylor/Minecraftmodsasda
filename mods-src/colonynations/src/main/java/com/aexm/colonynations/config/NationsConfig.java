@@ -102,6 +102,10 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue GOV_STAT_CHANGE;
     public static final ModConfigSpec.IntValue GOV_ELECTION_DAYS;
     public static final ModConfigSpec.BooleanValue GOV_MINISTRIES;
+    // Government Phase 6: reforms and revolutions (design section 21)
+    public static final ModConfigSpec.BooleanValue GOV_REFORMS;
+    public static final ModConfigSpec.BooleanValue GOV_REVOLUTIONS;
+    public static final ModConfigSpec.DoubleValue GOV_REFORM_COST;
     // Government Phase 4: war (design section 18)
     public static final ModConfigSpec.BooleanValue WAR;
     public static final ModConfigSpec.IntValue WAR_TRUCE_DAYS;
@@ -327,6 +331,12 @@ public final class NationsConfig
                 "compressed).").defineInRange("electionDays", 120, 10, 3650);
         GOV_MINISTRIES = b.comment("Phase 3: council seat effectiveness changes outcomes, and AI councils choose a focus every 10 days. Off: no",
                 "ministry effect (seats can still be staffed).").define("ministries", true);
+        GOV_REFORMS = b.comment("Phase 6: unrest (Stability below 35 for 20 days), reforms of the government (AI crises and the player's Reform",
+                "page) and risings. Off: nothing is counted and a reform or rising under way waits until this is on again.").define("reforms", true);
+        GOV_REVOLUTIONS = b.comment("Phase 6: an AI faction in unrest whose Legitimacy is below 40 may rise in revolution (new government or a",
+                "coup, a new ruler, 30 days of lower output). Player factions are never overthrown. Off: no new risings.").define("revolutions", true);
+        GOV_REFORM_COST = b.comment("Phase 6: Influence a player's reform costs (half comes back if the council rejects it).")
+            .defineInRange("reformCost", 40.0, 0.0, 100.0);
         b.push("war");
         WAR = b.comment("Phase 4: AI factions declare war on each other, fight abstract campaigns and make peace (design section 18).",
                 "Wars that involve a player's faction also need againstPlayers. Off: no new wars; running wars go on until peace.")
@@ -482,6 +492,12 @@ public final class NationsConfig
     {
         return new com.aexm.colonynations.government.GovernmentDay.Settings(government() && GOV_POLICIES.get(), government() && GOV_STAT_CHANGE.get(),
             GOV_ELECTION_DAYS.get(), government() && GOV_MINISTRIES.get());
+    }
+
+    /** Government Phase 6: reform settings (on only with the government module); {@code ai} for a revolution's new ruler. */
+    public static com.aexm.colonynations.government.Reforms.Settings reforms(final com.aexm.colonynations.diplomacy.AiDiplomacy.Settings ai)
+    {
+        return new com.aexm.colonynations.government.Reforms.Settings(government() && GOV_REFORMS.get(), government() && GOV_REVOLUTIONS.get(), ai);
     }
 
     /** Government Phase 4: war settings (enabled only with the government module); no war addon loaded. */

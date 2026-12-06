@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.4.1-keys (new default keys, PR #28) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.17.0-government5 | 0.6.1-tools (no Government yet) | #38 Government Phase 5 part 2 (0.18.0-government5b) | Government Phases 6-7, then Factions 03-08 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
+| Colony Nations | 0.18.0-government5b | 0.6.1-tools (no Government yet) | #39 Government Phase 6 part 1 (0.19.0-government6) | Government Phase 6 part 2 and Phase 7, then Factions 03-08 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -127,7 +127,8 @@ check every addon still needs.
   doors (otherwise settled without raiders), culture raid types, caravan interdiction, peace answered by the player,
   War Room on a foreign faction's Diplomacy tab (Sovereign only). R-G21, R-G22, D-G15..D-G17. No save schema change
   (additive fields).
-- Open: Government Phase 5 part 2 (PR #38, branch `claude/project-thread-y3grm8`, 0.18.0-government5b), design
+- Government Phase 5 part 2 (PR #38, merged f1f66c3 by the Factions thread, CI run 47665854921 green with 16
+  GameTests, 0.18.0-government5b), design
   section 20: built joint projects between the two sides of an AI-versus-player war are contested objectives (nobody
   holds one at first; its benefits serve only the holder), besieged by the side ahead with the settlement-siege
   numbers; a faction member takes a real AI town by holding 16 blocks around its Town Hall for 300 seconds with no
@@ -135,8 +136,14 @@ check every addon still needs.
   MineColonies' Hostile rank in the AI's real towns (`hostileGuards`, ranks recorded in `Settlement.hostileTo` and
   taken back at peace); occupation and liberation work for either side (`War.occupiedByDefender`). D-G18, R-G23
   (guard combat not seen in a real game). No save schema change (additive fields).
-- Next: Government Phases 6 (reforms, revolutions, events, balance pass, 200-day soak) and 7 (section 1.5 historical
-  elements), then specs 03 to 08 (`docs/government/roadmap.md`).
+- Open: Government Phase 6 part 1 (PR #39, branch `claude/project-thread-y3grm8`, 0.19.0-government6), design
+  section 21: unrest (Stability below 35 for 20 days), AI crises that open a reform (council debate and vote, then a
+  transition) or, with Legitimacy below 40, a rising that ends in a revolution (new government) or a coup, with a new
+  ruler and 30 days of lower output; the player's Reform page (cost `government.reformCost` 40 Influence, can be
+  abandoned); player factions are never overthrown (D-G19); D-G20 (numbers), R-G24 (balance untested; the soak has no
+  crisis yet). API `StabilityThresholdEvent`. No save schema change (additive fields).
+- Next: Government Phase 6 part 2 (15+ government events, balance pass, 200-day soak) and Phase 7 (section 1.5
+  historical elements), then specs 03 to 08 (`docs/government/roadmap.md`).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability
@@ -144,7 +151,8 @@ check every addon still needs.
 - Open for Scott, Government (`docs/government/risks-and-questions.md`, defaults in place, nothing blocked):
   D-G1 who rules a player colony (the player, with a Regent seat), D-G2 ministry opening order (Steward 2, Envoy 3,
   Marshal 4, Works and Spiritual 5), D-G3 which governments a player may pick (style pack or climate), D-G4 AI towns
-  have named ministers only, D-G5 one-time choice until reforms in Phase 6, D-G6 to D-G9 (names kept, captive labour
+  have named ministers only, D-G5 one-time choice (reform since Phase 6), D-G19 player factions are never overthrown,
+  D-G20 reform and revolution numbers, D-G6 to D-G9 (names kept, captive labour
   later, Treasury and Popular Support later, built inside Colony Nations). Risks: R-G1 14 history items still
   `UNVERIFIED` (none used by a mechanic), R-G5 most trait effects are text only until later phases, R-G7 schema 2 is
   one-way, R-G10 Town Hall bookmarks are getting crowded, R-G11 see below.

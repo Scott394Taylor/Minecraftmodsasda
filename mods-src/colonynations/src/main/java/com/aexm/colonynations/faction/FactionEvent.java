@@ -39,6 +39,11 @@ public final class FactionEvent
     public static final String PEACE = "peace";
     /** Government Phase 4: an ultimatum was met without war (a = the other faction's name, b = peace term id). */
     public static final String ULTIMATUM = "ultimatum";
+    /**
+     * Government Phase 6: unrest, a reform or a rising (a = the government concerned, b = {@code Reforms.Kind} id:
+     * unrest, proposed, rejected, transition, reformed, abandoned, rising, faded, revolution, coup).
+     */
+    public static final String GOVERNMENT = "government";
 
     public long day;
     public String type;

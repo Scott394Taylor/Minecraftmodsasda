@@ -54,7 +54,9 @@ public final class WorldSim
         // Government Phase 3: the ministers' effectiveness and the council's focus (design section 16).
         final double morale = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "morale") + Policies.effect(content, gov, "morale")
             + Ministries.effect(gov, "morale");
-        final Economy.Mods mods = new Economy.Mods(Policies.effect(content, gov, "production") + Ministries.effect(gov, "production"),
+        // Government Phase 6 (design section 21): a revolution's disorder lowers output for 30 days.
+        final Economy.Mods mods = new Economy.Mods(Policies.effect(content, gov, "production") + Ministries.effect(gov, "production")
+            + com.aexm.colonynations.government.Reforms.output(gov, state.day),
             Policies.effect(content, gov, "build") + Ministries.effect(gov, "build"),
             Policies.effect(content, gov, "consumption") + Ministries.effect(gov, "consumption"));
         final double defense = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "defense") + Ministries.effect(gov, "defense");

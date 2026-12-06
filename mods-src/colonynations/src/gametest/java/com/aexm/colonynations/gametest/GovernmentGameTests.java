@@ -13,6 +13,7 @@ import com.aexm.colonynations.government.Council;
 import com.aexm.colonynations.government.Delegation;
 import com.aexm.colonynations.government.GovStats;
 import com.aexm.colonynations.government.Governments;
+import com.aexm.colonynations.government.Reforms;
 import com.aexm.colonynations.government.Successions;
 import com.aexm.colonynations.nation.Succession;
 import com.aexm.colonynations.nation.Founding;
@@ -210,6 +211,7 @@ public final class GovernmentGameTests
         long stageStart;
         String failure;
         Settlement town;
+        Nation aiNation;
         IColony colony;
         ServerPlayer watcher;
         ICitizenData regent;
@@ -319,6 +321,7 @@ public final class GovernmentGameTests
                         + ", planned style " + town.plannedStyle + ", traits " + nation.gov.traits + ", leader traits " + nation.gov.leaderTraits
                         + ", stability " + nation.gov.stability + ", legitimacy " + nation.gov.legitimacy + ", authority " + nation.gov.authority);
                     check(gov.ensureAll() == 0, "ensureAll changed a nation that was founded with a government");
+                    aiNation = nation;
 
                     svc.markDirty();
                     final String r = svc.materializer().forceStart(svc, town, svc.ticks());
@@ -430,6 +433,7 @@ public final class GovernmentGameTests
                     gov.view(colony, player, "gov:delegate:steward");
                     check(Delegation.DELEGATED.equals(Delegation.level(player.gov, Council.STEWARD)), "delegation did not change");
                     note("policies: " + decreed + " / " + again + "; steward now " + Delegation.level(player.gov, Council.STEWARD));
+                    reform(svc, gov, player, eligible);
                     note("player nation adopted " + player.government + " (eligible: " + eligible + "), climate " + gov.climateOf(colony) + ", style "
                         + colony.getStructurePack());
                     next(Stage.HOLD_SEAT);
@@ -444,6 +448,7 @@ public final class GovernmentGameTests
                     check(regent.getJob() == null, "not dismissed: " + said);
                     check(GovernmentService.seatModule(colony, Council.LEADER).getFirstCitizen() == null, "the seat is still taken");
                     note("dismissed: " + said);
+                    revolution(svc, gov);
                     next(Stage.DONE);
                     finish();
                     note("PASSED");
@@ -451,6 +456,83 @@ public final class GovernmentGameTests
                 default -> {
                 }
             }
+        }
+
+        /**
+         * Phase 6 (design section 21.5): the Reform page builds; a reform costs Influence and can be abandoned for half of
+         * it; a decreed reform (Authority 70) runs its 10-day debate and 20-day transition and gives the new government.
+         */
+        private void reform(final NationsService svc, final GovernmentService gov, final Nation player, final List<String> eligible)
+        {
+            check(!gov.view(colony, player, "gov:reform").right().isEmpty(), "the reform page is empty");
+            final List<String> others = eligible.stream().filter(g -> !g.equals(player.government)).toList();
+            if (others.isEmpty())
+            {
+                note("reform: no other government suits style " + colony.getStructurePack() + "; only the page was checked");
+                return;
+            }
+            final double cost = NationsConfig.GOV_REFORM_COST.get();
+            final String target = others.get(0);
+            player.gov.authority = 70;
+            player.gov.influence = cost + 10;
+            final String said = gov.view(colony, player, "gov:reform_start:" + target).status().getString();
+            check(Reforms.DEBATE.equals(player.gov.reformStage) && target.equals(player.gov.reformTo), "reform not started: " + said);
+            check(Math.abs(player.gov.influence - 10) < 1e-6, "the reform cost " + (cost + 10 - player.gov.influence) + ", expected " + cost);
+            check(!gov.view(colony, player, "gov:reform").right().isEmpty(), "the reform page is empty while a reform runs");
+            final String abandoned = gov.view(colony, player, "gov:reform_abandon").status().getString();
+            check(player.gov.reformStage == null && Math.abs(player.gov.influence - (10 + cost / 2)) < 1e-6,
+                "abandon: " + abandoned + ", influence " + player.gov.influence);
+            final String early = gov.view(colony, player, "gov:reform_start:" + target).status().getString();
+            check(player.gov.reformStage == null, "a reform started during the cooldown: " + early);
+            player.gov.reformCooldown = -1;
+            player.gov.influence = cost + 10;
+            gov.view(colony, player, "gov:reform_start:" + target);
+            final String before = player.government;
+            final long day0 = svc.state().day;
+            final List<String> seen = new ArrayList<>();
+            for (long d = day0 + 1; d <= day0 + Reforms.DEBATE_DAYS + Reforms.TRANSITION_DAYS; d++)
+            {
+                for (final Reforms.Change c : Reforms.day(svc.state(), svc.content(), player, d, NationsConfig.reforms(null)))
+                {
+                    gov.announce(c, d);
+                    seen.add(c.kind().id());
+                }
+            }
+            check(target.equals(player.government), "after " + seen + " the government is still " + player.government);
+            check(player.gov.chosen && player.gov.traits.size() == 2, "chosen " + player.gov.chosen + ", traits " + player.gov.traits);
+            check(!gov.view(colony, player, "gov:overview").right().isEmpty(), "the overview is empty after the reform");
+            note("reform: " + said + " / " + abandoned + " / " + early + "; " + before + " -> " + player.government + " through " + seen);
+        }
+
+        /**
+         * Phase 6 (design section 21.3): the AI town's faction rises and wins (admin command path): a new ruler, the
+         * revolution's stats, disorder in its towns, the name-form and style pairings still hold.
+         */
+        private void revolution(final NationsService svc, final GovernmentService gov)
+        {
+            final String before = aiNation.government;
+            final String leader = aiNation.leaderName;
+            final List<Reforms.Change> changes = gov.forceRevolution(aiNation);
+            check(changes.size() == 1, "changes " + changes.stream().map(c -> c.kind().id()).toList());
+            final Reforms.Change c = changes.get(0);
+            check(c.kind() == Reforms.Kind.REVOLUTION || c.kind() == Reforms.Kind.COUP, "kind " + c.kind());
+            check(c.succession() != null && aiNation.leaderName != null && !aiNation.leaderName.equals(leader),
+                "ruler " + leader + " -> " + aiNation.leaderName);
+            final Settlement cap = svc.state().settlement(aiNation.capital);
+            check(cap == null || aiNation.leaderName.equals(cap.leaderName), "the capital still names " + (cap == null ? null : cap.leaderName));
+            check(aiNation.gov.stability == Reforms.REVOLUTION_STABILITY && aiNation.gov.legitimacy == Reforms.REVOLUTION_LEGITIMACY,
+                "stats " + aiNation.gov.stability + " / " + aiNation.gov.legitimacy);
+            check(Reforms.output(aiNation.gov, svc.state().day) == Reforms.DISORDER_OUTPUT, "no disorder");
+            check((c.kind() == Reforms.Kind.COUP) == before.equals(aiNation.government), c.kind() + ": " + before + " -> " + aiNation.government);
+            check(Governments.KINGDOM_FORM.equals(aiNation.nameForm) == Governments.MONARCHY.equals(aiNation.government),
+                "name form " + aiNation.nameForm + " with government " + aiNation.government);
+            final String style = cap == null ? null : cap.stylePack != null ? cap.stylePack : cap.plannedStyle;
+            if ("Nordic Spruce".equals(style))
+            {
+                check(Governments.JARLDOM.equals(aiNation.government), "a Nordic Spruce capital must stay a Jarldom");
+            }
+            note("revolution: " + c.kind().id() + ", " + before + " -> " + aiNation.government + ", ruler " + leader + " -> " + aiNation.leaderName
+                + ", form " + aiNation.nameForm);
         }
 
         private void forceLoad(final int x, final int z, final int radius)

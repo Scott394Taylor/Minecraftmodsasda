@@ -1,6 +1,8 @@
 package com.aexm.colonynations.core;
 
+import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.api.event.GovernmentChangedEvent;
+import com.aexm.colonynations.api.event.StabilityThresholdEvent;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.council.CouncilJobs;
 import com.aexm.colonynations.council.CouncilSeatModule;
@@ -8,6 +10,9 @@ import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.CultureDef;
 import com.aexm.colonynations.data.GovernmentDef;
 import com.aexm.colonynations.data.NameList;
+import com.aexm.colonynations.diplomacy.Diplomacy;
+import com.aexm.colonynations.diplomacy.Ledger;
+import com.aexm.colonynations.diplomacy.LedgerEntry;
 import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Relations;
 import com.aexm.colonynations.government.Climates;
@@ -22,6 +27,7 @@ import com.aexm.colonynations.government.LeaderLines;
 import com.aexm.colonynations.government.Governments;
 import com.aexm.colonynations.government.Ministries;
 import com.aexm.colonynations.government.Policies;
+import com.aexm.colonynations.government.Reforms;
 import com.aexm.colonynations.government.Successions;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.network.NationsViewPayload;
@@ -163,8 +169,168 @@ public final class GovernmentService
         {
             return;
         }
-        GovernmentDay.run(state(), content(), day, NationsConfig.governmentDay(), this::playerContext, this::playerSupport);
+        final List<Reforms.Change> changes = GovernmentDay.run(state(), content(), day, NationsConfig.governmentDay(), this::playerContext,
+            this::playerSupport, NationsConfig.reforms(AiService.settings()));
+        for (final Reforms.Change c : changes)
+        {
+            try
+            {
+                announce(c, day);
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.error("[colonynations] could not announce {} of {}", c.kind(), c.nation().id, e);
+            }
+        }
         service.markDirty();
+    }
+
+    // ------------------------------------------------------------------------------------------------ Phase 6: reforms
+
+    /**
+     * Phase 6 (design section 21.6): API events, the new ruler of a revolution or coup (as any succession: news,
+     * LeaderChangedEvent, treaty review) and the news to the faction's own members and to every player faction that
+     * knows it (chat and ledger).
+     */
+    public void announce(final Reforms.Change c, final long day)
+    {
+        final Nation n = c.nation();
+        switch (c.kind())
+        {
+            case BELOW, ABOVE -> {
+                NeoForge.EVENT_BUS.post(new StabilityThresholdEvent(n.id, Reforms.UNREST, c.kind() == Reforms.Kind.BELOW,
+                    n.gov == null ? 0 : n.gov.stability));
+                return;
+            }
+            case REFORMED, REVOLUTION -> NeoForge.EVENT_BUS.post(new GovernmentChangedEvent(n.id, c.from(), n.government));
+            default -> {
+            }
+        }
+        if (c.succession() != null)
+        {
+            service.ai().succeeded(c.succession(), day);
+        }
+        final String key = c.kind() == Reforms.Kind.TRANSITION && c.decreed() ? "colonynations.news.reform.decreed"
+            : "colonynations.news.reform." + c.kind().id();
+        final Component text = Component.translatable(key, DiplomacyService.name(n), govName(c.from()), c.to() == null ? Component.literal("-")
+            : govName(c.to())).withStyle(c.kind() == Reforms.Kind.REVOLUTION || c.kind() == Reforms.Kind.COUP || c.kind() == Reforms.Kind.RISING
+            ? ChatFormatting.GOLD : ChatFormatting.AQUA);
+        final List<String> args = List.of(Ledger.nation(n.id), Ledger.key("colonynations.government." + c.from()),
+            c.to() == null ? "-" : Ledger.key("colonynations.government." + c.to()));
+        for (final Nation p : List.copyOf(state().nations.values()))
+        {
+            if (p.isAi() || p.ended())
+            {
+                continue;
+            }
+            final boolean own = p.id.equals(n.id);
+            if (!own && (p.ownerUuid == null || !Diplomacy.knows(n, p.ownerUuid)))
+            {
+                continue;
+            }
+            state().log(new LedgerEntry(day, p.id, null, key, args), DiplomacyService.cap());
+            final Set<String> to = new HashSet<>();
+            if (p.ownerUuid != null)
+            {
+                to.add(p.ownerUuid);
+            }
+            if (own)
+            {
+                to.addAll(p.members.keySet());
+            }
+            for (final String uuid : to)
+            {
+                service.diplomacy().tell(uuid, text);
+            }
+        }
+    }
+
+    /** Admin command and GameTest: an AI faction's rising wins now; returns what happened (already announced). */
+    public List<Reforms.Change> forceRevolution(final Nation n)
+    {
+        if (!NationsConfig.government() || n == null || !n.isAi())
+        {
+            return List.of();
+        }
+        final long day = state().day;
+        final List<Reforms.Change> changes = Reforms.forceRevolution(state(), content(), n, day, AiService.settings());
+        for (final Reforms.Change c : changes)
+        {
+            announce(c, day);
+        }
+        service.markDirty();
+        return changes;
+    }
+
+    /** The player's faction starts a reform to {@code target} (Reform page). */
+    public Component startReform(final IColony colony, final Nation self, final String target)
+    {
+        if (!NationsConfig.reforms(null).reforms())
+        {
+            return Component.translatable("colonynations.gov.reform.off");
+        }
+        final Reforms.Start s = Reforms.start(content(), self, target, eligible(colony), state().day, NationsConfig.GOV_REFORM_COST.get());
+        if (s == Reforms.Start.STARTED)
+        {
+            service.markDirty();
+        }
+        return Component.translatable("colonynations.gov.reform.result." + s.name().toLowerCase(Locale.ROOT),
+            content().governments.containsKey(target) ? govName(target) : Component.literal(target));
+    }
+
+    /** The player abandons the faction's reform. */
+    public Component abandonReform(final Nation self)
+    {
+        if (Reforms.abandon(self, state().day))
+        {
+            service.markDirty();
+            return Component.translatable("colonynations.gov.reform.result.abandoned");
+        }
+        return Component.translatable("colonynations.gov.reform.result.nothing");
+    }
+
+    private void reformPage(final List<Row> rows, final IColony colony, final Nation self)
+    {
+        final GovState st = self.gov;
+        if (!NationsConfig.reforms(null).reforms())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.reform.off"), NationsViewPayload.WARN));
+            return;
+        }
+        rows.add(Row.line(Component.translatable("colonynations.gov.reform.note", fmt(NationsConfig.GOV_REFORM_COST.get()))));
+        if (st.reformStage != null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.reform.running", govName(st.reformTo),
+                Component.translatable("colonynations.gov.reform.stage." + st.reformStage), String.valueOf(st.reformEnds)), NationsViewPayload.HEADER));
+            if (st.reformByPlayer)
+            {
+                rows.add(Row.button(Component.translatable("colonynations.gov.reform.abandon"), "gov:reform_abandon",
+                    Component.translatable("colonynations.gov.reform.abandon_btn")));
+            }
+            return;
+        }
+        if (state().day < st.reformCooldown)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.reform.cooldown", String.valueOf(st.reformCooldown)), NationsViewPayload.WARN));
+        }
+        final double approval = Policies.approval(st);
+        rows.add(Row.line(Component.translatable("colonynations.gov.reform.vote", approval >= 1 ? Component.translatable("colonynations.gov.policies.decree")
+            : Component.translatable("colonynations.gov.policies.vote", fmt(approval * 100)))));
+        int shown = 0;
+        for (final String g : eligible(colony))
+        {
+            if (g.equals(self.government) || !content().governments.containsKey(g))
+            {
+                continue;
+            }
+            rows.add(Row.button(Component.translatable("colonynations.gov.reform.line", govName(g), text(g, "model")), "gov:reform_start:" + g,
+                Component.translatable("colonynations.gov.reform.start")));
+            shown++;
+        }
+        if (shown == 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.reform.none")));
+        }
     }
 
     /** Town Hall level of a player faction's capital colony; -1 when the colony is not loaded (nothing is pruned then). */
@@ -437,6 +603,14 @@ public final class GovernmentService
                 service.markDirty();
                 page = "delegation";
             }
+            case "reform_start" -> {
+                status = startReform(colony, self, q.length > 2 ? q[2] : "");
+                page = "reform";
+            }
+            case "reform_abandon" -> {
+                status = abandonReform(self);
+                page = "reform";
+            }
             case "reserve" -> {
                 if (self.gov != null)
                 {
@@ -487,6 +661,10 @@ public final class GovernmentService
             case "delegation" -> {
                 title = Component.translatable("colonynations.gov.title.delegation");
                 delegationPage(right, colony, self);
+            }
+            case "reform" -> {
+                title = Component.translatable("colonynations.gov.title.reform");
+                reformPage(right, colony, self);
             }
             case "choose" -> {
                 title = Component.translatable("colonynations.gov.title.choose");
@@ -567,6 +745,10 @@ public final class GovernmentService
                     String.valueOf(Policies.slots(level))), "gov:policies", open));
                 left.add(Row.button(Component.translatable("colonynations.gov.menu.delegation"), "gov:delegation", open));
             }
+            final GovState gs = self.gov;
+            left.add(new Row(gs.reformStage == null ? Component.translatable("colonynations.gov.menu.reform")
+                : Component.translatable("colonynations.gov.menu.reform_running", Component.translatable("colonynations.gov.reform.stage." + gs.reformStage),
+                    String.valueOf(gs.reformEnds)), "gov:reform", open, gs.reformStage == null ? NationsViewPayload.PLAIN : NationsViewPayload.WARN));
             left.add(Row.button(Component.translatable("colonynations.gov.menu.traits"), "gov:traits", open));
             left.add(Row.button(Component.translatable("colonynations.gov.menu.institutions"), "gov:institutions", open));
             left.add(Row.button(Component.translatable("colonynations.gov.menu.basis"), "gov:basis", open));
@@ -613,6 +795,16 @@ public final class GovernmentService
         rows.add(Row.line(Component.translatable("colonynations.gov.strengths", text(g.id, "strengths")), NationsViewPayload.GOOD));
         rows.add(Row.line(Component.translatable("colonynations.gov.weaknesses", text(g.id, "weaknesses")), NationsViewPayload.WARN));
         rows.add(Row.line(Component.translatable("colonynations.gov.since", String.valueOf(st.since))));
+        // Phase 6: unrest and a reform under way.
+        if (st.lowDays > 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.unrest", String.valueOf(st.lowDays)), NationsViewPayload.WARN));
+        }
+        if (st.reformStage != null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.reform.running", govName(st.reformTo),
+                Component.translatable("colonynations.gov.reform.stage." + st.reformStage), String.valueOf(st.reformEnds)), NationsViewPayload.HEADER));
+        }
     }
 
     private void councilPage(final List<Row> rows, final IColony colony, final Nation self)
@@ -1020,6 +1212,28 @@ public final class GovernmentService
         rows.add(Row.line(Component.translatable("colonynations.gov.ai_government", govName(g.id), text(g.id, "model"), text(g.id, "ruler"),
             ai.leaderName == null ? "-" : ai.leaderName)));
         final GovState st = ai.gov;
+        if (st != null)
+        {
+            // Phase 6: unrest, a reform or rising, a revolution's disorder (public knowledge, like wars).
+            final long day = state().day;
+            if (st.lowDays >= Reforms.UNREST_DAYS)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.unrest_ai", String.valueOf(st.lowDays)), NationsViewPayload.WARN));
+            }
+            if (Reforms.RISING.equals(st.reformStage))
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.rising_ai", String.valueOf(st.reformEnds)), NationsViewPayload.WARN));
+            }
+            else if (st.reformStage != null)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.reform_ai", govName(st.reformTo),
+                    Component.translatable("colonynations.gov.reform.stage." + st.reformStage), String.valueOf(st.reformEnds))));
+            }
+            if (day < st.disorderUntil)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.disorder", String.valueOf(st.disorderUntil)), NationsViewPayload.WARN));
+            }
+        }
         if (!detail || st == null)
         {
             return;

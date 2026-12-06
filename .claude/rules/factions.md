@@ -104,7 +104,7 @@ paths:
   (`Wars.acceptanceFor`). War Room (`core/WarRoom`) on a foreign faction's Diplomacy tab, Sovereign only (D-G16),
   actions `war:...` re-checked in `WarService.act`. `PlayerWarsTest` (11), GameTest `PlayerWarGameTests` (batch
   `colonynations_playerwar`: default config refuses; no block or citizen change under MineColonies' default config).
-- Government Phase 5 part 2 (0.18.0-government5b, PR #38): design section 20. `war/Sieges` (pure, `SiegesTest` 9):
+- Government Phase 5 part 2 (0.18.0-government5b, PR #38, merge f1f66c3, CI 47665854921 green): design section 20. `war/Sieges` (pure, `SiegesTest` 9):
   a built joint project between the two sides of a running war is an objective; `JointProject.heldBy` starts null at
   every war; `Projects.serves(state, p, side)` gives its benefits only to the holder while contested (pair benefits
   pause); a new project with an enemy is refused. AI-vs-player engagements: raid when battles + raids + sieges is even,
@@ -116,6 +116,18 @@ paths:
   changes hands. `hostileGuards` (true): members get MineColonies' Hostile rank in the AI's real towns while at war
   (`Settlement.hostileTo`, removed at peace). GameTest `SiegeGameTests` (batch `colonynations_siege`, X=168000).
   D-G18, R-G23 (guard combat unseen).
-- Next: Government Phases 6 and 7, then specs 03 to 08.
+- Government Phase 6 part 1 (0.19.0-government6, PR #39): design section 21. `government/Reforms` (pure, `ReformsTest` 12):
+  unrest = Stability below 35 for 20 days (`GovState.lowDays`); AI crisis on review days (government 120+ days old)
+  with chance clamp(0.25 + (35 - S) / 50, 0.25, 0.75): Legitimacy 40+ opens a reform to a culturally eligible type
+  (selection weights of section 3 without the current one; Nordic Spruce Jarldom has none), below 40 a rising.
+  Reform: 10-day debate, council vote = policy approval (decree at Authority 60), transition 20 days (Stability -10),
+  change via `Governments.reform` (new traits, Authority resting value, AI name form, old unique policies end,
+  Legitimacy -10). Rising: 10 days, fades at Stability 35+, else revolution (new government) or coup (same), new ruler
+  through `Succession.succeed(..., forced outcome)`, Stability 20, Legitimacy 30, no policies, half Influence, 30 days
+  disorder (simulated output x 0.75). Player: Reform page (`gov:reform`, `reform_start`, `reform_abandon`), cost
+  `government.reformCost` 40; never overthrown (D-G19). D-G20 reading of the spec, R-G24 balance (soak: no faction
+  below Stability 54.7, so no crisis without events). API `StabilityThresholdEvent`. `/colonynations government <f> revolt`.
+- Next: Government Phase 6 part 2 (15+ government events with Historical Basis citations, balance pass, 200-day soak
+  with 10 factions), Phase 7, then specs 03 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

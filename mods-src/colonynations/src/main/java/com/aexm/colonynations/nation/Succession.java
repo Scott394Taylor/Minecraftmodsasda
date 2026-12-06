@@ -109,12 +109,22 @@ public final class Succession
     public static Change succeed(final WorldState state, final Content content, final Nation n, final long day, final SplittableRandom rng,
                                  final AiDiplomacy.Settings s)
     {
+        return succeed(state, content, n, day, rng, s, null);
+    }
+
+    /**
+     * As above; {@code forced} (Government Phase 6: a revolution or a coup) replaces the succession rule's outcome,
+     * so the new ruler is brought in by force whatever the rule says.
+     */
+    public static Change succeed(final WorldState state, final Content content, final Nation n, final long day, final SplittableRandom rng,
+                                 final AiDiplomacy.Settings s, final Successions.Outcome forced)
+    {
         final String old = n.leaderName;
         final List<String> oldTraits = List.copyOf(n.personalities);
         final CultureDef culture = content.cultures.get(n.culture);
         final NameList names = culture == null ? null : content.nameLists.get(culture.names);
         // Government Phase 2: the succession rule decides first (own seed, so the shared rolls below stay the same).
-        final Successions.Outcome outcome = n.gov == null || n.government == null ? null
+        final Successions.Outcome outcome = forced != null ? forced : n.gov == null || n.government == null ? null
             : Successions.decide(content, n, day, GovernmentDay.rng(n, day, OUTCOME_SALT));
         if (names != null)
         {

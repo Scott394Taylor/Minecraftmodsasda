@@ -67,6 +67,23 @@ public final class GovState
     // Phase 4 (design section 18). Additive.
     /** War weariness 0..100: rises each day at war and with casualties, falls in peace; lowers War Support's target. */
     public double warWeariness;
+    // Phase 6 (design section 21, Reforms). Additive: older saves get the defaults (no unrest, nothing under way).
+    /** Days in a row with Stability below {@code Reforms.UNREST}. */
+    public int lowDays;
+    /** The reform or rising under way: {@code Reforms.DEBATE}, {@code TRANSITION} or {@code RISING}; null when none. */
+    public String reformStage;
+    /** Government the reform (or the rising, when it wins) brings in; null for a rising that would keep the government. */
+    public String reformTo;
+    /** Day the current stage ends. */
+    public long reformEnds = -1;
+    /** True when the player started the reform (Influence was paid; abandoning it is allowed). */
+    public boolean reformByPlayer;
+    /** Influence paid for a player's reform (half comes back when the council rejects it). */
+    public double reformPaid;
+    /** No new reform or rising before this day (after a rejected or abandoned reform, a coup or a change). */
+    public long reformCooldown = -1;
+    /** Until this day a revolution's disorder lowers the output of the faction's simulated towns. */
+    public long disorderUntil = -1;
 
     /** Fills collections a save left out. */
     public void repair()

@@ -168,7 +168,9 @@ public final class NationsCommands
         root.then(admin("goals").then(nationArg().executes(c -> goals(c, false))
             .then(Commands.literal("review").executes(c -> goals(c, true)))));
         // Government spec 01 Phase 2 test tooling: a faction's stats, their targets, policies and succession.
-        root.then(admin("government").then(nationArg().executes(NationsCommands::government)));
+        root.then(admin("government").then(nationArg().executes(NationsCommands::government)
+            // Government Phase 6 test tooling: an AI faction rises now (a revolution, or a coup when no other government suits it).
+            .then(Commands.literal("revolt").executes(NationsCommands::revolt))));
         // Government Phase 4 test tooling: running wars, grievances, truces and the war addons found.
         root.then(admin("war").executes(NationsCommands::wars));
         root.then(admin("perf").executes(c -> perf(c, false))
@@ -427,6 +429,39 @@ public final class NationsCommands
             final String es = Council.MINISTRIES.stream().map(m -> m + "=" + MathUtil.round2(Ministries.e(st, m))).collect(Collectors.joining(", "));
             say(ctx, "colonynations.command.government.council", es, st.focus == null ? "-" : st.focus, st.focusReason == null ? "-" : st.focusReason,
                 MathUtil.round2(st.focusNeed), st.focusDay);
+        }
+        // Government Phase 6: unrest, a reform or rising under way, cooldown and disorder.
+        say(ctx, "colonynations.command.government.reform", st.reformStage == null ? "-" : st.reformStage, st.reformTo == null ? "-" : st.reformTo,
+            st.reformEnds, st.lowDays, st.reformCooldown, st.disorderUntil);
+        return 1;
+    }
+
+    /** {@code /colonynations government <nation> revolt}: the AI faction's rising wins now (design section 21.3). */
+    private static int revolt(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        if (!NationsConfig.government())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.government.off"));
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "nation");
+        final Nation n = svc.state().nation(id);
+        final List<com.aexm.colonynations.government.Reforms.Change> changes = n == null || n.ended() ? List.of() : svc.governments().forceRevolution(n);
+        if (changes.isEmpty())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.government.no_revolution", id));
+            return 0;
+        }
+        for (final com.aexm.colonynations.government.Reforms.Change c : changes)
+        {
+            say(ctx, "colonynations.command.government.revolution", n.id, Component.translatable("colonynations.news.reform." + c.kind().id(),
+                n.name, Component.translatable("colonynations.government." + c.from()),
+                c.to() == null ? "-" : Component.translatable("colonynations.government." + c.to())));
         }
         return 1;
     }
