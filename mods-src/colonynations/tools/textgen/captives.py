@@ -48,6 +48,9 @@ LANG = {
     "colonynations.gov.captives.exits": "They can leave by: %1$s",
     "colonynations.gov.captives.held": "Captives held: %1$s (%2$s per free citizen; Stability target %3$s)",
     "colonynations.gov.captives.none": "You hold no captives.",
+    # Phase 7 part 3 (design section 25): captives as real citizens of the capital while it is loaded.
+    "colonynations.gov.captives.living": "%1$s of them live in %2$s as citizens with captive status: adults only, never guards, no courtship or marriage, only the work your government's model documents.",
+    "colonynations.gov.captives.living_none": "They are held as a count: your capital is not a colony that can house them, or captives as citizens are switched off.",
     "colonynations.gov.captives.group": "%1$s from %2$s %3$s",
     "colonynations.gov.captives.at_war": "(still at war: they can be exchanged at the peace)",
     "colonynations.gov.captives.ask_ransom": "Ask their faction for a ransom: up to %1$s %2$s",

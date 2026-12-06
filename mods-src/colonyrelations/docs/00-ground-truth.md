@@ -99,6 +99,13 @@ No birth event still (ground truth #5): new children are found once a day by loo
 | Town Hall pages | `core/client/gui/townhall/AbstractWindowTownHall` (constructor `(BuildingTownHall.View, String page)`, line 32); no module or tab API for the Town Hall. | The Social page subclasses it with our layout `assets/minecolonies/gui/townhall/colonyrelations_layoutsocial.xml`; the bookmark is added with BlockUI's `Loader` (D40). |
 | Seen in the in-game test, not ours | `core/entity/ai/minimal/EntityAICitizenChild#visitHuts` (line 228) throws "bound must be positive" in a colony with no huts; MineColonies' state machine catches it and logs a warning. | Harmless in the bare test colony; noted so the warnings in the CI log are not mistaken for ours. |
 
+## 0.5.0 additions and corrections (read 2026-12-06, same tag)
+
+| Item | Where | Use |
+|---|---|---|
+| Inter-mod messages | NeoForge `InterModProcessEvent#getIMCStream()` and `IMCMessage#method/senderModId/messageSupplier`, the calls Colony Freight's `integration/Companions` already compiles against | `integration/Vetoes` reads `romance_veto` (a `BiPredicate<IColony, Integer>`) from other mods. |
+| **Correction to row 10: citizen ids are reused** | `core/colony/managers/CitizenManager.java#createAndRegisterCivilianData` (lines 327-337): "This ensures that citizen IDs are getting reused": a new civilian takes the lowest free id from 1 up. | A newcomer can get the id of a citizen who left (removed, not dead; deaths already forget their records). Records keyed by id could then carry over (R25). Colony Nations keys its captive marks by UUID for this reason. |
+
 ## BlockUI pieces used
 
 `com.ldtteam.blockui.Loader#createFromXMLFile(ResourceLocation, View)`, `PaneBuilders.tooltipBuilder()…build()` → `Tooltip#setText`, `controls/Gradient` (`setGradientStart/End`, `setSize`), `controls/Text#setText(Component)`, `views/ScrollingList#setDataProvider` and `#refreshElementPanes`, `Pane#setEnabled/setVisible`, `Pane#onUpdate` (called

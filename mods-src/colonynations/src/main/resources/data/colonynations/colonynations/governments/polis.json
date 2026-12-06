@@ -66,6 +66,9 @@
   ],
   "captiveLabor": {
     "work": "mine",
+    "jobs": [
+      "miner"
+    ],
     "exits": [
       "ransom",
       "exchange"

@@ -101,6 +101,8 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue GOV_POLICIES;
     public static final ModConfigSpec.BooleanValue GOV_STAT_CHANGE;
     public static final ModConfigSpec.IntValue GOV_ELECTION_DAYS;
+    /** Government Phase 7 part 3 (design section 25.6): who counts for Popular Support. */
+    public static final ModConfigSpec.EnumValue<com.aexm.colonynations.government.Franchise.Rule> POLIS_FRANCHISE;
     public static final ModConfigSpec.BooleanValue GOV_MINISTRIES;
     // Government Phase 6: reforms and revolutions (design section 21)
     public static final ModConfigSpec.BooleanValue GOV_REFORMS;
@@ -112,6 +114,7 @@ public final class NationsConfig
     /** Government Phase 7 (design section 23): section {@code government.captives}. */
     public static final ModConfigSpec.BooleanValue CAPTIVES;
     public static final ModConfigSpec.BooleanValue CAPTIVE_LABOUR;
+    public static final ModConfigSpec.BooleanValue CAPTIVE_CITIZENS;
     /** Government Phase 7 part 2 (design section 24): section {@code government.sultanate}. */
     public static final ModConfigSpec.BooleanValue SULTANATE;
     public static final ModConfigSpec.DoubleValue PROTECTED_SHARE;
@@ -338,6 +341,10 @@ public final class NationsConfig
                 "Influence is earned. Off: the stats stay where they are.").define("statChange", true);
         GOV_ELECTION_DAYS = b.comment("Phase 2: days between a Polis's elections of generals (the historical term was one year; game time is",
                 "compressed).").defineInRange("electionDays", 120, 10, 3650);
+        POLIS_FRANCHISE = b.comment("Phase 7 part 3 (design section 25.6): who counts for a player faction's Popular Support. Children and captives",
+                "never do. ALL_ADULTS (spec default): every other adult citizen. HISTORICAL: a Polis counts adult men only, as the",
+                "Athenian Assembly did (Historical Basis section 6); other governments are unchanged.")
+            .defineEnum("polisFranchise", com.aexm.colonynations.government.Franchise.DEFAULT);
         GOV_MINISTRIES = b.comment("Phase 3: council seat effectiveness changes outcomes, and AI councils choose a focus every 10 days. Off: no",
                 "ministry effect (seats can still be staffed).").define("ministries", true);
         GOV_REFORMS = b.comment("Phase 6: unrest (Stability below 35 for 20 days), reforms of the government (AI crises and the player's Reform",
@@ -397,6 +404,10 @@ public final class NationsConfig
         CAPTIVE_LABOUR = b.comment("Spec 01 section 1.5: captives work only where the government's model documents it (Jarldom farms, Polis",
                 "state mines, Pharaonic Throne crown estates), in simulated towns. On by default because historical accuracy is mandatory;",
                 "off: captives are held, ransomed or exchanged but never work.").define("enableCaptiveLabor", true);
+        CAPTIVE_CITIZENS = b.comment("Phase 7 part 3 (design section 25): while a faction's capital is a loaded colony, its captives live there as",
+                "real citizens with captive status (adults only; never guards; only the documented work; no courtship, romance or",
+                "marriage). An AI capital gives them up to a quarter of its beds, a player's colony only its free beds. Off: captives",
+                "stay a count, and captive citizens already in a colony leave it.").define("realCitizens", true);
         b.pop();
         b.push("sultanate");
         SULTANATE = b.comment("Phase 7 part 2 (design section 24): an AI Sultanate collects the jizya, makes the devshirme levy and pays its",
@@ -566,6 +577,18 @@ public final class NationsConfig
     public static boolean captiveLabour()
     {
         return !SPEC.isLoaded() || CAPTIVE_LABOUR.get();
+    }
+
+    /** Government Phase 7 part 3: captives live as real citizens in a loaded capital ({@code government.captives.realCitizens}). */
+    public static boolean captiveCitizens()
+    {
+        return !SPEC.isLoaded() || CAPTIVE_CITIZENS.get();
+    }
+
+    /** Government Phase 7 part 3: who counts for Popular Support ({@code government.polisFranchise}). */
+    public static com.aexm.colonynations.government.Franchise.Rule polisFranchise()
+    {
+        return SPEC.isLoaded() ? POLIS_FRANCHISE.get() : com.aexm.colonynations.government.Franchise.DEFAULT;
     }
 
     /** Government Phase 7 part 2: the Sultanate's institutions run ({@code government.sultanate.enabled}). */

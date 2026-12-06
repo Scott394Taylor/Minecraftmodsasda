@@ -99,7 +99,7 @@ GOVERNMENTS = {
         ],
         strengths=["Strong guards", "Sea mobility", "Feuds settled by compensation"],
         weaknesses=["Authority depends on the Thing", "Winter scarcity", "Settled neighbours distrust raiders"],
-        captiveLabor=dict(work="farm", exits=["manumission", "ransom", "exchange"]),
+        captiveLabor=dict(work="farm", jobs=["farmer"], exits=["manumission", "ransom", "exchange"]),
     ),
     "shogunate": dict(
         name="Shogunate", ruler="Shogun", rulerFemale="Shogun", basis="basis-shogunate",
@@ -148,7 +148,7 @@ GOVERNMENTS = {
         ],
         strengths=["Enormous project capacity", "Efficient administration", "Lasting Legitimacy from monuments"],
         weaknesses=["Monuments consume vast food", "A poor flood year causes unrest", "Heavy dependence on the Vizier"],
-        captiveLabor=dict(work="farm", exits=["exchange"]),
+        captiveLabor=dict(work="farm", jobs=["farmer"], exits=["exchange"]),
     ),
     "sapa_empire": dict(
         name="Sapa Empire", ruler="Sapa", rulerFemale="Sapa", basis="basis-sapa_empire",
@@ -200,7 +200,7 @@ GOVERNMENTS = {
         ],
         strengths=["Research and education", "Trade", "High Legitimacy"],
         weaknesses=["Slow and volatile decisions", "Lot-chosen officials may be unskilled", "Demagogues"],
-        captiveLabor=dict(work="mine", exits=["ransom", "exchange"]),
+        captiveLabor=dict(work="mine", jobs=["miner"], exits=["ransom", "exchange"]),
     ),
     "merchant_republic": dict(
         name="Merchant Republic", ruler="Doge", rulerFemale="Doge", basis="basis-merchant_republic",
@@ -580,6 +580,7 @@ GOV_LANG = {
     "colonynations.gov.appointed": "%1$s now holds the %2$s seat.",
     "colonynations.gov.dismissed": "%1$s left the %2$s seat.",
     "colonynations.gov.cannot_appoint": "That citizen cannot take the seat (seat full or locked, or the citizen has a job).",
+    "colonynations.gov.cannot_appoint_captive": "A captive holds no office.",
     "colonynations.gov.no_seat": "Nobody holds that seat.",
     "colonynations.gov.disabled": "The Government module is turned off in the server config.",
     "colonynations.gov.ai_council": "Council: %1$s",

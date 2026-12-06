@@ -1,4 +1,4 @@
-# Handoff: where each addon stands (2026-12-06, updated 13:20 UTC)
+# Handoff: where each addon stands (2026-12-06, updated 17:40 UTC)
 
 Written at 09:40 UTC for a move to local Claude Code; that move was reversed and the cloud project thread for the
 Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 PR opened). A local session can pick up at any time. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
@@ -9,8 +9,8 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 |---|---|---|---|---|---|
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
-| Colony Relations | 0.4.1-keys (new default keys, PR #28) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.21.0-government7 | 0.6.1-tools (no Government yet) | #42 Government Phase 7 part 2 (0.22.0-government7b) | Government Phase 7 part 3, then Factions 03-08 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
+| Colony Relations | 0.4.1-keys (new default keys, PR #28) | 0.4.0-phase4 (old default keys G and J) | #43 (0.5.0-unfree, with Colony Nations) | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
+| Colony Nations | 0.22.0-government7b | 0.6.1-tools (no Government yet) | #43 Government Phase 7 part 3a (0.23.0-government7c) | Government Phase 7 part 3b, then Factions 03-08 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -50,6 +50,9 @@ check every addon still needs.
   events, Social tab, family tree, adoption, reputation).
 - Installed: 0.4.0-phase4 from run 47614313586; its source matches `main` (only docs changed since). Not played on
   0.4.0 yet. Backup with the 0.2.0 jar and the TEST world: `colonyrelations-0.4.0-install-20261205-2247`.
+- PR #43 (with Colony Nations 0.23.0) adds 0.5.0-unfree: other mods may name unfree citizens over IMC
+  (`romance_veto`, `integration/Vetoes`); RomanceGate rule 1b refuses them (Colony Nations' war captives). Ground
+  truth correction: MineColonies reuses citizen ids (R25).
 - Next: Phase 5 "Content and balance": dialogue library to target, balance pass, complete translations,
   compatibility checks with popular MineColonies addons. Exit: no event fails the balance validator; tick cost
   < 0.5 ms. The spec expects play-testing before balancing (Q9 waits on play).
@@ -150,13 +153,18 @@ check every addon still needs.
   `toolsandplanting`; 0.21.0-government7), design section 23: war captives as an abstract count (taking by war score,
   Stability, flight, revolt and opinion costs, documented labour, ransom, exchange, manumission, release, peace
   clauses, Captives page; D-G22, R-G26).
-- Open: Government Phase 7 part 2 (PR #42, branch `claude/project-thread-y3grm8`, 0.22.0-government7b), design
-  section 24: the Sultanate's jizya, devshirme levy, Janissary corps (pay, Loyalty, donative, revolt) and the ruler's
-  fifth, for AI factions in simulated towns, on a stand-in share of protected people until the Religion module
-  (config `government.sultanate.protectedShare` 0.3; D-G23, R-G27). All 24 government events can now happen. No save
-  schema change (additive fields).
-- Next: Government Phase 7 part 3 (captive status on real citizens of loaded towns, never children, no romance, never
-  guards; the institution audit; R-G3), then specs 03 to 08 (`docs/government/roadmap.md`).
+- Government Phase 7 part 2 (PR #42, merged ef6d590 by the Factions thread, CI 47675506751 green; 0.22.0-government7b),
+  design section 24: the Sultanate's jizya, devshirme levy, Janissary corps (pay, Loyalty, donative, revolt) and the
+  ruler's fifth, for AI factions in simulated towns, on a stand-in share of protected people until the Religion module
+  (config `government.sultanate.protectedShare` 0.3; D-G23, R-G27). All 24 government events can now happen.
+- Open: Government Phase 7 part 3a (PR #43, branch `claude/project-thread-y3grm8`, 0.23.0-government7c, with Colony
+  Relations 0.5.0-unfree), design section 25: captives live as real citizens of the holder's loaded capital (adults
+  only, partner cleared, never guards, only the documented job, skills at half the free average, refused by Colony
+  Relations' romance gate over IMC), marked by UUID in the save; Popular Support counts the franchise (adults who are
+  not captives; `government.polisFranchise`). Config `government.captives.realCitizens`. D-G24, R-G28. No save schema
+  change (additive list).
+- Next: Government Phase 7 part 3b (validator rules of deliverable 9 still missing: rites involving killing, people as
+  items or listings; the institution audit; R-G3), then specs 03 to 08 (`docs/government/roadmap.md`).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

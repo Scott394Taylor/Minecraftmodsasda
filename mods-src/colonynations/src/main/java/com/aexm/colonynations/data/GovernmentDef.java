@@ -62,6 +62,11 @@ public final class GovernmentDef
     public static final class CaptiveLabor
     {
         public String work;
+        /**
+         * Phase 7 part 3 (design section 25.3): the MineColonies job ids (paths in the {@code minecolonies} namespace) a
+         * captive who lives in a real colony may hold, for example {@code farmer} for farm work.
+         */
+        public List<String> jobs = new ArrayList<>();
         public List<String> exits = new ArrayList<>();
     }
 

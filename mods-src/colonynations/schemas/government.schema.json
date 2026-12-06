@@ -115,6 +115,14 @@
             "build"
           ]
         },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "minItems": 1
+        },
         "exits": {
           "type": "array",
           "items": {
@@ -131,6 +139,7 @@
       },
       "required": [
         "work",
+        "jobs",
         "exits"
       ],
       "additionalProperties": false

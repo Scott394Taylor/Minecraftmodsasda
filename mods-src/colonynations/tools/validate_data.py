@@ -47,6 +47,11 @@ def captive_exits(g):
     return g["captiveLabor"]["exits"] if "captiveLabor" in g else g.get("captiveExits", [])
 
 
+# MineColonies job ids (api/colony/jobs/ModJobs.java at v1.21.1-1.1.1420: FARMER_ID, MINER_ID, BUILDER_ID) for each kind of
+# documented captive work. A guard job is never one of them (spec 01 section 1.5: captives cannot serve as guards).
+CAPTIVE_WORK_JOBS = {"farm": {"farmer"}, "mine": {"miner"}, "build": {"builder"}}
+
+
 def government_checks(mod_dir, data, lang, need):
     """Government v2 (spec 01): counts, Historical Basis citations, the jizya and captive-labour rules, lang keys."""
     basis_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
@@ -68,6 +73,11 @@ def government_checks(mod_dir, data, lang, need):
                 need(gid == "sultanate", f"government {gid}: the jizya belongs to the Sultanate only (spec 1.5)")
         if "captiveLabor" in g:
             need(gid in ("jarldom", "polis", "pharaonic_throne"), f"government {gid}: captive labour without a documented basis")
+            # Phase 7 part 3 (design 25.3): captive citizens hold only the MineColonies jobs of the documented work.
+            work = g["captiveLabor"].get("work")
+            jobs = g["captiveLabor"].get("jobs", [])
+            need(jobs and set(jobs) <= CAPTIVE_WORK_JOBS.get(work, set()),
+                 f"government {gid}: captive jobs {jobs} are not the jobs of {work} work {sorted(CAPTIVE_WORK_JOBS.get(work, set()))}")
             need("captiveExits" not in g, f"government {gid}: captive labour lists its exits itself")
         else:
             need("captiveExits" in g, f"government {gid}: no captiveExits (Government Phase 7: how its captives leave)")

@@ -155,7 +155,7 @@ paths:
   Captives page (`gov:captives`, `gov:captive_release|free|ransom:<home>`), config `government.captives.enabled`,
   `enableCaptiveLabor`, `/colonynations government <f> captives <from> <count>`. Soak with 5 forced wars
   (`twoHundredDaysWithFiveForcedWarsAndCaptives`): 52 taken, highest ratio 0.33. D-G22 readings, R-G26 balance.
-- Government Phase 7 part 2 (0.22.0-government7b, PR #42): design section 24. `government/Sultanate` (pure,
+- Government Phase 7 part 2 (0.22.0-government7b, PR #42, merge ef6d590, CI 47675506751 green): design section 24. `government/Sultanate` (pure,
   `SultanateTest` 12) and `government/Treasury` (AI emeralds: treasury currency, then capital `Market.purse`; ransom
   uses it too). Mechanics belong to institutions in the government data (`jizya`, `devshirme`, `janissaries`,
   `rulers_fifth`), AI factions and simulated towns only. Jizya = population x `protectedShare` (config, 0.3, a stand-in
@@ -167,7 +167,21 @@ paths:
   takes Content). Events jizya_dispute (trigger `jizya`, effect `jizya` mod) and devshirme_resistance (trigger
   `levy_due`, effect `skip_levy` = mod `levy` -1) available: all 24 events can happen. Config `government.sultanate`
   (`enabled`, `protectedShare`). History `sultanate`, news `colonynations.news.sultanate.*`. D-G23 readings, R-G27.
-- Next: Government Phase 7 part 3 (captive status on real citizens: never children, no romance, never guards;
-  institution audit; validator rules of deliverable 9; R-G3), then specs 03 to 08.
+- Government Phase 7 part 3a (0.23.0-government7c, PR #43, with Colony Relations 0.5.0-unfree): design section 25.
+  `war/CaptiveCitizens` + `war/CaptiveMark` (pure, `CaptiveCitizensTest` 12), `WorldState.captiveCitizens` keyed by
+  citizen UUID (MineColonies reuses citizen ids: `CitizenManager#createAndRegisterCivilianData`). `core/CaptiveKeeper`
+  every 40 ticks: a faction's captives live in its capital while it is a loaded real colony (AI: up to 0.25 of beds,
+  `TownKeeper` gives free people the rest and counts free = citizens - captives; player: free beds only), arrive as
+  adults, leave newest first when the count falls, manumitted ones stay free, a dead/removed captive citizen lowers the
+  count; status: partner cleared (`setPartner(0)`), guard and undocumented jobs removed, documented job given
+  (`captiveLabor.jobs` in government data: farmer/miner; validator checks), skills capped at 0.5 x free average, no
+  council seat. `integration/RelationsLink` sends IMC `romance_veto` (`BiPredicate<IColony, Integer>`) to Colony
+  Relations, whose `integration/Vetoes` feeds RomanceGate rule 1b (unfree, after the child rule, not configurable).
+  `RealColonies.snapshot(state, colony, s)` counts free citizens only. `government/Franchise` (pure, `FranchiseTest`):
+  Popular Support = per-citizen happiness of adults who are not captives; `government.polisFranchise` HISTORICAL =
+  Polis adult men (Historical Basis Polis S8, Britannica "Ecclesia"). Config `government.captives.realCitizens`.
+  GameTest step `realCaptives`; hook `CaptiveKeeper.wantedOverride`. D-G24, R-G28.
+- Next: Government Phase 7 part 3b (remaining validator rules of deliverable 9: rites involving killing, people as
+  items or listings; institution audit; R-G3 Mining Free Town source), then specs 03 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

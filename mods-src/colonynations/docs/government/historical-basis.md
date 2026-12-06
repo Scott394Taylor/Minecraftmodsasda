@@ -331,8 +331,10 @@ remain `UNVERIFIED` as exact titles (descriptive English labels).
 | Captive labour: state silver (emerald) mines only; mine revenue funds the fleet | S7 |
 
 - **Franchise (Rule 1 / spec hard constraint):** Athenian citizenship excluded women, foreigners and enslaved people
-  (S5, S6). In game the franchise is a config option, `polisFranchise`, default **all adult citizens**: a
-  **labeled departure**.
+  (S5, S6); the Assembly (ecclesia) "became coterminous with the body of male citizens 18 years of age or over" (S8).
+  In game the franchise is a config option, `government.polisFranchise`, default **all adult citizens** (who are not
+  captives): a **labeled departure**. `HISTORICAL` counts a Polis's adult men only; foreigners have no in-game
+  counterpart (labeled simplification). Built in Government Phase 7 part 3 (design section 25.6).
 - **Labeled simplification:** "Elected envoys" (the spec says the Assembly elected ambassadors) is `UNVERIFIED`; the
   sources read confirm only that the Assembly received delegations (S4).
 
@@ -346,6 +348,7 @@ remain `UNVERIFIED` as exact titles (descriptive English labels).
 - S5 Britannica, "Metic". https://www.britannica.com/topic/metic
 - S6 Wikipedia, "Metic" (metoikion figure cites R. F. Kennedy, *Immigrant Women in Athens*, 2014). https://en.wikipedia.org/wiki/Metic
 - S7 Livius, "Laurion". https://www.livius.org/articles/place/laurion/
+- S8 Britannica, "Ecclesia". https://www.britannica.com/topic/Ecclesia-ancient-Greek-assembly
 
 ---
 
@@ -718,7 +721,10 @@ Rule 1 limits apply in every row: never children (labeled departure), never item
 romance or marriage, no graphic depiction. Config `government.captives.enableCaptiveLabor` (default on) switches the
 labour off; `government.captives.enabled` switches captives off altogether. Phase 7 part 1 builds these rows for the
 abstract captives of simulated towns (design section 23); part 2 builds the Sultanate row (the ruler's fifth joins the
-Janissary corps, design section 24.4).
+Janissary corps, design section 24.4); part 3 makes captives real citizens of the holder's loaded capital (design
+section 25): adults only, never guards, only the MineColonies job of the documented work (farm: farmer, mine: miner),
+no partner, and refused by Colony Relations' romance gate. MineColonies' job names are game stand-ins for the
+documented work (a "farmer" for Norse farm work or crown-estate fields, a "miner" for Laurion's silver mines).
 
 ## Source quality notes
 

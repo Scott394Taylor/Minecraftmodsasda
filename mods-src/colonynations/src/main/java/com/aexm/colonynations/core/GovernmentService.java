@@ -107,6 +107,8 @@ public final class GovernmentService
         Ministries.active = cfg.ministries();
         Captives.active = NationsConfig.captives();
         Captives.labourActive = NationsConfig.captiveLabour();
+        com.aexm.colonynations.war.CaptiveCitizens.active = NationsConfig.captiveCitizens();
+        com.aexm.colonynations.government.Franchise.rule = NationsConfig.polisFranchise();
         Sultanate.active = NationsConfig.sultanate();
         Sultanate.protectedShare = NationsConfig.protectedShare();
         if (ticks % ENSURE_INTERVAL == 1)
@@ -384,6 +386,15 @@ public final class GovernmentService
         if (held == 0)
         {
             rows.add(Row.line(Component.translatable("colonynations.gov.captives.none")));
+        }
+        else
+        {
+            // Phase 7 part 3 (design 25.5): how many live in the capital as citizens.
+            final int living = com.aexm.colonynations.war.CaptiveCitizens.living(state(), self.id);
+            final Settlement site = com.aexm.colonynations.war.CaptiveCitizens.site(state(), self);
+            rows.add(Row.line(site == null || !com.aexm.colonynations.war.CaptiveCitizens.active
+                ? Component.translatable("colonynations.gov.captives.living_none")
+                : Component.translatable("colonynations.gov.captives.living", String.valueOf(living), site.name)));
         }
         for (final String h : Captives.homes(state(), self.id))
         {
@@ -802,8 +813,10 @@ public final class GovernmentService
     }
 
     /**
-     * Popular Support of a player faction (0..100): MineColonies' overall happiness of its loaded colonies
-     * ({@code IColony#getOverallHappiness}, 1 to 10 per the MineColonies wiki) times 10, averaged; 50 when none is loaded.
+     * Popular Support of a player faction (0..100): the mean happiness of the citizens in its franchise
+     * ({@link com.aexm.colonynations.government.Franchise}, design 25.6; per citizen
+     * {@code ICitizenHappinessHandler#getHappiness}, 1 to 10, the same values MineColonies averages in
+     * {@code Colony#getOverallHappiness}) times 10, per loaded colony, averaged over colonies; 50 when none counts.
      */
     public double playerSupport(final Nation n)
     {
@@ -812,9 +825,25 @@ public final class GovernmentService
         for (final String id : n.settlements)
         {
             final IColony colony = RealColonies.colony(state().settlement(id));
-            if (colony != null)
+            if (colony == null)
             {
-                sum += Math.max(0, Math.min(100, colony.getOverallHappiness() * 10));
+                continue;
+            }
+            double happy = 0;
+            int voters = 0;
+            for (final ICitizenData c : colony.getCitizenManager().getCitizens())
+            {
+                final boolean captive = com.aexm.colonynations.war.CaptiveCitizens.isCaptive(state(), c.getUUID().toString());
+                if (com.aexm.colonynations.government.Franchise.counts(com.aexm.colonynations.government.Franchise.rule, n.government, c.isChild(),
+                    c.isFemale(), captive))
+                {
+                    happy += c.getCitizenHappinessHandler().getHappiness(colony, c);
+                    voters++;
+                }
+            }
+            if (voters > 0)
+            {
+                sum += Math.max(0, Math.min(100, happy / voters * 10));
                 count++;
             }
         }
@@ -909,6 +938,11 @@ public final class GovernmentService
         if (module == null || citizen == null || citizen.isChild() || citizen.getJob() != null || module.getModuleMax() < 1)
         {
             return Component.translatable("colonynations.gov.cannot_appoint");
+        }
+        if (com.aexm.colonynations.war.CaptiveCitizens.isCaptive(state(), citizen.getUUID().toString()))
+        {
+            // Phase 7 part 3 (design 25.3): a captive holds no office.
+            return Component.translatable("colonynations.gov.cannot_appoint_captive");
         }
         for (final ICitizenData holder : List.copyOf(module.getAssignedCitizen()))
         {
@@ -1330,7 +1364,7 @@ public final class GovernmentService
         final List<ICitizenData> candidates = new ArrayList<>();
         for (final ICitizenData c : colony.getCitizenManager().getCitizens())
         {
-            if (!c.isChild() && c.getJob() == null)
+            if (!c.isChild() && c.getJob() == null && !com.aexm.colonynations.war.CaptiveCitizens.isCaptive(state(), c.getUUID().toString()))
             {
                 candidates.add(c);
             }

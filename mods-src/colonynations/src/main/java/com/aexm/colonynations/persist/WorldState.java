@@ -67,6 +67,8 @@ public final class WorldState
     public List<com.aexm.colonynations.war.Demand> demands = new ArrayList<>();
     /** Government Phase 7: war captives every faction holds (design section 23). */
     public List<com.aexm.colonynations.war.CaptiveGroup> captives = new ArrayList<>();
+    /** Government Phase 7 part 3: real citizens with captive status, by UUID (design section 25). */
+    public List<com.aexm.colonynations.war.CaptiveMark> captiveCitizens = new ArrayList<>();
 
     public String newId(final String prefix)
     {

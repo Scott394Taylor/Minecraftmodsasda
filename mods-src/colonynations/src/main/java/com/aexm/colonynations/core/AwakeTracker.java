@@ -43,7 +43,7 @@ final class AwakeTracker
             if (now && !before)
             {
                 awake.add(s.id);
-                final int steps = HandOff.plan(s, RealColonies.snapshot(colony, s)).size();
+                final int steps = HandOff.plan(s, RealColonies.snapshot(state, colony, s)).size();
                 if (steps > 0)
                 {
                     ColonyNations.LOGGER.debug("[colonynations] {} woke with {} pending build step(s)", s.name, steps);
@@ -62,7 +62,7 @@ final class AwakeTracker
                     // Buildings: real wins. Population: the larger of the two (Phase 2). Real growth (births) is
                     // kept; a real colony that is still filling up (TownKeeper adds citizens while a player is near)
                     // does not shrink the town.
-                    final HandOff.RealSnapshot real = RealColonies.snapshot(colony, s);
+                    final HandOff.RealSnapshot real = RealColonies.snapshot(state, colony, s);
                     HandOff.syncBuildings(s, real);
                     s.population = Math.max(s.population, real.population());
                 }

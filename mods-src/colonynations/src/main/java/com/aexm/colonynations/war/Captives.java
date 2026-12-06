@@ -452,7 +452,9 @@ public final class Captives
         {
             return null;
         }
-        joinHolder(state, holder, n);
+        // Phase 7 part 3 (design 25.4): those living as citizens stay where they are, now free; the rest join a town.
+        final int stay = CaptiveCitizens.freeInPlace(state, holder.id, homeId, n);
+        joinHolder(state, holder, n - stay);
         final Nation home = state.nation(homeId);
         Factions.record(holder, day, FactionEvent.CAPTIVES, home == null ? "-" : home.name, "freed:" + n);
         return new News(Kind.FREED, holder.id, homeId, n, 0);
@@ -490,7 +492,7 @@ public final class Captives
     /** Freed captives stay with the holder: its largest simulated town grows (a player's colony gets no new citizen). */
     private static void joinHolder(final WorldState state, final Nation holder, final int count)
     {
-        final Settlement s = Wars.largest(state, holder);
+        final Settlement s = count <= 0 ? null : Wars.largest(state, holder);
         if (s != null)
         {
             s.population += count;

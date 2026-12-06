@@ -259,6 +259,7 @@ public final class NationsService
             AwakeTracker.update(this, awake);
         }
         TownKeeper.tick(this, awake, ticks);
+        CaptiveKeeper.tick(this, awake, ticks);
         Provisioner.tick(this, awake, ticks);
         construction.tick(this, awake, ticks);
         fieldPlots.tick(this, awake, ticks);

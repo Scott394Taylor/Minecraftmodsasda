@@ -45,6 +45,8 @@ public final class ColonyNations
         container.registerConfig(ModConfig.Type.SERVER, NationsConfig.SPEC);
         modBus.addListener(ColonyNations::onCommonSetup);
         modBus.addListener(NationsNetwork::register);
+        // Government Phase 7 part 3: Colony Relations refuses romance to captive citizens (design section 25.2).
+        modBus.addListener(com.aexm.colonynations.integration.RelationsLink::enqueue);
         CouncilJobs.register(modBus);
 
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, NationsService::onServerTick);

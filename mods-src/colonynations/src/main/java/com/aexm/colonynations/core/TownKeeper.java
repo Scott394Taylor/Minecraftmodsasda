@@ -2,10 +2,12 @@ package com.aexm.colonynations.core;
 
 import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Resource;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.settlement.Strength;
+import com.aexm.colonynations.war.CaptiveCitizens;
 import com.minecolonies.api.IMinecoloniesAPI;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
@@ -40,6 +42,9 @@ import java.util.Set;
  *   <li>Skills: if a citizen's average skill is below the town's {@link Strength#skillTarget}, every skill is raised by
  *       the difference, which keeps the citizen's strong and weak skills. Skills are never lowered.</li>
  * </ul>
+ * Government Phase 7 part 3 (design 25.1): captive citizens ({@link CaptiveKeeper}) are not the town's people. Every
+ * count above is of free citizens, the free people fill the beds the captives do not take, a captive never moves out
+ * here and is never trained (its skills stay below the free citizens').
  * Runs every {@code townLifeIntervalTicks} for awake towns, and once when a town wakes.
  */
 final class TownKeeper
@@ -86,7 +91,7 @@ final class TownKeeper
         }
         try
         {
-            final Result r = run(s, colony);
+            final Result r = run(service.state(), s, colony);
             if (r.moved() + r.left() + r.fed() + r.trained() > 0)
             {
                 service.markDirty();
@@ -100,12 +105,17 @@ final class TownKeeper
         }
     }
 
-    static Result run(final Settlement s, final IColony colony)
+    static Result run(final WorldState state, final Settlement s, final IColony colony)
     {
         final ICitizenManager citizens = colony.getCitizenManager();
         int moved = 0;
-        final int target = Math.min(Math.max(0, s.population), citizens.getMaxCitizens());
-        final int missing = target - citizens.getCurrentCitizenCount();
+        // Government Phase 7 part 3 (design 25.1): captive citizens are not the town's free people. They have their
+        // share of the beds (CaptiveKeeper brings them), and the free people the rest.
+        final int captives = CaptiveCitizens.count(state, s.id);
+        final int free = citizens.getCurrentCitizenCount() - captives;
+        final int beds = citizens.getMaxCitizens();
+        final int target = Math.min(Math.max(0, s.population), Math.max(0, beds - CaptiveCitizens.wanted(state, s, beds, free)));
+        final int missing = target - free;
         if (missing > 0 && colony.getServerBuildingManager().hasTownHall())
         {
             final BlockPos hall = colony.getServerBuildingManager().getTownHall().getPosition();
@@ -122,14 +132,14 @@ final class TownKeeper
 
         int left = 0;
         final int floor = Math.max(Math.max(0, s.population), IMinecoloniesAPI.getInstance().getConfig().getServer().initialCitizenAmount.get());
-        int excess = citizens.getCurrentCitizenCount() - floor;
+        int excess = free - floor;
         for (final ICitizenData c : List.copyOf(citizens.getCitizens()))
         {
             if (excess <= 0 || left >= NationsConfig.NEW_CITIZENS_PER_RUN.get())
             {
                 break;
             }
-            if (c.getJob() == null && c.getWorkBuilding() == null && !c.isChild())
+            if (c.getJob() == null && c.getWorkBuilding() == null && !c.isChild() && !CaptiveCitizens.isCaptive(state, c.getUUID().toString()))
             {
                 c.getEntity().ifPresent(e -> e.remove(Entity.RemovalReason.DISCARDED));
                 citizens.removeCivilian(c);
@@ -175,7 +185,8 @@ final class TownKeeper
             final int skill = Strength.skillTarget(s);
             for (final ICitizenData c : citizens.getCitizens())
             {
-                if (raiseSkills(c.getCitizenSkillHandler(), skill))
+                // Captives are not trained (CaptiveKeeper holds their skills below the free citizens', design 25.3).
+                if (!CaptiveCitizens.isCaptive(state, c.getUUID().toString()) && raiseSkills(c.getCitizenSkillHandler(), skill))
                 {
                     c.markDirty(40);
                     trained++;
