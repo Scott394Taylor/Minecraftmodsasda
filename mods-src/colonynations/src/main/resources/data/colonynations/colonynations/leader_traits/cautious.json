@@ -4,7 +4,8 @@
     "riskTaking": -0.2
   },
   "drawbacks": {
-    "treatyChance": -0.1
+    "treatyChance": -0.1,
+    "expansionDrive": -0.1
   },
   "excludes": [
     "brave",

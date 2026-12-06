@@ -40,12 +40,14 @@ TERRAIN_NAMES = {
     "desert_badlands": "Desert or badlands", "hills": "Hills", "forest": "Forest", "plains": "Open land",
 }
 
-# Tier multipliers (game balance): strength x S, reach x lambda.
+# Tier multipliers (game balance): strength x S, reach x lambda; founding x the reach within which a newly founded
+# settlement joins the faction and the most settlements it holds (Phase 5, spec 03 section 2.5 "how many settlements
+# it founds": high "founds settlements often", low tiers "few settlements" / "few new settlements").
 TIERS = {
-    "high": dict(strength=1.25, reach=1.25),
-    "moderate": dict(strength=1.0, reach=1.0),
-    "low_trade": dict(strength=0.9, reach=0.9),
-    "low_consolidating": dict(strength=1.1, reach=0.75),
+    "high": dict(strength=1.25, reach=1.25, founding=1.25),
+    "moderate": dict(strength=1.0, reach=1.0, founding=1.0),
+    "low_trade": dict(strength=0.9, reach=0.9, founding=0.8),
+    "low_consolidating": dict(strength=1.1, reach=0.75, founding=0.75),
 }
 
 # Government -> tier, naval capacity, citations. The tiers are spec 03's table; `note` says what each source documents
@@ -115,7 +117,7 @@ LANG = {
                                              "sampled %5$s (%6$s real). Queued %7$s. Work %8$s ms in all; sampling %9$s ms "
                                              "for %10$s samples; %11$s evaluations.",
     "colonynations.command.territory.faction": "%1$s: %2$s chunks, %3$s sources, strongest %4$s, reach %5$s, naval %6$s, "
-                                               "drive %7$s.",
+                                               "drive %7$s (modifier %8$s, founding reach %9$s).",
     "colonynations.command.territory.recompute": "Recomputing all territory in %1$s, a slice per tick.",
     "colonynations.command.territory.unknown": "No territory for %1$s in this dimension.",
     # Phase 4: border adjacency (design section 10)
@@ -160,7 +162,8 @@ def write(data, lang, write_json):
         write_json(os.path.join(data, "terrain_costs", tid + ".json"), body)
     for gov, d in DRIVES.items():
         tier = TIERS[d["tier"]]
-        body = dict(tier=d["tier"], strength=tier["strength"], reach=tier["reach"], naval=d["naval"], basis=d["basis"])
+        body = dict(tier=d["tier"], strength=tier["strength"], reach=tier["reach"], founding=tier["founding"], naval=d["naval"],
+                    basis=d["basis"])
         if d.get("unverified"):
             body["unverified"] = True
         write_json(os.path.join(data, "expansion_drive", gov + ".json"), body)

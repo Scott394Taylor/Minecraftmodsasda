@@ -240,10 +240,17 @@ public final class TerritoryAdjacency
                     final double c1 = e.cost(x, z, a);
                     final double c2 = e.cost(x, z, b);
                     return c1 < 0 || c2 < 0 ? -1 : (c1 + c2) / 2;
-                }, e.rules().minCost(), maxNodes)));
+                }, (minCost(e, a) + minCost(e, b)) / 2, maxNodes)));
             }
         }
         capitalDistance.keySet().retainAll(wanted);
+    }
+
+    /** The least cost of any chunk for a faction: a road's only if it has roads (CapitalPath's estimate). */
+    private static double minCost(final TerritoryEngine e, final String faction)
+    {
+        final com.aexm.colonynations.territory.Influence.FactionInput in = e.input(faction);
+        return e.rules().minCost(in == null || !in.roads.isEmpty());
     }
 
     /** Runs queued capital searches within the per-tick time ({@code pathMicrosPerTick}). */

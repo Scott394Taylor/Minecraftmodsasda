@@ -56,6 +56,18 @@ Open decisions of the spec, defaults kept and flagged:
   at full pressure towards 20 x pressure, disputes 0.002 per contested chunk a day up to 0.025 (= the chance of any AI
   incident, 1/40), proximity weights 0.35 / 0.25 / 0.30 / 0.10 with capital scale 40, caravan risk cut 0.25, border
   project value 4. All server config ([design.md](design.md) section 10.4).
+- **D-T13 Readings of spec 03 section 2.5 modifiers and tier effects (Phase 5).** (1) The goal modifier is the goals'
+  own `expansion` factor (spec 02) weighted by 0.3; (2) leader traits: Ambitious +0.1, Cautious -0.1 (game balance,
+  no historical claim); (3) Balance of Power is a hook at 1 until module 04; (4) the product is kept within 0.7 to 1.4;
+  (5) "founding settlements more or less often" is read as the reach within which, and the number up to which, new
+  settlements join the faction (Colony Nations founds where sites are found, not on a timer): high 1.25, moderate 1,
+  low (trade) 0.8, low (consolidating) 0.75; (6) "a port or harbour" is the finished `bridge_harbor` joint project
+  until a MineColonies building is known to mark one (R-T7). All config under `territory.drive`
+  ([design.md](design.md) sections 11.1 and 11.2).
+- **D-T14 Borders and war frequency (measured, defaults kept; optional for Scott).** In the 200-day soak (3 seeds, 10
+  AI factions) borders raised wars declared from 3 to 5 and hostile pairs at day 200 from 2 to 5, with 26 Border
+  Disputes ([design.md](design.md) section 11.5). That is the spec's intent (borders matter) at a modest rate. If play
+  shows too many border wars, the levers are `territory.adjacency.disputeChanceMax` (0.025) and `driftCap` (20).
 
 ## Risks
 
@@ -63,12 +75,12 @@ Open decisions of the spec, defaults kept and flagged:
 |---|---|---|
 | R-T1 | Xaero changes `HighlighterRegistry.end()` or the highlighter classes in a later version | Mixins fail loudly at client start only when that map is installed; re-verify on every Xaero update (Phase 2) |
 | R-T2 | Terralith and other modded biomes may lack `c:` tags (`UNVERIFIED`) | Untagged biomes fall back to plains 1.0 plus slope bands, so relief still raises cost; `terrain_costs/` is data and can add tags |
-| R-T3 | `ChunkGenerator#getBaseHeight` cost on the pack's real generator is unknown; the GameTest world is superflat | Sampling is time-sliced (16 chunks per check) and cached for good; Phase 5 measures it on a noise world |
+| R-T3 | `ChunkGenerator#getBaseHeight` cost on the pack's real generator is unknown; the GameTest world is superflat | Sampling is time-sliced (16 chunks per check) and cached for good. Phase 5: the GameTest times the server's estimate path on the vanilla overworld noise generator (design 11.4, 11.7); the pack's Terralith is R-T23 |
 | R-T4 | Claims grow when huts are built; territory learns new claims at dawn or when a chunk loads | Up to one in-game day where a fresh claim lies outside its faction's land; dawn refresh forces it inside |
 | R-T5 | The footprint cap (40 chunks) could cut a very strong source | Strongest possible source reaches 37.4 chunks (design 3.2); the cap only bounds work |
 | R-T6 | Estimated and real heights differ (generator surface vs real ground) | Estimates are refined on load; a change of 4 blocks or more or of rule recomputes the factions covering it at dawn |
-| R-T7 | MineColonies 1.1.1420 has no building that marks a port or harbour (`UNVERIFIED`; not checked) | Naval capacity from drive and Seafaring trait (D-T4); Phase 5 revisits |
-| R-T8 | Tick cost with many factions | 500 microsecond budget per tick shared by dimensions; GameTest logs slice times; Phase 5 report with 20 factions and 60 settlements |
+| R-T7 | MineColonies 1.1.1420 has no building that marks a port or harbour (`UNVERIFIED`: the MineColonies wiki's front page names none, which is not a full list; the source was not searched) | Naval capacity from drive and Seafaring trait (D-T4), and since Phase 5 from a finished `bridge_harbor` joint project (D-T13) |
+| R-T8 | Tick cost with many factions | Measured in Phase 5 (design 11.3): 20 factions and 70 settlements with every field recomputed daily average under 20 us per tick (limit 1,000); cold start 8.3 us per tick; `TerritoryPerfTest` fails above 1 ms. Synthetic sampler; the real generator's sample cost is R-T3/R-T23 |
 | R-T9 | Save grows with explored area (terrain cache per sampled chunk) | Only footprint chunks are sampled; GameTest logs the save size |
 | R-T10 | Pack's Xaero, FTB Chunks and claim-map addons and their versions | Resolved in Phase 2 from the pack manifest (2026-12-02 snapshot): World Map 1.47.0, Minimap 26.6.0, FTB Chunks 2101.1.24, FTB Chunks x Xaero's Compat 1.4.0; no MineColonies map addon. Re-check after a pack update |
 | R-T11 | Xaero's edge order of the five chunk colours (north, east, south, west) is read from one addon's source, not from Xaero | In-game check: a territory's outline must sit on its outer edge; if lines appear inside instead, swap the order in `TerritoryColors.DX/DZ` |
@@ -80,6 +92,8 @@ Open decisions of the spec, defaults kept and flagged:
 | R-T17 | Xaero's Minimap "Fair-Play" edition has another mod id (`xaerominimapfair`, `UNVERIFIED`) | The Minimap Mixin applies only with `xaerominimap` (the pack's edition, ground-truth section 1); the World Map layer, toast and schematic map work either way |
 | R-T18 | The crossing check runs every 10 ticks, so a player on a fast mount or elytra can skip a narrow strip of land without an event | Acceptable for a toast; mods needing every chunk should listen to their own movement events. The event says the chunk it saw |
 | R-T19 | Mode "explored": when the player first comes near an unmet faction's land the palette changes, and every region in the radius is resent | Same bound as R-T15; happens once per newly found faction |
-| R-T20 | The pure soak tests (`FactionSoakTest`) run without territory, so how border drift and disputes change war frequency (R-G20) is not measured | Defaults keep disputes at most the existing incident rate and the drift bounded; Phase 5's 20-faction soak with territory reports wars and disputes; all numbers are config |
-| R-T21 | Capital searches use the least chunk cost (0.5, a road) as A*'s estimate, while most land costs 1 or more, so a search expands more chunks than needed | Bounded by `pathMaxNodes` 20,000 and 100 microseconds a tick, once a day; Phase 5 measures it with 20 factions |
+| R-T20 | How border drift and disputes change war frequency (R-G20) | Measured in Phase 5 (design 11.5): wars 3 to 5, hostile pairs 2 to 5 in 3 seeds x 200 days x 10 factions; defaults kept (D-T14); all numbers are config |
+| R-T21 | Capital searches use the least chunk cost as A*'s estimate, so a search expands more chunks than needed | Phase 5: the estimate leaves roads out when neither faction has one (1.0 instead of 0.5, still a lower bound) and distances live in a primitive map: 256 to 74 ms a day for 50 searches on the same world; 55 searches 107 ms a day with 20 factions, run at 100 us a tick (design 11.3) |
+| R-T23 | The pack's Terralith (with TerraBlender and Lithostitched) replaces the overworld's terrain and biomes; its cost per estimated sample is not measured (the GameTest has vanilla only) | Every sample is cached and saved, so the cost is paid once per chunk, inside the 500 us budget; a slower generator only makes the cold start take more ticks. `/colonynations territory stats` shows sampling time and samples on Scott's world (time / samples = mean, real samples included) |
+| R-T24 | About one slice in 300 takes over 2 ms in the benchmark; the slow step differs on every run, which fits pauses from outside the engine (garbage collection, JIT, a shared machine), not proven | 99th percentile 0.9 ms; the largest unsliced unit (building the ownership job) is about 0.7 ms; watch the GameTest's slice line |
 | R-T22 | Region-by-region upkeep depends on the ownership pass reporting every region where an owner, contested flag or contested runner-up changed; another writer of the map would leave the counts stale | The map is written only by the ownership pass and the save loader (full count after loading); the GameTest compares the counts kept during a real run with a full count |

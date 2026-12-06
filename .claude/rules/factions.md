@@ -272,7 +272,21 @@ paths:
   contested land). API `territoryAdjacency`, `territoryNeighbours`, `BorderDisputeEvent`; `/colonynations territory
   adjacency <faction>`; config `territory.adjacency`. Tests `AdjacencyTest` (15), `ProjectsTest` (+1), GameTest step 7.
   D-T11 readings, D-T12 defaults, R-T20..R-T22. Outposts (05) and religion (07) wait for their modules.
-- Next: Territory Phase 5 (drive tuning, performance report with 20 factions and 60 settlements, compatibility
-  notes), then specs 04 to 08.
+  Merged as PR #49 (merge 9e0ee7b, CI green first try).
+- Territory Phase 5 (0.30.0-territory5), the last of spec 03: design section 11. Drive modifier
+  `TerritoryInputs.driveModifier` = clamp(goal x traits x power, 0.7, 1.4): goal = 1 + 0.3 x (Goals `expansion`
+  factor - 1), leader traits' `expansionDrive` (Ambitious +0.1, Cautious -0.1, in `tools/textgen/government.py`), power
+  = hook `TerritoryInputs.balanceOfPower` (1 until spec 04 sets it). Founding reach = clamp(Goals.reach x tier
+  `founding`, 0.4, 1.6) (`Founding.foundingReach`; tiers 1.25/1.0/0.8/0.75 in `expansion_drive/*.json`), scaling both
+  `joinDistance` and `maxSettlements`. A COMPLETE `bridge_harbor` joint project gives both partners naval capacity
+  (`TerritoryInputs.harbour`; R-T7 no MineColonies port building known). Config `territory.drive` (`goalWeight`,
+  `modifierMin`, `modifierMax`, `harbourGivesNaval`, `tierFounding`). `CapitalPath` uses `LongFloatMap` and estimate
+  `TerrainRules.minCost(roads)` (roads only if a side has roads). `TerritoryService.estimate` (public) is the
+  unloaded-chunk sample path; `TerrainProbe.biomeTags(BiomeSource, RandomState, ...)`. Tests `DriveTest` (4),
+  `TerritoryPerfTest` (20 factions/70 settlements benchmark printing `[perf]`; same borders at any slice size),
+  `FactionSoakTest#twoHundredDaysWithAndWithoutTerritory` (wars 3 -> 5, D-T14), GameTest step 8 (vanilla overworld
+  noise generator sample cost). Puretest must run from the repo (TestContent reads `src/main/resources` relative to
+  the working directory; from elsewhere content is empty). D-T13, D-T14, R-T23, R-T24.
+- Next: specs 04 to 08 (04 Balance of Power first; it sets `TerritoryInputs.balanceOfPower`).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

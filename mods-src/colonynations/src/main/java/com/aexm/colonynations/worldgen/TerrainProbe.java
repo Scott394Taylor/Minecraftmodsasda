@@ -9,9 +9,11 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
@@ -33,8 +35,13 @@ public final class TerrainProbe
     public static Set<String> biomeTags(final ServerLevel level, final int x, final int y, final int z)
     {
         final ServerChunkCache cache = level.getChunkSource();
-        final Holder<Biome> biome = cache.getGenerator().getBiomeSource()
-            .getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), cache.randomState().sampler());
+        return biomeTags(cache.getGenerator().getBiomeSource(), cache.randomState(), x, y, z);
+    }
+
+    /** Biome tags at a block from any biome source and its random state (the territory benchmark uses the vanilla overworld's). */
+    public static Set<String> biomeTags(final BiomeSource source, final RandomState random, final int x, final int y, final int z)
+    {
+        final Holder<Biome> biome = source.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), random.sampler());
         final Set<String> tags = new LinkedHashSet<>();
         biome.tags().forEach(t -> tags.add(t.location().toString()));
         return tags;

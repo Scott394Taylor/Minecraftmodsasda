@@ -77,7 +77,16 @@ public final class TerrainRules
      */
     public double minCost()
     {
-        double min = roadCost > 0 ? roadCost : Double.MAX_VALUE;
+        return minCost(true);
+    }
+
+    /**
+     * As {@link #minCost()}, leaving roads out when the faction has none (a tighter bound, so a capital search looks at
+     * fewer chunks).
+     */
+    public double minCost(final boolean roads)
+    {
+        double min = roads && roadCost > 0 ? roadCost : Double.MAX_VALUE;
         for (final TerrainCostDef d : classifiers)
         {
             min = Math.min(min, d.cost);

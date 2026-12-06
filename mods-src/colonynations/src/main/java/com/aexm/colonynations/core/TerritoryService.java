@@ -24,8 +24,11 @@ import com.minecolonies.api.util.ColonyUtils;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
@@ -223,7 +226,7 @@ public final class TerritoryService
                 ColonyNations.LOGGER.info("[colonynations] territory {}: terrain_costs changed, terrain will be sampled again", id);
             }
             d.engine.setParams(NationsConfig.territoryParams());
-            d.engine.setInputs(TerritoryInputs.build(state, content, d.engine.params(), id, state.day));
+            d.engine.setInputs(TerritoryInputs.build(state, content, d.engine.params(), NationsConfig.driveParams(), id, state.day));
             if (newDay)
             {
                 refreshClaims(d, state);
@@ -344,21 +347,32 @@ public final class TerritoryService
         final int z = (cz << 4) + 8;
         final ServerChunkCache chunks = level.getChunkSource();
         final LevelChunk loaded = chunks.getChunkNow(cx, cz);
-        final int surface;
-        final int floor;
-        if (loaded != null)
+        if (loaded == null)
         {
-            surface = TerrainProbe.groundTop(level, x, z) + 1;
-            floor = loaded.getHeight(Heightmap.Types.OCEAN_FLOOR, 8, 8) + 1;
+            estimate(chunks.getGenerator(), chunks.randomState(), level, cx, cz, cache, rules);
+            return true;
         }
-        else
-        {
-            surface = chunks.getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, chunks.randomState());
-            floor = chunks.getGenerator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, chunks.randomState());
-        }
+        final int surface = TerrainProbe.groundTop(level, x, z) + 1;
+        final int floor = loaded.getHeight(Heightmap.Types.OCEAN_FLOOR, 8, 8) + 1;
         final Set<String> tags = TerrainProbe.biomeTags(level, x, surface, z);
-        cache.put(cx, cz, rules.classify(tags, surface, Math.min(surface, floor)), surface, loaded != null);
+        cache.put(cx, cz, rules.classify(tags, surface, Math.min(surface, floor)), surface, true);
         return true;
+    }
+
+    /**
+     * Estimates one chunk from a generator's plan, never loading it: planned surface and ocean floor at the chunk's
+     * centre ({@code getBaseHeight} with {@code WORLD_SURFACE_WG} / {@code OCEAN_FLOOR_WG}) and the biome source's tags at
+     * the surface. Public so the GameTest can time it against the vanilla overworld generator (design section 11.4).
+     */
+    public static void estimate(final ChunkGenerator generator, final RandomState random, final LevelHeightAccessor heights, final int cx,
+                                final int cz, final TerrainCache cache, final TerrainRules rules)
+    {
+        final int x = (cx << 4) + 8;
+        final int z = (cz << 4) + 8;
+        final int surface = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, random);
+        final int floor = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, heights, random);
+        final Set<String> tags = TerrainProbe.biomeTags(generator.getBiomeSource(), random, x, surface, z);
+        cache.put(cx, cz, rules.classify(tags, surface, Math.min(surface, floor)), surface, false);
     }
 
     /** Posts the engine's changes as API events and marks the save dirty. */

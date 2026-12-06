@@ -159,7 +159,9 @@ public final class TerritoryCommands
         }
         final ExpansionDriveDef drive = TerritoryInputs.drive(svc.content(), n);
         say(ctx, "colonynations.command.territory.faction", Component.literal(n.name), d.engine.map.chunksOf(id).size(), in.sources.size(),
-            r2(in.strongest()), r2(in.lambda), in.naval, Component.translatable("colonynations.expansion." + drive.tier));
+            r2(in.strongest()), r2(in.lambda), in.naval, Component.translatable("colonynations.expansion." + drive.tier),
+            r2(TerritoryInputs.driveModifier(svc.content(), n, NationsConfig.driveParams())),
+            r2(com.aexm.colonynations.nation.Founding.foundingReach(svc.content(), n, NationsConfig.foundingSettings())));
         return 1;
     }
 

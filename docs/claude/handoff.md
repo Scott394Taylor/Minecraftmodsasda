@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.28.0-territory3 | 0.6.1-tools (no Government yet) | Territory (Factions 03) Phase 4 (0.29.0-territory4) | Factions 03 Phase 5, then 04-08 | `docs/specs/factions/03_...` + `mods-src/colonynations/docs/territory/roadmap.md` |
+| Colony Nations | 0.29.0-territory4 | 0.6.1-tools (no Government yet) | Territory (Factions 03) Phase 5 (0.30.0-territory5) | Factions 04 Balance of Power, then 05-08 | `docs/specs/factions/03_...` + `mods-src/colonynations/docs/territory/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -196,7 +196,8 @@ check every addon still needs.
   compile-only, CurseMaven 9067173 = the pack's 26.6.0), `FactionEnteredEvent` + "You are entering [Faction]" toast
   (30 s cooldown per faction, D-T10), server visibility mode `explored` (D-T9; explored chunks saved per player and
   dimension in `colonynations_explored`).
-- Open: Territory Phase 4 (0.29.0-territory4, design section 10): border adjacency. Pure `territory/Adjacency` (border
+- Territory Phase 4 (0.29.0-territory4, design section 10), PR #49, merged 9e0ee7b by the Factions thread (CI green
+  first try): border adjacency. Pure `territory/Adjacency` (border
   edges and contested chunks per pair, kept region by region from `OwnershipJob.adjacencyRegions`), `CapitalPath`
   (A* over sampled chunks, time-sliced), `BorderEffects` (formulas), `BorderDay` (daily drift and AI Border Disputes =
   incident `border_skirmish` + casus belli), `Traffic` (caravans and player crossings, memory only); server
@@ -210,7 +211,13 @@ check every addon still needs.
   Pack Xaero versions come from `pack/manifest.json` (World Map 1.47.0, Minimap 26.6.0).
 - In-game checks for Scott once installed: outline on the outer edge (R-T11), territory under or beside FTB claim
   colours (R-T13), semicolon toggles, F6 opens the map, territory on the Minimap (R-T16), the entering toast.
-- Next: Territory Phase 5 (`docs/territory/roadmap.md`), then specs 04 to 08.
+- Open: Territory Phase 5 (0.30.0-territory5, design section 11), the last phase of spec 03: drive modifier from
+  goals, Ambitious/Cautious leaders and a Balance of Power hook (`TerritoryInputs.balanceOfPower`, for spec 04),
+  founding reach by drive tier, naval capacity from a finished harbour project, benchmark `TerritoryPerfTest` (20
+  factions, 70 settlements: under 20 us per tick averaged over a day), the vanilla noise generator's sample cost in
+  the GameTest (step 8), a 200-day soak with and without borders (wars 3 -> 5, D-T14), compatibility notes from the
+  pack manifest. D-T13, D-T14, R-T23, R-T24.
+- Next: specs 04 to 08, starting with 04 Balance of Power.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

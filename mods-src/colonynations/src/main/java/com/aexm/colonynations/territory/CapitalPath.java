@@ -1,8 +1,5 @@
 package com.aexm.colonynations.territory;
 
-import java.util.HashMap;
-import java.util.Map;
-
 /**
  * Capital proximity (spec 03 section 4 "cost distance between their capitals"; docs/territory/design.md section 10.2):
  * the cheapest path between two capitals' chunks over the same terrain costs that shape influence. A step to one of the
@@ -32,8 +29,9 @@ public final class CapitalPath
     private final Costs costs;
     private final double minCost;
     private final int maxNodes;
-    private final Map<Long, Float> best = new HashMap<>();
-    private final Map<Long, Float> chunkCost = new HashMap<>();
+    private static final float NONE = Float.NaN;
+    private final LongFloatMap best = new LongFloatMap(1024);
+    private final LongFloatMap chunkCost = new LongFloatMap(1024);
     private final FloatHeap open = new FloatHeap();
     private boolean started;
     private boolean done;
@@ -67,8 +65,8 @@ public final class CapitalPath
     private float cost(final int x, final int z)
     {
         final long k = Grid.key(x, z);
-        Float c = chunkCost.get(k);
-        if (c == null)
+        float c = chunkCost.get(k, NONE);
+        if (Float.isNaN(c))
         {
             c = (float) costs.cost(x, z);
             chunkCost.put(k, c);
@@ -106,7 +104,7 @@ public final class CapitalPath
             open.pop();
             final int x = Grid.x(k);
             final int z = Grid.z(k);
-            final float g = best.get(k);
+            final float g = best.get(k, Float.POSITIVE_INFINITY);
             if (f > g + estimate(x, z) + 1e-3f)
             {
                 continue; // a stale entry
@@ -141,8 +139,7 @@ public final class CapitalPath
                     final float step = (dx != 0 && dz != 0) ? SQRT2 : 1f;
                     final float ng = g + step * (here + c) * 0.5f;
                     final long nk = Grid.key(nx, nz);
-                    final Float old = best.get(nk);
-                    if (old == null || ng < old)
+                    if (ng < best.get(nk, Float.POSITIVE_INFINITY))
                     {
                         best.put(nk, ng);
                         open.push(ng + estimate(nx, nz), nk);
