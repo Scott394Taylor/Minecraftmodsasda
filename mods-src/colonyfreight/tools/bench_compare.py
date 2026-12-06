@@ -63,7 +63,8 @@ def table(van, dis):
     if van and dis and num(van.get("leadMeanSeconds")) and num(dis.get("leadMeanSeconds")) and van["leadMeanSeconds"] > 0:
         cut = (van["leadMeanSeconds"] - dis["leadMeanSeconds"]) / van["leadMeanSeconds"] * 100
         shares = [r["requestsCompleted"] / r["requestsCreated"] * 100 if r.get("requestsCreated") else 0.0 for r in (van, dis)]
-        print(f"\nMean lead time is {cut:.1f}% lower in dispatch mode "
+        direction = f"{cut:.1f}% lower" if cut >= 0 else f"{-cut:.1f}% higher"
+        print(f"\nMean lead time is {direction} in dispatch mode "
               f"(({van['leadMeanSeconds']} - {dis['leadMeanSeconds']}) / {van['leadMeanSeconds']}). "
               f"Orders completed: vanilla {shares[0]:.1f}%, dispatch {shares[1]:.1f}%.")
         if min(shares) < MIN_COMPLETED_SHARE:

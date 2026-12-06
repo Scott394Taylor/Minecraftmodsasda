@@ -56,6 +56,12 @@ Structurize's format, but not yet placed with the build tool (docs/05).
 Phase 2 is built to remove Phase 1's limit (a far-away Critical task losing to nearby work); not yet checked in game.
 Roles change which work a courier gets, not how much it carries (docs/03 section 6).
 
+**Benchmark (Phase 6b, docs/08):** on GitHub Actions, 10 in-game days, 62 citizens, 8 couriers. At normal load the
+Dispatcher makes mean lead time 75% longer than plain MineColonies (435.2 s vs 248.6 s); at heavy load both modes
+fall behind and end about equal. The target (30% lower) is missed. Until that is fixed, a colony without a seated
+Dispatcher keeps MineColonies' own courier behaviour. Five GameTests (reservations, preemption, vanilla toggle, addon
+removal, Depot restock) pass.
+
 ## Build
 
 CI (`.github/workflows/colonyfreight.yml`) builds against the pack's exact jars through CurseMaven and uploads the

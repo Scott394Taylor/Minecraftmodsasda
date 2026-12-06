@@ -28,6 +28,10 @@ A single colony scan is not split; if one scan alone is longer than the budget i
 (risk R4). `/colonyfreight status` shows the last measured scan time in microseconds so this can be checked in
 Scott's real world.
 
+Measured in the Phase 6b benchmark (docs/08; 62 citizens, 8 couriers, Dispatcher seated): mean 0.005 ms per tick at
+normal load and 0.008 ms at heavy load, but single passes reached 13.1 ms and 19.3 ms, and 136 of 243,259 ticks (normal) and 636 of 263,999 (heavy)
+went over the 1 ms budget. R4 is real: a Dispatcher pass needs to be split across ticks to hold the budget.
+
 ## Measurement plan
 
 - In game: `/colonyfreight status` after a few minutes in the main colony; target < 200 microseconds per scan.
