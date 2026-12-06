@@ -29,6 +29,8 @@ public final class FreightScheduler
     private static long ticks;
     /** Slowest single tick seen (nanoseconds). */
     private static long maxNanos;
+    /** Ticks that took longer than the configured tick budget. */
+    private static long overBudget;
 
     private FreightScheduler()
     {
@@ -39,10 +41,10 @@ public final class FreightScheduler
         QUEUE.clear();
     }
 
-    /** {total nanos, ticks, max nanos} spent by Colony Freight on the server thread since the last reset. */
+    /** {total nanos, ticks, max nanos, ticks over budget} spent by Colony Freight on the server thread since the last reset. */
     public static long[] cost()
     {
-        return new long[] {totalNanos, ticks, maxNanos};
+        return new long[] {totalNanos, ticks, maxNanos, overBudget};
     }
 
     public static void resetCost()
@@ -50,6 +52,7 @@ public final class FreightScheduler
         totalNanos = 0;
         ticks = 0;
         maxNanos = 0;
+        overBudget = 0;
     }
 
     public static void onServerTick(final ServerTickEvent.Post event)
@@ -65,6 +68,10 @@ public final class FreightScheduler
             totalNanos += dt;
             ticks++;
             maxNanos = Math.max(maxNanos, dt);
+            if (FreightConfig.loaded() && dt > FreightConfig.TICK_BUDGET_MICROS.get() * 1000L)
+            {
+                overBudget++;
+            }
         }
     }
 

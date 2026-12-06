@@ -13,6 +13,7 @@ ROWS = [
     ("Still open at the end", "requestsOpenAtEnd", ""),
     ("Failed or cancelled", "requestsFailedOrCancelled", ""),
     ("Mean lead time", "leadMeanSeconds", "s"),
+    ("Median lead time", "leadMedianSeconds", "s"),
     ("90th percentile lead time", "leadP90Seconds", "s"),
     ("Builder order mean lead time", "builderLeadMeanSeconds", "s"),
     ("Stacks delivered", "stacksDelivered", ""),
@@ -23,6 +24,7 @@ ROWS = [
     ("Server tick, 99th percentile", "tickP99Ms", "ms"),
     ("Colony Freight time per tick, mean", "colonyFreightMeanMsPerTick", "ms"),
     ("Colony Freight slowest tick", "colonyFreightMaxMs", "ms"),
+    ("Colony Freight ticks over its budget", "colonyFreightTicksOverBudget", ""),
     ("Server ticks measured", "serverTicks", ""),
     ("Wall-clock time", "wallSeconds", "s"),
 ]

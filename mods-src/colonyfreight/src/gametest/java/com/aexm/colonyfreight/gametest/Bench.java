@@ -442,6 +442,7 @@ final class Bench
         o.addProperty("requestsOpenAtEnd", open.size());
         o.addProperty("requestsFailedOrCancelled", failed);
         o.addProperty("leadMeanSeconds", sec(mean(leads)));
+        o.addProperty("leadMedianSeconds", sec(percentile(leads, 0.5)));
         o.addProperty("leadP90Seconds", sec(percentile(leads, 0.9)));
         o.addProperty("builderLeadMeanSeconds", sec(mean(builderLeads)));
         o.addProperty("stacksDelivered", stacksDelivered);
@@ -454,6 +455,8 @@ final class Bench
         final long[] cost = FreightScheduler.cost();
         o.addProperty("colonyFreightMeanMsPerTick", cost[1] == 0 ? 0.0 : ms((double) cost[0] / cost[1]));
         o.addProperty("colonyFreightMaxMs", ms(cost[2]));
+        o.addProperty("colonyFreightTicksOverBudget", cost[3]);
+        o.addProperty("colonyFreightBudgetMs", FreightConfig.TICK_BUDGET_MICROS.get() / 1000.0);
         o.addProperty("wallSeconds", Math.round((System.nanoTime() - wallStart) / 1e9));
         final JsonArray perDay = new JsonArray();
         for (final List<Long> d : leadsByDay)
