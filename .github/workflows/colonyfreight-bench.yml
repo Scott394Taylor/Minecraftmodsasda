@@ -1,0 +1,87 @@
+name: colonyfreight-bench
+
+# The 10-day benchmark (Colony Freight deliverable 7): the same seeded workload on the same test colony, once with the
+# addon switched off (vanilla MineColonies couriers) and once in dispatch mode. Long: run it on purpose only.
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "In-game days per run"
+        default: "10"
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "mods-src/colonyfreight/**"
+      - ".github/workflows/colonyfreight-bench.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    # On push, only when the commit message asks for it: "[bench]" (10 days), "[bench-short]" (1 day) or "[bench-N]" (N days).
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[bench')
+    name: Benchmark (${{ matrix.mode }}, ${{ matrix.load }} load)
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [vanilla, dispatch]
+        # normal: 3 orders per consumer hut per day; heavy: 6 (more than 8 level-1 couriers can keep up with).
+        load: [normal, heavy]
+    defaults:
+      run:
+        working-directory: mods-src/colonyfreight
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Pick the run length
+        id: days
+        env:
+          INPUT_DAYS: ${{ github.event.inputs.days }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          days="${INPUT_DAYS:-10}"
+          case "$MESSAGE" in *"[bench-short]"*) days=1 ;; esac
+          # "[bench-4]" in the commit message runs 4 days (handy to look at a stall without a full run).
+          n=$(printf '%s' "$MESSAGE" | grep -oE '\[bench-[0-9]+\]' | head -n 1 | tr -dc '0-9' || true)
+          if [ -n "$n" ]; then days=$n; fi
+          echo "days=$days" >> "$GITHUB_OUTPUT"
+      - name: Run the benchmark
+        run: gradle --no-daemon --stacktrace runGameTestServer -Pbench=${{ matrix.mode }} -PbenchLoad=${{ matrix.load }} -PbenchDays=${{ steps.days.outputs.days }}
+      - name: Upload report and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: colonyfreight-bench-${{ matrix.mode }}-${{ matrix.load }}
+          path: |
+            mods-src/colonyfreight/run/benchmark/
+            mods-src/colonyfreight/run/logs/latest.log
+          if-no-files-found: ignore
+
+  compare:
+    name: Compare vanilla and dispatch
+    needs: bench
+    if: always() && needs.bench.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: colonyfreight-bench-*
+          path: bench
+      - name: Write the comparison
+        run: python3 -I mods-src/colonyfreight/tools/bench_compare.py bench >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the comparison
+        run: python3 -I mods-src/colonyfreight/tools/bench_compare.py bench > bench/comparison.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: colonyfreight-bench-comparison
+          path: bench/comparison.md

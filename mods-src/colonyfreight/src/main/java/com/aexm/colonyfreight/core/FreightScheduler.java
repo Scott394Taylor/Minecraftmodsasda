@@ -23,6 +23,15 @@ public final class FreightScheduler
 {
     private static final Deque<IColony> QUEUE = new ArrayDeque<>();
 
+    /** Total time spent in {@link #onServerTick} since start (nanoseconds); read by the benchmark harness. */
+    private static long totalNanos;
+    /** Server ticks counted in {@link #totalNanos}. */
+    private static long ticks;
+    /** Slowest single tick seen (nanoseconds). */
+    private static long maxNanos;
+    /** Ticks that took longer than the configured tick budget. */
+    private static long overBudget;
+
     private FreightScheduler()
     {
     }
@@ -32,7 +41,41 @@ public final class FreightScheduler
         QUEUE.clear();
     }
 
+    /** {total nanos, ticks, max nanos, ticks over budget} spent by Colony Freight on the server thread since the last reset. */
+    public static long[] cost()
+    {
+        return new long[] {totalNanos, ticks, maxNanos, overBudget};
+    }
+
+    public static void resetCost()
+    {
+        totalNanos = 0;
+        ticks = 0;
+        maxNanos = 0;
+        overBudget = 0;
+    }
+
     public static void onServerTick(final ServerTickEvent.Post event)
+    {
+        final long t = System.nanoTime();
+        try
+        {
+            tick(event);
+        }
+        finally
+        {
+            final long dt = System.nanoTime() - t;
+            totalNanos += dt;
+            ticks++;
+            maxNanos = Math.max(maxNanos, dt);
+            if (FreightConfig.loaded() && dt > FreightConfig.TICK_BUDGET_MICROS.get() * 1000L)
+            {
+                overBudget++;
+            }
+        }
+    }
+
+    private static void tick(final ServerTickEvent.Post event)
     {
         if (!FreightConfig.loaded() || !FreightConfig.ENABLED.get())
         {

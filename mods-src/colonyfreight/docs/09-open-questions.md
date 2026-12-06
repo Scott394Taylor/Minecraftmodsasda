@@ -84,3 +84,16 @@ All answered on 2026-12-05.
   the Zones page shows zones and ABC classes as advice only.
 - **D27** Per-courier "today" numbers (utilization, blocks) are kept in memory and start over after a server restart;
   the colony-wide KPI history is saved.
+- **D28** The benchmark colony is built by the GameTest harness (pasted Colonial blueprints, Warehouse level 4,
+  level 1 courier huts, consumer huts without workers) instead of a saved Structurize scan with a working builder and
+  crafter chains; the harness places the orders itself (seeded `Workload`), so both modes get exactly the same work.
+- **D29** The benchmark cures sick citizens at once, in both modes. Without it every courier was ill by day 4 (no
+  hospital) and the runs measured illness, not logistics. A real colony with a hospital will lose some courier time
+  to illness in either mode.
+- **D30** The addon removal GameTest switches Colony Freight off at runtime instead of removing the jar and loading
+  the save again; it does not cover a save with Depots or Freight Docks loaded without the mod (docs/07 R19).
+- **D31** No GameTests yet for Dock put-away and KPI sampling (docs/08 listed them as wanted, they are not in the spec's
+  test list).
+- **D32** The Phase 6 benchmark target (at least 30% lower mean lead time) is missed: +75% at normal load, no
+  difference at heavy load (docs/08). Causes found so far: queue imbalance from filling courier queues ahead, work
+  left in queues at night, and large-order waves throttling builder orders.

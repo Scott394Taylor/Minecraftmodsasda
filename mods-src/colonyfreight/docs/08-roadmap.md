@@ -10,30 +10,100 @@
 | **3 (this PR)** | Stock reservations per rack (no two couriers sent for the same stack), rack zones (`/colonyfreight zone`), ABC velocity classes, storage advice (overflow, misplaced, fast movers, dead stock), movement ledger, daily cycle count with discrepancy events, Stock page in the Dispatch tab (no new buildings: Q2/Q8) | CI green (build + JUnit, incl. `ReservationBookTest`). **Still open:** in game, two deliveries from one rack never exceed its stock; a stack taken by hand shows up as "left without a courier task" the next day; the Stock page matches the racks |
 | **4 (this PR)** | Districts (auto k-means + player boxes by command), Depot building with 5 generated blueprint levels, forward stock (player and automatic rules), replenishment through normal MineColonies requests, Depot tab, district/depot commands | CI green (build + JUnit + blueprint check). Benchmark: met **in a model** (`RunLengthModel`, docs/02 3.1): 300.3 -> 178.1 blocks per stack (41%) for neighbourhoods 150 blocks out, 61.7 -> 45.9 (26%) at 30 blocks. **Still open:** the Depot replenishment GameTest (needs a running game); in game, the build tool lists and places the Depot; a hut in a Depot's district is served from the Depot; a Depot below min orders exactly one restock |
 | **5 (this PR)** | Freight Dock building (5 generated blueprint levels, staging, put-away through MineColonies pickups, Dock tab, `dock` commands, API `receiveFreight`); companion links over IMC (route costs, crew pairing with native spouse fallback, planned demand, `freight_dock` for caravans); pack animals / carts research (Q7: not built, docs/03 section 9) | CI green (build + JUnit + blueprint check). Each companion optional: met, Colony Freight runs with none (all links optional, `CompatDetector` only logs). **Still open:** caravan freight staged and put away **in game**: needs a companion to send caravans through `freight_dock` (docs/07) or a test with `/colonyfreight dock receive`; the build tool places the Dock; a Dock pickup is assigned and the Dock empties into the Warehouse |
-| **6 (two PRs)** | **6a (this PR):** the rest of the Dispatch tab (board filter, pin, reassign, cancel, ETA; KPIs, Rules, Zones and Network Map pages), all 9 KPIs with 7-day history, the hut Deliveries tab, `/colonyfreight kpi`, balance review (docs/10). **6b (next PR):** benchmark harness and GameTests on GitHub Actions (Scott chose GitHub for long runs, 2026-12-05) | 6a: CI green (build + JUnit). 6b: benchmark report with real numbers |
+| **6 (two PRs)** | **6a (this PR):** the rest of the Dispatch tab (board filter, pin, reassign, cancel, ETA; KPIs, Rules, Zones and Network Map pages), all 9 KPIs with 7-day history, the hut Deliveries tab, `/colonyfreight kpi`, balance review (docs/10). **6b (second PR):** benchmark harness and GameTests on GitHub Actions (Scott chose GitHub for long runs, 2026-12-05) | 6a: CI green (build + JUnit). 6b: benchmark report with real numbers: **done, target missed** (below); 5 GameTests green |
 
-## Benchmark harness (Phase 6, design)
+## Benchmark (Phase 6b): harness and results
 
-- Fixed seed, superflat world, a colony placed from a saved Structurize scan: Town Hall, Warehouse L3, 8 Courier's
-  Huts, 60 citizens, builder + 6 crafters + cook + farms + mines.
-- Workload: builder upgrading a large building (includes a 2000+ block order), crafter chains, daily food.
-- Run 10 in-game days with `mode vanilla`, then the same save with `mode dispatch`. Record: mean and p90 lead time
-  (`KpiWindow`), courier distance per stack, stockouts (requests reaching the player), tick cost (scan nanos +
-  server MSPT).
-- Target: >= 30% lower mean lead time, no tick-cost increase beyond the 1 ms budget. Real numbers are reported
-  even if the target is missed. Phase 1 alone is **not expected** to reach 30% (docs/03 3.1); Phase 2 is the first phase that could.
+### How it runs
 
-## GameTests (planned, need a running game)
+GitHub Actions workflow `colonyfreight-bench.yml` (push with `[bench]`, `[bench-short]` = 1 day or `[bench-N]` = N days
+in the commit message, or run it by hand). It runs four GameTest servers in parallel: vanilla and dispatch mode, each at
+a normal and a heavy load, then `tools/bench_compare.py` writes one table per load. Reports are
+`run/benchmark/bench-<mode>-<load>.json` and are also printed to the job log.
 
-| Test | Phase |
-| --- | --- |
-| Reservations: two couriers, one stack, no double allocation | 3 |
-| Preemption: Critical task interrupts a Hauler, items return to reserved, count unchanged | 2 |
-| Vanilla toggle round trip: dispatch -> vanilla -> dispatch with open tasks; every request still resolves | 1/2 |
-| Addon removal: save, remove jar, load; all items in racks or courier inventories, colony ticks | 1/2 |
-| Depot replenishment: stock below reorder point creates exactly one replenishment task of the right size | 4 |
-| Dock put-away: received freight creates one pickup, couriers move all of it to the Warehouse, ledger shows IN lines | 5 |
-| KPI sampling: utilization and distance counters grow while couriers work; vanilla mode records them too | 6 |
+- Colony: built by the GameTest harness (`TestColony`), not from a saved scan (D28): town hall, Warehouse level 4
+  (93 racks), 8 courier huts (level 1, so a courier carries 2 stacks per trip), 12 consumer huts (builder, bakery,
+  blacksmith, sawmill, cookery, fletcher, dyer, glassblower, mechanic, composter, library, stonemason), 62 citizens.
+  In dispatch mode the citizen with the best Intelligence + Adaptability is seated as Dispatcher.
+- Workload (`Workload.java`, seed 6060, the same orders in both modes): Poisson arrivals per consumer hut between ticks
+  1000 and 10000 of each day, random item out of 16 and size 8/16/32/64; on days 1, 4 and 7 the builder also orders
+  30 stacks at once. **Normal load** 3 orders per hut per day (458 orders in 10 days), **heavy load** 6 (805 orders).
+  Orders are MineColonies `Stack` requests that the hut's own inventory may not answer, so a courier always delivers.
+- Fairness: the Warehouse is topped up to 6 stacks of every item each dawn; every citizen is fed every 2400 ticks;
+  a hut empties its inventory when an order completes; sick citizens are cured at once (D29). Both modes get the same
+  treatment. The run lasts 10 days plus 1 day with no new orders so late orders can finish.
+- Measures: lead time = order created to COMPLETED (polled every 20 ticks), mean / median / p90, builder orders
+  separately; courier distance (sampled every 20 ticks) per stack delivered; requests that reached the player
+  (stockouts); server tick time and Colony Freight's own time per tick (`FreightScheduler.cost()`).
+- A snapshot every quarter day (colony state, Warehouse queue, each courier's AI state, queue, inventory, illness)
+  is kept in the report's `timeline`; it is how the illness stall and the queue imbalance below were found.
+
+### Results (run 47591340961, commit a7b1adf, 2026-12-06)
+
+| 10 in-game days, 62 citizens, 8 couriers | Normal: vanilla | Normal: dispatch | Heavy: vanilla | Heavy: dispatch |
+| --- | --- | --- | --- | --- |
+| Orders created / completed | 458 / 458 | 458 / 458 | 805 / 679 | 805 / 647 |
+| Mean lead time | 248.6 s | 435.2 s (+75.1%) | 2,415.8 s | 2,435.3 s (+0.8%) |
+| Median lead time | 136 s | 182.7 s (+34.3%) | 2,568.5 s | 2,499 s (-2.7%) |
+| 90th percentile lead time | 875.3 s | 1,175.9 s (+34.3%) | 3,478 s | 3,921.4 s (+12.7%) |
+| Builder order mean lead time | 157.4 s | 558.4 s (+254.8%) | 2,040.3 s | 2,245.1 s (+10.0%) |
+| Courier blocks per stack | 270.2 | 278.9 (+3.2%) | 229.2 | 245.2 (+7.0%) |
+| Stockouts (requests to the player) | 0 | 0 | 0 | 0 |
+| Server tick, mean | 0.837 ms | 0.847 ms | 0.743 ms | 1.059 ms |
+| Colony Freight per tick, mean / slowest | 0 / 2.0 ms | 0.005 / 13.1 ms | 0 / 2.0 ms | 0.008 / 19.3 ms |
+| Ticks where Colony Freight passed its 1 ms budget | 2 | 136 | 2 | 636 |
+
+Percentages are (dispatch - vanilla) / vanilla. Each mode ran on its own GitHub runner, so small tick-time
+differences can come from the machine; the heavy-load server tick difference (+42.5%) is much larger than Colony
+Freight's own measured time (0.008 ms per tick) and I cannot confirm its cause. A second heavy-load pair (run
+47590171684) gave the same picture: 664 vs 638 orders completed, mean 2,732.8 s vs 2,736.8 s. Two earlier 1-day
+trials gave dispatch -7.1% and +3.4% mean lead time against vanilla, so differences of a few percent are within
+run-to-run noise (MineColonies' citizen AI is not deterministic even with the same orders).
+
+**Verdict: the target (at least 30% lower mean lead time) is missed.** At normal load the Dispatcher makes mean lead
+time 75% longer. At heavy load 8 level-1 couriers finish about 65 orders a day in either mode, below the 80 a day
+that arrive, so both runs end with over 120 orders open and lead time is mostly backlog; `bench_compare.py` gives no
+verdict when fewer than 95% of orders complete. The tick-cost target (stay within the 1 ms budget) is also missed on
+single ticks (docs/06), though the mean stays far below it.
+
+What the snapshots show (not yet fixed, the next step):
+- **Queue imbalance.** The Dispatcher fills a courier's own queue up to `2 * maxParallel + backhaulMax` (6 here). One
+  courier often holds 4-6 tasks while others hold 0-2 or stand idle, and a task in a busy courier's queue cannot move
+  to an idle one. In vanilla mode a courier takes one trip's worth (up to 2 same-destination tasks) only when it is
+  free, which is close to ideal for waiting time when couriers have spare capacity.
+- **Work left in queues at night.** At dusk on day 5 (no builder order) 11 orders were open in dispatch mode, all in
+  courier queues, against 2 in vanilla; they waited until morning.
+- **Large orders are throttled.** Large-order waves keep at most 8 stacks of one order in flight, while vanilla lets
+  all 8 couriers carry it; builder orders waited 3.5 times longer.
+- **Tick budget.** The 1 ms budget is checked between colonies, so one Dispatcher pass can take longer (up to 19 ms
+  here, docs/06).
+
+### Earlier runs that were not valid
+
+- Days 3-10 delivered nothing in either mode (run 47587762338): MineColonies lets citizens fall ill once a colony has
+  more citizens than its starting size, there was no hospital, and all 8 couriers were ill by day 4. The harness now
+  cures illness (D29); that run's "56.9% lower" comparison covered only 19-28% of orders and is void.
+
+## GameTests (Phase 6b, running on GitHub Actions)
+
+The in-game tests live in `src/gametest` (never shipped in the mod jar) and run on a NeoForge GameTest server with
+MineColonies 1.1.1420 and its required libraries (`gradle runGameTestServer`, CI job "In-game tests"). Each test builds a
+real colony from the Colonial style pack far from the test area: town hall, Warehouse, courier huts and consumer huts,
+then citizens and couriers. A headless server has no players, so the harness registers a packet-dropping server player
+as the colony's "important" player and force-loads the claim; MineColonies then keeps the colony ACTIVE
+(Colony#updateState). Runs use `/tick sprint` speed and start at dawn (couriers sleep at night).
+
+All five pass (run 47591340130, commit a7b1adf):
+
+| Test | Phase | What it checks | Result |
+| --- | --- | --- | --- |
+| `reservations` | 3 | 64 cobblestone, couriers kept busy with plank orders, then two orders of 64. Whenever Colony Freight puts a cobblestone delivery in a queue, everything couriers are already sent for (its own and what they took by themselves) fits the Warehouse stock, the rule of its reservation book; Colony Freight assigned one; exactly one order delivered; count stays 64. A courier taking stock by itself after Colony Freight's pass is not counted (docs/02 section 6) | Pass: worst allocation 0 over stock, 1/2 delivered. Later an idle courier took the second delivery by itself (64), which Colony Freight does not control (docs/02 section 6) |
+| `preemption` | 2 | 30 normal orders, then 6 Critical bread orders at once (more than the free queue slots); at least one is slotted into a busy courier's queue; all delivered, no item lost | Pass: 36/36 delivered, 4 preemptions. With a single Critical order no preemption happens: it simply takes the next free slot |
+| `toggleRoundTrip` | 1/2 | One day of orders in dispatch mode, switched to vanilla at +3000 ticks and back at +6000 | Pass: 26/26 delivered, none failed |
+| `addonRemoval` | 1/2 | Colony Freight assigns orders into couriers' queues, then its master switch goes off; MineColonies alone delivers everything | Pass: 10/10 delivered, no item lost. Simulated in one run (D30) |
+| `depotReplenishment` | 4 | Depot rule 64..160 cobblestone, empty rack: exactly one restock order of 192 (rounded up to whole stacks), none while it is open | Pass: 1 order of 192 |
+
+Not built (D31): Dock put-away and KPI sampling GameTests.
 
 JUnit tests cover all pure logic: Phase 1 `AgingModelTest`, `PriorityRulesTest`, `DispatcherProfileTest`,
 `QueuePlannerTest` (including the native pick formula example), `TaskBoardTest`, `KpiWindowTest`; Phase 2
