@@ -46,7 +46,10 @@
     "distrust": 0.3,
     "hostileOpinion": 0.3,
     "ultimatum": 0.4,
-    "religion": 0.0
+    "religion": 0.0,
+    "predatory": 0.3,
+    "predatoryOthers": 0.1,
+    "predatoryOthersMax": 0.2
   },
   "levels": {
     "significant": 0.45,
@@ -71,6 +74,63 @@
     "partnerShare": 0.4,
     "falling": 0.5,
     "leaderMin": 0.6,
-    "leaderMax": 1.6
+    "leaderMax": 1.6,
+    "goals": {
+      "raiding_and_tribute": {
+        "opportunist": 1.3
+      },
+      "hegemony": {
+        "hegemonic": 1.3
+      }
+    }
+  },
+  "effects": {
+    "war": {
+      "opportunist": 10,
+      "hegemonic": 8,
+      "bandwagon": -15,
+      "accommodate": -15,
+      "seclusion": -5,
+      "buck_pass": -5
+    },
+    "transition": 5,
+    "transitionLow": 0.8,
+    "transitionHigh": 1.25,
+    "preyStanding": "neutral",
+    "treaty": {
+      "shared": 1.0,
+      "aligned": 0.5,
+      "protector": 0.5,
+      "opposed": 1.0
+    },
+    "opinion": {
+      "cap": 20,
+      "rate": 0.5
+    },
+    "armament": {
+      "balance": 1.0,
+      "protector": 0.5,
+      "seclusion": 0.5,
+      "strength": 0.1,
+      "need": 1.0,
+      "upkeep": 0.2,
+      "unpaidStability": -3
+    },
+    "drive": {
+      "offensive": 0.15,
+      "seclusion": -0.15,
+      "aligned": -0.05,
+      "min": 0.8,
+      "max": 1.2
+    },
+    "bandwagon": {
+      "legitimacy": -5,
+      "tributeDays": 30,
+      "tributeShare": 0.05,
+      "tributeMax": 20
+    },
+    "coalition": {
+      "minMembers": 2
+    }
   }
 }

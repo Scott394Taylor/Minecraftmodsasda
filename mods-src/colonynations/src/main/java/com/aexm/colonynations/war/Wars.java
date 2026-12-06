@@ -222,7 +222,7 @@ public final class Wars
 
     /** Why the attacker values a war: every input of the declaration formula, for the log and the tests. */
     public record Plan(String attacker, String target, String casusBelli, String goal, double value, double justification, double p,
-                       double warSupport, double aggression, double gap, double weariness, double penalties, double score)
+                       double warSupport, double aggression, double gap, double weariness, double penalties, double strategy, double score)
     {
     }
 
@@ -389,7 +389,9 @@ public final class Wars
                 guard += d == null ? 0 : d.effect("guardStrength");
             }
         }
-        return (0.5 + MathUtil.clamp(stability, 0, 100) / 200.0) * Ministries.e(n.gov, Council.MARSHAL) * Math.max(0.1, 1 + guard);
+        // Balance of Power Phase 3b (docs/power/design.md section 13.4): a faction that balances or secludes arms up.
+        return (0.5 + MathUtil.clamp(stability, 0, 100) / 200.0) * Ministries.e(n.gov, Council.MARSHAL) * Math.max(0.1, 1 + guard)
+            * com.aexm.colonynations.power.strategy.StrategyEffects.strengthFactor(content, n);
     }
 
     /** {@code n}'s own strength: its settlements that no enemy occupies. */
@@ -617,8 +619,10 @@ public final class Wars
             pen += TREATY_PENALTY * Math.abs(def == null ? -30 : def.breakOpinion);
         }
         final double v = g == null ? 0 : g.value;
-        final double score = v * p * j * (ws / 100.0) * agg - gap - wear - pen;
-        return new Plan(a.id, d.id, cb, goal, v, j, MathUtil.round2(p), ws, agg, MathUtil.round2(gap), wear, pen, MathUtil.round2(score));
+        // Balance of Power Phase 3b (docs/power/design.md section 13.2): the attacker's strategy toward the target and power transition.
+        final double strat = com.aexm.colonynations.power.strategy.StrategyEffects.warTerm(state, content, a, d);
+        final double score = v * p * j * (ws / 100.0) * agg - gap - wear - pen + strat;
+        return new Plan(a.id, d.id, cb, goal, v, j, MathUtil.round2(p), ws, agg, MathUtil.round2(gap), wear, pen, strat, MathUtil.round2(score));
     }
 
     /** {@code a}'s best plan against {@code d}: every casus belli it holds (and none) with every goal it allows. */
@@ -804,8 +808,9 @@ public final class Wars
     }
 
     /**
-     * An AI faction's war review: its best plan against each rival (Unfriendly or Hostile, capitals in the same
-     * dimension within {@code warDistance}); the best one with D at the threshold goes ahead, first as an ultimatum.
+     * An AI faction's war review: its best plan against each rival (Unfriendly or Hostile, or up to Neutral when it
+     * follows Opportunist or Hegemonic toward it; capitals in the same dimension within {@code warDistance}); the best
+     * one with D at the threshold goes ahead, first as an ultimatum.
      */
     public static News review(final WorldState state, final Content content, final Nation n, final long day, final Settings s,
                               final Diplomacy.Hostility hostility)
@@ -819,7 +824,15 @@ public final class Wars
         Plan best = null;
         for (final Relation r : state.relations.values())
         {
-            if (!r.a.equals(n.id) && !r.b.equals(n.id) || Relations.standing(r, day).ordinal() > Standing.UNFRIENDLY.ordinal())
+            if (!r.a.equals(n.id) && !r.b.equals(n.id))
+            {
+                continue;
+            }
+            // Balance of Power Phase 3b (docs/power/design.md section 13.2): a faction it follows Opportunist or Hegemonic
+            // toward is weighed up to Neutral standing; everyone else only when Unfriendly or Hostile.
+            final Standing standing = Relations.standing(r, day);
+            if (standing.ordinal() > Standing.UNFRIENDLY.ordinal()
+                && !com.aexm.colonynations.power.strategy.StrategyEffects.preysOn(state, content, n.id, r.other(n.id), standing))
             {
                 continue;
             }

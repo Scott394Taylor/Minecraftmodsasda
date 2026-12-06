@@ -40,7 +40,10 @@ public final class WorldSim
         final CultureDef culture = nation == null ? null : content.cultures.get(nation.culture);
         final List<PersonalityDef> traits = nation == null ? List.of()
             : nation.personalities.stream().map(content.personalities::get).filter(Objects::nonNull).toList();
-        final BuildPlanner planner = new BuildPlanner(content, traits, com.aexm.colonynations.faction.Goals.needWeights(content, nation));
+        final java.util.Map<String, Double> needs = com.aexm.colonynations.faction.Goals.needWeights(content, nation);
+        // Balance of Power Phase 3b (docs/power/design.md section 13.4): armament raises the defence need.
+        needs.computeIfPresent("defense", (k, v) -> v * com.aexm.colonynations.power.strategy.StrategyEffects.needFactor(content, nation));
+        final BuildPlanner planner = new BuildPlanner(content, traits, needs);
         final java.util.ArrayList<DayReport> reports = new java.util.ArrayList<>();
         if (s.lastSimDay < 0)
         {

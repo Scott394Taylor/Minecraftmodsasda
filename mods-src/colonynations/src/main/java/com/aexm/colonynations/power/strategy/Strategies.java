@@ -105,14 +105,17 @@ public final class Strategies
         return d == null ? 1.0 : d.weight(k.id());
     }
 
-    /** M: government traits' multipliers times leader traits' multipliers (their product kept within leaderMin..leaderMax). */
+    /**
+     * M: government traits' multipliers times leader traits' multipliers (their product kept within leaderMin..leaderMax),
+     * times the goals' multipliers (Phase 3b; a secondary goal counts half: 1 + (m - 1) x 0.5).
+     */
     public static double multiplier(final Content content, final ThreatDef.StrategySettings s, final Nation n, final Strategy k)
     {
         if (n == null || n.gov == null)
         {
             return 1.0;
         }
-        double gov = 1.0;
+        double gov = goalMultiplier(s, n.goal, 1.0, k) * goalMultiplier(s, n.goal2, com.aexm.colonynations.faction.Goals.SECONDARY, k);
         for (final String t : n.gov.traits)
         {
             gov *= traitMultiplier(content, t, "government", k);
@@ -123,6 +126,14 @@ public final class Strategies
             leader *= traitMultiplier(content, t, "leader", k);
         }
         return gov * Math.max(s.leaderMin, Math.min(s.leaderMax, leader));
+    }
+
+    /** A goal's multiplier for {@code k} (spec 04 section 3 "typical drivers": Raiding goal, Hegemony goal), weighted. */
+    static double goalMultiplier(final ThreatDef.StrategySettings s, final String goal, final double weight, final Strategy k)
+    {
+        final Map<String, Double> m = goal == null || s.goals == null ? null : s.goals.get(goal);
+        final Double v = m == null ? null : m.get(k.id());
+        return v == null || v <= 0 ? 1.0 : 1 + (v - 1) * weight;
     }
 
     private static double traitMultiplier(final Content content, final String trait, final String kind, final Strategy k)

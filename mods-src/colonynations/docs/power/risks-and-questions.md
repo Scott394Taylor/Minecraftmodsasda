@@ -6,8 +6,9 @@
   The weights are divided by their sum, so a datapack may give any positive numbers.
 - **D-P2 Exact BoP for allies.** Default kept: yes, while an Alliance treaty is in force (config
   `power.alliesSeeExact`, true). Other treaties (defensive pact, marriage alliance and so on) do not show numbers.
-- **D-P3 Coalitions against a player faction.** Default kept: yes, under the same rules as against AI factions. Nothing
-  forms coalitions until Phase 3; the rule is recorded here so Phase 3 builds it that way.
+- **D-P3 Coalitions against a player faction.** Default kept: yes, under the same rules as against AI factions. Built
+  in Phase 3b (design 13.9): AI factions that balance against a player's faction and are bound by alliances or
+  defensive pacts form a coalition against it, and the player's Statistics tab lists it.
 
 ## Readings and game-balance choices (Phase 1)
 
@@ -30,7 +31,7 @@
   capital's market purse) per day over the stored days (up to 30). It is 0 on a faction's first day and can be
   negative; the normalization floor then drops below 0 (design section 3). Spec 06 replaces it with real income.
 - **D-P10 Territory hook unchanged.** `TerritoryInputs.balanceOfPower` (spec 03 Phase 5) stays 1 in Phase 1, so
-  borders do not move with this PR. Phase 3 sets it from the chosen strategy.
+  borders do not move with this PR. Phase 3b sets it from the chosen strategies (design 13.6).
 - **D-P11 Theory labels.** The spec marks buck-passing and power transition `UNVERIFIED`. Both were verified to the
   level of an encyclopedia article citing the original works (ground-truth section 3); the books themselves were not
   read. The design uses the terms with those citations and says so (R-P7).
@@ -88,8 +89,39 @@
   design (design 12.3), data in `trait_modifiers/`.
 - **D-P25 Seeking a protector.** Spec 04 lists "seek protector" under Balance for a weak faction. Balance chosen while
   the observer is weak (weakness above 0, the target over 3 times as strong) is that case: shown as "seeking a protector
-  against you" and flagged `protector` in the record. Phase 3b decides what a protector seeker does (ask an ally or
-  the strongest friendly faction for a defensive pact).
+  against you" and flagged `protector` in the record. Phase 3b: a protector seeker arms half as much and values a
+  security treaty with any faction at least as strong as itself more (design 13.3, 13.4); the AI's ordinary treaty
+  rounds then propose it. Nothing forces a pact.
+
+## Readings and game-balance choices (Phase 3b)
+
+- **D-P26 Goals as strategy drivers.** Spec 04 section 3 lists "Raiding goal" under Opportunist and "the Hegemony
+  goal" under Hegemonic. Built as multipliers on M: primary goal x 1.3, secondary goal x 1.15 (design 12.3). The
+  sizes are game design, data in `threat_coefficients/` `strategy.goals`.
+- **D-P27 Effect sizes.** The spec gives the direction of every effect (section 4) and that each strategy has a cost
+  (Rule 9), not how much. Every size in design section 13 (war term 10 / 8 / -5 / -15, transition 5, treaty factors,
+  "Common enemy" 20 at 0.5 a day, strength +10%, defence need +100%, upkeep 0.2 emeralds per settlement, Legitimacy -5,
+  tribute 5% of funds up to 20 every 30 days, drive 0.8 to 1.2, predatory intent 0.3 and 0.1) is game balance, data in
+  `threat_coefficients/` `effects`, to be tuned in Phase 4. No historical claim is made by any of them.
+- **D-P28 "Opportunity term" (reading).** Spec 04 section 4 says strategies feed "the strength-gap term and
+  opportunity term" of spec 01's war formula. Spec 01's formula as built (government design 18.4) has a strength-gap
+  term G and no term named opportunity. Reading: G stays as it is, and the opportunity term is the new strategy term S
+  for Opportunist and Hegemonic, whose score already measures superiority, distraction and proximity (design 13.2).
+- **D-P29 Preying on neutral neighbours.** The war review looked only at Unfriendly and Hostile rivals. An Opportunist
+  "attacks or pressures a weakening or distracted neighbor" and a Hegemon "demands vassalage or tribute from weaker
+  neighbors" (spec 04 section 3), which says nothing of standing. Built: such a target is also reviewed at Cold or
+  Neutral standing (`effects.preyStanding`), never at Cordial or better; the declaration threshold, the casus belli
+  rules, honour and treaty penalties are unchanged, and a far weaker target yields to the ultimatum instead of
+  fighting. This can raise the number of wars and ultimatums (R-P17). Set `preyStanding` to `unfriendly` to undo it.
+- **D-P30 What a coalition is (reading).** The spec names coalitions and the event without defining them. Built: the
+  factions following Balance toward one target, connected by alliances and defensive pacts among themselves, at least
+  2 (design 13.9). A coalition adds no rule; it names what the treaties already do. Balancers without such a treaty
+  are not a coalition, however many they are.
+- **D-P31 Tribute and vassalage split off.** Spec 04 lists "tribute, vassal treaty, favorable trade" under Bandwagon
+  and "vassalage or tribute" under Hegemonic. Phase 3b builds the standing tribute payment between AI factions and the
+  ultimatum for tribute; the tribute treaty and the vassal treaty (peace term `vassal_treaty`, war goals
+  `vassalization` and `release_vassal`, still unavailable) are Phase 3c, because they need new treaty types, their
+  breaking rules and UI.
 
 ## Risks
 
@@ -128,9 +160,9 @@
 - **R-P11 Threat weights have no source.** Walt's four sources of threat are quoted from his 1988 article's abstract,
   which gives no weights; the full article was not read (R-P7), so whether it ranks the four is `UNVERIFIED`. The
   coefficients and the intent parts' sizes are game balance (D-P17) and will be tuned in Phase 4.
-- **R-P12 Strategies change no behaviour yet.** Phase 3a chooses, saves, shows and announces strategies; wars, treaties,
-  opinion, armament and territory read them only from Phase 3b. Another mod listening to `StrategyChangedEvent` sees
-  them now.
+- **R-P12 Strategies now change behaviour.** Until Phase 3b strategies were only chosen and shown. From 0.34.0 they
+  move wars, treaties, opinion, armament, treasuries and borders (design 13). A world saved before it starts applying
+  them at the first dawn; config `power.strategyEffects` false returns to Phase 3a's behaviour.
 - **R-P13 No opportunities without the territory module.** Proximity without territory is at most 0.30 (D-P20,
   0.30 x exp(-d / 40)), reached only at distance 0, so the opportunity rule (proximity 0.30 or more, D-P21) never
   fires and Opportunist or Hegemonic appear only toward threats. With territory on (the default), shared borders and
@@ -139,9 +171,28 @@
   episode (labeled "Partial" there), and three rest on Martin and Grube's preliminary, debated reading of Calakmul
   (G8). They tilt a choice, they do not decide it alone: fit and traits move a score as much.
 
+- **R-P15 A player's faction receives no tribute.** An AI faction that bandwagons with a player's faction pays the
+  Legitimacy cost but no emeralds, because paying a player needs an agreement the player accepts: the tribute treaty of
+  Phase 3c. Until then bandwagoning with a player is cheaper than with an AI faction.
+- **R-P16 Armament does not reach real colonies' guards.** Spec 04 says "armament policy (guard targets)". Armament
+  raises war strength and makes simulated towns build defences sooner; a materialized AI colony hires no extra guards
+  because of it. The Provisioner could raise guard hut targets later; not built.
+- **R-P17 More wars and ultimatums.** The strategy term and the wider review (D-P29) can raise the number of wars,
+  and each Hegemon with a far weaker neighbour and a grievance now presses it for tribute. The 100-day faction soak
+  does not run the power pipeline, so the effect on a long game is not measured yet: Phase 4's soak (200 days, 10
+  factions) measures it and tunes the sizes. D-T14 (borders raised soak wars from 3 to 5) is the same concern.
+- **R-P18 Upkeep and tribute against small purses.** A hamlet's purse earns 1.75 emeralds a day; upkeep at full
+  armament is 0.2 per settlement per day, tribute at most 20 every 30 days. Checked only in unit tests with single
+  factions; whether poor factions fall into unpaid upkeep (Stability -3) for long is a Phase 4 question.
+- **R-P19 Two strategies without a numeric cost.** Buck-pass and Accommodate cost nothing in emeralds or stats; their
+  cost is what they give up (no arming, no shared-threat alliances; the war value held down toward a power that may
+  turn hostile). Rule 9 asks that every strategy has costs; this reading is labelled here rather than inventing a fee.
+
 ## Questions for Scott (none blocking)
 
 None new. The three open decisions above use the spec's defaults; Scott can change D-P1 by datapack and D-P2 by
 config. The Phase 2 readings (D-P12 to D-P20) are game design or readings of the spec's wording; all their numbers are
 data (`threat_coefficients/`, `trait_modifiers/`). The Phase 3a readings (D-P21 to D-P25) are the same kind; their
-numbers are data too (`threat_coefficients/` `strategy`, `trait_modifiers/`, `strategy_weights/`).
+numbers are data too (`threat_coefficients/` `strategy`, `trait_modifiers/`, `strategy_weights/`). The Phase 3b
+readings (D-P26 to D-P31) likewise: all sizes are data (`threat_coefficients/` `effects`). The one that changes play
+most is D-P29 (Opportunist and Hegemonic factions may press Neutral neighbours); it is one data value to undo.

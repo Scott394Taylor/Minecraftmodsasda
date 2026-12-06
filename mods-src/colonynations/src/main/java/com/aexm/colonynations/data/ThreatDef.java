@@ -27,6 +27,8 @@ public final class ThreatDef
     public Store store = new Store();
     /** Phase 3: how a faction chooses its response strategy (docs/power/design.md section 12). */
     public StrategySettings strategy = new StrategySettings();
+    /** Phase 3b: what a chosen strategy does, and what it costs (docs/power/design.md section 13). */
+    public Effects effects = new Effects();
 
     /** Offensive capability (spec 04 2.2): B's mobilized military and outposts near A (spec 05; 0 until it exists). */
     public static final class Offense
@@ -68,6 +70,11 @@ public final class ThreatDef
         public double ultimatum = 0.4;
         /** Religious friction (spec 07; 0 until the Religion module exists). */
         public double religion = 0.0;
+        /** Phase 3b: B follows Opportunist or Hegemonic toward the observer (design 13.7). */
+        public double predatory = 0.3;
+        /** Phase 3b: per other faction B follows Opportunist or Hegemonic toward, capped. */
+        public double predatoryOthers = 0.1;
+        public double predatoryOthersMax = 0.2;
     }
 
     /** Threat levels for events and the panel; a level is left only below its threshold minus the hysteresis. */
@@ -115,6 +122,108 @@ public final class ThreatDef
         /** Bounds of the product of leader-trait multipliers (spec 04 3.1: "Leader traits shift weights within bounds"). */
         public double leaderMin = 0.6;
         public double leaderMax = 1.6;
+        /**
+         * Phase 3b (spec 04 section 3 "typical drivers": Raiding goal for Opportunist, Hegemony goal for Hegemonic): goal
+         * id to strategy multipliers; a secondary goal counts half (design 12.3).
+         */
+        public Map<String, Map<String, Double>> goals = new LinkedHashMap<>();
+    }
+
+    /** Phase 3b (spec 04 section 4 "Effects" and Rule 9 costs; design section 13). Every number is game balance. */
+    public static final class Effects
+    {
+        /** Added to the war declaration value D toward the target, by the attacker's strategy toward it (x its score for Opportunist/Hegemonic). */
+        public Map<String, Double> war = new LinkedHashMap<>();
+        /** Power transition (spec 04 section 4): added to D when the target was ahead, falls, and the attacker rises to within this band. */
+        public double transition = 5;
+        public double transitionLow = 0.8;
+        public double transitionHigh = 1.25;
+        /**
+         * The war review also weighs a faction the reviewer follows Opportunist or Hegemonic toward while their standing is
+         * at most this (a standing id); without such a strategy only Unfriendly and Hostile rivals are reviewed.
+         */
+        public String preyStanding = "neutral";
+        public Treaty treaty = new Treaty();
+        public Opinion opinion = new Opinion();
+        public Armament armament = new Armament();
+        public Drive drive = new Drive();
+        public Bandwagon bandwagon = new Bandwagon();
+        public Coalition coalition = new Coalition();
+
+        public double war(final String strategy)
+        {
+            return war.getOrDefault(strategy, 0.0);
+        }
+    }
+
+    /** Treaty value (spec 04 section 4: "the value of allies against a common threat"), times the treaty's factors. */
+    public static final class Treaty
+    {
+        /** Times the treaty's security factor and the shared threat. */
+        public double shared = 1.0;
+        /** Times the treaty's peace and trade factors toward a faction the evaluator bandwagons with or accommodates. */
+        public double aligned = 0.5;
+        /** Times security and the threat for a faction seeking a protector, toward a stronger faction. */
+        public double protector = 0.5;
+        /** Times security, subtracted toward a faction the evaluator balances against or preys on. */
+        public double opposed = 1.0;
+    }
+
+    /** Opinion drift (spec 04 section 4: "Former rivals become friendlier"): a "Common enemy" modifier per pair. */
+    public static final class Opinion
+    {
+        /** The modifier heads for cap x shared threat ... */
+        public double cap = 20;
+        /** ... by at most this a day (and fades by the same once nothing is shared). */
+        public double rate = 0.5;
+    }
+
+    /** Armament (spec 04 section 4: "Armament policy (guard targets)") and its upkeep (Rule 9: "Balancing costs upkeep"). */
+    public static final class Armament
+    {
+        /** Armament 0..1 = max over targets of threat x this, by strategy (balance; balance while seeking a protector; seclusion). */
+        public double balance = 1.0;
+        public double protector = 0.5;
+        public double seclusion = 0.5;
+        /** The war system's strength factor x (1 + strength x armament). */
+        public double strength = 0.10;
+        /** Simulated towns' defence need weight x (1 + need x armament). */
+        public double need = 1.0;
+        /** Emeralds a day per settlement at armament 1. */
+        public double upkeep = 0.2;
+        /** Stability target while the upkeep goes unpaid, x armament. */
+        public double unpaidStability = -3;
+    }
+
+    /** The territory module's drive hook ({@code TerritoryInputs.balanceOfPower}). */
+    public static final class Drive
+    {
+        /** x the best Opportunist or Hegemonic score (at most 1). */
+        public double offensive = 0.15;
+        public double seclusion = -0.15;
+        /** Bandwagon or Accommodate toward anyone. */
+        public double aligned = -0.05;
+        public double min = 0.8;
+        public double max = 1.2;
+    }
+
+    /** Rule 9: "Bandwagoning costs tribute and Legitimacy". */
+    public static final class Bandwagon
+    {
+        /** Legitimacy target while bandwagoning with anyone. */
+        public double legitimacy = -5;
+        /** Every this many days, the faction pays each faction it bandwagons with ... */
+        public int tributeDays = 30;
+        /** ... this share of its funds, at most tributeMax emeralds. */
+        public double tributeShare = 0.05;
+        public double tributeMax = 20;
+    }
+
+    /** Coalitions (spec 04 section 4: "Balancing coalition forms against it"; event "Coalition formed"). */
+    public static final class Coalition
+    {
+        /** Factions balancing against the same target, linked by alliances or defensive pacts. */
+        public int minMembers = 2;
     }
 
     public double coefficient(final String term)
@@ -180,5 +289,26 @@ public final class ThreatDef
         if (strategy.weakFull <= strategy.weakFrom) strategy.weakFull = strategy.weakFrom + 0.15;
         if (strategy.hegemonyFull <= strategy.hegemonyFrom) strategy.hegemonyFull = strategy.hegemonyFrom + 1.5;
         if (strategy.leaderMax < strategy.leaderMin) strategy.leaderMax = strategy.leaderMin;
+        if (strategy.goals == null) strategy.goals = new LinkedHashMap<>();
+        if (effects == null) effects = new Effects();
+        if (effects.war == null || effects.war.isEmpty())
+        {
+            effects.war = new LinkedHashMap<>();
+            effects.war.put("opportunist", 10.0);
+            effects.war.put("hegemonic", 8.0);
+            effects.war.put("bandwagon", -15.0);
+            effects.war.put("accommodate", -15.0);
+            effects.war.put("seclusion", -5.0);
+            effects.war.put("buck_pass", -5.0);
+        }
+        if (effects.treaty == null) effects.treaty = new Treaty();
+        if (effects.opinion == null) effects.opinion = new Opinion();
+        if (effects.armament == null) effects.armament = new Armament();
+        if (effects.drive == null) effects.drive = new Drive();
+        if (effects.bandwagon == null) effects.bandwagon = new Bandwagon();
+        if (effects.coalition == null) effects.coalition = new Coalition();
+        if (effects.coalition.minMembers < 2) effects.coalition.minMembers = 2;
+        if (effects.bandwagon.tributeDays < 1) effects.bandwagon.tributeDays = 30;
+        if (effects.drive.max < effects.drive.min) effects.drive.max = effects.drive.min;
     }
 }

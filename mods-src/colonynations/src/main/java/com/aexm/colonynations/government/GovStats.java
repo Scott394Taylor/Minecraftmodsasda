@@ -42,7 +42,9 @@ public final class GovStats
         final GovernmentDef def = content.governments.get(n.government);
         // Phase 6 part 2: lasting event effects move the target for their days (design section 22).
         double t = Governments.resting(st, def, content, stat) + Policies.effect(content, st, stat) + Ministries.effect(st, stat)
-            + GovEvents.effect(st, stat) + Institutions.stat(content, n, stat);
+            + GovEvents.effect(st, stat) + Institutions.stat(content, n, stat)
+            // Balance of Power Phase 3b (docs/power/design.md section 13.5): bandwagoning and unpaid armament upkeep.
+            + (st.stance == null ? 0 : st.stance.getOrDefault(stat, 0.0));
         if ("stability".equals(stat))
         {
             t += (support - 50) * SUPPORT_WEIGHT;

@@ -253,8 +253,10 @@ public final class Diplomacy
         final Relation r = state.relation(self.id, ai.id);
         final ProposalEvaluator.Context ctx = Treaties.context(state, content, self.id, ai.id, day, modLoaded, neediest(state, ai),
             renewing == null ? null : renewing.type);
+        // Balance of Power Phase 3b (docs/power/design.md section 13.3): shared threats and strategies change a treaty's value.
         return ProposalEvaluator.evaluate(ai, def, v.opinion(), v.trust(), r != null && r.embargo, content, aggressiveness, ctx,
-            com.aexm.colonynations.faction.Goals.treatyValue(state, content, ai, self));
+            com.aexm.colonynations.faction.Goals.treatyValue(state, content, ai, self)
+                + com.aexm.colonynations.power.strategy.StrategyEffects.treatyValue(state, content, ai, self, def));
     }
 
     /** The AI answers a renewal request for an active treaty. Accepted: extended by its duration. */

@@ -82,6 +82,9 @@ public final class ThreatDay
         final Set<String> atWar = new HashSet<>();
         final Map<String, Set<String>> enemies = new HashMap<>();
         final Map<String, Double> weakerShare = new HashMap<>();
+        /** Phase 3b: "b>a" when b follows Opportunist or Hegemonic toward a (yesterday's strategies), and how many targets b has. */
+        final Set<String> predatory = new HashSet<>();
+        final Map<String, Integer> predatoryCount = new HashMap<>();
 
         public World(final WorldState state, final Content content, final long day)
         {
@@ -142,6 +145,15 @@ public final class ThreatDay
                 if ("weaker".equals(d.target) && d.a != null)
                 {
                     weakerShare.put(d.a, d.weakerShare);
+                }
+            }
+            for (final com.aexm.colonynations.power.strategy.StrategyRecord r : state.strategies.values())
+            {
+                final com.aexm.colonynations.power.strategy.Strategy k = r == null ? null : r.strategy();
+                if (k == com.aexm.colonynations.power.strategy.Strategy.OPPORTUNIST || k == com.aexm.colonynations.power.strategy.Strategy.HEGEMONIC)
+                {
+                    predatory.add(r.observer + ">" + r.target);
+                    predatoryCount.merge(r.observer, 1, Integer::sum);
                 }
             }
         }
@@ -237,7 +249,7 @@ public final class ThreatDay
         final PowerRecord own = w.state.power.get(a.id);
         final double ownBop = own == null ? 0 : own.bop;
         final double perceived = est == null ? 0 : est.bop().mid();
-        final Threat.Intent intent = Threat.intent(w.def, facts(w, a, b));
+        final Threat.Intent intent = Threat.intent(w.def, facts(w, a, b, est));
         final double prox = Threat.clamp01(proximity == null ? fallbackProximity(w.state, w.def, a, b) : proximity.of(a.id, b.id));
         final Threat.Terms terms = new Threat.Terms(Threat.powerRatio(ownBop, perceived), prox,
             Threat.offense(w.def, est == null ? Double.NaN : est.mobilized(), 0), intent.value());
@@ -284,6 +296,15 @@ public final class ThreatDay
     /** What A knows of B's intentions (spec 04 2.2). */
     static Threat.Facts facts(final World w, final Nation a, final Nation b)
     {
+        return facts(w, a, b, null);
+    }
+
+    /**
+     * Same, with A's estimate of B: a player's faction learns B's designs on it (Phase 3b, Opportunist or Hegemonic toward
+     * it) only from trade-agreement intelligence up, as the panel names strategies (D-P22); AI factions always know.
+     */
+    static Threat.Facts facts(final World w, final Nation a, final Nation b, final Estimate est)
+    {
         final boolean atWar = w.atWar.contains(World.pair(a.id, b.id));
         final List<Threat.Goal> goals = new ArrayList<>();
         if (b.isAi() && goalsKnown(w.state, a, b))
@@ -294,8 +315,17 @@ public final class ThreatDay
         final int onYou = w.warsBetween.getOrDefault(b.id + ">" + a.id, 0);
         final int started = w.warsStarted.getOrDefault(b.id, 0);
         final Relation rel = w.state.relation(a.id, b.id);
+        // Phase 3b (design 13.7): B's offensive strategies as of yesterday's dawn; toward A known from met on, toward
+        // others counted like its wars on others
+        final boolean knowsDesigns = a.isAi() || est != null && est.intel().ordinal() >= Intel.TRADE.ordinal();
+        final boolean designs = w.predatory.contains(b.id + ">" + a.id);
+        final boolean predatory = com.aexm.colonynations.power.strategy.StrategyEffects.enabled && knowsDesigns && designs;
+        // "others" never counts A itself, known or not: an unknown design on A must not show up as "preys on others"
+        final int others = com.aexm.colonynations.power.strategy.StrategyEffects.enabled
+            ? w.predatoryCount.getOrDefault(b.id, 0) - (designs ? 1 : 0) : 0;
         return new Threat.Facts(atWar, goals, onYou, Math.max(0, started - onYou), w.grievances.getOrDefault(a.id + ">" + b.id, 0),
-            rel == null ? 50 : rel.trust, rel == null ? 0 : Relations.opinion(rel, w.day), w.ultimatums.contains(b.id + ">" + a.id), 0);
+            rel == null ? 50 : rel.trust, rel == null ? 0 : Relations.opinion(rel, w.day), w.ultimatums.contains(b.id + ">" + a.id), 0,
+            predatory, Math.max(0, others));
     }
 
     private static void addGoal(final World w, final List<Threat.Goal> goals, final Nation a, final Nation b, final String goal, final double weight)

@@ -43,6 +43,8 @@ THREAT = {
         "hostileOpinion": 0.3,
         "ultimatum": 0.4,
         "religion": 0.0,
+        # Phase 3b (design 13.7, Rule 9 "Opportunism risks coalitions against you"): game balance.
+        "predatory": 0.3, "predatoryOthers": 0.1, "predatoryOthersMax": 0.2,
     },
     "levels": {"significant": 0.45, "severe": 0.65, "hysteresis": 0.03},
     "store": {"min": 0.40, "top": 5},
@@ -53,6 +55,22 @@ THREAT = {
         "hegemonyFrom": 1.5, "hegemonyFull": 3.0,
         "neighbour": 0.30, "opportunityMin": 0.25, "partnerShare": 0.4, "falling": 0.5,
         "leaderMin": 0.6, "leaderMax": 1.6,
+        # Phase 3b: spec 04 section 3 names the Raiding goal as a driver of Opportunist and the Hegemony goal of
+        # Hegemonic; the size is game design (secondary goal: half).
+        "goals": {"raiding_and_tribute": {"opportunist": 1.3}, "hegemony": {"hegemonic": 1.3}},
+    },
+    # Phase 3b (spec 04 section 4 and Rule 9; design section 13): what each strategy does and costs. Game balance, to be
+    # tuned in Phase 4.
+    "effects": {
+        "war": {"opportunist": 10, "hegemonic": 8, "bandwagon": -15, "accommodate": -15, "seclusion": -5, "buck_pass": -5},
+        "transition": 5, "transitionLow": 0.8, "transitionHigh": 1.25, "preyStanding": "neutral",
+        "treaty": {"shared": 1.0, "aligned": 0.5, "protector": 0.5, "opposed": 1.0},
+        "opinion": {"cap": 20, "rate": 0.5},
+        "armament": {"balance": 1.0, "protector": 0.5, "seclusion": 0.5, "strength": 0.10, "need": 1.0, "upkeep": 0.2,
+                     "unpaidStability": -3},
+        "drive": {"offensive": 0.15, "seclusion": -0.15, "aligned": -0.05, "min": 0.8, "max": 1.2},
+        "bandwagon": {"legitimacy": -5, "tributeDays": 30, "tributeShare": 0.05, "tributeMax": 20},
+        "coalition": {"minMembers": 2},
     },
 }
 
@@ -186,6 +204,8 @@ LANG = {
     "colonynations.power.reason.ultimatum": "an ultimatum to you",
     "colonynations.power.reason.religion": "religious friction",
     "colonynations.power.reason.none": "nothing hostile known",
+    "colonynations.power.reason.predatory": "has designs on you",
+    "colonynations.power.reason.predatory_others": "preys on others",
     "colonynations.panel.stat_power_estimate": "Balance of Power about %1$s (%2$s to %3$s), from %4$s, error up to %5$s",
     "colonynations.panel.stat_power_estimate_pillar": "%1$s %2$s about %3$s (%4$s to %5$s)",
     "colonynations.panel.stat_power_estimate_trend": "Trend: %1$s",
@@ -225,6 +245,15 @@ LANG = {
     "colonynations.panel.stat_stance": "%1$s: %2$s (since day %3$s)",
     "colonynations.panel.stat_stance_hidden": "%1$s has chosen a response to you; a trade agreement or better would tell you which.",
     "colonynations.panel.stat_stance_none": "No faction you know has chosen a response to you yet.",
+    # Phase 3b: effects (design section 13)
+    "colonynations.panel.stat_coalition": "Coalition against you: %1$s, bound by alliances (since day %2$s)",
+    "colonynations.panel.stat_coalition_more": "Coalition against you: %1$s and %2$s more you have not met, bound by alliances (since day %3$s)",
+    "colonynations.modifier.common_enemy": "Common enemy",
+    "colonynations.ledger.tribute": "%1$s paid %3$s emeralds of tribute to %2$s.",
+    "colonynations.ledger.coalition_formed": "A coalition of %2$s factions formed against %1$s.",
+    "colonynations.command.power.stance": "  stance: armament %1$s, Legitimacy target %2$s, Stability target %3$s (unpaid upkeep), territory drive x%4$s",
+    "colonynations.command.power.coalition_row": "%1$s against %2$s: %3$s (since day %4$s)",
+    "colonynations.command.power.coalitions_none": "No balancing coalition at the last dawn.",
     "colonynations.command.power.strategies": "Strategies %1$s follows on day %2$s:",
     "colonynations.command.power.strategy_row": "  toward %1$s: %2$s, score %3$s, since day %4$s (threat %5$s, %6$s)",
     "colonynations.command.power.strategies_none": "%1$s follows no strategy: it feels no significant threat and sees no opportunity (or it is a player's faction).",

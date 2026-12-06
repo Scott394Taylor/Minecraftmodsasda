@@ -330,7 +330,7 @@ paths:
   Commands `power threats <faction>`, `power perceive <observer> <target>`; config `power.threat`. Tests
   `PerceptionTest` (5), `ThreatTest` (7, perf 4.56-4.91 ms per dawn for 60 factions), GameTest step 4c bands.
   No AI behaviour reads threats yet.
-- Balance of Power Phase 3a (0.33.0-power3a): design section 12, D-P21..D-P25, R-P12..R-P14. Phase 3 split: 3a = choice,
+- Balance of Power Phase 3a (0.33.0-power3a, PR #54, merge 20202a9, CI green): design section 12, D-P21..D-P25, R-P12..R-P14. Phase 3 split: 3a = choice,
   3b = effects. Pure `power/strategy` (`Strategy` 7 ids, `Strategies` math: score = W(gov) x M(traits) x fit, fits in
   design 12.2; `StrategyDay` daily run after `ThreatDay.runFull` (which now also returns all records and the World);
   `StrategyRecord` in `WorldState.strategies` keyed `observer|target`, plus `WorldState.strategiesDay` so the first
@@ -345,7 +345,30 @@ paths:
   `StrategyChangedEvent`. Panel block "How others respond to you" (strategy named from trade-agreement intel up).
   Commands `power strategies <faction>`, `power strategy <observer> <target>`. Config `power.strategies`.
   `StrategyTest` (9; 2.06 ms per dawn for 60 factions). Without territory, proximity <= 0.30 so no opportunities
-  (R-P13). Nothing acts on strategies until 3b.
-- Next: Balance of Power Phase 3b (effects, costs, tribute/vassal treaty, coalitions), 4 (soak), then specs 05 to 08.
+  (R-P13).
+- Balance of Power Phase 3b (0.34.0-power3b, open PR): design section 13, D-P26..D-P31, R-P15..R-P19. Pure
+  `power/strategy/StrategyEffects` (static hooks; `enabled` is a volatile flag `PowerService.effects` sets each dawn
+  from config `power.strategies` + `power.strategyEffects`; `NationsService.clear` resets it) and `Coalitions`.
+  Hooks: `Wars.plan` + `warTerm` (Opportunist +10 x min(1, score), Hegemonic +8 x, Seclusion/Buck-pass -5,
+  Bandwagon/Accommodate -15, power transition +5; `Plan.strategy`); `Wars.review` also weighs an
+  Opportunist/Hegemonic target at Cold or Neutral standing (`effects.preyStanding`, D-P29); `Wars.factor` x
+  `strengthFactor` (1 + 0.10 x armament); `WorldSim` defence need x `needFactor`; `Diplomacy.evaluate` and
+  `AiDiplomacy.value` + `treatyValue` (security x shared threat; aligned; protector; opposed); `ThreatDay.facts`
+  predatory intent (+0.3 / +0.1 each, max 0.2; player observers need trade intel; "others" never counts the
+  observer); `Strategies.multiplier` x goal multipliers (`strategy.goals`). `StrategyEffects.day` each dawn: stance
+  in `GovState.stance` (armament, legitimacy -5 while bandwagoning, stability -3 x armament while upkeep is unpaid;
+  added in `GovStats.target`), upkeep 0.2 x armament x settlements via `Treasury.spend`, tribute min(20, 5% funds)
+  every 30 days to AI lords only (`GovState.tributeDay`; R-P15), "Common enemy" opinion modifier (to 20 x shared
+  threat, 0.5 a day). Money and opinion move once per day (`WorldState.effectsDay`), so `power now` charges nothing
+  twice. `TerritoryInputs.balanceOfPower` = immutable drives map (0.8..1.2). Coalitions: Balance toward one target
+  + connected by alliance/defensive pact (`StrategyDay.BINDING`), >= 2 members, id kept while a member is shared;
+  `WorldState.coalitions`, `coalitionsDay`; `CoalitionFormedEvent` only on FORMED and not on the first run. All
+  sizes in `threat_coefficients/default.json` `effects` (from `tools/textgen/power.py`), game balance. API
+  `coalitions()`, `strategyStance(id)`. Commands `power coalitions`, stance line in `power strategies <faction>`.
+  Panel: coalition rows against the own faction (met members only). `StrategyEffectsTest` (10); GameTest step 4c
+  checks the effects ran on the real server. Not built: tribute/vassal treaties (3c), extra guards in real colonies
+  (R-P16). `FactionSoakTest` still does not run the power pipeline (Phase 4).
+- Next: Balance of Power Phase 3c (tribute and vassal treaties; the spec's two strategy tests as GameTests), 4 (soak),
+  then specs 05 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

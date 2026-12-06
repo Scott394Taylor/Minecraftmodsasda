@@ -39,8 +39,15 @@ public final class Threat
      * the pair's trust and opinion, an open ultimatum from B to A, religious friction 0..1 (module 07; 0 until then).
      */
     public record Facts(boolean atWar, List<Goal> goals, int warsOnYou, int warsOnOthers, int grievances, double trust, double opinion,
-                        boolean ultimatum, double religion)
+                        boolean ultimatum, double religion, boolean predatory, int predatoryOthers)
     {
+        /** Without Phase 3b's strategy facts. */
+        public Facts(final boolean atWar, final List<Goal> goals, final int warsOnYou, final int warsOnOthers, final int grievances, final double trust,
+                     final double opinion, final boolean ultimatum, final double religion)
+        {
+            this(atWar, goals, warsOnYou, warsOnOthers, grievances, trust, opinion, ultimatum, religion, false, 0);
+        }
+
         public static Facts none()
         {
             return new Facts(false, List.of(), 0, 0, 0, 50, 0, false, 0);
@@ -139,6 +146,17 @@ public final class Threat
         {
             sum += d.religion * Math.min(1, f.religion());
             reasons.add("religion");
+        }
+        // Balance of Power Phase 3b (design 13.7, Rule 9 "Opportunism risks coalitions against you")
+        if (f.predatory() && d.predatory > 0)
+        {
+            sum += d.predatory;
+            reasons.add("predatory");
+        }
+        if (f.predatoryOthers() > 0 && d.predatoryOthers > 0)
+        {
+            sum += Math.min(d.predatoryOthersMax, d.predatoryOthers * f.predatoryOthers());
+            reasons.add("predatory_others");
         }
         return new Intent(clamp01(sum), reasons);
     }
