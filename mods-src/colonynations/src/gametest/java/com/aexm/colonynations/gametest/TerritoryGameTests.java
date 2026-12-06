@@ -17,6 +17,7 @@ import com.aexm.colonynations.nation.PlayerNations;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.territory.ExploredSet;
 import com.aexm.colonynations.territory.Grid;
 import com.aexm.colonynations.territory.RegionCodec;
 import com.aexm.colonynations.territory.SyncPlanner;
@@ -445,6 +446,8 @@ public final class TerritoryGameTests
                     held.size(), shownA, one.bytes(), one.lastBusyTick() + 1, 600 - one.lastBusyTick() - 1,
                     NationsConfig.TERRITORY_SYNC_BYTES_PER_SECOND.get(), NationsConfig.TERRITORY_SYNC_BURST.get()));
 
+                explored(svc, engine, viewer, ax, tx, cz);
+
                 Diplomacy.learn(nb, viewer, Diplomacy.MET);
                 final TerritorySync.Simulation two = svc.territory().sync().simulate(viewer, dim, ax, cz, 600);
                 check(two.palette().size() == 2 && two.palette().containsAll(List.of(fa, fb)), "palette after meeting both: " + two.palette());
@@ -475,12 +478,62 @@ public final class TerritoryGameTests
             }
         }
 
+        /**
+         * Phase 3, visibility "explored" (spec 03 section 3.3): the same viewer (met only fa) has been near the second
+         * colony's town hall only. They are sent only explored chunks; the unmet faction whose land they explored joins
+         * their palette; a faction whose land they never came near does not.
+         */
+        private void explored(final NationsService svc, final TerritoryEngine engine, final String viewer, final int ax, final int tx, final int cz)
+        {
+            final int bx = (X + GAP) >> 4;
+            final ExploredSet explored = new ExploredSet();
+            explored.markAround(bx, cz, 3, new ArrayList<>());
+            final TerritorySync.Simulation sim = svc.territory().sync().simulate(viewer, dim, bx, cz, 600, TerritorySync.EXPLORED, explored);
+            final Map<Long, int[]> held = regions(sim);
+            final java.util.Set<String> onExplored = new java.util.HashSet<>(List.of(fa));
+            int shown = 0;
+            for (int x = ax - 40; x <= tx + 40; x++)
+            {
+                for (int z = cz - 40; z <= cz + 40; z++)
+                {
+                    final int cell = cellOf(held, x, z);
+                    if (!explored.has(x, z))
+                    {
+                        check(cell == 0, "mode explored: unexplored chunk " + x + "," + z + " (" + engine.map.ownerAt(x, z) + ") was sent");
+                        continue;
+                    }
+                    final String owner = engine.map.ownerAt(x, z);
+                    if (owner != null)
+                    {
+                        onExplored.add(owner);
+                        check(RegionCodec.owner(cell) == sim.palette().indexOf(owner) + 1, "mode explored: explored chunk " + x + "," + z + " of "
+                            + owner + " was not sent");
+                        shown++;
+                    }
+                    if (engine.map.contested(x, z) && engine.map.runnerUpAt(x, z) != null)
+                    {
+                        onExplored.add(engine.map.runnerUpAt(x, z));
+                    }
+                }
+            }
+            check(fb.equals(engine.map.ownerAt(bx, cz)), "the second colony's town hall chunk is not " + fb + "'s");
+            check(sim.palette().contains(fb), "mode explored: " + fb + ", whose land the viewer explored, is not in the palette " + sim.palette());
+            check(onExplored.containsAll(sim.palette()), "mode explored: palette " + sim.palette() + " names a faction the viewer neither met nor "
+                + "came near (" + onExplored + ")");
+            note("sync, mode explored: viewer near " + fb + "'s town hall only: palette " + sim.palette() + ", " + shown + " of "
+                + explored.count() + " explored chunks shown, " + sim.bytes() + " bytes");
+        }
+
         private static Map<Long, int[]> regions(final TerritorySync.Simulation sim)
         {
             final Map<Long, int[]> held = new HashMap<>();
             for (final SyncPlanner.Msg m : sim.messages())
             {
-                if (m instanceof SyncPlanner.Region r)
+                if (m instanceof SyncPlanner.Palette)
+                {
+                    held.clear(); // a new palette: the client forgets every region (TerritoryClient.onPalette)
+                }
+                else if (m instanceof SyncPlanner.Region r)
                 {
                     if (r.data().length == 0)
                     {

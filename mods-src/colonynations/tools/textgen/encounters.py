@@ -78,7 +78,7 @@ ENCOUNTERS = {
             ("hurry_on", "Promise to keep an eye out, and hurry on.", ["haste"]),
         ]),
     "feast_toast": dict(minStanding="cordial", text=(
-        "At the {season} feast in %1$s the hosts hand you a cup of {drink} and ask you to give a toast."),
+        "At {season} feast in %1$s the hosts hand you a cup of {drink} and ask you to give a toast."),
         options=[
             ("toast_ancestors", "Toast the founders and the old ways.", ["tradition", "piety"]),
             ("toast_host", "Toast your hosts with lavish praise and a gift.", ["flattery", "generosity"]),

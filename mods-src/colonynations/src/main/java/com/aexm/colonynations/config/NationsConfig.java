@@ -61,6 +61,7 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue TERRITORY_SYNC_BYTES_PER_SECOND;
     public static final ModConfigSpec.IntValue TERRITORY_SYNC_BURST;
     public static final ModConfigSpec.IntValue TERRITORY_SYNC_CHECKS;
+    public static final ModConfigSpec.IntValue TERRITORY_EXPLORE_RADIUS;
 
     public static final ModConfigSpec.BooleanValue ENABLED;
     // Spawning
@@ -554,10 +555,11 @@ public final class NationsConfig
         TERRITORY_SYNC = b.comment("Send the territory layer to players' clients, for Xaero's World Map and the schematic map (spec 03 section 3.4).")
             .define("enabled", true);
         TERRITORY_VISIBILITY = b.comment("Whose territory a player is sent (spec 03 section 3.3): \"known\" = their own faction and factions they",
-                "have met (default; an unmet faction's land never reaches the client), \"everything\" = every faction (admins, creative play).",
-                "Xaero's map draws territory only over chunks the player has explored, in both modes.")
+                "have met (default; an unmet faction's land never reaches the client), \"explored\" = every faction, but only in chunks the",
+                "player has been near (see exploreRadius), \"everything\" = every faction everywhere (admins, creative play).",
+                "Xaero's maps draw territory only over chunks the player has mapped, in every mode.")
             // Arrays.asList, not List.of: NeoForge tests a missing value (null) with contains(), which List.of refuses.
-            .defineInList("visibility", "known", java.util.Arrays.asList("known", "everything"));
+            .defineInList("visibility", "known", java.util.Arrays.asList("known", "explored", "everything"));
         TERRITORY_SYNC_RADIUS = b.comment("Regions of 32 x 32 chunks around the player that are sent, in each direction (16 = 8192 blocks).")
             .defineInRange("radiusRegions", 16, 1, 128);
         TERRITORY_SYNC_BYTES_PER_SECOND = b.comment("Bandwidth budget per player in steady state, in bytes per second (spec 03 section 3.4).")
@@ -565,6 +567,9 @@ public final class NationsConfig
         TERRITORY_SYNC_BURST = b.comment("Bytes a player may receive at once when joining or after meeting a faction, above the steady rate.")
             .defineInRange("burstBytes", 65536, 1024, 4194304);
         TERRITORY_SYNC_CHECKS = b.comment("Most regions checked for changes per player per tick.").defineInRange("checksPerTick", 8, 1, 256);
+        TERRITORY_EXPLORE_RADIUS = b.comment("Visibility \"explored\": chunks within this many chunks of a player (a square) count as explored by",
+                "them, kept per player and dimension in the world save (8 chunks = 128 blocks).")
+            .defineInRange("exploreRadius", 8, 1, 32);
         b.pop();
         b.pop();
 

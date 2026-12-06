@@ -24,6 +24,14 @@ overlays on both Xaero maps, [HexaHexes/tensura-xaero-integration](https://githu
 - **Redraw.** A region repaints when the highlighter's `calculateRegionHash` for it changes; a constant hash never
   repaints. `DimensionHighlighterHandler.clearCachedHash(rx, rz)` is public. Map regions are 32 x 32 chunks, the same
   size as this module's grid regions.
+- **Minimap redraw** (read for Phase 3; `RECONNAISSANCE.md` "Forcing a minimap redraw", and the addon's
+  `client/XaeroMinimapAccess.java`): "`MinimapWriter.getDimensionHighlightHandler()` is public and
+  `DimensionHighlighterHandler.requestRefresh(regionX, regionZ)` bumps the writer's highlight version when the region
+  is inside the loading canvas (and `requestRefresh()` for the whole canvas)". The writer is reached through
+  `BuiltInHudModules.MINIMAP.getCurrentSession()` (`xaero.hud.minimap.module.MinimapSession`), `getProcessor()`
+  (`xaero.common.minimap.MinimapProcessor`), `getMinimapWriter()` (`xaero.common.minimap.write.MinimapWriter`). The
+  Minimap highlighter overrides `regionHasHighlights`, `chunkIsHighlit`, `getColors`, `addChunkHighlightTooltips` and
+  `addBlockHighlightTooltips` (the last two take `xaero.hud.minimap.info.render.compile.InfoDisplayCompiler`).
 - **Registration is the gap.** `WorldMapSession.init` builds a `HighlighterRegistry`, registers Open Parties and Claims'
   highlighters itself when OPAC is present (`SupportMods.pac()`), then calls `end()`, which makes the list
   unmodifiable; `register` after that throws `UnsupportedOperationException`. There is no NeoForge event for it. The

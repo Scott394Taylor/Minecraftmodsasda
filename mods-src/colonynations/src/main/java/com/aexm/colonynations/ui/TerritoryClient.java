@@ -2,16 +2,21 @@ package com.aexm.colonynations.ui;
 
 import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.config.TerritoryClientConfig;
+import com.aexm.colonynations.integration.xaero.MinimapRefresh;
+import com.aexm.colonynations.network.TerritoryCrossingPayload;
 import com.aexm.colonynations.network.TerritoryPalettePayload;
 import com.aexm.colonynations.network.TerritoryRegionPayload;
 import com.aexm.colonynations.territory.ClientTerritoryStore;
+import com.aexm.colonynations.territory.EntryTracker;
 import com.aexm.colonynations.territory.RegionCodec;
 import com.aexm.colonynations.territory.TerritoryColors;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
+import net.neoforged.fml.ModList;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,8 +24,10 @@ import java.util.List;
 /**
  * The client side of the territory layer (spec 03 section 3; docs/territory/design.md section 8.3): what the server
  * sent (palette, settlement markers, regions in {@link ClientTerritoryStore}), the layer switch, the colours from the
- * client config and the hover text. Read by Xaero's World Map highlighter (on Xaero's threads, so every field is
- * either immutable or volatile) and by {@link ScreenTerritoryMap}. Client only.
+ * client config and the hover text. Read by Xaero's World Map and Minimap highlighters (on Xaero's threads, so every
+ * field they read is either immutable or volatile) and by {@link ScreenTerritoryMap}. Phase 3 (design.md section 9):
+ * asks Xaero's Minimap to redraw when the store changes, and shows "You are entering [Faction]" from the server's
+ * crossing messages. Client only.
  */
 public final class TerritoryClient
 {
@@ -33,6 +40,12 @@ public final class TerritoryClient
     private static volatile StyleMemo style;
     private static volatile DimMemo dimMemo;
     private static int badRegions;
+    /** Client thread only: the toast's crossing memory (cooldown from the client config). */
+    private static EntryTracker toasts;
+    private static int toastCooldown = -1;
+    private static Boolean minimap;
+    private static Object lastLook;
+    private static int ticks;
 
     private record StyleMemo(int fill, int border, boolean contested, List<? extends String> overrides, TerritoryColors.Style style)
     {
@@ -60,6 +73,10 @@ public final class TerritoryClient
         entries = List.copyOf(p.factions());
         markers = List.copyOf(p.markers());
         dimension = p.dimension();
+        if (minimapLoaded())
+        {
+            MinimapRefresh.all();
+        }
     }
 
     public static void onRegion(final TerritoryRegionPayload p)
@@ -79,7 +96,87 @@ public final class TerritoryClient
             {
                 ColonyNations.LOGGER.warn("[colonynations] dropped a malformed territory region {},{}: {}", p.rx(), p.rz(), e.getMessage());
             }
+            return;
         }
+        refreshMinimap(p.dimension(), p.rx(), p.rz());
+    }
+
+    /** The Minimap draws edges from neighbouring chunks, so the four regions around a changed one redraw too. */
+    private static void refreshMinimap(final String dim, final int rx, final int rz)
+    {
+        if (!minimapLoaded())
+        {
+            return;
+        }
+        MinimapRefresh.region(dim, rx, rz);
+        MinimapRefresh.region(dim, rx - 1, rz);
+        MinimapRefresh.region(dim, rx + 1, rz);
+        MinimapRefresh.region(dim, rx, rz - 1);
+        MinimapRefresh.region(dim, rx, rz + 1);
+    }
+
+    /** Xaero's Minimap is installed (only then is {@link MinimapRefresh}, which imports it, ever loaded). */
+    public static boolean minimapLoaded()
+    {
+        Boolean on = minimap;
+        if (on == null)
+        {
+            on = ModList.get() != null && ModList.get().isLoaded("xaerominimap");
+            minimap = on;
+        }
+        return on;
+    }
+
+    /**
+     * Spec 03 section 3.5: "You are entering [Faction]". The server reports every crossing it sees (factions this
+     * player may not see come as ""); the toast shows on entering a faction's land unless the player left that same
+     * land less than the cooldown ago (a ragged border shows it once).
+     */
+    public static void onCrossing(final TerritoryCrossingPayload p)
+    {
+        final boolean loaded = TerritoryClientConfig.loaded();
+        final int cooldown = (loaded ? TerritoryClientConfig.TOAST_COOLDOWN.get() : 30) * 20;
+        if (toasts == null || cooldown != toastCooldown)
+        {
+            toasts = new EntryTracker(cooldown);
+            toastCooldown = cooldown;
+        }
+        final long now = System.currentTimeMillis() / 50L;
+        final String from = p.from().isEmpty() ? null : p.from();
+        final String to = p.to().isEmpty() ? null : p.to();
+        toasts.update(p.dimension(), from, now); // the first message (or one after a missed one) only sets where the player was
+        final EntryTracker.Crossing c = toasts.update(p.dimension(), to, now);
+        if (c == null || !c.announce() || to == null || loaded && !TerritoryClientConfig.TOAST.get())
+        {
+            return;
+        }
+        final List<TerritoryPalettePayload.Entry> list = entries;
+        for (int i = 0; i < list.size(); i++)
+        {
+            final TerritoryPalettePayload.Entry e = list.get(i);
+            if (e.id().equals(to))
+            {
+                final int rgb = rgbOf(STORE.faction(i + 1));
+                Minecraft.getInstance().getToasts().addToast(new TerritoryToast(Component.translatable("colonynations.territory.toast.title"),
+                    Component.translatable("colonynations.territory.toast.line", e.name(), e.government()), rgb));
+                return;
+            }
+        }
+    }
+
+    /** Every client tick: redraws the Minimap after a colour, opacity or layer setting changed. */
+    public static void clientTick()
+    {
+        if (++ticks % 20 != 0 || !minimapLoaded())
+        {
+            return;
+        }
+        final Object look = List.of(style(), layerOn(), !TerritoryClientConfig.loaded() || TerritoryClientConfig.MINIMAP.get());
+        if (lastLook != null && !look.equals(lastLook))
+        {
+            MinimapRefresh.all();
+        }
+        lastLook = look;
     }
 
     /** Leaving a world: nothing of it stays on the client. */
@@ -89,6 +186,7 @@ public final class TerritoryClient
         entries = List.of();
         markers = List.of();
         dimension = "";
+        toasts = null;
     }
 
     // ------------------------------------------------------------------------------------------------ settings

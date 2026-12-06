@@ -241,6 +241,20 @@ paths:
   (30 degrees from factions within 2,000 blocks; existing colours unchanged). Tests `TerritorySyncTest` (9),
   `FactionsTest#colourAvoidsNearbyFactions`, GameTest step 6 (payload contents for a viewer who met 1 of 3 factions).
   Risks R-T11 (edge order), R-T12 (Xaero zoom fade/width/markers), R-T13 (draw order), R-T14, R-T15.
-- Next: Territory Phases 3 to 5 (Phase 3: Minimap Mixin, entering toast, explored-only mode), then specs 04 to 08.
+  Merged as PR #47 (merge 52590ab). Gotcha found there: `ModConfigSpec.defineInList` must get `Arrays.asList`, not
+  `List.of` (NeoForge calls `contains(null)` when it writes a default config; `List.of` throws).
+- Territory Phase 3 (0.28.0-territory3): design section 9. Minimap layer `integration/xaero/MinimapTerritoryHighlighter`
+  (extends `xaero.common.minimap.highlight.ChunkHighlighter`) via the second and last D-T1 Mixin
+  `mixin/minimap/MinimapHighlighterRegistryMixin` + `colonynations.minimap.mixins.json` (`requiredMods =
+  ["xaerominimap"]`), redraws through `integration/xaero/MinimapRefresh` (`requestRefresh`, only when `ModList` has
+  `xaerominimap`), compile-only CurseMaven 9067173. Crossings: pure `territory/EntryTracker`; server checks every 10
+  ticks, posts `api/event/FactionEnteredEvent` (every faction), sends `TerritoryCrossingPayload` (factions not on the
+  palette as ""); client toast `ui/TerritoryToast`, cooldown 30 s per faction (D-T10). Visibility `explored` (D-T9):
+  `ExploredSet` (bit per chunk) per player in `persist/ExploredSavedData` (`colonynations_explored`, per dimension,
+  marked in every mode, `exploreRadius` 8), `TerritoryView` blanks unexplored chunks and reports unmet factions found
+  on explored ones (`SyncPlanner.drainUnseen`) which join the palette. Config: server `exploreRadius`; client
+  `showOnMinimap`, `enteringToast`, `enteringToastCooldownSeconds`. Tests `TerritorySyncTest` (13), GameTest step 6
+  mode explored. Risks R-T16..R-T19.
+- Next: Territory Phases 4 and 5 (adjacency; drive tuning and performance), then specs 04 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
