@@ -148,20 +148,57 @@ class LifeEngineTest
         assertTrue(noMarriage.pairsIn(RomanticState.COURTING) > 0, "courtship still happens");
     }
 
+    /** Phase 3 shared rule: like a player, a citizen proposes only with a real Wedding Ring unless ringlessProposals is on. */
     @Test
-    void aRingThatArrivesIsUsedAndAMissingOneOnlyDelays()
+    void aRingIsNeededUnlessRinglessProposalsIsOn()
     {
         final LifeSim delivered = new LifeSim(11, 40, 0);
-        delivered.ringDeliveryDays = 0;
         delivered.runDays(20);
         assertTrue(delivered.signals.getOrDefault(LifeSignal.ENGAGED, 0) > 0);
         assertEquals(0, (int) delivered.signals.getOrDefault(LifeSignal.ENGAGED_NO_RING, 0));
 
         final LifeSim never = new LifeSim(11, 40, 0);
+        never.ringDeliveryDays = 99;
         never.runDays(20);
         assertEquals(0, (int) never.signals.getOrDefault(LifeSignal.ENGAGED, 0));
-        assertTrue(never.signals.getOrDefault(LifeSignal.ENGAGED_NO_RING, 0) > 0);
+        assertEquals(0, (int) never.signals.getOrDefault(LifeSignal.ENGAGED_NO_RING, 0));
+        assertEquals(0, never.marriages);
         assertTrue(never.signals.getOrDefault(LifeSignal.RING_WANTED, 0) > 0);
+
+        final LifeSim ringless = new LifeSim(11, 40, 0);
+        ringless.ringDeliveryDays = 99;
+        ringless.tuning.ringlessProposals = true;
+        ringless.runDays(20);
+        assertTrue(ringless.signals.getOrDefault(LifeSignal.ENGAGED_NO_RING, 0) > 0);
+    }
+
+    /** Phase 3 shared rule: no citizen ever proposes before the other's Romance is 75 and Trust 65 toward them. */
+    @Test
+    void citizensOnlyStepForwardWhenTheSharedGatesAreOpen()
+    {
+        final LifeTuning t = LifeTuning.defaults();
+        for (int seed = 0; seed < 10; seed++)
+        {
+            final LifeSim sim = new LifeSim(3000 + seed, 40, 0)
+            {
+                @Override
+                public boolean setBond(final int a, final int b, final RomanticState state)
+                {
+                    if (state == RomanticState.COURTING)
+                    {
+                        // The one asked (b) had Romance 40 toward the asker.
+                        assertTrue(get(b, a, Stat.ROMANCE) >= t.courtMinRomance, "courted below Romance 40");
+                    }
+                    if (state == RomanticState.ENGAGED)
+                    {
+                        assertTrue(get(b, a, Stat.ROMANCE) >= t.proposeMinRomance && get(b, a, Stat.TRUST) >= t.proposeMinTrust,
+                            "engaged below Romance 75 / Trust 65");
+                    }
+                    return super.setBond(a, b, state);
+                }
+            };
+            sim.runDays(20);
+        }
     }
 
     // ---- the spec's formulas, on fixed numbers -----------------------------------------------------------------------

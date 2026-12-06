@@ -16,10 +16,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The shipped Phase 2 events (spec 7: numbers 1, 2, 4, 9, 13) parse, are balanced, and bad files are rejected. */
+/** The shipped events (spec 7: numbers 1, 2, 4, 9, 13 and, Phase 3, 7 and 8) parse, are balanced, and bad files are rejected. */
 class EventDefTest
 {
-    private static final List<String> SHIPPED = List.of("wedding_blessing", "housing_petition", "marital_dispute", "grief", "new_arrival");
+    private static final List<String> SHIPPED = List.of("wedding_blessing", "housing_petition", "marital_dispute", "grief", "new_arrival",
+        "neglect", "jealousy");
 
     private static EventDef shipped(final String name) throws IOException
     {
@@ -62,6 +63,24 @@ class EventDefTest
         final EventDef.Choice byDefault = def.defaultChoice();
         assertEquals("simple_ceremony", byDefault.id());
         assertTrue(byDefault.effects().stream().anyMatch(e -> "wedding".equals(EventDef.string(e, "type", ""))));
+    }
+
+    /** Phase 3: Neglect and Jealousy belong to one player (their spouse's), and their defaults cost something. */
+    @Test
+    void neglectAndJealousyArePersonalAndTheirDefaultsHurt() throws IOException
+    {
+        for (final String name : List.of("neglect", "jealousy"))
+        {
+            final EventDef def = shipped(name);
+            assertTrue(def.personal(), name + " must be personal");
+            assertEquals(1, def.windowDays(), name);
+        }
+        assertEquals("say_nothing", shipped("neglect").defaultChoice().id());
+        assertEquals("dismiss", shipped("jealousy").defaultChoice().id());
+        for (final String name : SHIPPED.subList(0, 5))
+        {
+            assertFalse(shipped(name).personal(), name + " is a colony event");
+        }
     }
 
     @Test

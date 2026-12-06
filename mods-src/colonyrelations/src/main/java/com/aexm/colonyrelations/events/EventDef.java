@@ -19,13 +19,16 @@ import java.util.List;
  *                  "requires": [ { "type": "stat", "stat": "trust", "from": ["a","b"], "to": "leader", "min": 40 } ],
  *                  "effects":  [ { "type": "stat", "stat": "tension", "between": ["a","b"], "set": 20 } ] } ] }
  * </pre>
+ * A {@code "personal": true} event (Phase 3: Neglect, Jealousy) is about one player's own relationship: only the
+ * player in its "player" role sees it and answers it, and "leader" in its effects means that player.
  */
-public record EventDef(String id, int windowDays, String title, String text, List<Choice> choices)
+public record EventDef(String id, int windowDays, String title, String text, List<Choice> choices, boolean personal)
 {
     /** Effect types this build understands; others are reported when the datapack loads. */
     public static final List<String> EFFECT_TYPES = List.of("stat", "happiness", "work_speed", "leave_day", "consume", "state", "wedding",
-        "elope", "chance", "schedule", "scale_mood", "reputation", "depart", "rehouse", "name_child", "consume_social_actions");
-    public static final List<String> REQUIREMENT_TYPES = List.of("stat", "items", "role");
+        "elope", "chance", "schedule", "scale_mood", "reputation", "depart", "rehouse", "name_child", "consume_social_actions",
+        "promise", "pause", "consume_held", "use_action", "memory");
+    public static final List<String> REQUIREMENT_TYPES = List.of("stat", "items", "role", "holding");
 
     public record Choice(String id, String label, String hint, boolean isDefault, List<JsonObject> requires, List<JsonObject> effects,
                          boolean implicitUpside, boolean implicitDownside)
@@ -69,7 +72,7 @@ public record EventDef(String id, int windowDays, String title, String text, Lis
         {
             throw new IllegalArgumentException("window_days must be 1-30");
         }
-        return new EventDef(id, window, title, text, List.copyOf(choices));
+        return new EventDef(id, window, title, text, List.copyOf(choices), json.has("personal") && json.get("personal").getAsBoolean());
     }
 
     public Choice choice(final String choiceId)
@@ -167,7 +170,17 @@ public record EventDef(String id, int windowDays, String title, String text, Lis
                     scan(nested, signs, out, choiceId);
                 }
             }
-            case "leave_day", "consume", "depart", "elope", "consume_social_actions" -> signs[1]++;
+            case "leave_day", "consume", "depart", "elope", "consume_social_actions", "consume_held", "use_action" -> signs[1]++;
+            case "pause" -> signs[0]++;
+            case "memory" -> signs[number(effect, "valence", 0) >= 0 ? 0 : 1]++;
+            case "promise" ->
+            {
+                // Keeping it is the point; breaking it costs (its "broken" effects).
+                for (final JsonObject nested : objects(effect, "broken"))
+                {
+                    scan(nested, signs, out, choiceId);
+                }
+            }
             case "state" ->
             {
                 final String set = string(effect, "set", "");

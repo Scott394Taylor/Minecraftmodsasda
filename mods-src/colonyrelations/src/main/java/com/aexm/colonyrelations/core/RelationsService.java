@@ -16,6 +16,7 @@ import com.aexm.colonyrelations.api.event.RelationshipStateChangeEvent;
 import com.aexm.colonyrelations.config.RelationsConfig;
 import com.aexm.colonyrelations.content.TraitWeight;
 import com.aexm.colonyrelations.core.life.LifeClock;
+import com.aexm.colonyrelations.core.romance.PlayerMarriage;
 import com.aexm.colonyrelations.data.ColonyRelationsSavedData;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
@@ -338,8 +339,18 @@ public final class RelationsService implements IRelationshipManager
             // Records only exist once two parties know each other (spec section 11).
             rec.set(Stat.FAMILIARITY, 1f);
         }
+        float amount = event.getAmount();
+        if (stat == Stat.LOYALTY && amount > 0f)
+        {
+            // Spec 6: a married player gains Loyalty 25% faster from their spouse's family.
+            final ICitizenData owner = citizen(from);
+            if (owner != null && PlayerMarriage.familyOfSpouse(this, owner, to.playerId()))
+            {
+                amount *= 1.25f;
+            }
+        }
         final float current = rec.get(stat);
-        final float applied = StatMath.applied(event.getAmount(), StatMath.traitMultiplier(ownerTraits(from), stat, event.getAmount()), current, stat);
+        final float applied = StatMath.applied(amount, StatMath.traitMultiplier(ownerTraits(from), stat, amount), current, stat);
         final float real = rec.change(stat, applied, reason.id(), today());
         if (stat == Stat.ROMANCE)
         {

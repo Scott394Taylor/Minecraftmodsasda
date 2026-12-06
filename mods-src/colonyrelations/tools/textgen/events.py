@@ -250,6 +250,13 @@ LIFE_UI = {
 }
 
 
+import phase3  # noqa: E402  Phase 3 (player romance): the Neglect and Jealousy events, moods and interface strings
+
+EVENTS.update(phase3.EVENTS)
+MOODS.update(phase3.MOODS)
+LIFE_UI.update(phase3.UI)
+
+
 def build(lang):
     """Returns {file name: event json} and fills lang with every event, mood and life string."""
     files = {}

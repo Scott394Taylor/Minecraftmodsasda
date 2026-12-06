@@ -84,8 +84,9 @@ def main(mod_dir):
 
 
 EFFECT_TYPES = {"stat", "happiness", "work_speed", "leave_day", "consume", "state", "wedding", "elope", "chance", "schedule",
-                "scale_mood", "reputation", "depart", "rehouse", "name_child", "consume_social_actions"}
-REQUIREMENT_TYPES = {"stat", "items", "role"}
+                "scale_mood", "reputation", "depart", "rehouse", "name_child", "consume_social_actions",
+                "promise", "pause", "consume_held", "use_action", "memory"}
+REQUIREMENT_TYPES = {"stat", "items", "role", "holding"}
 MOOD = "com.minecolonies.coremod.gui.townhall.happiness."
 
 
@@ -121,7 +122,7 @@ def check_events(data, lang, errors):
             stack = list(choice.get("effects", []))
             while stack:
                 effect = stack.pop()
-                stack += effect.get("effects", []) + effect.get("else", [])
+                stack += effect.get("effects", []) + effect.get("else", []) + effect.get("broken", [])
                 if effect.get("type") not in EFFECT_TYPES:
                     errors.append(f"{path}: choice {cid}: unknown effect type {effect.get('type')}")
                 if effect.get("type") == "happiness":

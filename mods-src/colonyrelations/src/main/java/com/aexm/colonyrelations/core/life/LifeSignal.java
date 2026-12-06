@@ -6,6 +6,8 @@ public enum LifeSignal
     COURT_ACCEPTED,
     COURT_REFUSED,
     DATE,
+    /** a asked b on a date and b said no (2-day cooldown). */
+    DATE_REFUSED,
     ARGUMENT,
     BREAKUP,
     /** a wants to propose to b and needs a ring. */

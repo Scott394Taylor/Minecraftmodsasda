@@ -84,28 +84,78 @@ public final class SocialService
             return;
         }
         final RelationsService svc = RelationsService.of(colony);
-        final Component refusal = check(player, svc, citizen, action);
-        if (refusal != null)
+        final Component line = act(player, svc, citizen, action);
+        if (line != null)
         {
-            player.displayClientMessage(refusal.copy().withStyle(ChatFormatting.RED), true);
-        }
-        else
-        {
-            final Component line = apply(player, svc, citizen, action);
-            svc.book().useAction(PartyRef.player(player.getUUID()).key(), citizen.getId(), svc.today());
-            svc.touch(PartyRef.citizen(colony.getID(), citizen.getId()), PartyRef.player(player.getUUID()));
-            svc.markDirty();
-            if (line != null)
-            {
-                player.sendSystemMessage(Component.translatable("colonyrelations.chat.says", citizen.getName(), line));
-                PacketDistributor.sendToPlayer(player, new DialogueLinePayload(citizen.getId(), line));
-            }
+            PacketDistributor.sendToPlayer(player, new DialogueLinePayload(citizen.getId(), line));
         }
         PacketDistributor.sendToPlayer(player, buildView(player, svc, citizen));
     }
 
+    /**
+     * One of the four everyday actions, from the tab or the dialogue window: checks range and limits, applies it,
+     * spends the action and says the citizen's answer in chat.
+     *
+     * @return the citizen's line, or null when the action was refused (the reason is shown above the hotbar).
+     */
     @Nullable
-    private static IColony colony(final ServerPlayer player, final int colonyId, final ResourceLocation dimension)
+    public static Component act(final ServerPlayer player, final RelationsService svc, final ICitizenData citizen, final SocialAction action)
+    {
+        final Component refusal = check(player, svc, citizen, action);
+        if (refusal != null)
+        {
+            player.displayClientMessage(refusal.copy().withStyle(ChatFormatting.RED), true);
+            return null;
+        }
+        final Component line = apply(player, svc, citizen, action);
+        spent(player, svc, citizen);
+        if (line != null)
+        {
+            player.sendSystemMessage(Component.translatable("colonyrelations.chat.says", citizen.getName(), line));
+        }
+        return line;
+    }
+
+    /**
+     * Books one social action of this player on this citizen: the daily limit, "time spent together" for drift, and
+     * the day of the last action (a spouse who gets none for neglectDays feels neglected, spec 6).
+     */
+    public static void spent(final ServerPlayer player, final RelationsService svc, final ICitizenData citizen)
+    {
+        final PartyRef p = PartyRef.player(player.getUUID());
+        svc.book().useAction(p.key(), citizen.getId(), svc.today());
+        svc.touch(PartyRef.citizen(svc.colony().getID(), citizen.getId()), p);
+        svc.book().setMark(lastActionKey(player.getUUID(), citizen.getId()), svc.today());
+        svc.markDirty();
+    }
+
+    /** A gift that does not spend an action (on a date, which already used one). The citizen answers in chat. */
+    @Nullable
+    public static Component giftWithoutAction(final ServerPlayer player, final RelationsService svc, final ICitizenData citizen)
+    {
+        if (player.getMainHandItem().isEmpty())
+        {
+            return null;
+        }
+        final PartyRef c = PartyRef.citizen(svc.colony().getID(), citizen.getId());
+        final PartyRef p = PartyRef.player(player.getUUID());
+        final Component line = gift(player, svc, citizen, c, p, svc.traits(citizen.getId()));
+        svc.touch(c, p);
+        if (line != null)
+        {
+            player.sendSystemMessage(Component.translatable("colonyrelations.chat.says", citizen.getName(), line));
+        }
+        return line;
+    }
+
+    /** Mark key: the day this player last spent a social action on this citizen. */
+    public static String lastActionKey(final java.util.UUID player, final int citizenId)
+    {
+        return "pact|" + player + "|" + citizenId;
+    }
+
+    @Nullable
+    public static IColony colony(final ServerPlayer player, final int colonyId, final ResourceLocation dimension)
     {
         final IColony colony = IColonyManager.getInstance().getColonyByDimension(colonyId, ResourceKey.create(Registries.DIMENSION, dimension));
         if (colony == null || !colony.getPermissions().hasPermission(player, Action.ACCESS_HUTS))
@@ -119,7 +169,7 @@ public final class SocialService
 
     /** Why an action is not possible right now, or null if it is. Same rules drive the buttons' tooltips. */
     @Nullable
-    static Component lockReason(final RelationsService svc, final ICitizenData citizen, final ServerPlayer player, final SocialAction action)
+    public static Component lockReason(final RelationsService svc, final ICitizenData citizen, final ServerPlayer player, final SocialAction action)
     {
         final int left = actionsLeft(svc, citizen, player);
         if (left <= 0)
@@ -139,16 +189,24 @@ public final class SocialService
     @Nullable
     private static Component check(final ServerPlayer player, final RelationsService svc, final ICitizenData citizen, final SocialAction action)
     {
+        final Component far = tooFar(player, citizen);
+        return far != null ? far : lockReason(svc, citizen, player, action);
+    }
+
+    /** "Too far away" when the citizen is not loaded near the player, else null. */
+    @Nullable
+    public static Component tooFar(final ServerPlayer player, final ICitizenData citizen)
+    {
         final Optional<AbstractEntityCitizen> entity = citizen.getEntity();
         final int range = RelationsConfig.INTERACT_RANGE.get();
         if (entity.isEmpty() || entity.get().level() != player.level() || entity.get().distanceToSqr(player) > (double) range * range)
         {
             return Component.translatable("colonyrelations.lock.too_far");
         }
-        return lockReason(svc, citizen, player, action);
+        return null;
     }
 
-    static int actionsLeft(final RelationsService svc, final ICitizenData citizen, final ServerPlayer player)
+    public static int actionsLeft(final RelationsService svc, final ICitizenData citizen, final ServerPlayer player)
     {
         final int used = svc.book().actionsUsed(PartyRef.player(player.getUUID()).key(), citizen.getId(), svc.today());
         return Math.max(0, RelationsConfig.DAILY_SOCIAL_ACTIONS.get() - used);
@@ -284,7 +342,8 @@ public final class SocialService
 
     // ---- dialogue ----------------------------------------------------------------------------------------------
 
-    private static MutableComponent say(final ServerPlayer player, final RelationsService svc, final ICitizenData citizen, final String context,
+    /** A line from the dialogue library in this context (spec 9), for this citizen talking to this player. */
+    public static MutableComponent say(final ServerPlayer player, final RelationsService svc, final ICitizenData citizen, final String context,
         @Nullable final Component item)
     {
         final PartyRef c = PartyRef.citizen(svc.colony().getID(), citizen.getId());
@@ -312,7 +371,7 @@ public final class SocialService
 
     // ---- view --------------------------------------------------------------------------------------------------
 
-    static CitizenSocialViewPayload buildView(final ServerPlayer player, final RelationsService svc, final ICitizenData citizen)
+    public static CitizenSocialViewPayload buildView(final ServerPlayer player, final RelationsService svc, final ICitizenData citizen)
     {
         final PartyRef c = PartyRef.citizen(svc.colony().getID(), citizen.getId());
         final PartyRef p = PartyRef.player(player.getUUID());

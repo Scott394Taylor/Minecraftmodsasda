@@ -8,12 +8,16 @@ import com.aexm.colonyrelations.api.Trait;
 import com.aexm.colonyrelations.config.RelationsConfig;
 import com.aexm.colonyrelations.content.JobGroup;
 import com.aexm.colonyrelations.core.life.LifePaths;
+import com.aexm.colonyrelations.core.romance.Dates;
+import com.aexm.colonyrelations.core.romance.PlayerMarriage;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.buildings.IBuilding;
 import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
@@ -60,6 +64,8 @@ public final class SocialScheduler
             {
                 runColony(colony);
             }
+            // Phase 3: player dates end on time, when either side is gone, or when the player walks away.
+            Dates.tick(event.getServer());
         }
         catch (final RuntimeException e)
         {
@@ -91,6 +97,17 @@ public final class SocialScheduler
         final RelationsService svc = RelationsService.of(colony);
         // Phase 2: the hourly life paths (courtship, weddings, events, moods) keep their own in-game clock.
         LifePaths.tick(svc);
+        // Phase 3: a player standing in the colony is "home" for their spouse (the Away rule counts days since then).
+        if (colony.getWorld() instanceof ServerLevel level)
+        {
+            for (final ServerPlayer player : level.players())
+            {
+                if (colony.isCoordInColony(level, player.blockPosition()))
+                {
+                    PlayerMarriage.seen(svc, player);
+                }
+            }
+        }
 
         final List<ICitizenData> citizens = colony.getCitizenManager().getCitizens();
         final int n = citizens.size();

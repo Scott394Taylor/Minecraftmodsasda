@@ -1,0 +1,29 @@
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" size="400 244"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd">
+    <!-- Relationship Journal (spec section 10, key J): everyone who knows you, in every colony. Sort by tier, Romance,
+         Loyalty or last visit; the filter shows only those who need attention, with the reason in red. -->
+    <image source="minecolonies:textures/gui/builderhut/builder_paper_wide2.png" size="400 244"/>
+
+    <button id="close" size="14 15" pos="375 10" source="minecolonies:textures/gui/button_x.png"/>
+    <text id="title" pos="22 14" size="350 11" color="black" textalign="MIDDLE"/>
+
+    <button id="sort_tier" pos="22 30" size="64 16" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="sort_romance" pos="90 30" size="64 16" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="sort_loyalty" pos="158 30" size="64 16" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="sort_visit" pos="226 30" size="64 16" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="filter" pos="294 30" size="84 16" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+
+    <text id="empty" pos="22 60" size="356 20" color="#606060" textscale="0.85" wrap="true" visible="false"/>
+    <list id="entries" pos="22 52" size="358 176">
+        <box size="100% 32" linewidth="0">
+            <text id="row" pos="0 1" size="350 10" color="black" textscale="0.85"/>
+            <text id="stats" pos="6 12" size="344 9" color="#404040" textscale="0.75"/>
+            <text id="why" pos="6 21" size="344 9" color="#A02020" textscale="0.75"/>
+        </box>
+    </list>
+</window>

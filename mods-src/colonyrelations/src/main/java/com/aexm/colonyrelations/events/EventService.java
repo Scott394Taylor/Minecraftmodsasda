@@ -6,6 +6,7 @@ import com.aexm.colonyrelations.config.RelationsConfig;
 import com.aexm.colonyrelations.core.ColonyBook;
 import com.aexm.colonyrelations.core.RelationsService;
 import com.aexm.colonyrelations.core.life.LifePaths;
+import com.aexm.colonyrelations.core.romance.PlayerMarriage;
 import com.aexm.colonyrelations.network.EventOpenPayload;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
@@ -59,6 +60,55 @@ public final class EventService
             }
         }
         return false;
+    }
+
+    /** The player a personal event belongs to (its "player" role), or null for a colony event. */
+    @Nullable
+    public static UUID owner(final ColonyBook.Pending pending)
+    {
+        final EventDef def = EventLoader.get(pending.event());
+        final String key = pending.roles().get("player");
+        if (def == null || !def.personal() || key == null || !key.startsWith("p:"))
+        {
+            return null;
+        }
+        try
+        {
+            return UUID.fromString(key.substring(2));
+        }
+        catch (final IllegalArgumentException e)
+        {
+            return null;
+        }
+    }
+
+    /** Personal events are answered by their own player only; colony events by the leader. */
+    public static boolean canDecide(final Player player, final IColony colony, final ColonyBook.Pending pending)
+    {
+        final EventDef def = EventLoader.get(pending.event());
+        if (def != null && def.personal())
+        {
+            return player.getUUID().equals(owner(pending));
+        }
+        return canLead(player, colony);
+    }
+
+    private static boolean deciderOnline(final IColony colony, final ColonyBook.Pending pending)
+    {
+        final UUID owner = owner(pending);
+        if (owner == null)
+        {
+            return leaderOnline(colony);
+        }
+        return colony.getWorld().getServer() != null && colony.getWorld().getServer().getPlayerList().getPlayer(owner) != null;
+    }
+
+    /** Who stands behind "leader" in the effects: the event's own player, or the given leader. */
+    @Nullable
+    private static UUID leaderFor(final ColonyBook.Pending pending, @Nullable final UUID leader)
+    {
+        final UUID owner = owner(pending);
+        return owner != null ? owner : leader;
     }
 
     // ---- firing ------------------------------------------------------------------------------------------------------
@@ -133,6 +183,16 @@ public final class EventService
     private static void alert(final RelationsService svc, final ColonyBook.Pending pending, final EventDef def)
     {
         final MutableComponent line = alertLine(svc, pending, def);
+        final UUID owner = owner(pending);
+        if (owner != null)
+        {
+            final ServerPlayer player = svc.colony().getWorld().getServer() == null ? null : svc.colony().getWorld().getServer().getPlayerList().getPlayer(owner);
+            if (player != null)
+            {
+                player.sendSystemMessage(line);
+            }
+            return;
+        }
         for (final Player player : svc.colony().getMessagePlayerEntities())
         {
             if (canLead(player, svc.colony()))
@@ -154,7 +214,7 @@ public final class EventService
         for (final ColonyBook.Pending pending : svc.book().pending())
         {
             final EventDef def = EventLoader.get(pending.event());
-            if (def != null)
+            if (def != null && canDecide(player, colony, pending))
             {
                 player.sendSystemMessage(Component.translatable("colonyrelations.event.list", pending.uid(),
                     Component.translatable(def.title(), names(svc, pending)).withStyle(ChatFormatting.GOLD), timeLeft(svc, pending))
@@ -165,12 +225,12 @@ public final class EventService
         return shown;
     }
 
-    /** A leader just logged in: repeat the alerts of every decision still waiting in their colonies. */
+    /** A player just logged in: repeat the alerts of every decision still waiting for them (as leader, or personal). */
     public static void remind(final ServerPlayer player)
     {
         for (final IColony colony : IColonyManager.getInstance().getAllColonies())
         {
-            if (colony.getWorld() == null || colony.getWorld().isClientSide() || !canLead(player, colony))
+            if (colony.getWorld() == null || colony.getWorld().isClientSide())
             {
                 continue;
             }
@@ -178,7 +238,7 @@ public final class EventService
             for (final ColonyBook.Pending pending : svc.book().pending())
             {
                 final EventDef def = EventLoader.get(pending.event());
-                if (def != null)
+                if (def != null && canDecide(player, colony, pending))
                 {
                     player.sendSystemMessage(alertLine(svc, pending, def));
                 }
@@ -186,19 +246,23 @@ public final class EventService
         }
     }
 
-    /** Pushes every waiting deadline back: time with no permitted player online does not count (spec 11). */
-    private static void extend(final RelationsService svc, final long hours)
+    /** Pushes waiting deadlines back while nobody who may answer them is online: that time does not count (spec 11). */
+    private static void extendWhileAway(final RelationsService svc, final long hours)
     {
         final List<ColonyBook.Pending> pending = svc.book().pending();
-        if (pending.isEmpty())
-        {
-            return;
-        }
+        boolean changed = false;
         for (int i = 0; i < pending.size(); i++)
         {
-            pending.set(i, pending.get(i).extendedBy(hours));
+            if (!deciderOnline(svc.colony(), pending.get(i)))
+            {
+                pending.set(i, pending.get(i).extendedBy(hours));
+                changed = true;
+            }
         }
-        svc.markDirty();
+        if (changed)
+        {
+            svc.markDirty();
+        }
     }
 
     // ---- answering ---------------------------------------------------------------------------------------------------
@@ -218,7 +282,7 @@ public final class EventService
 
     private static Effects.Context context(final RelationsService svc, final ColonyBook.Pending pending, @Nullable final UUID leader, final long day)
     {
-        return new Effects.Context(svc, pending.event(), Effects.roles(svc.colony().getID(), pending.roles()), leader, day);
+        return new Effects.Context(svc, pending.event(), Effects.roles(svc.colony().getID(), pending.roles()), leaderFor(pending, leader), day);
     }
 
     /** Sends the event window to a player who may decide it. */
@@ -232,7 +296,7 @@ public final class EventService
             player.displayClientMessage(Component.translatable("colonyrelations.event.gone").withStyle(ChatFormatting.RED), false);
             return false;
         }
-        if (!canLead(player, colony))
+        if (!canDecide(player, colony, pending))
         {
             player.displayClientMessage(Component.translatable("colonyrelations.event.not_leader").withStyle(ChatFormatting.RED), false);
             return false;
@@ -282,7 +346,7 @@ public final class EventService
             player.displayClientMessage(Component.translatable("colonyrelations.event.gone").withStyle(ChatFormatting.RED), false);
             return;
         }
-        if (!canLead(player, colony))
+        if (!canDecide(player, colony, pending))
         {
             player.displayClientMessage(Component.translatable("colonyrelations.event.not_leader").withStyle(ChatFormatting.RED), false);
             return;
@@ -315,10 +379,10 @@ public final class EventService
         final IColony colony = svc.colony();
         final long day = Math.floorDiv(hour, 24L);
         final int clockHour = timeOfDay;
-        if (!RelationsConfig.IGNORE_WHEN_OFFLINE.get() && !leaderOnline(colony))
+        if (!RelationsConfig.IGNORE_WHEN_OFFLINE.get())
         {
             // Spec 11: with ignoreWhenOffline off, the windows pause while no permitted player is online.
-            extend(svc, 1);
+            extendWhileAway(svc, 1);
         }
         for (final ColonyBook.Pending pending : new ArrayList<>(svc.book().pending()))
         {
@@ -338,6 +402,16 @@ public final class EventService
             Effects.apply(context(svc, pending, colony.getPermissions().getOwner(), day), choice.effects());
             final Component line = Component.translatable("colonyrelations.event.defaulted", Component.translatable(def.title(), names),
                 Component.translatable(choice.label(), names)).withStyle(ChatFormatting.GRAY);
+            final UUID owner = owner(pending);
+            if (owner != null)
+            {
+                final ServerPlayer player = colony.getWorld().getServer() == null ? null : colony.getWorld().getServer().getPlayerList().getPlayer(owner);
+                if (player != null)
+                {
+                    player.sendSystemMessage(line);
+                }
+                continue;
+            }
             for (final Player player : colony.getMessagePlayerEntities())
             {
                 if (canLead(player, colony))
@@ -349,7 +423,8 @@ public final class EventService
 
         for (final ColonyBook.Scheduled item : new ArrayList<>(svc.book().scheduled()))
         {
-            if (day < item.dueDay() || (item.kind().equals("wedding") && clockHour < RelationsConfig.WEDDING_HOUR.get() && day == item.dueDay()))
+            final boolean wedding = item.kind().equals("wedding") || item.kind().equals(PlayerMarriage.WEDDING);
+            if (day < item.dueDay() || (wedding && clockHour < RelationsConfig.WEDDING_HOUR.get() && day == item.dueDay()))
             {
                 continue;
             }
@@ -372,6 +447,8 @@ public final class EventService
                 case "event" -> fire(svc, eventId, item.roles(), new HashMap<>(), day);
                 case "effects" -> Effects.apply(ctx, Effects.parseList(item.data().getOrDefault("effects", "[]")));
                 case "wedding" -> LifePaths.wedding(svc, ctx, Effects.parseList(item.data().getOrDefault("effects", "[]")));
+                case PlayerMarriage.WEDDING -> PlayerMarriage.wedding(svc, item.roles(), day);
+                case "promise" -> Effects.checkPromise(ctx, item);
                 default -> ColonyRelations.LOGGER.warn("[colonyrelations] dropping scheduled item of unknown kind {}", item.kind());
             }
         }

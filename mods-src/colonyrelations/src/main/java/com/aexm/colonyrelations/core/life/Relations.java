@@ -2,7 +2,9 @@ package com.aexm.colonyrelations.core.life;
 
 import com.aexm.colonyrelations.api.RomanticState;
 import com.aexm.colonyrelations.api.Stat;
+import com.aexm.colonyrelations.api.Tier;
 import com.aexm.colonyrelations.api.Trait;
+import com.aexm.colonyrelations.core.TierRules;
 
 import java.util.List;
 
@@ -36,4 +38,23 @@ public interface Relations
     void setMark(String key, long value);
 
     void clearMark(String key);
+
+    /** Keys of the saved marks that start with {@code prefix}. */
+    default List<String> markKeys(final String prefix)
+    {
+        return List.of();
+    }
+
+    /** The tier of from's record toward to, computed the same way RelationshipRecord's is. */
+    default Tier tier(final int from, final int to)
+    {
+        return TierRules.compute(get(from, to, Stat.FAMILIARITY), get(from, to, Stat.AFFINITY), get(from, to, Stat.TRUST),
+            get(from, to, Stat.RESPECT), traits(from).contains(Trait.GENTLE));
+    }
+
+    /** True when this citizen is courting, engaged to, married to or separated from a player. */
+    default boolean bondedToPlayer(final int citizenId)
+    {
+        return false;
+    }
 }

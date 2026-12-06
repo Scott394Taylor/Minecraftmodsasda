@@ -1,0 +1,38 @@
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" size="400 244"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd">
+    <!-- Dialogue window (spec section 10). Top left: the citizen's portrait. Top right: name, subtitle and what they say.
+         Middle: the next romance step. Bottom: up to six answers in two columns, a heart on the ones that spend a
+         social action, and the actions left today. Background and buttons are MineColonies' own textures. -->
+    <image source="minecolonies:textures/gui/builderhut/builder_paper_wide2.png" size="400 244"/>
+
+    <button id="close" size="14 15" pos="375 10" source="minecolonies:textures/gui/button_x.png"/>
+
+    <entityicon id="portrait" pos="30 18" size="40 80" visible="false"/>
+    <text id="name" pos="92 16" size="270 11" color="black"/>
+    <text id="subtitle" pos="92 28" size="280 10" color="#404040" textscale="0.75"/>
+    <text id="line" pos="92 44" size="280 64" color="#202020" textscale="0.9" wrap="true"/>
+
+    <text id="hint" pos="22 112" size="356 20" color="#7A3B00" textscale="0.75" wrap="true"/>
+
+    <button id="r0" pos="22 136" size="169 17" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_large.png"
+            disabled="minecolonies:textures/gui/builderhut/builder_button_large_disabled.png"/>
+    <button id="r1" pos="209 136" size="169 17" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_large.png"
+            disabled="minecolonies:textures/gui/builderhut/builder_button_large_disabled.png"/>
+    <button id="r2" pos="22 160" size="169 17" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_large.png"
+            disabled="minecolonies:textures/gui/builderhut/builder_button_large_disabled.png"/>
+    <button id="r3" pos="209 160" size="169 17" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_large.png"
+            disabled="minecolonies:textures/gui/builderhut/builder_button_large_disabled.png"/>
+    <button id="r4" pos="22 184" size="169 17" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_large.png"
+            disabled="minecolonies:textures/gui/builderhut/builder_button_large_disabled.png"/>
+    <button id="r5" pos="209 184" size="169 17" textcolor="black" textscale="0.8"
+            source="minecolonies:textures/gui/builderhut/builder_button_large.png"
+            disabled="minecolonies:textures/gui/builderhut/builder_button_large_disabled.png"/>
+
+    <text id="actionsleft" pos="22 212" size="200 10" color="black" textscale="0.75"/>
+    <text pos="230 212" size="148 10" color="#7A1010" textscale="0.75" textalign="MIDDLE_RIGHT" label="$(colonyrelations.dialogue.heart_hint)"/>
+</window>

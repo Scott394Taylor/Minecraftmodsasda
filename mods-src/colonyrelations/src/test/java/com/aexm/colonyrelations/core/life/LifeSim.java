@@ -20,7 +20,7 @@ import java.util.Random;
  * familiarity from working and living together, the ring arriving (or not), the Wedding Blessing running out to its
  * default, and the wedding at noon.
  */
-public final class LifeSim implements Relations, LifeView
+public class LifeSim implements Relations, LifeView
 {
     private static final Trait[] TRAITS = Trait.values();
     /** Relative spawn weights from data/colonyrelations/traits (Phase 1 report). */
@@ -47,8 +47,12 @@ public final class LifeSim implements Relations, LifeView
     public final Map<LifeSignal, Long> firstDay = new EnumMap<>(LifeSignal.class);
     public final LifeTuning tuning = LifeTuning.defaults();
     public final Random rnd;
-    /** Days until a requested ring turns up; at {@link #ringGiveUpDays} the proposer goes ahead without one. */
-    public int ringDeliveryDays = 99;
+    /**
+     * Days until a requested ring turns up (a Blacksmith with gold and a gem, or one put in the warehouse; one day is an
+     * assumption for a colony that has a Blacksmith). With ringlessProposals on, the proposer goes ahead without one
+     * after {@link #ringGiveUpDays}.
+     */
+    public int ringDeliveryDays = 1;
     public int ringGiveUpDays = 2;
     /** Wedding Blessing window (its JSON says 1 day) before the default "simple ceremony" applies. */
     public int blessingWindowDays = 1;
@@ -169,9 +173,13 @@ public final class LifeSim implements Relations, LifeView
             {
                 final String ok = "ringok|" + e.getKey().substring(5);
                 final long waited = day - e.getValue();
-                if (!marks.containsKey(ok) && waited >= Math.min(ringDeliveryDays, ringGiveUpDays))
+                if (!marks.containsKey(ok) && waited >= ringDeliveryDays)
                 {
-                    marks.put(ok, waited >= ringDeliveryDays ? LifeEngine.RING_HELD : LifeEngine.RING_WITHOUT);
+                    marks.put(ok, LifeEngine.RING_HELD);
+                }
+                else if (!marks.containsKey(ok) && tuning.ringlessProposals && waited >= ringGiveUpDays)
+                {
+                    marks.put(ok, LifeEngine.RING_WITHOUT);
                 }
             }
         }
@@ -395,6 +403,20 @@ public final class LifeSim implements Relations, LifeView
     public void clearMark(final String key)
     {
         marks.remove(key);
+    }
+
+    @Override
+    public List<String> markKeys(final String prefix)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final String key : marks.keySet())
+        {
+            if (key.startsWith(prefix))
+            {
+                out.add(key);
+            }
+        }
+        return out;
     }
 
     // ---- LifeView ----------------------------------------------------------------------------------------------------

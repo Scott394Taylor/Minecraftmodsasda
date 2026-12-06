@@ -18,8 +18,12 @@ import java.util.Set;
 /**
  * Citizen-to-citizen life paths (spec section 5) as plain rules over {@link Relations}: no Minecraft or MineColonies
  * types, so the same code runs in game and in the 40-citizen unit test. Each adult takes one weighted social action
- * per leisure hour; {@link #daily} handles the slow checks (strain, separation, grief). Children never act here and
- * every bond still goes through RomanceGate inside {@link Relations#setBond}.
+ * per leisure hour; {@link #daily} handles the slow checks (strain, neglect, separation, grief). Children never act
+ * here and every bond still goes through RomanceGate inside {@link Relations#setBond}.
+ * <p>
+ * Since Phase 3 every romantic step (flirt, date, courting, proposal) uses {@link RomanceRules}, the same rules and
+ * numbers a player meets: what decides is how the one being asked feels about the one asking. Citizens only add
+ * their own reasons to ask (a crush, and asking only when the odds look fair).
  */
 public final class LifeEngine
 {
@@ -32,7 +36,7 @@ public final class LifeEngine
     {
     }
 
-    /** Ring states stored under {@link #directed}("ringok", proposer, partner). */
+    /** Ring states stored under {@link #directed}("ringok", proposer, partner). RING_WITHOUT only with ringlessProposals on. */
     public static final long RING_NONE = 0, RING_HELD = 1, RING_WITHOUT = 2;
 
     private final LifeView view;
@@ -105,14 +109,16 @@ public final class LifeEngine
         final List<Option> options = new ArrayList<>();
         final int partner = partnerOf(me);
         final boolean grieving = rel.mark(single("widowed", me), -1) >= 0;
+        // A citizen courting, engaged to or married to a player has no romance among citizens (one partner at a time).
+        final boolean takenByPlayer = rel.bondedToPlayer(me);
 
-        final int chatWith = chatTarget(self, partner, grieving);
-        if (chatWith >= 0)
+        final int chatWith = chatTarget(self, partner, grieving || takenByPlayer);
+        if (chatWith >= 0 && canAct(me, chatWith, day))
         {
             options.add(new Option(Act.CHAT, chatWith, 3f));
         }
         final int favorFor = favorTarget(me);
-        if (favorFor >= 0)
+        if (favorFor >= 0 && canAct(me, favorFor, day))
         {
             options.add(new Option(Act.FAVOR, favorFor, 2f));
         }
@@ -122,7 +128,7 @@ public final class LifeEngine
             final RomanticState state = rel.state(me, partner);
             if (state != RomanticState.SEPARATED)
             {
-                if (!busy.contains(partner) && datesToday(me, partner, day) < t.maxDatesPerDay)
+                if (!busy.contains(partner) && canAct(me, partner, day) && rel.mark(directed("dcd", me, partner), -1) <= day)
                 {
                     options.add(new Option(Act.DATE, partner, state == RomanticState.MARRIED ? 2f : 7f));
                 }
@@ -130,32 +136,37 @@ public final class LifeEngine
                 final boolean jealous = rel.traits(me).contains(Trait.JEALOUS);
                 final float tense = rel.get(me, partner, Stat.TENSION) > 50f ? 0.5f : 0f;
                 options.add(new Option(Act.ARGUE, partner, 0.1f + 0.5f * clash + (jealous ? 0.2f : 0f) + tense));
-                if (state == RomanticState.COURTING && t.enableMarriage
+                if (state == RomanticState.COURTING && t.enableMarriage && canAct(me, partner, day)
                     && rel.get(me, partner, Stat.ROMANCE) >= t.proposeMinRomance
-                    && rel.get(me, partner, Stat.TRUST) >= t.proposeMinTrust
+                    && RomanceRules.lock(RomanceRules.Step.PROPOSE, feelings(partner, me), t) == null
                     && rel.mark(directed("cd", me, partner), -1) <= day)
                 {
                     options.add(new Option(Act.PROPOSE, partner, 9f));
                 }
             }
         }
-        else if (t.enableRomance && !grieving)
+        else if (t.enableRomance && !grieving && !takenByPlayer)
         {
             final int crush = crush(self, day);
-            if (crush >= 0)
+            if (crush >= 0 && canAct(me, crush, day))
             {
-                // Citizens read the room: they flirt or ask only when the odds are fair, and otherwise spend the hour
-                // winning the other one over (a chat or a favor). Refusal stays a normal outcome of every roll.
+                // Citizens read the room: they ask only when the odds are fair, and otherwise spend the hour winning the
+                // other one over (a chat or a favor). Refusal stays a normal outcome of every roll.
                 options.add(new Option(Act.WOO, crush, 4f));
                 final List<Trait> mine = rel.traits(me);
-                if (rel.get(me, crush, Stat.ROMANCE) >= t.courtMinRomance)
+                final RomanceRules.Feelings theirs = feelings(crush, me);
+                if (rel.get(me, crush, Stat.ROMANCE) >= t.courtMinRomance
+                    && RomanceRules.lock(RomanceRules.Step.COURT, theirs, t) == null
+                    && RomanceRules.courtChance(theirs, t) >= t.courtAskAt)
                 {
-                    if (courtChance(me, crush) >= t.courtAskAt)
-                    {
-                        options.add(new Option(Act.COURT, crush, 9f));
-                    }
+                    options.add(new Option(Act.COURT, crush, 9f));
                 }
-                else if (flirtChance(me, crush) >= t.flirtAskAt)
+                if (RomanceRules.lock(RomanceRules.Step.DATE, theirs, t) == null && rel.mark(directed("dcd", me, crush), -1) <= day
+                    && !busy.contains(crush) && RomanceRules.dateChance(theirs) >= t.dateAskAt)
+                {
+                    options.add(new Option(Act.DATE, crush, 6f));
+                }
+                if (RomanceRules.lock(RomanceRules.Step.FLIRT, theirs, t) == null && RomanceRules.flirtChance(theirs) >= t.flirtAskAt)
                 {
                     options.add(new Option(Act.FLIRT, crush, 5f + (mine.contains(Trait.ROMANTIC) ? 2f : 0f) - (mine.contains(Trait.RESERVED) ? 1f : 0f)));
                 }
@@ -166,6 +177,10 @@ public final class LifeEngine
         if (chosen == null)
         {
             return;
+        }
+        if (chosen.act() != Act.ARGUE)
+        {
+            spend(me, chosen.target(), day);
         }
         switch (chosen.act())
         {
@@ -211,6 +226,34 @@ public final class LifeEngine
             }
         }
         return options.get(options.size() - 1);
+    }
+
+    /** How {@code listener} feels about {@code asker}, for {@link RomanceRules}. */
+    public RomanceRules.Feelings feelings(final int listener, final int asker)
+    {
+        return new RomanceRules.Feelings(rel.tier(listener, asker), rel.state(listener, asker), rel.get(listener, asker, Stat.AFFINITY),
+            rel.get(listener, asker, Stat.TRUST), rel.get(listener, asker, Stat.ROMANCE), rel.get(listener, asker, Stat.TENSION),
+            Compatibility.harmonizingPairs(rel.traits(asker), rel.traits(listener)));
+    }
+
+    /**
+     * Social actions a spent on b today, saved as day * 16 + count under "acts|a>b". Like a player's daily actions, the
+     * limit is on the one asking: each of two citizens has their own three a day toward the other.
+     */
+    private int actionsToday(final int a, final int b, final long day)
+    {
+        final long v = rel.mark(directed("acts", a, b), -1);
+        return v >= 0 && v / 16 == day ? (int) (v % 16) : 0;
+    }
+
+    private boolean canAct(final int a, final int b, final long day)
+    {
+        return actionsToday(a, b, day) < t.actionsPerDay;
+    }
+
+    private void spend(final int a, final int b, final long day)
+    {
+        rel.setMark(directed("acts", a, b), day * 16 + Math.min(15, actionsToday(a, b, day) + 1));
     }
 
     // ---- who ---------------------------------------------------------------------------------------------------------
@@ -266,8 +309,9 @@ public final class LifeEngine
         {
             final Person p = byId.get(other);
             if (!eligible(self, p, day)
-                || rel.get(self.id(), other, Stat.FAMILIARITY) < t.flirtMinFamiliarity
-                || rel.get(self.id(), other, Stat.AFFINITY) < t.flirtMinAffinity)
+                || rel.bondedToPlayer(other)
+                || rel.get(self.id(), other, Stat.FAMILIARITY) < t.crushMinFamiliarity
+                || rel.get(self.id(), other, Stat.AFFINITY) < t.crushMinAffinity)
             {
                 continue;
             }
@@ -292,7 +336,7 @@ public final class LifeEngine
             final List<Person> pool = new ArrayList<>();
             for (final Person p : adults)
             {
-                if (p.id() != me && pairingAllows(self, p) && !view.related(me, p.id()) && partnerOf(p.id()) < 0)
+                if (p.id() != me && pairingAllows(self, p) && !view.related(me, p.id()) && partnerOf(p.id()) < 0 && !rel.bondedToPlayer(p.id()))
                 {
                     pool.add(p);
                 }
@@ -347,11 +391,6 @@ public final class LifeEngine
         return a != null && b != null && a.work() != null && a.work().equals(b.work());
     }
 
-    private int datesToday(final int a, final int b, final long day)
-    {
-        return rel.mark(pair("dday", a, b), -1) == day ? (int) rel.mark(pair("dcnt", a, b), 0) : 0;
-    }
-
     private static float clamp(final float v, final float lo, final float hi)
     {
         return Math.max(lo, Math.min(hi, v));
@@ -391,18 +430,17 @@ public final class LifeEngine
         rel.modify(a, b, Stat.AFFINITY, 1f, "colonyrelations:favor");
     }
 
-    /** Spec 12: P = clamp(0.20 + A/200 + R/250 + 0.10 h - T/200, 0.05, 0.90), from the target's side. */
+    /** Spec 12 flirt chance, from b's side (RomanceRules#flirtChance). */
     public float flirtChance(final int a, final int b)
     {
-        final int h = Compatibility.harmonizingPairs(rel.traits(a), rel.traits(b));
-        return clamp(0.20f + rel.get(b, a, Stat.AFFINITY) / 200f + rel.get(b, a, Stat.ROMANCE) / 250f + 0.10f * h
-            - rel.get(b, a, Stat.TENSION) / 200f, 0.05f, 0.90f);
+        return RomanceRules.flirtChance(feelings(b, a));
     }
 
     private void flirt(final int a, final int b)
     {
         if (rnd.nextFloat() < flirtChance(a, b))
         {
+            // Both enjoyed it: for a player only the citizen's side exists, between citizens both sides do.
             both(a, b, Stat.ROMANCE, t.flirtRomance, "colonyrelations:flirt");
         }
         else
@@ -412,11 +450,10 @@ public final class LifeEngine
         }
     }
 
-    /** Spec 5: 30% + (target Affinity / 2)% + 10% per harmonizing pair, cap 90%. */
+    /** Spec 5 courtship chance, from b's side (RomanceRules#courtChance). */
     public float courtChance(final int a, final int b)
     {
-        final int h = Compatibility.harmonizingPairs(rel.traits(a), rel.traits(b));
-        return clamp(t.courtBase + rel.get(b, a, Stat.AFFINITY) / 200f + 0.10f * h, 0f, t.courtCap);
+        return RomanceRules.courtChance(feelings(b, a), t);
     }
 
     private void court(final int a, final int b, final long day)
@@ -430,30 +467,63 @@ public final class LifeEngine
             sink.accept(LifeSignal.COURT_ACCEPTED, a, b);
             return;
         }
-        rel.modify(a, b, Stat.TENSION, t.courtRefusedTension, "colonyrelations:turned_down");
+        // Spec 6: a refusal costs 5 Affinity (the awkwardness, on the side of the one who said no).
+        rel.modify(b, a, Stat.AFFINITY, t.courtRefusedAffinity, "colonyrelations:court_refused");
         rel.remember(a, b, "turned_down", -1, false);
         rel.setMark(directed("cd", a, b), day + t.courtCooldownDays);
         sink.accept(LifeSignal.COURT_REFUSED, a, b);
     }
 
+    /** Spec 6 date: an invitation that can be refused, then two topics chosen from four. */
     private void date(final int a, final int b, final long day, final Set<Integer> busy)
     {
-        rel.setMark(pair("dcnt", a, b), datesToday(a, b, day) + 1L);
-        rel.setMark(pair("dday", a, b), day);
-        busy.add(b);
-        final boolean calm = rel.get(a, b, Stat.TENSION) <= t.dateMaxTension && rel.get(b, a, Stat.TENSION) <= t.dateMaxTension;
-        both(a, b, Stat.ROMANCE, t.dateRomance, "colonyrelations:date");
-        if (calm)
+        if (rnd.nextFloat() >= RomanceRules.dateChance(feelings(b, a)))
         {
-            both(a, b, Stat.TRUST, t.dateTrust, "colonyrelations:date");
+            rel.setMark(directed("dcd", a, b), day + t.dateRefusedCooldownDays);
+            sink.accept(LifeSignal.DATE_REFUSED, a, b);
+            return;
         }
+        busy.add(b);
+        final List<RomanceRules.Prompt> offered = new ArrayList<>(RomanceRules.offer(rnd));
+        final float familiarity = rel.get(a, b, Stat.FAMILIARITY);
+        for (int i = 0; i < 2; i++)
+        {
+            final RomanceRules.Prompt topic = RomanceRules.npcPick(offered, rel.traits(b), familiarity, rnd);
+            offered.remove(topic);
+            final RomanceRules.Fit fit = topic.fit(rel.traits(b));
+            both(a, b, Stat.ROMANCE, RomanceRules.promptRomance(fit, t), dateReason(fit));
+            final float tension = RomanceRules.promptTension(fit, t);
+            if (tension > 0f)
+            {
+                both(a, b, Stat.TENSION, tension, "colonyrelations:date_clash");
+            }
+        }
+        dateEnded(a, b);
+        sink.accept(LifeSignal.DATE, a, b);
+    }
+
+    /** The reason shown for Romance from one date topic. */
+    public static String dateReason(final RomanceRules.Fit fit)
+    {
+        return switch (fit)
+        {
+            case MATCH -> "colonyrelations:date_match";
+            case CLASH -> "colonyrelations:date_clash";
+            case NEUTRAL -> "colonyrelations:date_neutral";
+        };
+    }
+
+    /** The end of a date seen through, citizen or player alike: Trust if calm (spec 5) and for coming through (ours). */
+    private void dateEnded(final int a, final int b)
+    {
+        final boolean calm = rel.get(a, b, Stat.TENSION) <= t.dateMaxTension && rel.get(b, a, Stat.TENSION) <= t.dateMaxTension;
+        both(a, b, Stat.TRUST, t.dateCompletedTrust + (calm ? t.dateTrust : 0f), "colonyrelations:date");
         if (rel.mark(pair("dated", a, b), 0) == 0)
         {
             rel.setMark(pair("dated", a, b), 1);
             rel.remember(a, b, "first_date", 1, false);
             rel.remember(b, a, "first_date", 1, false);
         }
-        sink.accept(LifeSignal.DATE, a, b);
     }
 
     private void argue(final int a, final int b, final long day)
@@ -462,8 +532,7 @@ public final class LifeEngine
         both(a, b, Stat.AFFINITY, t.argueAffinity, "colonyrelations:argument");
         both(a, b, Stat.TRUST, t.argueTrust, "colonyrelations:argument");
         sink.accept(LifeSignal.ARGUMENT, a, b);
-        if (t.enableBreakups && rel.state(a, b) == RomanticState.COURTING
-            && (rel.get(a, b, Stat.AFFINITY) < 0f || rel.get(a, b, Stat.TENSION) > 80f)
+        if (t.enableBreakups && rel.state(a, b) == RomanticState.COURTING && breaksUp(rel.get(a, b, Stat.AFFINITY), rel.get(a, b, Stat.TENSION))
             && rel.setBond(a, b, RomanticState.NONE))
         {
             bondChanged(a, b);
@@ -475,16 +544,25 @@ public final class LifeEngine
         }
     }
 
-    /** Spec 12: P = clamp(0.30 + 0.5 (R - 70)/30 + 0.3 (Trust - 60)/40, 0.10, 0.95), from the partner's side. */
+    /** A courtship ends when Affinity has gone negative or Tension is above 80 (citizen or player alike). */
+    public static boolean breaksUp(final float affinity, final float tension)
+    {
+        return affinity < 0f || tension > 80f;
+    }
+
+    /** Spec 12 proposal chance, from b's side (RomanceRules#proposalChance). */
     public float proposalChance(final int a, final int b, final boolean withRing)
     {
-        final float base = 0.30f + 0.5f * (rel.get(b, a, Stat.ROMANCE) - 70f) / 30f + 0.3f * (rel.get(b, a, Stat.TRUST) - 60f) / 40f;
-        return clamp(base - (withRing ? 0f : t.ringlessPenalty), 0.10f, 0.95f);
+        return RomanceRules.proposalChance(feelings(b, a), withRing, t);
     }
 
     private void propose(final int a, final int b, final long day)
     {
-        final long ring = rel.mark(directed("ringok", a, b), RING_NONE);
+        long ring = rel.mark(directed("ringok", a, b), RING_NONE);
+        if (ring == RING_WITHOUT && !t.ringlessProposals)
+        {
+            ring = RING_NONE;
+        }
         if (ring == RING_NONE)
         {
             if (rel.mark(directed("ring", a, b), -1) < 0)
@@ -505,7 +583,7 @@ public final class LifeEngine
             sink.accept(ring == RING_HELD ? LifeSignal.ENGAGED : LifeSignal.ENGAGED_NO_RING, a, b);
             return;
         }
-        rel.modify(a, b, Stat.TENSION, 10f, "colonyrelations:proposal_refused");
+        // Spec 6: a refused proposal keeps the ring (the ringok mark stays) and blocks asking again for 5 days.
         rel.remember(a, b, "proposal_refused", -1, false);
         rel.setMark(directed("cd", a, b), day + t.proposalCooldownDays);
         sink.accept(LifeSignal.PROPOSAL_REFUSED, a, b);
@@ -513,9 +591,10 @@ public final class LifeEngine
 
     // ---- daily -------------------------------------------------------------------------------------------------------
 
-    /** Once per in-game day: strain on marriages, separations running out, divorces cooling off, grief ending. */
+    /** Once per in-game day: strain and neglect in marriages, separations running out, divorces cooling off, grief ending. */
     public void daily(final long day)
     {
+        pruneActions(day);
         for (final Person p : adults)
         {
             final int a = p.id();
@@ -535,6 +614,7 @@ public final class LifeEngine
                 if (state == RomanticState.MARRIED)
                 {
                     strain(a, b, day);
+                    neglect(a, b, day);
                 }
                 else if (state == RomanticState.SEPARATED)
                 {
@@ -555,6 +635,47 @@ public final class LifeEngine
                     }
                 }
             }
+        }
+    }
+
+    /** Drops the action counts of past days, except a married couple's (neglect reads the day of their last one). */
+    private void pruneActions(final long day)
+    {
+        for (final String key : rel.markKeys("acts|"))
+        {
+            final long v = rel.mark(key, -1);
+            if (v >= 0 && v / 16 >= day)
+            {
+                continue;
+            }
+            final String[] ids = key.substring(5).split(">");
+            try
+            {
+                if (ids.length == 2 && rel.state(Integer.parseInt(ids[0]), Integer.parseInt(ids[1])) == RomanticState.MARRIED)
+                {
+                    continue;
+                }
+            }
+            catch (final NumberFormatException ignored)
+            {
+                // A malformed key is dropped below.
+            }
+            rel.clearMark(key);
+        }
+    }
+
+    /** Spec 6, now for citizen spouses too: no social action between them for neglectDays, Romance -3 a day. */
+    private void neglect(final int a, final int b, final long day)
+    {
+        final long v = Math.max(rel.mark(directed("acts", a, b), -1), rel.mark(directed("acts", b, a), -1));
+        if (v < 0)
+        {
+            rel.setMark(directed("acts", a, b), day * 16);
+            return;
+        }
+        if (day - v / 16 >= t.neglectDays)
+        {
+            both(a, b, Stat.ROMANCE, t.neglectRomance, "colonyrelations:neglected");
         }
     }
 

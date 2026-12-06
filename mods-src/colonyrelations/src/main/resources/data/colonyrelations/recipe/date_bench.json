@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " F ",
+    "SSS",
+    "T T"
+  ],
+  "key": {
+    "F": { "tag": "minecraft:small_flowers" },
+    "S": { "tag": "minecraft:wooden_slabs" },
+    "T": { "item": "minecraft:stick" }
+  },
+  "result": {
+    "id": "colonyrelations:date_bench",
+    "count": 1
+  }
+}

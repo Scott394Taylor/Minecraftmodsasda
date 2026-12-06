@@ -2,6 +2,8 @@ package com.aexm.colonyrelations.network;
 
 import com.aexm.colonyrelations.client.ClientPayloads;
 import com.aexm.colonyrelations.core.SocialService;
+import com.aexm.colonyrelations.core.romance.Journal;
+import com.aexm.colonyrelations.core.romance.PlayerRomance;
 import com.aexm.colonyrelations.events.EventService;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -13,7 +15,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  */
 public final class RelationsNetwork
 {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
 
     private RelationsNetwork()
     {
@@ -47,6 +49,29 @@ public final class RelationsNetwork
                     EventService.choose(player, payload.colonyId(), payload.dimension(), payload.uid(), payload.choiceId());
                 }
             }));
+
+        // Phase 3: the dialogue window and the Relationship Journal.
+        registrar.playToServer(DialogueRequestPayload.TYPE, DialogueRequestPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> {
+                if (ctx.player() instanceof ServerPlayer player)
+                {
+                    PlayerRomance.handle(player, payload);
+                }
+            }));
+
+        registrar.playToServer(JournalRequestPayload.TYPE, JournalRequestPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> {
+                if (ctx.player() instanceof ServerPlayer player)
+                {
+                    Journal.send(player);
+                }
+            }));
+
+        registrar.playToClient(DialogueViewPayload.TYPE, DialogueViewPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> ClientPayloads.onDialogue(payload)));
+
+        registrar.playToClient(JournalPayload.TYPE, JournalPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> ClientPayloads.onJournal(payload)));
 
         registrar.playToClient(CitizenSocialViewPayload.TYPE, CitizenSocialViewPayload.CODEC, (payload, ctx) ->
             ctx.enqueueWork(() -> ClientPayloads.onView(payload)));

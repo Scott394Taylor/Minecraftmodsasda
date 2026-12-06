@@ -11,6 +11,9 @@ import com.aexm.colonyrelations.api.Trait;
 import com.aexm.colonyrelations.config.RelationsConfig;
 import com.aexm.colonyrelations.core.ColonyBook;
 import com.aexm.colonyrelations.core.RelationsService;
+import com.aexm.colonyrelations.content.GiftTaste;
+import com.aexm.colonyrelations.core.romance.Dates;
+import com.aexm.colonyrelations.core.romance.PlayerMarriage;
 import com.aexm.colonyrelations.core.life.ColonyStorage;
 import com.aexm.colonyrelations.core.life.Housing;
 import com.aexm.colonyrelations.core.life.LifeEngine;
@@ -262,6 +265,22 @@ public final class Effects
                         return Component.translatable("colonyrelations.event.need_role");
                     }
                 }
+                case "holding" ->
+                {
+                    // Phase 3: the deciding player holds a gift in their main hand ("taste": "loved" = one "of" loves).
+                    final ServerPlayer player = leaderOnline(ctx);
+                    final ItemStack held = player == null ? ItemStack.EMPTY : player.getMainHandItem();
+                    if (held.isEmpty())
+                    {
+                        return Component.translatable("colonyrelations.lock.hold_gift");
+                    }
+                    final PartyRef of = ctx.roles().get(EventDef.string(req, "of", "a"));
+                    if ("loved".equals(EventDef.string(req, "taste", "any")) && (of == null || !of.isCitizen()
+                        || GiftTaste.tasteOf(ctx.svc().traits(of.citizenId()), held.copyWithCount(1)) != GiftTaste.Taste.LOVED))
+                    {
+                        return Component.translatable("colonyrelations.event.need_loved_gift", of == null ? "?" : LifePaths.name(ctx.svc(), of));
+                    }
+                }
                 default ->
                 {
                     // Unknown requirement types were reported when the datapack loaded; they do not block a choice.
@@ -391,6 +410,46 @@ public final class Effects
                 }
             }
             case "depart" -> targets.forEach(id -> LifePaths.depart(svc, id));
+            case "promise" -> promise(ctx, effect, days);
+            case "pause" ->
+            {
+                final PartyRef with = ctx.roles().get(EventDef.string(effect, "with", "a"));
+                if (ctx.leader() != null && with != null && with.isCitizen())
+                {
+                    svc.book().setMark(PlayerMarriage.pauseKey(ctx.leader(), with.citizenId()), ctx.day() + days);
+                    svc.markDirty();
+                }
+            }
+            case "consume_held" ->
+            {
+                final ServerPlayer player = leaderOnline(ctx);
+                if (player != null && !player.getAbilities().instabuild)
+                {
+                    player.getMainHandItem().shrink(1);
+                }
+            }
+            case "use_action" ->
+            {
+                if (ctx.leader() != null)
+                {
+                    targets.forEach(id -> svc.book().useAction(PartyRef.player(ctx.leader()).key(), id, svc.today()));
+                    svc.markDirty();
+                }
+            }
+            case "memory" ->
+            {
+                for (final PartyRef from : parties(ctx, EventDef.strings(effect, "from")))
+                {
+                    for (final PartyRef to : parties(ctx, EventDef.strings(effect, "to")))
+                    {
+                        if (!from.equals(to))
+                        {
+                            svc.remember(from, to, ColonyRelations.MOD_ID + ":" + EventDef.string(effect, "id", "event"),
+                                (int) EventDef.number(effect, "valence", 0), false);
+                        }
+                    }
+                }
+            }
             case "rehouse" -> rehouse(ctx, effect, days);
             case "name_child" -> nameChild(ctx, effect);
             default -> ColonyRelations.LOGGER.warn("[colonyrelations] unknown effect type in {}: {}", ctx.eventId(), effect);
@@ -432,6 +491,19 @@ public final class Effects
                 }
             }
         }
+        float scale = 1f;
+        if (effect.has("halve_within_days") && ctx.leader() != null)
+        {
+            // Phase 3 (Neglect, loved gift): the same answer again within N days counts half.
+            final String memo = "memo|" + EventDef.string(effect, "memo", ctx.eventId()) + "|" + ctx.leader();
+            final long last = ctx.svc().book().mark(memo, Long.MIN_VALUE);
+            if (last != Long.MIN_VALUE && ctx.day() - last < EventDef.number(effect, "halve_within_days", 0))
+            {
+                scale = 0.5f;
+            }
+            ctx.svc().book().setMark(memo, ctx.day());
+            ctx.svc().markDirty();
+        }
         for (final PartyRef[] pair : pairs)
         {
             if (effect.has("set"))
@@ -440,8 +512,81 @@ public final class Effects
             }
             else
             {
-                ctx.svc().modify(pair[0], pair[1], stat, (float) EventDef.number(effect, "add", 0), ctx.reason());
+                ctx.svc().modify(pair[0], pair[1], stat, scale * (float) EventDef.number(effect, "add", 0), ctx.reason());
             }
+        }
+    }
+
+    @Nullable
+    private static ServerPlayer leaderOnline(final Context ctx)
+    {
+        if (ctx.leader() == null || ctx.svc().colony().getWorld().getServer() == null)
+        {
+            return null;
+        }
+        return ctx.svc().colony().getWorld().getServer().getPlayerList().getPlayer(ctx.leader());
+    }
+
+    /**
+     * Phase 3 promises. "date": see a date through with "with" by the end of the next {@code days} days, or the
+     * "broken" effects run (checked by {@link #checkPromise}). "distance": for {@code days} days, flirting near the
+     * spouse breaks the promise each time (PlayerMarriage#flirted).
+     */
+    private static void promise(final Context ctx, final JsonObject effect, final int days)
+    {
+        if (ctx.leader() == null)
+        {
+            return;
+        }
+        final RelationsService svc = ctx.svc();
+        if ("distance".equals(EventDef.string(effect, "kind", "date")))
+        {
+            svc.book().setMark(PlayerMarriage.promiseKey(ctx.leader()), ctx.day() + days);
+            svc.markDirty();
+            return;
+        }
+        final Map<String, String> data = new HashMap<>();
+        data.put("event", ctx.eventId());
+        data.put("leader", ctx.leader().toString());
+        data.put("since", Long.toString(ctx.day()));
+        data.put("with", EventDef.string(effect, "with", "a"));
+        data.put("effects", effect.has("broken") ? effect.get("broken").toString() : "[]");
+        svc.book().scheduled().add(new ColonyBook.Scheduled(ctx.day() + days + 1, "promise", ctx.roleKeys(), data));
+        svc.markDirty();
+    }
+
+    /** A "date" promise falls due: kept if a date with them was seen through since it was made, else its costs apply. */
+    public static void checkPromise(final Context ctx, final ColonyBook.Scheduled item)
+    {
+        final PartyRef with = ctx.roles().get(item.data().getOrDefault("with", "a"));
+        if (ctx.leader() == null || with == null || !with.isCitizen())
+        {
+            return;
+        }
+        long since;
+        try
+        {
+            since = Long.parseLong(item.data().getOrDefault("since", "0"));
+        }
+        catch (final NumberFormatException e)
+        {
+            since = 0;
+        }
+        final ServerPlayer player = leaderOnline(ctx);
+        if (ctx.svc().book().mark(Dates.datedKey(ctx.leader(), with.citizenId()), Long.MIN_VALUE) >= since)
+        {
+            if (player != null)
+            {
+                player.sendSystemMessage(Component.translatable("colonyrelations.marriage.promise_kept", LifePaths.name(ctx.svc(), with))
+                    .withStyle(ChatFormatting.GREEN));
+            }
+            return;
+        }
+        apply(ctx, parseList(item.data().getOrDefault("effects", "[]")));
+        if (player != null)
+        {
+            player.sendSystemMessage(Component.translatable("colonyrelations.marriage.promise_missed", LifePaths.name(ctx.svc(), with))
+                .withStyle(ChatFormatting.RED));
         }
     }
 

@@ -11,6 +11,8 @@ import com.aexm.colonyrelations.api.Tier;
 import com.aexm.colonyrelations.config.RelationsConfig;
 import com.aexm.colonyrelations.core.ColonyBook;
 import com.aexm.colonyrelations.core.RelationsService;
+import com.aexm.colonyrelations.core.romance.PlayerMarriage;
+import com.aexm.colonyrelations.core.romance.PlayerRomance;
 import com.aexm.colonyrelations.core.RelationshipRecord;
 import com.aexm.colonyrelations.core.life.LifeView.Person;
 import com.aexm.colonyrelations.events.Effects;
@@ -192,7 +194,11 @@ public final class LifePaths
                 daily(svc, rel, day);
             }
             Moods.hourly(svc, day);
-            rings(svc, rel, day);
+            rings(svc, rel, day, Math.floorMod(h, 24L) == 0);
+            if (timeOfDay == 7)
+            {
+                PlayerMarriage.morning(svc);
+            }
             EventService.hourly(svc, h, timeOfDay);
             engine.hour(day, timeOfDay);
         }
@@ -303,7 +309,7 @@ public final class LifePaths
         }
     }
 
-    private static void particles(final RelationsService svc, final int citizenId, final ParticleOptions type, final int count)
+    public static void particles(final RelationsService svc, final int citizenId, final ParticleOptions type, final int count)
     {
         final ICitizenData data = svc.citizen(citizenId);
         final AbstractEntityCitizen entity = data == null ? null : data.getEntity().orElse(null);
@@ -414,9 +420,14 @@ public final class LifePaths
         }
     }
 
-    /** Hands a ring from the Town Hall or a warehouse to whoever waits for one; gives up after ringWaitDays. */
-    private static void rings(final RelationsService svc, final ServiceRelations rel, final long day)
+    /**
+     * Hands a ring from the Town Hall or a warehouse to whoever waits for one. With ringlessProposals on (not the default)
+     * the proposer gives up waiting after ringWaitDays; otherwise they wait, and the request is filed again once a day
+     * in case it was cancelled.
+     */
+    private static void rings(final RelationsService svc, final ServiceRelations rel, final long day, final boolean newDay)
     {
+        boolean waiting = false;
         for (final Map.Entry<String, Long> mark : new ArrayList<>(svc.book().marks().entrySet()))
         {
             if (!mark.getKey().startsWith("ring|"))
@@ -443,17 +454,25 @@ public final class LifePaths
                 svc.book().clearMark(ok);
                 svc.markDirty();
             }
-            else if (rel.mark(ok, LifeEngine.RING_NONE) == LifeEngine.RING_NONE)
+            else if (rel.mark(ok, LifeEngine.RING_NONE) != LifeEngine.RING_HELD)
             {
                 if (ColonyStorage.take(svc.colony(), stack -> stack.is(ModItems.WEDDING_RING.get()), 1))
                 {
                     rel.setMark(ok, LifeEngine.RING_HELD);
                 }
-                else if (day - mark.getValue() >= RelationsConfig.RING_WAIT_DAYS.get())
+                else if (RelationsConfig.RINGLESS_PROPOSALS.get() && day - mark.getValue() >= RelationsConfig.RING_WAIT_DAYS.get())
                 {
                     rel.setMark(ok, LifeEngine.RING_WITHOUT);
                 }
+                else
+                {
+                    waiting = true;
+                }
             }
+        }
+        if (waiting && newDay)
+        {
+            requestRing(svc);
         }
     }
 
@@ -462,6 +481,8 @@ public final class LifePaths
     private static void daily(final RelationsService svc, final ServiceRelations rel, final long day)
     {
         Moods.daily(svc, day);
+        PlayerMarriage.daily(svc, day);
+        PlayerRomance.daily(svc, day);
         births(svc, day);
         nativePartners(svc, rel);
         for (final ICitizenData citizen : svc.colony().getCitizenManager().getCitizens())
@@ -855,6 +876,18 @@ public final class LifePaths
         int widowed = -1;
         for (final RelationshipRecord rec : book.outgoing(deadKey))
         {
+            if (rec.toKey().startsWith("p:") && rec.state().exclusive())
+            {
+                try
+                {
+                    PlayerMarriage.onDeath(svc, dead, UUID.fromString(rec.toKey().substring(2)), rec.state());
+                }
+                catch (final IllegalArgumentException ignored)
+                {
+                    // Not a player key after all.
+                }
+                continue;
+            }
             if (!rec.toKey().startsWith("c:"))
             {
                 continue;

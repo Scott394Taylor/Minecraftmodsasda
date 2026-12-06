@@ -27,7 +27,10 @@
     <gradient id="bar3_fill" pos="88 78" size="0 6"/>
     <text id="bar3_value" pos="172 77" size="26 9" color="black" textscale="0.8"/>
 
-    <text id="actionsleft" pos="33 90" size="164 9" color="black" textalign="MIDDLE" textscale="0.8"/>
+    <text id="actionsleft" pos="33 90" size="124 9" color="black" textalign="MIDDLE" textscale="0.8"/>
+    <!-- Phase 3: opens the dialogue window (romance, dates, comfort) with this citizen. -->
+    <button id="open_dialogue" pos="159 87" size="40 12" label="$(colonyrelations.action.dialogue)" textcolor="black" textscale="0.7"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
     <button id="act_talk" pos="36 100" size="40 16" label="$(colonyrelations.action.talk)" textcolor="black" textscale="0.8"
             source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
     <button id="act_ask_work" pos="77 100" size="40 16" label="$(colonyrelations.action.ask_work)" textcolor="black" textscale="0.8"

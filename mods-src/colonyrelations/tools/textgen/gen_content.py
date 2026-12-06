@@ -15,6 +15,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lines  # noqa: E402
 import events  # noqa: E402
+import phase3  # noqa: E402
 
 PLACEHOLDERS = ["player", "citizen", "job", "item", "time_of_day", "weather", "building", "spouse", "spouse_term", "memory"]
 
@@ -153,7 +154,7 @@ def main(mod_dir):
     seen = {}
     count = 0
     per_context = {}
-    for i, (context, part, filters, texts) in enumerate(lines.POOLS):
+    for i, (context, part, filters, texts) in enumerate(lines.POOLS + phase3.POOLS):
         tag = "_".join([context, part] + filters.get("jobs", []) + filters.get("moods", []) + (["t" + str(i)] if filters.get("tiers") else []))
         keys = []
         for n, text in enumerate(texts, 1):
@@ -176,7 +177,7 @@ def main(mod_dir):
         write(os.path.join(data, "dialogue", f"p{i:03d}_{tag}.json"), doc)
 
     write(os.path.join(res, "assets", "colonyrelations", "lang", "en_us.json"), dict(sorted(lang.items())))
-    print(f"{count} dialogue fragments in {len(lines.POOLS)} pools; per context: {per_context}; {len(lang)} lang keys")
+    print(f"{count} dialogue fragments in {len(lines.POOLS) + len(phase3.POOLS)} pools; per context: {per_context}; {len(lang)} lang keys")
 
 
 if __name__ == "__main__":

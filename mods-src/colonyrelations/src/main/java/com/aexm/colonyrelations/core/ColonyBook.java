@@ -265,6 +265,20 @@ public final class ColonyBook
         return new ArrayList<>(byFrom.getOrDefault(from, List.of()));
     }
 
+    /** Every record held about this party, e.g. all citizens' records toward one player. Scans the colony: for occasional use. */
+    public List<RelationshipRecord> incoming(final String to)
+    {
+        final List<RelationshipRecord> out = new ArrayList<>();
+        for (final RelationshipRecord r : records.values())
+        {
+            if (r.toKey.equals(to))
+            {
+                out.add(r);
+            }
+        }
+        return out;
+    }
+
     public int size()
     {
         return records.size();

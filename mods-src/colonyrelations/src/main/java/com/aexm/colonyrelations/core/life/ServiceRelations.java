@@ -8,15 +8,20 @@ import com.aexm.colonyrelations.api.RomanticState;
 import com.aexm.colonyrelations.api.Stat;
 import com.aexm.colonyrelations.api.Trait;
 import com.aexm.colonyrelations.core.RelationsService;
+import com.aexm.colonyrelations.core.RelationshipRecord;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** The life-path rules' view of the real store: every call lands in {@link RelationsService}. */
 public final class ServiceRelations implements Relations
 {
     private final RelationsService svc;
     private final int colonyId;
+    /** Player bonds do not change while the rules run (players act through packets), so one look per pass is enough. */
+    private final Map<Integer, Boolean> playerBond = new HashMap<>();
 
     public ServiceRelations(final RelationsService svc)
     {
@@ -104,5 +109,34 @@ public final class ServiceRelations implements Relations
     {
         svc.book().clearMark(key);
         svc.markDirty();
+    }
+
+    @Override
+    public List<String> markKeys(final String prefix)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final String key : svc.book().marks().keySet())
+        {
+            if (key.startsWith(prefix))
+            {
+                out.add(key);
+            }
+        }
+        return out;
+    }
+
+    @Override
+    public boolean bondedToPlayer(final int citizenId)
+    {
+        return playerBond.computeIfAbsent(citizenId, id -> {
+            for (final RelationshipRecord r : svc.book().outgoing(c(id).key()))
+            {
+                if (r.toKey().startsWith("p:") && r.state().exclusive())
+                {
+                    return true;
+                }
+            }
+            return false;
+        });
     }
 }
