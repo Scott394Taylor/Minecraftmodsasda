@@ -23,7 +23,19 @@
 - Target: >= 30% lower mean lead time, no tick-cost increase beyond the 1 ms budget. Real numbers are reported
   even if the target is missed. Phase 1 alone is **not expected** to reach 30% (docs/03 3.1); Phase 2 is the first phase that could.
 
-## GameTests (planned, need a running game)
+## GameTests (Phase 6b, running on GitHub Actions)
+
+The in-game tests live in `src/gametest` (never shipped in the mod jar) and run on a NeoForge GameTest server with
+MineColonies 1.1.1420 and its required libraries (`gradle runGameTestServer`, CI job "In-game tests"). Each test builds a
+real colony from the Colonial style pack far from the test area: town hall, Warehouse, courier huts and consumer huts,
+then citizens and couriers. A headless server has no players, so the harness registers a packet-dropping server player
+as the colony's "important" player and force-loads the claim; MineColonies then keeps the colony ACTIVE
+(Colony#updateState). Runs use `/tick sprint` speed.
+
+Implemented so far: **vanilla toggle round trip** (`toggleRoundTrip`): 6 citizens, 2 couriers, 26 seeded orders over one
+day in dispatch mode, switched to vanilla at +3000 ticks and back at +6000; passes when every order is delivered. First
+green run: 26/26 delivered, none failed.
+
 
 | Test | Phase |
 | --- | --- |
