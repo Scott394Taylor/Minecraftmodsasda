@@ -97,6 +97,28 @@ public final class LifeTuning
     public int divorceCooldownDays = 14;
     public int griefDays = 10;
 
+    // ---- Phase 4 event triggers (spec 7). Conditions are the spec's; the waits before the same people raise the same
+    // event again are ours.
+    /** Love Triangle: two suitors at Romance 40 or more toward the same free adult. */
+    public int triangleCooldownDays = 10;
+    /** Secret Admirer: a Reserved citizen at Romance 40 or more who knows the leader (Familiarity 10, ours). */
+    public int admirerCooldownDays = 14;
+    /** Workplace Feud: Rivals or Enemies at the same workplace. */
+    public int feudCooldownDays = 7;
+    /** Broken Engagement: an engaged couple where either's Trust in the other is below 40 (spec). */
+    public float brokenEngagementTrust = 40f;
+    public int brokenEngagementCooldownDays = 7;
+    /** Adoption Request: a married couple and a child who is orphaned or has no home. */
+    public int adoptionCooldownDays = 10;
+    /** Multiplier on how often these come up (server config eventFrequency); 0 switches them off. */
+    public double eventFrequency = 1.0;
+
+    /** A cooldown scaled by eventFrequency: twice as frequent means half the wait (at least a day). */
+    public int cooldown(final int days)
+    {
+        return eventFrequency <= 0 ? Integer.MAX_VALUE / 4 : (int) Math.max(1, Math.round(days / eventFrequency));
+    }
+
     public static LifeTuning defaults()
     {
         return new LifeTuning();

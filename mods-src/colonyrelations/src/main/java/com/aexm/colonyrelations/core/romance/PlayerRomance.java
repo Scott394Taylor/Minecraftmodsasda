@@ -497,6 +497,34 @@ public final class PlayerRomance
         return reply(player, svc, citizen, "breakup", "main");
     }
 
+    /**
+     * Phase 4 ({@code player_state} effect, Rival Suitors): sets the bond between a player and a citizen. Ending it
+     * ("none") calls off a planned wedding and blocks a new courtship for 7 days, as parting ways does; a romantic state
+     * still goes through RomanceGate.
+     *
+     * @return true if the bond is now as asked.
+     */
+    public static boolean setBond(final RelationsService svc, final java.util.UUID player, final int citizenId, final RomanticState state)
+    {
+        final PartyRef cp = PartyRef.citizen(svc.colony().getID(), citizenId);
+        final PartyRef pp = PartyRef.player(player);
+        if (svc.state(cp, pp) == state)
+        {
+            return true;
+        }
+        if (!svc.setState(cp, pp, state, true))
+        {
+            return false;
+        }
+        if (!state.exclusive())
+        {
+            svc.book().setMark("pccd|" + player + "|" + citizenId, svc.today() + 7);
+            PlayerMarriage.cancel(svc, player, citizenId);
+        }
+        svc.markDirty();
+        return true;
+    }
+
     private static Outcome steward(final ServerPlayer player, final RelationsService svc, final ICitizenData citizen, final boolean on)
     {
         if (svc.state(c(svc, citizen), p(player)) != RomanticState.MARRIED)

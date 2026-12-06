@@ -40,6 +40,11 @@
           "targets": [
             "a"
           ]
+        },
+        {
+          "type": "reputation",
+          "profile": "romantic",
+          "add": 1
         }
       ]
     },

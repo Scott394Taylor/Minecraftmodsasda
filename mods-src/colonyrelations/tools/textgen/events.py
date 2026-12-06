@@ -256,6 +256,13 @@ EVENTS.update(phase3.EVENTS)
 MOODS.update(phase3.MOODS)
 LIFE_UI.update(phase3.UI)
 
+import phase4  # noqa: E402  Phase 4: the remaining events, the household, reputation, Social tab and family tree strings
+
+phase4.apply_extras(EVENTS)
+EVENTS.update(phase4.EVENTS)
+MOODS.update(phase4.MOODS)
+LIFE_UI.update(phase4.UI)
+
 
 def build(lang):
     """Returns {file name: event json} and fills lang with every event, mood and life string."""

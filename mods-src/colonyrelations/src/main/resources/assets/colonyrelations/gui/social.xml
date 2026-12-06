@@ -1,0 +1,25 @@
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" size="400 244"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd">
+    <!-- The Social page in its own window (Phase 4): what /colonyrelations social opens when no town hall page is open,
+         the fallback spec 10 asks for. Same pane ids as the town hall page (client/SocialLists fills both). -->
+    <image source="minecolonies:textures/gui/builderhut/builder_paper_wide2.png" size="400 244"/>
+    <button id="close" size="14 15" pos="375 10" source="minecolonies:textures/gui/button_x.png"/>
+
+    <text id="lefttitle" pos="20 14" size="170 10" color="black"/>
+    <list id="leftlist" pos="20 26" size="170 204">
+        <box size="100% 24" linewidth="1">
+            <text id="text" pos="2 2" size="116 20" color="black" textscale="0.7" wrap="true"/>
+            <button id="lact" pos="120 4" size="36 15" label=""
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+        </box>
+    </list>
+
+    <text id="righttitle" pos="205 14" size="165 10" color="black"/>
+    <list id="rightlist" pos="205 26" size="170 204">
+        <box size="100% 24" linewidth="1">
+            <text id="text" pos="2 2" size="116 20" color="black" textscale="0.7" wrap="true"/>
+            <button id="ract" pos="120 4" size="36 15" label=""
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+        </box>
+    </list>
+</window>

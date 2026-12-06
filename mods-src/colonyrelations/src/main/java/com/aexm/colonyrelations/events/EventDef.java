@@ -21,14 +21,23 @@ import java.util.List;
  * </pre>
  * A {@code "personal": true} event (Phase 3: Neglect, Jealousy) is about one player's own relationship: only the
  * player in its "player" role sees it and answers it, and "leader" in its effects means that player.
+ * <p>
+ * Phase 4: {@code "third_role"} names the role a third citizen plays ("target", "child", "confidant", "heir0"), so
+ * {@code /colonyrelations debug fire <event> <a> [b] [c]} knows where to put c; {@code "needs"} lists the roles an
+ * event cannot do without (checked when it is fired by hand).
  */
-public record EventDef(String id, int windowDays, String title, String text, List<Choice> choices, boolean personal)
+public record EventDef(String id, int windowDays, String title, String text, List<Choice> choices, boolean personal, String thirdRole,
+                       List<String> needs)
 {
+    /** Spec 7 asks for 2-4 choices; Love Triangle has 5, because "back one suitor" has to name which one (phase-4 report, D40). */
+    public static final int MAX_CHOICES = 5;
+
     /** Effect types this build understands; others are reported when the datapack loads. */
     public static final List<String> EFFECT_TYPES = List.of("stat", "happiness", "work_speed", "leave_day", "consume", "state", "wedding",
         "elope", "chance", "schedule", "scale_mood", "reputation", "depart", "rehouse", "name_child", "consume_social_actions",
-        "promise", "pause", "consume_held", "use_action", "memory");
-    public static final List<String> REQUIREMENT_TYPES = List.of("stat", "items", "role", "holding");
+        "promise", "pause", "consume_held", "use_action", "memory",
+        "pick", "reassign", "adopt", "court", "grant", "player_state", "fight");
+    public static final List<String> REQUIREMENT_TYPES = List.of("stat", "items", "role", "holding", "free_bed", "owner");
 
     public record Choice(String id, String label, String hint, boolean isDefault, List<JsonObject> requires, List<JsonObject> effects,
                          boolean implicitUpside, boolean implicitDownside)
@@ -60,9 +69,9 @@ public record EventDef(String id, int windowDays, String title, String text, Lis
                 c.has("implicit_upside") && c.get("implicit_upside").getAsBoolean(),
                 c.has("implicit_downside") && c.get("implicit_downside").getAsBoolean()));
         }
-        if (choices.size() < 2 || choices.size() > 4)
+        if (choices.size() < 2 || choices.size() > MAX_CHOICES)
         {
-            throw new IllegalArgumentException("needs 2-4 choices, has " + choices.size());
+            throw new IllegalArgumentException("needs 2-" + MAX_CHOICES + " choices, has " + choices.size());
         }
         if (choices.stream().filter(Choice::isDefault).count() != 1)
         {
@@ -72,7 +81,8 @@ public record EventDef(String id, int windowDays, String title, String text, Lis
         {
             throw new IllegalArgumentException("window_days must be 1-30");
         }
-        return new EventDef(id, window, title, text, List.copyOf(choices), json.has("personal") && json.get("personal").getAsBoolean());
+        return new EventDef(id, window, title, text, List.copyOf(choices), json.has("personal") && json.get("personal").getAsBoolean(),
+            string(json, "third_role", "c"), List.copyOf(strings(json, "needs")));
     }
 
     public Choice choice(final String choiceId)
@@ -152,7 +162,9 @@ public record EventDef(String id, int windowDays, String title, String text, Lis
             case "stat" ->
             {
                 final boolean tension = "tension".equals(string(effect, "stat", ""));
-                final double v = effect.has("add") ? number(effect, "add", 0) : number(effect, "set", 0) - (tension ? 50 : 0);
+                final double v = effect.has("add") ? number(effect, "add", 0)
+                    : effect.has("raise_to") ? 1 : effect.has("lower_to") ? -1
+                    : number(effect, "set", 0) - (tension ? 50 : 0);
                 if (v != 0)
                 {
                     signs[(v > 0) != tension ? 0 : 1]++;
@@ -170,7 +182,27 @@ public record EventDef(String id, int windowDays, String title, String text, Lis
                     scan(nested, signs, out, choiceId);
                 }
             }
-            case "leave_day", "consume", "depart", "elope", "consume_social_actions", "consume_held", "use_action" -> signs[1]++;
+            case "leave_day", "consume", "depart", "elope", "consume_social_actions", "consume_held", "use_action", "fight", "reassign" -> signs[1]++;
+            case "adopt", "grant", "court" -> signs[0]++;
+            case "player_state" -> signs["none".equals(string(effect, "set", "none")) ? 1 : 0]++;
+            case "pick" ->
+            {
+                // A contest: what the winner and the loser get is inside, and so is anything per winner ("if").
+                for (final JsonObject nested : objects(effect, "effects"))
+                {
+                    scan(nested, signs, out, choiceId);
+                }
+                if (effect.has("if") && effect.get("if").isJsonObject())
+                {
+                    for (final String key : effect.getAsJsonObject("if").keySet())
+                    {
+                        for (final JsonObject nested : objects(effect.getAsJsonObject("if"), key))
+                        {
+                            scan(nested, signs, out, choiceId);
+                        }
+                    }
+                }
+            }
             case "pause" -> signs[0]++;
             case "memory" -> signs[number(effect, "valence", 0) >= 0 ? 0 : 1]++;
             case "promise" ->

@@ -40,6 +40,11 @@
           ],
           "percent": -10,
           "days": 1
+        },
+        {
+          "type": "reputation",
+          "profile": "merciful",
+          "add": 2
         }
       ]
     },
@@ -60,6 +65,11 @@
             "a"
           ],
           "days": 3
+        },
+        {
+          "type": "reputation",
+          "profile": "merciful",
+          "add": 1
         }
       ]
     },
@@ -133,8 +143,14 @@
               ]
             }
           ]
+        },
+        {
+          "type": "reputation",
+          "profile": "strict",
+          "add": 2
         }
       ]
     }
-  ]
+  ],
+  "third_role": "confidant"
 }

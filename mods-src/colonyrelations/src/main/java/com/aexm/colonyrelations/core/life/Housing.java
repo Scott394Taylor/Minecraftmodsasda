@@ -36,6 +36,36 @@ public final class Housing
         return module.getModuleMax() - module.getAssignedCitizen().size();
     }
 
+    /** Phase 4 (Adoption Request): the building is a home with a bed for one more. */
+    public static boolean hasFreeBed(@Nullable final IBuilding building)
+    {
+        final LivingBuildingModule module = living(building);
+        return module != null && !module.isFull();
+    }
+
+    /** Phase 4: moves one citizen into this home if it has a bed for them (an adopted child, the leader's spouse). */
+    public static boolean moveInto(final ICitizenData citizen, @Nullable final IBuilding home)
+    {
+        if (home != null && citizen.getHomeBuilding() != null && citizen.getHomeBuilding().getPosition().equals(home.getPosition()))
+        {
+            return true;
+        }
+        return move(citizen, home);
+    }
+
+    /** Phase 4 (reassign effect, "home"): the citizen moves to another home with a spare bed, if there is one. */
+    public static boolean moveAway(final IColony colony, final ICitizenData citizen)
+    {
+        final IBuilding elsewhere = spareBedElsewhere(colony, citizen.getHomeBuilding());
+        return elsewhere != null && move(citizen, elsewhere);
+    }
+
+    /** Is this building a home (has MineColonies' living module)? */
+    public static boolean isHome(@Nullable final IBuilding building)
+    {
+        return living(building) != null;
+    }
+
     private static boolean move(final ICitizenData citizen, @Nullable final IBuilding to)
     {
         final LivingBuildingModule target = living(to);

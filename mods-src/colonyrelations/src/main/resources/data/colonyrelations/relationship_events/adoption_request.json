@@ -1,0 +1,97 @@
+{
+  "title": "event.colonyrelations.adoption_request.title",
+  "text": "event.colonyrelations.adoption_request.text",
+  "window_days": 2,
+  "third_role": "child",
+  "needs": [
+    "a",
+    "b",
+    "child"
+  ],
+  "choices": [
+    {
+      "id": "approve",
+      "implicit_downside": true,
+      "requires": [
+        {
+          "type": "free_bed",
+          "home_of": "a"
+        }
+      ],
+      "effects": [
+        {
+          "type": "adopt",
+          "child": "child",
+          "parents": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "type": "happiness",
+          "targets": [
+            "a",
+            "b"
+          ],
+          "points": 12,
+          "days": 7,
+          "id": "adopted"
+        },
+        {
+          "type": "happiness",
+          "targets": [
+            "child"
+          ],
+          "points": 5,
+          "days": 7,
+          "id": "adopted"
+        },
+        {
+          "type": "reputation",
+          "profile": "merciful",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "id": "place_other",
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "adopt",
+          "child": "child",
+          "parents": [
+            "other_family"
+          ]
+        },
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "a",
+            "b"
+          ],
+          "to": "leader",
+          "add": -10
+        }
+      ]
+    },
+    {
+      "id": "deny",
+      "default": true,
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "happiness",
+          "targets": [
+            "a",
+            "b"
+          ],
+          "points": -8,
+          "days": 5,
+          "id": "adoption_denied"
+        }
+      ]
+    }
+  ]
+}

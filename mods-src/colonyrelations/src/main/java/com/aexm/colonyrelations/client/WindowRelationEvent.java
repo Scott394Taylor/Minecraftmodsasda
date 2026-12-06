@@ -23,14 +23,20 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The decision window of a relationship event (spec section 10): title, the people involved, the situation, the time
- * left with the default outcome, and two to four choices with their outcome hints. Everything shown comes from the
+ * left with the default outcome, and two to five choices with their outcome hints. Everything shown comes from the
  * server ({@link EventOpenPayload}); picking a choice sends its id back and the server checks it again.
  */
 public class WindowRelationEvent extends AbstractWindowSkeleton
 {
     private static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(ColonyRelations.MOD_ID, "gui/relation_event.xml");
-    private static final int MAX_CHOICES = 4;
+    /** Spec 7 allows 2-4 choices; Love Triangle has 5 (phase-4 report, D40). Must match EventDef.MAX_CHOICES. */
+    private static final int MAX_CHOICES = 5;
     private static final int LOCKED_COLOR = 0xA02020;
+    /** The layout's spacing for four choices; five are packed into the same height (16 to 226). */
+    private static final int FIRST_Y = 16;
+    private static final int TIGHT_SPACING = 42;
+    private static final int TIGHT_HINT_HEIGHT = 22;
+    private static final double TIGHT_HINT_SCALE = 0.7;
 
     public WindowRelationEvent(final EventOpenPayload event)
     {
@@ -49,10 +55,24 @@ public class WindowRelationEvent extends AbstractWindowSkeleton
 
         portraits(event);
 
+        final boolean tight = event.choices().size() > 4;
         for (int i = 0; i < MAX_CHOICES; i++)
         {
             final Pane button = findPaneByID("choice" + i);
             final Pane hint = findPaneByID("hint" + i);
+            if (tight && button != null && hint != null && i < event.choices().size())
+            {
+                final int y = FIRST_Y + i * TIGHT_SPACING;
+                button.setPosition(button.getX(), y);
+                hint.setPosition(hint.getX(), y + 19);
+                hint.setSize(hint.getWidth(), TIGHT_HINT_HEIGHT);
+                if (hint instanceof Text t)
+                {
+                    t.setTextScale(TIGHT_HINT_SCALE);
+                }
+                button.show();
+                hint.show();
+            }
             if (i >= event.choices().size())
             {
                 if (button != null)

@@ -1,0 +1,109 @@
+{
+  "title": "event.colonyrelations.elopement.title",
+  "text": "event.colonyrelations.elopement.text",
+  "window_days": 1,
+  "needs": [
+    "a",
+    "b"
+  ],
+  "choices": [
+    {
+      "id": "bless",
+      "default": true,
+      "effects": [
+        {
+          "type": "state",
+          "pair": [
+            "a",
+            "b"
+          ],
+          "set": "married"
+        },
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "a",
+            "b"
+          ],
+          "to": "leader",
+          "add": 5
+        },
+        {
+          "type": "stat",
+          "stat": "respect",
+          "from": [
+            "witnesses"
+          ],
+          "with_trait": [
+            "loyal",
+            "proud"
+          ],
+          "to": "leader",
+          "add": -3
+        },
+        {
+          "type": "reputation",
+          "profile": "merciful",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "id": "let_leave",
+      "effects": [
+        {
+          "type": "depart",
+          "targets": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "type": "stat",
+          "stat": "affinity",
+          "from": [
+            "romantics"
+          ],
+          "to": "leader",
+          "add": 2
+        }
+      ]
+    },
+    {
+      "id": "order_back",
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "a",
+            "b"
+          ],
+          "to": "leader",
+          "add": -25
+        },
+        {
+          "type": "stat",
+          "stat": "affinity",
+          "from": [
+            "romantics"
+          ],
+          "to": "leader",
+          "add": -5
+        },
+        {
+          "type": "schedule",
+          "days": 5,
+          "event": "colonyrelations:wedding_blessing"
+        },
+        {
+          "type": "reputation",
+          "profile": "strict",
+          "add": 2
+        }
+      ]
+    }
+  ]
+}

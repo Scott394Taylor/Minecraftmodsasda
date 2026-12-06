@@ -1,0 +1,150 @@
+{
+  "title": "event.colonyrelations.broken_engagement.title",
+  "text": "event.colonyrelations.broken_engagement.text",
+  "window_days": 2,
+  "needs": [
+    "a",
+    "b"
+  ],
+  "choices": [
+    {
+      "id": "encourage",
+      "effects": [
+        {
+          "type": "chance",
+          "p": 0.6,
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "trust",
+              "between": [
+                "a",
+                "b"
+              ],
+              "add": 20
+            }
+          ],
+          "else": [
+            {
+              "type": "state",
+              "pair": [
+                "a",
+                "b"
+              ],
+              "set": "none",
+              "mend_days": 7
+            },
+            {
+              "type": "stat",
+              "stat": "loyalty",
+              "from": [
+                "a",
+                "b"
+              ],
+              "to": "leader",
+              "add": -10
+            },
+            {
+              "type": "grant",
+              "item": "colonyrelations:wedding_ring",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "accept_split",
+      "default": true,
+      "effects": [
+        {
+          "type": "state",
+          "pair": [
+            "a",
+            "b"
+          ],
+          "set": "none",
+          "mend_days": 7
+        },
+        {
+          "type": "happiness",
+          "targets": [
+            "a",
+            "b"
+          ],
+          "points": -10,
+          "days": 4,
+          "id": "engagement_ended"
+        },
+        {
+          "type": "grant",
+          "item": "colonyrelations:wedding_ring",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "compensate",
+      "requires": [
+        {
+          "type": "items",
+          "item": "minecraft:emerald",
+          "count": 10
+        }
+      ],
+      "effects": [
+        {
+          "type": "consume",
+          "item": "minecraft:emerald",
+          "count": 10
+        },
+        {
+          "type": "state",
+          "pair": [
+            "a",
+            "b"
+          ],
+          "set": "none",
+          "mend_days": 7
+        },
+        {
+          "type": "stat",
+          "stat": "loyalty",
+          "from": [
+            "b"
+          ],
+          "to": "leader",
+          "add": 15
+        },
+        {
+          "type": "happiness",
+          "targets": [
+            "a"
+          ],
+          "points": -10,
+          "days": 4,
+          "id": "engagement_ended"
+        },
+        {
+          "type": "happiness",
+          "targets": [
+            "b"
+          ],
+          "points": -5,
+          "days": 4,
+          "id": "engagement_ended"
+        },
+        {
+          "type": "grant",
+          "item": "colonyrelations:wedding_ring",
+          "count": 1
+        },
+        {
+          "type": "reputation",
+          "profile": "generous",
+          "add": 2
+        }
+      ]
+    }
+  ]
+}

@@ -71,8 +71,14 @@
           ],
           "percent": -10,
           "days": 1
+        },
+        {
+          "type": "reputation",
+          "profile": "generous",
+          "add": 1
         }
       ]
     }
-  ]
+  ],
+  "third_role": "child"
 }

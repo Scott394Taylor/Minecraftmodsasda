@@ -297,6 +297,7 @@ public final class LifeEngine
             && !view.related(a.id(), b.id())
             && partnerOf(b.id()) < 0
             && rel.mark(single("widowed", b.id()), -1) < 0
+            && !mending(a.id()) && !mending(b.id())
             && rel.mark(directed("cd", a.id(), b.id()), -1) <= day
             && rel.state(a.id(), b.id()) != RomanticState.DIVORCED;
     }
@@ -589,6 +590,230 @@ public final class LifeEngine
         sink.accept(LifeSignal.PROPOSAL_REFUSED, a, b);
     }
 
+    // ---- Phase 4: situations that call for the leader ---------------------------------------------------------------------
+
+    /** A leader event the rules found: its id without namespace and the citizens in roles a, b and c (-1 if unused). */
+    public record Trigger(String event, int a, int b, int c)
+    {
+    }
+
+    private boolean widowed(final int id)
+    {
+        return rel.mark(single("widowed", id), -1) >= 0;
+    }
+
+    private boolean ready(final String key, final long day)
+    {
+        return rel.mark(key, -1) <= day;
+    }
+
+    /** A free adult another citizen could court: unbonded, not taken by a player, not grieving, not mending. */
+    private boolean free(final int id)
+    {
+        final Person p = byId.get(id);
+        return p != null && !p.child() && partnerOf(id) < 0 && !rel.bondedToPlayer(id) && !widowed(id) && !mending(id);
+    }
+
+    /**
+     * Phase 4 (Broken Engagement, "free after 7"): the {@code mend} mark holds the day a broken engagement stops
+     * keeping someone out of romance; {@link #daily} clears it once that day comes.
+     */
+    private boolean mending(final int id)
+    {
+        return rel.mark(single("mend", id), -1) >= 0;
+    }
+
+    /** Could {@code suitor} court {@code target} if the leader let them? Both free, allowed as a pair, not family. */
+    private boolean suitorOf(final int suitor, final int target, final long day)
+    {
+        final Person s = byId.get(suitor);
+        final Person t2 = byId.get(target);
+        return suitor != target && free(suitor) && free(target) && s != null && t2 != null && pairingAllows(s, t2)
+            && !view.related(suitor, target) && rel.mark(directed("cd", suitor, target), -1) <= day
+            && rel.state(suitor, target) != RomanticState.DIVORCED;
+    }
+
+    /**
+     * Phase 4, once a day: the citizen situations spec 7 hands to the leader. Love Triangle (event 3), Workplace Feud
+     * (6), Broken Engagement (11) and Secret Admirer (14). Each sets its own cooldown mark, so the same people do not
+     * raise the same event every day. {@code confides} says whether a citizen knows the leader well enough to confide
+     * (Secret Admirer); the game passes Familiarity toward the colony owner.
+     */
+    public List<Trigger> triggers(final long day, final java.util.function.IntPredicate confides)
+    {
+        final List<Trigger> out = new ArrayList<>();
+        if (t.eventFrequency <= 0)
+        {
+            return out;
+        }
+        final Set<Integer> involved = new HashSet<>();
+        if (t.enableRomance)
+        {
+            // Love Triangle: two suitors at Romance >= courtMinRomance toward the same free adult. The two keenest are named.
+            final Map<Integer, List<Integer>> suitors = new HashMap<>();
+            for (final Person s : adults)
+            {
+                for (final int target : rel.known(s.id()))
+                {
+                    if (rel.get(s.id(), target, Stat.ROMANCE) >= t.courtMinRomance && suitorOf(s.id(), target, day))
+                    {
+                        suitors.computeIfAbsent(target, k -> new ArrayList<>()).add(s.id());
+                    }
+                }
+            }
+            final List<Integer> targets = new ArrayList<>(suitors.keySet());
+            Collections.sort(targets);
+            for (final int target : targets)
+            {
+                final List<Integer> list = suitors.get(target);
+                final String key = single("ltcd", target);
+                if (list.size() < 2 || !ready(key, day))
+                {
+                    continue;
+                }
+                list.sort((x, y) -> Float.compare(rel.get(y, target, Stat.ROMANCE), rel.get(x, target, Stat.ROMANCE)));
+                rel.setMark(key, day + t.cooldown(t.triangleCooldownDays));
+                out.add(new Trigger("love_triangle", list.get(0), list.get(1), target));
+                involved.add(list.get(0));
+                involved.add(list.get(1));
+                involved.add(target);
+            }
+            // Secret Admirer: a Reserved citizen who would rather tell the leader than ask.
+            for (final Person s : adults)
+            {
+                final String key = single("sacd", s.id());
+                if (involved.contains(s.id()) || !rel.traits(s.id()).contains(Trait.RESERVED) || !free(s.id()) || !ready(key, day))
+                {
+                    continue;
+                }
+                int best = -1;
+                float bestRomance = 0f;
+                for (final int target : rel.known(s.id()))
+                {
+                    final float romance = rel.get(s.id(), target, Stat.ROMANCE);
+                    if (romance >= t.courtMinRomance && romance > bestRomance && suitorOf(s.id(), target, day))
+                    {
+                        best = target;
+                        bestRomance = romance;
+                    }
+                }
+                if (best >= 0 && confides.test(s.id()))
+                {
+                    rel.setMark(key, day + t.cooldown(t.admirerCooldownDays));
+                    out.add(new Trigger("secret_admirer", s.id(), best, -1));
+                    involved.add(s.id());
+                }
+            }
+        }
+        // Workplace Feud: Rivals or Enemies (either way round) at the same workplace.
+        final List<Person> sorted = new ArrayList<>(adults);
+        sorted.sort((x, y) -> Integer.compare(x.id(), y.id()));
+        for (int i = 0; i < sorted.size(); i++)
+        {
+            for (int j = i + 1; j < sorted.size(); j++)
+            {
+                final Person x = sorted.get(i);
+                final Person y = sorted.get(j);
+                final String key = pair("wfcd", x.id(), y.id());
+                if (!sameWork(x, y) || !ready(key, day) || !(feuding(x.id(), y.id()) || feuding(y.id(), x.id())))
+                {
+                    continue;
+                }
+                rel.setMark(key, day + t.cooldown(t.feudCooldownDays));
+                out.add(new Trigger("workplace_feud", x.id(), y.id(), -1));
+            }
+        }
+        // Broken Engagement: an engaged couple where Trust has fallen below 40. "a" is the one who trusts less.
+        if (t.enableBreakups)
+        {
+            for (final Person p : sorted)
+            {
+                for (final int other : rel.known(p.id()))
+                {
+                    if (other <= p.id() || !byId.containsKey(other) || rel.state(p.id(), other) != RomanticState.ENGAGED)
+                    {
+                        continue;
+                    }
+                    final float mine = rel.get(p.id(), other, Stat.TRUST);
+                    final float theirs = rel.get(other, p.id(), Stat.TRUST);
+                    final String key = pair("becd", p.id(), other);
+                    if (Math.min(mine, theirs) < t.brokenEngagementTrust && ready(key, day))
+                    {
+                        rel.setMark(key, day + t.cooldown(t.brokenEngagementCooldownDays));
+                        out.add(mine <= theirs ? new Trigger("broken_engagement", p.id(), other, -1) : new Trigger("broken_engagement", other, p.id(), -1));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Phase 4 (Rival Suitors): the keenest citizen with Romance 40 or more toward {@code target} who would court them
+     * if a player were not already courting them; -1 if none.
+     */
+    public int rivalFor(final int target)
+    {
+        final Person tp = byId.get(target);
+        int best = -1;
+        float bestRomance = 0f;
+        if (tp == null || tp.child())
+        {
+            return -1;
+        }
+        for (final Person s : adults)
+        {
+            if (s.id() == target || !free(s.id()) || !pairingAllows(s, tp) || view.related(s.id(), target))
+            {
+                continue;
+            }
+            final float romance = rel.get(s.id(), target, Stat.ROMANCE);
+            if (romance >= t.courtMinRomance && romance > bestRomance)
+            {
+                best = s.id();
+                bestRomance = romance;
+            }
+        }
+        return best;
+    }
+
+    private boolean feuding(final int a, final int b)
+    {
+        final com.aexm.colonyrelations.api.Tier tier = rel.tier(a, b);
+        return tier == com.aexm.colonyrelations.api.Tier.RIVAL || tier == com.aexm.colonyrelations.api.Tier.ENEMY;
+    }
+
+    /**
+     * Phase 4 (Secret Admirer, "encourage"/"matchmake"): a asks b to court now. {@code force} skips the roll
+     * (matchmaking that worked); otherwise the normal courtship roll from b's side decides, refusal costs included.
+     *
+     * @return true if they are courting afterwards.
+     */
+    public boolean askToCourt(final int a, final int b, final long day, final boolean force)
+    {
+        final Person pa = byId.get(a);
+        final Person pb = byId.get(b);
+        if (pa == null || pb == null || !free(a) || !free(b) || view.related(a, b))
+        {
+            return false;
+        }
+        if (force)
+        {
+            if (!rel.setBond(a, b, RomanticState.COURTING))
+            {
+                return false;
+            }
+            bondChanged(a, b);
+            both(a, b, Stat.TRUST, t.courtAcceptedTrust, "colonyrelations:courting");
+            rel.remember(a, b, "courting_began", 1, false);
+            rel.remember(b, a, "courting_began", 1, false);
+            sink.accept(LifeSignal.COURT_ACCEPTED, a, b);
+            return true;
+        }
+        court(a, b, day);
+        return rel.state(a, b) == RomanticState.COURTING;
+    }
+
     // ---- daily -------------------------------------------------------------------------------------------------------
 
     /** Once per in-game day: strain and neglect in marriages, separations running out, divorces cooling off, grief ending. */
@@ -603,6 +828,11 @@ public final class LifeEngine
             {
                 rel.clearMark(single("widowed", a));
                 sink.accept(LifeSignal.GRIEF_OVER, a, -1);
+            }
+            final long mend = rel.mark(single("mend", a), -1);
+            if (mend >= 0 && day >= mend)
+            {
+                rel.clearMark(single("mend", a));
             }
             for (final int b : rel.known(a))
             {

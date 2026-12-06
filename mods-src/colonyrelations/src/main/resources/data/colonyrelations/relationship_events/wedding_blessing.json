@@ -87,6 +87,11 @@
               "days": 1
             }
           ]
+        },
+        {
+          "type": "reputation",
+          "profile": "generous",
+          "add": 2
         }
       ]
     },
@@ -215,6 +220,11 @@
               "event": "colonyrelations:wedding_blessing"
             }
           ]
+        },
+        {
+          "type": "reputation",
+          "profile": "strict",
+          "add": 1
         }
       ]
     }

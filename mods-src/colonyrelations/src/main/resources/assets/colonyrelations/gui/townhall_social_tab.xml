@@ -1,0 +1,10 @@
+<!-- The Social bookmark added to every MineColonies town hall page. Positions are re-laid out in code
+     (client/SocialTab) so all bookmarks fit on the book. Same structure as Colony Trade's and Colony Nations'. -->
+<window>
+    <image id="colonyrelations0" pos="56 241" size="31 14" source="minecolonies:textures/gui/bookmark_short_ribbon_02.png"/>
+    <button id="colonyrelationsExt" pos="-17 241" size="104 14" source="minecolonies:textures/gui/bookmark_medium_ribbon_02.png" visible="false"
+            label="$(colonyrelations.social.tab)"
+            textalign="MIDDLE_LEFT" textcolor="White" textoffset="8 1"/>
+    <button id="colonyrelations" size="17 17" pos="62 239" onHoverId="colonyrelationsExt"
+            source="minecolonies:textures/gui/red_wax_home.png"/>
+</window>

@@ -16,11 +16,17 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The shipped events (spec 7: numbers 1, 2, 4, 9, 13 and, Phase 3, 7 and 8) parse, are balanced, and bad files are rejected. */
+/**
+ * The shipped events parse, are balanced, and bad files are rejected. Phase 2: spec 7 numbers 1, 2, 4, 9, 13; Phase 3:
+ * 7 and 8; Phase 4: 3, 5, 6, 10, 11, 12, 14, 15 and the Leader's Household arrival.
+ */
 class EventDefTest
 {
     private static final List<String> SHIPPED = List.of("wedding_blessing", "housing_petition", "marital_dispute", "grief", "new_arrival",
-        "neglect", "jealousy");
+        "neglect", "jealousy",
+        "love_triangle", "rival_suitors", "workplace_feud", "adoption_request", "broken_engagement", "elopement", "secret_admirer",
+        "inheritance_dispute", "household_arrival");
+    private static final List<String> PERSONAL = List.of("neglect", "jealousy", "rival_suitors", "household_arrival");
 
     private static EventDef shipped(final String name) throws IOException
     {
@@ -46,7 +52,8 @@ class EventDefTest
         for (final String name : SHIPPED)
         {
             final EventDef def = shipped(name);
-            assertTrue(def.choices().size() >= 2 && def.choices().size() <= 4, name);
+            // Spec 7 says 2-4; only Love Triangle has 5 (one "back" choice per suitor, phase-4 report D40).
+            assertTrue(def.choices().size() >= 2 && def.choices().size() <= (name.equals("love_triangle") ? 5 : 4), name);
             assertEquals(List.of(), def.problems(), name);
             assertTrue(def.defaultChoice().isDefault(), name);
             assertTrue(def.defaultChoice().requires().isEmpty(), name + ": the default must always be possible");
@@ -77,10 +84,49 @@ class EventDefTest
         }
         assertEquals("say_nothing", shipped("neglect").defaultChoice().id());
         assertEquals("dismiss", shipped("jealousy").defaultChoice().id());
-        for (final String name : SHIPPED.subList(0, 5))
+        for (final String name : SHIPPED)
         {
-            assertFalse(shipped(name).personal(), name + " is a colony event");
+            assertEquals(PERSONAL.contains(name), shipped(name).personal(), name);
         }
+    }
+
+    /** Phase 4: the debug command needs to know where a third citizen goes, and which roles an event cannot do without. */
+    @Test
+    void phase4EventsNameTheirThirdRoleAndNeeds() throws IOException
+    {
+        assertEquals("target", shipped("love_triangle").thirdRole());
+        assertEquals("child", shipped("adoption_request").thirdRole());
+        assertEquals("child", shipped("new_arrival").thirdRole());
+        assertEquals("child", shipped("household_arrival").thirdRole());
+        assertEquals("confidant", shipped("grief").thirdRole());
+        assertEquals("c", shipped("marital_dispute").thirdRole());
+        assertEquals(List.of("a", "b", "target"), shipped("love_triangle").needs());
+        assertEquals(List.of("a", "b", "player"), shipped("rival_suitors").needs());
+        assertEquals(List.of(), shipped("wedding_blessing").needs());
+        // Spec 7 defaults: Ignore where the spec has one; otherwise the outcome nearest to "nobody decided".
+        assertEquals("ignore", shipped("love_triangle").defaultChoice().id());
+        assertEquals("ignore", shipped("workplace_feud").defaultChoice().id());
+        assertEquals("compete", shipped("rival_suitors").defaultChoice().id());
+        assertEquals("deny", shipped("adoption_request").defaultChoice().id());
+        assertEquals("accept_split", shipped("broken_engagement").defaultChoice().id());
+        assertEquals("bless", shipped("elopement").defaultChoice().id());
+        assertEquals("encourage", shipped("secret_admirer").defaultChoice().id());
+        assertEquals("split", shipped("inheritance_dispute").defaultChoice().id());
+        // The two gated choices: a free bed, the colony owner.
+        assertEquals("free_bed", EventDef.string(shipped("adoption_request").choice("approve").requires().get(0), "type", ""));
+        assertEquals("owner", EventDef.string(shipped("rival_suitors").choice("authority").requires().get(0), "type", ""));
+    }
+
+    /** Contests are scanned inside: a pick whose only effects are a win and a loss is balanced. */
+    @Test
+    void validatorLooksInsidePicks()
+    {
+        final EventDef def = EventDef.parse("test:contest", json("{\"choices\":["
+            + "{\"id\":\"duel\",\"default\":true,\"effects\":[{\"type\":\"pick\",\"among\":[\"a\",\"b\"],\"by\":\"random\","
+            + "  \"effects\":[{\"type\":\"happiness\",\"targets\":[\"loser\"],\"points\":-5}],"
+            + "  \"if\":{\"a\":[{\"type\":\"court\",\"pair\":[\"a\",\"c\"]}]}}]},"
+            + "{\"id\":\"other\",\"effects\":[{\"type\":\"grant\",\"item\":\"minecraft:apple\"},{\"type\":\"fight\",\"pair\":[\"a\",\"b\"]}]}]}"));
+        assertEquals(List.of(), def.problems());
     }
 
     @Test

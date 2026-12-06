@@ -297,6 +297,12 @@ public class LifeSim implements Relations, LifeView
         }
     }
 
+    /** Test helper (Phase 4 trigger tests): sets a stat directly, no trait multiplier or diminishing returns. */
+    public void force(final int from, final int to, final Stat stat, final float value)
+    {
+        set(rec(from, to), stat, value);
+    }
+
     private static void set(final Rec r, final Stat stat, final float value)
     {
         r.stats.put(stat, stat.clamp(value));

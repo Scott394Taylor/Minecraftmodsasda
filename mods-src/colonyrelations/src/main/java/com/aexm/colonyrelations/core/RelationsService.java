@@ -134,7 +134,7 @@ public final class RelationsService implements IRelationshipManager
         final ICitizenData cb = citizen(b);
         if (ca != null && cb != null)
         {
-            related = ca.isRelatedTo(cb) || cb.isRelatedTo(ca);
+            related = Kin.related(ca, cb);
         }
         return RomanceGate.canRomance(pa, pb, related, RelationsConfig.gateSettings());
     }
@@ -348,6 +348,8 @@ public final class RelationsService implements IRelationshipManager
             {
                 gain *= 1.25f;
             }
+            // Phase 4 (spec 4): citizens whose traits favour the player's top Reputation profile gain Loyalty faster.
+            gain *= Reputation.loyaltyMultiplier(ownerTraits(from), Reputation.points(to.playerId()));
         }
         final float current = rec.get(stat);
         final float applied = StatMath.applied(gain, StatMath.traitMultiplier(ownerTraits(from), stat, gain), current, stat);

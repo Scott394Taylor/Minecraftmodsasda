@@ -153,6 +153,7 @@ public final class RelationsConfig
         t.actionsPerDay = DAILY_SOCIAL_ACTIONS.get();
         t.neglectDays = NEGLECT_DAYS.get();
         t.ringlessProposals = RINGLESS_PROPOSALS.get();
+        t.eventFrequency = EVENT_FREQUENCY.get();
         final Set<Integer> hours = new HashSet<>();
         for (final String part : LEISURE_HOURS.get().split(","))
         {

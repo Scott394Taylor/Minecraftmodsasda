@@ -104,7 +104,37 @@ public final class ColonyBook
         }
     }
 
+    /**
+     * Phase 4: a citizen who died or left, kept for the family tree (spec 10: "deceased greyed with day of death").
+     * MineColonies drops a dead citizen's data, so the name, the day and the family links are copied here first.
+     * {@code left} is true for a citizen who moved away (the depart effect) instead of dying.
+     */
+    public record Departed(int id, String name, long day, boolean female, String parentA, String parentB, List<Integer> children,
+                           List<Integer> siblings, int partner, String partnerName, boolean left)
+    {
+        public static final Codec<Departed> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.fieldOf("id").forGetter(Departed::id),
+            Codec.STRING.fieldOf("name").forGetter(Departed::name),
+            Codec.LONG.optionalFieldOf("day", 0L).forGetter(Departed::day),
+            Codec.BOOL.optionalFieldOf("female", false).forGetter(Departed::female),
+            Codec.STRING.optionalFieldOf("parent_a", "").forGetter(Departed::parentA),
+            Codec.STRING.optionalFieldOf("parent_b", "").forGetter(Departed::parentB),
+            Codec.INT.listOf().optionalFieldOf("children", List.of()).forGetter(Departed::children),
+            Codec.INT.listOf().optionalFieldOf("siblings", List.of()).forGetter(Departed::siblings),
+            Codec.INT.optionalFieldOf("partner", 0).forGetter(Departed::partner),
+            Codec.STRING.optionalFieldOf("partner_name", "").forGetter(Departed::partnerName),
+            Codec.BOOL.optionalFieldOf("left", false).forGetter(Departed::left)
+        ).apply(i, Departed::new));
+    }
+
+    /** At most this many departed citizens are kept per colony (oldest dropped first). */
+    public static final int MAX_DEPARTED = 256;
+
     private final Map<String, Long> marks = new HashMap<>();
+    /** Phase 4: short texts (a leader's chosen surname). */
+    private final Map<String, String> notes = new HashMap<>();
+    /** Departed citizens, oldest first. MineColonies reuses citizen ids (CitizenManager#createAndRegisterCivilianData), so an id can appear twice. */
+    private final List<Departed> departed = new ArrayList<>();
     private final List<Pending> pending = new ArrayList<>();
     private final List<Scheduled> scheduled = new ArrayList<>();
     private final List<Timed> timed = new ArrayList<>();
@@ -116,14 +146,19 @@ public final class ColonyBook
         Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("marks", Map.of()).forGetter(b -> b.marks),
         Pending.CODEC.listOf().optionalFieldOf("pending", List.of()).forGetter(b -> List.copyOf(b.pending)),
         Scheduled.CODEC.listOf().optionalFieldOf("scheduled", List.of()).forGetter(b -> List.copyOf(b.scheduled)),
-        Timed.CODEC.listOf().optionalFieldOf("timed", List.of()).forGetter(b -> List.copyOf(b.timed))
+        Timed.CODEC.listOf().optionalFieldOf("timed", List.of()).forGetter(b -> List.copyOf(b.timed)),
+        Departed.CODEC.listOf().optionalFieldOf("departed", List.of()).forGetter(b -> List.copyOf(b.departed)),
+        Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("notes", Map.of()).forGetter(b -> b.notes)
     ).apply(i, ColonyBook::decode));
 
     private static ColonyBook decode(final List<RelationshipRecord> records, final Map<String, List<String>> traits, final Map<String, ActionUse> actions,
-        final Map<String, Long> marks, final List<Pending> pending, final List<Scheduled> scheduled, final List<Timed> timed)
+        final Map<String, Long> marks, final List<Pending> pending, final List<Scheduled> scheduled, final List<Timed> timed, final List<Departed> departed,
+        final Map<String, String> notes)
     {
         final ColonyBook book = new ColonyBook();
         book.marks.putAll(marks);
+        book.notes.putAll(notes);
+        book.departed.addAll(departed);
         book.pending.addAll(pending);
         book.scheduled.addAll(scheduled);
         book.timed.addAll(timed);
@@ -410,6 +445,68 @@ public final class ColonyBook
     public List<Pending> pending()
     {
         return pending;
+    }
+
+    // ---- departed citizens (Phase 4, family tree) ---------------------------------------------------------------------
+
+    public void addDeparted(final Departed d)
+    {
+        departed.add(d);
+        while (departed.size() > MAX_DEPARTED)
+        {
+            departed.remove(0);
+        }
+    }
+
+    /** The latest departed citizen who had this id and passes the check (ids are reused), or null. */
+    @Nullable
+    public Departed departed(final int id, final java.util.function.Predicate<Departed> check)
+    {
+        for (int i = departed.size() - 1; i >= 0; i--)
+        {
+            final Departed d = departed.get(i);
+            if (d.id() == id && check.test(d))
+            {
+                return d;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    public Departed departedByName(final String name)
+    {
+        for (int i = departed.size() - 1; i >= 0; i--)
+        {
+            if (departed.get(i).name().equals(name))
+            {
+                return departed.get(i);
+            }
+        }
+        return null;
+    }
+
+    public List<Departed> allDeparted()
+    {
+        return departed;
+    }
+
+    @Nullable
+    public String note(final String key)
+    {
+        return notes.get(key);
+    }
+
+    public void setNote(final String key, @Nullable final String value)
+    {
+        if (value == null || value.isEmpty())
+        {
+            notes.remove(key);
+        }
+        else
+        {
+            notes.put(key, value);
+        }
     }
 
     public List<Scheduled> scheduled()

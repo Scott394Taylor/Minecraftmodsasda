@@ -10,6 +10,7 @@ import com.aexm.colonyrelations.api.Stat;
 import com.aexm.colonyrelations.api.Tier;
 import com.aexm.colonyrelations.config.RelationsConfig;
 import com.aexm.colonyrelations.core.ColonyBook;
+import com.aexm.colonyrelations.core.Kin;
 import com.aexm.colonyrelations.core.RelationsService;
 import com.aexm.colonyrelations.core.romance.PlayerMarriage;
 import com.aexm.colonyrelations.core.romance.PlayerRomance;
@@ -21,6 +22,7 @@ import com.google.gson.JsonObject;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.colony.buildings.modules.IAssignsJob;
 import com.minecolonies.api.colony.requestsystem.request.IRequest;
 import com.minecolonies.api.colony.requestsystem.requestable.Stack;
 import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
@@ -192,6 +194,7 @@ public final class LifePaths
             {
                 engine.daily(day);
                 daily(svc, rel, day);
+                phase4(svc, engine, day);
             }
             Moods.hourly(svc, day);
             rings(svc, rel, day, Math.floorMod(h, 24L) == 0);
@@ -265,7 +268,7 @@ public final class LifePaths
             {
                 final ICitizenData ca = svc.citizen(a);
                 final ICitizenData cb = svc.citizen(b);
-                return ca != null && cb != null && (ca.isRelatedTo(cb) || cb.isRelatedTo(ca));
+                return ca != null && cb != null && Kin.related(ca, cb);
             }
         };
     }
@@ -290,9 +293,18 @@ public final class LifePaths
         {
             return name(svc, party.citizenId());
         }
-        final ServerPlayer player = svc.colony().getWorld().getServer() == null ? null
-            : svc.colony().getWorld().getServer().getPlayerList().getPlayer(party.playerId());
-        return player == null ? "?" : player.getGameProfile().getName();
+        final net.minecraft.server.MinecraftServer server = svc.colony().getWorld().getServer();
+        final ServerPlayer player = server == null ? null : server.getPlayerList().getPlayer(party.playerId());
+        if (player != null)
+        {
+            return player.getGameProfile().getName();
+        }
+        // Offline (the family tree, the Social tab): the server's profile cache knows the name.
+        if (server != null && server.getProfileCache() != null)
+        {
+            return server.getProfileCache().get(party.playerId()).map(com.mojang.authlib.GameProfile::getName).orElse("?");
+        }
+        return "?";
     }
 
     /** A chat line to the colony's online players. */
@@ -482,6 +494,7 @@ public final class LifePaths
     {
         Moods.daily(svc, day);
         PlayerMarriage.daily(svc, day);
+        com.aexm.colonyrelations.core.romance.Household.daily(svc, day);
         PlayerRomance.daily(svc, day);
         births(svc, day);
         nativePartners(svc, rel);
@@ -632,6 +645,204 @@ public final class LifePaths
         return false;
     }
 
+    // ---- Phase 4: leader events found once a day ---------------------------------------------------------------------
+
+    /**
+     * Love Triangle, Workplace Feud, Broken Engagement and Secret Admirer come from the rules ({@link LifeEngine#triggers});
+     * Adoption Request and Rival Suitors need MineColonies data or a player and are found here.
+     */
+    private static void phase4(final RelationsService svc, final LifeEngine engine, final long day)
+    {
+        final UUID owner = svc.colony().getPermissions().getOwner();
+        final LifeTuning t = RelationsConfig.lifeTuning();
+        // Secret Admirer: "confides in leader" read as knowing the owner (Familiarity 10, the Acquaintance tier's line; ours).
+        for (final LifeEngine.Trigger trig : engine.triggers(day, id -> owner != null
+            && svc.get(c(svc, id), PartyRef.player(owner)).get(Stat.FAMILIARITY) >= 10f))
+        {
+            final Map<String, String> roles = couple(trig.a(), trig.b());
+            final Map<String, String> data = new HashMap<>();
+            if (trig.c() >= 0)
+            {
+                roles.put("target", "c:" + trig.c());
+                data.put("name", name(svc, trig.c()));
+            }
+            EventService.fire(svc, ColonyRelations.MOD_ID + ":" + trig.event(), roles, data, day);
+        }
+        if (t.eventFrequency > 0)
+        {
+            adoptionRequest(svc, t, day);
+            rivalSuitors(svc, engine, t, day);
+        }
+    }
+
+    /** Spec 5 and event 10: a married couple is asked to take in a child who is orphaned or has no home. One a day. */
+    private static void adoptionRequest(final RelationsService svc, final LifeTuning t, final long day)
+    {
+        final List<ICitizenData> kids = Family.adoptable(svc);
+        if (kids.isEmpty())
+        {
+            return;
+        }
+        final List<int[]> couples = Family.marriedCouples(svc);
+        for (final ICitizenData kid : kids)
+        {
+            final String kidKey = LifeEngine.single("adreq", kid.getId());
+            if (svc.book().mark(kidKey, -1) > day)
+            {
+                continue;
+            }
+            int[] best = null;
+            int bestKids = Integer.MAX_VALUE;
+            for (final int[] couple : couples)
+            {
+                final ICitizenData a = svc.citizen(couple[0]);
+                final ICitizenData b = svc.citizen(couple[1]);
+                if (a == null || b == null || svc.book().mark(LifeEngine.pair("adcd", couple[0], couple[1]), -1) > day
+                    || Kin.related(a, kid) || Kin.related(b, kid))
+                {
+                    continue;
+                }
+                final int children = a.getChildren().size() + b.getChildren().size();
+                if (children < bestKids)
+                {
+                    best = couple;
+                    bestKids = children;
+                }
+            }
+            if (best == null)
+            {
+                return;
+            }
+            final long until = day + t.cooldown(t.adoptionCooldownDays);
+            svc.book().setMark(kidKey, until);
+            svc.book().setMark(LifeEngine.pair("adcd", best[0], best[1]), until);
+            final Map<String, String> roles = couple(best[0], best[1]);
+            roles.put("child", "c:" + kid.getId());
+            EventService.fire(svc, ColonyRelations.MOD_ID + ":adoption_request", roles, Map.of("name", kid.getName()), day);
+            return;
+        }
+    }
+
+    /** Spec 6: "two parties courting one citizen": a player courts a citizen whom another citizen also wants. */
+    private static void rivalSuitors(final RelationsService svc, final LifeEngine engine, final LifeTuning t, final long day)
+    {
+        for (final ICitizenData citizen : svc.colony().getCitizenManager().getCitizens())
+        {
+            for (final RelationshipRecord r : svc.book().outgoing(c(svc, citizen.getId()).key()))
+            {
+                if (!r.toKey().startsWith("p:") || r.state() != RomanticState.COURTING)
+                {
+                    continue;
+                }
+                final UUID player;
+                try
+                {
+                    player = UUID.fromString(r.toKey().substring(2));
+                }
+                catch (final IllegalArgumentException e)
+                {
+                    continue;
+                }
+                final String key = "rscd|" + player + "|" + citizen.getId();
+                if (svc.book().mark(key, -1) > day)
+                {
+                    continue;
+                }
+                final int rival = engine.rivalFor(citizen.getId());
+                if (rival < 0)
+                {
+                    continue;
+                }
+                svc.book().setMark(key, day + t.cooldown(t.triangleCooldownDays));
+                final Map<String, String> roles = PlayerMarriage.personal(citizen.getId(), player);
+                roles.put("b", "c:" + rival);
+                EventService.fire(svc, ColonyRelations.MOD_ID + ":rival_suitors", roles, Map.of(), day);
+            }
+        }
+    }
+
+    /**
+     * The {@code reassign} effect (Workplace Feud, Rival Suitors). "work": the citizen leaves their job the way
+     * MineColonies' own fire button does it (HireFireMessage: IAssignsJob#removeCitizen on the work building's module),
+     * so MineColonies may hire them somewhere else; "home": they move to another home with a free bed.
+     */
+    public static void reassign(final RelationsService svc, final int citizenId, final String what)
+    {
+        final ICitizenData data = svc.citizen(citizenId);
+        if (data == null)
+        {
+            return;
+        }
+        boolean done = false;
+        if ("home".equals(what))
+        {
+            done = Housing.moveAway(svc.colony(), data);
+        }
+        else
+        {
+            final IBuilding work = data.getWorkBuilding();
+            if (work != null)
+            {
+                for (final IAssignsJob module : work.getModulesByType(IAssignsJob.class))
+                {
+                    if (module.hasAssignedCitizen(data))
+                    {
+                        data.setPaused(false);
+                        done = module.removeCitizen(data);
+                        break;
+                    }
+                }
+            }
+        }
+        if (done)
+        {
+            say(svc, "home".equals(what) ? "colonyrelations.life.reassigned_home" : "colonyrelations.life.reassigned_work", data.getName());
+        }
+    }
+
+    /** Secret Admirer: a asks b to court now; {@code force} means the matchmaking worked. */
+    public static boolean court(final RelationsService svc, final int a, final int b, final boolean force, final long day)
+    {
+        final ServiceRelations rel = new ServiceRelations(svc);
+        final LifeEngine engine = new LifeEngine(snapshot(svc), rel, RelationsConfig.lifeTuning(), RANDOM,
+            (signal, x, y) -> onSignal(svc, rel, signal, x, y, day));
+        return engine.askToCourt(a, b, day, force);
+    }
+
+    /**
+     * Love Triangle, "ignore": a public fight. Each takes {@code damage} (never below 2 health: nobody dies of it), angry
+     * particles, a bad memory both ways. Ours: the spec says "injuries" without a number.
+     */
+    public static void fight(final RelationsService svc, final int a, final int b, final float damage)
+    {
+        for (final int id : new int[] {a, b})
+        {
+            final ICitizenData data = svc.citizen(id);
+            final AbstractEntityCitizen entity = data == null ? null : data.getEntity().orElse(null);
+            if (entity != null && entity.isAlive() && entity.level() instanceof ServerLevel level && entity.getHealth() > damage + 2f)
+            {
+                entity.hurt(level.damageSources().generic(), damage);
+            }
+            particles(svc, id, ParticleTypes.ANGRY_VILLAGER, 5);
+        }
+        final ServiceRelations rel = new ServiceRelations(svc);
+        rel.remember(a, b, "fought", -1, false);
+        rel.remember(b, a, "fought", -1, false);
+        say(svc, "colonyrelations.life.fight", name(svc, a), name(svc, b));
+    }
+
+    /** Phase 4 family tree: a citizen who died or left is kept with their family links (MineColonies drops them). */
+    public static void recordDeparted(final RelationsService svc, final ICitizenData who, final int partner, final boolean left)
+    {
+        final Tuple<String, String> parents = who.getParents();
+        // The partner's name too: ids are reused, so the family tree checks a living partner's name before linking.
+        final ICitizenData spouse = partner > 0 ? svc.citizen(partner) : null;
+        svc.book().addDeparted(new ColonyBook.Departed(who.getId(), who.getName(), svc.today(), who.isFemale(),
+            parents == null || parents.getA() == null ? "" : parents.getA(), parents == null || parents.getB() == null ? "" : parents.getB(),
+            List.copyOf(who.getChildren()), List.copyOf(who.getSiblings()), partner, spouse == null ? "" : spouse.getName(), left));
+        svc.markDirty();
+    }
+
     // ---- births ------------------------------------------------------------------------------------------------------
 
     /** MineColonies posts no birth event (ground truth #5), so new children are found by looking once a day. */
@@ -776,8 +987,8 @@ public final class LifePaths
     }
 
     /**
-     * Stand-in until the Elopement event (spec event 12, Phase 4): the couple marries without a ceremony, gets none
-     * of the wedding bonuses and each loses 10 Loyalty toward the leader.
+     * A marriage without a ceremony and none of the wedding bonuses; each loses 10 Loyalty toward the leader. Since
+     * Phase 4 an elopement raises the Elopement event (event 12) instead; this stays for datapacks that call it.
      */
     public static void elope(final RelationsService svc, final int a, final int b, @Nullable final UUID leader, final long day)
     {
@@ -903,6 +1114,8 @@ public final class LifePaths
                 mourners.add(other);
             }
         }
+        final ICitizenData nativePartner = dead.getPartner();
+        recordDeparted(svc, dead, widowed >= 0 ? widowed : nativePartner == null ? 0 : nativePartner.getId(), false);
         for (final int id : mourners)
         {
             if (id != widowed && svc.citizen(id) != null)
@@ -942,6 +1155,40 @@ public final class LifePaths
         }
         svc.markDirty();
         EventService.fire(svc, ColonyRelations.MOD_ID + ":grief", roles, Map.of("name", dead.getName()), day);
+        inheritance(svc, dead, widowed, day);
+    }
+
+    /**
+     * Event 15, Inheritance Dispute: a married citizen dies leaving a spouse and grown children. Roles: a the spouse,
+     * b the eldest heir (lowest id), heir0, heir1... every adult child. Ids are reused by MineColonies, so a child id
+     * only counts when that citizen still names the dead one as a parent.
+     */
+    private static void inheritance(final RelationsService svc, final ICitizenData dead, final int spouse, final long day)
+    {
+        final List<Integer> heirs = new ArrayList<>();
+        for (final int childId : dead.getChildren())
+        {
+            final ICitizenData child = svc.citizen(childId);
+            final Tuple<String, String> parents = child == null ? null : child.getParents();
+            if (child != null && !child.isChild() && childId != spouse && parents != null
+                && (dead.getName().equals(parents.getA()) || dead.getName().equals(parents.getB())))
+            {
+                heirs.add(childId);
+            }
+        }
+        if (heirs.isEmpty())
+        {
+            return;
+        }
+        heirs.sort(Integer::compare);
+        final Map<String, String> roles = new HashMap<>();
+        roles.put("a", "c:" + spouse);
+        roles.put("b", "c:" + heirs.get(0));
+        for (int i = 0; i < heirs.size(); i++)
+        {
+            roles.put("heir" + i, "c:" + heirs.get(i));
+        }
+        EventService.fire(svc, ColonyRelations.MOD_ID + ":inheritance_dispute", roles, Map.of("name", dead.getName()), day);
     }
 
     /**
@@ -957,6 +1204,8 @@ public final class LifePaths
             return;
         }
         final String name = data.getName();
+        final ICitizenData partner = data.getPartner();
+        recordDeparted(svc, data, partner == null ? 0 : partner.getId(), true);
         final AbstractEntityCitizen entity = data.getEntity().orElse(null);
         if (data.getJob() != null)
         {

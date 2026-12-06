@@ -1,0 +1,172 @@
+{
+  "title": "event.colonyrelations.workplace_feud.title",
+  "text": "event.colonyrelations.workplace_feud.text",
+  "window_days": 2,
+  "needs": [
+    "a",
+    "b"
+  ],
+  "choices": [
+    {
+      "id": "reassign",
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "pick",
+          "among": [
+            "a",
+            "b"
+          ],
+          "by": "loyalty",
+          "winner": "stays",
+          "loser": "moved",
+          "effects": [
+            {
+              "type": "reassign",
+              "targets": [
+                "moved"
+              ],
+              "what": "work"
+            },
+            {
+              "type": "stat",
+              "stat": "loyalty",
+              "from": [
+                "moved"
+              ],
+              "to": "leader",
+              "add": -8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hearing",
+      "effects": [
+        {
+          "type": "pick",
+          "among": [
+            "a",
+            "b"
+          ],
+          "by": "random",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "respect",
+              "from": [
+                "coworkers"
+              ],
+              "to": [
+                "winner"
+              ],
+              "add": 10
+            },
+            {
+              "type": "stat",
+              "stat": "loyalty",
+              "from": [
+                "loser"
+              ],
+              "to": "leader",
+              "add": -15
+            },
+            {
+              "type": "stat",
+              "stat": "loyalty",
+              "from": [
+                "loser"
+              ],
+              "to": "leader",
+              "add": -15,
+              "if_trait": {
+                "role": "loser",
+                "trait": "proud"
+              }
+            }
+          ]
+        },
+        {
+          "type": "reputation",
+          "profile": "just",
+          "add": 2
+        }
+      ]
+    },
+    {
+      "id": "cooperate",
+      "effects": [
+        {
+          "type": "chance",
+          "p": 0.5,
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "affinity",
+              "between": [
+                "a",
+                "b"
+              ],
+              "raise_to": 0
+            },
+            {
+              "type": "stat",
+              "stat": "affinity",
+              "between": [
+                "a",
+                "b"
+              ],
+              "add": 20
+            },
+            {
+              "type": "stat",
+              "stat": "tension",
+              "between": [
+                "a",
+                "b"
+              ],
+              "set": 20
+            }
+          ],
+          "else": [
+            {
+              "type": "fight",
+              "pair": [
+                "a",
+                "b"
+              ],
+              "damage": 4
+            },
+            {
+              "type": "happiness",
+              "targets": [
+                "a",
+                "b"
+              ],
+              "points": -10,
+              "days": 3,
+              "id": "feud"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ignore",
+      "default": true,
+      "implicit_upside": true,
+      "effects": [
+        {
+          "type": "work_speed",
+          "targets": [
+            "coworkers"
+          ],
+          "percent": -15,
+          "days": 3,
+          "id": "feud"
+        }
+      ]
+    }
+  ]
+}

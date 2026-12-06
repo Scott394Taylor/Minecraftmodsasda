@@ -85,8 +85,11 @@ def main(mod_dir):
 
 EFFECT_TYPES = {"stat", "happiness", "work_speed", "leave_day", "consume", "state", "wedding", "elope", "chance", "schedule",
                 "scale_mood", "reputation", "depart", "rehouse", "name_child", "consume_social_actions",
-                "promise", "pause", "consume_held", "use_action", "memory"}
-REQUIREMENT_TYPES = {"stat", "items", "role", "holding"}
+                "promise", "pause", "consume_held", "use_action", "memory",
+                "pick", "reassign", "adopt", "court", "grant", "player_state", "fight"}
+REQUIREMENT_TYPES = {"stat", "items", "role", "holding", "free_bed", "owner"}
+REPUTATION = {"just", "merciful", "strict", "generous", "romantic", "romantic_minded"}
+MAX_CHOICES = 5  # EventDef.MAX_CHOICES: Love Triangle needs 5 (phase-4 report, D40)
 MOOD = "com.minecolonies.coremod.gui.townhall.happiness."
 
 
@@ -103,8 +106,8 @@ def check_events(data, lang, errors):
         base = "event.colonyrelations." + name
         doc = load(path)
         choices = doc.get("choices", [])
-        if not 2 <= len(choices) <= 4:
-            errors.append(f"{path}: needs 2-4 choices")
+        if not 2 <= len(choices) <= MAX_CHOICES:
+            errors.append(f"{path}: needs 2-{MAX_CHOICES} choices")
         if sum(1 for c in choices if c.get("default")) != 1:
             errors.append(f"{path}: exactly one choice must be the default")
         if not 1 <= doc.get("window_days", 2) <= 30:
@@ -123,6 +126,10 @@ def check_events(data, lang, errors):
             while stack:
                 effect = stack.pop()
                 stack += effect.get("effects", []) + effect.get("else", []) + effect.get("broken", [])
+                for nested in (effect.get("if") or {}).values():
+                    stack += nested
+                if effect.get("type") == "reputation" and effect.get("profile") not in REPUTATION:
+                    errors.append(f"{path}: choice {cid}: unknown reputation profile {effect.get('profile')}")
                 if effect.get("type") not in EFFECT_TYPES:
                     errors.append(f"{path}: choice {cid}: unknown effect type {effect.get('type')}")
                 if effect.get("type") == "happiness":
@@ -153,7 +160,7 @@ def check_java(java_dir, lang, errors):
             with open(path, encoding="utf-8") as fh:
                 text = fh.read()
             for key in re.findall(r'translatable\(\s*"([a-z0-9_.]+)"', text):
-                if not key.endswith("."):
+                if not key.endswith(".") and not key.endswith("_"):  # a prefix completed at run time
                     wanted.setdefault(key, path)
             for reason in re.findall(r'"colonyrelations:([a-z_]+)"', text) if name == "LifeEngine.java" else []:
                 wanted.setdefault("reason.colonyrelations." + reason, path)

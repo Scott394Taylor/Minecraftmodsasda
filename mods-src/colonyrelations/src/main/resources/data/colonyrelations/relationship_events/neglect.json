@@ -41,6 +41,11 @@
               "valence": -1
             }
           ]
+        },
+        {
+          "type": "reputation",
+          "profile": "romantic",
+          "add": 2
         }
       ]
     },
@@ -67,6 +72,11 @@
           "add": 5,
           "halve_within_days": 10,
           "memo": "neglect_gift"
+        },
+        {
+          "type": "reputation",
+          "profile": "romantic",
+          "add": 1
         }
       ]
     },

@@ -52,7 +52,7 @@ public record EventOpenPayload(int colonyId, ResourceLocation dimension, int uid
             ChoiceLine::new);
     }
 
-    private static final StreamCodec<RegistryFriendlyByteBuf, List<ChoiceLine>> CHOICES = ChoiceLine.CODEC.apply(ByteBufCodecs.list(4));
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<ChoiceLine>> CHOICES = ChoiceLine.CODEC.apply(ByteBufCodecs.list(com.aexm.colonyrelations.events.EventDef.MAX_CHOICES));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, EventOpenPayload> CODEC = StreamCodec.of(
         (buf, p) -> {

@@ -125,6 +125,7 @@ public final class PlayerMarriage
             }
         }
         svc.book().setMark(SocialService.lastActionKey(pp.playerId(), spouse.getId()), day);
+        svc.book().setMark(Household.weddingDayKey(pp.playerId()), day);
         svc.markDirty();
         LifePaths.particles(svc, spouse.getId(), ParticleTypes.HEART, 8);
         LifePaths.say(svc, "colonyrelations.life.player_wedding", LifePaths.name(svc, pp), spouse.getName());

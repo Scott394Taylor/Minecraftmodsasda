@@ -43,6 +43,11 @@
             "a",
             "b"
           ]
+        },
+        {
+          "type": "reputation",
+          "profile": "just",
+          "add": 2
         }
       ]
     },
@@ -127,6 +132,11 @@
             "b"
           ],
           "days": 1
+        },
+        {
+          "type": "reputation",
+          "profile": "merciful",
+          "add": 1
         }
       ]
     },

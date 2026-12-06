@@ -145,7 +145,79 @@ public final class EventService
         return uid;
     }
 
-    private static Object[] names(final RelationsService svc, final ColonyBook.Pending pending)
+    /**
+     * Phase 4 exit criterion ("every event triggerable by a debug command"): the roles for an event raised by hand.
+     * a and b take roles a and b; c takes the event's third role ({@link EventDef#thirdRole}: "target", "child",
+     * "confidant", ...); a personal event belongs to {@code player}. Ids below 1 mean "not given".
+     */
+    public static Map<String, String> handRoles(final RelationsService svc, final EventDef def, final int a, final int b, final int c,
+        @Nullable final UUID player)
+    {
+        final Map<String, String> roles = new HashMap<>();
+        final int colonyId = svc.colony().getID();
+        if (a > 0)
+        {
+            roles.put("a", PartyRef.citizen(colonyId, a).key());
+        }
+        if (b > 0)
+        {
+            roles.put("b", PartyRef.citizen(colonyId, b).key());
+        }
+        if (c > 0)
+        {
+            roles.put(def.thirdRole(), PartyRef.citizen(colonyId, c).key());
+        }
+        if (def.personal() && player != null)
+        {
+            roles.put("player", PartyRef.player(player).key());
+        }
+        return roles;
+    }
+
+    /** The roles in {@link EventDef#needs} that {@code roles} lacks. */
+    public static List<String> missingRoles(final EventDef def, final Map<String, String> roles)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final String role : def.needs())
+        {
+            if (!roles.containsKey(role))
+            {
+                out.add(role);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Raises an event by hand (the debug command and the in-game tests). The third name in the texts ({x}) is c's name,
+     * else b's, else a's.
+     *
+     * @return the event's number; -1 if it is not defined; -2 if a role it needs is missing or a citizen is not here.
+     */
+    public static int fireByHand(final RelationsService svc, final String eventId, final int a, final int b, final int c, @Nullable final UUID player)
+    {
+        final EventDef def = EventLoader.get(eventId);
+        if (def == null)
+        {
+            return -1;
+        }
+        for (final int id : new int[] {a, b, c})
+        {
+            if (id > 0 && svc.citizen(id) == null)
+            {
+                return -2;
+            }
+        }
+        final Map<String, String> roles = handRoles(svc, def, a, b, c, player);
+        if (a <= 0 || !missingRoles(def, roles).isEmpty())
+        {
+            return -2;
+        }
+        final int named = c > 0 ? c : b > 0 ? b : a;
+        return fire(svc, eventId, roles, Map.of("name", svc.citizen(named).getName()), svc.today());
+    }
+
+    public static Object[] names(final RelationsService svc, final ColonyBook.Pending pending)
     {
         final Map<String, PartyRef> roles = Effects.roles(svc.colony().getID(), pending.roles());
         return new Object[] {
@@ -154,7 +226,7 @@ public final class EventService
             pending.data().getOrDefault("name", "?")};
     }
 
-    private static Component timeLeft(final RelationsService svc, final ColonyBook.Pending pending)
+    public static Component timeLeft(final RelationsService svc, final ColonyBook.Pending pending)
     {
         final long hours = pending.deadlineHour() - svc.nowHour();
         if (hours >= 48)
@@ -308,7 +380,7 @@ public final class EventService
         final List<EventOpenPayload.ChoiceLine> choices = new ArrayList<>();
         for (final EventDef.Choice c : def.choices())
         {
-            final Component locked = Effects.unmet(ctx, c.requires());
+            final Component locked = Effects.asDecider(player, () -> Effects.unmet(ctx, c.requires()));
             choices.add(new EventOpenPayload.ChoiceLine(c.id(), Component.translatable(c.label(), names),
                 hints ? Component.translatable(c.hint(), names) : Component.empty(),
                 locked == null, locked == null ? Component.empty() : locked));
@@ -352,7 +424,7 @@ public final class EventService
             return;
         }
         final Effects.Context ctx = context(svc, pending, player.getUUID(), svc.today());
-        final Component locked = Effects.unmet(ctx, choice.requires());
+        final Component locked = Effects.asDecider(player, () -> Effects.unmet(ctx, choice.requires()));
         if (locked != null)
         {
             player.displayClientMessage(Component.translatable("colonyrelations.event.locked", locked).withStyle(ChatFormatting.RED), false);
@@ -361,7 +433,10 @@ public final class EventService
         final Object[] names = names(svc, pending);
         svc.book().pending().remove(pending);
         svc.markDirty();
-        Effects.apply(ctx, choice.effects());
+        Effects.asDecider(player, () -> {
+            Effects.apply(ctx, choice.effects());
+            return null;
+        });
         player.sendSystemMessage(Component.translatable("colonyrelations.event.chosen",
             Component.translatable(def.title()).withStyle(ChatFormatting.GOLD), Component.translatable(choice.label(), names)));
     }

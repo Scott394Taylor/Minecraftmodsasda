@@ -14,6 +14,7 @@ import com.aexm.colonyrelations.core.RelationsService;
 import com.aexm.colonyrelations.content.GiftTaste;
 import com.aexm.colonyrelations.core.romance.Dates;
 import com.aexm.colonyrelations.core.romance.PlayerMarriage;
+import com.aexm.colonyrelations.core.romance.PlayerRomance;
 import com.aexm.colonyrelations.core.life.ColonyStorage;
 import com.aexm.colonyrelations.core.life.Housing;
 import com.aexm.colonyrelations.core.life.LifeEngine;
@@ -23,6 +24,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -55,7 +57,9 @@ import java.util.function.Predicate;
  */
 public final class Effects
 {
-    private static final Random RANDOM = new Random();
+    private static Random RANDOM = new Random();
+    /** Effects that threw since the server started; the in-game tests require none. */
+    private static int failures;
 
     /** Everything an effect needs to know about the event it belongs to. Roles can grow while effects run ("moved"). */
     public record Context(RelationsService svc, String eventId, Map<String, PartyRef> roles, @Nullable UUID leader, long day)
@@ -111,8 +115,63 @@ public final class Effects
 
     // ---- who ---------------------------------------------------------------------------------------------------------
 
+    /** Spec 7: witnesses are citizens within this many blocks of a participant, or sharing their workplace or home. */
+    public static final int WITNESS_RANGE = 24;
+
     /** Citizen ids for a list of role and group names; unknown roles and gone citizens are skipped. */
     public static List<Integer> citizens(final Context ctx, final List<String> names)
+    {
+        return citizens(ctx, names, List.of());
+    }
+
+    /**
+     * The same, keeping only citizens with at least one of {@code traits} (an effect's "with_trait", e.g. Love
+     * Triangle's "Warm/Gentle witnesses"); an empty list keeps everyone.
+     */
+    public static List<Integer> citizens(final Context ctx, final List<String> names, final List<String> traits)
+    {
+        final List<Integer> all = citizensUnfiltered(ctx, names);
+        if (traits.isEmpty())
+        {
+            return all;
+        }
+        final List<Integer> out = new ArrayList<>();
+        for (final int id : all)
+        {
+            for (final Trait t : ctx.svc().traits(id))
+            {
+                if (traits.contains(t.id()))
+                {
+                    out.add(id);
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Citizens playing a role in this event (a, b, target, child, winner...). */
+    private static List<ICitizenData> participants(final Context ctx)
+    {
+        final List<ICitizenData> out = new ArrayList<>();
+        for (final PartyRef p : ctx.roles().values())
+        {
+            final ICitizenData data = p.isCitizen() ? ctx.svc().citizen(p.citizenId()) : null;
+            if (data != null && !out.contains(data))
+            {
+                out.add(data);
+            }
+        }
+        return out;
+    }
+
+    private static boolean sameBuilding(@Nullable final com.minecolonies.api.colony.buildings.IBuilding x,
+        @Nullable final com.minecolonies.api.colony.buildings.IBuilding y)
+    {
+        return x != null && y != null && x.getPosition().equals(y.getPosition());
+    }
+
+    private static List<Integer> citizensUnfiltered(final Context ctx, final List<String> names)
     {
         final Set<Integer> out = new LinkedHashSet<>();
         final RelationsService svc = ctx.svc();
@@ -161,6 +220,57 @@ public final class Effects
                         }
                     }
                 }
+                case "witnesses" ->
+                {
+                    // Phase 4 (spec 7): within 24 blocks of a participant, or sharing their workplace or home.
+                    final List<ICitizenData> involved = participants(ctx);
+                    for (final ICitizenData c : svc.colony().getCitizenManager().getCitizens())
+                    {
+                        if (involved.contains(c))
+                        {
+                            continue;
+                        }
+                        final AbstractEntityCitizen me = c.getEntity().orElse(null);
+                        for (final ICitizenData p : involved)
+                        {
+                            final AbstractEntityCitizen them = p.getEntity().orElse(null);
+                            final boolean near = me != null && them != null && me.level() == them.level()
+                                && me.distanceToSqr(them) <= (double) WITNESS_RANGE * WITNESS_RANGE;
+                            if (near || sameBuilding(c.getWorkBuilding(), p.getWorkBuilding()) || sameBuilding(c.getHomeBuilding(), p.getHomeBuilding()))
+                            {
+                                out.add(c.getId());
+                                break;
+                            }
+                        }
+                    }
+                }
+                case "coworkers" ->
+                {
+                    final PartyRef host = ctx.roles().get("a");
+                    final ICitizenData hostData = host == null || !host.isCitizen() ? null : svc.citizen(host.citizenId());
+                    if (hostData != null && hostData.getWorkBuilding() != null)
+                    {
+                        for (final ICitizenData c : svc.colony().getCitizenManager().getCitizens())
+                        {
+                            if (sameBuilding(c.getWorkBuilding(), hostData.getWorkBuilding()))
+                            {
+                                out.add(c.getId());
+                            }
+                        }
+                    }
+                }
+                case "heirs" ->
+                {
+                    // Inheritance Dispute: b is the eldest heir; heir0, heir1... the rest (b again as heir0 when raised by the game).
+                    for (final Map.Entry<String, PartyRef> e : ctx.roles().entrySet())
+                    {
+                        if ((e.getKey().equals("b") || e.getKey().startsWith("heir")) && e.getValue().isCitizen()
+                            && svc.citizen(e.getValue().citizenId()) != null)
+                        {
+                            out.add(e.getValue().citizenId());
+                        }
+                    }
+                }
                 default ->
                 {
                     final PartyRef party = ctx.roles().get(name);
@@ -176,10 +286,17 @@ public final class Effects
 
     private static List<PartyRef> parties(final Context ctx, final List<String> names)
     {
+        return parties(ctx, names, List.of());
+    }
+
+    /** Parties for role and group names: "leader", roles bound to a player (a "winner" who is the player), and citizens. */
+    private static List<PartyRef> parties(final Context ctx, final List<String> names, final List<String> traits)
+    {
         final List<PartyRef> out = new ArrayList<>();
         final List<String> rest = new ArrayList<>();
         for (final String name : names)
         {
+            final PartyRef bound = ctx.roles().get(name);
             if (name.equals("leader"))
             {
                 if (ctx.leader() != null)
@@ -187,13 +304,17 @@ public final class Effects
                     out.add(PartyRef.player(ctx.leader()));
                 }
             }
+            else if (bound != null && bound.isPlayer())
+            {
+                out.add(bound);
+            }
             else
             {
                 rest.add(name);
             }
         }
         final int colonyId = ctx.svc().colony().getID();
-        for (final int id : citizens(ctx, rest))
+        for (final int id : citizens(ctx, rest, traits))
         {
             out.add(PartyRef.citizen(colonyId, id));
         }
@@ -281,6 +402,24 @@ public final class Effects
                         return Component.translatable("colonyrelations.event.need_loved_gift", of == null ? "?" : LifePaths.name(ctx.svc(), of));
                     }
                 }
+                case "free_bed" ->
+                {
+                    // Phase 4 (Adoption Request): the home of "home_of" has a bed for one more.
+                    final PartyRef of = ctx.roles().get(EventDef.string(req, "home_of", "a"));
+                    final ICitizenData data = of == null || !of.isCitizen() ? null : ctx.svc().citizen(of.citizenId());
+                    if (data == null || !Housing.hasFreeBed(data.getHomeBuilding()))
+                    {
+                        return Component.translatable("colonyrelations.event.need_bed", of == null ? "?" : LifePaths.name(ctx.svc(), of));
+                    }
+                }
+                case "owner" ->
+                {
+                    // Phase 4 (Rival Suitors, "use authority"): only the colony's owner, not any player.
+                    if (ctx.leader() == null || !ctx.leader().equals(ctx.svc().colony().getPermissions().getOwner()))
+                    {
+                        return Component.translatable("colonyrelations.event.need_owner");
+                    }
+                }
                 default ->
                 {
                     // Unknown requirement types were reported when the datapack loaded; they do not block a choice.
@@ -303,9 +442,22 @@ public final class Effects
             catch (final RuntimeException e)
             {
                 // One broken effect (a datapack typo, a citizen who just left) must not lose the rest of the choice.
+                failures++;
                 ColonyRelations.LOGGER.error("[colonyrelations] effect {} of event {} failed", effect, ctx.eventId(), e);
             }
         }
+    }
+
+    /** The in-game tests make "chance" effects and coin-toss contests come out the same way every run. */
+    public static void useRandom(final Random random)
+    {
+        RANDOM = random;
+    }
+
+    /** How many effects have failed since the server started (for the in-game tests). */
+    public static int failures()
+    {
+        return failures;
     }
 
     private static void applyOne(final Context ctx, final JsonObject effect)
@@ -321,7 +473,7 @@ public final class Effects
                 return;
             }
         }
-        final List<Integer> targets = citizens(ctx, EventDef.strings(effect, "targets"));
+        final List<Integer> targets = citizens(ctx, EventDef.strings(effect, "targets"), EventDef.strings(effect, "with_trait"));
         final int days = (int) EventDef.number(effect, "days", 1);
         switch (EventDef.string(effect, "type", ""))
         {
@@ -365,6 +517,16 @@ public final class Effects
                 if (pair.size() == 2)
                 {
                     LifePaths.setState(svc, pair.get(0), pair.get(1), RomanticState.byId(EventDef.string(effect, "set", "none")), ctx.day());
+                    final int mend = (int) EventDef.number(effect, "mend_days", 0);
+                    if (mend > 0)
+                    {
+                        // Phase 4 (Broken Engagement, "free after 7"): neither courts anyone until the mark runs out.
+                        for (final int id : pair)
+                        {
+                            svc.book().setMark(LifeEngine.single("mend", id), ctx.day() + mend);
+                        }
+                        svc.markDirty();
+                    }
                 }
             }
             case "wedding" ->
@@ -377,10 +539,47 @@ public final class Effects
             }
             case "elope" ->
             {
+                // Phase 4: the couple runs off and the leader decides what that means (event 12, Elopement).
+                final List<Integer> pair = citizens(ctx, EventDef.strings(effect, "pair"));
+                if (pair.size() == 2 && RelationsConfig.ENABLE_MARRIAGE.get())
+                {
+                    LifePaths.say(svc, "colonyrelations.life.ran_off", LifePaths.name(svc, pair.get(0)), LifePaths.name(svc, pair.get(1)));
+                    final Map<String, String> roles = new HashMap<>();
+                    roles.put("a", "c:" + pair.get(0));
+                    roles.put("b", "c:" + pair.get(1));
+                    EventService.fire(svc, ColonyRelations.MOD_ID + ":elopement", roles, Map.of(), ctx.day());
+                }
+            }
+            case "pick" -> pick(ctx, effect);
+            case "reassign" -> targets.forEach(id -> LifePaths.reassign(svc, id, EventDef.string(effect, "what", "work")));
+            case "adopt" -> adopt(ctx, effect);
+            case "court" ->
+            {
                 final List<Integer> pair = citizens(ctx, EventDef.strings(effect, "pair"));
                 if (pair.size() == 2)
                 {
-                    LifePaths.elope(svc, pair.get(0), pair.get(1), ctx.leader(), ctx.day());
+                    LifePaths.court(svc, pair.get(0), pair.get(1), "force".equals(EventDef.string(effect, "mode", "roll")), ctx.day());
+                }
+            }
+            case "grant" ->
+            {
+                final Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(EventDef.string(effect, "item", "minecraft:air")));
+                ColonyStorage.give(svc.colony(), new ItemStack(item, Math.max(1, (int) EventDef.number(effect, "count", 1))));
+            }
+            case "player_state" ->
+            {
+                final PartyRef with = ctx.roles().get(EventDef.string(effect, "with", "a"));
+                if (ctx.leader() != null && with != null && with.isCitizen())
+                {
+                    PlayerRomance.setBond(svc, ctx.leader(), with.citizenId(), RomanticState.byId(EventDef.string(effect, "set", "none")));
+                }
+            }
+            case "fight" ->
+            {
+                final List<Integer> pair = citizens(ctx, EventDef.strings(effect, "pair"));
+                if (pair.size() == 2)
+                {
+                    LifePaths.fight(svc, pair.get(0), pair.get(1), (float) EventDef.number(effect, "damage", 4));
                 }
             }
             case "chance" ->
@@ -402,11 +601,11 @@ public final class Effects
             }
             case "reputation" ->
             {
-                if (ctx.leader() != null)
+                final com.aexm.colonyrelations.core.Reputation.Profile profile =
+                    com.aexm.colonyrelations.core.Reputation.Profile.byId(EventDef.string(effect, "profile", "just"));
+                if (ctx.leader() != null && profile != null)
                 {
-                    final String key = "rep|" + ctx.leader() + "|" + EventDef.string(effect, "profile", "just");
-                    svc.book().setMark(key, svc.book().mark(key, 0) + (long) EventDef.number(effect, "add", 1));
-                    svc.markDirty();
+                    com.aexm.colonyrelations.core.Reputation.add(svc, ctx.leader(), profile, (int) EventDef.number(effect, "add", 1));
                 }
             }
             case "depart" -> targets.forEach(id -> LifePaths.depart(svc, id));
@@ -476,7 +675,7 @@ public final class Effects
         else
         {
             final boolean mutual = effect.has("mutual") && effect.get("mutual").getAsBoolean();
-            for (final PartyRef from : parties(ctx, EventDef.strings(effect, "from")))
+            for (final PartyRef from : parties(ctx, EventDef.strings(effect, "from"), EventDef.strings(effect, "with_trait")))
             {
                 for (final PartyRef to : parties(ctx, EventDef.strings(effect, "to")))
                 {
@@ -506,7 +705,25 @@ public final class Effects
         }
         for (final PartyRef[] pair : pairs)
         {
-            if (effect.has("set"))
+            final float now = ctx.svc().get(pair[0], pair[1]).get(stat);
+            if (effect.has("raise_to"))
+            {
+                // Phase 4: "at least" (a loser "becomes a Rival": Respect at least 30).
+                final float to = (float) EventDef.number(effect, "raise_to", 0);
+                if (now < to)
+                {
+                    ctx.svc().setStat(pair[0], pair[1], stat, to, ctx.reason());
+                }
+            }
+            else if (effect.has("lower_to"))
+            {
+                final float to = (float) EventDef.number(effect, "lower_to", 0);
+                if (now > to)
+                {
+                    ctx.svc().setStat(pair[0], pair[1], stat, to, ctx.reason());
+                }
+            }
+            else if (effect.has("set"))
             {
                 ctx.svc().setStat(pair[0], pair[1], stat, (float) EventDef.number(effect, "set", 0), ctx.reason());
             }
@@ -517,12 +734,35 @@ public final class Effects
         }
     }
 
+    /** The player answering the event right now (set by EventService while it checks and applies their choice). */
+    @Nullable
+    private static ServerPlayer decider;
+
+    /** Runs {@code action} with {@code player} as the one deciding: "holding" checks and "consume_held" use their hand. */
+    public static <T> T asDecider(final ServerPlayer player, final java.util.function.Supplier<T> action)
+    {
+        final ServerPlayer before = decider;
+        decider = player;
+        try
+        {
+            return action.get();
+        }
+        finally
+        {
+            decider = before;
+        }
+    }
+
     @Nullable
     private static ServerPlayer leaderOnline(final Context ctx)
     {
         if (ctx.leader() == null || ctx.svc().colony().getWorld().getServer() == null)
         {
             return null;
+        }
+        if (decider != null && decider.getUUID().equals(ctx.leader()))
+        {
+            return decider;
         }
         return ctx.svc().colony().getWorld().getServer().getPlayerList().getPlayer(ctx.leader());
     }
@@ -617,6 +857,112 @@ public final class Effects
                 }
             }
         }
+    }
+
+    /**
+     * Phase 4 contests (Love Triangle, Rival Suitors, Workplace Feud, Broken Engagement): picks a winner among the
+     * roles in "among" and binds the roles "winner" and "loser" (names can be changed with "winner"/"loser" keys), then
+     * runs "effects" and the list under "if" for the role that won. "by":
+     * <ul>
+     * <li>{@code stat:<stat>:from:<role>}: highest stat that role holds toward each candidate (who {@code target} likes more);</li>
+     * <li>{@code loyalty}: highest Loyalty toward the leader (a player candidate counts 0);</li>
+     * <li>{@code random}: a coin toss.</li>
+     * </ul>
+     * Ties are broken at random. With only one candidate left (the other gone), they win and there is no loser.
+     */
+    private static void pick(final Context ctx, final JsonObject effect)
+    {
+        final RelationsService svc = ctx.svc();
+        final List<String> among = new ArrayList<>();
+        final Map<String, PartyRef> refs = new HashMap<>();
+        for (final String role : EventDef.strings(effect, "among"))
+        {
+            final PartyRef ref = role.equals("leader") ? (ctx.leader() == null ? null : PartyRef.player(ctx.leader())) : ctx.roles().get(role);
+            if (ref != null && (ref.isPlayer() || svc.citizen(ref.citizenId()) != null))
+            {
+                among.add(role);
+                refs.put(role, ref);
+            }
+        }
+        if (among.isEmpty())
+        {
+            return;
+        }
+        final String by = EventDef.string(effect, "by", "random");
+        String best = null;
+        double bestScore = Double.NEGATIVE_INFINITY;
+        for (final String role : among)
+        {
+            final double score = score(ctx, by, refs.get(role)) + RANDOM.nextDouble() * 1e-3;
+            if (score > bestScore)
+            {
+                best = role;
+                bestScore = score;
+            }
+        }
+        final String winnerRole = EventDef.string(effect, "winner", "winner");
+        final String loserRole = EventDef.string(effect, "loser", "loser");
+        ctx.roles().put(winnerRole, refs.get(best));
+        for (final String role : among)
+        {
+            if (!role.equals(best))
+            {
+                ctx.roles().put(loserRole, refs.get(role));
+                break;
+            }
+        }
+        apply(ctx, EventDef.objects(effect, "effects"));
+        if (effect.has("if") && effect.get("if").isJsonObject())
+        {
+            apply(ctx, EventDef.objects(effect.getAsJsonObject("if"), best));
+        }
+    }
+
+    private static double score(final Context ctx, final String by, final PartyRef candidate)
+    {
+        if (by.startsWith("stat:"))
+        {
+            // stat:<stat>:from:<role>
+            final String[] parts = by.split(":");
+            final Stat stat = parts.length >= 2 ? Stat.byId(parts[1]) : null;
+            final PartyRef from = parts.length >= 4 ? ctx.roles().get(parts[3]) : null;
+            return stat == null || from == null || from.equals(candidate) ? 0 : ctx.svc().get(from, candidate).get(stat);
+        }
+        if (by.equals("loyalty"))
+        {
+            return candidate.isCitizen() && ctx.leader() != null ? ctx.svc().get(candidate, PartyRef.player(ctx.leader())).get(Stat.LOYALTY) : 0;
+        }
+        return RANDOM.nextDouble() * 100;
+    }
+
+    /**
+     * Phase 4 adoption (event 10 and the Leader's Household). "parents" names the adopting roles; the special value
+     * "other_family" finds another married couple with a free bed (Adoption Request, "place with another family").
+     */
+    private static void adopt(final Context ctx, final JsonObject effect)
+    {
+        final RelationsService svc = ctx.svc();
+        final PartyRef child = ctx.roles().get(EventDef.string(effect, "child", "child"));
+        if (child == null || !child.isCitizen())
+        {
+            return;
+        }
+        final List<String> who = EventDef.strings(effect, "parents");
+        final List<Integer> parents;
+        if (who.contains("other_family"))
+        {
+            parents = com.aexm.colonyrelations.core.life.Family.otherFamily(svc, citizens(ctx, List.of("a", "b")), child.citizenId());
+        }
+        else
+        {
+            parents = citizens(ctx, who);
+        }
+        if (parents.isEmpty())
+        {
+            LifePaths.say(svc, "colonyrelations.life.no_family", LifePaths.name(svc, child));
+            return;
+        }
+        com.aexm.colonyrelations.core.life.Family.adopt(svc, child.citizenId(), parents, null, null, ctx.day());
     }
 
     private static void nameChild(final Context ctx, final JsonObject effect)

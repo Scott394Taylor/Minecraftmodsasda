@@ -70,6 +70,36 @@ public final class ColonyStorage
         return n;
     }
 
+    /**
+     * Phase 4 ({@code grant} effect, e.g. Broken Engagement's ring that "returns"): puts items into the Town Hall or a
+     * Warehouse; whatever does not fit is dropped at the Town Hall (or lost if the colony has none, logged).
+     */
+    public static void give(final IColony colony, final ItemStack stack)
+    {
+        ItemStack left = stack.copy();
+        for (final IItemHandler handler : handlers(colony))
+        {
+            for (int slot = 0; slot < handler.getSlots() && !left.isEmpty(); slot++)
+            {
+                left = handler.insertItem(slot, left, false);
+            }
+        }
+        if (left.isEmpty())
+        {
+            return;
+        }
+        final IBuilding townHall = colony.getServerBuildingManager().getTownHall();
+        if (townHall != null && colony.getWorld() != null)
+        {
+            final net.minecraft.core.BlockPos pos = townHall.getPosition();
+            net.minecraft.world.level.block.Block.popResource(colony.getWorld(), pos.above(), left);
+        }
+        else
+        {
+            ColonyRelations.LOGGER.warn("[colonyrelations] colony {} has no storage for {}; not given", colony.getID(), left);
+        }
+    }
+
     /** Takes exactly {@code amount} items, or nothing at all if the storage holds fewer. */
     public static boolean take(final IColony colony, final Predicate<ItemStack> what, final int amount)
     {
