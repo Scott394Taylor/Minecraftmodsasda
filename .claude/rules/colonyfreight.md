@@ -34,5 +34,5 @@ paths:
   (bypassing reservations).
 - `tools/check_data.py` checks JSON and translation keys; `tools/blueprints/gen_blueprints.py . --check` checks
   the generated blueprints match the generator. Edit the generator, not the blueprints.
-- On the PC: 0.6.0-phase6 installed 2026-12-06 at Scott's request (jar from `main` run 47585802392, commit 59318bb);
+- On the PC: 0.6.0-phase6 installed 2026-12-05 evening, Scott's local time (2026-12-06 UTC), at his request (jar from `main` run 47585802392, commit 59318bb);
   backup `colonyfreight-install-20261205-1800` (mods, config, saves). Not played yet.

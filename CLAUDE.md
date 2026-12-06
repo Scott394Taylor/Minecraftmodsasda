@@ -1,8 +1,9 @@
 # Arcanus Ex Machina modding project
 
 This repository holds Scott's in-house MineColonies addons for the Arcanus Ex Machina modpack, the CI that
-builds them, and the specs they are built from. Until 2026-12-06 the work ran in Claude cloud sessions;
-this file and `docs/claude/` carry what those sessions knew, so a local Claude Code session can continue.
+builds them, and the specs they are built from. Until 2026-12-06 the work ran in Claude cloud sessions, which have
+all stopped; this file and `docs/claude/` carry what they knew, so local Claude Code sessions can continue.
+Start with `docs/claude/handoff.md` (where each addon stands and what comes next).
 
 Facts below are dated. Treat them as a starting point and check anything that may have changed
 (open PRs, issues, installed versions) with `gh` or by reading the instance before you act on it.
@@ -71,11 +72,13 @@ Always:
 
 | modid | What it does | On `main` | Open PR | On the PC |
 |---|---|---|---|---|
-| `colonytrade` | Several colonies per player, Trade tab in the Town Hall, supply caravans, self-taught recipes | not merged | #8 | yes, trading tested OK |
-| `colonyminds` | Hazard-aware pathing, autonomy, explainable decisions (Phase 0 design + skeleton) | 0.0.1-design | none | 0.0.1-design, not tested |
-| `colonyrelations` | Friendship, courtship, marriage, family, player romance, colony events | 0.1.1-phase1 | #20 (0.4.0-phase4) | 0.4.0-phase4, not played yet |
-| `colonynations` | AI nations of settlements, diplomacy, trade, joint projects; home of the Factions modules | 0.1.0-phase1 | #19 (0.6.1-tools), #21 (Factions 01, on top of #19) | 0.6.1-tools, not played yet |
+| `colonytrade` | Several colonies per player, Trade tab in the Town Hall, supply caravans, self-taught recipes | not merged | #8 | PR #8 build, trading tested OK |
+| `colonyminds` | Hazard-aware pathing, autonomy, explainable decisions (Phase 0 design + skeleton) | 0.0.1-design | none | 0.0.1-design (older build), not tested |
+| `colonyrelations` | Friendship, courtship, marriage, family, player romance, colony events (Phases 0-4) | 0.4.0-phase4 | none | 0.4.0-phase4, not played yet |
+| `colonynations` | AI nations, diplomacy, trade, joint projects; home of the Factions modules (Government v2 Phase 0-1) | 0.7.0-government1 | none | 0.6.1-tools, not played yet |
 | `colonyfreight` | Logistics: task board, Dispatcher, reservations, Depot, Freight Dock, KPIs | 0.6.0-phase6 | #18 (Dispatcher fix) | 0.6.0-phase6, not played yet |
+
+On `main`, Colony Nations' in-game test `toolsandplanting` fails (issue #24); see `docs/claude/handoff.md`.
 
 Per-addon notes (status, Scott's decisions, verified MineColonies facts, gotchas) are in `.claude/rules/<modid>.md`.
 They load automatically when you open a file under that addon; read them before changing an addon.
@@ -91,16 +94,18 @@ The Factions modules (specs 01 to 08) are built inside `colonynations`: see `.cl
   GitHub Actions from a pushed branch. That choice was made when the cloud sandbox could not reach NeoForge's
   Maven; on the PC local builds can work. Ask Scott before changing where long runs go (he asked to be asked
   again after 2027-01-04).
-- CI details, artifacts, GameTest and benchmark triggers: `docs/claude/ci-and-testing.md`.
+- How to run CI and GameTests from a local session, read the results, and trigger the benchmark:
+  `docs/claude/ci-and-testing.md`.
 
 ## Where things are
 
 | Path | What |
 |---|---|
+| `docs/claude/handoff.md` | Per addon: `main` vs installed version, next phase and its spec, open questions |
 | `docs/claude/charter.md` | Scott's full charter (rules, workflows for updates, crashes, releases) |
 | `docs/claude/project-status.md` | Snapshot of open PRs, issues, installed builds and decisions waiting on Scott |
 | `docs/claude/pc-instance.md` | The CurseForge instance, backups, and how to install a build safely |
-| `docs/claude/ci-and-testing.md` | Workflows, artifacts, GameTests, benchmark, local builds |
+| `docs/claude/ci-and-testing.md` | How to run CI and GameTests from a session, read results, benchmark, local builds |
 | `docs/claude/local-setup.md` | How Scott set up Claude Code on the PC for this repo |
 | `docs/specs/` | Scott's specs: the three addon specs and the Factions set `factions/00` to `08` |
 | `mods-src/<modid>/README.md`, `docs/` | Each addon's own docs (the source of truth for its design) |

@@ -15,9 +15,17 @@ paths:
 - Decision: "Factions core" = Colony Nations. The modules are packages inside `mods-src/colonynations`, each one
   switchable in the server config, not separate mods.
 - Order: 01 first (Phase 0 historical research + code ground truth, then Phase 1), then 02 to 08 in order.
-- Government v2 replaces the 5 current governments (council, merchant_republic, monarchy, theocracy,
-  tribal_chiefdom) with 13 historical types, including Sultanate.
-- Work in progress: a cloud session ("Build faction government modules") started on 2026-12-06 and opened PR #21
-  (Government v2 Phase 0 and 1) from branch `claude/project-thread-y3grm8`, based on `claude/project-thread-y09okx`
-  (PR #19), not on `main`. Check PR #21's state before starting Factions work locally, so two sessions don't edit
-  the same files. Never force-push or rebase `claude/project-thread-y09okx`.
+- Done: Government v2 Phase 0 and 1 (version 0.7.0-government1) is on `main` through PR #23 (merge f488a42). It
+  replaced the 5 old governments (council, merchant_republic, monarchy, theocracy, tribal_chiefdom) with 13,
+  including Sultanate (save schema 2, a one-way migration: council -> polis, theocracy ->
+  ecclesiastical_principality, tribal_chiefdom -> clan_chiefdom), added 16 government traits, 12 leader traits,
+  9 climates from NeoForge `c:` biome tags, six council seat jobs (`colonynations:council_<seat>`) as worker
+  modules on the Town Hall, and a Government bookmark. Data comes from `tools/textgen/government.py`. Config section
+  `government`: `enabled`, `councilJobs`, `councilAutoFill` (false), `playerAnyGovernment` (false).
+- Docs: `mods-src/colonynations/docs/government/` (historical-basis, ground-truth, design with all formulas and
+  worked examples, risks-and-questions R-G1..R-G11 and D-G1..D-G9, roadmap with phases 0 to 7).
+- Next: Government Phase 2 (policies and decrees, Stability and Legitimacy change, succession per type, player
+  delegation). R-G2 needs a cited source for Monarchy hereditary succession first. Fix issue #24 (failing
+  `toolsandplanting` GameTest) before building on top. Then Government Phases 3-7, then specs 02 to 08.
+- No cloud session works on Factions any more. Start new branches from `main`; never reuse
+  `claude/project-thread-y09okx`.
