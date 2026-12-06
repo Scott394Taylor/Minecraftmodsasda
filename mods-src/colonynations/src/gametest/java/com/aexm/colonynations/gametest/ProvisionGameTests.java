@@ -25,7 +25,9 @@ import com.minecolonies.api.colony.requestsystem.requestable.Tool;
 import com.minecolonies.api.equipment.ModEquipmentTypes;
 import com.minecolonies.api.equipment.registry.EquipmentTypeEntry;
 import com.minecolonies.api.util.InventoryUtils;
+import com.minecolonies.api.colony.buildingextensions.IBuildingExtension;
 import com.minecolonies.core.colony.buildingextensions.FarmField;
+import com.minecolonies.core.colony.buildings.modules.BuildingExtensionsModule;
 import com.minecolonies.core.entity.citizen.EntityCitizen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -43,9 +45,11 @@ import net.minecraft.world.level.block.SaplingBlock;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * In-game test for tools and planting in AI towns (docs/16-tools-and-planting.md). One scenario, step by step over
@@ -197,7 +201,8 @@ public final class ProvisionGameTests
                     // WAIT_CROPS means the same in every run; the hour found is logged.
                     final long hour = level.getDayTime() % 24000L;
                     level.setDayTime(level.getDayTime() - hour + 24000L);
-                    note("day time at batch start was " + hour + " of 24000; set to dawn");
+                    note("day time at batch start was " + hour + " of 24000; set to dawn; " + (level.isRaining() ? "raining" : "clear") + "; handed out by earlier batches "
+                        + Provisioner.totals());
                     check(Provisioner.enabled() && NationsConfig.PROVIDE_TOOLS.get() && NationsConfig.AI_PLANTING.get(),
                         "tools or planting are turned off in the config");
                     forceLoad(X, Z, FORCE_CHUNKS);
@@ -361,8 +366,12 @@ public final class ProvisionGameTests
                             note("waiting for crops on " + field.getPosition().toShortString() + ": stage " + field.getFieldStage() + ", handed out "
                                 + Provisioner.totals() + "; " + farmerState());
                         }
-                        check(waited() <= 36000, "nothing planted on the field after 36000 ticks (stage " + field.getFieldStage() + "), handed out "
-                            + Provisioner.totals() + "; " + farmerState());
+                        if (waited() > 36000)
+                        {
+                            note("citizens at the time of failure: " + citizens());
+                            check(false, "nothing planted on the field after 36000 ticks (stage " + field.getFieldStage() + "), handed out "
+                                + Provisioner.totals() + "; " + farmerState());
+                        }
                         return;
                     }
                     final Provisioner.Result t = Provisioner.totals();
@@ -423,14 +432,14 @@ public final class ProvisionGameTests
         private String farmerState()
         {
             final StringBuilder sb = new StringBuilder("hour " + level.getDayTime() % 24000L + ", colony day " + colony.getDay() + ", farmland "
-                + farmland(field));
+                + farmland(field) + (level.isRaining() ? ", RAINING" : "") + (level.isThundering() ? ", THUNDER" : "") + ", " + fieldWork());
             for (final ICitizenData c : colony.getCitizenManager().getCitizens())
             {
                 if (farmerHut == null || c.getWorkBuilding() == null || !farmerHut.getID().equals(c.getWorkBuilding().getID()))
                 {
                     continue;
                 }
-                sb.append(", farmer ").append(c.getName())
+                sb.append(", farmer ").append(c.getId()).append(' ').append(c.getName())
                     .append(" stamina ").append(c.getCitizenSkillHandler().getLevel(Skill.Stamina))
                     .append(" job ").append(c.getJobStatus())
                     .append(" ai ").append(c.getJob() == null || c.getJob().getWorkerAI() == null ? "none" : String.valueOf(c.getJob().getWorkerAI().getState()))
@@ -443,6 +452,64 @@ public final class ProvisionGameTests
                         + (e instanceof EntityCitizen ec ? String.valueOf(ec.getCitizenAI().getState()) : "?")).orElse(" no entity"));
             }
             return sb.toString();
+        }
+
+        /** Every citizen's job, AI state, place and needs, for the failure message. */
+        private String citizens()
+        {
+            final StringBuilder sb = new StringBuilder();
+            for (final ICitizenData c : colony.getCitizenManager().getCitizens())
+            {
+                sb.append("\n  ").append(c.getId()).append(' ').append(c.getName())
+                    .append(" job ").append(c.getJob() == null ? "none" : c.getJob().getClass().getSimpleName())
+                    .append(" status ").append(c.getJobStatus())
+                    .append(" ai ").append(c.getJob() == null || c.getJob().getWorkerAI() == null ? "none" : String.valueOf(c.getJob().getWorkerAI().getState()))
+                    .append(" food ").append(String.format(Locale.ROOT, "%.1f", c.getSaturation()))
+                    .append(c.isAsleep() ? " asleep" : "").append(c.getCitizenDiseaseHandler().isSick() ? " SICK" : "")
+                    .append(c.getEntity().map(e -> " at " + e.blockPosition().toShortString() + " mind "
+                        + (e instanceof EntityCitizen ec ? String.valueOf(ec.getCitizenAI().getState()) : "?")).orElse(" no entity"));
+            }
+            return sb.toString();
+        }
+
+        /**
+         * Which field the farmer hut is working on, and the colony day on which MineColonies last marked this test's field as
+         * checked: a field checked today is not worked again until the colony day advances.
+         */
+        private String fieldWork()
+        {
+            if (farmerHut == null)
+            {
+                return "no farmer hut";
+            }
+            final BuildingExtensionsModule module;
+            try
+            {
+                module = farmerHut.getModule(BuildingExtensionsModule.class);
+            }
+            catch (final RuntimeException e)
+            {
+                return "no field module (" + e.getClass().getSimpleName() + ")";
+            }
+            if (module == null)
+            {
+                return "no field module";
+            }
+            final IBuildingExtension current = module.getCurrentExtension();
+            String checked = "?";
+            try
+            {
+                final Field f = BuildingExtensionsModule.class.getDeclaredField("checkedExtensions");
+                f.setAccessible(true);
+                final Object day = ((Map<?, ?>) f.get(module)).get(field == null ? null : field.getId());
+                checked = day == null ? "never" : String.valueOf(day);
+            }
+            catch (final ReflectiveOperationException | RuntimeException e)
+            {
+                checked = "unreadable (" + e.getClass().getSimpleName() + ")";
+            }
+            return "current field " + (current == null ? "none" : current.getPosition().toShortString()) + ", field last checked on day " + checked
+                + ", owned " + module.getOwnedExtensions().size();
         }
 
         /** Tilled blocks on the field so far. */
