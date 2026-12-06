@@ -1,7 +1,9 @@
 package com.aexm.colonynations.diplomacy;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Relation between two nations. Opinion is not stored: it is the base (personality and culture fit, docs/03)
@@ -19,6 +21,8 @@ public final class Relation
     public boolean embargo;
     /** Lowest standing reached this "episode", used by protest/hostility hooks. */
     public long lastContactDay = -1;
+    /** Treaty type to the day its last proposal was answered (Phase 3: the same proposal is not heard again at once). */
+    public Map<String, Long> proposals = new LinkedHashMap<>();
 
     public static String key(final String x, final String y)
     {

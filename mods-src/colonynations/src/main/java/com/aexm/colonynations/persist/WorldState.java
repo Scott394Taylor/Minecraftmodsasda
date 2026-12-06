@@ -1,5 +1,6 @@
 package com.aexm.colonynations.persist;
 
+import com.aexm.colonynations.diplomacy.Envoy;
 import com.aexm.colonynations.diplomacy.LedgerEntry;
 import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Treaty;
@@ -43,6 +44,8 @@ public final class WorldState
     public Map<String, String> rejectedRegions = new LinkedHashMap<>();
     /** Settlement-to-player reputations, keyed "settlementId|playerUuid" (diplomacy/Reputations). */
     public Map<String, com.aexm.colonynations.diplomacy.Reputation> reputations = new LinkedHashMap<>();
+    /** Envoys on the road (Phase 3), oldest first. */
+    public List<Envoy> envoys = new ArrayList<>();
 
     public String newId(final String prefix)
     {

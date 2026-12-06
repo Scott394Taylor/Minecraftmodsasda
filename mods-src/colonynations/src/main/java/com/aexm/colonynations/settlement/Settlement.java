@@ -2,8 +2,10 @@ package com.aexm.colonynations.settlement;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * A settlement (spec A1). The abstract record exists for every planned site from the moment its region is
@@ -51,6 +53,11 @@ public final class Settlement
      * towns founded by 0.1.0-phase1 get it on their first wake, see BlockRegistration).
      */
     public boolean blocksRegistered;
+    /**
+     * Phase 3: players this town's colony gave MineColonies' Friend rank because of an open-borders treaty (or an
+     * alliance). Only these are demoted again when the treaty ends; ranks set by anyone else are never touched.
+     */
+    public Set<String> bordersOpenTo = new LinkedHashSet<>();
 
     public long foundedDay;
     public long lastSimDay = -1;

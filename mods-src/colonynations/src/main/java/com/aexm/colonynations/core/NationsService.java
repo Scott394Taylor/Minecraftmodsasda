@@ -50,6 +50,7 @@ public final class NationsService
     private final Set<String> awake = new HashSet<>();
     private final TalkService talk = new TalkService(this);
     private final Construction construction = new Construction();
+    private final DiplomacyService diplomacy = new DiplomacyService(this);
     private long ticks;
     private boolean coloniesSynced;
     private int errors;
@@ -137,6 +138,11 @@ public final class NationsService
         return construction;
     }
 
+    public DiplomacyService diplomacy()
+    {
+        return diplomacy;
+    }
+
     /** This service's tick counter: the clock {@link Materializer} and {@link Construction} time their steps with. */
     public long ticks()
     {
@@ -187,6 +193,7 @@ public final class NationsService
         }
         TownKeeper.tick(this, awake, ticks);
         construction.tick(this, awake, ticks);
+        diplomacy.tick(ticks);
         if (NationsConfig.SPAWNING.get())
         {
             if (ticks % 40 == 0)
@@ -256,6 +263,7 @@ public final class NationsService
             }
         }
         talk.onNewDay(state.day);
+        diplomacy.onNewDay(state.day);
         markDirty();
     }
 

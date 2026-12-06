@@ -84,7 +84,12 @@ public final class NationsGameTests
     {
     }
 
-    private static void drive(final Runnable r)
+    static void undrive(final Runnable r)
+    {
+        DRIVERS.remove(r);
+    }
+
+    static void drive(final Runnable r)
     {
         if (!listening)
         {

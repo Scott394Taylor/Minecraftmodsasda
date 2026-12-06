@@ -2,6 +2,7 @@ package com.aexm.colonynations.command;
 
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.diplomacy.Diplomacy;
 import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Relations;
 import com.aexm.colonynations.diplomacy.Reputation;
@@ -17,6 +18,7 @@ import com.aexm.colonynations.util.MathUtil;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -46,6 +48,9 @@ import java.util.stream.Collectors;
  *   <li>{@code relation <nationA> <nationB>}: opinion, trust and standing.</li>
  *   <li>{@code dissolve <settlementId> [ruins|remove]}: abandon an AI town now (default: config {@code onRemoval}).</li>
  *   <li>{@code reputation <settlementId> [set <opinion>]}: your standing with a town; {@code set} moves it (testing).</li>
+ *   <li>{@code diplomacy}: your colony's known nations, standings, treaties and envoys. {@code diplomacy meet <nation>},
+ *   {@code diplomacy opinion|trust <nation> <value>} (sets it for testing), {@code diplomacy propose <nation> <treaty>}
+ *   (answered at once, with every part of the formula) and {@code diplomacy break <treatyId>}.</li>
  * </ul>
  */
 public final class NationsCommands
@@ -85,7 +90,92 @@ public final class NationsCommands
             .suggests((c, b) -> SharedSuggestionProvider.suggest(ids(true), b)).executes(NationsCommands::reputation)
             .then(Commands.literal("set").then(Commands.argument("opinion", IntegerArgumentType.integer(-100, 100))
                 .executes(NationsCommands::setReputation)))));
+        // Phase 3 test tooling: see and steer your colony's diplomacy without waiting for envoys.
+        root.then(admin("diplomacy").executes(NationsCommands::diplomacy)
+            .then(Commands.literal("meet").then(nationArg().executes(c -> diplomacyDo(c, "meet"))))
+            .then(Commands.literal("opinion").then(nationArg().then(Commands.argument("value", IntegerArgumentType.integer(-100, 100))
+                .executes(c -> diplomacyDo(c, "opinion")))))
+            .then(Commands.literal("trust").then(nationArg().then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
+                .executes(c -> diplomacyDo(c, "trust")))))
+            .then(Commands.literal("propose").then(nationArg().then(Commands.argument("treaty", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                    NationsService.current().map(x -> List.copyOf(x.content().treaties.keySet())).orElse(List.of()), b))
+                .executes(c -> diplomacyDo(c, "propose")))))
+            .then(Commands.literal("break").then(Commands.argument("treatyId", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                    NationsService.current().map(x -> x.state().treaties.stream().map(t -> t.id).toList()).orElse(List.of()), b))
+                .executes(c -> diplomacyDo(c, "break")))));
         event.getDispatcher().register(root);
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, String> nationArg()
+    {
+        return Commands.argument("nation", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(
+            NationsService.current().map(x -> x.state().nations.values().stream().filter(Nation::isAi).map(n -> n.id).toList()).orElse(List.of()), b));
+    }
+
+    /** {@code /colonynations diplomacy}: what your colony's nation knows, its standings, treaties and envoys. */
+    private static int diplomacy(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        final Nation self = svc == null || player == null ? null : myNation(ctx, svc, player);
+        if (self == null)
+        {
+            return 0;
+        }
+        for (final Component line : svc.diplomacy().adminReport(player, self))
+        {
+            ctx.getSource().sendSuccess(() -> line, false);
+        }
+        return 1;
+    }
+
+    private static int diplomacyDo(final CommandContext<CommandSourceStack> ctx, final String what)
+    {
+        final NationsService svc = service(ctx);
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        final Nation self = svc == null || player == null ? null : myNation(ctx, svc, player);
+        if (self == null)
+        {
+            return 0;
+        }
+        final Component out;
+        if (what.equals("break"))
+        {
+            out = svc.diplomacy().adminBreak(self, StringArgumentType.getString(ctx, "treatyId"));
+        }
+        else
+        {
+            final String id = StringArgumentType.getString(ctx, "nation");
+            final Nation ai = svc.state().nation(id);
+            if (ai == null || !ai.isAi())
+            {
+                ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+                return 0;
+            }
+            out = switch (what)
+            {
+                case "meet" -> svc.diplomacy().adminMeet(player, self, ai);
+                case "opinion" -> svc.diplomacy().adminSet(player, self, ai, (double) IntegerArgumentType.getInteger(ctx, "value"), null);
+                case "trust" -> svc.diplomacy().adminSet(player, self, ai, null, (double) IntegerArgumentType.getInteger(ctx, "value"));
+                default -> svc.diplomacy().adminPropose(player, self, ai, StringArgumentType.getString(ctx, "treaty"));
+            };
+        }
+        ctx.getSource().sendSuccess(() -> out, false);
+        return 1;
+    }
+
+    /** The nation of the player's colony, or null (with a message) when they have none. */
+    private static Nation myNation(final CommandContext<CommandSourceStack> ctx, final NationsService svc, final ServerPlayer player)
+    {
+        final List<Nation> mine = Diplomacy.nationsOf(svc.state(), player.getStringUUID());
+        if (mine.isEmpty())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.diplomacy.no_nation"));
+            return null;
+        }
+        return mine.get(0);
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> admin(final String name)

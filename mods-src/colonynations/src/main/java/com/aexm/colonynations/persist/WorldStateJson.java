@@ -79,6 +79,15 @@ public final class WorldStateJson
         if (s.treaties == null) s.treaties = d.treaties;
         if (s.ledgers == null) s.ledgers = d.ledgers;
         if (s.reputations == null) s.reputations = d.reputations;
+        if (s.envoys == null) s.envoys = d.envoys;
+        s.relations.values().forEach(r -> {
+            if (r.modifiers == null) r.modifiers = new java.util.ArrayList<>();
+            if (r.proposals == null) r.proposals = new java.util.LinkedHashMap<>();
+        });
+        s.nations.values().forEach(n -> {
+            if (n.knownBy == null) n.knownBy = new java.util.LinkedHashSet<>();
+            if (n.insight == null) n.insight = new java.util.LinkedHashMap<>();
+        });
         if (s.plannedRegions == null) s.plannedRegions = d.plannedRegions;
         if (s.rejectedRegions == null) s.rejectedRegions = d.rejectedRegions;
         s.settlements.values().forEach(st -> {
@@ -87,6 +96,7 @@ public final class WorldStateJson
             if (st.buildQueue == null) st.buildQueue = new java.util.ArrayList<>();
             if (st.lastNeed == null) st.lastNeed = new java.util.LinkedHashMap<>();
             if (st.lastSurplus == null) st.lastSurplus = new java.util.LinkedHashMap<>();
+            if (st.bordersOpenTo == null) st.bordersOpenTo = new java.util.LinkedHashSet<>();
         });
         return s;
     }
