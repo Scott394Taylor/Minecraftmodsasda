@@ -26,9 +26,10 @@ final class RunnerSpeed
 {
     /**
      * Median of {@link #once} on the reference runner, microseconds: the speed at which the limits hold as written.
-     * Set from CI runs (see docs/claude/ci-and-testing.md, "Time limits and runner speed").
+     * Set from CI: PR #56's first run (job 146278212438) logged 2847 us and 2903 us, ranked 48 factions in 9.41 ms and
+     * passed every time limit (docs/claude/ci-and-testing.md, "Time limits and runner speed").
      */
-    static final double REFERENCE_MICROS = 3500;
+    static final double REFERENCE_MICROS = 2900;
     /** A limit is stretched at most this much, however slow the runner. */
     static final double MAX_FACTOR = 3.0;
 

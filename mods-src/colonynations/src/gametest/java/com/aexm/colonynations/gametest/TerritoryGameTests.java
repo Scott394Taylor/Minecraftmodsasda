@@ -425,6 +425,19 @@ public final class TerritoryGameTests
             note(String.format(Locale.ROOT, "%d slices over %d ticks with a %d us budget: 95th percentile %.0f us, max %.0f us; "
                     + "%d fields, %d evaluations; mean sample %.1f us (superflat generator)", slices.size(), ticks,
                 NationsConfig.TERRITORY_BUDGET_MICROS.get(), p95 / 1000.0, max / 1000.0, engine.fieldRuns(), engine.evaluations(), perSample));
+            // Slices that did work, logged only: when the engine waits for the terrain thread most slices return at once
+            // (74,877 slices with a 95th percentile of 1 us in CI job 146278212438), which dilutes the percentile above.
+            final List<Long> working = new ArrayList<>();
+            for (final long t : sorted)
+            {
+                if (t >= 50_000L)
+                {
+                    working.add(t);
+                }
+            }
+            final long workingP95 = working.isEmpty() ? 0 : working.get(Math.min(working.size() - 1, (int) Math.floor(working.size() * 0.95)));
+            note(String.format(Locale.ROOT, "%d slices of 50 us or more: 95th percentile %.0f us (logged, not asserted)", working.size(),
+                workingP95 / 1000.0));
             // The limit is 2 ms on the reference runner, stretched on a slower one (RunnerSpeed).
             final double speed = RunnerSpeed.micros();
             final double limit = 2_000_000L * RunnerSpeed.factor(speed);
