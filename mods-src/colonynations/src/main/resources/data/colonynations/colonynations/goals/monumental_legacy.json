@@ -1,0 +1,44 @@
+{
+  "governments": {
+    "pharaonic_throne": 2.0,
+    "holy_lordship": 1.5
+  },
+  "basis": {
+    "pharaonic_throne": "basis-pharaonic_throne S1; basis-pharaonic_throne S2",
+    "holy_lordship": "basis-holy_lordship S5"
+  },
+  "climates": {
+    "arid": 1.1
+  },
+  "terrain": {
+    "desert": 1.1,
+    "riverine": 1.1
+  },
+  "cultures": {
+    "stonehold": 1.1,
+    "sunreach": 1.1
+  },
+  "govTraits": {
+    "grandiose": 1.5,
+    "pious": 1.15,
+    "frugal": 0.7
+  },
+  "leaderTraits": {
+    "ambitious": 1.2,
+    "pious_leader": 1.1
+  },
+  "personalities": {
+    "proud": 1.3,
+    "pious": 1.1
+  },
+  "actions": {
+    "found_settlement": 0.85
+  },
+  "factors": {
+    "prestige": 1.5
+  },
+  "needs": {
+    "prestige": 1.6,
+    "production": 1.1
+  }
+}

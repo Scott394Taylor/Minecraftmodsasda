@@ -65,6 +65,17 @@ public final class Nation
     public List<com.aexm.colonynations.faction.FactionRoad> roads = new ArrayList<>();
     /** What the faction network did on its last day (Phase 3), for the Faction panel. */
     public com.aexm.colonynations.faction.Network.Stats network = new com.aexm.colonynations.faction.Network.Stats();
+    /**
+     * Factions module 02 Phase 4 (docs/factions/design.md section 13): the primary and secondary goal ids (AI factions;
+     * null until chosen), the day they were last evaluated, what they were chosen from (leader, government and capital,
+     * so a change forces a new choice), why, and the last scores (goal id to score) for the panel and the log.
+     */
+    public String goal;
+    public String goal2;
+    public long goalDay = -1;
+    public String goalBasis;
+    public String goalReason;
+    public Map<String, Double> goalScores = new LinkedHashMap<>();
 
     public boolean ended()
     {

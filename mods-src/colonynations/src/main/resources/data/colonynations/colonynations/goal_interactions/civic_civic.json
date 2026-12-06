@@ -1,0 +1,8 @@
+{
+  "a": "civic_prestige",
+  "target": "goal",
+  "kind": "solution",
+  "opinionPerDay": 0.25,
+  "treatyValue": 3,
+  "b": "civic_prestige"
+}

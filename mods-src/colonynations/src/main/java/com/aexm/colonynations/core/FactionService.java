@@ -7,13 +7,17 @@ import com.aexm.colonynations.api.event.FactionFoundedEvent;
 import com.aexm.colonynations.api.event.FactionMemberEvent;
 import com.aexm.colonynations.api.event.FactionMetEvent;
 import com.aexm.colonynations.api.event.FactionRoadEvent;
+import com.aexm.colonynations.api.event.GoalChangedEvent;
 import com.aexm.colonynations.api.event.SettlementCutOffEvent;
 import com.aexm.colonynations.api.event.SettlementFactionEvent;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.diplomacy.Diplomacy;
+import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.faction.FactionRank;
 import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.faction.Goals;
 import com.aexm.colonynations.faction.Network;
+import com.aexm.colonynations.faction.Terrain;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
@@ -22,13 +26,23 @@ import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.permissions.IPermissions;
 import com.minecolonies.api.colony.permissions.Rank;
 import com.mojang.authlib.GameProfile;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.biome.Biome;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.Tags;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -86,6 +100,10 @@ public final class FactionService
 
     void onNewDay(final long day)
     {
+        if (!NationsConfig.goals())
+        {
+            clearGoals();
+        }
         if (!NationsConfig.factions())
         {
             return;
@@ -102,8 +120,127 @@ public final class FactionService
             }
         }
         runNetwork(day);
+        runGoals(day);
         syncRanks();
         service.markDirty();
+    }
+
+    // ------------------------------------------------------------------------------------------------ goals (Phase 4)
+
+    /**
+     * Biome tags for each kind of ground of the terrain probe ({@link Terrain#GROUND}). Read from the tag constants
+     * (vanilla {@code BiomeTags}, NeoForge {@code Tags.Biomes}), so a renamed tag fails the build instead of silently
+     * never matching (docs/factions/design.md section 13.2).
+     */
+    private static final Map<String, Set<String>> GROUND = ground();
+
+    private static Map<String, Set<String>> ground()
+    {
+        final Map<String, Set<String>> m = new LinkedHashMap<>();
+        m.put("ocean", ids(BiomeTags.IS_OCEAN, BiomeTags.IS_DEEP_OCEAN));
+        m.put("beach", ids(BiomeTags.IS_BEACH));
+        m.put("river", ids(BiomeTags.IS_RIVER));
+        final Set<String> mountain = ids(BiomeTags.IS_MOUNTAIN);
+        mountain.add("c:is_mountain"); // NeoForge common tag, checked in Government Phase 0 (docs/government/ground-truth.md)
+        m.put("mountain", mountain);
+        m.put("plains", ids(Tags.Biomes.IS_PLAINS));
+        m.put("forest", ids(BiomeTags.IS_FOREST, BiomeTags.IS_TAIGA, BiomeTags.IS_JUNGLE));
+        m.put("desert", ids(Tags.Biomes.IS_DESERT, BiomeTags.IS_BADLANDS));
+        return m;
+    }
+
+    @SafeVarargs
+    private static Set<String> ids(final TagKey<Biome>... tags)
+    {
+        final Set<String> out = new java.util.HashSet<>();
+        for (final TagKey<Biome> t : tags)
+        {
+            out.add(t.location().toString());
+        }
+        return out;
+    }
+
+    /** Terrain of a settlement's region, probed once from the generator's biome source (no chunk is loaded). */
+    public List<String> terrainOf(final Settlement s)
+    {
+        if (s == null)
+        {
+            return List.of();
+        }
+        if (s.terrain == null)
+        {
+            final ServerLevel level = service.server().getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dimension)));
+            if (level == null)
+            {
+                return List.of();
+            }
+            final List<Set<String>> samples = new ArrayList<>();
+            for (final int[] p : Terrain.points(s.x, s.z))
+            {
+                samples.add(com.aexm.colonynations.worldgen.TerrainProbe.biomeTags(level, p[0], s.y, p[1]));
+            }
+            s.terrain = Terrain.classify(samples, GROUND);
+            service.markDirty();
+        }
+        return s.terrain;
+    }
+
+    /**
+     * One day of faction goals (spec 02 Phase 4): every AI faction reviews its goals (a new leader, government or
+     * capital forces a new choice; otherwise every reviewDays days with hysteresis), and every relation drifts by its
+     * goal interactions. Public for the GameTests.
+     */
+    public void runGoals(final long day)
+    {
+        if (!NationsConfig.goals())
+        {
+            return;
+        }
+        final WorldState state = state();
+        final Goals.Settings cfg = NationsConfig.goalSettings();
+        for (final Nation n : List.copyOf(state.nations.values()))
+        {
+            if (!n.isAi() || n.ended())
+            {
+                continue;
+            }
+            final Goals.Change c = Goals.review(service.content(), n, day, terrainOf(state.settlement(n.capital)), cfg);
+            if (c != null)
+            {
+                ColonyNations.LOGGER.info("Faction {} chose goals {} then {} ({})", n.name, c.primary(), c.secondary(), c.reason());
+                NeoForge.EVENT_BUS.post(new GoalChangedEvent(n.id, c.oldPrimary(), c.oldSecondary(), c.primary(), c.secondary(), c.reason()));
+            }
+        }
+        for (final Relation r : List.copyOf(state.relations.values()))
+        {
+            Goals.drift(state, service.content(), r, day, cfg);
+        }
+        service.markDirty();
+    }
+
+    /** Goals switched off: forget every faction's goals and the Opinion they built up, so no goal effect remains. */
+    private void clearGoals()
+    {
+        boolean changed = false;
+        for (final Relation r : state().relations.values())
+        {
+            changed |= r.modifiers.removeIf(m -> Goals.MODIFIER.equals(m.reason));
+        }
+        for (final Nation n : state().nations.values())
+        {
+            if (n.goal != null || n.goal2 != null)
+            {
+                n.goal = null;
+                n.goal2 = null;
+                n.goalDay = -1;
+                n.goalBasis = null;
+                changed = true;
+            }
+        }
+        if (changed)
+        {
+            service.markDirty();
+        }
     }
 
     /**

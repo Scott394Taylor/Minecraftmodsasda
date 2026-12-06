@@ -62,4 +62,44 @@ class FoundingTest
             assertEquals(n.id, cap.nation);
         }
     }
+    /** Spec 02 Phase 4 (design section 13.4): a faction bent on expansion takes in settlements from farther away. */
+    @Test
+    void expansionGoalsReachFartherAndLogTheGoal()
+    {
+        final Content c = TestContent.get();
+        final Founding.Settings settings = new Founding.Settings(1.0, 3000, 4, 0.30, 0.10, 3500);
+        for (final boolean expanding : new boolean[] {false, true})
+        {
+            final WorldState state = new WorldState();
+            for (final String culture : c.cultures.keySet())
+            {
+                final Nation n = new Nation();
+                n.id = "n_" + culture;
+                n.name = culture;
+                n.culture = culture;
+                n.goal = expanding ? "territorial_expansion" : null;
+                final Settlement cap = new Settlement();
+                cap.id = "cap_" + culture;
+                cap.nation = n.id;
+                n.capital = cap.id;
+                n.settlements.add(cap.id);
+                state.nations.put(n.id, n);
+                state.settlements.put(cap.id, cap);
+            }
+            final Settlement s = Founding.found(state, c, new SitePlanner.Site(0, 0, 4000, 0, 4242L), "minecraft:overworld", 64,
+                Set.of("c:is_plains"), settings);
+            assertNotNull(s);
+            final Nation joined = state.nation(s.nation);
+            if (expanding)
+            {
+                assertEquals("n_" + joined.culture, joined.id, "4000 blocks <= 3000 x reach 1.5: joins its culture's faction");
+                assertEquals("expanded", joined.history.get(joined.history.size() - 1).type);
+                assertEquals("territorial_expansion", joined.history.get(joined.history.size() - 1).b);
+            }
+            else
+            {
+                assertFalse(joined.id.startsWith("n_"), "4000 blocks > 3000 without goals: a new nation");
+            }
+        }
+    }
 }

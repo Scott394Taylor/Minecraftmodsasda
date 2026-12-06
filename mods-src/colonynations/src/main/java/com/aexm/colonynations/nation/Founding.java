@@ -110,7 +110,13 @@ public final class Founding
         Nation nation = null;
         if (rng.nextDouble() < settings.joinChance())
         {
-            nation = joinable(state, culture.id, s, settings);
+            nation = joinable(state, content, culture.id, s, settings);
+            final String goal = nation == null ? null : com.aexm.colonynations.faction.Goals.driver(content, nation, "found_settlement");
+            if (goal != null)
+            {
+                // Spec 02 section 4.1: the decision is logged in goal terms.
+                com.aexm.colonynations.faction.Factions.record(nation, state.day, com.aexm.colonynations.faction.FactionEvent.EXPANDED, s.name, goal);
+            }
         }
         if (nation == null)
         {
@@ -155,13 +161,23 @@ public final class Founding
         s.setStock(Resource.GOODS, s.population * 2.0);
     }
 
-    private static Nation joinable(final WorldState state, final String culture, final Settlement s, final Settings settings)
+    /**
+     * The AI nation of the same culture a new settlement joins: the one with the smallest distance / reach among those
+     * whose capital is within joinDistance x reach and that hold fewer than maxSettlements x reach settlements.
+     * Reach comes from the nation's goals (Factions spec 02 Phase 4, design section 13.4): 0.5 to 1.5, 1 without goals.
+     */
+    private static Nation joinable(final WorldState state, final Content content, final String culture, final Settlement s, final Settings settings)
     {
         Nation best = null;
-        long bestDist = Long.MAX_VALUE;
+        double bestDist = Double.MAX_VALUE;
         for (final Nation n : state.nations.values())
         {
-            if (!n.isAi() || n.ended() || !culture.equals(n.culture) || n.settlements.size() >= settings.maxSettlements())
+            if (!n.isAi() || n.ended() || !culture.equals(n.culture))
+            {
+                continue;
+            }
+            final double reach = com.aexm.colonynations.faction.Goals.reach(content, n);
+            if (n.settlements.size() >= Math.max(1, Math.round(settings.maxSettlements() * reach)))
             {
                 continue;
             }
@@ -170,13 +186,12 @@ public final class Founding
             {
                 continue;
             }
-            final long dx = cap.x - s.x;
-            final long dz = cap.z - s.z;
-            final long d = dx * dx + dz * dz;
-            if (d <= (long) settings.joinDistance() * settings.joinDistance() && d < bestDist)
+            final double d = Math.hypot(cap.x - s.x, cap.z - s.z);
+            final double scaled = d / reach;
+            if (d <= settings.joinDistance() * reach && scaled < bestDist)
             {
                 best = n;
-                bestDist = d;
+                bestDist = scaled;
             }
         }
         return best;

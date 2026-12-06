@@ -62,6 +62,12 @@ public interface INationsApi
     /** Faction network: the settlement's role id (capital, breadbasket, mining_town, port, fortress, outpost), if any. */
     Optional<String> settlementRole(String settlementId);
 
+    /**
+     * Faction goals (spec 02 Phase 4): the primary goal id first, then the secondary, if chosen. Empty for a player
+     * faction, an unknown faction, or an AI faction that has not chosen its goals yet.
+     */
+    List<String> goals(String factionId);
+
     /** {@code stage}: negotiating, funding, building, complete, decaying. */
     record ProjectInfo(String id, String type, String nationA, String nationB, String stage, double condition) {}
 

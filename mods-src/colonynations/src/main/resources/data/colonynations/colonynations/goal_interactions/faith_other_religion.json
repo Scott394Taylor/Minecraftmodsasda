@@ -1,0 +1,7 @@
+{
+  "a": "faith_propagation",
+  "target": "other_religion",
+  "kind": "friction",
+  "opinionPerDay": -0.2,
+  "treatyValue": -1
+}

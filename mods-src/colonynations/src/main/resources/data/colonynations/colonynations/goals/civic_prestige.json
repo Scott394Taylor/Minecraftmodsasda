@@ -1,0 +1,45 @@
+{
+  "governments": {
+    "polis": 2.0,
+    "merchant_republic": 1.5
+  },
+  "basis": {
+    "polis": "basis-polis S1; basis-polis S2; basis-polis S4",
+    "merchant_republic": "basis-merchant_republic S1"
+  },
+  "climates": {
+    "temperate": 1.05,
+    "maritime": 1.05
+  },
+  "terrain": {},
+  "cultures": {
+    "jadecourt": 1.1
+  },
+  "govTraits": {
+    "enlightened": 1.5,
+    "tolerant": 1.2,
+    "militaristic": 0.9,
+    "corrupt": 0.8
+  },
+  "leaderTraits": {
+    "wise": 1.3,
+    "charismatic": 1.15,
+    "cruel": 0.8
+  },
+  "personalities": {
+    "scholarly": 1.5,
+    "peaceful": 1.1
+  },
+  "actions": {
+    "propose_trade": 1.1,
+    "raid": 0.6
+  },
+  "factors": {
+    "knowledge": 1.6,
+    "prestige": 1.2
+  },
+  "needs": {
+    "prestige": 1.3,
+    "housing": 1.1
+  }
+}

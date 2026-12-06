@@ -68,6 +68,11 @@ public final class Settlement
     public int cutOffDays;
     public String role;
     public double knowledgeBonus;
+    /**
+     * Factions module 02 Phase 4: terrain around the settlement (coastal, riverine, island, mountain, plains, forest,
+     * desert), read once from the biome source when it is a faction capital; null until then.
+     */
+    public List<String> terrain;
     /** Why this planned settlement cannot be founded where it is (terrain, a colony moved in, ...); null if it can. */
     public String blockedReason;
     /** Day {@link #blockedReason} was set; the site is tried again a day later. -1 = never (older saves retry at once). */

@@ -3,6 +3,10 @@ package com.aexm.colonynations.diplomacy;
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.GovernmentDef;
 import com.aexm.colonynations.data.TreatyDef;
+import com.aexm.colonynations.faction.FactionDirectory;
+import com.aexm.colonynations.faction.FactionEvent;
+import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.faction.Goals;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.project.Projects;
@@ -132,7 +136,7 @@ public final class AiDiplomacy
         embargoes(state, day, s, hostility, out);
         if (s.incidents())
         {
-            incidents(state, day, s, rng, out);
+            incidents(state, content, day, s, rng, out);
         }
         final List<Nation> due = new ArrayList<>();
         int ai = 0;
@@ -308,7 +312,8 @@ public final class AiDiplomacy
                     return neediest;
                 }
             };
-        return ProposalEvaluator.evaluate(evaluator, def, Relations.opinion(r, day), r.trust, r.embargo, content, s.aggressiveness(), ctx);
+        return ProposalEvaluator.evaluate(evaluator, def, Relations.opinion(r, day), r.trust, r.embargo, content, s.aggressiveness(), ctx,
+            Goals.treatyValue(state, content, evaluator, other));
     }
 
     static void decide(final WorldState state, final Content content, final Nation n, final long day, final Settings s, final SplittableRandom rng,
@@ -357,8 +362,8 @@ public final class AiDiplomacy
                 }
             }
         }
-        // 5: the proposal it wants most.
-        if (rng.nextDouble() >= PROPOSE_CHANCE)
+        // 5: the proposal it wants most; goals that favour trade propose more often (seclusion less).
+        if (rng.nextDouble() >= proposeChance(content, n))
         {
             return;
         }
@@ -411,6 +416,17 @@ public final class AiDiplomacy
     /** Each AI pair may have an incident today (good or bad, see {@link #badChance}); it fades over 60 days. */
     static void incidents(final WorldState state, final long day, final Settings s, final SplittableRandom rng, final List<News> out)
     {
+        incidents(state, Content.empty(), day, s, rng, out);
+    }
+
+    /**
+     * Same, with goals: a faction whose goals favour raiding (raid weight w &gt; 1) facing a weaker one (strength at most
+     * 0.75 of its own) turns incidents bad more often: chance = clamp(badChance x w, 0.2, 0.9). Raids are abstract hostile
+     * incidents until war rules exist (design section 13.4, simplification).
+     */
+    static void incidents(final WorldState state, final Content content, final long day, final Settings s, final SplittableRandom rng,
+                          final List<News> out)
+    {
         for (final Relation r : state.relations.values())
         {
             if (!bothAi(state, r) || rng.nextDouble() >= INCIDENT_CHANCE)
@@ -420,14 +436,40 @@ public final class AiDiplomacy
             final boolean aFirst = rng.nextBoolean();
             final Nation n = state.nation(aFirst ? r.a : r.b);
             final Nation other = state.nation(aFirst ? r.b : r.a);
-            final List<Incident> pool = rng.nextDouble() < badChance(n, other) ? BAD : GOOD;
+            final double raid = raidChance(state, content, n, other);
+            final List<Incident> pool = rng.nextDouble() < raid ? BAD : GOOD;
             final Incident inc = pool.get(rng.nextInt(pool.size()));
+            if (pool == BAD && raid > badChance(n, other))
+            {
+                // Spec 02 section 4.1: the decision is logged in goal terms.
+                Factions.record(n, day, FactionEvent.RAIDED, other.name, Goals.driver(content, n, "raid"));
+            }
             Relations.stackModifier(r, new OpinionModifier(INCIDENT_REASON + inc.id(), inc.amount(), day, day + INCIDENT_DAYS, OpinionModifier.Mode.DECAY),
                 INCIDENT_STACK);
             state.log(new LedgerEntry(day, n.id, other.id, "colonynations.ledger.incident",
                 List.of(Ledger.nation(n.id), Ledger.nation(other.id), Ledger.key("colonynations.incident." + inc.id()), signed(inc.amount()))), s.ledgerCap());
             out.add(new News(Kind.INCIDENT, n.id, other.id, null, inc.id()));
         }
+    }
+
+    /** Chance to make a proposal on a day: {@link #PROPOSE_CHANCE} x the propose_trade goal weight, within 0.05 to 0.95. */
+    public static double proposeChance(final Content content, final Nation n)
+    {
+        return MathUtil.clamp(PROPOSE_CHANCE * Goals.action(content, n, "propose_trade"), 0.05, 0.95);
+    }
+
+    /** {@link #badChance}, raised by {@code n}'s raid weight when {@code other} is the weaker faction. */
+    public static double raidChance(final WorldState state, final Content content, final Nation n, final Nation other)
+    {
+        final double base = badChance(n, other);
+        final double w = Goals.action(content, n, "raid");
+        if (w <= 1)
+        {
+            return base;
+        }
+        final int sn = FactionDirectory.strength(state, n);
+        final int so = FactionDirectory.strength(state, other);
+        return sn > 0 && so <= 0.75 * sn ? MathUtil.clamp(base * w, 0.2, 0.9) : base;
     }
 
     /** Chance that an incident between two rulers is a bad one. */

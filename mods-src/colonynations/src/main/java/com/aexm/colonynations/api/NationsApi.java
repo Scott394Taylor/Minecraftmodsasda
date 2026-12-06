@@ -85,6 +85,23 @@ public final class NationsApi implements INationsApi
     }
 
     @Override
+    public List<String> goals(final String factionId)
+    {
+        return state().map(s -> s.nation(factionId)).map(n -> {
+            final List<String> out = new java.util.ArrayList<>();
+            if (n.goal != null)
+            {
+                out.add(n.goal);
+                if (n.goal2 != null)
+                {
+                    out.add(n.goal2);
+                }
+            }
+            return List.copyOf(out);
+        }).orElse(List.of());
+    }
+
+    @Override
     public List<NationInfo> nations()
     {
         return state().map(s -> s.nations.values().stream().map(NationsApi::info).toList()).orElse(List.of());

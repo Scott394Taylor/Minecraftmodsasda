@@ -1,0 +1,8 @@
+{
+  "a": "monumental_legacy",
+  "target": "goal",
+  "kind": "solution",
+  "opinionPerDay": 0.2,
+  "treatyValue": 2.5,
+  "b": "mineral_wealth"
+}

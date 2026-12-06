@@ -1,0 +1,35 @@
+{
+  "governments": {
+    "military_order_state": 2.0,
+    "ecclesiastical_principality": 1.5
+  },
+  "basis": {
+    "military_order_state": "basis-military_order_state S3",
+    "ecclesiastical_principality": "basis-goals G6"
+  },
+  "climates": {},
+  "terrain": {},
+  "cultures": {},
+  "govTraits": {
+    "pious": 1.5,
+    "tolerant": 0.6
+  },
+  "leaderTraits": {
+    "pious_leader": 1.4,
+    "charismatic": 1.1
+  },
+  "personalities": {
+    "pious": 1.4,
+    "scholarly": 0.9
+  },
+  "actions": {
+    "send_missionaries": 2.0,
+    "found_settlement": 1.1
+  },
+  "factors": {
+    "faith": 1.6
+  },
+  "needs": {
+    "prestige": 1.2
+  }
+}

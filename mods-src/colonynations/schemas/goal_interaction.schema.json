@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "a": {
+      "type": "string"
+    },
+    "b": {
+      "type": "string"
+    },
+    "target": {
+      "enum": [
+        "goal",
+        "weaker",
+        "any",
+        "other_religion"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "conflict",
+        "competition",
+        "friction",
+        "solution"
+      ]
+    },
+    "opinionPerDay": {
+      "type": "number",
+      "minimum": -2,
+      "maximum": 2
+    },
+    "treatyValue": {
+      "type": "number",
+      "minimum": -10,
+      "maximum": 10
+    },
+    "weakerShare": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    }
+  },
+  "required": [
+    "a",
+    "kind",
+    "opinionPerDay",
+    "treatyValue"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "target": {
+        "const": "goal"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "b"
+    ]
+  }
+}

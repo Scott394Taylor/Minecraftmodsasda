@@ -1,0 +1,40 @@
+{
+  "governments": {
+    "mining_free_town": 2.0,
+    "polis": 1.5
+  },
+  "basis": {
+    "mining_free_town": "basis-mining_free_town S1; basis-mining_free_town S3",
+    "polis": "basis-polis S7"
+  },
+  "climates": {
+    "highland": 1.25,
+    "subterranean": 1.25
+  },
+  "terrain": {
+    "mountain": 1.4
+  },
+  "cultures": {
+    "stonehold": 1.3
+  },
+  "govTraits": {
+    "industrious": 1.3,
+    "mercantile": 1.1
+  },
+  "leaderTraits": {
+    "greedy": 1.2
+  },
+  "personalities": {
+    "mercantile": 1.1
+  },
+  "actions": {
+    "propose_trade": 1.2,
+    "found_settlement": 1.1
+  },
+  "factors": {
+    "trade": 1.3
+  },
+  "needs": {
+    "production": 1.5
+  }
+}
