@@ -9,9 +9,12 @@ paths:
 - Spec: `docs/specs/MineColonies_NPC_Nations_and_Diplomacy_Subagent_Prompt.md` (Scott's upload, 2026-12-05), Phase 0
   plus roadmap phases 1 to 6 (`docs/08-roadmap.md`). Spec 00 renames "nation" to "faction"; the Factions modules
   01 to 08 are built inside this mod (see `.claude/rules/factions.md`).
-- Source: `mods-src/colonynations`. `main` has 0.1.0-phase1 (PR #11). PR #19 (branch `claude/project-thread-y09okx`,
-  open) adds Phases 2-6 (`docs/11` to `docs/15`) and 6.1 tools/planting (`docs/16`) as 0.6.1-tools. Phase 6 CI run
-  47612703179 was green, including a soak of 55 AI settlements over 100 days (worst day 33.9 ms).
+- Source: `mods-src/colonynations`, 0.7.0-government1 on `main`: Phases 0+1 (PR #11), Phases 2-6 (`docs/11` to
+  `docs/15`) and 6.1 tools/planting (`docs/16`) (PR #19), and Government v2 Phase 0+1 (PR #23, see
+  `.claude/rules/factions.md`). Phase 6 CI run 47612703179 was green, including a soak of 55 AI settlements over
+  100 days (worst day 33.9 ms). Don't reuse branch `claude/project-thread-y09okx` (PR #21 was merged into it by
+  mistake after PR #19 closed); start new branches from `main`.
+- On `main` the GameTest `toolsandplanting` fails (issue #24, risk R-G11): see `docs/claude/ci-and-testing.md`.
 - Researched against MineColonies 1.1.1420 (tag `v1.21.1-1.1.1420`) and Structurize 1.0.840.
 - Scott's decisions: AI settlements only on unexplored land (2026-12-05). 7 town-to-player standings, quests and
   culture dialogue (2026-12-06, `docs/10`). Phase 6.1 (2026-12-06): AI workers always carry vanilla tools of their
@@ -34,6 +37,6 @@ paths:
 - Data is generated: edit `tools/textgen/*.py`, then run the generator as the mod's `README.md` says; validate with
   `python3 -I tools/validate_data.py .`.
 - None of Dynasty, Tensura x MC, Colonies at War, War 'N Taxes, Trade Post or ColonyAutopilot are in the pack.
-- On the PC: 0.6.1-tools installed 2026-12-05 after Scott said "install" (jar from run 47616098571, 640,049 bytes);
+- On the PC: 0.6.1-tools (same source as PR #19's merge, no Government) installed 2026-12-05 after Scott said "install" (jar from run 47616098571, 640,049 bytes);
   backup `colonynations-update-20261205-2310` (0.6.0 jar, server config + .bak files,
   `saves\TEST\data\colonynations.dat`). Not played yet. Scott was asked to try trading in TEST; no report yet.

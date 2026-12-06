@@ -1,0 +1,120 @@
+# Handoff: where each addon stands (2026-12-06, 09:40 UTC)
+
+The cloud sessions stopped here; local Claude Code sessions take over. All cloud work is pushed and nothing is
+uncommitted. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
+
+## Summary
+
+| Addon | On `main` | Installed on the PC | Open PR | Next step | Spec |
+|---|---|---|---|---|---|
+| Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
+| Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
+| Colony Relations | 0.4.0-phase4 | 0.4.0-phase4, same code as `main` | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
+| Colony Nations | 0.7.0-government1 | 0.6.1-tools (no Government yet) | none | Government (Factions 01) Phase 2 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
+| Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
+
+In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
+installed of Minds, Relations, Nations and Freight have not been played yet. Playing them in the TEST world is the
+check every addon still needs.
+
+## Colony Trade (`colonytrade`)
+
+- Code: branch `claude/project-thread-wubf2u`, PR #8 (open since 2026-12-05, no conflicts on 2026-12-06, CI builds
+  the jar).
+- Installed: a PR #8 build. Scott tested trading between colonies: OK.
+- Next: merge #8 (Scott's call). No further phases were asked for.
+- Open: the Freight Dock IMC link (`freight_dock`) has no Colony Trade side yet (Colony Freight D21).
+  Colony Nations Q1 asks whether Trade's routes should stay separate from Nations' caravans (recommended: separate).
+
+## Colony Minds (`colonyminds`)
+
+- `main`: 0.0.1-design, Phase 0 (design docs and a compiling skeleton). Not playable.
+- Installed: 0.0.1-design built from commit be9a265 (run 47508542570). `main` has a later change in the same version
+  (from PR #10): Colony Minds turns its relationship graph off when Colony Relations is loaded. The PC's jar does
+  not have it, and Colony Relations is installed. Rebuild from `main` before playing with both.
+- Next: Phase 1 "MVP: safer citizens" (hazard-aware navigator, hazard memory, fire/water reactions, stuck tiers,
+  GameTests G-A1 to G-A7), but only once Scott says go: Q10 below keeps the addon design-only until then. Exit: in
+  30 minutes no citizen walks through fire/lava-adjacent nodes when a detour exists, under 0.5 ms/tick. Phase 2
+  (autonomy) and Phase 3 (relationship hooks) follow; Phase 3 touches what Scott moved to Colony Relations on
+  2026-12-05.
+- Open questions (`docs/09-open-questions.md`, current default in brackets): Q1 propose a path-cost hook upstream
+  (not proposed), Q2 write MineColonies' partner field (no, mirror only), Q3 Pathfinding Edition (defer when
+  present), Q4 upgrade budget (1 upgrade per 7 days, max level 3, REQUEST mode), Q5 light reads off-thread
+  (`darkPenalty` off), Q6 Mind bookmark position (fix after a screenshot), Q7 MindOfTheColony (no special handling),
+  Q8 final name (`colonyminds`), Q9 text display (bubbles + Mind-tab log), Q10 running an addon MineColonies' team
+  says it does not support (design only until Scott says go).
+
+## Colony Relations (`colonyrelations`)
+
+- `main`: 0.4.0-phase4 (PR #20 merged 2026-12-06): Phases 0 to 4 (social core, life paths, player romance, all
+  events, Social tab, family tree, adoption, reputation).
+- Installed: 0.4.0-phase4 from run 47614313586; its source matches `main` (only docs changed since). Not played on
+  0.4.0 yet. Backup with the 0.2.0 jar and the TEST world: `colonyrelations-0.4.0-install-20261205-2247`.
+- Next: Phase 5 "Content and balance": dialogue library to target, balance pass, complete translations,
+  compatibility checks with popular MineColonies addons. Exit: no event fails the balance validator; tick cost
+  < 0.5 ms. The spec expects play-testing before balancing (Q9 waits on play).
+- Open questions (`docs/open-questions.md`, defaults in code), the ones from Phases 3 and 4 that need Scott:
+  - Q12: a married player cannot divorce their spouse (the spec names a penalty but no way to do it).
+  - Q13: citizens need a real Wedding Ring to propose (`ringlessProposals = false`, from Scott's "apply player
+    romance rules to NPCs" note). Keep, or bring back Phase 2's proposal without a ring after 2 days?
+  - Q14: default keys Talk = G, Journal = J. Spec 00 says J clashes with the "Xaero's World Map x MineColonies"
+    addon (K and J), so J should change.
+  - Q15: date-invitation odds `clamp(0.35 + R/100 + A/200 - T/100, 0.10, 0.95)` (the spec gives none).
+  - Also unanswered: Q16 defaults for events without an "Ignore", Q17 reputation points and trait weights,
+    Q18 leader's-children rules. Q1 to Q11 list the other defaults in use.
+
+## Colony Nations (`colonynations`) and the Factions modules
+
+- `main`: 0.7.0-government1 = Nations Phases 0 to 6 plus 6.1 tools/planting (PR #19) and Government v2 Phase 0 and 1
+  (Factions spec 01; PR #21 merged into PR #19's branch by mistake, then PR #23 to `main`, merge f488a42).
+- Installed: 0.6.1-tools from run 47616098571; its source matches PR #19's merge (only docs differ). Government is
+  NOT installed. Government v2 changes the save to schema 2 (one-way: an older build cannot read it), so back up the
+  TEST world before installing it, and never go back to 0.6.x afterwards.
+- CI on `main` after the Government merge (run 47633419377): build and JUnit green, 7 of 8 GameTests green;
+  `toolsandplanting` FAILED (issue #24, below). Fix this before building Phase 2 on top.
+- Next: Government Phase 2: policies and decrees (20+, including each type's unique mechanic), Stability and
+  Legitimacy change, succession per type, player delegation (roadmap in `docs/government/roadmap.md`). Before
+  Phase 2 builds succession, risk R-G2 needs a cited source for Monarchy hereditary succession. After Government
+  (Phases 2 to 7), specs 02 to 08 follow in order.
+- Open for Scott, Government (`docs/government/risks-and-questions.md`, defaults in place, nothing blocked):
+  D-G1 who rules a player colony (the player, with a Regent seat), D-G2 ministry opening order (Steward 2, Envoy 3,
+  Marshal 4, Works and Spiritual 5), D-G3 which governments a player may pick (style pack or climate), D-G4 AI towns
+  have named ministers only, D-G5 one-time choice until reforms in Phase 6, D-G6 to D-G9 (names kept, captive labour
+  later, Treasury and Popular Support later, built inside Colony Nations). Risks: R-G1 14 history items still
+  `UNVERIFIED` (none used by a mechanic), R-G5 most trait effects are text only until later phases, R-G7 schema 2 is
+  one-way, R-G10 Town Hall bookmarks are getting crowded, R-G11 see below.
+- Open for Scott, Nations (`docs/09-risks-open-questions.md`): Q1 to Q18, none answered (Colony Trade overlap,
+  density, grouping player colonies, marriage alliances, hostile rank, currency, letters, map, envoys, visible
+  caravans, barter, Trade Post, real project structures, bonuses for the player's colony, event pace, AI politics
+  pace, war, plantation/florist buildings).
+- Known test issue (R-G11, issue #24): the older GameTest `toolsandplanting` failed on PR #21's first run, passed
+  twice after it was made to start at dawn, then failed on `main` with the dawn start in place (nothing hoed or
+  planted in 36000 ticks; fewer kits and tool requests handed out than in the passing run). The cause is unknown.
+  Find it; don't raise the limit or skip the test. Details: `ci-and-testing.md`.
+- Not tested in a real client: the Government window and bookmark have never been drawn (CI has no client).
+
+## Colony Freight (`colonyfreight`)
+
+- `main`: 0.6.0-phase6, all spec phases (0 to 6, with the 6b benchmark and GameTests) merged.
+- Installed: 0.6.0-phase6 from run 47585802392 (59318bb). `main` adds only benchmark timing counters since then.
+  Not played yet.
+- Open PR #18 (branch `claude/project-thread-7dtlq4`, ready): the Dispatcher fix (`assignment.fillAhead` false,
+  `waveStacks` 16, `[bench-xN]` repeats). Scott was told not to seat a Dispatcher until it lands.
+- Next after #18: split one Dispatcher pass across ticks (risk R4: slowest tick reached 40.8 ms at heavy load);
+  GameTests for Dock put-away and KPI sampling (D31); the in-game checks listed as "Still open" per phase in
+  `docs/08-roadmap.md`; companion IMC code in Colony Trade and Colony Nations (D21).
+- Questions: Q1 to Q8 were all answered by Scott on 2026-12-05 (`docs/09-open-questions.md`). What is still open
+  is the outcome, not a question: the spec's target (mean lead time at least 30% lower than plain MineColonies) is
+  missed. After the fix, normal load is level (-1.0%, within run-to-run noise) and heavy load completes 5.4% more
+  orders. Whether to keep chasing the target or accept this is Scott's call.
+
+## Project-wide
+
+- Backups: the charter says keep the last 5. The backups folder had 23 entries at the last count (after the Colony
+  Nations 0.6.1 install, 2026-12-05 evening Denver time). Nobody pruned them, because pruning was raised with Scott
+  and not answered. Ask him which to keep before deleting anything; never delete the newest.
+- Issues #1, #2, #3, #7 (P0) and #4 (P1) are still open from the first audit, though the audit worked around most of
+  them in the instance (`project-status.md`). The charter says P0 first; ask Scott whether to close them.
+- PR #6 (repo scaffold) is still open and has never had a CI run.
+- `CLAUDE.md` still says the addons compile against NeoForge 21.1.238 while the instance runs 21.1.268. Raising
+  `neo_version` changes what every addon builds against; propose it as its own PR.
