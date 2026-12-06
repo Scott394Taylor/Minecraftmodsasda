@@ -27,6 +27,8 @@ import com.minecolonies.api.equipment.registry.EquipmentTypeEntry;
 import com.minecolonies.api.util.InventoryUtils;
 import com.minecolonies.api.colony.buildingextensions.IBuildingExtension;
 import com.minecolonies.core.colony.buildingextensions.FarmField;
+import com.minecolonies.core.datalistener.DiseasesListener;
+import com.minecolonies.core.datalistener.model.Disease;
 import com.minecolonies.core.colony.buildings.modules.BuildingExtensionsModule;
 import com.minecolonies.core.entity.citizen.EntityCitizen;
 import net.minecraft.core.BlockPos;
@@ -45,11 +47,9 @@ import net.minecraft.world.level.block.SaplingBlock;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
  * In-game test for tools and planting in AI towns (docs/16-tools-and-planting.md). One scenario, step by step over
@@ -93,6 +93,8 @@ public final class ProvisionGameTests
         WAIT_CROPS,
         TREES,
         WAIT_SAPLING,
+        SICK,
+        WAIT_CURED,
         DONE,
         FAILED
     }
@@ -111,6 +113,8 @@ public final class ProvisionGameTests
         IToken<?> shearsRequest;
         FarmField field;
         IBuilding farmerHut;
+        ICitizenData patient;
+        int curesBefore;
         int townLifeBefore;
         int newPerRunBefore;
         int saplingsBefore;
@@ -419,6 +423,45 @@ public final class ProvisionGameTests
                         return;
                     }
                     note(given + " sapling(s) handed to the forester after " + waited() + " ticks; handed out " + Provisioner.totals());
+                    next(Stage.SICK);
+                }
+                case SICK -> {
+                    // MineColonies makes a citizen sick at random (CitizenDiseaseHandler#update). An AI town has no hospital,
+                    // and without one a sick citizen wanders until it carries its cure (EntityAISickTask#searchHospital).
+                    patient = null;
+                    for (final ICitizenData c : colony.getCitizenManager().getCitizens())
+                    {
+                        if (patient == null && c.getEntity().isPresent() && !c.getCitizenDiseaseHandler().isSick())
+                        {
+                            patient = c;
+                        }
+                    }
+                    check(patient != null, "no citizen to make sick");
+                    final Disease disease = DiseasesListener.getRandomDisease(level.random);
+                    check(disease != null, "MineColonies has no diseases loaded");
+                    if (!patient.getCitizenDiseaseHandler().setDisease(disease))
+                    {
+                        // setDisease refuses while the citizen is immune or the colony is small; try again shortly.
+                        check(waited() <= 2000, patient.getName() + " cannot be made sick");
+                        return;
+                    }
+                    curesBefore = Provisioner.totals().cures();
+                    note(patient.getName() + " made sick with " + disease.name().getString() + ", cure " + disease.getCureString().getString());
+                    next(Stage.WAIT_CURED);
+                }
+                case WAIT_CURED -> {
+                    if (patient.getCitizenDiseaseHandler().isSick())
+                    {
+                        if (waited() % 400 == 0)
+                        {
+                            note("waiting for " + patient.getName() + " to be cured; cures handed out " + (Provisioner.totals().cures() - curesBefore));
+                        }
+                        check(waited() <= 3000, patient.getName() + " still sick after 3000 ticks; cures handed out "
+                            + (Provisioner.totals().cures() - curesBefore));
+                        return;
+                    }
+                    check(Provisioner.totals().cures() > curesBefore, patient.getName() + " got well without being handed a cure");
+                    note(patient.getName() + " cured after " + waited() + " ticks; handed out " + Provisioner.totals());
                     next(Stage.DONE);
                     finish();
                     note("PASSED");
@@ -473,8 +516,8 @@ public final class ProvisionGameTests
         }
 
         /**
-         * Which field the farmer hut is working on, and the colony day on which MineColonies last marked this test's field as
-         * checked: a field checked today is not worked again until the colony day advances.
+         * Which field the farmer hut is working on (MineColonies works a field at most once per colony day,
+         * {@code BuildingExtensionsModule#getBuildingExtensionToWorkOn}).
          */
         private String fieldWork()
         {
@@ -496,20 +539,7 @@ public final class ProvisionGameTests
                 return "no field module";
             }
             final IBuildingExtension current = module.getCurrentExtension();
-            String checked = "?";
-            try
-            {
-                final Field f = BuildingExtensionsModule.class.getDeclaredField("checkedExtensions");
-                f.setAccessible(true);
-                final Object day = ((Map<?, ?>) f.get(module)).get(field == null ? null : field.getId());
-                checked = day == null ? "never" : String.valueOf(day);
-            }
-            catch (final ReflectiveOperationException | RuntimeException e)
-            {
-                checked = "unreadable (" + e.getClass().getSimpleName() + ")";
-            }
-            return "current field " + (current == null ? "none" : current.getPosition().toShortString()) + ", field last checked on day " + checked
-                + ", owned " + module.getOwnedExtensions().size();
+            return "current field " + (current == null ? "none" : current.getPosition().toShortString()) + ", owned " + module.getOwnedExtensions().size();
         }
 
         /** Tilled blocks on the field so far. */

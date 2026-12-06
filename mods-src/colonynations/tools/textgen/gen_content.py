@@ -131,7 +131,7 @@ STATIC_LANG = {
     "colonynations.command.only_player": "Only a player can do that.",
     # Phase 2: building on wake, removal
     "colonynations.command.status.construction": "Building on wake: %1$s",
-    "colonynations.command.status.provision": "AI town tools and planting since start: %1$s tool(s) handed out, %2$s tool request(s) and %3$s planting request(s) filled, %4$s farm field(s) registered, %5$s seeded, %6$s sapling(s); laying out fields: %7$s",
+    "colonynations.command.status.provision": "AI town tools and planting since start: %1$s tool(s) handed out, %2$s tool request(s) and %3$s planting request(s) filled, %4$s farm field(s) registered, %5$s seeded, %6$s sapling(s), %8$s sick citizen(s) given their cure; laying out fields: %7$s",
     "colonynations.command.dissolved": "%1$s dissolved: %2$s",
     "colonynations.removal.ruin": "it is now a ruin (it had no colony)",
     "colonynations.removal.ruins": "everyone left; the colony stays as a protected ruin",

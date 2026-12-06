@@ -108,6 +108,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue PROVIDE_TOOLS;
     public static final ModConfigSpec.IntValue TOOL_MAX_LEVEL;
     public static final ModConfigSpec.BooleanValue AI_PLANTING;
+    public static final ModConfigSpec.BooleanValue CURE_SICK;
     public static final ModConfigSpec.IntValue FIELDS_PER_FARMER;
     public static final ModConfigSpec.IntValue PROVISION_INTERVAL;
 
@@ -235,6 +236,9 @@ public final class NationsConfig
         AI_PLANTING = b.comment("AI towns can grow what they need, given the building for it: farm fields in farmer huts are registered and",
                 "given a seed, farmers without a field get one laid out next to them, and farmers, foresters, planters and florists",
                 "are handed the seeds, saplings, plants, bone meal or compost they ask for.").define("aiTownsPlant", true);
+        CURE_SICK = b.comment("A sick citizen of an AI town is handed the cure items of its disease, and then cures itself the way",
+                "MineColonies citizens do when they carry their cure. Without this a sick citizen in a town with no hospital stays sick",
+                "and never works again.").define("cureSickCitizens", true);
         FIELDS_PER_FARMER = b.comment("Farm fields an AI town lays out for each farmer that has fewer (fields built into the farmer's hut count;",
                 "MineColonies lets a farmer work as many fields as its hut level). 0 = never lay out fields.")
             .defineInRange("aiFieldsPerFarmer", 1, 0, 5);

@@ -18,11 +18,14 @@ import com.minecolonies.api.colony.requestsystem.request.IRequest;
 import com.minecolonies.api.colony.requestsystem.requestable.Stack;
 import com.minecolonies.api.colony.requestsystem.requestable.StackList;
 import com.minecolonies.api.colony.requestsystem.requestable.Tool;
+import com.minecolonies.api.crafting.ItemStorage;
+import com.minecolonies.api.entity.citizen.citizenhandlers.ICitizenDiseaseHandler;
 import com.minecolonies.api.equipment.registry.EquipmentTypeEntry;
 import com.minecolonies.api.items.ModItems;
 import com.minecolonies.api.util.InventoryUtils;
 import com.minecolonies.core.colony.buildingextensions.FarmField;
 import com.minecolonies.core.colony.jobs.JobLumberjack;
+import com.minecolonies.core.datalistener.model.Disease;
 import com.minecolonies.core.entity.ai.workers.util.Tree;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -69,26 +72,28 @@ import java.util.Set;
  *   <li>Growers ({@link GrowerRules}): a farmer, forester, planter or florist that asks for something it plants (or the
  *       planter's bone meal, the florist's compost) gets it, at most 64 per request.</li>
  *   <li>Saplings: a forester always has the sapling of the tree it is felling, so the forest is replanted.</li>
+ *   <li>Cures: a sick citizen is handed the cure items of its disease and cures itself ({@code cureSickCitizens}). AI towns
+ *       have no hospital, and without one MineColonies leaves a sick citizen wandering until it carries its cure.</li>
  * </ol>
  */
 public final class Provisioner
 {
     /** What one run did. */
-    public record Result(int kits, int toolRequests, int plantRequests, int fieldsRegistered, int fieldsSeeded, int saplings)
+    public record Result(int kits, int toolRequests, int plantRequests, int fieldsRegistered, int fieldsSeeded, int saplings, int cures)
     {
         public int total()
         {
-            return kits + toolRequests + plantRequests + fieldsRegistered + fieldsSeeded + saplings;
+            return kits + toolRequests + plantRequests + fieldsRegistered + fieldsSeeded + saplings + cures;
         }
 
         Result plus(final Result o)
         {
             return new Result(kits + o.kits, toolRequests + o.toolRequests, plantRequests + o.plantRequests, fieldsRegistered + o.fieldsRegistered,
-                fieldsSeeded + o.fieldsSeeded, saplings + o.saplings);
+                fieldsSeeded + o.fieldsSeeded, saplings + o.saplings, cures + o.cures);
         }
     }
 
-    public static final Result NONE = new Result(0, 0, 0, 0, 0, 0);
+    public static final Result NONE = new Result(0, 0, 0, 0, 0, 0, 0);
 
     /** Vanilla tools that can be handed out (gold left out: same level as wood, a fraction of the durability). */
     private static final List<Item> TOOLS = List.of(
@@ -129,7 +134,7 @@ public final class Provisioner
 
     public static boolean enabled()
     {
-        return NationsConfig.PROVIDE_TOOLS.get() || NationsConfig.AI_PLANTING.get();
+        return NationsConfig.PROVIDE_TOOLS.get() || NationsConfig.AI_PLANTING.get() || NationsConfig.CURE_SICK.get();
     }
 
     /** One run for one town; NONE if the town is not a real, active AI town or provisioning is off. */
@@ -150,8 +155,8 @@ public final class Provisioner
             totals = totals.plus(r);
             if (r.total() > 0)
             {
-                ColonyNations.LOGGER.debug("[colonynations] {}: {} tool kit(s), {} tool and {} planting request(s) filled, {} field(s) registered, {} seeded, {} sapling(s)",
-                    s.name, r.kits(), r.toolRequests(), r.plantRequests(), r.fieldsRegistered(), r.fieldsSeeded(), r.saplings());
+                ColonyNations.LOGGER.debug("[colonynations] {}: {} tool kit(s), {} tool and {} planting request(s) filled, {} field(s) registered, {} seeded, {} sapling(s), {} cure(s)",
+                    s.name, r.kits(), r.toolRequests(), r.plantRequests(), r.fieldsRegistered(), r.fieldsSeeded(), r.saplings(), r.cures());
             }
             return r;
         }
@@ -166,6 +171,7 @@ public final class Provisioner
     {
         final boolean tools = NationsConfig.PROVIDE_TOOLS.get();
         final boolean plant = NationsConfig.AI_PLANTING.get();
+        final boolean cure = NationsConfig.CURE_SICK.get();
         final int cap = NationsConfig.TOOL_MAX_LEVEL.get();
         final ServerLevel level = (ServerLevel) colony.getWorld();
         int kits = 0;
@@ -174,6 +180,7 @@ public final class Provisioner
         int registered = 0;
         int seeded = 0;
         int saplings = 0;
+        int cures = 0;
 
         if (plant)
         {
@@ -189,6 +196,10 @@ public final class Provisioner
 
         for (final ICitizenData c : List.copyOf(colony.getCitizenManager().getCitizens()))
         {
+            if (cure)
+            {
+                cures += cure(c);
+            }
             final IBuilding work = c.getWorkBuilding();
             final IJob<?> job = c.getJob();
             if (work == null || job == null || job.getJobRegistryEntry() == null)
@@ -219,7 +230,7 @@ public final class Provisioner
                 saplings += sapling(c, lumberjack);
             }
         }
-        return new Result(kits, toolRequests, plantRequests, registered, seeded, saplings);
+        return new Result(kits, toolRequests, plantRequests, registered, seeded, saplings, cures);
     }
 
     static String buildingId(final IBuilding b)
@@ -462,6 +473,30 @@ public final class Provisioner
     }
 
     /** All or nothing: true if the whole stack fit in the inventory. */
+    /**
+     * A sick citizen gets one of each cure item of its disease that it does not carry yet. MineColonies' own sickness AI
+     * ({@code EntityAISickTask#checkForCure}) then finds the cure in the citizen's inventory, applies it and uses it up,
+     * the same as for a player's citizen who was handed the cure. Returns the number of citizens given a cure.
+     */
+    private static int cure(final ICitizenData c)
+    {
+        final ICitizenDiseaseHandler handler = c.getCitizenDiseaseHandler();
+        if (handler == null || !handler.isSick() || handler.getDisease() == null)
+        {
+            return 0;
+        }
+        boolean given = false;
+        for (final ItemStorage item : handler.getDisease().cureItems())
+        {
+            if (InventoryUtils.findFirstSlotInItemHandlerWith(c.getInventory(), Disease.hasCureItem(item)) < 0
+                && give(c.getInventory(), item.getItemStack().copyWithCount(1)))
+            {
+                given = true;
+            }
+        }
+        return given ? 1 : 0;
+    }
+
     private static boolean give(final IItemHandler inv, final ItemStack stack)
     {
         if (!ItemHandlerHelper.insertItemStacked(inv, stack.copy(), true).isEmpty())

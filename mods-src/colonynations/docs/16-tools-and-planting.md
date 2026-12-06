@@ -77,6 +77,14 @@ town wakes. Items are made from nothing.
 6. **Saplings**: a forester that is felling a tree always has that tree's sapling, one per stump (at most 4), so the
    forest is replanted; this works for modded trees too, since the sapling comes from the tree itself.
 
+7. **Cures** (added for issue #24): a sick citizen gets one of each cure item of its disease that it does not carry.
+   MineColonies makes citizens sick at random (`CitizenDiseaseHandler#update`, called every 60 ticks while the colony is active from
+   `Colony.java:403-406`: `nextInt(diseasemodifier x 33333) < 10 x citizen modifier`, so 10 in 166665, about 1 in
+   16667 per check with the defaults, once the colony has more citizens than `initialcitizenamount`). A sick citizen looks for a hospital, and
+   with none it wanders and checks its inventory for the cure (`EntityAISickTask#searchHospital`, `#wander`,
+   `#checkForCure`). AI towns have no hospital, so before this a sick citizen never worked again. With the cure in its
+   inventory it cures itself in 60 AI steps (`REQUIRED_TIME_TO_CURE`), using the items up.
+
 AI towns today build farmers and foresters but no plantation or florist (`BUILDINGS` in `tools/textgen/content.py`);
 the rules for those are in place for when they do (see Q18 in [09](09-risks-open-questions.md)).
 
@@ -88,6 +96,7 @@ the rules for those are in place for when they do (see Q18 in [09](09-risks-open
 | `providedToolMaxLevel` | 2 (0-4) | Best tier handed out unasked: 0 wood, 1 stone, 2 iron, 3 diamond, 4 netherite |
 | `aiTownsPlant` | true | Fields registered and seeded, fields laid out, growers' requests, saplings |
 | `aiFieldsPerFarmer` | 1 (0-5) | Fields laid out per farmer (built-in ones count); 0 = never lay out fields |
+| `cureSickCitizens` | true | Sick citizens are handed their disease's cure items |
 | `provisionIntervalTicks` | 200 (20-6000) | Ticks between runs per awake AI town |
 
 `/colonynations status` adds a line: tools handed out, tool and planting requests filled, fields registered and
@@ -103,7 +112,8 @@ seeded, saplings, and what the field layout is doing.
   tools within its hut's level (a forester and a farmer at least); a shears request by the forester must be filled
   within two runs; the same town marked player-owned must get nothing; a field must be laid out (Caledonia's farmer huts have
   none), seeded and claimed by the farmer; crops must grow on it, with at least one seed request filled; with oak trees
-  grown next to the forester, the forester must be handed a sapling of the tree it fells.
+  grown next to the forester, the forester must be handed a sapling of the tree it fells; a citizen made sick with a
+  random MineColonies disease must be handed its cure and be well again within 3000 ticks.
 
 Results (CI run 47616098571, commit 2f67c96; all 6 GameTests passed): the Caledonia village's workers carried farmer
 iron hoe, builder iron pickaxe/shovel/axe (level-2 huts), forester stone axe, miner stone pickaxe and shovel, guard
