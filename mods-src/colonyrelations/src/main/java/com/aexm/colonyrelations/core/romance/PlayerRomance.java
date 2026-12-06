@@ -14,6 +14,7 @@ import com.aexm.colonyrelations.core.RelationshipRecord;
 import com.aexm.colonyrelations.core.SocialAction;
 import com.aexm.colonyrelations.core.SocialService;
 import com.aexm.colonyrelations.core.life.LifeEngine;
+import com.aexm.colonyrelations.core.life.LifePaths;
 import com.aexm.colonyrelations.core.life.LifeTuning;
 import com.aexm.colonyrelations.core.life.Moods;
 import com.aexm.colonyrelations.core.life.RomanceRules;
@@ -25,6 +26,7 @@ import com.minecolonies.api.colony.IVisitorData;
 import com.minecolonies.api.colony.permissions.Action;
 import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
@@ -318,6 +320,8 @@ public final class PlayerRomance
         if (success)
         {
             svc.modify(c(svc, citizen), p(player), Stat.ROMANCE, t.flirtRomance, Reason.of("colonyrelations:flirt"));
+            // Spec 10, visual language: hearts on a successful flirt or date.
+            LifePaths.particles(svc, citizen.getId(), ParticleTypes.HEART, 3);
         }
         else
         {

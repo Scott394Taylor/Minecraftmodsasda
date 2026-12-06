@@ -9,6 +9,7 @@ import com.aexm.colonyrelations.block.DateBenchBlock;
 import com.aexm.colonyrelations.config.RelationsConfig;
 import com.aexm.colonyrelations.core.RelationsService;
 import com.aexm.colonyrelations.core.life.LifeEngine;
+import com.aexm.colonyrelations.core.life.LifePaths;
 import com.aexm.colonyrelations.core.life.LifeTuning;
 import com.aexm.colonyrelations.core.life.RomanceRules;
 import com.minecolonies.api.colony.ICitizenData;
@@ -24,6 +25,7 @@ import com.minecolonies.core.entity.citizen.EntityCitizen;
 import com.minecolonies.core.entity.pathfinding.navigation.EntityNavigationUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -359,6 +361,7 @@ public final class Dates
         }
         svc.book().setMark(datedKey(player.getUUID(), citizen.getId()), svc.today());
         svc.markDirty();
+        LifePaths.particles(svc, citizen.getId(), ParticleTypes.HEART, 5);
     }
 
     /** Mark key: the last day this player saw a date with this citizen through (Neglect's "plan a date" promise). */

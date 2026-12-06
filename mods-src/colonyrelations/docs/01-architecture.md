@@ -22,22 +22,28 @@ api/        PUBLIC, versioned (ColonyRelationsAPI.API_VERSION = 1): IColonyRelat
 core/       pure: RomanceGate, StatMath, TierRules, Compatibility, TraitRoller, RelationshipRecord, ColonyBook
             server: RelationsService (IRelationshipManager), SocialService (actions + tab content),
             SocialScheduler (1/60 of citizens per second), MineColoniesHooks (event bus)
-core/life/  Phase 2. pure: LifeEngine (courtship rules), LifeClock (colony clock), LifeTuning, Relations, LifeView,
-            LifeSignal. game: LifePaths (runs the engine each colony hour; ring, wedding, births, deaths, housing),
+core/life/  Phase 2. pure: LifeEngine (courtship rules), RomanceRules (Phase 3: the romance gates and chances shared by
+            players and citizens), LifeClock (colony clock), LifeTuning, Relations, LifeView, LifeSignal. game: LifePaths (runs the engine each colony hour; ring, wedding, births, deaths, housing),
             ServiceRelations (Relations over RelationsService), Moods (timed happiness/speed/leave), Housing,
             ColonyStorage
+core/romance/ Phase 3. PlayerRomance (dialogue answers and pages), Dates (sessions, spots, topics), PlayerMarriage
+            (wedding, upkeep, Steward, jealousy, neglect, loss), PlayerBonds (a player's partner across colonies),
+            Journal (the Relationship Journal's rows)
+block/      Phase 3: DateBenchBlock (ModBlocks)
 events/     Phase 2: EventDef + EventLoader (datapack relationship_events), EventService (fire, alert, window,
             choose, defaults, scheduled items), Effects (effect and requirement types)
 content/    datapack loaders: traits, gift_tastes, dialogue, job_groups; Dialogue (fragment assembly)
 data/       ColonyRelationsSavedData
-network/    payloads + registration (Phase 2: EventOpenPayload to the client, EventChoicePayload to the server)
-client/     Relationships bookmark (ScreenEvent + BlockUI Loader), WindowCitizenRelations, WindowRelationEvent
+network/    payloads + registration (Phase 2: EventOpenPayload to the client, EventChoicePayload to the server;
+            Phase 3: DialogueRequest/DialogueView, JournalRequest/Journal; protocol 2)
+client/     Relationships bookmark (ScreenEvent + BlockUI Loader), WindowCitizenRelations, WindowRelationEvent,
+            Phase 3: WindowDialogue, WindowJournal, ClientKeys (Talk G, Journal J)
 command/    /colonyrelations
 config/     server config (all spec keys)
 ```
 
-Effects live in `events/Effects` rather than their own package. Still planned: `dialogue` window (Phase 3), journal and
-family tree windows (Phases 3–4).
+Effects live in `events/Effects` rather than their own package. Still planned: family tree window and Town Hall Social
+tab (Phase 4). In-game tests live in `src/gametest` (never in the jar) and run on CI in a GameTest server with MineColonies.
 
 ## Data flow
 
@@ -66,6 +72,23 @@ flowchart LR
   L -->|each hour| D[EventService.hourly: defaults, scheduled items, wedding at noon] --> FX
   MCD[CitizenDiedModEvent] --> G[LifePaths.onDeath: grief, Grief event] --> F[forget records]
 ```
+
+## Phase 3 flow
+
+```mermaid
+flowchart LR
+  K[Talk key G / Talk… button] --> RQ[DialogueRequestPayload] --> PR[PlayerRomance.handle]
+  PR -->|answers| RR[RomanceRules: gates and chances] --> R[RelationsService]
+  PR --> D[Dates: spot, walk, topics]
+  PR --> PM[PlayerMarriage: proposal, wedding scheduled]
+  PR --> VW[DialogueViewPayload] --> WD[WindowDialogue]
+  LE[LifeEngine, citizens] --> RR
+  L[LifePaths each colony hour] --> PM2[PlayerMarriage: wedding, upkeep, Steward at 7, neglect] --> EV[EventService: personal events]
+  J[Journal key J] --> JR[JournalRequestPayload] --> JB[Journal.build] --> WJ[WindowJournal]
+```
+
+Personal events (`"personal": true`, Neglect and Jealousy) belong to the player in their `player` role: only that player
+is alerted, sees them in `/colonyrelations event list` and may answer; "leader" in their effects means that player.
 
 ## Next to Colony Minds
 

@@ -3,13 +3,13 @@
 Friendship, courtship, marriage and family for MineColonies citizens, with player relationships and
 player-resolved colony events. Personal build for the Arcanus Ex Machina pack (MC 1.21.1, NeoForge, MineColonies 1.1.1420).
 
-**Status: Phase 2 (citizen life paths), version 0.2.0.** Built from Scott's spec, phase by phase. See `docs/`.
+**Status: Phase 3 (player romance), version 0.3.0.** Built from Scott's spec, phase by phase. See `docs/`.
 
 | Doc | What |
 |---|---|
 | `docs/00-ground-truth.md` | Phase 0: every MineColonies/BlockUI hook, with file paths, verified in source |
 | `docs/01-architecture.md` | Packages, data flow, the no-Mixin rule, how it sits next to Colony Minds |
-| `docs/phase-0-report.md`, `docs/phase-1-report.md`, `docs/phase-2-report.md` | What was built, exit criterion, deviations from the spec |
+| `docs/phase-0-report.md` … `docs/phase-3-report.md` | What was built, exit criterion, deviations from the spec |
 | `docs/risk-register.md`, `docs/open-questions.md` | Risks and decisions for Scott |
 
 ## Playing it (Phase 1)
@@ -37,6 +37,24 @@ player-resolved colony events. Personal build for the Arcanus Ex Machina pack (M
 * Server config section `[life]`: `citizenPairing` (OPPOSITE or ANY), `leisureHours`, `ringWaitDays`, `ringRequests`,
   `weddingHour`, `autoHousing`, `announceLifeEvents`.
 
+## Playing it (Phase 3)
+
+* Look at a citizen and press **G** (or click **Talk…** on their Relationships tab) to open the dialogue window. Answers
+  with a ♥ spend one of your 3 daily social actions with that citizen; locked ones say why on hover.
+* **More…** has gifts, "Are you all right?" (comfort, when they are unhappy) and **Romance…**: flirt (they must see you
+  as a Friend), ask on a date (they must be Interested), ask to court (Romance 40), propose (Romance 75, Trust 65, a
+  Wedding Ring in your hand). By default only adult women can be courted (`playerRomancePool`).
+* **Dates**: pick a spot (the nearest **Date Bench**, the tavern, the restaurant, the Town Hall, or right there); the
+  citizen walks there; pick 2 of the 4 topics. A topic that suits their traits gives the most Romance. Date Bench recipe:
+  a small flower over 3 wooden slabs over 2 sticks.
+* After a yes the wedding is the next day at `weddingHour`. Married: keep spending time with your spouse (5 days without
+  a social action brings a Neglect decision), don't flirt with others near them (Jealousy), and ask them to be your
+  **Steward** for a morning report on the colony.
+* Press **J** for the **Relationship Journal**: everyone who knows you, sortable, with a "needs attention" filter.
+* Citizens now court by the same rules (Scott's note): they too need a real Wedding Ring to propose; server config
+  `ringlessProposals = true` brings back Phase 2's fallback. New server config `[player_romance]`: `dateHours`,
+  `jealousyRange`, `awayDays`, `stewardReports`.
+
 ## Safety rules (enforced in code)
 
 * Romance only between two adults who aren't family, and never configurable (`core/RomanceGate.java`, unit-tested over every
@@ -47,9 +65,11 @@ player-resolved colony events. Personal build for the Arcanus Ex Machina pack (M
 ## Building
 
 CI only (`.github/workflows/colonyrelations.yml`): validates data, compiles against the pack's exact MineColonies jar via
-CurseMaven, runs the unit tests and uploads the jar as the `colonyrelations-jar` artifact.
+CurseMaven, runs the unit tests and uploads the jar as the `colonyrelations-jar` artifact. A second job runs the in-game
+tests (`src/gametest`, `gradle runGameTestServer`) on a GameTest server with MineColonies.
 
 Dialogue and data files are generated: edit `tools/textgen/lines.py` (lines), `tools/textgen/events.py` (event and life
-texts) or `tools/textgen/gen_content.py` (traits, gift tastes, job groups, UI strings), then run
+texts), `tools/textgen/phase3.py` (player romance lines, Neglect and Jealousy, dialogue and Journal strings) or
+`tools/textgen/gen_content.py` (traits, gift tastes, job groups, UI strings), then run
 `python3 -I tools/textgen/gen_content.py .` and `python3 -I tools/validate_data.py .`. Events themselves are JSON in
 `src/main/resources/data/colonyrelations/relationship_events/`.

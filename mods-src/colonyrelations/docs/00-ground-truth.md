@@ -74,9 +74,23 @@ Paths are under the same source root as above.
 
 No birth event still (ground truth #5): new children are found once a day by looking for unseen child citizens.
 
+## Phase 3 additions (read 2026-12-06, same tag)
+
+| Topic | Finding (file:line) | Used how |
+|---|---|---|
+| Right-click on a citizen | `core/entity/citizen/EntityCitizen.java#checkAndHandleImportantInteractions` (line 358): on the client, sneak + right-click sends `OpenInventoryMessage` (line 381), right-click opens `WindowInteraction` (line 387). | Both taken, so the dialogue opens from a Talk key and a "Talk…" button instead (D27). |
+| Key mappings | `api/client/ModKeyMappings.java`: `new KeyMapping(name, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, key, category)`, registered in `RegisterKeyMappingsEvent`. | `client/ClientKeys`: same pattern; `ClientTickEvent.Post` reads `consumeClick()`. |
+| Visitors | `api/colony/IVisitorData.java` line 11 extends `ICitizenData`; tavern visitors are `AbstractEntityCitizen`s too. | The Talk key ignores visitors. |
+| Walking a citizen somewhere | `core/entity/citizen/EntityCitizen.java#getCitizenAI()` line 1872 (`ITickRateStateMachine<IState>`), `addTransition`; `api/entity/ai/statemachine/AIOneTimeEventTarget` (ctor `(IStateSupplier<S>)` line 42, ambiguous with `(S)` line 52 for a lambda: cast needed); `core/entity/pathfinding/navigation/EntityNavigationUtils#walkToPos` (line 131). Event transitions run before state transitions, and a non-null state from one ends that tick's work AI step. | `Dates#walk` for citizens with a job; jobless citizens use `getNavigation().moveTo`, as MineColonies' walk command does. UNVERIFIED in game; a failure is logged once and the date happens where they stand. |
+| Date places | `api/colony/buildings/ModBuildings.java`: `tavern` (line 107), `cook` (74, the restaurant), `townHall` (93); `IBuilding#getBuildingType()`. | `Dates#places`. |
+| Colony area | `api/colony/IColony#isCoordInColony(Level, BlockPos)` line 81. | A player standing in the colony is "home" for the Away rule. |
+| Steward's checks | `api/colony/managers/interfaces/IRaiderManager#isRaided` line 103, `ICitizenDiseaseHandler#isSick` line 23, `ICitizenHappinessHandler#getHappiness`. | The morning report. |
+| In-game tests | `core/colony/ColonyManager#createColony` (line 113): sets the owner, adds them as important player and close subscriber, claims chunks. `CitizenManager#createAndRegisterCivilianData` (line 327) + `spawnOrCreateCivilian`; `CitizenData#initForNewCivilian` (line 519) makes adults. | `src/gametest/.../PlayerRomanceGameTests`. |
+
 ## BlockUI pieces used
 
-`com.ldtteam.blockui.Loader#createFromXMLFile(ResourceLocation, View)`, `PaneBuilders.tooltipBuilder()…build()` → `Tooltip#setText`, `controls/Gradient` (`setGradientStart/End`, `setSize`), `controls/Text#setText(Component)`, `views/ScrollingList#setDataProvider`, `Pane#setEnabled/setVisible`. XML tags `button`, `text`, `gradient`, `list`, `box` (registered in `Loader` lines 36–53); colours `#AARRGGBB` (`Parsers.COLOR`).
+`com.ldtteam.blockui.Loader#createFromXMLFile(ResourceLocation, View)`, `PaneBuilders.tooltipBuilder()…build()` → `Tooltip#setText`, `controls/Gradient` (`setGradientStart/End`, `setSize`), `controls/Text#setText(Component)`, `views/ScrollingList#setDataProvider` and `#refreshElementPanes`, `Pane#setEnabled/setVisible`, `Pane#onUpdate` (called
+every client tick by `BOScreen#tick`, used for the typing effect), `View#click` (first click shows the whole line). XML tags `button`, `text`, `gradient`, `list`, `box` (registered in `Loader` lines 36–53); colours `#AARRGGBB` (`Parsers.COLOR`).
 
 ## Public core-class calls (not stable API; each in the risk register)
 
@@ -84,6 +98,7 @@ No birth event still (ground truth #5): new children are found once a day by loo
 |---|---|
 | `core.client.gui.citizen.AbstractWindowCitizen` (subclassed) and `MainWindowCitizen#getCitizen()` | Relationships page with MineColonies' own tab bar; no API exists. Same as Colony Minds. |
 | `core.colony.buildings.modules.LivingBuildingModule` (Phase 2) | Moving married couples into one home; no API type for homes exists. |
-| `core.client.gui.AbstractWindowSkeleton` (Phase 2, subclassed) | The event window. |
+| `core.client.gui.AbstractWindowSkeleton` (Phase 2, subclassed) | The event window; Phase 3 dialogue and Journal windows. |
+| `core.entity.citizen.EntityCitizen#getCitizenAI()` and `core.entity.pathfinding.navigation.EntityNavigationUtils#walkToPos` (Phase 3) | Sending a citizen to the date spot; no API for "walk there". Wrapped in try/catch (R16). |
 
 Everything else is `com.minecolonies.api`.
