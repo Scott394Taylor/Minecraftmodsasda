@@ -1,0 +1,262 @@
+package com.aexm.colonynations.gametest;
+
+import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.core.FactionPanelService;
+import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.diplomacy.Diplomacy;
+import com.aexm.colonynations.faction.FactionDirectory;
+import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.nation.PlayerNations;
+import com.aexm.colonynations.network.FactionDetailViewPayload;
+import com.aexm.colonynations.network.FactionListViewPayload;
+import com.aexm.colonynations.network.NationsViewPayload;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
+import io.netty.buffer.Unpooled;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Factions module 02, Phase 2 in-game test (docs/factions/roadmap.md, Phase 2 exit criteria): the Faction panel's
+ * packets never carry a faction the player has not met. Three AI factions are put into the save (abstract
+ * settlements, nothing is built), and a player faction for a {@link QuietPlayer}. Then, in one server tick:
+ * <ol>
+ *   <li>Nothing met: the list holds only the player's own faction.</li>
+ *   <li>One faction met, one only heard of, one unknown: the list holds the first two, and neither the list nor a
+ *       detail request carries the unknown faction's name or leader, also after the packets are encoded and decoded
+ *       (the raw bytes are searched).</li>
+ *   <li>Heard of: the detail shows only the approximate capital location, not the leader.</li>
+ *   <li>Met: the detail tabs show the leader; settlements are approximate until visited, exact after.</li>
+ *   <li>Pin and "show on map" work through the same detail request.</li>
+ * </ol>
+ * Lines starting with {@code [colonynations-test] panel} in the log tell what happened.
+ */
+@GameTestHolder(ColonyNations.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class FactionPanelGameTests
+{
+    private FactionPanelGameTests()
+    {
+    }
+
+    private static void note(final String line)
+    {
+        ColonyNations.LOGGER.info("[colonynations-test] panel: {}", line);
+    }
+
+    private static void check(final boolean ok, final String what)
+    {
+        if (!ok)
+        {
+            throw new GameTestAssertException(what);
+        }
+    }
+
+    private static Nation ai(final WorldState state, final String id, final String name, final String leader, final String sid, final int x,
+                             final int z)
+    {
+        final Nation n = new Nation();
+        n.id = id;
+        n.name = name;
+        n.leaderName = leader;
+        n.government = "polis";
+        n.leaderSeed = 0x1234_5678L;
+        final Settlement s = new Settlement();
+        s.id = sid;
+        s.nation = id;
+        s.name = name + " Hall";
+        s.x = x;
+        s.z = z;
+        s.population = 27;
+        s.state = SettlementState.ABSTRACT;
+        n.settlements.add(sid);
+        n.capital = sid;
+        state.nations.put(id, n);
+        state.settlements.put(sid, s);
+        return n;
+    }
+
+    /** Everything the client could read from a list packet, after a real encode and decode, plus the raw bytes. */
+    private static String roundTrip(final ServerLevel level, final FactionListViewPayload p, final List<FactionListViewPayload.Card> out)
+    {
+        final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+        FactionListViewPayload.CODEC.encode(buf, p);
+        final byte[] raw = new byte[buf.readableBytes()];
+        buf.getBytes(buf.readerIndex(), raw);
+        final FactionListViewPayload back = FactionListViewPayload.CODEC.decode(buf);
+        out.addAll(back.cards());
+        final StringBuilder text = new StringBuilder(new String(raw, StandardCharsets.UTF_8));
+        for (final FactionListViewPayload.Card c : back.cards())
+        {
+            text.append('|').append(c.id()).append('|').append(c.name().getString()).append('|').append(c.leader().getString()).append('|')
+                .append(c.identity().getString()).append('|').append(c.relation().getString());
+        }
+        return text.toString();
+    }
+
+    private static String roundTrip(final ServerLevel level, final FactionDetailViewPayload p)
+    {
+        final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+        FactionDetailViewPayload.CODEC.encode(buf, p);
+        final byte[] raw = new byte[buf.readableBytes()];
+        buf.getBytes(buf.readerIndex(), raw);
+        final FactionDetailViewPayload back = FactionDetailViewPayload.CODEC.decode(buf);
+        final StringBuilder text = new StringBuilder(new String(raw, StandardCharsets.UTF_8));
+        text.append('|').append(back.factionId()).append('|').append(back.title().getString()).append('|').append(back.status().getString());
+        for (final NationsViewPayload.Row r : back.rows())
+        {
+            text.append('|').append(r.text().getString()).append('|').append(r.action());
+        }
+        return text.toString();
+    }
+
+    /** Text of every row, title and status, as the server built them (translation keys and their arguments). */
+    private static String plain(final FactionDetailViewPayload p)
+    {
+        final StringBuilder sb = new StringBuilder(describe(p.title())).append('|').append(describe(p.status()));
+        for (final NationsViewPayload.Row r : p.rows())
+        {
+            sb.append('|').append(describe(r.text())).append('|').append(r.action());
+        }
+        return sb.toString();
+    }
+
+    /** A component with its translation key and arguments spelled out (the server has no language file). */
+    private static String describe(final Component c)
+    {
+        return c.getString() + " " + c;
+    }
+
+    /** Spec 02 Phase 2 exit criteria: unmet factions never reach the client; insight decides what is shown. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "colonynations_factionpanel")
+    public static void factionPanelShowsOnlyMetFactions(final GameTestHelper helper)
+    {
+        final ServerLevel level = helper.getLevel();
+        final NationsService svc = NationsService.of(level.getServer());
+        check(FactionPanelService.enabled(), "the Faction panel or the Factions module is off");
+        check(NationsConfig.factions(), "factions off");
+        final WorldState state = svc.state();
+        final FactionPanelService panel = svc.panel();
+        final ServerPlayer player = QuietPlayer.create(level, "CNPanel");
+        final String uuid = player.getStringUUID();
+        final String dim = level.dimension().location().toString();
+        final List<String> addedNations = new ArrayList<>();
+        final List<String> addedSettlements = new ArrayList<>();
+        try
+        {
+            final Settlement home = PlayerNations.register(state, dim, 990_001, "Panelhold", 52_000, 64, 9_000, uuid, true);
+            final Nation own = state.nation(home.nation);
+            addedNations.add(own.id);
+            addedSettlements.add(home.id);
+            final Nation met = ai(state, "cnpanel_met", "Ostmark", "Hildegard", "cnpanel_s1", 52_610, 9_130);
+            final Nation heard = ai(state, "cnpanel_heard", "Varnholt", "Ragnvald", "cnpanel_s2", 54_000, 9_000);
+            final Nation unknown = ai(state, "cnpanel_unknown", "Quellenburg", "Sigismund", "cnpanel_s3", 53_000, 10_000);
+            addedNations.addAll(List.of(met.id, heard.id, unknown.id));
+            addedSettlements.addAll(List.of("cnpanel_s1", "cnpanel_s2", "cnpanel_s3"));
+
+            // 1. Nothing met.
+            List<FactionListViewPayload.Card> cards = new ArrayList<>();
+            String wire = roundTrip(level, panel.list(uuid), cards);
+            check(cards.size() == 1 && cards.get(0).id().equals(own.id), "before meeting anyone the list is " + cards.stream().map(FactionListViewPayload.Card::id).toList());
+            check(!wire.contains("Ostmark") && !wire.contains("Quellenburg"), "an unmet faction's name is in the list packet");
+            note("nothing met: 1 card (own faction " + own.id + ")");
+
+            // 2. Met one, heard of one, the third unknown.
+            Diplomacy.learn(met, uuid, Diplomacy.MET);
+            Diplomacy.learn(heard, own.id, Diplomacy.HEARD);
+            cards = new ArrayList<>();
+            wire = roundTrip(level, panel.list(uuid), cards);
+            final List<String> ids = cards.stream().map(FactionListViewPayload.Card::id).toList();
+            check(ids.equals(List.of(own.id, met.id, heard.id)), "list after meeting: " + ids);
+            for (final String secret : List.of("Quellenburg", "Sigismund", unknown.id))
+            {
+                check(!wire.contains(secret), "the unmet faction's '" + secret + "' is in the list packet");
+            }
+            check(!wire.contains("Ragnvald"), "a heard-of faction's leader is in the list packet");
+            final FactionDetailViewPayload denied = panel.detail(uuid, player, unknown.id, "overview");
+            final String deniedWire = roundTrip(level, denied) + plain(denied);
+            check(denied.tabs().isEmpty(), "an unmet faction has tabs: " + denied.tabs());
+            for (final String secret : List.of("Quellenburg", "Sigismund", "cnpanel_s3"))
+            {
+                check(!deniedWire.contains(secret), "the detail answer for an unmet faction carries '" + secret + "'");
+            }
+            for (final String tab : List.of("settlements", "statistics", "relations", "diplomacy", "pin", "map:cnpanel_s3"))
+            {
+                final FactionDetailViewPayload d = panel.detail(uuid, player, unknown.id, tab);
+                check(!(roundTrip(level, d) + plain(d)).contains("Quellenburg"), "tab " + tab + " of an unmet faction carries its name");
+            }
+            check(!FactionDirectory.pinned(state, uuid, unknown.id), "an unmet faction could be pinned");
+            note("met " + met.name + ", heard of " + heard.name + "; " + unknown.name + " never in a packet (" + wire.length() + " chars searched)");
+
+            // 3. Heard of: approximate capital only.
+            final FactionDetailViewPayload h = panel.detail(uuid, player, heard.id, "overview");
+            final String hs = plain(h);
+            check(!hs.contains("Ragnvald"), "the heard-of faction's leader is shown: " + hs);
+            check(hs.contains("54000") && hs.contains("9000"), "the heard-of capital's rounded location (54000, 9000) is missing: " + hs);
+            note("heard of: " + h.rows().size() + " rows, no leader");
+
+            // 4. Met: leader shown; location approximate until visited.
+            final FactionDetailViewPayload o = panel.detail(uuid, player, met.id, "overview");
+            check(plain(o).contains("Hildegard"), "the met faction's leader is missing: " + plain(o));
+            String st = plain(panel.detail(uuid, player, met.id, "settlements"));
+            // 52610 / 250 = 210.44 -> 210 -> 52500; 9130 / 250 = 36.52 -> 37 -> 9250
+            check(st.contains("52500") && st.contains("9250") && !st.contains("52610"), "settlement location not rounded: " + st);
+            state.settlement("cnpanel_s1").visitedBy.add(uuid);
+            st = plain(panel.detail(uuid, player, met.id, "settlements"));
+            check(st.contains("52610") && st.contains("9130"), "settlement location not exact after the visit: " + st);
+            for (final String tab : FactionPanelService.FOREIGN_TABS)
+            {
+                final FactionDetailViewPayload d = panel.detail(uuid, player, met.id, tab);
+                check(d.tab().equals(tab), "asked for " + tab + ", got " + d.tab());
+                roundTrip(level, d);
+            }
+            for (final String tab : FactionPanelService.OWN_TABS)
+            {
+                final FactionDetailViewPayload d = panel.detail(uuid, player, own.id, tab);
+                check(d.tab().equals(tab) && d.tabs().equals(FactionPanelService.OWN_TABS), "own faction tab " + tab + ": " + d.tab() + " " + d.tabs());
+                roundTrip(level, d);
+            }
+            note("met: leader shown, location exact after the visit, all tabs encode");
+
+            // 5. Pin and show on map.
+            panel.detail(uuid, player, met.id, "pin");
+            check(FactionDirectory.pinned(state, uuid, met.id), "pin did not stick");
+            cards = new ArrayList<>();
+            roundTrip(level, panel.list(uuid), cards);
+            check(cards.stream().anyMatch(c -> c.id().equals(met.id) && c.pinned()), "the card is not marked pinned");
+            final FactionDetailViewPayload map = panel.detail(uuid, player, met.id, "map:cnpanel_s1");
+            check("settlements".equals(map.tab()) && describe(map.status()).contains("map_sent"), "show on map: " + describe(map.status()));
+            panel.detail(uuid, player, met.id, "pin");
+            check(!FactionDirectory.pinned(state, uuid, met.id), "unpin did not stick");
+            note("PASSED");
+        }
+        finally
+        {
+            for (final String id : addedNations)
+            {
+                state.nations.remove(id);
+            }
+            for (final String id : addedSettlements)
+            {
+                state.settlements.remove(id);
+            }
+            state.factionPins.remove(uuid);
+            svc.markDirty();
+        }
+        helper.succeed();
+    }
+}

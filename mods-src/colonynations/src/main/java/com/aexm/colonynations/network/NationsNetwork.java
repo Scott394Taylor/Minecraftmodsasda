@@ -1,6 +1,7 @@
 package com.aexm.colonynations.network;
 
 import com.aexm.colonynations.core.DiplomacyService;
+import com.aexm.colonynations.core.FactionPanelService;
 import com.aexm.colonynations.ui.ClientPayloads;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -34,5 +35,25 @@ public final class NationsNetwork
         // Client handler: the lambda body only touches client classes when a packet actually arrives on the client.
         registrar.playToClient(NationsViewPayload.TYPE, NationsViewPayload.CODEC, (payload, ctx) ->
             ctx.enqueueWork(() -> ClientPayloads.onView(payload)));
+
+        // Faction panel (spec 02 Phase 2). The server answers only with factions this player has met.
+        registrar.playToServer(RequestFactionListPayload.TYPE, RequestFactionListPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> {
+                if (ctx.player() instanceof ServerPlayer player)
+                {
+                    FactionPanelService.onListRequest(player);
+                }
+            }));
+        registrar.playToServer(RequestFactionDetailPayload.TYPE, RequestFactionDetailPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> {
+                if (ctx.player() instanceof ServerPlayer player)
+                {
+                    FactionPanelService.onDetailRequest(player, payload);
+                }
+            }));
+        registrar.playToClient(FactionListViewPayload.TYPE, FactionListViewPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> ClientPayloads.onFactionList(payload)));
+        registrar.playToClient(FactionDetailViewPayload.TYPE, FactionDetailViewPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> ClientPayloads.onFactionDetail(payload)));
     }
 }

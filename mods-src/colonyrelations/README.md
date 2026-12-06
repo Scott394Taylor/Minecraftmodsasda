@@ -3,7 +3,7 @@
 Friendship, courtship, marriage and family for MineColonies citizens, with player relationships and
 player-resolved colony events. Personal build for the Arcanus Ex Machina pack (MC 1.21.1, NeoForge, MineColonies 1.1.1420).
 
-**Status: Phase 4 (full events and colony view), version 0.4.0.** Built from Scott's spec, phase by phase. See `docs/`.
+**Status: Phase 4 (full events and colony view), version 0.4.1 (new default keys: Talk = mouse button 4, Journal = Shift + Left Alt).** Built from Scott's spec, phase by phase. See `docs/`.
 
 | Doc | What |
 |---|---|
@@ -39,7 +39,7 @@ player-resolved colony events. Personal build for the Arcanus Ex Machina pack (M
 
 ## Playing it (Phase 3)
 
-* Look at a citizen and press **G** (or click **Talk…** on their Relationships tab) to open the dialogue window. Answers
+* Look at a citizen and press **mouse button 4** (or click **Talk…** on their Relationships tab) to open the dialogue window. Answers
   with a ♥ spend one of your 3 daily social actions with that citizen; locked ones say why on hover.
 * **More…** has gifts, "Are you all right?" (comfort, when they are unhappy) and **Romance…**: flirt (they must see you
   as a Friend), ask on a date (they must be Interested), ask to court (Romance 40), propose (Romance 75, Trust 65, a
@@ -50,7 +50,7 @@ player-resolved colony events. Personal build for the Arcanus Ex Machina pack (M
 * After a yes the wedding is the next day at `weddingHour`. Married: keep spending time with your spouse (5 days without
   a social action brings a Neglect decision), don't flirt with others near them (Jealousy), and ask them to be your
   **Steward** for a morning report on the colony.
-* Press **J** for the **Relationship Journal**: everyone who knows you, sortable, with a "needs attention" filter.
+* Press **Shift + Left Alt** for the **Relationship Journal**: everyone who knows you, sortable, with a "needs attention" filter.
 * Citizens now court by the same rules (Scott's note): they too need a real Wedding Ring to propose; server config
   `ringlessProposals = true` brings back Phase 2's fallback. New server config `[player_romance]`: `dateHours`,
   `jealousyRange`, `awayDays`, `stewardReports`.

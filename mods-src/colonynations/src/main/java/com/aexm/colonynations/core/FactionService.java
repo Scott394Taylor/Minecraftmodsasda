@@ -225,7 +225,7 @@ public final class FactionService
         return r == FactionRank.ColonyRank.OFFICER ? perms.getRankOfficer() : perms.getRankFriend();
     }
 
-    private String playerName(final UUID id)
+    String playerName(final UUID id)
     {
         final ServerPlayer online = service.server().getPlayerList().getPlayer(id);
         if (online != null)

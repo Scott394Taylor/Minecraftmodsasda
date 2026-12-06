@@ -17,7 +17,7 @@ paths:
 - The GameTest `toolsandplanting` failed on `main` (issue #24, risk R-G11). PR #26 (0.7.1-cures, merged 6c14dac, CI
   green): AI towns hand sick citizens their cure, since MineColonies leaves a sick citizen without a hospital
   wandering forever (most likely cause, not proven from the failing log). See `docs/claude/ci-and-testing.md`.
-- Spec 02 Phase 1 (PR #27) replaced Nations Q3: a player's colonies form one faction
+- Spec 02 Phase 1 (PR #27, merged) replaced Nations Q3: a player's colonies form one faction
   (`factions.playerColoniesFormOneFaction`); `nations.groupPlayerColonies` is no longer read.
 - Researched against MineColonies 1.1.1420 (tag `v1.21.1-1.1.1420`) and Structurize 1.0.840.
 - Scott's decisions: AI settlements only on unexplored land (2026-12-05). 7 town-to-player standings, quests and
