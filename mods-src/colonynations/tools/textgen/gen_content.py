@@ -15,6 +15,7 @@ import events as E  # noqa: E402
 import government as G  # noqa: E402
 import factions as F  # noqa: E402
 import policies as P  # noqa: E402
+import leader_lines as LL  # noqa: E402
 
 STATIC_LANG = {
     # Standings and tiers
@@ -767,7 +768,7 @@ STATIC_LANG.update({
     "colonynations.panel.relation_row": "%1$s: %2$s, %3$s treaty(ies)",
     "colonynations.panel.no_relations": "No relations known.",
     # Diplomacy
-    "colonynations.panel.diplomacy_person": "Diplomacy happens in the world, not in this panel.",
+    "colonynations.panel.diplomacy_person": "Diplomacy also happens in the world.",
     "colonynations.panel.diplomacy_in_person": "Talk to their people in %1$s; finishing their tasks earns their trust.",
     "colonynations.panel.diplomacy_envoy": "Send an envoy with a proposal, a gift or a trade offer from the Nations page of your town hall.",
     "colonynations.panel.diplomacy_conversation": "What you learn about them grows with every meeting, treaty and finished task.",
@@ -808,6 +809,7 @@ def main(mod_dir):
     G.write(data, lang, write_json)
     F.write(data, lang, write_json)
     P.write(data, lang, write_json)
+    LL.write(data, lang, write_json, G.GOVERNMENTS)
     for pid, p in C.PERSONALITIES.items():
         write_json(os.path.join(data, "personalities", pid + ".json"), {k: v for k, v in p.items() if k != "name"})
         lang[f"colonynations.personality.{pid}"] = p["name"]

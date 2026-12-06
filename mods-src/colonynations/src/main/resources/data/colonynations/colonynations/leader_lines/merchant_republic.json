@@ -1,0 +1,224 @@
+{
+  "government": "merchant_republic",
+  "lines": [
+    {
+      "id": "greeting_hostile_1",
+      "context": "greeting",
+      "band": "hostile",
+      "institutions": [
+        "council_of_ten"
+      ],
+      "basis": [
+        "basis-merchant_republic S3"
+      ]
+    },
+    {
+      "id": "greeting_hostile_2",
+      "context": "greeting",
+      "band": "hostile"
+    },
+    {
+      "id": "greeting_hostile_3",
+      "context": "greeting",
+      "band": "hostile"
+    },
+    {
+      "id": "greeting_neutral_1",
+      "context": "greeting",
+      "band": "neutral"
+    },
+    {
+      "id": "greeting_neutral_2",
+      "context": "greeting",
+      "band": "neutral",
+      "institutions": [
+        "doge_election"
+      ],
+      "basis": [
+        "basis-merchant_republic S1"
+      ]
+    },
+    {
+      "id": "greeting_neutral_3",
+      "context": "greeting",
+      "band": "neutral"
+    },
+    {
+      "id": "greeting_warm_1",
+      "context": "greeting",
+      "band": "warm"
+    },
+    {
+      "id": "greeting_warm_2",
+      "context": "greeting",
+      "band": "warm",
+      "institutions": [
+        "state_convoys"
+      ],
+      "basis": [
+        "basis-merchant_republic S5"
+      ]
+    },
+    {
+      "id": "greeting_warm_3",
+      "context": "greeting",
+      "band": "warm"
+    },
+    {
+      "id": "accept_1",
+      "context": "accept",
+      "institutions": [
+        "great_council"
+      ],
+      "basis": [
+        "basis-merchant_republic S1"
+      ]
+    },
+    {
+      "id": "accept_2",
+      "context": "accept"
+    },
+    {
+      "id": "accept_3",
+      "context": "accept",
+      "institutions": [
+        "state_convoys"
+      ],
+      "basis": [
+        "basis-merchant_republic S5"
+      ]
+    },
+    {
+      "id": "accept_4",
+      "context": "accept"
+    },
+    {
+      "id": "refuse_1",
+      "context": "refuse",
+      "institutions": [
+        "great_council"
+      ],
+      "basis": [
+        "basis-merchant_republic S1"
+      ]
+    },
+    {
+      "id": "refuse_2",
+      "context": "refuse"
+    },
+    {
+      "id": "refuse_3",
+      "context": "refuse",
+      "institutions": [
+        "council_of_ten"
+      ],
+      "basis": [
+        "basis-merchant_republic S3"
+      ]
+    },
+    {
+      "id": "refuse_4",
+      "context": "refuse"
+    },
+    {
+      "id": "refuse_5",
+      "context": "refuse",
+      "institutions": [
+        "great_council"
+      ],
+      "basis": [
+        "basis-merchant_republic S1"
+      ]
+    },
+    {
+      "id": "demand_1",
+      "context": "demand",
+      "institutions": [
+        "state_convoys"
+      ],
+      "basis": [
+        "basis-merchant_republic S5"
+      ]
+    },
+    {
+      "id": "demand_2",
+      "context": "demand"
+    },
+    {
+      "id": "demand_3",
+      "context": "demand"
+    },
+    {
+      "id": "threaten_1",
+      "context": "threaten",
+      "institutions": [
+        "arsenal"
+      ],
+      "basis": [
+        "basis-merchant_republic S4"
+      ]
+    },
+    {
+      "id": "threaten_2",
+      "context": "threaten",
+      "institutions": [
+        "hired_companies"
+      ],
+      "basis": [
+        "basis-merchant_republic S6"
+      ]
+    },
+    {
+      "id": "threaten_3",
+      "context": "threaten"
+    },
+    {
+      "id": "war_1",
+      "context": "war",
+      "institutions": [
+        "great_council"
+      ],
+      "basis": [
+        "basis-merchant_republic S1"
+      ]
+    },
+    {
+      "id": "war_2",
+      "context": "war",
+      "institutions": [
+        "hired_companies"
+      ],
+      "basis": [
+        "basis-merchant_republic S6"
+      ]
+    },
+    {
+      "id": "war_3",
+      "context": "war"
+    },
+    {
+      "id": "peace_1",
+      "context": "peace"
+    },
+    {
+      "id": "peace_2",
+      "context": "peace",
+      "institutions": [
+        "great_council"
+      ],
+      "basis": [
+        "basis-merchant_republic S1"
+      ]
+    },
+    {
+      "id": "peace_3",
+      "context": "peace",
+      "institutions": [
+        "state_convoys"
+      ],
+      "basis": [
+        "basis-merchant_republic S5"
+      ]
+    }
+  ]
+}

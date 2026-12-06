@@ -22,6 +22,8 @@ is in place and can be changed in data or config.
 | R-G14 | The Polis elects its generals every 120 days (config `government.electionDays`), a compression of the yearly election (a Minecraft day is 20 minutes). | Configurable (10 to 3650). Labeled as a game compression in design section 13. |
 | R-G15 | In the 100-day soak the capitals reach only Town Hall 2 or 3 (27 and 3 of 30), so only the Steward and the Envoy ever chose a course; Works, Marshal and Spiritual courses are tested by `MinistriesTest` only. | The Phase 6 200-day soak will show the later seats. If AI capitals grow too slowly for their councils to matter, the seat opening levels (D-G2) or the AI build planner are the levers. |
 | R-G16 | The ministries' effect sizes (section 16) are game balance, untested in play. Production, building and morale effects reach only simulated towns (as R-G12). | Named constants in `Ministries`; config `government.ministries` switches them all off. Tuned in the Phase 6 balance pass. |
+| R-G17 | Spec 01 section 5.1 asks for leader and council portraits on the own Government tab. Not built: the Government window draws server-built text rows and has no entity pane yet. Foreign leaders have a portrait in the Faction panel (spec 02: a citizen model from the leader's seed, so it changes with the leader; about 1 in 512 successors look the same). | Council seat holders are real citizens, so BlockUI's `EntityIcon` can show them (ground truth section 5). To be added with the next change to the Government window; it needs a client to check the layout. |
+| R-G18 | The leader lines and the audience have not been seen in game: CI has no client, and the chat line (leader's words in italics, then the reason) is checked only as translation keys. | Lines are plain lang entries; any wording can be changed in `tools/textgen/leader_lines.py` without code changes. |
 | R-G10 | Ten bookmarks now share the Town Hall's left edge (16 px apart). With more addons they would overlap. | `TownHallTabs.layout` re-spaces whatever is present; below about 12 px it should become a single "more" bookmark. Not built. |
 
 ### R-G1: items still `UNVERIFIED`
@@ -59,16 +61,16 @@ Each has a default in place. Nothing is blocked on them.
 | D-G10 | Spec section 4 says delegation "uses the Smarter-Citizens autonomy model where installed". Colony Minds' autonomy levels govern citizens' work, not government decisions, so the government has its own three levels (Advisory, Delegated, Autonomous). Each shared policy belongs to a ministry by subject (Steward: taxes, rationing, trade; Envoy: borders; Marshal: conscription; Works: public works; Spiritual: festivals); unique policies stay with the player. | As described in design section 14. Ministries start Advisory. |
 | D-G11 | What limits does a Delegated ministry respect? The spec names "budget, treaty types, no war". With policies the only action, the limit is an Influence reserve (0, 20, 40, 60 or 80; default 40). Treaty and war limits come with those actions. | Reserve 40. |
 | D-G12 | Does a player faction's council choose a course of its own? The spec's ministries plan for "the faction", but the player is the sovereign (D-G1). | No: a player faction's ministers act only through delegation (section 14); their E still changes Legitimacy, War Support and Influence. A course for player factions can follow when delegation covers more than policies. |
+| D-G13 | Spec 01 section 5.3 asks for a "diplomatic conversation window". Built as the Audience section of the Faction panel's Diplomacy tab (portrait at the top of the panel, title, name, greeting, proposals by envoy), not a separate window; answers arrive in chat in the leader's words. Demand, ultimatum, war and peace actions come with Phases 4 and 5. | Audience in the Faction panel. A separate window can follow once the panel has been played. |
 | D-G9 | Spec deliverable 4 names a separate Gradle module. Government v2 is built as packages inside Colony Nations instead (it replaces that mod's governments and shares its save). | Inside Colony Nations, behind `government.enabled`. |
 
-## Not done yet (after Phase 3 part 1)
+## Not done yet (after Phase 3)
 
 - Phase 2 built policies, the stats' daily change, succession per type and player delegation for policies. Delegation
   of diplomacy, trade and war waits for those actions (Phases 3 to 5).
-- Phase 3 part 1 built the ministries (E, the AI council's course and its log). No portraits and no conversation
-  window yet (Phase 3 part 2).
+- Phase 3 built the ministries (E, the AI council's course and its log), 30 leader lines per government, answers in
+  character and the audience on the Faction panel. Council portraits on the Government tab are not built (R-G17).
 - No war of any kind (Phases 4 and 5), no reforms or government events (Phase 6), no captive labour, ransom, jizya
   or devshirme mechanics (Phase 7). The data only records which government has which institution and its source.
-- No leader lines (the spec asks for 30 per government; they belong with the conversation window in Phase 3).
 - Not played in the real pack. CI is the only place the Minecraft-dependent code has run, and CI has no client: the
   Government window and bookmark have never been drawn.

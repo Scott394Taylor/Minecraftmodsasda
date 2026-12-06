@@ -1,0 +1,200 @@
+{
+  "government": "shogunate",
+  "lines": [
+    {
+      "id": "greeting_hostile_1",
+      "context": "greeting",
+      "band": "hostile"
+    },
+    {
+      "id": "greeting_hostile_2",
+      "context": "greeting",
+      "band": "hostile"
+    },
+    {
+      "id": "greeting_hostile_3",
+      "context": "greeting",
+      "band": "hostile",
+      "institutions": [
+        "closed_ports"
+      ],
+      "basis": [
+        "basis-shogunate S5"
+      ]
+    },
+    {
+      "id": "greeting_neutral_1",
+      "context": "greeting",
+      "band": "neutral"
+    },
+    {
+      "id": "greeting_neutral_2",
+      "context": "greeting",
+      "band": "neutral",
+      "institutions": [
+        "elder_council"
+      ],
+      "basis": [
+        "basis-shogunate S3"
+      ]
+    },
+    {
+      "id": "greeting_neutral_3",
+      "context": "greeting",
+      "band": "neutral"
+    },
+    {
+      "id": "greeting_warm_1",
+      "context": "greeting",
+      "band": "warm"
+    },
+    {
+      "id": "greeting_warm_2",
+      "context": "greeting",
+      "band": "warm",
+      "institutions": [
+        "closed_ports"
+      ],
+      "basis": [
+        "basis-shogunate S5"
+      ]
+    },
+    {
+      "id": "greeting_warm_3",
+      "context": "greeting",
+      "band": "warm"
+    },
+    {
+      "id": "accept_1",
+      "context": "accept",
+      "institutions": [
+        "elder_council"
+      ],
+      "basis": [
+        "basis-shogunate S3"
+      ]
+    },
+    {
+      "id": "accept_2",
+      "context": "accept",
+      "institutions": [
+        "magistrates"
+      ],
+      "basis": [
+        "basis-shogunate S4"
+      ]
+    },
+    {
+      "id": "accept_3",
+      "context": "accept"
+    },
+    {
+      "id": "accept_4",
+      "context": "accept",
+      "institutions": [
+        "closed_ports"
+      ],
+      "basis": [
+        "basis-shogunate S5"
+      ]
+    },
+    {
+      "id": "refuse_1",
+      "context": "refuse",
+      "institutions": [
+        "elder_council"
+      ],
+      "basis": [
+        "basis-shogunate S3"
+      ]
+    },
+    {
+      "id": "refuse_2",
+      "context": "refuse",
+      "institutions": [
+        "closed_ports"
+      ],
+      "basis": [
+        "basis-shogunate S5"
+      ]
+    },
+    {
+      "id": "refuse_3",
+      "context": "refuse"
+    },
+    {
+      "id": "refuse_4",
+      "context": "refuse"
+    },
+    {
+      "id": "refuse_5",
+      "context": "refuse"
+    },
+    {
+      "id": "demand_1",
+      "context": "demand",
+      "institutions": [
+        "closed_ports"
+      ],
+      "basis": [
+        "basis-shogunate S5"
+      ]
+    },
+    {
+      "id": "demand_2",
+      "context": "demand"
+    },
+    {
+      "id": "demand_3",
+      "context": "demand"
+    },
+    {
+      "id": "threaten_1",
+      "context": "threaten"
+    },
+    {
+      "id": "threaten_2",
+      "context": "threaten"
+    },
+    {
+      "id": "threaten_3",
+      "context": "threaten"
+    },
+    {
+      "id": "war_1",
+      "context": "war"
+    },
+    {
+      "id": "war_2",
+      "context": "war"
+    },
+    {
+      "id": "war_3",
+      "context": "war",
+      "institutions": [
+        "elder_council"
+      ],
+      "basis": [
+        "basis-shogunate S3"
+      ]
+    },
+    {
+      "id": "peace_1",
+      "context": "peace"
+    },
+    {
+      "id": "peace_2",
+      "context": "peace",
+      "institutions": [
+        "elder_council"
+      ],
+      "basis": [
+        "basis-shogunate S3"
+      ]
+    },
+    {
+      "id": "peace_3",
+      "context": "peace"
+    }
+  ]
+}

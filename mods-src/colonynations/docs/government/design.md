@@ -8,7 +8,7 @@ Every number below is in a data file or a named constant, and each worked exampl
 brackets). Phase 1: the pure-Java tests (140 then, 23 of them new) passed locally and in CI, and both government
 GameTests passed on PR 21 (runs 47632274642 and 47632859269). Phase 2 (sections 11 to 15) adds 30 pure tests
 (234 in all pass locally) and one GameTest; its CI run is recorded in the PR. Phase 3 part 1 (section 16) adds 16
-(250 pass locally). The Government tab has not been
+(250 pass locally); part 2 (section 17) adds 7 (257). The Government tab has not been
 opened by a person yet: CI has no client, so the window layout and the bookmark spacing are unchecked until it is
 played.
 
@@ -299,6 +299,11 @@ either way, because Colony Nations' diplomacy reads its decision numbers from th
   each ministry's need, leader weights, the score, arbitration ties, the council's log, the 10-day rhythm, the effect
   table, proposals and building speed through `WorldSim`. The soak reports council courses, the E range and capital
   Town Hall levels (section 16.3).
+- Phase 3 part 2: `LeaderLinesTest` (7): 30 lines per government over every context and band with lang keys, trait
+  variants, institution lines cite their own basis, the spec's four examples, Content drops a wrong basis, bands,
+  the pick and its trait share. GameTest `FactionPanelGameTests.factionPanelShowsOnlyMetFactions` step 4b: the
+  audience shows the ruler and a Polis greeting, a proposal sends an envoy, a second is refused while the first is on
+  the road, a forged action is refused.
 - Phase 2 GameTest: `GovernmentGameTests.successionGivesAValidLeaderForEveryGovernment` (batch
   `colonynations_government_succession`): for each of the 13 types a stand-in AI faction names an heir if its rule
   has one and is given a new ruler through the server's own path (`AiService.forceSuccession`, as
@@ -588,4 +593,64 @@ Mean day 1.84 to 2.08 ms over two local runs, worst of days 2 to 100 11.5 to 16.
 under one 50 ms tick. Other results: expansion 24 against seclusion 4 settlements (unchanged), complementary treaties
 0.81 per 100 pair-days (0.85 in Phase 2), conflicting 0.17; 58 policies adopted and 15 rejected (unchanged); mean
 Influence 68.7 (67.5). The test asserts at least two different ministries chose a course and that ministers differ in
-E. The CI runner's figures are in the PR.
+E. On the CI runner (PR 33, run 47654879577) the same councils and E range, mean day 2.44 ms and worst of days 2 to
+100 17.97 ms.
+
+## 17. Leaders speak in character (Phase 3, part 2)
+
+Spec 01 section 5.3: every diplomatic action happens in conversation with a named leader, in person or through an
+envoy; the greeting's tone depends on government, leader traits and relations; the AI answers in character with a
+reason; at least 30 lines per government type across relation tiers and contexts, plus trait-flavoured variants;
+dialogue reflects each government's real institutions, and titles and office names match the Historical Basis.
+
+### 17.1 The lines
+
+`tools/textgen/leader_lines.py` writes `leader_lines/<government>.json` (30 lines for each of the 13 types, 390 in
+all) and `leader_lines/trait_<trait>.json` (a greeting, an acceptance and a refusal for each of the 12 leader traits,
+36 in all). Each government has 9 greetings (3 per band: hostile for Hostile and Unfriendly, neutral for Cold, Neutral
+and Cordial, warm for Friendly and Allied), 4 acceptances, 5 refusals and 3 each of demand, threaten, war and peace.
+
+Historical accuracy (spec 00 Rule 1): 190 of the 390 government lines name one of that government's institutions
+(the institutions in `governments/<id>.json`, each citing its section of the Historical Basis). Such a line lists the institution and the
+generator adds that institution's own source (`basis-<gov> S<n>`); `Content` drops a line whose institution or
+basis does not match, and the validator and `LeaderLinesTest` fail on it. A line says nothing beyond the institution's
+own description, so the lines add no historical claim. The spec's four examples are there and tested: a Polis
+refusal "No treaty binds us until the Assembly votes, and it voted no." (Assembly, polis S1); a Jarl "This is a
+matter for the next Thing, not for me alone." (the Thing, jarldom S1); a Doge "I must defer to the Great Council,
+and the Great Council says no." (merchant_republic S1); a Sapa "Agreed. We will pay in goods from the storehouses,
+not in coin." (storehouse network and no internal market, sapa_empire S1). No honorifics are used ("Your Majesty"
+and the like are not in the Historical Basis); the speaker is shown with the ruler's title from the government data
+("Jarl Ingrid"). Office names that R-G1 still lists as `UNVERIFIED` are avoided in the lines (for example the
+Pharaonic "General"). Trait lines are personality (leader traits are fictional, spec section 1.4) and may not name
+an institution.
+
+### 17.2 Which line is spoken
+
+`LeaderLines.pick` (pure): the candidates are the government's lines for the context (for a greeting, of the band)
+and the trait lines of the leader's traits. With a trait line available, the leader speaks one with probability 0.3
+(`TRAIT_CHANCE`, game design), otherwise a government line; each pick is uniform. The roll is seeded by the leader's
+seed, the context and a salt (the day, and for an answer the treaty), so the same answer reads the same that day.
+Worked example [LeaderLinesTest]: a Jarl with the Paranoid trait answering 3000 acceptances speaks a trait line
+900 times on average (binomial standard deviation `sqrt(3000 × 0.3 × 0.7) = 25`); the test accepts 800 to 1000.
+
+### 17.3 Where leaders speak
+
+- **Answers to proposals and renewals** (`DiplomacyService.answerText`), in person or when an envoy returns: the
+  leader's acceptance or refusal line in italics, then the plain result with the evaluator's reason, for example
+  `Doge Marco: "I must defer to the Great Council, and the Great Council says no." <faction> refused Trade
+  Agreement: <reason>`, where the reason is the evaluator's own text (for example "They see little value in it for themselves."). The reason stays the
+  mechanical one (spec B2), so the in-character line never hides why.
+- **The audience** (Faction panel, Diplomacy tab of a met AI faction): "Audience" header, the ruler's title, name and
+  capital ("Jarl Ingrid of Frostholm", spec 5.2), the greeting for the band of the standing between the two factions,
+  and, for the Sovereign and Lords of the viewer's faction (the Q-F3 default), a button per proposal or renewal the
+  AI would consider (the same list as talking in person, without gifts). A button sends an envoy from the viewer's
+  capital with the existing envoy rules (travel time, risk, one envoy at a time); the answer arrives in chat in the
+  leader's words. The server checks rank, insight, cooldowns and the action itself; a forged action is refused
+  (GameTest). The leader's portrait is the one the Faction panel already shows at the top of the detail view (spec 02
+  Phase 2: a MineColonies citizen model whose look comes from the leader's seed, so it changes with the leader).
+- Demand, threaten, war and peace lines are in the data and tested for coverage, but nothing speaks them yet: those
+  actions come with war (Phases 4 and 5).
+
+The audience is a section of the Faction panel rather than a separate window (D-G13): it reuses the panel's
+server-built rows, portrait and packet, which are already tested, and the panel is where a player meets foreign
+factions. No new client code was needed.

@@ -66,13 +66,19 @@ paths:
   20% of new factions' primary goals (Q-F17, a project target). `LangKeysTest` checks the code's lang keys. Admin
   command `/colonynations goals <faction> [review]`. Package names differ from spec deliverable 4 (map in 14.5).
   `build.gradle` shows test output in CI. No weight changed.
-- Government Phase 3 part 1 (0.14.0-government3, PR #33): design section 16. `government/Ministries` (pure): seat
+- Government Phase 3 part 1 (0.14.0-government3, PR #33, merge 665fc95, CI 47654879577 green): design section 16. `government/Ministries` (pure): seat
   effectiveness E stored per ministry each day (AI ministers' skills 15-75 rolled from seed + ministry + name; Wise
   +0.1; vacant open seat 0.5; closed seat 1); always-on effects of E (production, building, morale, Legitimacy,
   War Support, Influence, AI proposal chance); AI council every 10 days: score = need x government weight (through
   goals) x leader weight (leader traits' `ministries` data) x E - cost, course recorded as history event `council`
   (shown with insight Dealt). Config `government.ministries`. Player factions have no course (D-G12). New R-G15, R-G16.
-- Next: Government Phase 3 part 2 (leader portraits, conversation window, 30 leader lines per type), then Phases 4
-  to 7, then specs 03 to 08.
+- Government Phase 3 part 2 (0.15.0-government3b, PR #34): design section 17. `tools/textgen/leader_lines.py` ->
+  `leader_lines/<gov>.json` (30 lines each: 9 greetings in 3 bands, 4 accept, 5 refuse, 3 each demand/threaten/war/
+  peace) and `trait_<trait>.json` (greeting/accept/refuse). A line naming an institution lists it and carries that
+  institution's own `basis-<gov> S<n>`; Content drops mismatches, validator + `LeaderLinesTest` fail on them. No
+  honorifics; avoid office titles still UNVERIFIED in R-G1. `government/LeaderLines.pick` (trait line 30%).
+  Used by `DiplomacyService.answerText` and the Audience on the Faction panel's Diplomacy tab (proposals by envoy,
+  Sovereign/Lords only). Demand/threaten/war/peace lines wait for war. D-G13, R-G17 (no council portraits), R-G18.
+- Next: Government Phase 4 (casus belli, declarations, AI-vs-AI war, peace), then Phases 5 to 7, then specs 03 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

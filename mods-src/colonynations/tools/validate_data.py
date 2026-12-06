@@ -23,7 +23,7 @@ FOLDERS = {
     "settlement_templates": "settlement_template", "name_lists": "name_list", "encounters": "encounter",
     "government_traits": "government_trait", "leader_traits": "leader_trait", "climates": "climate",
     "settlement_roles": "settlement_role", "goals": "goal", "goal_interactions": "goal_interaction",
-    "policies": "policy",
+    "policies": "policy", "leader_lines": "leader_lines",
 }
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
 STANDINGS = ["hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"]
@@ -180,6 +180,48 @@ def policy_checks(mod_dir, data, lang, need):
         need(gov in unique, f"government {gov}: no unique policy (spec 01 section 2.1)")
 
 
+def leader_line_checks(mod_dir, data, lang, need):
+    """Government Phase 3: 30+ lines per government over every context and greeting band; a line naming an institution
+    cites that institution's own Historical Basis source (spec 00 Rule 1); trait lines make no claim; lang keys."""
+    basis_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
+    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    contexts = ["greeting", "accept", "refuse", "demand", "threaten", "war", "peace"]
+    for gov, g in data["governments"].items():
+        need(gov in data["leader_lines"], f"government {gov}: no leader lines (spec 01 section 5.3)")
+    for sid, s in data["leader_lines"].items():
+        gov = s.get("government")
+        lines = s["lines"]
+        for ln in lines:
+            need(f"colonynations.leader_line.{sid}.{ln['id']}" in lang, f"leader lines {sid}/{ln['id']}: missing lang key")
+            need("band" not in ln or ln["context"] == "greeting", f"leader lines {sid}/{ln['id']}: only greetings have a band")
+            need(gov is None or "band" in ln or ln["context"] != "greeting", f"leader lines {sid}/{ln['id']}: a government greeting needs a band")
+        if gov is None:
+            need(s.get("trait") in data["leader_traits"], f"leader lines {sid}: unknown leader trait {s.get('trait')}")
+            need(sid == "trait_" + str(s.get("trait")), f"leader lines {sid}: a trait file is named trait_<trait>")
+            for ln in lines:
+                need(not ln.get("institutions") and not ln.get("basis"), f"leader lines {sid}/{ln['id']}: trait lines make no historical claim")
+            continue
+        need(sid == gov and gov in data["governments"], f"leader lines {sid}: unknown government {gov}")
+        need(len(lines) >= 30, f"leader lines {sid}: only {len(lines)} lines (spec 01 section 5.3: at least 30 per government)")
+        for c in contexts:
+            need(any(ln["context"] == c for ln in lines), f"leader lines {sid}: no {c} line")
+        for b in ("hostile", "neutral", "warm"):
+            need(any(ln.get("band") == b for ln in lines), f"leader lines {sid}: no {b} greeting")
+        sources = {i["id"]: i["source"] for i in data["governments"].get(gov, {}).get("institutions", [])}
+        anchor = f"basis-{gov}"
+        mark = f'<a id="{anchor}"></a>'
+        section = basis.split(mark, 1)[1].split('<a id="basis-', 1)[0] if mark in basis else ""
+        for ln in lines:
+            insts = ln.get("institutions", [])
+            want = sorted({f"{anchor} {sources[i]}" for i in insts if i in sources})
+            for i in insts:
+                need(i in sources, f"leader lines {sid}/{ln['id']}: {i} is not an institution of {gov}")
+            need(sorted(ln.get("basis", [])) == want, f"leader lines {sid}/{ln['id']}: basis {ln.get('basis', [])} should be {want}")
+            for one in ln.get("basis", []):
+                label = one.split(" ")[1]
+                need(section and f"\n- {label} " in section, f"leader lines {sid}/{ln['id']}: {anchor} lists no source {label}")
+
+
 def main(mod_dir):
     res = os.path.join(mod_dir, "src", "main", "resources")
     data_dir = os.path.join(res, "data", "colonynations", "colonynations")
@@ -218,6 +260,7 @@ def main(mod_dir):
     role_checks(data, lang, need)
     goal_checks(mod_dir, data, lang, need)
     policy_checks(mod_dir, data, lang, need)
+    leader_line_checks(mod_dir, data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):
             need(other in data["treaties"], f"treaty {tid}: unknown treaty {other}")

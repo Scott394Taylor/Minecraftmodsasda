@@ -15,6 +15,7 @@ import com.aexm.colonynations.faction.FactionRoad;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.faction.Goals;
 import com.aexm.colonynations.faction.Network;
+import com.aexm.colonynations.government.LeaderLines;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.network.FactionDetailViewPayload;
 import com.aexm.colonynations.network.FactionListViewPayload;
@@ -50,6 +51,8 @@ import java.util.UUID;
 public final class FactionPanelService
 {
     public static final List<String> FOREIGN_TABS = List.of("overview", "settlements", "statistics", "relations", "diplomacy");
+    /** Action prefix of the audience's buttons on the Diplomacy tab. */
+    private static final String AUDIENCE = "audience:";
     public static final List<String> OWN_TABS = List.of("overview", "settlements", "statistics", "relations", "members");
     private static final int HISTORY_ROWS = 6;
 
@@ -205,6 +208,11 @@ public final class FactionPanelService
             status = showOnMap(uuid, player, n, tab.substring(4));
             tab = "settlements";
         }
+        else if (tab.startsWith(AUDIENCE))
+        {
+            status = audience(player, uuid, own, n, tab.substring(AUDIENCE.length()));
+            tab = "diplomacy";
+        }
         if (!tabs.contains(tab))
         {
             tab = "overview";
@@ -222,7 +230,7 @@ public final class FactionPanelService
                 case "settlements" -> settlements(rows, uuid, n, mine);
                 case "statistics" -> statistics(rows, own, n, mine);
                 case "relations" -> relations(rows, uuid, own, n, mine);
-                case "diplomacy" -> diplomacy(rows, own, n);
+                case "diplomacy" -> diplomacy(rows, player, uuid, own, n);
                 case "members" -> members(rows, n);
                 default -> overview(rows, own, n, mine, insight);
             }
@@ -482,9 +490,13 @@ public final class FactionPanelService
         }
     }
 
-    private void diplomacy(final List<Row> rows, final Nation own, final Nation n)
+    private void diplomacy(final List<Row> rows, final ServerPlayer player, final String uuid, final Nation own, final Nation n)
     {
         final WorldState state = state();
+        if (n.isAi())
+        {
+            audienceRows(rows, player, uuid, own, n);
+        }
         rows.add(Row.line(Component.translatable("colonynations.panel.diplomacy_person")));
         if (n.isAi())
         {
@@ -516,6 +528,83 @@ public final class FactionPanelService
             rows.add(Row.line(Component.translatable("colonynations.panel.invited", playerName(inv.getKey()), String.valueOf(inv.getValue()))));
         }
         rows.add(Row.line(Component.translatable("colonynations.panel.members_help")));
+    }
+
+    // ------------------------------------------------------------------------------------------------ audience
+
+    /**
+     * Government Phase 3 (spec 01 section 5.3; design section 17): an audience with the AI faction's ruler. The ruler's
+     * title, name and capital, a greeting for the standing between the two factions, and what the viewer may propose.
+     * Proposals travel with an envoy from the viewer's capital; the answer comes back in the ruler's words.
+     */
+    private void audienceRows(final List<Row> rows, final ServerPlayer player, final String uuid, final Nation own, final Nation n)
+    {
+        if (!NationsConfig.government() || n.government == null)
+        {
+            return;
+        }
+        final WorldState state = state();
+        final Settlement cap = state.settlement(n.capital);
+        rows.add(Row.line(Component.translatable("colonynations.panel.audience_header"), NationsViewPayload.HEADER));
+        rows.add(Row.line(Component.translatable("colonynations.panel.audience_with", service.governments().speaker(n),
+            cap == null ? "-" : cap.name)));
+        final Relation r = own == null ? null : state.relation(own.id, n.id);
+        final String band = LeaderLines.band(r == null ? null : Relations.standing(r, state.day));
+        final Component greeting = service.governments().leaderSays(n, "greeting", band, state.day);
+        if (greeting != null)
+        {
+            rows.add(Row.line(greeting));
+        }
+        if (player == null || own == null || !DiplomacyService.enabled() || !mayConductDiplomacy(own, uuid))
+        {
+            return;
+        }
+        rows.add(Row.line(Component.translatable("colonynations.panel.audience_envoy", DiplomacyService.name(n))));
+        if (state.settlement(own.capital) == null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.audience_no_capital"), NationsViewPayload.WARN));
+            return;
+        }
+        int offered = 0;
+        for (final DiplomacyService.Option o : service.diplomacy().inPersonOptions(player, own, n))
+        {
+            if (o.action().startsWith("gift:"))
+            {
+                continue; // gifts take items from the inventory: the Nations page and talking in person handle them
+            }
+            rows.add(Row.button(o.label(), AUDIENCE + o.action(), Component.translatable("colonynations.panel.audience_send")));
+            offered++;
+        }
+        if (offered == 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.audience_none", service.governments().speaker(n))));
+        }
+    }
+
+    /** Sovereign and Lords speak for a player faction (Q-F3 default: those ranks are colony managers in every colony). */
+    private static boolean mayConductDiplomacy(final Nation own, final String uuid)
+    {
+        final FactionRank rank = Factions.rankOf(own, uuid);
+        return rank == FactionRank.SOVEREIGN || rank == FactionRank.LORD || uuid != null && uuid.equals(own.ownerUuid);
+    }
+
+    /** Runs a proposal or renewal from the audience: same checks as the Nations page, an envoy from the capital. */
+    private Component audience(final ServerPlayer player, final String uuid, final Nation own, final Nation ai, final String action)
+    {
+        if (player == null || own == null || !ai.isAi() || !DiplomacyService.enabled() || !mayConductDiplomacy(own, uuid))
+        {
+            return Component.translatable("colonynations.panel.audience_denied");
+        }
+        final Settlement from = state().settlement(own.capital);
+        if (from == null)
+        {
+            return Component.translatable("colonynations.panel.audience_no_capital");
+        }
+        if (!action.startsWith("propose:" + ai.id + ":") && !action.startsWith("renew:"))
+        {
+            return Component.translatable("colonynations.diplomacy.not_now");
+        }
+        return service.diplomacy().act(player, own, from, action, false);
     }
 
     // ------------------------------------------------------------------------------------------------ actions

@@ -18,14 +18,14 @@ import java.util.function.Consumer;
  * <p>
  * Folders under {@code data/<namespace>/colonynations/}: cultures, governments, personalities, treaties, events,
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
- * climates, settlement_roles, goals, goal_interactions, policies. Ids are the file names; a later
+ * climates, settlement_roles, goals, goal_interactions, policies, leader_lines. Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
 public final class Content
 {
     public static final List<String> FOLDERS = List.of("cultures", "governments", "personalities", "treaties", "events",
         "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
-        "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies");
+        "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -51,6 +51,8 @@ public final class Content
     public final Map<String, GoalInteractionDef> goalInteractions;
     /** Government module 01 Phase 2: policies, by id. */
     public final Map<String, PolicyDef> policies;
+    /** Government module 01 Phase 3: leader dialogue lines, by file id (a government id or trait_&lt;trait&gt;). */
+    public final Map<String, LeaderLineSet> leaderLines;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -76,6 +78,7 @@ public final class Content
         goals = Collections.unmodifiableMap(b.goals);
         goalInteractions = Collections.unmodifiableMap(b.goalInteractions);
         policies = Collections.unmodifiableMap(b.policies);
+        leaderLines = Collections.unmodifiableMap(b.leaderLines);
         problems = List.copyOf(b.problems);
     }
 
@@ -104,6 +107,7 @@ public final class Content
         final Map<String, GoalDef> goals = new LinkedHashMap<>();
         final Map<String, GoalInteractionDef> goalInteractions = new LinkedHashMap<>();
         final Map<String, PolicyDef> policies = new LinkedHashMap<>();
+        final Map<String, LeaderLineSet> leaderLines = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -168,6 +172,16 @@ public final class Content
                         if (d.goals == null) d.goals = new LinkedHashMap<>();
                         if (d.ministry == null || d.ministry.isEmpty() || d.unique()) d.ministry = PolicyDef.SOVEREIGN;
                     });
+                    case "leader_lines" -> put(leaderLines, id, GSON.fromJson(json, LeaderLineSet.class), d -> {
+                        d.id = id;
+                        if (d.lines == null) d.lines = new ArrayList<>();
+                        d.lines.removeIf(java.util.Objects::isNull);
+                        for (final LeaderLineSet.Line l : d.lines)
+                        {
+                            if (l.institutions == null) l.institutions = new ArrayList<>();
+                            if (l.basis == null) l.basis = new ArrayList<>();
+                        }
+                    });
                     default -> problems.add("unknown folder " + folder + " for " + id);
                 }
             }
@@ -199,6 +213,43 @@ public final class Content
          * Government v2: fills null collections a datapack left out, drops unknown climates, governments and traits
          * from the weight maps, and drops leader-trait exclusions that point nowhere.
          */
+        /**
+         * Leader lines (spec 00 Rule 1): a set belongs to a known government or leader trait; a line needs an id and a
+         * context; a government line naming an institution must find it in that government's data, with the basis
+         * section that institution cites. Lines that fail are dropped and recorded in {@link #problems}.
+         */
+        private void leaderLineChecks()
+        {
+            leaderLines.values().removeIf(set -> {
+                final GovernmentDef g = set.government == null ? null : governments.get(set.government);
+                final boolean bad = g == null && (set.trait == null || !leaderTraits.containsKey(set.trait));
+                if (bad)
+                {
+                    problems.add("leader lines " + set.id + ": unknown government or trait");
+                    return true;
+                }
+                set.lines.removeIf(l -> {
+                    if (l.id == null || l.context == null)
+                    {
+                        problems.add("leader lines " + set.id + ": a line without id or context");
+                        return true;
+                    }
+                    for (final String inst : l.institutions)
+                    {
+                        final GovernmentDef.Institution found = g == null ? null
+                            : g.institutions.stream().filter(i -> inst.equals(i.id)).findFirst().orElse(null);
+                        if (found == null || !l.basis.contains("basis-" + g.id + " " + found.source))
+                        {
+                            problems.add("leader lines " + set.id + "/" + l.id + ": institution " + inst + " not in its government or basis wrong");
+                            return true;
+                        }
+                    }
+                    return false;
+                });
+                return false;
+            });
+        }
+
         private void governmentChecks()
         {
             for (final GovernmentDef g : governments.values())
@@ -296,6 +347,7 @@ public final class Content
                 }
                 return bad;
             });
+            leaderLineChecks();
             policies.values().removeIf(d -> {
                 final boolean bad = d.unique() && !governments.containsKey(d.government);
                 if (bad)

@@ -34,6 +34,10 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   morale, Legitimacy, War Support, Influence, AI proposals), and every 10 days an AI faction's council picks a course
   from its ministries' needs, its goals and its leader's traits, logged in the faction's history with the reason
   (visible once you have dealt with that faction). Config `government.ministries`.
+  Phase 3 part 2 (design section 17): AI rulers speak in character, 30 lines per government type plus trait
+  variants, many of them through that government's own institutions (the Assembly votes, the Jarl refers it to the
+  Thing, the Doge defers to the Great Council); answers to proposals carry the ruler's words and the reason. The
+  Faction panel's Diplomacy tab holds an audience with the ruler: title, name, a greeting and proposals sent by envoy.
   Factions, module 02, Phase 1 ([docs/factions/design.md](docs/factions/design.md)): all of a player's colonies form
   one faction; invite other players (`/colonynations faction invite|accept|leave|stay`), who get Officer or Friend rank
   in every faction colony; leaving takes your colonies after 3 days; a lost capital passes to the next settlement by
