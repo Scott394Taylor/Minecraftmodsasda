@@ -6,6 +6,7 @@ import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.util.Rng;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
 import java.util.function.Function;
@@ -22,6 +23,7 @@ import java.util.function.ToDoubleFunction;
  *       review their policies under the player's delegation levels ({@link Delegation}).</li>
  * </ul>
  * Successions and the Polis's elections run with the other leader changes ({@code nation/Succession#day}).
+ * Phase 6: after each faction's day, {@link Reforms#day} counts unrest and moves reforms and risings on.
  * Random draws use their own seeds (faction id, leader seed and day), so they do not disturb other systems' rolls.
  */
 public final class GovernmentDay
@@ -82,6 +84,18 @@ public final class GovernmentDay
     public static void run(final WorldState state, final Content content, final long day, final Settings cfg,
                            final Function<Nation, Delegation.Context> player, final ToDoubleFunction<Nation> playerSupport)
     {
+        run(state, content, day, cfg, player, playerSupport, Reforms.Settings.off());
+    }
+
+    /**
+     * As above, then Phase 6 (design section 21): unrest, reforms and risings ({@link Reforms#day}) for each faction
+     * after its stats moved. Returns what they did, for the news.
+     */
+    public static List<Reforms.Change> run(final WorldState state, final Content content, final long day, final Settings cfg,
+                                           final Function<Nation, Delegation.Context> player, final ToDoubleFunction<Nation> playerSupport,
+                                           final Reforms.Settings reforms)
+    {
+        final List<Reforms.Change> changes = new ArrayList<>();
         for (final Nation n : List.copyOf(state.nations.values()))
         {
             if (n.ended() || n.gov == null || n.government == null || !content.governments.containsKey(n.government))
@@ -130,6 +144,8 @@ public final class GovernmentDay
                     }
                 }
             }
+            changes.addAll(Reforms.day(state, content, n, day, reforms));
         }
+        return changes;
     }
 }

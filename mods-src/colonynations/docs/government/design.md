@@ -21,11 +21,11 @@ Town Hall page and its simulation. It has its own switch: config `government.ena
 | Package | Contents | Needs Minecraft |
 |---|---|---|
 | `data` | `GovernmentDef`, `GovTraitDef`, `LeaderTraitDef`, `ClimateDef`, `PolicyDef` (Phase 2), loaded by `Content` | no |
-| `government` | `Climates`, `GovernmentSelector`, `TraitRoller`, `Governments`, `GovState`, `Council`; Phase 2: `Policies`, `GovStats`, `Successions`, `Delegation`, `GovernmentDay` (pure rules) | no |
+| `government` | `Climates`, `GovernmentSelector`, `TraitRoller`, `Governments`, `GovState`, `Council`; Phase 2: `Policies`, `GovStats`, `Successions`, `Delegation`, `GovernmentDay` (pure rules); Phase 6: `Reforms` | no |
 | `council` | six job entries, `CouncilSeatModule`, `JobCouncillor`, `EntityAICouncillor` | yes |
 | `core/GovernmentService` | server logic: state upkeep, player choice, appointments, the Government page | yes |
 | `ui` | `WindowGovernment`, the Government bookmark in `TownHallTabs` | client |
-| `api/event` | `GovernmentChangedEvent`, `LeaderChangedEvent` | yes |
+| `api/event` | `GovernmentChangedEvent`, `LeaderChangedEvent`; Phase 6: `StabilityThresholdEvent` | yes |
 | `persist` | save schema 2 and its migration | no |
 
 No Mixins. The spec's `policy` and `succession` packages are classes in `government` (Phase 2); `ai`, `war` and
@@ -240,6 +240,9 @@ player factions `delegation`, `reserve` and `advice`. All are additive fields wi
 loads with no policies, no heir and Advisory ministries), so the save schema stays at 2 and no migration is
 needed; `GovState.repair` fills missing collections. Phase 5 part 2 adds `JointProject.heldBy`,
 `War.occupiedByDefender` and `Settlement.hostileTo`, also additive (an older save loads with nobody holding anything).
+Phase 6 adds `lowDays`, `reformStage`, `reformTo`, `reformEnds`, `reformByPlayer`, `reformPaid`, `reformCooldown` and
+`disorderUntil` to `GovState`, additive too (an older save loads with no unrest and nothing under way;
+`ReformsTest.reformStateSurvivesASave`).
 
 Save schema goes from 1 to 2 (`persist/WorldStateJson.migrate1to2`):
 
@@ -293,6 +296,9 @@ the same nations in the same places as before (all earlier simulation and soak t
 | `war.captureRadius` | 16 (4 to 64) | Phase 5 part 2: blocks around an AI town's Town Hall a player must hold to take it (20.3) |
 | `war.captureSeconds` | 300 (10 to 3600) | Phase 5 part 2: seconds the Town Hall area must be held with no guard in it (20.3) |
 | `war.hostileGuards` | true | Phase 5 part 2: while at war, the player faction's members get MineColonies' Hostile rank in the AI's real towns, so their guards attack them (20.3) |
+| `reforms` | true | Phase 6: unrest, AI reforms, the player's Reform page and risings (section 21); off, nothing is counted and a reform or rising under way waits |
+| `revolutions` | true | Phase 6: an AI faction in unrest with Legitimacy below 40 may rise (21.4); off, no new rising. Player factions are never overthrown (D-G19) |
+| `reformCost` | 40 (0 to 100) | Phase 6: Influence a player's reform costs (21.6) |
 
 With `enabled` false the seat modules are still present on the Town Hall (the module list must be the same on
 client and server and is fixed at startup), but nobody can be appointed. AI nations keep a government and its state
@@ -359,7 +365,19 @@ either way, because Colony Nations' diplomacy reads its decision numbers from th
   starts a capture (shown in the War Room), leaving ends it, holding it takes the town (+15), and a white peace gives
   everything back and removes the rank.
 
-The spec's remaining GameTest (200-day soak) belongs to Phase 6.
+- Phase 6 unit tests: `ReformsTest` (12): unrest counts 20 days below 35 and is reported once, the crisis chance
+  (21.2 worked examples), an AI reform from crisis to new government (21.3), the council rejects a reform as often as a
+  policy (4,000 debates), the player's reform project with cost, abandon and cooldown, a player is never overthrown, a
+  rising fades or becomes a revolution (21.4), a Nordic Spruce Jarldom can only have a coup, Kingdom stays Monarchy
+  through 180 revolutions, the same-government opinion moves with a reform, save and load, every text exists. The
+  faction soak reports unrest, reforms and risings.
+- Phase 6 GameTest steps in `GovernmentGameTests.governmentAndCouncilInARealTown`: the Reform page builds, a reform
+  costs `reformCost`, abandoning it gives half back, a start during the cooldown is refused, a decreed reform runs its
+  debate and transition through the server's news path and changes the government; the AI town's faction then rises
+  through the admin command's path (`GovernmentService.forceRevolution`) and gets a new ruler, the revolution's stats
+  and disorder, with the Kingdom and Nordic Spruce pairings intact.
+
+The spec's 200-day soak belongs to Phase 6 part 2.
 
 ## 11. Policies (Phase 2)
 
@@ -1126,3 +1144,118 @@ The GameTest (CI) checks the rank, the clock, the occupation and the War Room on
 its colonies, so that MineColonies' guards really engage a hostile player near an AI Town Hall (and that the AI colony
 ticks while only a hostile player is near) is read from MineColonies' source, not seen (R-G23).
 
+## 21. Reforms and revolutions (Phase 6, part 1)
+
+Spec 01 section 2.2: "Long low Stability can lead to **reform** (peaceful change of government type, chosen from
+culturally eligible types) or **revolution** (event chain; new government, Stability reset low, temporary output
+loss). Players can pursue reform deliberately through a multi-stage project." Section 2 lists what low Stability
+triggers: "unrest, revolts, coups, reforms". Code: `government/Reforms` (pure, `ReformsTest`), `Governments.reform`,
+`GovernmentDay.run` (calls it daily after the stats move), `core/GovernmentService` (news, the Reform page). These
+are game mechanics: no government in the Historical Basis is said to have changed this way, and every number below
+is game balance (D-G20), not a historical claim.
+
+### 21.1 Unrest
+
+```
+unrest day : Stability < 35
+lowDays    : unrest days in a row (back to 0 on a day at 35 or more)
+in unrest  : lowDays >= 20   (news on day 20, history "unrest")
+```
+
+`StabilityThresholdEvent` (API, spec "Stability threshold crossed") fires on the day Stability falls below 35 and on
+the day it is back at 35 or more. Worked example [ReformsTest]: Stability held at 30 gives the crossing on day 1 and
+unrest on day 20, and nothing more; 35 ends it.
+
+### 21.2 An AI faction's crisis
+
+```
+when   : on the faction's review day (every 10 days, staggered by faction id, as policy reviews), in unrest,
+         the government at least 120 days old, no cooldown running, nothing under way
+chance : p = clamp(0.25 + (35 - Stability) / 50, 0.25, 0.75)
+target : weighted pick from the selection weights of section 3 (culture x climate x style pack x personalities)
+         for the capital, the current government left out; a style pack with a fixed pairing keeps only that
+         pairing, so a Nordic Spruce Jarldom has no target
+then   : Legitimacy >= 40 and a target -> the ruler opens a reform (21.3)
+         Legitimacy <  40               -> a rising (21.4), with or without a target (config revolutions)
+```
+
+Worked examples [ReformsTest]: Stability 30 gives `0.25 + 5 / 50 = 0.35`; 34 gives 0.27; 10 gives
+`0.25 + 25 / 50 = 0.75`; 0 is capped at 0.75. A Valeborn Monarchy (culture weights Monarchy 4, Ecclesiastical
+Principality 2, Merchant Republic 1) can change to the Ecclesiastical Principality or the Merchant Republic; Northfolk
+with a Caledonia capital to the Clan Chiefdom, Military Order State or Monarchy, with a Nordic Spruce capital to
+nothing.
+
+### 21.3 Reform
+
+| Stage | Days | What happens |
+|---|---|---|
+| Debate | 10 | At the end the council votes with the policy approval of section 11: the ruler decrees it at Authority 60 or more, otherwise it passes with chance `clamp(0.5 + (L - 50) / 100 + (S - 50) / 200, 0.2, 0.95)` |
+| Rejected | | AI: Legitimacy -5 and no new crisis for 60 days. Player: half the Influence back and no new reform for 30 days |
+| Transition | 20 | Stability -10 at once |
+| Change | | The new government (21.5), Legitimacy -10 |
+
+Worked examples [ReformsTest]: Authority 30, Legitimacy 40, Stability 20 gives `0.5 - 0.10 - 0.15 = 0.25`, and 4,000
+debates are rejected 75% (within 3 points) of the time. A Monarchy at Stability 20, Legitimacy 60, Authority 70 in
+unrest opens a reform on a review day after day 120; the ruler decrees it 10 days later (Stability 20 to 10); 20 days
+after that the faction has its new government, Legitimacy 60 to 50, a new name form (no longer "Kingdom of"), the same
+ruler.
+
+### 21.4 Rising, revolution and coup
+
+- **Rising**: 10 days; Stability -5 at once. At the end it **fades** if Stability is back at 35 or more (no new
+  crisis for 60 days); otherwise a **revolution**.
+- **Revolution**: the faction takes the rising's target (picked at the crisis as for a reform). With no target the
+  rising is a **coup**: the government stays. A coup in a Holy Lordship under Divine Kingship below Stability 25
+  turns it to Council Rule, the rule of section 13.
+- Either way a **new ruler** through the succession code with the outcome "revolution" or "coup" (no heir, none of
+  the succession rule's shocks): a new name, personalities and leader traits; every opinion base is worked out again;
+  the new ruler reviews AI treaties; `LeaderChangedEvent` and the leader news, as for any succession.
+- Then Stability 20, Legitimacy 30, no policies, half the Influence and 30 days of **disorder**: the production
+  modifier of the faction's simulated towns gets -0.25 (output x 0.75; `WorldSim`). No new crisis for 120 days.
+
+Worked example [ReformsTest]: a Monarchy with Influence 60 whose rising (target Merchant Republic) ends on day 400 at
+Stability 15 becomes a Merchant Republic with a new ruler, Stability 20, Legitimacy 30, Influence 30 and no policies;
+its towns produce 25% less on days 400 to 429 and normally from day 430. The same rising at Stability 40 fades.
+
+### 21.5 The change of government
+
+`Governments.reform`, used by reforms and revolutions:
+
+- new institutional traits (section 4 weights for the new government, the capital's climate and the culture; a new
+  seed from the old one and the day);
+- Authority set to the new government's resting value (section 5); Stability, Legitimacy, War Support, Influence,
+  war weariness and the council stay (a reform also keeps the ruler);
+- an AI faction takes the new government's name form (each government has one and only the Monarchy has "Kingdom of",
+  so a Kingdom that changes government changes its name: the Kingdom-Monarchy pairing holds; 180 revolutions in
+  `ReformsTest`); a player's faction keeps its colony's name;
+- policies unique to the old government end, shared ones stay; the heir stays only under an heir-based rule; the Holy
+  Lordship starts in Divine Kingship; a Polis's election clock starts again;
+- opinion: the base with each partner moves by `Relations.SAME_GOVERNMENT` (3) for the government it now shares or no
+  longer shares (a revolution works every base out again with the new ruler);
+- `GovernmentChangedEvent`.
+
+### 21.6 The player's reform (Government tab, Reform page)
+
+The page lists the governments that suit the colony (section 3's player rule, D-G3) except the current one, with
+the council's chance. **Start** costs `reformCost` (40) Influence; then the debate and the transition of 21.3. While
+it runs the page shows the stage and the day it ends, and **Abandon**: during the debate half the Influence comes back,
+during the transition Legitimacy falls by 5; either way no new reform for 30 days (also 30 days after a change).
+Player factions are never overthrown (D-G19): the player is the sovereign (spec section 4, D-G1). Unrest shows on the
+Overview and as news; there is no crisis, rising or coup.
+
+### 21.7 What players see
+
+- News, in chat and in the ledger, to the faction's own members and to every player faction that knows it: unrest,
+  a reform opened, rejected, decreed or approved, the change, a rising, its end, a revolution or a coup (with the
+  leader news for the new ruler).
+- Faction history (`government`: the government and what happened).
+- Faction panel, foreign card: unrest (20 days or more), a reform or rising under way, a revolution's disorder.
+- Government tab: the Reform page and menu line, unrest and a reform under way on the Overview.
+- Operators: `/colonynations government <faction>` adds a reform line; `/colonynations government <faction> revolt`
+  makes an AI faction's rising win now (test tooling).
+
+### 21.8 Soak
+
+The 100-day faction soak (section 15) now runs this. At the current balance no faction's Stability fell below 54.7
+by day 100 (3 seeds), so no unrest and no change happened. Government events and the balance pass (part 2) are where
+Stability gets shocks; the 200-day soak of part 2 reports the government changes (R-G24).

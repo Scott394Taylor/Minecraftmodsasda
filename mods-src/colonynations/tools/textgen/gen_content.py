@@ -17,6 +17,7 @@ import factions as F  # noqa: E402
 import policies as P  # noqa: E402
 import leader_lines as LL  # noqa: E402
 import war as W  # noqa: E402
+import reforms as R  # noqa: E402
 
 STATIC_LANG = {
     # Standings and tiers
@@ -812,6 +813,7 @@ def main(mod_dir):
     P.write(data, lang, write_json)
     LL.write(data, lang, write_json, G.GOVERNMENTS)
     W.write(data, lang, write_json)
+    R.write(data, lang, write_json)
     for pid, p in C.PERSONALITIES.items():
         write_json(os.path.join(data, "personalities", pid + ".json"), {k: v for k, v in p.items() if k != "name"})
         lang[f"colonynations.personality.{pid}"] = p["name"]

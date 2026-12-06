@@ -62,7 +62,7 @@ class FactionSoakTest
     record Report(Map<String, Integer> foundedByGoal, Map<String, Integer> goalDays, int expansionJoins, int seclusionJoins, int unclaimed, Map<String, Integer> signedByClass,
                   Map<String, Long> pairDaysByClass, int conflicts, int cooperative, int raids, int embargoes, int hostilePairs, double firstMs, double worstMs, double totalMs, String goals,
                   Map<String, Integer> successions, Map<String, Integer> policyEvents, Map<String, Integer> policiesHeld, double[] statMeans, double[] statRange, Map<String, Integer> councils, double[] eRange, Map<Integer, Integer> townHalls,
-                  Map<String, Integer> wars, double[] warScore)
+                  Map<String, Integer> wars, double[] warScore, Map<String, Integer> reforms)
     {
         double rate(final String cls)
         {
@@ -149,6 +149,9 @@ class FactionSoakTest
         int embargoes = 0;
         final Map<String, Integer> wars = new TreeMap<>();
         final double[] warScore = {0, 0};
+        // Government Phase 6: unrest, reforms and risings (own seeds, so the rest of the soak rolls as before).
+        final Map<String, Integer> reforms = new TreeMap<>();
+        final com.aexm.colonynations.government.Reforms.Settings reformCfg = new com.aexm.colonynations.government.Reforms.Settings(true, true, ai);
         final Wars.Settings warCfg = Wars.Settings.defaults();
         long first = 0;
         long worst = 0;
@@ -232,7 +235,11 @@ class FactionSoakTest
             }
             Succession.day(state, content, day, rng, ai);
             // Government Phase 2: stats drift, heirs, AI policy reviews (no player factions in this soak).
-            GovernmentDay.run(state, content, day, GovernmentDay.Settings.defaults(), f -> Delegation.Context.UNKNOWN, f -> 50);
+            for (final com.aexm.colonynations.government.Reforms.Change c : GovernmentDay.run(state, content, day, GovernmentDay.Settings.defaults(),
+                f -> Delegation.Context.UNKNOWN, f -> 50, reformCfg))
+            {
+                reforms.merge(c.kind().id(), 1, Integer::sum);
+            }
             for (final Nation n : factions)
             {
                 Network.day(state, content, n, netCfg, day, t -> true);
@@ -306,7 +313,7 @@ class FactionSoakTest
             range[1] = Math.max(range[1], n.gov.stability);
         }
         return new Report(foundedByGoal, goalDays, expansion, seclusion, unclaimed, signedByClass, pairDays, conflicts, cooperative, raids, embargoes, hostile, first / 1e6, worst / 1e6,
-            total / 1e6, goals.toString(), successions, policyEvents, held, means, range, councils, eRange, townHalls, wars, warScore);
+            total / 1e6, goals.toString(), successions, policyEvents, held, means, range, councils, eRange, townHalls, wars, warScore, reforms);
     }
 
     @Test
@@ -333,6 +340,7 @@ class FactionSoakTest
         final Map<Integer, Integer> townHalls = new TreeMap<>();
         final double[] means = new double[5];
         final Map<String, Integer> wars = new TreeMap<>();
+        final Map<String, Integer> reforms = new TreeMap<>();
         double minStability = 100;
         double maxStability = 0;
         for (final long seed : new long[] {1, 2, 3})
@@ -356,6 +364,7 @@ class FactionSoakTest
                 + "worst of days 2-100 %.2f ms%s%n", seed, r.foundedByGoal(), r.unclaimed(), r.signedByClass(), r.pairDaysByClass(), r.conflicts(),
                 r.wars(), r.warScore()[0], r.warScore()[1], r.raids(), r.embargoes(), r.hostilePairs(), r.totalMs(), r.firstMs(), r.worstMs(), r.goals());
             r.wars().forEach((k, v) -> wars.merge(k, v, Integer::sum));
+            r.reforms().forEach((k, v) -> reforms.merge(k, v, Integer::sum));
             r.foundedByGoal().forEach((k, v) -> founded.merge(k, v, Integer::sum));
             r.goalDays().forEach((k, v) -> goalDays.merge(k, v, Integer::sum));
             r.signedByClass().forEach((k, v) -> signed.merge(k, v, Integer::sum));
@@ -387,6 +396,7 @@ class FactionSoakTest
         System.out.printf("[factions] 3 seeds, ministries: council focus changes by ministry:reason %s; seat effectiveness E from %.2f to %.2f; "
             + "factions by capital Town Hall level at day 100 %s%n", councils, eRange[0], eRange[1], townHalls);
         System.out.printf("[factions] 3 seeds, wars (Government Phase 4): %s%n", wars);
+        System.out.printf("[factions] 3 seeds, unrest, reforms and risings (Government Phase 6): %s%n", reforms);
         assertTrue(worst < 50, "a day of 10 factions costs under one 50 ms tick: " + worst);
         // Within 100 days most soak capitals reach only Town Hall 2 (the Steward alone; local run: 27 of 30, the other 3 at
         // level 3 with the Envoy), so few factions have a choice of ministries; MinistriesTest covers the arbitration.

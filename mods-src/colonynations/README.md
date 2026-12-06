@@ -58,6 +58,11 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   takes an AI town by holding the area around its Town Hall (16 blocks, 300 seconds) while none of its guards is in it,
   and during the war that town's guards treat the faction's members as hostile (MineColonies' Hostile rank, taken back
   at peace). A taken town is occupied, not handed over.
+  Government Phase 6 part 1 (design section 21): long low Stability (below 35 for 20 days) is unrest. An AI faction in
+  unrest may reform its government to another type its culture allows (a council debate and vote, then a transition)
+  or, with low Legitimacy, rise in revolution: a new government or a coup, a new ruler, and 30 days of lower output.
+  Your own faction is never overthrown; you can reform your government from the Reform page of the Government tab
+  (Influence, a council vote, a transition). Config `government.reforms`, `revolutions`, `reformCost`.
   Factions, module 02, Phase 1 ([docs/factions/design.md](docs/factions/design.md)): all of a player's colonies form
   one faction; invite other players (`/colonynations faction invite|accept|leave|stay`), who get Officer or Friend rank
   in every faction colony; leaving takes your colonies after 3 days; a lost capital passes to the next settlement by

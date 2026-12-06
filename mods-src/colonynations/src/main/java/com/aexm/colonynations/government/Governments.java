@@ -100,6 +100,51 @@ public final class Governments
         return st;
     }
 
+    /**
+     * Phase 6 (design section 21.4): the faction changes to government {@code target} by reform or revolution. New
+     * institutional traits (from a new seed: the old seed mixed with the day), Authority set to the new government's
+     * resting value, the name form of the new government (AI factions; a player faction keeps its colony's name),
+     * unique policies of the old government dropped, a new succession record (no heir under a rule without heirs,
+     * Holy Lordship back in Divine Kingship, no Polis election held yet). Stability, Legitimacy, War Support,
+     * Influence, war weariness, the council and the ruler stay. Callers apply the shocks.
+     */
+    public static void reform(final Nation n, final Content content, final String target, final long day)
+    {
+        final GovState st = n.gov;
+        final GovernmentDef def = content.governments.get(target);
+        if (st == null || def == null)
+        {
+            return;
+        }
+        n.government = target;
+        st.seed = Rng.mix(st.seed ^ (day + 1) * 0x9E3779B97F4A7C15L);
+        st.since = day;
+        final CultureDef culture = n.culture == null ? null : content.cultures.get(n.culture);
+        st.traits = TraitRoller.governmentTraits(content, target, st.climate, culture, new SplittableRandom(Rng.mix(st.seed ^ TRAIT_SALT)),
+            TraitRoller.COUNT);
+        set(st, "authority", resting(st, def, content, "authority"));
+        if (n.isAi())
+        {
+            final String form = nameForm(def, st.seed);
+            if (form != null)
+            {
+                n.nameForm = form;
+            }
+        }
+        st.policies.removeIf(id -> {
+            final com.aexm.colonynations.data.PolicyDef p = content.policies.get(id);
+            return p == null || p.unique() && !target.equals(p.government);
+        });
+        st.rejectedUntil.clear();
+        st.mode = null;
+        st.electedDay = -1;
+        if (!Successions.rule(content, n).heir())
+        {
+            st.heir = null;
+            st.heirSince = -1;
+        }
+    }
+
     /** The current leader's traits follow from the leader seed, so a succession re-rolls them without other rolls. */
     public static List<String> rollLeaderTraits(final Content content, final long leaderSeed)
     {

@@ -11,11 +11,11 @@ Per-addon detail (next phases, open questions): `handoff.md`.
 | #6 | `chore/repo-scaffold` | Charter repo layout: `pack/` snapshot of configs, issue and PR templates, `checks.yml` (JSON/TOML parse, no JARs/logs/saves/secrets), `docs/` (CHANGELOG, CONTRIBUTING, CREDITS, DECISIONS, KNOWN_ISSUES), `.gitignore` | Open since 2026-12-02. It has no check runs at all: they never started during that day's GitHub Actions outage. Its `build-mods` job only builds folders that have a `gradlew`, and no addon has one. Closes #4. |
 | #8 | `claude/project-thread-wubf2u` | Colony Trade 0.1.0 | Open. Scott tested trading in game: OK. |
 | #18 | `claude/project-thread-7dtlq4` | Colony Freight Dispatcher fix | Open, ready for review, CI green |
-| #38 | `claude/project-thread-y3grm8` | Colony Nations 0.18.0-government5b: Government (Factions 01) Phase 5 part 2: sieges of contested joint projects and taking AI towns | Opened 2026-12-06 by the Factions thread; merged by it when CI is green (Scott's full permission for specs 00-08) |
+| #39 | `claude/project-thread-y3grm8` | Colony Nations 0.19.0-government6: Government (Factions 01) Phase 6 part 1: unrest, reforms, revolutions and the player's Reform page | Opened 2026-12-06 by the Factions thread; merged by it when CI is green (Scott's full permission for specs 00-08) |
 
 Merged (all by Scott): #9 Colony Minds Phase 0; #10, #20 Colony Relations Phases 0 to 4; #11, #19 Colony Nations
 Phases 0 to 6 and 6.1; #23 Government v2 Phase 0 and 1 (Factions 01); #26 the issue #24 fix and #27 Factions 02 Phase 1
-#28 Factions 02 Phase 2, #29 Phase 3, #30 Phase 4, #31 Phase 5, #32 Government Phase 2, #33 Phase 3 part 1, #34 Phase 3 part 2, #36 Phase 4 and #37 Phase 5 part 1 (all eleven merged by the Factions thread under Scott's full permission); #12 to #17 Colony Freight Phases 0 to 6b;
+#28 Factions 02 Phase 2, #29 Phase 3, #30 Phase 4, #31 Phase 5, #32 Government Phase 2, #33 Phase 3 part 1, #34 Phase 3 part 2, #36 Phase 4, #37 Phase 5 part 1 and #38 Phase 5 part 2 (all twelve merged by the Factions thread under Scott's full permission); #12 to #17 Colony Freight Phases 0 to 6b;
 #22 the first version of these Claude Code docs. #21 (Government v2) was merged into PR #19's branch
 `claude/project-thread-y09okx` nine seconds after #19 itself, so it never reached `main` directly; #23 carried the
 same work to `main`. Don't reuse `claude/project-thread-y09okx`.
