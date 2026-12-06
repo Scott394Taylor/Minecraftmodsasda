@@ -14,6 +14,7 @@ import com.aexm.colonyfreight.core.FreightText;
 import com.aexm.colonyfreight.courier.Specialization;
 import com.aexm.colonyfreight.data.ColonyFreightData;
 import com.aexm.colonyfreight.dispatch.DispatcherProfile;
+import com.aexm.colonyfreight.dispatch.KpiDays;
 import com.aexm.colonyfreight.dispatch.KpiWindow;
 import com.aexm.colonyfreight.dispatch.PriorityClass;
 import com.aexm.colonyfreight.dispatch.TaskBoard;
@@ -89,12 +90,25 @@ public final class DispatchViewService
                     FreightActions.setRole(colony, data, p.citizenId(), sp);
                 }
             }
+            case DispatchActionPayload.PIN -> feedback(player, DispatchService.pin(colony, data, p.value()), "pin");
+            case DispatchActionPayload.CANCEL -> feedback(player, DispatchService.cancel(colony, p.value()), "cancel");
+            case DispatchActionPayload.REASSIGN -> feedback(player, DispatchService.reassign(colony, data, p.value()), "reassign");
+            case DispatchActionPayload.RULE_B1 -> RuleActions.button(player, colony, data, p.value(), true);
+            case DispatchActionPayload.RULE_B2 -> RuleActions.button(player, colony, data, p.value(), false);
+            case DispatchActionPayload.RULE_REMOVE -> RuleActions.remove(colony, data, p.value());
+            case DispatchActionPayload.RULE_ADD_HELD -> RuleActions.addHeld(player, data);
+            case DispatchActionPayload.ZONE_CLEAR -> RuleActions.clearZone(data, p.value());
             default ->
             {
                 return;
             }
         }
         PacketDistributor.sendToPlayer(player, build(player, colony, wh, data));
+    }
+
+    private static void feedback(final ServerPlayer player, final DispatchService.ManualResult r, final String action)
+    {
+        player.displayClientMessage(Component.translatable("colonyfreight.gui.action." + action + "." + r.name().toLowerCase(Locale.ROOT)), true);
     }
 
     private static IColony colony(final ServerPlayer player, final int colonyId, final ResourceLocation dimension, final Action needed)
@@ -160,7 +174,8 @@ public final class DispatchViewService
             day.completed(), FreightText.seconds(day.meanLeadTicks()), FreightText.seconds(day.p90LeadTicks()));
 
         return new DispatchViewPayload(wh.getPosition(), canManage, data.enabled, status, dispatcherLine, summary,
-            board(colony, data, now), couriers(wh, data), candidates(colony, data), stock(colony, data));
+            board(colony, data, now), couriers(wh, data, now), candidates(colony, data), stock(colony, data),
+            FreightViews.kpis(data, now), FreightViews.rules(colony, data), FreightViews.zones(data), FreightViews.map(colony, data, now));
     }
 
     private static List<DispatchViewPayload.BoardLine> board(final IColony colony, final ColonyFreightData data, final long now)
@@ -182,10 +197,13 @@ public final class DispatchViewService
                 ? Component.translatable("colonyfreight.board.queued")
                 : FreightText.assignedTo(colony, r.courierId, data.assignNotes.get(r.id));
             final Component reason = Component.translatable("colonyfreight.reason." + r.classification.reason());
+            final long eta = FreightViews.eta(data, r, now);
+            final Component etaText = Component.translatable(eta < 0 ? "colonyfreight.gui.eta.unknown" : "colonyfreight.gui.eta", FreightText.duration(eta));
             final Component detail = data.shortSince.containsKey(r.id)
                 ? Component.translatable("colonyfreight.gui.board.short", FreightText.seconds(now - r.firstSeen), reason)
-                : Component.translatable("colonyfreight.gui.board.detail", who, FreightText.seconds(now - r.firstSeen), reason);
-            out.add(new DispatchViewPayload.BoardLine(r.classification.priorityClass().key(), main, detail));
+                : Component.translatable("colonyfreight.gui.board.detail_eta", who, FreightText.seconds(now - r.firstSeen), etaText, reason);
+            out.add(new DispatchViewPayload.BoardLine(r.id, r.classification.priorityClass().key(), r.kind.name().toLowerCase(Locale.ROOT),
+                data.pinned.contains(r.id), main, detail));
         }
         return out;
     }
@@ -242,7 +260,7 @@ public final class DispatchViewService
         return out.size() > DispatchViewPayload.MAX_STOCK_LINES ? new ArrayList<>(out.subList(0, DispatchViewPayload.MAX_STOCK_LINES)) : out;
     }
 
-    private static List<DispatchViewPayload.CourierLine> couriers(final IWareHouse wh, final ColonyFreightData data)
+    private static List<DispatchViewPayload.CourierLine> couriers(final IWareHouse wh, final ColonyFreightData data, final long now)
     {
         final List<DispatchViewPayload.CourierLine> out = new ArrayList<>();
         final CourierAssignmentModule module = wh.getModule(CourierAssignmentModule.class);
@@ -262,9 +280,13 @@ public final class DispatchViewService
             }
             final Specialization sp = data.specializations.getOrDefault(c.getId(), Specialization.GENERALIST);
             final String state = c.isAsleep() ? "asleep" : c.isWorking() ? "working" : "resting";
+            final double[] today = data.courierToday.get(c.getId());
+            final boolean fresh = today != null && today[0] == KpiDays.dayOf(now);
+            final String busy = fresh && today[1] > 0 ? Math.round(100.0 * today[2] / today[1]) + "%" : "-";
+            final long blocks = fresh ? Math.round(today[3]) : 0;
             out.add(new DispatchViewPayload.CourierLine(c.getId(), c.getName(), sp.key(),
-                Component.translatable("colonyfreight.gui.courier.detail", job.getTaskQueue().size(), job.getMaxParallelDeliveries(),
-                    Component.translatable("colonyfreight.courier_state." + state))));
+                Component.translatable("colonyfreight.gui.courier.detail_today", job.getTaskQueue().size(), job.getMaxParallelDeliveries(),
+                    Component.translatable("colonyfreight.courier_state." + state), busy, blocks)));
         }
         return out;
     }

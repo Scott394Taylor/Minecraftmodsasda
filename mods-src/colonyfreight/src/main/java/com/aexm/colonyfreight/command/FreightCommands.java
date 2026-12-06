@@ -4,6 +4,7 @@ import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.core.DispatchService;
 import com.aexm.colonyfreight.core.FreightActions;
 import com.aexm.colonyfreight.core.FreightState;
+import com.aexm.colonyfreight.net.FreightViews;
 import com.aexm.colonyfreight.core.FreightText;
 import com.aexm.colonyfreight.core.StockService;
 import com.aexm.colonyfreight.storage.Ledger;
@@ -105,6 +106,7 @@ public final class FreightCommands
         root.then(zone);
         root.then(Commands.literal("stock").executes(FreightCommands::stock));
         root.then(Commands.literal("count").executes(FreightCommands::countHistory));
+        root.then(Commands.literal("kpi").executes(FreightCommands::kpi));
         root.then(Commands.literal("ledger").executes(ctx -> ledger(ctx, 10))
             .then(Commands.argument("count", IntegerArgumentType.integer(1, 50)).executes(ctx -> ledger(ctx, IntegerArgumentType.getInteger(ctx, "count")))));
         NetworkCommands.attach(root);
@@ -467,6 +469,23 @@ public final class FreightCommands
         ctx.getSource().sendSuccess(() -> z == null
             ? Component.translatable("colonyfreight.command.zone.cleared")
             : Component.translatable("colonyfreight.command.zone.set", Component.translatable("colonyfreight.zone." + z.key())), true);
+        return 1;
+    }
+
+    /** Phase 6: the KPI panel in chat (today's value and a 7-day sparkline per KPI). */
+    private static int kpi(final CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException
+    {
+        final ServerPlayer player = ctx.getSource().getPlayerOrException();
+        final IColony colony = colonyHere(ctx, player, Action.ACCESS_HUTS);
+        final ColonyFreightData data = colony == null ? null : FreightState.data(colony);
+        if (data == null)
+        {
+            return 0;
+        }
+        for (final Component line : FreightViews.kpis(data, colony.getWorld().getGameTime()))
+        {
+            ctx.getSource().sendSuccess(() -> line, false);
+        }
         return 1;
     }
 

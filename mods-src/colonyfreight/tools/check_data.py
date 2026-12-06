@@ -23,6 +23,9 @@ ZONES = ["bulk", "pick", "tools", "food", "intermediates", "overflow"]
 ADVICE = ["overflow", "slot_a", "misplaced", "dead_stock"]
 DEPOT_STATES = ["stocked", "in_transit", "wait_stock", "order"]
 # Keys MineColonies builds from our registry names (block item name, BuildingEntry#getTranslationKey + ".desc").
+KPIS = ["lead_mean", "lead_p90", "on_time", "backlog", "utilization", "distance_per_stack", "stockouts", "fill", "discrepancies"]
+FILTERS = ["all", "critical", "high", "normal", "low", "deliveries", "pickups"]
+ACTIONS = [f"{a}.{r}" for a in ("pin", "cancel", "reassign") for r in ("ok", "gone", "started", "no_courier", "not_active")]
 FIXED_KEYS = ["block.colonyfreight.blockhutdepot", "com.colonyfreight.building.depot", "com.colonyfreight.building.depot.desc",
               "block.colonyfreight.blockhutfreightdock", "com.colonyfreight.building.freightdock", "com.colonyfreight.building.freightdock.desc"]
 
@@ -49,7 +52,8 @@ def main(root: pathlib.Path) -> int:
     for f in (root / "src/main/java").rglob("*.java"):
         used.update(re.findall(r'"(colonyfreight\.[a-z0-9_.]+[a-z0-9_])"', f.read_text(encoding="utf-8")))
     for prefix, values in (("class", CLASSES), ("kind", KINDS), ("reason", REASONS), ("mode", MODES), ("spec", SPECS), ("courier_state", COURIER_STATES),
-                             ("zone", ZONES), ("advice", ADVICE), ("depot.state", DEPOT_STATES)):
+                             ("zone", ZONES), ("advice", ADVICE), ("depot.state", DEPOT_STATES),
+                             ("kpi", KPIS), ("gui.filter", FILTERS), ("gui.action", ACTIONS)):
         used.update(f"colonyfreight.{prefix}.{v}" for v in values)
     used.update(FIXED_KEYS)
     for key in sorted(used):

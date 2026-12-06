@@ -2,8 +2,10 @@ package com.aexm.colonyfreight.data;
 
 import com.aexm.colonyfreight.courier.Specialization;
 import com.aexm.colonyfreight.dispatch.Classification;
+import com.aexm.colonyfreight.dispatch.KpiDays;
 import com.aexm.colonyfreight.dispatch.KpiWindow;
 import com.aexm.colonyfreight.dispatch.PriorityClass;
+import com.aexm.colonyfreight.dispatch.Pos;
 import com.aexm.colonyfreight.dispatch.PriorityRules;
 import com.aexm.colonyfreight.dispatch.TaskBoard;
 import com.aexm.colonyfreight.dispatch.TaskKind;
@@ -15,6 +17,7 @@ import com.aexm.colonyfreight.storage.StockAdvice;
 import com.aexm.colonyfreight.storage.Zone;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 
 import java.util.ArrayDeque;
@@ -74,6 +77,11 @@ public final class ColonyFreightData
     public final Map<String, List<Box>> manualDistricts = new TreeMap<>();
     public final Map<String, double[]> autoCentroids = new HashMap<>();
 
+    // Phase 6: daily KPI counters and pinned tasks (saved).
+    public final KpiDays kpiDays = new KpiDays();
+    /** Task ids the player pinned (+pinBonus effective priority until the task leaves the board). */
+    public final Set<String> pinned = new HashSet<>();
+
     public static final int MAX_COUNT_HISTORY = 40;
     public static final int MAX_RESERVATION_ISSUES = 20;
 
@@ -99,6 +107,13 @@ public final class ColonyFreightData
     public DistrictPlanner.Plan districtPlan = DistrictPlanner.Plan.empty();
     public long nextDistrictTick;
     public boolean districtsDirty = true;
+    // Phase 6 runtime: courier position samples for the distance KPI, the last KPI sample tick, and the requests
+    // already counted as stockouts (assigned to MineColonies' player resolver).
+    public final Map<Integer, Pos> lastCourierPos = new HashMap<>();
+    public long lastKpiTick = -1;
+    public final Set<String> stockoutSeen = new HashSet<>();
+    /** Per courier, today only (runtime, starts over after a restart): {day, awake ticks, busy ticks, blocks}. */
+    public final Map<Integer, double[]> courierToday = new HashMap<>();
 
     private static int ledgerCapacity()
     {
@@ -173,6 +188,10 @@ public final class ColonyFreightData
             k.putLong("lead", s.leadTicks());
             k.putString("class", s.priorityClass().key());
             k.putBoolean("failed", s.failed());
+            if (s.hut() != 0L)
+            {
+                k.putLong("hut", s.hut());
+            }
             kpi.add(k);
         }
         tag.put("kpi", kpi);
@@ -246,6 +265,31 @@ public final class ColonyFreightData
             autos.add(t);
         });
         tag.put("autoDistricts", autos);
+
+        // Phase 6
+        final ListTag kd = new ListTag();
+        kpiDays.all().forEach((day, v) -> {
+            final CompoundTag t = new CompoundTag();
+            t.putLong("day", day);
+            t.putLong("awake", v.awakeTicks);
+            t.putLong("busy", v.busyTicks);
+            t.putDouble("dist", v.distance);
+            t.putInt("stacks", v.stacks);
+            t.putInt("stockouts", v.stockouts);
+            t.putInt("disc", v.discrepancy);
+            t.putInt("fillUsed", v.fillUsed);
+            t.putInt("fillTotal", v.fillTotal);
+            t.putIntArray("backlog", v.backlog);
+            t.putBoolean("backlogSeen", v.backlogSeen);
+            kd.add(t);
+        });
+        tag.put("kpiDays", kd);
+        final ListTag pins = new ListTag();
+        for (final String id : pinned)
+        {
+            pins.add(StringTag.valueOf(id));
+        }
+        tag.put("pinned", pins);
         return tag;
     }
 
@@ -309,7 +353,8 @@ public final class ColonyFreightData
         {
             final CompoundTag k = kpi.getCompound(i);
             final PriorityClass c = PriorityClass.parse(k.getString("class"));
-            d.board.kpis().add(new KpiWindow.Sample(k.getLong("t"), k.getLong("lead"), c == null ? PriorityClass.NORMAL : c, k.getBoolean("failed")));
+            d.board.kpis().add(new KpiWindow.Sample(k.getLong("t"), k.getLong("lead"), c == null ? PriorityClass.NORMAL : c, k.getBoolean("failed"),
+                k.getLong("hut")));
         }
 
         // Phase 3 keys; absent in older saves, which then start with empty storage data.
@@ -383,6 +428,31 @@ public final class ColonyFreightData
         {
             final CompoundTag t = autos.getCompound(i);
             d.autoCentroids.put(t.getString("name"), new double[] {t.getDouble("x"), t.getDouble("z")});
+        }
+
+        // Phase 6 keys; absent in older saves.
+        final ListTag kd = tag.getList("kpiDays", Tag.TAG_COMPOUND);
+        for (int i = 0; i < kd.size(); i++)
+        {
+            final CompoundTag t = kd.getCompound(i);
+            final KpiDays.Day v = new KpiDays.Day();
+            v.awakeTicks = t.getLong("awake");
+            v.busyTicks = t.getLong("busy");
+            v.distance = t.getDouble("dist");
+            v.stacks = t.getInt("stacks");
+            v.stockouts = t.getInt("stockouts");
+            v.discrepancy = t.getInt("disc");
+            v.fillUsed = t.contains("fillUsed") ? t.getInt("fillUsed") : -1;
+            v.fillTotal = t.contains("fillTotal") ? t.getInt("fillTotal") : -1;
+            final int[] b = t.getIntArray("backlog");
+            System.arraycopy(b, 0, v.backlog, 0, Math.min(b.length, v.backlog.length));
+            v.backlogSeen = t.getBoolean("backlogSeen");
+            d.kpiDays.put(t.getLong("day"), v);
+        }
+        final ListTag pins = tag.getList("pinned", Tag.TAG_STRING);
+        for (int i = 0; i < pins.size(); i++)
+        {
+            d.pinned.add(pins.getString(i));
         }
         return d;
     }

@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * C2S: a button in the Dispatch tab. {@code action} is one of {@link #MODE_DISPATCH}, {@link #MODE_VANILLA},
- * {@link #SEAT} (citizenId), {@link #CLEAR_SEAT}, {@link #ROLE} (citizenId, value = role key).
+ * {@link #SEAT} (citizenId), {@link #CLEAR_SEAT}, {@link #ROLE} (citizenId, value = role key), and the Phase 6 task, rule and zone actions below.
  * The server validates everything again; the client never changes state itself.
  */
 public record DispatchActionPayload(int colonyId, ResourceLocation dimension, BlockPos warehouse, String action, int citizenId,
@@ -22,6 +22,17 @@ public record DispatchActionPayload(int colonyId, ResourceLocation dimension, Bl
     public static final String SEAT = "seat";
     public static final String CLEAR_SEAT = "clear_seat";
     public static final String ROLE = "role";
+    // Phase 6 (value = task id): pin/unpin, cancel the hut's request, move to the next courier.
+    public static final String PIN = "pin";
+    public static final String CANCEL = "cancel";
+    public static final String REASSIGN = "reassign";
+    // Phase 6 (value = rule key, see DispatchViewPayload.RuleLine): first/second button, remove; add a rule for the held item.
+    public static final String RULE_B1 = "rule_b1";
+    public static final String RULE_B2 = "rule_b2";
+    public static final String RULE_REMOVE = "rule_remove";
+    public static final String RULE_ADD_HELD = "rule_add_held";
+    // Phase 6 (citizenId unused, value = rack position as a number): clear a rack's zone.
+    public static final String ZONE_CLEAR = "zone_clear";
 
     public static final Type<DispatchActionPayload> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(ColonyFreight.MOD_ID, "dispatch_action"));
@@ -32,7 +43,7 @@ public record DispatchActionPayload(int colonyId, ResourceLocation dimension, Bl
         BlockPos.STREAM_CODEC, DispatchActionPayload::warehouse,
         ByteBufCodecs.stringUtf8(32), DispatchActionPayload::action,
         ByteBufCodecs.VAR_INT, DispatchActionPayload::citizenId,
-        ByteBufCodecs.stringUtf8(32), DispatchActionPayload::value,
+        ByteBufCodecs.stringUtf8(DispatchViewPayload.MAX_KEY), DispatchActionPayload::value,
         DispatchActionPayload::new);
 
     @Override

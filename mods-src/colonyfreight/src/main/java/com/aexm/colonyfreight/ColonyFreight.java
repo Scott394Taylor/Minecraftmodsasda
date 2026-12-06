@@ -21,6 +21,7 @@ import com.aexm.colonyfreight.integration.Companions;
 import com.aexm.colonyfreight.integration.CompatDetector;
 import com.aexm.colonyfreight.net.FreightNetwork;
 import com.aexm.colonyfreight.ui.DispatchModules;
+import com.aexm.colonyfreight.ui.HutDeliveriesModules;
 import com.minecolonies.api.colony.IColony;
 import com.mojang.logging.LogUtils;
 import net.minecraft.world.item.ItemStack;
@@ -86,6 +87,8 @@ public final class ColonyFreight
             CompatDetector.logFindings();
             // Warehouse window "Dispatch" tab (docs/09 Q2): a view-only MineColonies module, nothing saved.
             DispatchModules.attachToWarehouse();
+            // Phase 6: "Deliveries" tab on every other hut (expected wait, open courier tasks), view-only as well.
+            HutDeliveriesModules.attachToAll();
             // Phase 4: lets MineColonies save and sync the Depot's request resolver.
             DepotRequestResolverFactory.register();
         });

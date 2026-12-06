@@ -10,7 +10,7 @@
 | **3 (this PR)** | Stock reservations per rack (no two couriers sent for the same stack), rack zones (`/colonyfreight zone`), ABC velocity classes, storage advice (overflow, misplaced, fast movers, dead stock), movement ledger, daily cycle count with discrepancy events, Stock page in the Dispatch tab (no new buildings: Q2/Q8) | CI green (build + JUnit, incl. `ReservationBookTest`). **Still open:** in game, two deliveries from one rack never exceed its stock; a stack taken by hand shows up as "left without a courier task" the next day; the Stock page matches the racks |
 | **4 (this PR)** | Districts (auto k-means + player boxes by command), Depot building with 5 generated blueprint levels, forward stock (player and automatic rules), replenishment through normal MineColonies requests, Depot tab, district/depot commands | CI green (build + JUnit + blueprint check). Benchmark: met **in a model** (`RunLengthModel`, docs/02 3.1): 300.3 -> 178.1 blocks per stack (41%) for neighbourhoods 150 blocks out, 61.7 -> 45.9 (26%) at 30 blocks. **Still open:** the Depot replenishment GameTest (needs a running game); in game, the build tool lists and places the Depot; a hut in a Depot's district is served from the Depot; a Depot below min orders exactly one restock |
 | **5 (this PR)** | Freight Dock building (5 generated blueprint levels, staging, put-away through MineColonies pickups, Dock tab, `dock` commands, API `receiveFreight`); companion links over IMC (route costs, crew pairing with native spouse fallback, planned demand, `freight_dock` for caravans); pack animals / carts research (Q7: not built, docs/03 section 9) | CI green (build + JUnit + blueprint check). Each companion optional: met, Colony Freight runs with none (all links optional, `CompatDetector` only logs). **Still open:** caravan freight staged and put away **in game**: needs a companion to send caravans through `freight_dock` (docs/07) or a test with `/colonyfreight dock receive`; the build tool places the Dock; a Dock pickup is assigned and the Dock empties into the Warehouse |
-| 6 | Remaining BlockUI windows (Network Map, Stock Rules, Zones, Priority Rules), KPI trends, benchmark, balance pass | Benchmark report with real numbers |
+| **6 (two PRs)** | **6a (this PR):** the rest of the Dispatch tab (board filter, pin, reassign, cancel, ETA; KPIs, Rules, Zones and Network Map pages), all 9 KPIs with 7-day history, the hut Deliveries tab, `/colonyfreight kpi`, balance review (docs/10). **6b (next PR):** benchmark harness and GameTests on GitHub Actions (Scott chose GitHub for long runs, 2026-12-05) | 6a: CI green (build + JUnit). 6b: benchmark report with real numbers |
 
 ## Benchmark harness (Phase 6, design)
 
@@ -33,8 +33,9 @@
 | Addon removal: save, remove jar, load; all items in racks or courier inventories, colony ticks | 1/2 |
 | Depot replenishment: stock below reorder point creates exactly one replenishment task of the right size | 4 |
 | Dock put-away: received freight creates one pickup, couriers move all of it to the Warehouse, ledger shows IN lines | 5 |
+| KPI sampling: utilization and distance counters grow while couriers work; vanilla mode records them too | 6 |
 
 JUnit tests cover all pure logic: Phase 1 `AgingModelTest`, `PriorityRulesTest`, `DispatcherProfileTest`,
 `QueuePlannerTest` (including the native pick formula example), `TaskBoardTest`, `KpiWindowTest`; Phase 2
 `BatcherTest`, `AssignmentScorerTest` (docs worked example), `SolverTest`; Phase 5 `CrewPairingTest`,
-`RouteMetricTest`, `PlannedDemandTest`, `DockPlannerTest`.
+`RouteMetricTest`, `PlannedDemandTest`, `DockPlannerTest`; Phase 6 `KpiReportTest`, `BoardFilterTest`, `NetworkMapTest`.

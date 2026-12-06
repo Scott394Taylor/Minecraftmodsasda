@@ -63,16 +63,16 @@ Removing the jar: couriers simply work through the tasks already in their queues
 | Package | Phase 1 content |
 | --- | --- |
 | `api` | `IColonyFreightApi` (v1), `IPriorityRule`, `FreightTaskView`, events `FreightTaskEvent.Created/Assigned/Completed/Failed` |
-| `dispatch` | Pure Java, unit tested: `RouteMetric` (Phase 5), `PriorityClass`, `AgingModel`, `PriorityRules`, `DispatcherProfile`, `QueuePlanner`, `TaskBoard`, `KpiWindow`, `NativePickModel` |
+| `dispatch` | Pure Java, unit tested: `KpiDays`, `KpiReport`, `BoardFilter` (Phase 6), `RouteMetric` (Phase 5), `PriorityClass`, `AgingModel`, `PriorityRules`, `DispatcherProfile`, `QueuePlanner`, `TaskBoard`, `KpiWindow`, `NativePickModel` |
 | `core` | `DispatchService` (the only class touching MineColonies queues), `FreightScheduler`, `FreightState`, `FreightActions` (player changes shared by commands and the tab), `FreightText` |
 | `data` | `FreightSavedData` (versioned, migrations), `ColonyFreightData`, `PriorityRulesLoader` (datapack) |
 | `config` | `FreightConfig` (server config) |
 | `command` | `/colonyfreight` |
 | `integration` | `CompatDetector`; Phase 5 `Companions` (IMC links, docs/07 "Companion protocol") and the pure `CrewAffinityProvider` |
 | `courier` | `Specialization` (roles), `CourierQueues` (Phase 2) |
-| `ui`, `net` | Warehouse Dispatch tab: `DispatchModules` (adds the view-only module), `DispatchModuleView`, `WindowDispatch`; payloads and `DispatchViewService` (Phase 2, docs/09 Q2) |
+| `ui`, `net` | Warehouse Dispatch tab: `DispatchModules` (adds the view-only module), `DispatchModuleView`, `WindowDispatch`; payloads and `DispatchViewService` (Phase 2, docs/09 Q2). Phase 6: `NetworkMapPane`, `FreightViews` (KPI, Rules, Zones, Map pages; ETA), `RuleActions`; hut Deliveries tab `HutDeliveriesModules`, `HutDeliveriesModuleView`, `WindowHutDeliveries`, `HutViewService` and its payloads |
 | `storage` | Phase 3, pure Java: `PlannedDemand` (Phase 5), `Zone`, `ReservationBook`, `Ledger`, `Abc`, `StockFlow`, `StockAdvice`; MineColonies side in `core.StockService` |
-| `network` | Phase 4-5, pure Java: `DockPlanner` (Phase 5), `Box`, `DistrictPlanner` (boxes + k-means), `DemandStats`, `Replenishment`, `ForwardStockPlanner`, `RunLengthModel` (benchmark model); MineColonies side in `core.DistrictService`, `core.DepotService` |
+| `network` | Phase 4-6, pure Java: `TrafficMap`, `MapProjection` (Phase 6), `DockPlanner` (Phase 5), `Box`, `DistrictPlanner` (boxes + k-means), `DemandStats`, `Replenishment`, `ForwardStockPlanner`, `RunLengthModel` (benchmark model); MineColonies side in `core.DistrictService`, `core.DepotService` |
 | `building` | Phase 4 Depot: `FreightBuildings` (registries), `BlockHutDepot`, `BuildingDepot`, `DepotModules`, `DepotModule` (forward stock, orders, resolver), `DepotRequestResolver` + factory; window `ui.WindowDepot` / `ui.DepotModuleView`; commands `command.NetworkCommands`. Phase 5 Freight Dock: `BlockHutFreightDock`, `BuildingFreightDock`, `DockModules`, `DockModule` (staging + put-away); `core.DockService` (receiving); window `ui.WindowDock` / `ui.DockModuleView`; commands `command.DockCommands` |
 | `mixin` | Intentionally empty |
 
@@ -102,3 +102,12 @@ stock query (on-hand / reserved / available), stockout, overflow and discrepancy
   and assigns it like any other pickup.
 - **Scoring**: `DispatchService` builds the `AssignmentScorer` with `Companions.routeMetric(colony)` and
   `Companions.crew(colony)`; `StockService` adds `Companions.plannedDemand(colony)` to ABC and dead-stock counts.
+
+## 8. Phase 6 data flow
+
+- Every scan (both modes) `DispatchService.sampleKpis` adds courier awake/busy ticks and distance, the backlog
+  snapshot and new stockouts to `ColonyFreightData.kpiDays`; finished deliveries add stacks; `StockService` adds
+  Warehouse fill and count discrepancies. `kpiDays` (8 days) and pinned task ids are saved with the colony.
+- The Dispatch tab's view payload carries every page; `FreightViews` builds the KPI, Rules, Zones and Map pages.
+  Buttons come back as `DispatchActionPayload` actions (pin, cancel, reassign, rule and zone actions).
+- A hut's Deliveries tab sends `RequestHutViewPayload`; `HutViewService` answers with `HutViewPayload` lines.

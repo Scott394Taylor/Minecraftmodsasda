@@ -97,6 +97,8 @@ public final class StockService
             PlannedDemand.withPlanned(data.ledger.picksSince(now - abcWindow), planned, FreightConfig.ABC_WINDOW_DAYS.get(), PlannedDemand.ITEMS_PER_PICK),
             PlannedDemand.withPlanned(data.ledger.picksSince(now - deadWindow), planned, (double) deadWindow / TICKS_PER_DAY, PlannedDemand.ITEMS_PER_PICK),
             new StockAdvice.Settings(FreightConfig.OVERFLOW_FILL.get(), deadReady, 30));
+        // Phase 6 KPI: Warehouse fill, the last read of the day counts.
+        data.kpiDays.setFill(now, data.stockReport.usedSlots(), data.stockReport.totalSlots());
 
         final int day = colony.getDay();
         if (FreightConfig.DAILY_COUNT.get() && day != data.lastCountDay && snap.allLoaded())
@@ -116,6 +118,7 @@ public final class StockService
             {
                 data.addCountLine(new ColonyFreightData.CountLine(day, e.getKey(), e.getValue()));
                 data.ledger.add(new Ledger.Entry(now, Ledger.Kind.COUNT, e.getKey(), e.getValue(), 0L, 0L, "", -1));
+                data.kpiDays.addDiscrepancy(now, e.getValue());
                 if (e.getValue() < 0)
                 {
                     try

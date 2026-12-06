@@ -1,0 +1,15 @@
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd"
+    size="190 244">
+    <image source="minecolonies:textures/gui/builderhut/builder_paper.png" size="190 244"/>
+    <!-- Header text comes from the module's getDesc() via AbstractModuleWindow (id "desc"). -->
+    <text id="desc" size="130 11" pos="30 12" textalign="MIDDLE" color="black"/>
+    <text id="hint" pos="13 26" size="164 16" color="#606060" textscale="0.6" wrap="true" label="$(colonyfreight.hut.hint)"/>
+
+    <text id="empty" pos="13 48" size="164 9" color="#606060" textscale="0.8" textalign="MIDDLE"/>
+
+    <list id="lines" pos="13 44" size="164 186">
+        <box size="100% 20" linewidth="0">
+            <text id="line" pos="0 1" size="160 19" color="black" textscale="0.65" wrap="true"/>
+        </box>
+    </list>
+</window>

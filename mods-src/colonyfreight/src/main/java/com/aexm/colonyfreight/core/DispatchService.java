@@ -17,12 +17,14 @@ import com.aexm.colonyfreight.courier.Specialization;
 import com.aexm.colonyfreight.dispatch.AgingModel;
 import com.aexm.colonyfreight.dispatch.AssignmentScorer;
 import com.aexm.colonyfreight.dispatch.Batcher;
+import com.aexm.colonyfreight.dispatch.BoardFilter;
 import com.aexm.colonyfreight.dispatch.CourierState;
 import com.aexm.colonyfreight.dispatch.PlanTask;
 import com.aexm.colonyfreight.dispatch.Pos;
 import com.aexm.colonyfreight.dispatch.Solver;
 import com.aexm.colonyfreight.dispatch.Classification;
 import com.aexm.colonyfreight.dispatch.DispatcherProfile;
+import com.aexm.colonyfreight.dispatch.KpiDays;
 import com.aexm.colonyfreight.dispatch.PriorityClass;
 import com.aexm.colonyfreight.dispatch.PriorityRules;
 import com.aexm.colonyfreight.dispatch.QueuePlanner;
@@ -59,6 +61,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -280,7 +283,7 @@ public final class DispatchService
                 classified.put(id, c);
                 final TaskBoard.Record existing = data.board.get(id);
                 final long firstSeen = existing == null ? now : existing.firstSeen;
-                final int eff = aging.effective(c.priorityClass(), now - firstSeen);
+                final int eff = aging.effective(c.priorityClass(), now - firstSeen) + (data.pinned.contains(id) ? FreightConfig.PIN_BONUS.get() : 0);
                 effective.put(id, eff);
                 if (assign && office && facts.hutPos() != 0)
                 {
@@ -453,6 +456,10 @@ public final class DispatchService
         }
         data.assignedTokens.retainAll(tokens.keySet());
         data.assignNotes.keySet().retainAll(tokens.keySet());
+        if (data.pinned.retainAll(tokens.keySet()))
+        {
+            FreightState.markDirty();
+        }
         data.lastAssignments = assignedNow;
         if (requestSystemChanged)
         {
@@ -481,10 +488,12 @@ public final class DispatchService
         logFinishedMoves(data, events, now);
         data.moves.keySet().retainAll(tokens.keySet());
         data.shortSince.keySet().retainAll(tokens.keySet());
+        final int pinBonus = FreightConfig.PIN_BONUS.get();
         for (final TaskBoard.Record r : data.board.records())
         {
-            r.effective = aging.effective(r.classification.priorityClass(), now - r.firstSeen);
+            r.effective = aging.effective(r.classification.priorityClass(), now - r.firstSeen) + (data.pinned.contains(r.id) ? pinBonus : 0);
         }
+        sampleKpis(colony, data, rm, now);
         post(colony, events);
         if (!events.isEmpty() || reordered > 0 || assignedNow > 0)
         {
@@ -609,7 +618,256 @@ public final class DispatchService
                     data.ledgerStartTick = now;
                 }
             }
+            if (e.record().kind != TaskKind.PICKUP && e.record().kind != TaskKind.PUT_AWAY)
+            {
+                // Phase 6 KPI: one finished delivery = one delivered stack (MineColonies deliveries carry one stack).
+                data.kpiDays.addStacks(now, 1);
+            }
         }
+    }
+
+    // ---------------------------------------------------------------- Phase 6: KPIs and manual task actions
+
+    /** Longest gap between two KPI samples that still counts in full (a colony that was unloaded does not). */
+    private static final long MAX_KPI_GAP = 1200;
+
+    /**
+     * Phase 6 KPI sampling, once per scan (both modes, so vanilla and dispatch can be compared): courier utilization
+     * and distance, backlog by class, and new stockouts (requests MineColonies handed to the player).
+     */
+    private static void sampleKpis(final IColony colony, final ColonyFreightData data, final IRequestManager rm, final long now)
+    {
+        final long dt = data.lastKpiTick < 0 ? 0 : Math.min(MAX_KPI_GAP, Math.max(0, now - data.lastKpiTick));
+        data.lastKpiTick = now;
+        final double maxSpeed = FreightConfig.COURIER_MAX_SPEED.get();
+        final Set<Integer> seenCouriers = new HashSet<>();
+        for (final IWareHouse wh : colony.getServerBuildingManager().getWareHouses())
+        {
+            final CourierAssignmentModule couriers = wh.getModule(CourierAssignmentModule.class);
+            if (couriers == null)
+            {
+                continue;
+            }
+            for (final ICitizenData c : couriers.getAssignedCitizen())
+            {
+                if (!(c.getJob() instanceof JobDeliveryman job) || !seenCouriers.add(c.getId()))
+                {
+                    continue;
+                }
+                final Pos here = c.getEntity().map(e -> pos(e.blockPosition())).orElse(null);
+                final Pos before = here == null ? null : data.lastCourierPos.put(c.getId(), here);
+                final double moved = here == null || before == null ? -1 : here.dist(before);
+                final boolean awake = !c.isAsleep() && here != null;
+                final boolean busy = !job.getTaskQueue().isEmpty();
+                data.kpiDays.sampleCourier(now, dt, awake, busy, moved, maxSpeed);
+                final double[] mine = data.courierToday.computeIfAbsent(c.getId(), k -> new double[4]);
+                final long today = KpiDays.dayOf(now);
+                if (mine[0] != today)
+                {
+                    Arrays.fill(mine, 0);
+                    mine[0] = today;
+                }
+                if (awake && dt > 0)
+                {
+                    mine[1] += dt;
+                    mine[2] += busy ? dt : 0;
+                }
+                if (moved > 0 && moved <= maxSpeed * dt + 2.0)
+                {
+                    mine[3] += moved;
+                }
+            }
+        }
+        data.lastCourierPos.keySet().retainAll(seenCouriers);
+        data.courierToday.keySet().retainAll(seenCouriers);
+
+        final int[] backlog = new int[PriorityClass.values().length];
+        for (final TaskBoard.Record r : data.board.records())
+        {
+            backlog[r.classification.priorityClass().ordinal()]++;
+        }
+        data.kpiDays.setBacklog(now, backlog);
+
+        final Set<String> atPlayer = new HashSet<>();
+        try
+        {
+            for (final IToken<?> t : rm.getPlayerResolver().getAllAssignedRequests())
+            {
+                atPlayer.add(t.toString());
+            }
+        }
+        catch (final RuntimeException e)
+        {
+            return;
+        }
+        int fresh = 0;
+        for (final String id : atPlayer)
+        {
+            if (data.stockoutSeen.add(id))
+            {
+                fresh++;
+            }
+        }
+        data.stockoutSeen.retainAll(atPlayer);
+        if (fresh > 0)
+        {
+            data.kpiDays.addStockouts(now, fresh);
+        }
+    }
+
+    /** Results of a manual action from the Dispatch tab. */
+    public enum ManualResult
+    {
+        OK,
+        GONE,
+        STARTED,
+        NO_COURIER,
+        NOT_ACTIVE
+    }
+
+    /** The live MineColonies token of a board task, from the last scan; null when the task is gone. */
+    @Nullable
+    public static IToken<?> token(final IColony colony, final String taskId)
+    {
+        return LAST_TOKENS.getOrDefault(FreightState.key(colony), Map.of()).get(taskId);
+    }
+
+    /** Pins or unpins a task: +pinBonus effective priority until it leaves the board. */
+    public static ManualResult pin(final IColony colony, final ColonyFreightData data, final String taskId)
+    {
+        if (token(colony, taskId) == null)
+        {
+            return ManualResult.GONE;
+        }
+        if (!data.pinned.remove(taskId))
+        {
+            data.pinned.add(taskId);
+        }
+        data.nextScanTick = 0;
+        FreightState.markDirty();
+        return ManualResult.OK;
+    }
+
+    /**
+     * Cancels the request a task belongs to, the same way MineColonies' own clipboard and request windows do: only a
+     * top-level request can be cancelled there, so this walks up from the courier task (a delivery is a child of the
+     * hut's request) to the request the hut made and cancels that.
+     */
+    public static ManualResult cancel(final IColony colony, final String taskId)
+    {
+        final IToken<?> token = token(colony, taskId);
+        final IRequestManager rm = colony.getRequestManager();
+        IRequest<?> req = token == null ? null : rm.getRequestForToken(token);
+        if (req == null)
+        {
+            return ManualResult.GONE;
+        }
+        for (int guard = 0; guard < 16 && req.hasParent(); guard++)
+        {
+            final IRequest<?> parent;
+            try
+            {
+                parent = rm.getRequestForToken(req.getParent());
+            }
+            catch (final IllegalArgumentException e)
+            {
+                break;
+            }
+            if (parent == null)
+            {
+                break;
+            }
+            req = parent;
+        }
+        try
+        {
+            rm.updateRequestState(req.getId(), RequestState.CANCELLED);
+        }
+        catch (final IllegalArgumentException e)
+        {
+            return ManualResult.GONE;
+        }
+        return ManualResult.OK;
+    }
+
+    /**
+     * Moves a task that no courier has started to the next courier of the same Warehouse (ascending citizen id,
+     * wrapping), right behind that courier's current task. Only in dispatch mode, where the Dispatcher owns couriers'
+     * queues; in vanilla mode MineColonies does.
+     */
+    public static ManualResult reassign(final IColony colony, final ColonyFreightData data, final String taskId)
+    {
+        if (!dispatchActive(colony, data) || !FreightConfig.ASSIGN_COURIERS.get())
+        {
+            return ManualResult.NOT_ACTIVE;
+        }
+        final IToken<?> token = token(colony, taskId);
+        if (token == null || colony.getRequestManager().getRequestForToken(token) == null)
+        {
+            return ManualResult.GONE;
+        }
+        for (final IWareHouse wh : colony.getServerBuildingManager().getWareHouses())
+        {
+            final WarehouseRequestQueueModule queueModule = wh.getModule(WarehouseRequestQueueModule.class);
+            final CourierAssignmentModule couriers = wh.getModule(CourierAssignmentModule.class);
+            if (queueModule == null || couriers == null)
+            {
+                continue;
+            }
+            final List<IToken<?>> queue = queueModule.getMutableRequestList();
+            final Map<Integer, IRequestSystemDeliveryManJobDataStore> stores = new HashMap<>();
+            int holder = -1;
+            for (final ICitizenData c : couriers.getAssignedCitizen())
+            {
+                if (!(c.getJob() instanceof JobDeliveryman job) || !c.isWorking() || c.isAsleep())
+                {
+                    continue;
+                }
+                final IRequestSystemDeliveryManJobDataStore store = CourierQueues.store(colony, c.getId(), job);
+                if (store == null)
+                {
+                    continue;
+                }
+                stores.put(c.getId(), store);
+                final LinkedList<IToken<?>> cq = store.getQueue();
+                final int at = cq.indexOf(token);
+                if (at >= 0)
+                {
+                    if (at == 0 || store.getOngoingDeliveries().contains(token))
+                    {
+                        return ManualResult.STARTED;
+                    }
+                    holder = c.getId();
+                }
+            }
+            final boolean inQueue = queue.contains(token);
+            if (holder < 0 && !inQueue)
+            {
+                continue;
+            }
+            final int next = BoardFilter.nextCourier(new ArrayList<>(stores.keySet()), holder);
+            if (next < 0)
+            {
+                return ManualResult.NO_COURIER;
+            }
+            if (holder >= 0)
+            {
+                stores.get(holder).getQueue().remove(token);
+            }
+            else
+            {
+                queue.remove(token);
+                queueModule.markDirty();
+            }
+            final LinkedList<IToken<?>> target = stores.get(next).getQueue();
+            target.add(Math.min(1, target.size()), token);
+            data.assignedTokens.add(taskId);
+            data.assignNotes.put(taskId, "manual|1|0|false");
+            colony.getRequestManager().markDirty();
+            data.nextScanTick = 0;
+            return ManualResult.OK;
+        }
+        return ManualResult.GONE;
     }
 
     /**
