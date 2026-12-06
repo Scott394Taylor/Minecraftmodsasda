@@ -254,8 +254,16 @@ public final class DispatchService
                     {
                         final int maxParallel = job.getMaxParallelDeliveries();
                         batchCap = Math.max(batchCap, maxParallel);
+                        // Phase 6 benchmark: filling queues ahead left tasks waiting behind one busy courier while others
+                        // stood idle (+75% mean lead time). Without fillAhead a courier with tasks still waiting (not in
+                        // hand yet) shows a full queue, so it gets no new batch; Critical preemption ignores this.
+                        int queued = cq.size();
+                        if (!FreightConfig.FILL_AHEAD.get() && waiting(cq, store.getOngoingDeliveries()) > 0)
+                        {
+                            queued = Math.max(queued, CourierState.fullDepth(maxParallel, FreightConfig.BACKHAUL_MAX.get()));
+                        }
                         states.add(new CourierState(c.getId(), data.specializations.getOrDefault(c.getId(), Specialization.GENERALIST),
-                            c.getEntity().map(e -> pos(e.blockPosition())).orElse(whPos), cq.size(), maxParallel, c.getSaturation(),
+                            c.getEntity().map(e -> pos(e.blockPosition())).orElse(whPos), queued, maxParallel, c.getSaturation(),
                             c.getCitizenSkillHandler().getLevel(Skill.Agility), c.getCitizenSkillHandler().getLevel(Skill.Adaptability),
                             c.getCitizenSkillHandler().getLevel(Skill.Strength), serving));
                     }
@@ -901,6 +909,20 @@ public final class DispatchService
             data.assignNotes.remove(t.toString());
         }
         return back.size();
+    }
+
+    /** Tasks in a courier's queue that are not in its hands yet. */
+    private static int waiting(final LinkedList<IToken<?>> cq, final Set<IToken<?>> ongoing)
+    {
+        int n = 0;
+        for (final IToken<?> t : cq)
+        {
+            if (!ongoing.contains(t))
+            {
+                n++;
+            }
+        }
+        return n;
     }
 
     private static String note(final Specialization spec, final int stops, final double route, final boolean preempt)
