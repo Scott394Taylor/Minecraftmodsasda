@@ -90,6 +90,11 @@ public final class Settlement
      */
     public Set<String> bordersOpenTo = new LinkedHashSet<>();
     /**
+     * Government Phase 5 part 2 (design 20.3): players this AI town's colony gave MineColonies' Hostile rank because
+     * their faction is at war with the town's, so its guards defend it. Only these are set back to Neutral at peace.
+     */
+    public Set<String> hostileTo = new LinkedHashSet<>();
+    /**
      * Phase 4: the town's purse in currency items (trade/Market). -1 until first used, then it starts at half its
      * cap; income is added lazily from {@link #purseDay}.
      */

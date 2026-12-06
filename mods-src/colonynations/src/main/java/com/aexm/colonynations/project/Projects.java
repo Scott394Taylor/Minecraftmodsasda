@@ -144,6 +144,16 @@ public final class Projects
         return p.stage == JointProject.Stage.COMPLETE;
     }
 
+    /**
+     * Government Phase 5 part 2 (design 20.1): whether {@code p}'s benefits work for {@code nation} now. A complete
+     * project serves both sides, except while its two nations are at war: then only the side that holds it, and a
+     * benefit between the two sides ({@code nation} null: caravan route, market fair, opinion) pauses.
+     */
+    public static boolean serves(final WorldState state, final JointProject p, final String nation)
+    {
+        return active(p) && (!com.aexm.colonynations.war.Sieges.contested(state, p) || nation != null && nation.equals(p.heldBy));
+    }
+
     public static boolean open(final JointProject p)
     {
         return p.stage == JointProject.Stage.NEGOTIATING || p.stage == JointProject.Stage.FUNDING || p.stage == JointProject.Stage.BUILDING;
@@ -814,7 +824,7 @@ public final class Projects
         for (final JointProject p : projects)
         {
             final ProjectDef def = content.projects.get(p.type);
-            final JsonObject b = def == null || !active(p) ? null : benefit(def, type);
+            final JsonObject b = def == null || !serves(state, p, null) ? null : benefit(def, type);
             if (b != null)
             {
                 out.add(b);
@@ -852,7 +862,7 @@ public final class Projects
         for (final JointProject p : between(state, x, y))
         {
             final ProjectDef def = content.projects.get(p.type);
-            final JsonObject b = def == null || !active(p) ? null : benefit(def, "price_multiplier");
+            final JsonObject b = def == null || !serves(state, p, null) ? null : benefit(def, "price_multiplier");
             if (b == null)
             {
                 continue;
@@ -874,7 +884,7 @@ public final class Projects
         for (final JointProject p : between(state, x, y))
         {
             final ProjectDef def = content.projects.get(p.type);
-            final JsonObject b = def == null || !active(p) ? null : benefit(def, "price_multiplier");
+            final JsonObject b = def == null || !serves(state, p, null) ? null : benefit(def, "price_multiplier");
             if (b == null)
             {
                 continue;
@@ -897,7 +907,7 @@ public final class Projects
             if (settlementId.equals(p.town))
             {
                 final ProjectDef def = content.projects.get(p.type);
-                final JsonObject b = def == null || !active(p) ? null : benefit(def, type);
+                final JsonObject b = def == null || !serves(state, p, p.b) ? null : benefit(def, type);
                 sum += number(b, "amount", 0);
             }
         }
@@ -913,7 +923,7 @@ public final class Projects
             if (playerNation.equals(p.a))
             {
                 final ProjectDef def = content.projects.get(p.type);
-                final JsonObject b = def == null || !active(p) ? null : benefit(def, "prestige");
+                final JsonObject b = def == null || !serves(state, p, p.a) ? null : benefit(def, "prestige");
                 sum += number(b, "amount", 0);
             }
         }
@@ -929,7 +939,7 @@ public final class Projects
             if (playerNation.equals(p.a))
             {
                 final ProjectDef def = content.projects.get(p.type);
-                final JsonObject b = def == null || !active(p) ? null : benefit(def, "research_speed");
+                final JsonObject b = def == null || !serves(state, p, p.a) ? null : benefit(def, "research_speed");
                 best = Math.max(best, number(b, "multiplier", 1));
             }
         }
@@ -944,7 +954,7 @@ public final class Projects
             if (playerNation.equals(p.a) && p.colonyId == colonyId)
             {
                 final ProjectDef def = content.projects.get(p.type);
-                if (def != null && active(p) && benefit(def, "raid_warning") != null)
+                if (def != null && serves(state, p, p.a) && benefit(def, "raid_warning") != null)
                 {
                     return true;
                 }
@@ -956,7 +966,7 @@ public final class Projects
     /** Shared granary: the AI town takes food from the store when it has less than a week's use. */
     static void granaryDay(final WorldState state, final ProjectDef def, final JointProject p)
     {
-        if (!active(p) || benefit(def, "famine_reserve") == null || p.reserve <= 0 || p.town == null)
+        if (!serves(state, p, p.b) || benefit(def, "famine_reserve") == null || p.reserve <= 0 || p.town == null)
         {
             return;
         }
@@ -1015,7 +1025,7 @@ public final class Projects
             for (final JointProject p : between(state, r.a, r.b))
             {
                 final ProjectDef def = content.projects.get(p.type);
-                if (def == null || !active(p))
+                if (def == null || !serves(state, p, null))
                 {
                     continue;
                 }

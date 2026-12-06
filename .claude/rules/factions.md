@@ -91,7 +91,7 @@ paths:
   truce 60 days binds both sides. AI vs AI only (players: Phase 5). Config `government.war`. `/colonynations war`.
   `WarsTest` (11), GameTest `WarGameTests` (batch `colonynations_war`), soak reports wars. R-G6 updated, R-G20 (war
   frequency: 1 war + 1 ultimatum in 3,000 soak faction-days), D-G14 (reading of the declaration formula).
-- Government Phase 5 part 1 (0.17.0-government5, PR #37): design section 19. Config `government.war.againstPlayers`
+- Government Phase 5 part 1 (0.17.0-government5, PR #37, merge 57d11f9, CI 47663665842 green): design section 19. Config `government.war.againstPlayers`
   is OFF by default (spec 01: AI-vs-player war "only when enabled"; D-G15); also `playerVsPlayer` (off; refused while
   a war addon is loaded), `raidsMayBreakBlocks` (off), `interdictRadius` 600, `ultimatumDays` 3. An AI never declares
   on a player's faction without an ultimatum (`war/Demand`, `WorldState.demands`). AI-vs-player engagements alternate
@@ -104,7 +104,18 @@ paths:
   (`Wars.acceptanceFor`). War Room (`core/WarRoom`) on a foreign faction's Diplomacy tab, Sovereign only (D-G16),
   actions `war:...` re-checked in `WarService.act`. `PlayerWarsTest` (11), GameTest `PlayerWarGameTests` (batch
   `colonynations_playerwar`: default config refuses; no block or citizen change under MineColonies' default config).
-- Next: Government Phase 5 part 2 (sieges of objectives on contested joint projects; capturing an AI settlement by
-  holding its Town Hall area; D-G17), then Phases 6 and 7, then specs 03 to 08.
+- Government Phase 5 part 2 (0.18.0-government5b, PR #38): design section 20. `war/Sieges` (pure, `SiegesTest` 9):
+  a built joint project between the two sides of a running war is an objective; `JointProject.heldBy` starts null at
+  every war; `Projects.serves(state, p, side)` gives its benefits only to the holder while contested (pair benefits
+  pause); a new project with an enemy is refused. AI-vs-player engagements: raid when battles + raids + sieges is even,
+  else the side ahead besieges an objective it does not hold (18.5 numbers: 1.25 x local + 0.5 x rest; +15/-8), else a
+  battle; +0.5 a day per objective held. Taking a town: `WarService.captureStep` once a second, area
+  `captureRadius` 16 around the Town Hall (else colony centre), `captureSeconds` 300, clock stops while a guard
+  (`IJob#isGuard`) of that colony is in the area, fails when no faction member is; taken = occupied by the player's
+  side (`War.occupied` or new `War.occupiedByDefender`), +15 (+25 capital), liberation works both ways, nothing
+  changes hands. `hostileGuards` (true): members get MineColonies' Hostile rank in the AI's real towns while at war
+  (`Settlement.hostileTo`, removed at peace). GameTest `SiegeGameTests` (batch `colonynations_siege`, X=168000).
+  D-G18, R-G23 (guard combat unseen).
+- Next: Government Phases 6 and 7, then specs 03 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

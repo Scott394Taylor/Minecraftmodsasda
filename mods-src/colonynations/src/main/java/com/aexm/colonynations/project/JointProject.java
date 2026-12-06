@@ -63,6 +63,11 @@ public final class JointProject
     public long nextUpkeepDay = -1;
     /** Shared granary: food units in store. */
     public double reserve;
+    /**
+     * Phase 5 part 2 (design 20.1): while a war runs between {@link #a} and {@link #b} a built project is a contested
+     * objective; this is the side that holds it (null: neither, as at the start of every war). Cleared at peace.
+     */
+    public String heldBy;
     /** Items the player delivered (item id to count), returned if the AI reneges. */
     public Map<String, Integer> delivered = new LinkedHashMap<>();
 }

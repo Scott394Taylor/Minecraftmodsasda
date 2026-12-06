@@ -117,6 +117,9 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue WAR_RAIDS_MAY_BREAK_BLOCKS;
     public static final ModConfigSpec.IntValue WAR_INTERDICT_RADIUS;
     public static final ModConfigSpec.IntValue WAR_ULTIMATUM_DAYS;
+    public static final ModConfigSpec.IntValue WAR_CAPTURE_RADIUS;
+    public static final ModConfigSpec.IntValue WAR_CAPTURE_SECONDS;
+    public static final ModConfigSpec.BooleanValue WAR_HOSTILE_GUARDS;
     // Player relations and town life
     public static final ModConfigSpec.BooleanValue PLAYER_RELATIONS;
     public static final ModConfigSpec.BooleanValue TOWN_LIFE;
@@ -355,6 +358,13 @@ public final class NationsConfig
                 "settlement; one sent to the enemy is always seized.").defineInRange("interdictRadius", 600, 0, 10000);
         WAR_ULTIMATUM_DAYS = b.comment("Days a player's faction has to answer an AI faction's ultimatum before it declares war.")
             .defineInRange("ultimatumDays", 3, 1, 30);
+        WAR_CAPTURE_RADIUS = b.comment("Phase 5 part 2 (design section 20.3): a member of a player's faction at war takes an AI town by holding the",
+                "area this many blocks around its Town Hall (across and up or down).").defineInRange("captureRadius", 16, 4, 64);
+        WAR_CAPTURE_SECONDS = b.comment("Seconds the Town Hall area must be held, with no guard of the town in it, to take the town.")
+            .defineInRange("captureSeconds", 300, 10, 3600);
+        WAR_HOSTILE_GUARDS = b.comment("While their factions are at war, members of a player's faction get MineColonies' Hostile rank in the enemy's",
+                "real towns, so the towns' guards attack them and defend the Town Hall. Only ranks Colony Nations gave are taken back at peace.")
+            .define("hostileGuards", true);
         b.pop();
         b.pop();
 

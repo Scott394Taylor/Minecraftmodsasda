@@ -287,7 +287,9 @@ public final class ProjectService
         }
         final Diplomacy.View v = Diplomacy.view(state, from, to, day);
         final Relation r = state.relation(from.id, to.id);
-        final Projects.Evaluation ev = Projects.evaluate(to, def, e.amount, v.opinion(), v.trust(), r != null && r.embargo, content,
+        // Government Phase 5 part 2: no new project with a faction one is at war with (it counts as an embargo).
+        final boolean embargo = r != null && r.embargo || com.aexm.colonynations.war.Wars.atWar(state, from.id, to.id);
+        final Projects.Evaluation ev = Projects.evaluate(to, def, e.amount, v.opinion(), v.trust(), embargo, content,
             DiplomacyService.aggressiveness(), Projects.context(state, content, from, to, day));
         final int colonyId = home != null && home.playerOwned ? home.colonyId : e.colonyId;
         final String dimension = home != null ? home.dimension : e.dimension;
@@ -537,7 +539,7 @@ public final class ProjectService
                            final JointProject p, final ProjectDef def, final String goodId, final int lots)
     {
         final TradeGoodDef good = content().tradeGoods.get(goodId);
-        if (Projects.benefit(def, "famine_reserve") == null || !Projects.active(p) || good == null || !"food".equals(good.resource) || lots < 1
+        if (Projects.benefit(def, "famine_reserve") == null || !Projects.serves(state(), p, p.a) || good == null || !"food".equals(good.resource) || lots < 1
             || lots > 4 || TradeService.item(good.item) == Items.AIR)
         {
             return error("colonynations.project.not_found");

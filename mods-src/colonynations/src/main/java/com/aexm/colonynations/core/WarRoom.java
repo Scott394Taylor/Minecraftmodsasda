@@ -5,8 +5,10 @@ import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.network.NationsViewPayload;
 import com.aexm.colonynations.network.NationsViewPayload.Row;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.project.JointProject;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.war.Demand;
+import com.aexm.colonynations.war.Sieges;
 import com.aexm.colonynations.war.War;
 import com.aexm.colonynations.war.Wars;
 import net.minecraft.network.chat.Component;
@@ -19,7 +21,8 @@ import java.util.Locale;
  * Government Phase 5 (spec 01 section 5.4; design section 19.6): the War Room, on the Diplomacy tab of a foreign
  * faction's card in the Faction panel (the own card's five tab buttons are taken). It shows a waiting ultimatum, the
  * war with that faction (goal, war score, engagements, losses, strength estimate, allies, a running raid, a peace
- * offer) and, for the viewer's Sovereign, the buttons: meet or refuse the ultimatum, accept or decline an offer, the
+ * offer; Phase 5 part 2: who holds each contested joint project, the towns held on each side and a capture under
+ * way) and, for the viewer's Sovereign, the buttons: meet or refuse the ultimatum, accept or decline an offer, the
  * peace proposal composer, and declarations of war. Every button's action is checked again on the server
  * ({@link WarService#act}).
  */
@@ -123,9 +126,31 @@ final class WarRoom
             rows.add(Row.line(Component.translatable("colonynations.war_room.raid", at == null ? "?" : at.name, String.valueOf(w.raidDay),
                 String.valueOf(w.raidLost), String.valueOf(w.raidKilled)), NationsViewPayload.WARN));
         }
-        if (!w.occupied.isEmpty())
+        final List<String> ourHold = w.heldBy(own.id);
+        final List<String> theirHold = w.heldBy(n.id);
+        if (!ourHold.isEmpty() || !theirHold.isEmpty())
         {
-            rows.add(Row.line(Component.translatable("colonynations.war_room.occupied", String.valueOf(w.occupied.size()))));
+            rows.add(Row.line(Component.translatable("colonynations.war_room.occupied", String.valueOf(ourHold.size()), String.valueOf(theirHold.size()))));
+        }
+        // Phase 5 part 2 (design 20): contested joint projects and taking their towns.
+        for (final JointProject p : Sieges.objectives(state, w))
+        {
+            final String holder = p.heldBy == null ? "nobody" : p.heldBy.equals(own.id) ? "you" : "them";
+            rows.add(Row.line(Component.translatable("colonynations.war_room.objective", ProjectService.name(p.type), town(state, p.town),
+                Component.translatable("colonynations.war_room.held_by_" + holder))));
+        }
+        final String taking = service.wars().captureOf(own.id, n.id);
+        if (taking != null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.war_room.capture", town(state, taking),
+                WarService.time(service.wars().captureHeld(taking)), WarService.time(com.aexm.colonynations.config.NationsConfig.WAR_CAPTURE_SECONDS.get())),
+                NationsViewPayload.WARN));
+        }
+        else if (n.isAi())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.war_room.capture_help",
+                String.valueOf(com.aexm.colonynations.config.NationsConfig.WAR_CAPTURE_RADIUS.get()),
+                WarService.time(com.aexm.colonynations.config.NationsConfig.WAR_CAPTURE_SECONDS.get()))));
         }
         if (w.hasOffer(day))
         {
@@ -182,6 +207,12 @@ final class WarRoom
         }
         final double r = them / mine;
         return r < 2 / 3.0 ? "weaker" : r <= 1.5 ? "even" : r <= 3 ? "stronger" : "much_stronger";
+    }
+
+    private static Component town(final WorldState state, final String id)
+    {
+        final Settlement s = id == null ? null : state.settlement(id);
+        return Component.literal(s == null || s.name == null ? "?" : s.name);
     }
 
     private static Component term(final String t)
