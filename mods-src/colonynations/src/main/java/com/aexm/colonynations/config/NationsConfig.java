@@ -62,6 +62,24 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue TERRITORY_SYNC_BURST;
     public static final ModConfigSpec.IntValue TERRITORY_SYNC_CHECKS;
     public static final ModConfigSpec.IntValue TERRITORY_EXPLORE_RADIUS;
+    public static final ModConfigSpec.BooleanValue ADJACENCY;
+    public static final ModConfigSpec.IntValue ADJ_BORDER_FULL;
+    public static final ModConfigSpec.IntValue ADJ_CONTESTED_FULL;
+    public static final ModConfigSpec.DoubleValue ADJ_DRIFT_RATE;
+    public static final ModConfigSpec.DoubleValue ADJ_DRIFT_CAP;
+    public static final ModConfigSpec.DoubleValue ADJ_DISPUTE_PER_CHUNK;
+    public static final ModConfigSpec.DoubleValue ADJ_DISPUTE_MAX;
+    public static final ModConfigSpec.DoubleValue ADJ_W_BORDER;
+    public static final ModConfigSpec.DoubleValue ADJ_W_CONTESTED;
+    public static final ModConfigSpec.DoubleValue ADJ_W_CAPITAL;
+    public static final ModConfigSpec.DoubleValue ADJ_W_OUTPOSTS;
+    public static final ModConfigSpec.DoubleValue ADJ_CAPITAL_SCALE;
+    public static final ModConfigSpec.IntValue ADJ_OUTPOSTS_FULL;
+    public static final ModConfigSpec.DoubleValue ADJ_TRADE_RISK_CUT;
+    public static final ModConfigSpec.DoubleValue ADJ_PROJECT_VALUE;
+    public static final ModConfigSpec.IntValue ADJ_CLOSE_CHUNKS;
+    public static final ModConfigSpec.IntValue ADJ_PATH_MICROS;
+    public static final ModConfigSpec.IntValue ADJ_PATH_MAX_NODES;
 
     public static final ModConfigSpec.BooleanValue ENABLED;
     // Spawning
@@ -571,6 +589,41 @@ public final class NationsConfig
                 "them, kept per player and dimension in the world save (8 chunks = 128 blocks).")
             .defineInRange("exploreRadius", 8, 1, 32);
         b.pop();
+        b.push("adjacency");
+        ADJACENCY = b.comment("Border adjacency and its effects (spec 03 section 4; docs/territory/design.md section 10): opinion drift between",
+            "neighbours, Border Dispute events, safer caravans and more valuable border projects between neighbours, and the proximity",
+            "figure Balance of Power will read. Every number below is game balance.").define("enabled", true);
+        ADJ_BORDER_FULL = b.comment("Shared border, in chunk edges (16 blocks each), that counts as a full border (a = 1).")
+            .defineInRange("borderFull", 64, 1, 100000);
+        ADJ_CONTESTED_FULL = b.comment("Contested chunks between two factions that count as fully contested (c = 1).")
+            .defineInRange("contestedFull", 16, 1, 100000);
+        ADJ_DRIFT_RATE = b.comment("Opinion drift per day at full border pressure (x pressure below it): negative, or positive under Open",
+            "Borders or an Alliance. Also how fast the border modifier fades when the border shrinks or goes.")
+            .defineInRange("driftPerDay", 0.5, 0.0, 10.0);
+        ADJ_DRIFT_CAP = b.comment("Size of the border opinion modifier at full border pressure (it settles at this x pressure).")
+            .defineInRange("driftCap", 20.0, 0.0, 100.0);
+        ADJ_DISPUTE_PER_CHUNK = b.comment("Daily chance of a Border Dispute per contested chunk between two AI factions that have met.")
+            .defineInRange("disputeChancePerChunk", 0.002, 0.0, 1.0);
+        ADJ_DISPUTE_MAX = b.comment("Most daily chance of a Border Dispute between one pair (default = the chance of any AI incident, 1/40).")
+            .defineInRange("disputeChanceMax", 0.025, 0.0, 1.0);
+        ADJ_W_BORDER = b.comment("Proximity weights (spec 04 threat input; normalised by their sum): shared border ...")
+            .defineInRange("proximityBorderWeight", 0.35, 0.0, 10.0);
+        ADJ_W_CONTESTED = b.comment("... contested chunks ...").defineInRange("proximityContestedWeight", 0.25, 0.0, 10.0);
+        ADJ_W_CAPITAL = b.comment("... capital cost distance ...").defineInRange("proximityCapitalWeight", 0.30, 0.0, 10.0);
+        ADJ_W_OUTPOSTS = b.comment("... outposts near the border (module 05; 0 until it exists).").defineInRange("proximityOutpostWeight", 0.10, 0.0, 10.0);
+        ADJ_CAPITAL_SCALE = b.comment("Capital distance scale: the capital term is exp(-distance / this), distance in open-land chunks.")
+            .defineInRange("capitalScale", 40.0, 1.0, 10000.0);
+        ADJ_OUTPOSTS_FULL = b.comment("Outposts near the border that count as full pressure (module 05).").defineInRange("outpostsFull", 4, 1, 1000);
+        ADJ_TRADE_RISK_CUT = b.comment("Caravan risk between neighbours x (1 - this x a).").defineInRange("tradeRiskCut", 0.25, 0.0, 1.0);
+        ADJ_PROJECT_VALUE = b.comment("Extra value an AI faction sees in a border project (trade road, bridge or harbour, market fair) with a",
+            "neighbour, x a, in the same points as a project's terms.").defineInRange("borderProjectValue", 4.0, 0.0, 100.0);
+        ADJ_CLOSE_CHUNKS = b.comment("Capitals at most this many chunks apart (either axis) get a capital cost distance.")
+            .defineInRange("capitalPairChunks", 80, 1, 1000);
+        ADJ_PATH_MICROS = b.comment("Time per server tick for capital-to-capital paths, in microseconds (they run once a day).")
+            .defineInRange("pathMicrosPerTick", 100, 10, 10000);
+        ADJ_PATH_MAX_NODES = b.comment("Most chunks one capital-to-capital search expands before it gives up (no distance).")
+            .defineInRange("pathMaxNodes", 20000, 100, 1000000);
+        b.pop();
         b.pop();
 
         SPEC = b.build();
@@ -715,6 +768,18 @@ public final class NationsConfig
     }
 
     /** Factions module 03: the tunable numbers of the border algorithm ({@code territory.*}). */
+    /** Border adjacency settings (territory Phase 4); the defaults while the config is not loaded. */
+    public static com.aexm.colonynations.territory.BorderEffects.Params adjacencyParams()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.territory.BorderEffects.Params.defaults();
+        }
+        return new com.aexm.colonynations.territory.BorderEffects.Params(ADJ_BORDER_FULL.get(), ADJ_CONTESTED_FULL.get(), ADJ_DRIFT_RATE.get(),
+            ADJ_DRIFT_CAP.get(), ADJ_DISPUTE_PER_CHUNK.get(), ADJ_DISPUTE_MAX.get(), ADJ_W_BORDER.get(), ADJ_W_CONTESTED.get(), ADJ_W_CAPITAL.get(),
+            ADJ_W_OUTPOSTS.get(), ADJ_CAPITAL_SCALE.get(), ADJ_OUTPOSTS_FULL.get(), ADJ_TRADE_RISK_CUT.get(), ADJ_PROJECT_VALUE.get());
+    }
+
     public static com.aexm.colonynations.territory.Influence.Params territoryParams()
     {
         if (!SPEC.isLoaded())

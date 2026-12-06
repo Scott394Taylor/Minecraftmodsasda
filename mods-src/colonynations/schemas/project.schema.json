@@ -91,6 +91,10 @@
     },
     "blueprint": {
       "type": "string"
+    },
+    "border": {
+      "type": "boolean",
+      "description": "A border project (spec 03 section 4.1): an AI faction values it more the longer its border with the partner."
     }
   },
   "required": [

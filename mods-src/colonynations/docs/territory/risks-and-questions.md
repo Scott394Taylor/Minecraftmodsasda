@@ -43,6 +43,20 @@ Open decisions of the spec, defaults kept and flagged:
   `enteringToastCooldownSeconds`; 0 = every crossing). It names only factions on the player's palette. The
   `FactionEnteredEvent` fires on every crossing for every faction.
 
+- **D-T11 Readings of spec 03 section 4.1 (Phase 4).** (1) "Daily Opinion drift" is one opinion modifier per pair
+  that moves each day towards +-20 x pressure, so it is bounded and fades when the border goes; a drift without a bound
+  would make every pair of neighbours enemies in time. (2) "Contested chunks generate Border Dispute events" is the
+  existing AI incident "border skirmish" between AI factions (which already gives the victim the casus belli
+  `border_dispute`), and for a player the existing event "A Line in the Grass", which contested land now makes
+  possible. (3) Allies have no disputes; neither do sides at war or in a truce. (4) The side contesting more of the
+  other's land is the one pressing. (5) "Citizens crossing per day": no Colony Nations system moves citizens between
+  factions, so traffic counts caravans and players; missionaries wait for module 07; traffic is kept in memory only.
+  (6) Outpost pressure is in the proximity formula with weight 0.10 and is 0 until module 05.
+- **D-T12 Phase 4 defaults (game balance).** Full border 64 chunk edges, fully contested 16 chunks, drift 0.5 a day
+  at full pressure towards 20 x pressure, disputes 0.002 per contested chunk a day up to 0.025 (= the chance of any AI
+  incident, 1/40), proximity weights 0.35 / 0.25 / 0.30 / 0.10 with capital scale 40, caravan risk cut 0.25, border
+  project value 4. All server config ([design.md](design.md) section 10.4).
+
 ## Risks
 
 | Id | Risk | Mitigation / status |
@@ -66,3 +80,6 @@ Open decisions of the spec, defaults kept and flagged:
 | R-T17 | Xaero's Minimap "Fair-Play" edition has another mod id (`xaerominimapfair`, `UNVERIFIED`) | The Minimap Mixin applies only with `xaerominimap` (the pack's edition, ground-truth section 1); the World Map layer, toast and schematic map work either way |
 | R-T18 | The crossing check runs every 10 ticks, so a player on a fast mount or elytra can skip a narrow strip of land without an event | Acceptable for a toast; mods needing every chunk should listen to their own movement events. The event says the chunk it saw |
 | R-T19 | Mode "explored": when the player first comes near an unmet faction's land the palette changes, and every region in the radius is resent | Same bound as R-T15; happens once per newly found faction |
+| R-T20 | The pure soak tests (`FactionSoakTest`) run without territory, so how border drift and disputes change war frequency (R-G20) is not measured | Defaults keep disputes at most the existing incident rate and the drift bounded; Phase 5's 20-faction soak with territory reports wars and disputes; all numbers are config |
+| R-T21 | Capital searches use the least chunk cost (0.5, a road) as A*'s estimate, while most land costs 1 or more, so a search expands more chunks than needed | Bounded by `pathMaxNodes` 20,000 and 100 microseconds a tick, once a day; Phase 5 measures it with 20 factions |
+| R-T22 | Region-by-region upkeep depends on the ownership pass reporting every region where an owner, contested flag or contested runner-up changed; another writer of the map would leave the counts stale | The map is written only by the ownership pass and the save loader (full count after loading); the GameTest compares the counts kept during a real run with a full count |

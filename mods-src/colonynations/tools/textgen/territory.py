@@ -118,6 +118,14 @@ LANG = {
                                                "drive %7$s.",
     "colonynations.command.territory.recompute": "Recomputing all territory in %1$s, a slice per tick.",
     "colonynations.command.territory.unknown": "No territory for %1$s in this dimension.",
+    # Phase 4: border adjacency (design section 10)
+    "colonynations.command.territory.no_neighbours": "%1$s shares no border and no contested land with any faction.",
+    "colonynations.command.territory.neighbour": "%1$s: border %2$s chunk edges; %1$s contests %3$s chunks of this faction, this "
+                                                 "faction contests %4$s of theirs; capital distance %5$s; crossings %6$s a day; "
+                                                 "proximity %7$s; border opinion %8$s.",
+    "colonynations.command.territory.adjacency_stats": "Border disputes so far %1$s; capital searches %2$s (%3$s ms).",
+    "colonynations.ledger.border_dispute": "Border dispute: %1$s pressed into land of %2$s (%3$s contested chunks)",
+    "colonynations.modifier.border": "Shared border",
     # Phase 2: the layer on the maps (spec 03 section 3.2 hover tooltip), keys, the schematic map
     "colonynations.territory.tooltip.faction": "%1$s (%2$s)",
     "colonynations.territory.tooltip.relation": "Relation: %1$s",

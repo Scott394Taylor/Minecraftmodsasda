@@ -223,16 +223,20 @@ public final class TradeService
         return Caravans.risk(DiplomacyService.distance(home, town), NationsConfig.CARAVAN_RISK_PER_1000.get(), routeOf(home, town), hostile);
     }
 
-    /** Phase 5: what finished joint projects (trade road, bridge) do to caravans between two nations. */
+    /**
+     * Phase 5: what finished joint projects (trade road, bridge) do to caravans between two nations; territory Phase 4:
+     * a shared border makes them safer (spec 03 section 4.1 "adjacency makes trade cheaper").
+     */
     Caravans.Route route(final Nation self, final Nation ai)
     {
-        return self == null || ai == null ? Caravans.Route.PLAIN : Projects.route(state(), content(), self.id, ai.id);
+        return self == null || ai == null ? Caravans.Route.PLAIN
+            : service.territory().borderRoute(self.id, ai.id, Projects.route(state(), content(), self.id, ai.id));
     }
 
     Caravans.Route routeOf(final Settlement home, final Settlement town)
     {
         return home == null || town == null || home.nation == null || town.nation == null ? Caravans.Route.PLAIN
-            : Projects.route(state(), content(), home.nation, town.nation);
+            : service.territory().borderRoute(home.nation, town.nation, Projects.route(state(), content(), home.nation, town.nation));
     }
 
     // ------------------------------------------------------------------------------------------------ colonies

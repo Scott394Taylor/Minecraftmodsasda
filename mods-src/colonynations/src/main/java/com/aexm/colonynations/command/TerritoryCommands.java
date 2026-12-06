@@ -36,7 +36,8 @@ public final class TerritoryCommands
             .then(Commands.literal("stats").executes(TerritoryCommands::stats))
             .then(Commands.literal("recompute").executes(TerritoryCommands::recompute))
             .then(Commands.literal("now").executes(TerritoryCommands::now))
-            .then(Commands.literal("faction").then(Commands.argument("faction", StringArgumentType.word()).executes(TerritoryCommands::faction)));
+            .then(Commands.literal("faction").then(Commands.argument("faction", StringArgumentType.word()).executes(TerritoryCommands::faction)))
+            .then(Commands.literal("adjacency").then(Commands.argument("faction", StringArgumentType.word()).executes(TerritoryCommands::adjacency)));
     }
 
     private static TerritoryService.Dim dim(final CommandContext<CommandSourceStack> ctx)
@@ -159,6 +160,39 @@ public final class TerritoryCommands
         final ExpansionDriveDef drive = TerritoryInputs.drive(svc.content(), n);
         say(ctx, "colonynations.command.territory.faction", Component.literal(n.name), d.engine.map.chunksOf(id).size(), in.sources.size(),
             r2(in.strongest()), r2(in.lambda), in.naval, Component.translatable("colonynations.expansion." + drive.tier));
+        return 1;
+    }
+
+    /** Phase 4 (design.md section 10): every neighbour of a faction with the pair's adjacency and proximity. */
+    private static int adjacency(final CommandContext<CommandSourceStack> ctx)
+    {
+        if (dim(ctx) == null)
+        {
+            return 0;
+        }
+        final NationsService svc = NationsService.of(ctx.getSource().getServer());
+        final String id = StringArgumentType.getString(ctx, "faction");
+        if (svc.state().nation(id) == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.territory.unknown", id));
+            return 0;
+        }
+        final java.util.Map<String, com.aexm.colonynations.core.TerritoryAdjacency.View> all = svc.territory().adjacency().neighbours(id);
+        if (all.isEmpty())
+        {
+            say(ctx, "colonynations.command.territory.no_neighbours", name(svc, id));
+            return 1;
+        }
+        for (final java.util.Map.Entry<String, com.aexm.colonynations.core.TerritoryAdjacency.View> e : all.entrySet())
+        {
+            final com.aexm.colonynations.core.TerritoryAdjacency.View v = e.getValue();
+            final double dist = v.capitalDistance();
+            say(ctx, "colonynations.command.territory.neighbour", name(svc, e.getKey()), v.counts().border(), v.counts().aContested(),
+                v.counts().bContested(), Double.isInfinite(dist) ? "-" : r2(dist), r2(v.crossingsPerDay()), r2(v.proximity()),
+                r2(com.aexm.colonynations.territory.BorderDay.current(svc.state().relation(id, e.getKey()))));
+        }
+        final long[] st = svc.territory().adjacency().stats();
+        say(ctx, "colonynations.command.territory.adjacency_stats", st[0], st[1], st[2] / 1000);
         return 1;
     }
 

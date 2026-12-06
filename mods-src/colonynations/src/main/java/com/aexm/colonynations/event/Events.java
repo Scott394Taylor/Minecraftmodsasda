@@ -56,6 +56,11 @@ public final class Events
     public static final int REPEAT_DAYS = 30;
     public static final int KEEP_CLOSED = 30;
     public static final double BORDER_DISTANCE = 2000;
+    /**
+     * Territory Phase 4 (spec 03 section 4.1 "contested chunks generate Border Dispute events"): whether the player's
+     * faction and an AI faction contest chunks of each other's land; set by the territory service, false without it.
+     */
+    public static volatile java.util.function.BiPredicate<String, String> contestedWith = (a, b) -> false;
     public static final int CARAVAN_DAYS = 14;
     public static final int REPUTATION_DAYS = 30;
     public static final int REPUTATION_STACK = 3;
@@ -258,7 +263,8 @@ public final class Events
                 return t == null ? null : new Candidate(def, n, t, null, null, null, def.weight);
             }
             case "border_dispute" -> {
-                final boolean near = home.dimension.equals(nearest.dimension) && distance(home, nearest) <= BORDER_DISTANCE;
+                final boolean near = home.dimension.equals(nearest.dimension) && distance(home, nearest) <= BORDER_DISTANCE
+                    || contestedWith.test(player.id, n.id);
                 return near && !v.standing().atLeast(Standing.FRIENDLY) ? new Candidate(def, n, nearest, null, null, null, def.weight) : null;
             }
             case "refugees" -> {
