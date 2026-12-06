@@ -11,7 +11,9 @@ import com.aexm.colonynations.diplomacy.Relations;
 import com.aexm.colonynations.diplomacy.Standing;
 import com.aexm.colonynations.persist.NationsSavedData;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Construction;
 import com.aexm.colonynations.settlement.Materializer;
+import com.aexm.colonynations.settlement.Removal;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.sim.DayReport;
 import com.aexm.colonynations.sim.TimeSlicer;
@@ -47,6 +49,7 @@ public final class NationsService
     private final Map<String, Standing> lastStanding = new HashMap<>();
     private final Set<String> awake = new HashSet<>();
     private final TalkService talk = new TalkService(this);
+    private final Construction construction = new Construction();
     private long ticks;
     private boolean coloniesSynced;
     private int errors;
@@ -129,6 +132,17 @@ public final class NationsService
         return talk;
     }
 
+    public Construction construction()
+    {
+        return construction;
+    }
+
+    /** This service's tick counter: the clock {@link Materializer} and {@link Construction} time their steps with. */
+    public long ticks()
+    {
+        return ticks;
+    }
+
     public boolean isAwake(final String settlementId)
     {
         return awake.contains(settlementId);
@@ -172,6 +186,7 @@ public final class NationsService
             AwakeTracker.update(this, awake);
         }
         TownKeeper.tick(this, awake, ticks);
+        construction.tick(this, awake, ticks);
         if (NationsConfig.SPAWNING.get())
         {
             if (ticks % 40 == 0)
@@ -258,12 +273,19 @@ public final class NationsService
             {
                 continue;
             }
+            boolean abandoned = false;
             for (final DayReport report : WorldSim.catchUp(state, content, s, NationsConfig.MAX_CATCH_UP_DAYS.get()))
             {
                 if (report.tierChanged())
                 {
                     NeoForge.EVENT_BUS.post(new SettlementTierChangedEvent(s.id, report.tierBefore.id(), report.tierAfter.id()));
                 }
+                abandoned |= report.abandoned;
+            }
+            if (abandoned && s.colonyId >= 0)
+            {
+                // The simulation emptied a town that has a real colony: apply removal.onRemoval to the colony.
+                Removal.dissolve(this, s, NationsConfig.ON_REMOVAL.get());
             }
             markDirty();
         }

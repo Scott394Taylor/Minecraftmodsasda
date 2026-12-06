@@ -18,4 +18,4 @@ Server-authoritative. The client sends requests (open nation, propose, answer ev
 - Content: `WorldState` as JSON (readable, migratable), gzip-compressed into an NBT byte array (an NBT string is capped at 65535 bytes; the soak world is 204 KB of JSON).
 - Versioned: `schema` field; `WorldStateJson.migrate` upgrades step by step; a newer schema is read as far as understood. Missing collections are repaired.
 - Never destructive: a save that cannot be read is kept untouched under `unreadable` and the mod starts empty, so a later fixed build can still recover it.
-- Removing the mod: player colonies are untouched; AI colonies already founded remain ordinary MineColonies colonies owned by an offline fake player. `onRemoval` (Phase 2) lets a world turn them into protected ruins or hand them back as abandoned colonies before removal.
+- Removing the mod: player colonies are untouched; AI colonies already founded remain ordinary MineColonies colonies owned by an offline fake player. `removal.onRemoval` and `/colonynations dissolve` (Phase 2) turn them into empty ruins (colony kept, no citizens) or delete them through MineColonies ([11](11-phase-2.md)).

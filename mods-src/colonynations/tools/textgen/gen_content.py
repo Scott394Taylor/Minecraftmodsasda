@@ -128,6 +128,13 @@ STATIC_LANG = {
     "colonynations.command.inspect.strength": "  strength %1$s (%2$s), average building level %3$s, citizens trained to skill %4$s",
     "colonynations.command.inspect.reputation": "  %1$s: %2$s (opinion %3$s, trust %4$s)",
     "colonynations.command.only_player": "Only a player can do that.",
+    # Phase 2: building on wake, removal
+    "colonynations.command.status.construction": "Building on wake: %1$s",
+    "colonynations.command.dissolved": "%1$s dissolved: %2$s",
+    "colonynations.removal.ruin": "it is now a ruin (it had no colony)",
+    "colonynations.removal.ruins": "everyone left; the colony stays as a protected ruin",
+    "colonynations.removal.removed": "the colony was deleted; its buildings stay as plain blocks",
+    "colonynations.removal.player": "player settlements cannot be dissolved",
 }
 
 

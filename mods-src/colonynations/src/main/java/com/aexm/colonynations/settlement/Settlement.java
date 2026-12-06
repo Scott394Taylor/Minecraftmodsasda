@@ -44,6 +44,13 @@ public final class Settlement
     public String blockedReason;
     /** Day {@link #blockedReason} was set; the site is tried again a day later. -1 = never (older saves retry at once). */
     public long blockedDay = -1;
+    /** Founding attempts in a row that found no site; from {@code Materializer.FAR_AFTER} on the search goes further. */
+    public int blockedCount;
+    /**
+     * True once the real colony's beds, racks and workstations are registered with their buildings (set at founding;
+     * towns founded by 0.1.0-phase1 get it on their first wake, see BlockRegistration).
+     */
+    public boolean blocksRegistered;
 
     public long foundedDay;
     public long lastSimDay = -1;

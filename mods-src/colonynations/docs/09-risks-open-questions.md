@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | R1 | MineColonies changes internal behaviour the founding relies on (fancy placement registering huts, `onUpgradeComplete`) | medium on updates | founding breaks | only public API used; pinned `[1.1.1420,)`; re-run the in-game founding check on every MineColonies update |
 | R2 | A fake-player-owned colony behaves oddly (owner offline forever, permissions UI) | medium | cosmetic or protection issues | owner removed from subscribers; real players get MineColonies' default Neutral rank (cannot break blocks) |
-| R3 | Real AI colonies have citizens without food when a player is near (MineColonies simulates them for real) | medium | starving citizens visible | Phase 2 stocks the warehouse from the abstract stock on wake |
+| R3 | Real AI colonies have citizens without food when a player is near (MineColonies simulates them for real) | medium | starving citizens visible | town life (Phase 1+) gives hungry citizens bread paid from the abstract food stock; warehouses are deliberately not stocked (stock stays abstract) |
 | R4 | Raids in AI colonies (MineColonies raids active colonies) | medium | buildings damaged while the player watches | allowed (it is MineColonies' world); the next sleep sync copies the real state |
 | R5 | Mixed styles when a pack lacks a hut | high for some packs | looks patchy | fallback order: culture packs, then Minecolonies Original |
 | R6 | Terrain fill/clearing looks rough on slopes | medium | cosmetic | roughness limit 3.5, max fill 8, 9 candidate centres |

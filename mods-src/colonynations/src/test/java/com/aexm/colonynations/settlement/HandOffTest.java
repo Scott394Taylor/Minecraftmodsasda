@@ -111,4 +111,30 @@ class HandOffTest
         assertEquals(List.of("farmer:2", "lumberjack:1", "residence:1", "residence:2", "townhall:3"), signature(s));
         assertEquals(2, s.buildings.stream().filter(b -> b.placed).count());
     }
+
+    @Test
+    void wakeStepsAreOrderedTownHallFirst()
+    {
+        final List<HandOff.Step> steps = List.of(
+            new HandOff.Step(HandOff.Action.PLACE, 5, "residence", 0, 1),
+            new HandOff.Step(HandOff.Action.UPGRADE, 3, "farmer", 1, 2),
+            new HandOff.Step(HandOff.Action.UPGRADE, 0, "townhall", 1, 2),
+            new HandOff.Step(HandOff.Action.PLACE, 4, "bakery", 0, 1));
+        final List<HandOff.Step> o = HandOff.ordered(steps);
+        assertEquals("townhall", o.get(0).type());
+        assertEquals("farmer", o.get(1).type());
+        assertEquals("bakery", o.get(2).type());
+        assertEquals("residence", o.get(3).type());
+    }
+
+    @Test
+    void upgradedBlueprintPathKeepsTheVariant()
+    {
+        assertEquals("fundamentals/townhall3.blueprint", HandOff.upgradedPath("fundamentals/townhall1.blueprint", 3));
+        assertEquals("craftsmanship/storage/warehouse2.blueprint", HandOff.upgradedPath("craftsmanship/storage/warehouse1.blueprint", 2));
+        assertEquals("residence10/residence2.blueprint", HandOff.upgradedPath("residence10/residence1.blueprint", 2));
+        assertNull(HandOff.upgradedPath("decorations/well.blueprint", 2));
+        assertNull(HandOff.upgradedPath(null, 2));
+    }
 }
+

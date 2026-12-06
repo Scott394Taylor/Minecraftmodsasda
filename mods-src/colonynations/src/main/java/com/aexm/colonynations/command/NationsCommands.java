@@ -9,6 +9,7 @@ import com.aexm.colonynations.diplomacy.Reputations;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.BuildingRecord;
+import com.aexm.colonynations.settlement.Removal;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.settlement.Strength;
@@ -43,6 +44,7 @@ import java.util.stream.Collectors;
  *   <li>{@code plan}: plan the regions around you now instead of waiting for the next scan.</li>
  *   <li>{@code advance <days>}: run the simulation forward.</li>
  *   <li>{@code relation <nationA> <nationB>}: opinion, trust and standing.</li>
+ *   <li>{@code dissolve <settlementId> [ruins|remove]}: abandon an AI town now (default: config {@code onRemoval}).</li>
  *   <li>{@code reputation <settlementId> [set <opinion>]}: your standing with a town; {@code set} moves it (testing).</li>
  * </ul>
  */
@@ -75,6 +77,10 @@ public final class NationsCommands
             .suggests((c, b) -> SharedSuggestionProvider.suggest(ids(false), b))
             .then(Commands.argument("b", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(ids(false), b))
                 .executes(NationsCommands::relation))));
+        root.then(admin("dissolve").then(Commands.argument("settlement", StringArgumentType.word())
+            .suggests((c, b) -> SharedSuggestionProvider.suggest(ids(true), b)).executes(c -> dissolve(c, null))
+            .then(Commands.argument("mode", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("ruins", "remove"), b))
+                .executes(c -> dissolve(c, StringArgumentType.getString(c, "mode"))))));
         root.then(admin("reputation").then(Commands.argument("settlement", StringArgumentType.word())
             .suggests((c, b) -> SharedSuggestionProvider.suggest(ids(true), b)).executes(NationsCommands::reputation)
             .then(Commands.literal("set").then(Commands.argument("opinion", IntegerArgumentType.integer(-100, 100))
@@ -197,6 +203,43 @@ public final class NationsCommands
         say(ctx, "colonynations.command.status", st.day, st.nations.size(), st.settlements.size(), byState.getOrDefault(SettlementState.ABSTRACT, 0L),
             byState.getOrDefault(SettlementState.REAL, 0L), byState.getOrDefault(SettlementState.RUIN, 0L), blocked,
             st.plannedRegions.size() + st.rejectedRegions.size(), svc.materializer().describe());
+        say(ctx, "colonynations.command.status.construction", svc.construction().describe());
+        return 1;
+    }
+
+    private static int dissolve(final CommandContext<CommandSourceStack> ctx, final String modeName)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "settlement");
+        final Settlement s = svc.state().settlement(id);
+        if (s == null || s.playerOwned)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+            return 0;
+        }
+        final NationsConfig.Removal mode;
+        if (modeName == null)
+        {
+            mode = NationsConfig.ON_REMOVAL.get();
+        }
+        else
+        {
+            try
+            {
+                mode = NationsConfig.Removal.valueOf(modeName.toUpperCase(Locale.ROOT));
+            }
+            catch (final IllegalArgumentException e)
+            {
+                ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", modeName));
+                return 0;
+            }
+        }
+        final String outcome = Removal.dissolve(svc, s, mode);
+        say(ctx, "colonynations.command.dissolved", s.name, Component.translatable("colonynations.removal." + outcome));
         return 1;
     }
 
@@ -332,7 +375,7 @@ public final class NationsCommands
             ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
             return 0;
         }
-        final String result = svc.materializer().forceStart(svc, s, ctx.getSource().getServer().getTickCount());
+        final String result = svc.materializer().forceStart(svc, s, svc.ticks());
         say(ctx, "colonynations.command.found", s.name, result);
         return "started".equals(result) ? 1 : 0;
     }

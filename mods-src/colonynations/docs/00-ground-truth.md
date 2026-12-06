@@ -80,7 +80,13 @@ Every MineColonies/Structurize call Colony Nations makes:
 | `IColony#isActive, getCitizenManager().getCurrentCitizenCount, getPermissions().getOwner` | AwakeTracker, RealColonies, MineColoniesHooks |
 | `IMinecoloniesAPI#getConfig().getServer().initialColonySize`, `#getEventBus` | Materializer, MineColoniesHooks |
 | `CreativeBuildingStructureHandler`, `StructurePlacer`, `PlaceStructureOperation`, `Manager.addToQueue`, `ITickedWorldOperation` | Materializer |
-| `StructurePacks#hasPack, findBlueprintFuture, getBlueprintFuture, getStructurePack().getSubPath`, `BlueprintTagUtils#getGroundAnchorOffset` | Materializer |
+| `StructurePacks#hasPack, findBlueprintFuture, getBlueprintFuture, getStructurePack().getSubPath`, `BlueprintTagUtils#getGroundAnchorOffset` | Materializer, Construction |
+| `IRegisteredStructureManager#hasTownHall, getTownHall`, `ISchematicProvider#getCorners, getStructurePack, getBlueprintPath, getRotationMirror`, `IBuilding#getBuildingLevel, getBuildingType` | Construction (Phase 2) |
+| `IColony#isCoordInColony(Level, BlockPos)` (loads the chunk: only called on loaded chunks) | Construction |
+| `IBuilding#registerBlockPosition(BlockState, BlockPos, Level)` | BlockRegistration (founding, new buildings, one-time repair) |
+| `ICitizenManager#spawnOrCreateCivilian, getMaxCitizens, removeCivilian`, `ICitizenData#getJob, getWorkBuilding, isChild, getEntity` | TownKeeper, Removal |
+| `IColony#getSettings().getSetting / updateSetting(BuildingTownHall.MOVE_IN, new BoolSetting(false, true), null)` | Removal (**core classes** `BuildingTownHall`, `BoolSetting`: the "move in" setting has no API key) |
+| `IColonyManager#deleteColonyByDimension(id, false, dimension)` | Removal (REMOVE mode) |
 
 ## 8. Overlapping addons (spec item 8)
 

@@ -28,7 +28,7 @@ Data: `tools/validate_data.py` (JSON schemas, cross references, lang keys, at le
 
 ## GameTests (Phase 2)
 
-Founding on a flat test structure; hand-off steps applied on wake; colony deletion turns the record into a ruin.
+`NationsGameTests#handOffLifecycle`, run by the CI job "In-game tests": found a hamlet, grow its record while nobody is near, visit and check that the colony builds it (Town Hall level 2, one more residence, beds registered, citizens), dissolve as ruins (no citizens for 2400 ticks), relocate a blocked site 192 blocks further out, dissolve with REMOVE (colony deleted, record a ruin). Details in [11-phase-2.md](11-phase-2.md) section 7.
 
 ## 100-day soak in game (Phase 6)
 

@@ -90,6 +90,8 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue TOWN_LIFE_INTERVAL;
     public static final ModConfigSpec.IntValue NEW_CITIZENS_PER_RUN;
     public static final ModConfigSpec.BooleanValue TRAIN_CITIZENS;
+    public static final ModConfigSpec.BooleanValue APPLY_GROWTH;
+    public static final ModConfigSpec.IntValue BUILD_STEPS_PER_BATCH;
 
     static
     {
@@ -183,6 +185,10 @@ public final class NationsConfig
             .defineInRange("townLifeIntervalTicks", 1200, 200, 24000);
         NEW_CITIZENS_PER_RUN = b.comment("At most this many citizens move into one town per update.").defineInRange("newCitizensPerRun", 2, 0, 10);
         TRAIN_CITIZENS = b.comment("Raise citizens' skills to the level the town's strength gives (never lowers a skill).").define("trainCitizens", true);
+        APPLY_GROWTH = b.comment("Phase 2 hand-off: when a player comes near, an AI town builds what it grew while nobody was there",
+                "(new buildings in free space inside its claim, upgrades pasted over the old level).").define("applyGrowth", true);
+        BUILD_STEPS_PER_BATCH = b.comment("Buildings placed or upgraded per batch; a town with more to do continues with the next batch.")
+            .defineInRange("buildStepsPerBatch", 4, 1, 16);
         b.pop();
 
         b.push("removal");
