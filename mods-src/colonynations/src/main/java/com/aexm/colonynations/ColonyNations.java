@@ -5,6 +5,7 @@ import com.aexm.colonynations.command.NationsCommands;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.MineColoniesHooks;
 import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.core.TalkService;
 import com.aexm.colonynations.data.NationsDataLoader;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
@@ -14,6 +15,9 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
@@ -41,6 +45,9 @@ public final class ColonyNations
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, NationsDataLoader::register);
         NeoForge.EVENT_BUS.addListener(NationsCommands::register);
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, e -> NationsService.clear());
+        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, TalkService::onInteract);
+        NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Post.class, TalkService::onDamage);
+        NeoForge.EVENT_BUS.addListener(LivingDeathEvent.class, TalkService::onDeath);
 
         NationsApi.install();
     }

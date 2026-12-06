@@ -1,0 +1,39 @@
+{
+  "weight": 1.0,
+  "minStanding": "cold",
+  "options": [
+    {
+      "id": "join_and_win",
+      "virtues": [
+        "courage",
+        "boasting"
+      ]
+    },
+    {
+      "id": "join_and_lose",
+      "virtues": [
+        "courage",
+        "humility"
+      ]
+    },
+    {
+      "id": "place_bet",
+      "virtues": [
+        "thrift",
+        "curiosity"
+      ]
+    },
+    {
+      "id": "flatter_champion",
+      "virtues": [
+        "flattery"
+      ]
+    },
+    {
+      "id": "decline_hurry",
+      "virtues": [
+        "haste"
+      ]
+    }
+  ]
+}

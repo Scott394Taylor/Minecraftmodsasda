@@ -8,16 +8,22 @@
 - Modifiers are FIXED (full value until they expire) or DECAY (linear to 0 at expiry); expired ones are pruned daily. Stacking modifiers have a max stack.
 - Trust (0-100, starts 50): kept agreement `+5 × (1 − trust/100)`; broken agreement `−penalty`; below 50 it drifts +0.1 per day toward 50.
 
+Seven tiers, three negative, Neutral, three positive (Scott, 2026-12-05). The same tiers are used between a town and
+a player, see [10-player-relations.md](10-player-relations.md).
+
 | Standing | Opinion from | Trust needed |
 |---|---|---|
 | Hostile | −100 | 0 |
-| Cold | −49 | 0 |
-| Neutral | −14 | 0 |
-| Cordial | 15 | 0 |
-| Friendly | 40 | 40 |
-| Allied | 70 | 60 |
+| Unfriendly | −55 | 0 |
+| Cold | −25 | 0 |
+| Neutral | −10 | 0 |
+| Cordial | 10 | 0 |
+| Friendly | 35 | 40 |
+| Allied | 65 | 60 |
 
-Standing is the highest tier whose opinion **and** trust minimums are met (trust caps standing).
+Standing is the highest tier whose opinion **and** trust minimums are met (trust caps standing). Until 2026-12-06
+there were six tiers (Hostile −100, Cold −49, Neutral −14, Cordial 15, Friendly 40, Allied 70); adding Unfriendly
+moved the other thresholds so the seven bands are roughly even.
 
 **Worked example** (`diplomacy/DiplomacyTest`): two Valeborn nations → base 25. Trust 50 → kept agreement → 52.5; a broken agreement (−25) → 27.5; one day of drift → 27.6.
 
@@ -44,7 +50,7 @@ Accept if U ≥ 0. The refusal reason is the weakest component (shown as a hint 
 ## B4. Trade prices (`trade/Prices`)
 
 - `market = clamp(1 + e × need − e × surplusShare, 0.5, 2)`, `surplusShare = min(1, surplus / (14·use + 1))`, `e` = the good's elasticity
-- relation multiplier: Cold 1.25, Neutral 1.10, Cordial 1.00, Friendly 0.95, Allied 0.90; no trade when Hostile or under embargo
+- relation multiplier: Unfriendly 1.40, Cold 1.25, Neutral 1.10, Cordial 1.00, Friendly 0.95, Allied 0.90; no trade when Hostile or under embargo
 - trade agreement × 0.95; dealing with a rival's partner × 1.15
 - `buy = basePrice × market × relation × modifiers`, `sell = buy × 0.8`
 

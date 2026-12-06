@@ -41,6 +41,8 @@ public final class WorldState
     public Set<String> plannedRegions = new LinkedHashSet<>();
     /** Regions whose site was rejected for good (explored, near a colony, bad terrain), with the reason. */
     public Map<String, String> rejectedRegions = new LinkedHashMap<>();
+    /** Settlement-to-player reputations, keyed "settlementId|playerUuid" (diplomacy/Reputations). */
+    public Map<String, com.aexm.colonynations.diplomacy.Reputation> reputations = new LinkedHashMap<>();
 
     public String newId(final String prefix)
     {

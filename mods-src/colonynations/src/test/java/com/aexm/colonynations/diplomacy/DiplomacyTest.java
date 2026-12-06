@@ -61,12 +61,18 @@ class DiplomacyTest
     @Test
     void standingThresholdsAndTrustGates()
     {
-        assertEquals(Standing.HOSTILE, Standing.of(-50, 50));
-        assertEquals(Standing.COLD, Standing.of(-49, 50));
-        assertEquals(Standing.COLD, Standing.of(-15, 50));
-        assertEquals(Standing.NEUTRAL, Standing.of(-14, 50));
-        assertEquals(Standing.NEUTRAL, Standing.of(14, 50));
-        assertEquals(Standing.CORDIAL, Standing.of(15, 50));
+        assertEquals(Standing.HOSTILE, Standing.of(-56, 50));
+        assertEquals(Standing.UNFRIENDLY, Standing.of(-55, 50));
+        assertEquals(Standing.UNFRIENDLY, Standing.of(-26, 50));
+        assertEquals(Standing.COLD, Standing.of(-25, 50));
+        assertEquals(Standing.COLD, Standing.of(-11, 50));
+        assertEquals(Standing.NEUTRAL, Standing.of(-10, 50));
+        assertEquals(Standing.NEUTRAL, Standing.of(9, 50));
+        assertEquals(Standing.CORDIAL, Standing.of(10, 50));
+        assertEquals(Standing.FRIENDLY, Standing.of(35, 50));
+        assertEquals(7, Standing.values().length);
+        assertEquals(-3, Standing.HOSTILE.level());
+        assertEquals(3, Standing.ALLIED.level());
         assertEquals(Standing.FRIENDLY, Standing.of(75, 50), "Allied opinion but trust 50 < 60: capped at Friendly");
         assertEquals(Standing.CORDIAL, Standing.of(75, 30), "trust 30 < 40: capped at Cordial");
         assertEquals(Standing.ALLIED, Standing.of(75, 60));

@@ -46,6 +46,7 @@ public final class NationsService
     private final Materializer materializer = new Materializer();
     private final Map<String, Standing> lastStanding = new HashMap<>();
     private final Set<String> awake = new HashSet<>();
+    private final TalkService talk = new TalkService(this);
     private long ticks;
     private boolean coloniesSynced;
     private int errors;
@@ -123,6 +124,11 @@ public final class NationsService
         return materializer;
     }
 
+    public TalkService talk()
+    {
+        return talk;
+    }
+
     public boolean isAwake(final String settlementId)
     {
         return awake.contains(settlementId);
@@ -165,6 +171,7 @@ public final class NationsService
         {
             AwakeTracker.update(this, awake);
         }
+        TownKeeper.tick(this, awake, ticks);
         if (NationsConfig.SPAWNING.get())
         {
             if (ticks % 40 == 0)
@@ -233,6 +240,7 @@ public final class NationsService
                 NeoForge.EVENT_BUS.post(new RelationChangedEvent(r.a, r.b, before.id(), now.id()));
             }
         }
+        talk.onNewDay(state.day);
         markDirty();
     }
 

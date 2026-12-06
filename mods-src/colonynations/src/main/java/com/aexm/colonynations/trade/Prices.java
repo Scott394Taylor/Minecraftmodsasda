@@ -32,6 +32,7 @@ public final class Prices
         return switch (s)
         {
             case HOSTILE -> Double.NaN;
+            case UNFRIENDLY -> 1.40;
             case COLD -> 1.25;
             case NEUTRAL -> 1.10;
             case CORDIAL -> 1.00;

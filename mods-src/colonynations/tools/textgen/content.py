@@ -17,6 +17,7 @@ CULTURES = {
         resourceBonus={"food": 1.15, "wood": 1.1},
         governments={"monarchy": 3, "council": 2, "merchant_republic": 1},
         personalities={"peaceful": 1.5, "mercantile": 1.2, "pious": 1.0, "proud": 0.8},
+        virtues={"generosity": 1.0, "humility": 0.8, "tradition": 0.6, "piety": 0.4, "honesty": 0.3, "thrift": -0.4, "haste": -0.6, "boasting": -0.8, "mockery": -1.0},
         weight=1.2),
     "northfolk": dict(
         name="Northfolk", desc="Hardy clans of the pine and snow country.",
@@ -26,6 +27,7 @@ CULTURES = {
         resourceBonus={"wood": 1.2, "ore": 1.1, "food": 0.9},
         governments={"tribal_chiefdom": 3, "monarchy": 2, "council": 1},
         personalities={"proud": 1.4, "expansionist": 1.2, "isolationist": 1.1, "pious": 0.8},
+        virtues={"courage": 1.0, "honesty": 1.0, "boasting": 0.4, "thrift": 0.2, "humility": -0.3, "mockery": -0.4, "flattery": -1.0},
         weight=1.0),
     "sunreach": dict(
         name="Sunreach", desc="Caravan cities of the hot, dry lands.",
@@ -35,6 +37,7 @@ CULTURES = {
         resourceBonus={"goods": 1.2, "luxury": 1.2, "food": 0.85},
         governments={"merchant_republic": 3, "theocracy": 1, "monarchy": 1},
         personalities={"mercantile": 1.8, "opportunistic": 1.2, "scholarly": 1.0, "pious": 0.8},
+        virtues={"thrift": 1.0, "curiosity": 0.6, "flattery": 0.4, "generosity": 0.3, "honesty": 0.2, "tradition": -0.2, "haste": -0.4, "mockery": -1.0},
         weight=1.0),
     "jadecourt": dict(
         name="Jadecourt", desc="Terraced towns of the wet, green south.",
@@ -44,6 +47,7 @@ CULTURES = {
         resourceBonus={"food": 1.1, "luxury": 1.15},
         governments={"council": 2, "theocracy": 2, "monarchy": 1},
         personalities={"scholarly": 1.6, "pious": 1.3, "peaceful": 1.1, "isolationist": 0.9},
+        virtues={"tradition": 1.0, "humility": 1.0, "piety": 0.6, "flattery": 0.2, "haste": -1.0, "boasting": -1.0, "mockery": -1.0},
         weight=0.9),
     "stonehold": dict(
         name="Stonehold", desc="Fortress towns built into hills and mountains.",
@@ -53,6 +57,7 @@ CULTURES = {
         resourceBonus={"stone": 1.3, "ore": 1.25, "food": 0.85},
         governments={"council": 2, "monarchy": 2, "tribal_chiefdom": 1},
         personalities={"proud": 1.5, "isolationist": 1.3, "scholarly": 1.0, "expansionist": 0.8},
+        virtues={"tradition": 0.8, "honesty": 0.8, "thrift": 0.6, "courage": 0.4, "curiosity": -0.4, "haste": -0.5, "flattery": -0.8},
         weight=0.9),
 }
 
@@ -227,4 +232,9 @@ PROJECTS = {
                            benefits=[{"type": "defense", "amount": 15}, {"type": "opinion", "amount": 10, "reason": "colonynations.modifier.shared_fortress"}]),
 }
 
-STANDINGS = ["hostile", "cold", "neutral", "cordial", "friendly", "allied"]
+# Seven standings, worst to best (Scott, 2026-12-05: three negative, neutral, three positive).
+STANDINGS = ["hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"]
+
+# Virtues a conversation answer can show; each culture weighs them -1..1 (CultureDef.virtues, event/Encounters).
+VIRTUES = ["generosity", "thrift", "honesty", "flattery", "courage", "humility", "boasting", "tradition", "curiosity",
+           "piety", "haste", "mockery"]

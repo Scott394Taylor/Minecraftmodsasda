@@ -1,0 +1,33 @@
+{
+  "weight": 1.0,
+  "minStanding": "unfriendly",
+  "options": [
+    {
+      "id": "follow_custom",
+      "virtues": [
+        "tradition",
+        "humility"
+      ]
+    },
+    {
+      "id": "toast_boldly",
+      "virtues": [
+        "boasting",
+        "courage"
+      ]
+    },
+    {
+      "id": "ask_meaning",
+      "virtues": [
+        "curiosity",
+        "humility"
+      ]
+    },
+    {
+      "id": "decline_hurry",
+      "virtues": [
+        "haste"
+      ]
+    }
+  ]
+}

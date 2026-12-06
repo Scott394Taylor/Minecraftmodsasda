@@ -48,6 +48,7 @@ final class AwakeTracker
                     ColonyNations.LOGGER.debug("[colonynations] {} woke with {} pending build steps (applied from Phase 2)", s.name, steps);
                 }
                 NeoForge.EVENT_BUS.post(new SettlementWakeEvent(s.id, s.colonyId));
+                TownKeeper.runSafely(service, s);
             }
             else if (!now && before)
             {

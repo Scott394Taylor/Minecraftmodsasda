@@ -17,13 +17,13 @@ import java.util.function.Consumer;
  * cross-reference checks are unit tested; {@code NationsDataLoader} feeds it from the resource manager on /reload.
  * <p>
  * Folders under {@code data/<namespace>/colonynations/}: cultures, governments, personalities, treaties, events,
- * projects, trade_goods, name_lists, building_profiles, settlement_templates. Ids are the file names; a later
+ * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters. Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
 public final class Content
 {
     public static final List<String> FOLDERS = List.of("cultures", "governments", "personalities", "treaties", "events",
-        "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates");
+        "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -37,6 +37,7 @@ public final class Content
     public final Map<String, NameList> nameLists;
     public final Map<String, BuildingProfile> buildings;
     public final Map<String, SettlementTemplate> templates;
+    public final Map<String, EncounterDef> encounters;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -51,6 +52,7 @@ public final class Content
         nameLists = Collections.unmodifiableMap(b.nameLists);
         buildings = Collections.unmodifiableMap(b.buildings);
         templates = Collections.unmodifiableMap(b.templates);
+        encounters = Collections.unmodifiableMap(b.encounters);
         problems = List.copyOf(b.problems);
     }
 
@@ -71,6 +73,7 @@ public final class Content
         final Map<String, NameList> nameLists = new LinkedHashMap<>();
         final Map<String, BuildingProfile> buildings = new LinkedHashMap<>();
         final Map<String, SettlementTemplate> templates = new LinkedHashMap<>();
+        final Map<String, EncounterDef> encounters = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -107,6 +110,7 @@ public final class Content
                             d.tier = id;
                         }
                     });
+                    case "encounters" -> put(encounters, id, GSON.fromJson(json, EncounterDef.class), d -> d.id = id);
                     default -> problems.add("unknown folder " + folder + " for " + id);
                 }
             }

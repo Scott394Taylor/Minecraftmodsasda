@@ -1,0 +1,38 @@
+{
+  "weight": 1.0,
+  "minStanding": "cordial",
+  "options": [
+    {
+      "id": "toast_ancestors",
+      "virtues": [
+        "tradition",
+        "piety"
+      ]
+    },
+    {
+      "id": "toast_host",
+      "virtues": [
+        "flattery",
+        "generosity"
+      ]
+    },
+    {
+      "id": "toast_deeds",
+      "virtues": [
+        "courage"
+      ]
+    },
+    {
+      "id": "toast_profit",
+      "virtues": [
+        "thrift"
+      ]
+    },
+    {
+      "id": "joke_cooking",
+      "virtues": [
+        "mockery"
+      ]
+    }
+  ]
+}

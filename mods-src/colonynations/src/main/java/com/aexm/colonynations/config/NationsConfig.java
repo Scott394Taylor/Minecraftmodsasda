@@ -84,6 +84,12 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue MARRIAGE_ALLIANCES;
     // Removal
     public static final ModConfigSpec.EnumValue<Removal> ON_REMOVAL;
+    // Player relations and town life
+    public static final ModConfigSpec.BooleanValue PLAYER_RELATIONS;
+    public static final ModConfigSpec.BooleanValue TOWN_LIFE;
+    public static final ModConfigSpec.IntValue TOWN_LIFE_INTERVAL;
+    public static final ModConfigSpec.IntValue NEW_CITIZENS_PER_RUN;
+    public static final ModConfigSpec.BooleanValue TRAIN_CITIZENS;
 
     static
     {
@@ -161,6 +167,22 @@ public final class NationsConfig
         EVENTS = b.comment("Phase 6. Diplomatic events.").define("enableEvents", true);
         EVENT_FREQUENCY = b.comment("Multiplier on event chances.").defineInRange("eventFrequency", 1.0, 0.0, 10.0);
         MARRIAGE_ALLIANCES = b.comment("Marriage alliances when Colony Relations is installed (soft dependency).").define("marriageAlliances", true);
+        b.pop();
+
+        b.push("player_relations");
+        PLAYER_RELATIONS = b.comment("Each AI town keeps a standing with each player (Hostile, Unfriendly, Cold, Neutral, Cordial, Friendly, Allied).",
+                "Right-click a townsperson to talk, take quests and hand over goods. Hurting or killing townsfolk lowers it.")
+            .define("enablePlayerRelations", true);
+        b.pop();
+
+        b.push("town_life");
+        TOWN_LIFE = b.comment("While a player is near, AI towns are kept alive: citizens move in up to the town's population (as far as",
+                "its houses allow), hungry citizens get food from the town's stock, and skills are raised to the town's strength.")
+            .define("enableTownLife", true);
+        TOWN_LIFE_INTERVAL = b.comment("Ticks between town-life updates of an awake AI town (1200 = one minute).")
+            .defineInRange("townLifeIntervalTicks", 1200, 200, 24000);
+        NEW_CITIZENS_PER_RUN = b.comment("At most this many citizens move into one town per update.").defineInRange("newCitizensPerRun", 2, 0, 10);
+        TRAIN_CITIZENS = b.comment("Raise citizens' skills to the level the town's strength gives (never lowers a skill).").define("trainCitizens", true);
         b.pop();
 
         b.push("removal");

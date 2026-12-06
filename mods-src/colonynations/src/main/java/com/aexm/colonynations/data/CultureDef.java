@@ -27,4 +27,6 @@ public final class CultureDef
     public String names;
     /** Spawn weight relative to other cultures. */
     public double weight = 1.0;
+    /** How this culture judges behaviour in conversations, -1..1 per virtue (event/Encounters). */
+    public Map<String, Double> virtues = new LinkedHashMap<>();
 }

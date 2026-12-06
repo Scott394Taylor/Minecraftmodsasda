@@ -78,6 +78,7 @@ public final class WorldStateJson
         if (s.relations == null) s.relations = d.relations;
         if (s.treaties == null) s.treaties = d.treaties;
         if (s.ledgers == null) s.ledgers = d.ledgers;
+        if (s.reputations == null) s.reputations = d.reputations;
         if (s.plannedRegions == null) s.plannedRegions = d.plannedRegions;
         if (s.rejectedRegions == null) s.rejectedRegions = d.rejectedRegions;
         s.settlements.values().forEach(st -> {

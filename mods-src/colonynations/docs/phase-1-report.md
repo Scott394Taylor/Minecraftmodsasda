@@ -26,3 +26,12 @@
 ## Not yet verified
 
 The Minecraft-side code compiles in CI; it has not been played. The first in-game run should follow the test plan's Phase 1 checks on a copy of the world.
+
+## Added after Phase 1: player relations, quests and town life (2026-12-06)
+
+At Scott's request: seven standings (Unfriendly added between Hostile and Cold), a reputation of every AI town with
+every player, conversations whose right answer depends on the town's culture, material quests and tribute, town
+strength from average building level and population, and town life (citizens move in, are fed, are trained to the
+town's strength). Formulas and worked examples: [10-player-relations.md](10-player-relations.md). Tests:
+`StrengthTest`, `ReputationTest`, `QuestTest`, `EncounterTest` (54 JUnit tests in total).
+

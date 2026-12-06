@@ -1,4 +1,4 @@
-"""Settlement leader dialogue (deliverable 6): 20 lines per culture x standing tier.
+"""Settlement leader dialogue (deliverable 6): 20 lines per culture x standing tier (7 tiers).
 
 Lines are written once per standing as templates and filled with each culture's vocabulary, so every culture
 reads in its own voice while the tone follows the standing. The generated lines are plain text in en_us.json
@@ -45,6 +45,28 @@ LINES = {
         "I will remember your face, and not kindly.",
         "{craft} will make nothing for you.",
         "Begone. That is all the courtesy you get.",
+    ],
+    "unfriendly": [
+        "You again. %1$s has little patience left for you, {stranger}.",
+        "Keep your hands where my guards can see them.",
+        "{oath}, I would rather you had stayed away.",
+        "We do not trade with your kind. Not today.",
+        "The {people} have long memories, and yours is not a good one.",
+        "Speak quickly. I have better things to do.",
+        "Your name is cursed in {hall}.",
+        "You may pass through. Do not linger.",
+        "If you want peace, it will cost you.",
+        "Our {craft} refuse to serve your people.",
+        "Even the dogs at {place} growl at your banner.",
+        "We have shared no {drink} with you, and will not.",
+        "Pay what you owe and perhaps we will talk again.",
+        "I do not trust you, and neither does anyone here.",
+        "Tribute, {stranger}. That is the only language you seem to speak.",
+        "{god} has not looked kindly on your colony.",
+        "Our children hide when your people pass.",
+        "You will find no {food} for sale here.",
+        "Mend what you broke, then come back.",
+        "{bye}, and do not hurry back.",
     ],
     "cold": [
         "{hello}, if you must. What do you want?",

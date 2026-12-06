@@ -1,0 +1,33 @@
+{
+  "weight": 1.0,
+  "minStanding": "unfriendly",
+  "options": [
+    {
+      "id": "help_search",
+      "virtues": [
+        "generosity",
+        "humility"
+      ]
+    },
+    {
+      "id": "sell_yours",
+      "virtues": [
+        "thrift",
+        "honesty"
+      ]
+    },
+    {
+      "id": "scold",
+      "virtues": [
+        "mockery",
+        "honesty"
+      ]
+    },
+    {
+      "id": "hurry_on",
+      "virtues": [
+        "haste"
+      ]
+    }
+  ]
+}

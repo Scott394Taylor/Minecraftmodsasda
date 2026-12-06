@@ -34,6 +34,16 @@
     "scholarly": 1.0,
     "pious": 0.8
   },
+  "virtues": {
+    "thrift": 1.0,
+    "curiosity": 0.6,
+    "flattery": 0.4,
+    "generosity": 0.3,
+    "honesty": 0.2,
+    "tradition": -0.2,
+    "haste": -0.4,
+    "mockery": -1.0
+  },
   "weight": 1.0,
   "names": "sunreach"
 }

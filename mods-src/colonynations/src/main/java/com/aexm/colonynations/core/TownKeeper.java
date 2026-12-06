@@ -1,0 +1,196 @@
+package com.aexm.colonynations.core;
+
+import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.settlement.Resource;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.settlement.Strength;
+import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.managers.interfaces.ICitizenManager;
+import com.minecolonies.api.entity.citizen.Skill;
+import com.minecolonies.api.entity.citizen.citizenhandlers.ICitizenSkillHandler;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Keeps a real AI town alive while a player is near (Scott, 2026-12-05: "the towns should be fully functional").
+ * MineColonies itself runs the citizens (jobs, building, sleeping); this fills the gaps a missing human owner leaves:
+ * <ul>
+ *   <li>Moving in: citizens are added until the colony has min(abstract population, beds) of them, at most
+ *       {@code newCitizensPerRun} per update. MineColonies' own move-in needs an owner online, so it is forced.</li>
+ *   <li>Food: a citizen with saturation below 10 (of 20) and no food in its inventory gets up to 4 bread, paid from
+ *       the town's abstract food stock (1 stock unit = 16 items). If the stock is empty, a starving citizen (below 4)
+ *       still gets 1 bread: the town scrapes by.</li>
+ *   <li>Skills: if a citizen's average skill is below the town's {@link Strength#skillTarget}, every skill is raised by
+ *       the difference, which keeps the citizen's strong and weak skills. Skills are never lowered.</li>
+ * </ul>
+ * Runs every {@code townLifeIntervalTicks} for awake towns, and once when a town wakes.
+ */
+final class TownKeeper
+{
+    static final double FED_BELOW = 10;
+    static final double STARVING_BELOW = 4;
+    static final int BREAD_PER_CITIZEN = 4;
+    static final double ITEMS_PER_UNIT = 16;
+
+    record Result(int moved, int fed, int trained)
+    {
+    }
+
+    private TownKeeper()
+    {
+    }
+
+    static void tick(final NationsService service, final Set<String> awake, final long ticks)
+    {
+        if (!NationsConfig.TOWN_LIFE.get() || ticks % NationsConfig.TOWN_LIFE_INTERVAL.get() != 0)
+        {
+            return;
+        }
+        for (final String id : List.copyOf(awake))
+        {
+            final Settlement s = service.state().settlement(id);
+            if (s != null)
+            {
+                runSafely(service, s);
+            }
+        }
+    }
+
+    static void runSafely(final NationsService service, final Settlement s)
+    {
+        if (!NationsConfig.TOWN_LIFE.get() || s.playerOwned || s.state != SettlementState.REAL)
+        {
+            return;
+        }
+        final IColony colony = RealColonies.colony(s);
+        if (colony == null || !colony.isActive())
+        {
+            return;
+        }
+        try
+        {
+            final Result r = run(s, colony);
+            if (r.moved() + r.fed() + r.trained() > 0)
+            {
+                service.markDirty();
+                ColonyNations.LOGGER.debug("[colonynations] {}: {} moved in, {} fed, {} trained", s.name, r.moved(), r.fed(), r.trained());
+            }
+        }
+        catch (final RuntimeException e)
+        {
+            ColonyNations.LOGGER.warn("[colonynations] town life for {} failed: {}", s.name, e.toString());
+        }
+    }
+
+    static Result run(final Settlement s, final IColony colony)
+    {
+        final ICitizenManager citizens = colony.getCitizenManager();
+        int moved = 0;
+        final int target = Math.min(Math.max(0, s.population), citizens.getMaxCitizens());
+        final int missing = target - citizens.getCurrentCitizenCount();
+        if (missing > 0 && colony.getServerBuildingManager().hasTownHall())
+        {
+            final BlockPos hall = colony.getServerBuildingManager().getTownHall().getPosition();
+            for (int i = 0; i < Math.min(missing, NationsConfig.NEW_CITIZENS_PER_RUN.get()); i++)
+            {
+                final ICitizenData added = citizens.spawnOrCreateCivilian((ICitizenData) null, colony.getWorld(), new ArrayList<>(List.of(hall)), true);
+                if (added == null)
+                {
+                    break;
+                }
+                moved++;
+            }
+        }
+
+        int fed = 0;
+        double stock = s.stock(Resource.FOOD);
+        for (final ICitizenData c : citizens.getCitizens())
+        {
+            if (c.getSaturation() >= FED_BELOW || hasFood(c.getInventory()))
+            {
+                continue;
+            }
+            int bread = (int) Math.min(BREAD_PER_CITIZEN, Math.floor(stock * ITEMS_PER_UNIT + 1e-9));
+            final boolean charity = bread <= 0;
+            if (charity)
+            {
+                if (c.getSaturation() >= STARVING_BELOW)
+                {
+                    continue;
+                }
+                bread = 1;
+            }
+            final ItemStack left = ItemHandlerHelper.insertItemStacked(c.getInventory(), new ItemStack(Items.BREAD, bread), false);
+            final int given = bread - left.getCount();
+            if (given > 0)
+            {
+                fed++;
+                if (!charity)
+                {
+                    stock = Math.max(0, stock - given / ITEMS_PER_UNIT);
+                }
+            }
+        }
+        s.setStock(Resource.FOOD, stock);
+
+        int trained = 0;
+        if (NationsConfig.TRAIN_CITIZENS.get())
+        {
+            final int skill = Strength.skillTarget(s);
+            for (final ICitizenData c : citizens.getCitizens())
+            {
+                if (raiseSkills(c.getCitizenSkillHandler(), skill))
+                {
+                    c.markDirty(40);
+                    trained++;
+                }
+            }
+        }
+        return new Result(moved, fed, trained);
+    }
+
+    private static boolean hasFood(final IItemHandler inventory)
+    {
+        for (int i = 0; i < inventory.getSlots(); i++)
+        {
+            final ItemStack stack = inventory.getStackInSlot(i);
+            if (!stack.isEmpty() && stack.has(DataComponents.FOOD))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Raises every skill by (target - average) when the average is below target. Returns true if anything changed. */
+    static boolean raiseSkills(final ICitizenSkillHandler skills, final int target)
+    {
+        double sum = 0;
+        final Skill[] all = Skill.values();
+        for (final Skill k : all)
+        {
+            sum += skills.getLevel(k);
+        }
+        final int by = (int) Math.round(target - sum / all.length);
+        if (by <= 0)
+        {
+            return false;
+        }
+        for (final Skill k : all)
+        {
+            skills.incrementLevel(k, by);
+        }
+        return true;
+    }
+}

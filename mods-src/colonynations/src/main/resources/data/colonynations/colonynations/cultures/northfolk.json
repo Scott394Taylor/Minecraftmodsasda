@@ -33,6 +33,15 @@
     "isolationist": 1.1,
     "pious": 0.8
   },
+  "virtues": {
+    "courage": 1.0,
+    "honesty": 1.0,
+    "boasting": 0.4,
+    "thrift": 0.2,
+    "humility": -0.3,
+    "mockery": -0.4,
+    "flattery": -1.0
+  },
   "weight": 1.0,
   "names": "northfolk"
 }

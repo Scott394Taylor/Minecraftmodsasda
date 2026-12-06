@@ -34,6 +34,15 @@
     "scholarly": 1.0,
     "expansionist": 0.8
   },
+  "virtues": {
+    "tradition": 0.8,
+    "honesty": 0.8,
+    "thrift": 0.6,
+    "courage": 0.4,
+    "curiosity": -0.4,
+    "haste": -0.5,
+    "flattery": -0.8
+  },
   "weight": 0.9,
   "names": "stonehold"
 }

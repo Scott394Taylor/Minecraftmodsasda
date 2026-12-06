@@ -33,6 +33,17 @@
     "pious": 1.0,
     "proud": 0.8
   },
+  "virtues": {
+    "generosity": 1.0,
+    "humility": 0.8,
+    "tradition": 0.6,
+    "piety": 0.4,
+    "honesty": 0.3,
+    "thrift": -0.4,
+    "haste": -0.6,
+    "boasting": -0.8,
+    "mockery": -1.0
+  },
   "weight": 1.2,
   "names": "valeborn"
 }

@@ -7,6 +7,7 @@ uses exists in en_us.json; at least 20 leader dialogue lines per culture and sta
 """
 import glob
 import json
+import math
 import os
 import re
 import sys
@@ -19,9 +20,15 @@ from events import EFFECT_TYPES  # noqa: E402
 FOLDERS = {
     "cultures": "culture", "governments": "government", "personalities": "personality", "treaties": "treaty",
     "events": "event", "projects": "project", "trade_goods": "trade_good", "building_profiles": "building_profile",
-    "settlement_templates": "settlement_template", "name_lists": "name_list",
+    "settlement_templates": "settlement_template", "name_lists": "name_list", "encounters": "encounter",
 }
-STANDINGS = ["hostile", "cold", "neutral", "cordial", "friendly", "allied"]
+STANDINGS = ["hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"]
+
+
+def delta(weights, virtues):
+    """Opinion change of a conversation answer, same formula and rounding as event/Encounters.java."""
+    score = sum(weights.get(v, 0.0) for v in virtues)
+    return int(math.floor(max(-8.0, min(8.0, 6 * score)) + 0.5))
 
 
 def load(path):
@@ -94,6 +101,20 @@ def main(mod_dir):
                 need(eff["type"] in EFFECT_TYPES, f"event {eid}/{c['id']}: unknown effect type {eff['type']}")
                 if "reason" in eff:
                     need(eff["reason"] in lang, f"event {eid}/{c['id']}: missing lang key {eff['reason']}")
+    if len(data["encounters"]) < 12:
+        errors.append(f"only {len(data['encounters'])} conversations (want at least 12)")
+    for eid, e in data["encounters"].items():
+        for o in e["options"]:
+            need(f"colonynations.encounter.{eid}.option.{o['id']}" in lang, f"encounter {eid}: missing lang for option {o['id']}")
+        for cid, c in data["cultures"].items():
+            need(f"colonynations.encounter.{eid}.{cid}.text" in lang, f"encounter {eid}: missing text for culture {cid}")
+            ds = [delta(c.get("virtues", {}), o["virtues"]) for o in e["options"]]
+            need(max(ds) >= 2, f"encounter {eid}: {cid} likes no answer {ds}")
+            need(min(ds) <= -2, f"encounter {eid}: {cid} dislikes no answer {ds}")
+    for cid in data["cultures"]:
+        for outcome in ("good", "neutral", "bad"):
+            need(f"colonynations.reaction.{cid}.{outcome}.1" in lang, f"culture {cid}: no {outcome} reaction lines")
+        need(f"colonynations.talk.bye.{cid}" in lang, f"culture {cid}: no farewell line")
     for key, text in lang.items():
         for ph in re.findall(r"%[^%\s]*?[a-zA-Z]", text):
             need(re.fullmatch(r"%\d+\$s", ph) is not None, f"lang {key}: placeholder {ph} (use %N$s)")

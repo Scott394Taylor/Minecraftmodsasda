@@ -10,6 +10,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import content as C  # noqa: E402
 import dialogue as D  # noqa: E402
+import encounters as X  # noqa: E402
 import events as E  # noqa: E402
 
 STATIC_LANG = {
@@ -75,6 +76,58 @@ STATIC_LANG = {
     "colonynations.reject.disabled": "spawning is turned off",
     "colonynations.reject.existing_world": "this world only gets settlements in new worlds (config)",
     "colonynations.owner": "%1$s",
+    # Town strength (settlement/Strength)
+    "colonynations.strength.weak": "Weak", "colonynations.strength.modest": "Modest",
+    "colonynations.strength.strong": "Strong", "colonynations.strength.mighty": "Mighty",
+    # Player reputation modifiers
+    "colonynations.modifier.conversation": "Conversation",
+    "colonynations.modifier.quest_done": "Finished a task for them",
+    "colonynations.modifier.quest_failed": "Failed a task for them",
+    "colonynations.modifier.tribute": "Paid tribute",
+    "colonynations.modifier.attacked": "Hurt one of their people",
+    "colonynations.modifier.killed": "Killed one of their people",
+    # Talking to townsfolk (event/TalkService)
+    "colonynations.talk.title": "--- %1$s ---",
+    "colonynations.talk.about": "A %1$s %2$s of the %3$s. Strength: %4$s (%5$s): %6$s people, average building level %7$s.",
+    "colonynations.talk.standing": "Your standing: %1$s (opinion %2$s, trust %3$s)",
+    "colonynations.talk.says": "%1$s: \"%2$s\"",
+    "colonynations.talk.townsfolk": "A townsperson",
+    "colonynations.talk.option.talk": "[Talk]",
+    "colonynations.talk.option.work": "[Ask for work]",
+    "colonynations.talk.option.demand": "[Ask what they demand]",
+    "colonynations.talk.option.deliver": "[Hand over %1$s x%2$s]",
+    "colonynations.talk.option.accept": "[Accept]",
+    "colonynations.talk.option.decline": "[Decline]",
+    "colonynations.talk.option.leave": "[Leave]",
+    "colonynations.talk.hover.talk": "Have a conversation. Each culture values different things, so think about who you are talking to.",
+    "colonynations.talk.hover.work": "Ask if the town needs anything brought to it.",
+    "colonynations.talk.hover.demand": "Ask what it would take to make peace.",
+    "colonynations.talk.hover.deliver": "Hand over the items from your inventory.",
+    "colonynations.talk.hover.answer": "Answer this way.",
+    "colonynations.talk.busy": "They have talked with you enough today. Come back tomorrow.",
+    "colonynations.talk.no_work": "They have nothing more for you today. Come back tomorrow.",
+    "colonynations.talk.hostile": "The guards bar your way. Only tribute will soften %1$s.",
+    "colonynations.talk.expired": "That conversation is over. Speak to someone in the town again.",
+    "colonynations.talk.too_far": "You have walked too far away.",
+    "colonynations.talk.leave": "You take your leave.",
+    "colonynations.talk.reaction": "%1$s (opinion %2$s)",
+    "colonynations.talk.lesson.likes": "The %1$s value %2$s.",
+    "colonynations.talk.lesson.dislikes": "The %1$s frown on %2$s.",
+    "colonynations.talk.standing_changed": "Your standing with %1$s is now %2$s.",
+    "colonynations.quest.supply": "%1$s asks you to bring %2$s x%3$s within %4$s days. Reward: %5$s x%6$s and their gratitude.",
+    "colonynations.quest.tribute": "%1$s demands tribute: %2$s x%3$s within %4$s days.",
+    "colonynations.quest.active": "Your task: bring %1$s x%2$s to %3$s. %4$s day(s) left.",
+    "colonynations.quest.accepted": "You agreed to bring %1$s x%2$s.",
+    "colonynations.quest.missing": "You need %1$s x%2$s but only have %3$s.",
+    "colonynations.quest.done": "%1$s thanks you. You receive %2$s x%3$s.",
+    "colonynations.quest.tribute_paid": "%1$s accepts your tribute.",
+    "colonynations.quest.failed": "You did not bring what %1$s asked for in time.",
+    # Admin commands for reputations
+    "colonynations.command.reputation": "%1$s and %2$s: opinion %3$s, trust %4$s, standing %5$s, tasks done %6$s, failed %7$s",
+    "colonynations.command.reputation_none": "%1$s has no reputation with %2$s yet (Neutral).",
+    "colonynations.command.inspect.strength": "  strength %1$s (%2$s), average building level %3$s, citizens trained to skill %4$s",
+    "colonynations.command.inspect.reputation": "  %1$s: %2$s (opinion %3$s, trust %4$s)",
+    "colonynations.command.only_player": "Only a player can do that.",
 }
 
 
@@ -144,6 +197,26 @@ def main(mod_dir):
         lang[f"colonynations.event.{eid}.title"] = e["title"]
         lang[f"colonynations.event.{eid}.text"] = e["text"]
 
+    problems = X.check(C.CULTURES, C.VIRTUES)
+    assert not problems, problems
+    for eid, e in X.ENCOUNTERS.items():
+        write_json(os.path.join(data, "encounters", eid + ".json"), {
+            "weight": e.get("weight", 1.0), "minStanding": e["minStanding"],
+            "options": [{"id": oid, "virtues": vs} for oid, _, vs in e["options"]]})
+        for oid, text, _ in e["options"]:
+            lang[f"colonynations.encounter.{eid}.option.{oid}"] = text
+        for culture, vocab in D.VOCAB.items():
+            lang[f"colonynations.encounter.{eid}.{culture}.text"] = e["text"].format(**vocab)
+    for culture, vocab in D.VOCAB.items():
+        for outcome, lines in X.REACTIONS.items():
+            for i, template in enumerate(lines, 1):
+                text = template.format(**vocab)
+                lang[f"colonynations.reaction.{culture}.{outcome}.{i}"] = text[0].upper() + text[1:]
+        lang[f"colonynations.talk.bye.{culture}"] = vocab["bye"] + "."
+        lang[f"colonynations.culture.{culture}.people"] = vocab["people"]
+    for v in C.VIRTUES:
+        lang[f"colonynations.virtue.{v}"] = X.VIRTUE_NAMES[v]
+
     for r in sorted(reasons):
         if r not in lang:
             words = r.rsplit(".", 1)[1].replace("_", " ")
@@ -161,7 +234,7 @@ def main(mod_dir):
     write_json(os.path.join(res, "assets", "colonynations", "lang", "en_us.json"), dict(sorted(lang.items())))
     print(f"cultures={len(C.CULTURES)} governments={len(C.GOVERNMENTS)} personalities={len(C.PERSONALITIES)} "
           f"treaties={len(C.TREATIES)} events={len(E.EVENTS)} projects={len(C.PROJECTS)} goods={len(C.TRADE_GOODS)} "
-          f"buildings={len(C.BUILDINGS)} lang_keys={len(lang)}")
+          f"buildings={len(C.BUILDINGS)} encounters={len(X.ENCOUNTERS)} lang_keys={len(lang)}")
 
 
 if __name__ == "__main__":

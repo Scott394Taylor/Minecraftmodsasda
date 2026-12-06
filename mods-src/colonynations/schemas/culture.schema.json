@@ -59,6 +59,30 @@
     },
     "names": {
       "type": "string"
+    },
+    "virtues": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "generosity",
+          "thrift",
+          "honesty",
+          "flattery",
+          "courage",
+          "humility",
+          "boasting",
+          "tradition",
+          "curiosity",
+          "piety",
+          "haste",
+          "mockery"
+        ]
+      },
+      "additionalProperties": {
+        "type": "number",
+        "minimum": -1,
+        "maximum": 1
+      }
     }
   },
   "required": [

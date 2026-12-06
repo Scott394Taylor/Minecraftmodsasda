@@ -5,6 +5,7 @@
     "requiresStanding": {
       "enum": [
         "hostile",
+        "unfriendly",
         "cold",
         "neutral",
         "cordial",

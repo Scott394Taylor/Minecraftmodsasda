@@ -26,7 +26,7 @@ public interface INationsApi
     /** Current opinion of the two nations of each other (-100..100); empty if they have never met. */
     Optional<Double> opinion(String nationA, String nationB);
 
-    /** Standing id ("hostile", "cold", "neutral", "cordial", "friendly", "allied"); empty if they have never met. */
+    /** Standing id ("hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"); empty if they have never met. */
     Optional<String> standing(String nationA, String nationB);
 
     /** Treaty type ids active between the two nations. */
