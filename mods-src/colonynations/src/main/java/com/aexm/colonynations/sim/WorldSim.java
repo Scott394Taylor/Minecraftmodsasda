@@ -4,6 +4,7 @@ import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.CultureDef;
 import com.aexm.colonynations.data.PersonalityDef;
 import com.aexm.colonynations.government.GovState;
+import com.aexm.colonynations.government.Ministries;
 import com.aexm.colonynations.government.Policies;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
@@ -50,10 +51,13 @@ public final class WorldSim
         // Finished joint projects built with this town (Phase 5, docs/14): morale on the morale target, defense on top.
         final GovState gov = nation == null ? null : nation.gov;
         // Government Phase 2: the faction's policies (docs/government/design.md section 11).
-        final double morale = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "morale") + Policies.effect(content, gov, "morale");
-        final Economy.Mods mods = new Economy.Mods(Policies.effect(content, gov, "production"), Policies.effect(content, gov, "build"),
-            Policies.effect(content, gov, "consumption"));
-        final double defense = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "defense");
+        // Government Phase 3: the ministers' effectiveness and the council's focus (design section 16).
+        final double morale = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "morale") + Policies.effect(content, gov, "morale")
+            + Ministries.effect(gov, "morale");
+        final Economy.Mods mods = new Economy.Mods(Policies.effect(content, gov, "production") + Ministries.effect(gov, "production"),
+            Policies.effect(content, gov, "build") + Ministries.effect(gov, "build"),
+            Policies.effect(content, gov, "consumption") + Ministries.effect(gov, "consumption"));
+        final double defense = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "defense") + Ministries.effect(gov, "defense");
         for (long i = 0; i < days && s.state != SettlementState.RUIN; i++)
         {
             reports.add(Economy.simulateDay(s, content, culture, planner, morale, mods));

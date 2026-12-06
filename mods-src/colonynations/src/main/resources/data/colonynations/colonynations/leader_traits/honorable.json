@@ -9,5 +9,8 @@
   "excludes": [
     "cunning",
     "paranoid"
-  ]
+  ],
+  "ministries": {
+    "envoy": 1.2
+  }
 }

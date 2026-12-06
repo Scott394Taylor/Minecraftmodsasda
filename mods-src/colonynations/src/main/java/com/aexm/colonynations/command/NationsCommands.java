@@ -15,6 +15,7 @@ import com.aexm.colonynations.government.Delegation;
 import com.aexm.colonynations.government.GovState;
 import com.aexm.colonynations.government.GovStats;
 import com.aexm.colonynations.government.GovernmentDay;
+import com.aexm.colonynations.government.Ministries;
 import com.aexm.colonynations.government.Policies;
 import com.aexm.colonynations.government.Successions;
 import com.aexm.colonynations.nation.Nation;
@@ -391,6 +392,12 @@ public final class NationsCommands
             final String advice = st.advice.isEmpty() ? "-" : st.advice.stream().map(a -> a.day + " " + a.ministry + " " + a.kind + " " + a.policy)
                 .collect(Collectors.joining("; "));
             say(ctx, "colonynations.command.government.delegation", levels, MathUtil.round2(st.reserve), advice);
+        }
+        if (NationsConfig.governmentDay().ministries())
+        {
+            final String es = Council.MINISTRIES.stream().map(m -> m + "=" + MathUtil.round2(Ministries.e(st, m))).collect(Collectors.joining(", "));
+            say(ctx, "colonynations.command.government.council", es, st.focus == null ? "-" : st.focus, st.focusReason == null ? "-" : st.focusReason,
+                MathUtil.round2(st.focusNeed), st.focusDay);
         }
         return 1;
     }

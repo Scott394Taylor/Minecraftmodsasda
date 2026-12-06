@@ -6,6 +6,7 @@ import com.aexm.colonynations.nation.Nation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.SplittableRandom;
 
@@ -68,11 +69,16 @@ public final class Delegation
 
     /**
      * What the caller knows about the player faction's capital colony: Town Hall level (-1 when not loaded), staffed
-     * seats (ministry ids and "leader"), whether its owner is online.
+     * seats (ministry ids and "leader"), whether its owner is online, and the seat holders' effectiveness E (Phase 3).
      */
-    public record Context(int townHall, Set<String> staffed, boolean ownerOnline)
+    public record Context(int townHall, Set<String> staffed, boolean ownerOnline, Map<String, Double> effectiveness)
     {
         public static final Context UNKNOWN = new Context(-1, Set.of(), false);
+
+        public Context(final int townHall, final Set<String> staffed, final boolean ownerOnline)
+        {
+            this(townHall, staffed, ownerOnline, Map.of());
+        }
 
         public boolean regent()
         {

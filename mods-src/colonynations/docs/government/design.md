@@ -1,4 +1,4 @@
-# Government (Factions module 01): design, Phases 0 to 2
+# Government (Factions module 01): design, Phases 0 to 3
 
 Spec: `01_Government_System_Subagent_Prompt_v2.md` (shared rules: `00_Shared_Project_Rules.md`). History:
 [historical-basis.md](historical-basis.md). Code facts: [ground-truth.md](ground-truth.md). Open points:
@@ -7,7 +7,8 @@ Spec: `01_Government_System_Subagent_Prompt_v2.md` (shared rules: `00_Shared_Pro
 Every number below is in a data file or a named constant, and each worked example is a unit test (named in
 brackets). Phase 1: the pure-Java tests (140 then, 23 of them new) passed locally and in CI, and both government
 GameTests passed on PR 21 (runs 47632274642 and 47632859269). Phase 2 (sections 11 to 15) adds 30 pure tests
-(234 in all pass locally) and one GameTest; its CI run is recorded in the PR. The Government tab has not been
+(234 in all pass locally) and one GameTest; its CI run is recorded in the PR. Phase 3 part 1 (section 16) adds 16
+(250 pass locally). The Government tab has not been
 opened by a person yet: CI has no client, so the window layout and the bookmark spacing are unchecked until it is
 played.
 
@@ -45,10 +46,11 @@ Town Hall ► Government tab ◄── NationsViewPayload ◄── GovernmentSe
    buttons ──► action "gov:..." ──► GovernmentService.adopt / appoint / dismiss ──► CouncilSeatModule (MineColonies)
 ```
 
-Planned for Phase 3 (not built; shown because the spec asks for it): each ministry scores proposals from the
-simulation state, the leader arbitrates between them using government weights and traits, and the chosen action is
-carried out by the existing Colony Nations services (diplomacy, trade, joint projects), by Colony Freight for
-logistics, and by MineColonies' raid manager for raids ([ground-truth.md](ground-truth.md) question 3).
+Phase 3 part 1 (built, section 16): each open ministry of an AI faction reports a need from the simulation state,
+the leader picks the best plan with government weights (through goals), leader traits and seat effectiveness E,
+and the chosen course changes the simulated towns, the stats and diplomacy through existing Colony Nations code.
+Still planned: carrying out the course with Colony Freight for logistics and MineColonies' raid manager for raids
+([ground-truth.md](ground-truth.md) question 3) arrives with the war phases.
 
 ```
 ministries (steward, envoy, marshal, works, spiritual) ─► proposals with utility
@@ -188,7 +190,7 @@ E = 0.5 + (2p + s) / 297          297 = 3 × 99
 
 So E runs from 0.5 (both 0) to 1.5 (both 99), and a vacant seat counts as 0.5. Worked example [CouncilTest]:
 `p = 30`, `s = 15` gives `0.5 + (60 + 15) / 297 = 0.5 + 0.2525 = 0.7525`. In Phase 1, E is shown on the
-Government tab; it starts to scale ministry results in Phase 3.
+Government tab; from Phase 3 it scales ministry results (section 16).
 
 ### Council seats as MineColonies jobs
 
@@ -273,6 +275,7 @@ the same nations in the same places as before (all earlier simulation and soak t
 | `policies` | true | Phase 2: policies, the AI's policy reviews, delegation and the Policies and Delegation pages; off, policies in force have no effect (they work again when switched back on) |
 | `statChange` | true | Phase 2: the daily drift of the stats and Influence income (section 12) |
 | `electionDays` | 120 (10 to 3650) | Phase 2: days between the Polis's elections of generals (section 13) |
+| `ministries` | true | Phase 3: seat effectiveness E and the AI council's course change outcomes (section 16); off, they have no effect (kept in the save) |
 
 With `enabled` false the seat modules are still present on the Town Hall (the module list must be the same on
 client and server and is fixed at startup), but nobody can be appointed. AI nations keep a government and its state
@@ -292,6 +295,10 @@ either way, because Colony Nations' diplomacy reads its decision numbers from th
   delegation cycles).
 - Phase 2 unit tests: `PoliciesTest` (10), `GovStatsTest` (5), `SuccessionsTest` (8), `DelegationTest` (7); the
   Phase 5 faction soak (`FactionSoakTest`) now runs the government day too (section 15).
+- Phase 3 unit tests: `MinistriesTest` (16): E range and determinism, closed and vacant seats, Wise, player seats,
+  each ministry's need, leader weights, the score, arbitration ties, the council's log, the 10-day rhythm, the effect
+  table, proposals and building speed through `WorldSim`. The soak reports council courses, the E range and capital
+  Town Hall levels (section 16.3).
 - Phase 2 GameTest: `GovernmentGameTests.successionGivesAValidLeaderForEveryGovernment` (batch
   `colonynations_government_succession`): for each of the 13 types a stand-in AI faction names an heir if its rule
   has one and is given a new ruler through the server's own path (`AiService.forceSuccession`, as
@@ -468,3 +475,117 @@ treaties 0.85 per 100 pair-days against 0.88 before, because policies change tow
 Influence accumulates faster than the AI spends it and one faction reached Stability 99: both are left for the
 Phase 6 balance pass (R-G13). The test asserts at least 30 adoptions, at least 5 different policies, and mean
 Stability and Legitimacy between 20 and 90.
+
+## 16. Ministries drive the simulation (Phase 3, part 1)
+
+Spec 01 sections 3.1 and 3.2: each council seat owns a planning domain, the leader arbitrates between them, every
+candidate is scored as (benefit to needs) × (government trait weights) × (leader trait weights) − (cost and risk),
+and decisions are logged with a readable reason that a player with diplomatic insight can see. Phase 3 is built in
+two parts: this part (ministries, seat effectiveness, the AI council and its log) and part 2 (leader portraits, the
+conversation window and 30 leader lines per government type). Code: `government/Ministries` (pure), called from
+`GovernmentDay`, `GovStats`, `WorldSim` and `AiDiplomacy`. Config `government.ministries` (default true) switches
+all of it off; E and the council's course are kept in the save either way.
+
+### 16.1 Seat effectiveness E changes outcomes
+
+E is section 6's `0.5 + (2p + s) / 297`. It is now stored per ministry in the faction's state each day:
+
+- **AI minister:** the two skills are rolled from the government seed, the ministry and the minister's name, each
+  from 15 to 75 (constants `SKILL_MIN`, `SKILL_MAX`), so the same minister always has the same E, from
+  `0.5 + 45/297 = 0.65` to `0.5 + 225/297 = 1.26`. A Wise leader adds its `seatBonus` 0.1 to every seat (R-G5: the
+  first leader-trait effect beyond stats). E is clamped to 0.5 to 1.5.
+- **Player:** the citizen on the seat (section 6); an open seat left vacant counts 0.5.
+- **A seat the Town Hall has not opened** counts 1, so it has no effect either way.
+
+Worked example [MinistriesTest]: primary 60, secondary 40 gives `0.5 + 160/297 = 1.0387`; with a Wise leader
+1.1387. Player at Town Hall 3 with a Treasury councillor of E 1.2 and no envoy: Steward 1.2, Envoy 0.5 (open,
+vacant), Marshal 1.0 (opens at level 4).
+
+Always-on effects (game balance, named in `Ministries.effect`):
+
+| Ministry | Effect of E | Reaches |
+|---|---|---|
+| Steward | production + 0.10 (E − 1) | simulated towns |
+| Works | building speed + 0.20 (E − 1) | simulated towns |
+| Spiritual | morale + 4 (E − 1); Legitimacy target + 4 (E − 1) | simulated towns; every faction |
+| Marshal | War Support target + 6 (E − 1) | every faction |
+| Envoy | Influence + 0.3 (E − 1) a day; AI proposal chance × (0.5 + 0.5 E) | every faction; AI factions |
+
+Worked example [MinistriesTest]: E Steward 1.2, Works 0.8, Spiritual 1.25, Marshal 1.1, Envoy 0.9 gives production
++2%, building −4%, morale +1, Legitimacy target +1, War Support target +0.6, Influence −0.03 a day. The player's
+example above: Envoy 0.5 costs `0.3 × (0.5 − 1) = −0.15` Influence a day, which the Council page shows. As with
+policies (R-G12), production, building and morale reach only towns Colony Nations simulates; a player faction
+feels E through Legitimacy, War Support and Influence.
+
+### 16.2 The AI council
+
+Every 10 days (staggered by faction id, 5 days apart from the policy review) an AI faction's council meets. Each
+open ministry reports a need from 0 to 1 and a reason:
+
+| Ministry | Need | Reason |
+|---|---|---|
+| Steward | share of its towns in famine, if that is at least the mean food need; else the mean food need (`Settlement.need(FOOD)`) | famine / food |
+| Works | share of its towns whose population has reached their housing | housing |
+| Marshal | max over factions at Unfriendly or Hostile of `clamp(their strength / ours − 0.5, 0, 1)` | threat |
+| Envoy | share of the factions it has relations with that have no treaty with it | treaties |
+| Spiritual | the larger of `clamp((60 − mean morale) / 40)` and `clamp((50 − Legitimacy) / 50)` | morale / legitimacy |
+
+The leader scores each plan and picks the best:
+
+```
+score = need × government weight × leader weight × E − cost        (0 when need < 0.1: nothing pressing)
+government weight : Steward sqrt(food × production need weights)   Works sqrt(housing × prestige)
+                    Marshal sqrt(defense need × raid action)       Envoy propose_trade action
+                    Spiritual sqrt(faith × prestige treaty factors)
+leader weight     : product of the leader traits' "ministries" entries (data, game design)
+cost              : focus cost (Steward 0, Envoy 0.1, Works 0.3, Marshal 0.3, Spiritual 0.4) × the Steward's need
+```
+
+The government weight comes only through the faction's goals (section 13 of the Factions design), whose weights
+other than 1 each cite the Historical Basis; Phase 3 makes no new historical claim. The leader-trait weights are game
+design (leader traits are personal and fictional, spec section 1.4): Brave Marshal 1.3; Greedy Steward 1.3, Spiritual
+0.8; Cruel Marshal 1.2, Spiritual 0.8; Charismatic Envoy 1.2, Spiritual 1.2; Paranoid Marshal 1.3, Envoy 0.7; Honorable
+Envoy 1.2; Cunning Envoy 1.3; Pious Spiritual 1.4; Ambitious Works 1.3, Marshal 1.1; Cautious Steward 1.2, Marshal 0.8;
+Generous Spiritual 1.2, Steward 0.9. Ties go to the plan the leader's traits favour more, then to the ministries'
+order (Steward, Envoy, Marshal, Works, Spiritual), which is the spec's "ties break by leader personality".
+
+Worked example [MinistriesTest]: two towns, each with food need 0.4 and morale 20, Legitimacy 80, no goals, no leader
+traits. Steward: need 0.4, cost 0, score `0.4 × E_steward`. Spiritual: morale need `(60 − 20) / 40 = 1`, cost
+`0.4 × 0.4 = 0.16`, score `E_spiritual − 0.16`. Envoy and Marshal: no other faction, need 0. With both E at 1 the
+council chooses Spiritual (0.84 against 0.40).
+
+The chosen ministry is the council's course until the next council. Its effects, times that ministry's E:
+
+| Course | Effect |
+|---|---|
+| Steward | production + 0.10, food use − 0.05 |
+| Works | building speed + 0.25 |
+| Marshal | War Support target + 8, town defense + 0.5 a day |
+| Envoy | Influence + 0.3 a day, proposal chance × (1 + E) |
+| Spiritual | morale + 6, Legitimacy target + 4; food use + 0.05 (feasts; not scaled by E) |
+
+Worked example [MinistriesTest]: one simulated day of building with a Works course. Overseer E 1.25:
+`0.20 × 0.25 + 0.25 × 1.25 = +36.25%`; E 0.75: `−0.05 + 0.1875 = +13.75%`; the better overseer gathers
+`1.3625 / 1.1375 = 1.198` times the build points. Envoy E 1.2: proposal chance × 1.1, under an Envoy course × 2.42.
+
+A change of course (ministry or reason) is written to the faction history as "The council set its course: <office>,
+because <reason>", for example "The council set its course: Steward, because food stores are short". The office is the
+government's own title (section 6; titles still `UNVERIFIED` in R-G1 are descriptive labels). A pause with nothing
+pressing is not recorded, and returning to the course last recorded is not recorded again. The Faction panel shows
+these lines only to a viewer who has dealt with the faction (insight Dealt or more) or belongs to it; the overview
+shows the current course on the same condition. A player faction has no council course: the player is the sovereign
+(D-G1) and delegation (section 14) is how the ministries act for them (D-G12).
+
+Admin: `/colonynations government <faction>` adds a line with each ministry's E and the course, its reason, its need
+and the day it was set.
+
+### 16.3 Soak and tick cost
+
+`FactionSoakTest` (10 AI factions, 100 days, seeds 1 to 3), local run: councils changed course 14 times (Steward for
+food 11, Envoy for treaties 3); E ranged from 0.73 to 1.18; at day 100, 27 of 30 capitals had Town Hall 2 (Steward
+only) and 3 had Town Hall 3 (Steward and Envoy), so Works, Marshal and Spiritual never opened in the soak (R-G15).
+Mean day 1.84 to 2.08 ms over two local runs, worst of days 2 to 100 11.5 to 16.6 ms (Phase 2: 2.41 and 12.64 ms), well
+under one 50 ms tick. Other results: expansion 24 against seclusion 4 settlements (unchanged), complementary treaties
+0.81 per 100 pair-days (0.85 in Phase 2), conflicting 0.17; 58 policies adopted and 15 rejected (unchanged); mean
+Influence 68.7 (67.5). The test asserts at least two different ministries chose a course and that ministers differ in
+E. The CI runner's figures are in the PR.

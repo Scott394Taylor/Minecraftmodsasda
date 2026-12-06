@@ -9,5 +9,8 @@
   },
   "excludes": [
     "honorable"
-  ]
+  ],
+  "ministries": {
+    "envoy": 1.3
+  }
 }

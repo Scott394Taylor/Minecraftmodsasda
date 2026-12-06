@@ -25,6 +25,23 @@
       "items": {
         "type": "string"
       }
+    },
+    "ministries": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "steward",
+          "envoy",
+          "marshal",
+          "works",
+          "spiritual"
+        ]
+      },
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0.25,
+        "maximum": 4
+      }
     }
   },
   "required": [

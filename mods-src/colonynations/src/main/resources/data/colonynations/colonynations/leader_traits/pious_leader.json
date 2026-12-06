@@ -6,5 +6,8 @@
   "drawbacks": {
     "otherFaithOpinion": -5
   },
-  "excludes": []
+  "excludes": [],
+  "ministries": {
+    "spiritual": 1.4
+  }
 }

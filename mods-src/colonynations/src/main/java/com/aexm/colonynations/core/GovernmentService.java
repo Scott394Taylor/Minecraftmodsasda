@@ -19,6 +19,7 @@ import com.aexm.colonynations.government.GovStats;
 import com.aexm.colonynations.government.GovernmentDay;
 import com.aexm.colonynations.government.GovernmentSelector;
 import com.aexm.colonynations.government.Governments;
+import com.aexm.colonynations.government.Ministries;
 import com.aexm.colonynations.government.Policies;
 import com.aexm.colonynations.government.Successions;
 import com.aexm.colonynations.nation.Nation;
@@ -88,7 +89,9 @@ public final class GovernmentService
 
     void tick(final long ticks)
     {
-        Policies.active = NationsConfig.governmentDay().policies();
+        final GovernmentDay.Settings cfg = NationsConfig.governmentDay();
+        Policies.active = cfg.policies();
+        Ministries.active = cfg.ministries();
         if (ticks % ENSURE_INTERVAL == 1)
         {
             ensureAll();
@@ -179,7 +182,23 @@ public final class GovernmentService
         }
         final UUID owner = colony.getPermissions().getOwner();
         final boolean online = owner != null && service.server() != null && service.server().getPlayerList().getPlayer(owner) != null;
-        return new Delegation.Context(townHallLevel(colony), staffed(colony), online);
+        return new Delegation.Context(townHallLevel(colony), staffed(colony), online, seatEffectiveness(colony));
+    }
+
+    /** E of each staffed ministry seat (design section 6). */
+    private static java.util.Map<String, Double> seatEffectiveness(final IColony colony)
+    {
+        final java.util.Map<String, Double> out = new java.util.HashMap<>();
+        for (final String seat : Council.MINISTRIES)
+        {
+            final CouncilSeatModule m = seatModule(colony, seat);
+            final ICitizenData c = m == null ? null : m.getFirstCitizen();
+            if (c != null)
+            {
+                out.put(seat, effectiveness(c, seat));
+            }
+        }
+        return out;
     }
 
     private static Set<String> staffed(final IColony colony)
@@ -626,6 +645,13 @@ public final class GovernmentService
                 rows.add(Row.button(Component.literal(holder.getName()), "gov:fire:" + seat, Component.translatable("colonynations.gov.dismiss_btn")));
             }
         }
+        if (NationsConfig.governmentDay().ministries() && self.gov != null)
+        {
+            // Government Phase 3 (design section 16): what the seats' effectiveness does for a player faction.
+            rows.add(Row.line(Component.translatable("colonynations.gov.council_effects", signed(Ministries.effect(self.gov, "legitimacy")),
+                signed(Ministries.effect(self.gov, "warSupport")), signed(Ministries.effect(self.gov, "influence")))));
+            rows.add(Row.line(Component.translatable("colonynations.gov.council_effects_note")));
+        }
     }
 
     private static Component holderLine(final ICitizenData c, final String seat)
@@ -999,6 +1025,12 @@ public final class GovernmentService
         {
             rows.add(Row.line(Component.translatable("colonynations.gov.ai_council", council)));
         }
+        if (NationsConfig.governmentDay().ministries() && st.focusDay >= 0)
+        {
+            rows.add(Row.line(st.focus == null ? Component.translatable("colonynations.gov.ai_focus_none")
+                : Component.translatable("colonynations.gov.ai_focus", officeName(g.id, st.focus),
+                    Component.translatable("colonynations.council_reason." + st.focusReason), String.valueOf(st.focusDay))));
+        }
     }
 
     private static Component join(final List<String> ids, final String prefix)
@@ -1051,5 +1083,10 @@ public final class GovernmentService
     private static String fmt2(final double v)
     {
         return String.format(Locale.ROOT, "%.2f", v);
+    }
+
+    private static String signed(final double v)
+    {
+        return String.format(Locale.ROOT, "%+.2f", v);
     }
 }

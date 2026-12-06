@@ -32,11 +32,11 @@ public final class GovernmentDay
     private static final long DELEGATION_SALT = 0xDE1E6L;
 
     /** {@code policies}: policies switched on; {@code stats}: daily stat change switched on. */
-    public record Settings(boolean policies, boolean stats, int electionDays)
+    public record Settings(boolean policies, boolean stats, int electionDays, boolean ministries)
     {
         public static Settings defaults()
         {
-            return new Settings(true, true, 120);
+            return new Settings(true, true, 120, true);
         }
     }
 
@@ -89,6 +89,24 @@ public final class GovernmentDay
                 continue;
             }
             final boolean ai = n.isAi();
+            // Phase 3: seat effectiveness first, so today's targets use it; then the AI council (design section 16).
+            final Delegation.Context ctx = ai ? null : player.apply(n);
+            if (cfg.ministries())
+            {
+                if (ai)
+                {
+                    final int level = aiTownHall(state, n);
+                    Ministries.updateAi(content, n, level);
+                    if (Ministries.councilDay(n, day))
+                    {
+                        Ministries.council(state, content, n, day, level);
+                    }
+                }
+                else if (ctx != null)
+                {
+                    Ministries.updatePlayer(n, ctx);
+                }
+            }
             if (cfg.stats())
             {
                 GovStats.day(content, n, ai ? Successions.aiSupport(state, n) : playerSupport.applyAsDouble(n));
@@ -103,7 +121,6 @@ public final class GovernmentDay
             }
             else if (cfg.policies())
             {
-                final Delegation.Context ctx = player.apply(n);
                 if (ctx != null && ctx.townHall() >= 0)
                 {
                     Policies.prune(content, n, ctx.townHall());

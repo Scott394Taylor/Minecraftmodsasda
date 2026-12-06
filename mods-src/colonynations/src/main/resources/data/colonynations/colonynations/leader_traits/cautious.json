@@ -9,5 +9,9 @@
   "excludes": [
     "brave",
     "ambitious"
-  ]
+  ],
+  "ministries": {
+    "steward": 1.2,
+    "marshal": 0.8
+  }
 }

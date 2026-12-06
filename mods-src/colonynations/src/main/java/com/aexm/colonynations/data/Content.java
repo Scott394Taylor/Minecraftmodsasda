@@ -142,7 +142,10 @@ public final class Content
                     });
                     case "encounters" -> put(encounters, id, GSON.fromJson(json, EncounterDef.class), d -> d.id = id);
                     case "government_traits" -> put(govTraits, id, GSON.fromJson(json, GovTraitDef.class), d -> d.id = id);
-                    case "leader_traits" -> put(leaderTraits, id, GSON.fromJson(json, LeaderTraitDef.class), d -> d.id = id);
+                    case "leader_traits" -> put(leaderTraits, id, GSON.fromJson(json, LeaderTraitDef.class), d -> {
+                        d.id = id;
+                        if (d.ministries == null) d.ministries = new LinkedHashMap<>();
+                    });
                     case "climates" -> put(climates, id, GSON.fromJson(json, ClimateDef.class), d -> d.id = id);
                     case "settlement_roles" -> put(roles, id, GSON.fromJson(json, SettlementRoleDef.class), d -> {
                         d.id = id;

@@ -56,6 +56,15 @@ public final class GovState
     /** Player factions: the advisor feed, oldest first, at most {@code Delegation.ADVICE_KEEP} entries. */
     public List<Delegation.Advice> advice = new ArrayList<>();
 
+    // Phase 3 (design section 16). Additive.
+    /** Ministry id -> seat effectiveness E used by the simulation (missing = 1, no effect). Updated daily. */
+    public Map<String, Double> effectiveness = new LinkedHashMap<>();
+    /** AI factions: the ministry the council follows until its next meeting (null = none), and why. */
+    public String focus;
+    public String focusReason;
+    public double focusNeed;
+    public long focusDay = -1;
+
     /** Fills collections a save left out. */
     public void repair()
     {
@@ -66,5 +75,6 @@ public final class GovState
         if (rejectedUntil == null) rejectedUntil = new LinkedHashMap<>();
         if (delegation == null) delegation = new LinkedHashMap<>();
         if (advice == null) advice = new ArrayList<>();
+        if (effectiveness == null) effectiveness = new LinkedHashMap<>();
     }
 }

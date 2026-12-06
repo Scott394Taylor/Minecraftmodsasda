@@ -9,5 +9,9 @@
   },
   "excludes": [
     "generous"
-  ]
+  ],
+  "ministries": {
+    "marshal": 1.2,
+    "spiritual": 0.8
+  }
 }
