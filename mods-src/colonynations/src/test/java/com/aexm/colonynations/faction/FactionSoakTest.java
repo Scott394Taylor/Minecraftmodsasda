@@ -1,0 +1,308 @@
+package com.aexm.colonynations.faction;
+
+import com.aexm.colonynations.TestContent;
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.CultureDef;
+import com.aexm.colonynations.diplomacy.AiDiplomacy;
+import com.aexm.colonynations.diplomacy.OpinionModifier;
+import com.aexm.colonynations.diplomacy.Relation;
+import com.aexm.colonynations.diplomacy.Relations;
+import com.aexm.colonynations.diplomacy.Standing;
+import com.aexm.colonynations.diplomacy.Treaties;
+import com.aexm.colonynations.government.Governments;
+import com.aexm.colonynations.nation.Founding;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.nation.Succession;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.sim.WorldSim;
+import com.aexm.colonynations.worldgen.SitePlanner;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.SplittableRandom;
+import java.util.TreeMap;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Factions spec 02 deliverable 8 and Phase 5 exit criteria (docs/factions/design.md section 14): a 100-in-game-day
+ * soak with 10 AI factions, run on three seeds. Every day, as on the server: one new site is planned somewhere in the
+ * region and founded (it joins a faction of its culture within reach, or is left unclaimed so the world keeps 10
+ * factions), settlements are simulated, relations drift, treaties expire, AI factions decide (AiDiplomacy), rulers
+ * may change (Succession), goals are reviewed and drift Opinion (FactionService#runGoals), and the faction network
+ * runs. No scripted events run, so every conflict and arrangement comes from the simulation. Reports settlements
+ * founded per goal, treaties by goal relation, wars and tick cost.
+ */
+class FactionSoakTest
+{
+    /** Culture, government, capital terrain; two factions per culture so each site has two candidates. */
+    private static final String[][] FACTIONS = {
+        {"valeborn", "military_order_state", "plains,inland"}, {"valeborn", "shogunate", "plains,inland"},
+        {"northfolk", "jarldom", "coastal"}, {"northfolk", "clan_chiefdom", "forest,inland"},
+        {"sunreach", "sultanate", "desert,inland"}, {"sunreach", "merchant_republic", "coastal,riverine"},
+        {"stonehold", "mining_free_town", "mountain,inland"}, {"stonehold", "pharaonic_throne", "desert,riverine"},
+        {"jadecourt", "sapa_empire", "mountain,inland"}, {"jadecourt", "shogunate", "coastal,island"},
+    };
+    private static final Map<String, Set<String>> BIOME = Map.of(
+        "valeborn", Set.of("c:is_plains", "c:is_temperate/overworld"), "northfolk", Set.of("c:is_taiga", "c:is_cold/overworld"),
+        "sunreach", Set.of("c:is_desert", "c:is_hot/overworld", "c:is_dry/overworld"), "stonehold", Set.of("c:is_mountain", "c:is_windswept"),
+        "jadecourt", Set.of("c:is_jungle", "c:is_wet/overworld"));
+    private static final int SPACING = 3000;
+    private static final int CAP = 200;
+
+    record Report(Map<String, Integer> foundedByGoal, Map<String, Integer> goalDays, int expansionJoins, int seclusionJoins, int unclaimed, Map<String, Integer> signedByClass,
+                  Map<String, Long> pairDaysByClass, int conflicts, int cooperative, int raids, int embargoes, int hostilePairs, double firstMs, double worstMs, double totalMs, String goals)
+    {
+        double rate(final String cls)
+        {
+            final long d = pairDaysByClass.getOrDefault(cls, 0L);
+            return d == 0 ? 0 : 100.0 * signedByClass.getOrDefault(cls, 0) / d;
+        }
+    }
+
+    private static Content content()
+    {
+        return TestContent.get();
+    }
+
+    /** A capital of {@code culture} at (x, z): the first site roll whose biome draws that culture founds a new faction. */
+    private static Nation capital(final WorldState state, final Content content, final String culture, final String government, final List<String> terrain,
+                                  final int x, final int z, final long salt)
+    {
+        final Founding.Settings alone = new Founding.Settings(0, 3000, 4, 0.3, 0.1, 100_000);
+        for (long roll = salt; ; roll++)
+        {
+            if (!culture.equals(Founding.chooseCulture(content, BIOME.get(culture), new SplittableRandom(roll)).id))
+            {
+                continue;
+            }
+            final Settlement s = Founding.found(state, content, new SitePlanner.Site(0, 0, x, z, roll), "minecraft:overworld", 64, BIOME.get(culture), alone);
+            final Nation n = state.nation(s.nation);
+            n.government = government;
+            final CultureDef c = content.cultures.get(culture);
+            Governments.setUp(n, content, c, s.climate, content.nameLists.get(c.names), n.gov.seed, 0, true);
+            s.terrain = new ArrayList<>(terrain);
+            return n;
+        }
+    }
+
+    private static void unclaim(final WorldState state, final Settlement s)
+    {
+        final Nation n = state.nation(s.nation);
+        state.settlements.remove(s.id);
+        state.nations.remove(n.id);
+        state.relations.values().removeIf(r -> r.a.equals(n.id) || r.b.equals(n.id));
+        for (final Nation o : state.nations.values())
+        {
+            o.knownBy.remove(n.id);
+        }
+    }
+
+    private static String pairClass(final WorldState state, final Content content, final Nation x, final Nation y)
+    {
+        final double v = Goals.treatyValue(state, content, x, y);
+        return v > 0 ? "complementary" : v < 0 ? "conflicting" : "neutral";
+    }
+
+    static Report run(final long seed)
+    {
+        final Content content = content();
+        final WorldState state = new WorldState();
+        final List<Nation> factions = new ArrayList<>();
+        for (int i = 0; i < FACTIONS.length; i++)
+        {
+            final int x = (i / 2 - 2) * SPACING;
+            final int z = (i % 2) * SPACING;
+            factions.add(capital(state, content, FACTIONS[i][0], FACTIONS[i][1], List.of(FACTIONS[i][2].split(",")), x, z, seed * 1000 + i * 100));
+        }
+        final Set<String> ids = new java.util.HashSet<>();
+        factions.forEach(n -> ids.add(n.id));
+        assertEquals(10, state.nations.size());
+        assertEquals(45, state.relations.size(), "every pair knows each other");
+
+        final Goals.Settings goalCfg = Goals.Settings.defaults();
+        final Network.Settings netCfg = Network.Settings.defaults();
+        final Founding.Settings join = new Founding.Settings(1.0, 3000, 4, 0.3, 0.1, 3500);
+        final AiDiplomacy.Settings ai = new AiDiplomacy.Settings(1.0, 5, true, CAP, m -> false);
+        final SplittableRandom rng = new SplittableRandom(seed);
+        final List<String> cultures = List.of("valeborn", "northfolk", "sunreach", "stonehold", "jadecourt");
+        final Map<String, Integer> foundedByGoal = new TreeMap<>();
+        final Map<String, Integer> goalDays = new TreeMap<>();
+        final Map<String, Integer> signedByClass = new TreeMap<>();
+        final Map<String, Long> pairDays = new TreeMap<>();
+        int expansion = 0;
+        int seclusion = 0;
+        int unclaimed = 0;
+        int cooperative = 0;
+        int raids = 0;
+        int embargoes = 0;
+        long first = 0;
+        long worst = 0;
+        long total = 0;
+        for (long day = 1; day <= 100; day++)
+        {
+            state.day = day;
+            final long t0 = System.nanoTime();
+            // Goals first (FactionService#runGoals at dawn), so day 1 already has them.
+            for (final Nation n : factions)
+            {
+                Goals.review(content, n, day, Goals.terrainOf(state, n), goalCfg);
+            }
+            for (final Relation r : state.relations.values())
+            {
+                Goals.drift(state, content, r, day, goalCfg);
+            }
+            for (final Nation n : factions)
+            {
+                goalDays.merge(n.goal == null ? "none" : n.goal, 1, Integer::sum);
+            }
+            // A new site somewhere in the region.
+            final String culture = cultures.get(rng.nextInt(cultures.size()));
+            final int x = rng.nextInt(-3 * SPACING, 3 * SPACING);
+            final int z = rng.nextInt(-SPACING, 2 * SPACING);
+            final Settlement s = Founding.found(state, content, new SitePlanner.Site(0, 0, x, z, rng.nextLong()), "minecraft:overworld", 64, BIOME.get(culture),
+                join);
+            if (s != null)
+            {
+                if (ids.contains(s.nation))
+                {
+                    final Nation n = state.nation(s.nation);
+                    foundedByGoal.merge(n.goal == null ? "none" : n.goal, 1, Integer::sum);
+                    expansion += "territorial_expansion".equals(n.goal) ? 1 : 0;
+                    seclusion += "self_sufficient_seclusion".equals(n.goal) ? 1 : 0;
+                }
+                else
+                {
+                    unclaim(state, s);
+                    unclaimed++;
+                }
+            }
+            for (final Settlement t : state.settlements.values())
+            {
+                WorldSim.catchUp(state, content, t, 30);
+            }
+            for (final Relation r : state.relations.values())
+            {
+                Relations.prune(r, day);
+                Relations.dailyDrift(r);
+                pairDays.merge(pairClass(state, content, state.nation(r.a), state.nation(r.b)), 1L, Long::sum);
+            }
+            Treaties.expire(state, content, day, CAP);
+            for (final AiDiplomacy.News news : AiDiplomacy.day(state, content, day, ai, rng, (k, a, b) -> true))
+            {
+                if (news.kind() == AiDiplomacy.Kind.SIGNED)
+                {
+                    final String cls = pairClass(state, content, state.nation(news.a()), state.nation(news.b()));
+                    signedByClass.merge(cls, 1, Integer::sum);
+                    cooperative += "complementary".equals(cls) ? 1 : 0;
+                }
+                embargoes += news.kind() == AiDiplomacy.Kind.EMBARGO ? 1 : 0;
+            }
+            for (final Nation n : factions)
+            {
+                for (final FactionEvent e : n.history)
+                {
+                    raids += e.day == day && FactionEvent.RAIDED.equals(e.type) ? 1 : 0;
+                }
+            }
+            Succession.day(state, content, day, rng, ai);
+            for (final Nation n : factions)
+            {
+                Network.day(state, content, n, netCfg, day, t -> true);
+            }
+            final long dt = System.nanoTime() - t0;
+            // Day 1 includes class loading and JIT warm-up of this code; it is reported apart from the later days.
+            if (day == 1)
+            {
+                first = dt;
+            }
+            else
+            {
+                worst = Math.max(worst, dt);
+            }
+            total += dt;
+        }
+        int conflicts = 0;
+        int hostile = 0;
+        for (final Relation r : state.relations.values())
+        {
+            hostile += Relations.standing(r, 100) == Standing.HOSTILE ? 1 : 0;
+            for (final OpinionModifier m : r.modifiers)
+            {
+                if (Goals.MODIFIER.equals(m.reason) && m.amount < 0)
+                {
+                    conflicts++;
+                }
+            }
+        }
+        final StringBuilder goals = new StringBuilder();
+        for (final Nation n : factions)
+        {
+            goals.append(String.format("%n  %-28s %-26s %-30s %d settlements", n.government, n.goal, n.goal2, n.settlements.size()));
+        }
+        return new Report(foundedByGoal, goalDays, expansion, seclusion, unclaimed, signedByClass, pairDays, conflicts, cooperative, raids, embargoes, hostile, first / 1e6, worst / 1e6,
+            total / 1e6, goals.toString());
+    }
+
+    @Test
+    void hundredDaysWithTenAiFactions()
+    {
+        final Map<String, Integer> founded = new TreeMap<>();
+        final Map<String, Integer> goalDays = new TreeMap<>();
+        final Map<String, Integer> signed = new TreeMap<>();
+        final Map<String, Long> pairDays = new TreeMap<>();
+        int expansion = 0;
+        int seclusion = 0;
+        int conflicts = 0;
+        int cooperative = 0;
+        double worst = 0;
+        double first = 0;
+        double total = 0;
+        int raids = 0;
+        int hostile = 0;
+        for (final long seed : new long[] {1, 2, 3})
+        {
+            final Report r = run(seed);
+            System.out.printf("[factions] seed %d: founded by goal %s, unclaimed %d, treaties %s over pair-days %s, goal conflicts %d, "
+                + "wars 0 (no war rules yet; raids %d, embargoes %d, hostile pairs at day 100 %d), 100 days %.1f ms, day 1 %.2f ms, "
+                + "worst of days 2-100 %.2f ms%s%n", seed, r.foundedByGoal(), r.unclaimed(), r.signedByClass(), r.pairDaysByClass(), r.conflicts(),
+                r.raids(), r.embargoes(), r.hostilePairs(), r.totalMs(), r.firstMs(), r.worstMs(), r.goals());
+            r.foundedByGoal().forEach((k, v) -> founded.merge(k, v, Integer::sum));
+            r.goalDays().forEach((k, v) -> goalDays.merge(k, v, Integer::sum));
+            r.signedByClass().forEach((k, v) -> signed.merge(k, v, Integer::sum));
+            r.pairDaysByClass().forEach((k, v) -> pairDays.merge(k, v, Long::sum));
+            expansion += r.expansionJoins();
+            seclusion += r.seclusionJoins();
+            conflicts += r.conflicts();
+            cooperative += r.cooperative();
+            worst = Math.max(worst, r.worstMs());
+            first = Math.max(first, r.firstMs());
+            raids += r.raids();
+            hostile += r.hostilePairs();
+            total += r.totalMs();
+        }
+        final double comp = pairDays.getOrDefault("complementary", 0L) == 0 ? 0 : 100.0 * signed.getOrDefault("complementary", 0) / pairDays.get("complementary");
+        final double conf = pairDays.getOrDefault("conflicting", 0L) == 0 ? 0 : 100.0 * signed.getOrDefault("conflicting", 0) / pairDays.get("conflicting");
+        // Per 100 faction-days with that primary goal, so a goal that more factions hold is not favoured by the count alone.
+        final double expRate = 100.0 * expansion / Math.max(1, goalDays.getOrDefault("territorial_expansion", 0));
+        final double secRate = 100.0 * seclusion / Math.max(1, goalDays.getOrDefault("self_sufficient_seclusion", 0));
+        System.out.printf("[factions] 3 seeds: faction-days by primary goal %s%n", goalDays);
+        System.out.printf("[factions] 3 seeds: settlements per 100 faction-days: expansion %.2f (%d over %d), seclusion %.2f (%d over %d)%n", expRate,
+            expansion, goalDays.getOrDefault("territorial_expansion", 0), secRate, seclusion, goalDays.getOrDefault("self_sufficient_seclusion", 0));
+        System.out.printf("[factions] 3 seeds: founded by goal %s; expansion %d vs seclusion %d; treaties per 100 pair-days: complementary %.2f, "
+            + "conflicting %.2f; goal conflicts %d; cooperative treaties %d; raids %d; hostile pairs at day 100 %d; mean day %.2f ms, worst day 1 %.2f ms, worst of days 2-100 %.2f ms%n",
+            founded, expansion, seclusion, comp, conf, conflicts, cooperative, raids, hostile, total / 300, first, worst);
+        assertTrue(worst < 50, "a day of 10 factions costs under one 50 ms tick: " + worst);
+        assertTrue(expansion > seclusion, "spec 02 section 4.3: expansionist factions found more settlements than secluded ones (" + expansion + " vs "
+            + seclusion + ")");
+        assertTrue(expRate > secRate, "also per faction-day of that goal (" + expRate + " vs " + secRate + ")");
+        assertTrue(comp > conf, "complementary goals sign more treaties than conflicting ones (" + comp + " vs " + conf + ")");
+        assertTrue(conflicts > 0, "a conflict arises from goals alone");
+        assertTrue(cooperative > 0, "a cooperative arrangement arises from goals alone");
+    }
+}

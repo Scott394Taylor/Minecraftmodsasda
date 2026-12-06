@@ -259,6 +259,12 @@ GOAL_LANG = {
     "colonynations.panel.goals_none": "Goals: not chosen yet (AI factions choose them at dawn)",
     "colonynations.panel.goals_off": "Goals are switched off in the server config.",
     "colonynations.panel.goal_relation": "Between our goals: %1$s (%2$s)",
+    # Admin command /colonynations goals <faction> [review] (design section 13)
+    "colonynations.command.goals.header": "%1$s: goals %2$s, then %3$s (%4$s, day %5$s). Capital terrain: %6$s",
+    "colonynations.command.goals.score": "  %1$s %2$s = %3$s",
+    "colonynations.command.goals.reviewed": "%1$s reviewed its goals: %2$s, then %3$s",
+    "colonynations.command.goals.unchanged": "%1$s reviewed its goals and kept them",
+    "colonynations.command.goals.off": "Faction goals are switched off in the server config.",
 }
 
 

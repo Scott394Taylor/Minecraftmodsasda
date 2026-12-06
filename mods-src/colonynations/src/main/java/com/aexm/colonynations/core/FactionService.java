@@ -200,15 +200,9 @@ public final class FactionService
         final Goals.Settings cfg = NationsConfig.goalSettings();
         for (final Nation n : List.copyOf(state.nations.values()))
         {
-            if (!n.isAi() || n.ended())
+            if (n.isAi() && !n.ended())
             {
-                continue;
-            }
-            final Goals.Change c = Goals.review(service.content(), n, day, terrainOf(state.settlement(n.capital)), cfg);
-            if (c != null)
-            {
-                ColonyNations.LOGGER.info("Faction {} chose goals {} then {} ({})", n.name, c.primary(), c.secondary(), c.reason());
-                NeoForge.EVENT_BUS.post(new GoalChangedEvent(n.id, c.oldPrimary(), c.oldSecondary(), c.primary(), c.secondary(), c.reason()));
+                reviewGoals(n, day, false);
             }
         }
         for (final Relation r : List.copyOf(state.relations.values()))
@@ -216,6 +210,30 @@ public final class FactionService
             Goals.drift(state, service.content(), r, day, cfg);
         }
         service.markDirty();
+    }
+
+    /**
+     * Reviews one AI faction's goals (a due review, or now when {@code now}: as a 30-day review, hysteresis applies),
+     * logs and posts a change. Returns the change, or null. Public for the {@code /colonynations goals} command.
+     */
+    public Goals.Change reviewGoals(final Nation n, final long day, final boolean now)
+    {
+        if (!NationsConfig.goals() || !n.isAi() || n.ended())
+        {
+            return null;
+        }
+        if (now && n.goal != null)
+        {
+            n.goalDay = -1;
+        }
+        final Goals.Change c = Goals.review(service.content(), n, day, terrainOf(state().settlement(n.capital)), NationsConfig.goalSettings());
+        if (c != null)
+        {
+            ColonyNations.LOGGER.info("Faction {} chose goals {} then {} ({})", n.name, c.primary(), c.secondary(), c.reason());
+            NeoForge.EVENT_BUS.post(new GoalChangedEvent(n.id, c.oldPrimary(), c.oldSecondary(), c.primary(), c.secondary(), c.reason()));
+            service.markDirty();
+        }
+        return c;
     }
 
     /** Goals switched off: forget every faction's goals and the Opinion they built up, so no goal effect remains. */

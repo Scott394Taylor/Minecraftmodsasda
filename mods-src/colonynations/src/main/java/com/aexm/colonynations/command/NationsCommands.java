@@ -8,6 +8,7 @@ import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Relations;
 import com.aexm.colonynations.diplomacy.Reputation;
 import com.aexm.colonynations.diplomacy.Reputations;
+import com.aexm.colonynations.faction.Goals;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.BuildingRecord;
@@ -153,6 +154,9 @@ public final class NationsCommands
         root.then(admin("ai").executes(NationsCommands::ai)
             .then(Commands.literal("decide").executes(NationsCommands::aiDecide)));
         root.then(admin("leader").then(nationArg().executes(NationsCommands::leader)));
+        // Factions 02 Phase 5 test tooling: an AI faction's goals, their scores and factors; review them now.
+        root.then(admin("goals").then(nationArg().executes(c -> goals(c, false))
+            .then(Commands.literal("review").executes(c -> goals(c, true)))));
         root.then(admin("perf").executes(c -> perf(c, false))
             .then(Commands.literal("reset").executes(c -> perf(c, true))));
         event.getDispatcher().register(root);
@@ -275,6 +279,61 @@ public final class NationsCommands
             ctx.getSource().sendSuccess(() -> line, false);
         }
         return 1;
+    }
+
+    /**
+     * {@code /colonynations goals <nation> [review]}: the AI faction's goals, why and when they were chosen, its capital
+     * terrain and its five best goal scores with every factor (docs/factions/design.md section 13.3). With
+     * {@code review}, the faction reviews its goals now, as at its 30-day review (hysteresis applies).
+     */
+    private static int goals(final CommandContext<CommandSourceStack> ctx, final boolean review)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        if (!NationsConfig.goals())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.goals.off"));
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "nation");
+        final Nation n = svc.state().nation(id);
+        if (n == null || !n.isAi() || n.ended())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+            return 0;
+        }
+        final List<String> terrain = svc.factions().terrainOf(svc.state().settlement(n.capital));
+        if (review)
+        {
+            final Goals.Change c = svc.factions().reviewGoals(n, svc.state().day, true);
+            if (c == null)
+            {
+                say(ctx, "colonynations.command.goals.unchanged", n.name);
+            }
+            else
+            {
+                say(ctx, "colonynations.command.goals.reviewed", n.name, goalName(c.primary()), goalName(c.secondary()));
+            }
+        }
+        say(ctx, "colonynations.command.goals.header", n.name, goalName(n.goal), goalName(n.goal2),
+            Component.translatable("colonynations.goal_reason." + (n.goalReason == null ? Goals.FOUNDED : n.goalReason)), n.goalDay,
+            terrain.isEmpty() ? "-" : String.join(", ", terrain));
+        final List<Goals.Score> scores = Goals.scores(svc.content(), n, terrain);
+        for (final Goals.Score sc : scores.subList(0, Math.min(5, scores.size())))
+        {
+            final String factors = sc.factors().stream().filter(f -> f.value() != 1.0 || "seed".equals(f.kind()))
+                .map(f -> f.kind() + ":" + ("seed".equals(f.kind()) ? "J" : f.id()) + " x" + MathUtil.round2(f.value())).collect(Collectors.joining(", "));
+            say(ctx, "colonynations.command.goals.score", goalName(sc.goal()), MathUtil.round2(sc.score()), factors);
+        }
+        return 1;
+    }
+
+    private static Component goalName(final String id)
+    {
+        return Component.translatable(id == null ? "colonynations.goal.none" : "colonynations.goal." + id);
     }
 
     /** {@code /colonynations leader <nation>}: a new ruler for that AI nation now. */

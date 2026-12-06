@@ -92,6 +92,10 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    // The soak and balance tests print their reports (tick cost, settlements per goal); show them in the CI log.
+    testLogging {
+        showStandardStreams = true
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
