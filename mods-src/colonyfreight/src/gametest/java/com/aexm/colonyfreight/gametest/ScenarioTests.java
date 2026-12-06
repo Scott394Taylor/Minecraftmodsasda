@@ -326,6 +326,8 @@ public final class ScenarioTests
                         + preempted.size() + " " + preempted);
                     if (done != orders.size())
                     {
+                        orders.stream().filter(o -> !Scenario.delivered(state(o))).forEach(o -> tc.note("not delivered: " + describe(o)));
+                        tc.note("courier queues at the end: " + queueSizes());
                         fail((orders.size() - done) + " orders not delivered");
                     }
                     else if (preempted.isEmpty())

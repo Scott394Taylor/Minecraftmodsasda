@@ -16,6 +16,7 @@ import com.minecolonies.api.colony.requestsystem.requestable.Stack;
 import com.minecolonies.api.colony.requestsystem.token.IToken;
 import com.minecolonies.api.entity.citizen.Skill;
 import com.minecolonies.api.tileentities.AbstractTileEntityRack;
+import com.minecolonies.core.colony.buildings.modules.WarehouseRequestQueueModule;
 import com.minecolonies.core.colony.jobs.JobDeliveryman;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -227,6 +228,58 @@ abstract class Scenario
             }
         }
         return count - left;
+    }
+
+    /**
+     * Where an order is stuck: its state, each child delivery's state and whether that child sits in the Warehouse
+     * queue or a courier's queue (with the courier's AI state), and what Colony Freight noted when it assigned it.
+     */
+    String describe(final IToken<?> order)
+    {
+        final StringBuilder sb = new StringBuilder();
+        try
+        {
+            final IRequest<?> r = tc.colony.getRequestManager().getRequestForToken(order);
+            if (r == null)
+            {
+                return "gone";
+            }
+            sb.append(r.getState()).append(' ').append(r.getShortDisplayString().getString());
+            final ColonyFreightData data = FreightState.data(tc.colony);
+            final WarehouseRequestQueueModule wq = tc.warehouse.getModule(WarehouseRequestQueueModule.class);
+            for (final IToken<?> c : r.getChildren())
+            {
+                final IRequest<?> cr = tc.colony.getRequestManager().getRequestForToken(c);
+                sb.append(" | child ").append(cr == null ? "gone" : cr.getClass().getSimpleName() + " " + cr.getState());
+                if (wq != null && wq.getMutableRequestList().contains(c))
+                {
+                    sb.append(" in warehouse queue #").append(wq.getMutableRequestList().indexOf(c));
+                }
+                for (final ICitizenData cd : tc.couriers)
+                {
+                    if (cd.getJob() instanceof JobDeliveryman job)
+                    {
+                        final IRequestSystemDeliveryManJobDataStore store = CourierQueues.store(tc.colony, cd.getId(), job);
+                        if (store != null && store.getQueue().contains(c))
+                        {
+                            sb.append(" in courier ").append(cd.getId()).append(" queue #").append(store.getQueue().indexOf(c))
+                                .append(store.getOngoingDeliveries().contains(c) ? " (in hand)" : "")
+                                .append(", ai ").append(job.getWorkerAI() == null ? "-" : job.getWorkerAI().getState())
+                                .append(", asleep ").append(cd.isAsleep());
+                        }
+                    }
+                }
+                if (data != null && data.assignNotes.containsKey(c.toString()))
+                {
+                    sb.append(", assigned by Colony Freight (").append(data.assignNotes.get(c.toString())).append(')');
+                }
+            }
+        }
+        catch (final RuntimeException e)
+        {
+            sb.append(" error ").append(e);
+        }
+        return sb.toString();
     }
 
     /** Each courier's queue length, for test notes. */
