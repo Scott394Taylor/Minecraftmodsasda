@@ -32,6 +32,7 @@ public final class TerritoryCommands
     static LiteralArgumentBuilder<CommandSourceStack> node()
     {
         return Commands.literal("territory").requires(s -> s.hasPermission(2)).executes(TerritoryCommands::here)
+            .then(Commands.literal("here").executes(TerritoryCommands::here))
             .then(Commands.literal("stats").executes(TerritoryCommands::stats))
             .then(Commands.literal("recompute").executes(TerritoryCommands::recompute))
             .then(Commands.literal("now").executes(TerritoryCommands::now))
