@@ -770,7 +770,8 @@ public final class GovernmentService
         final int level = townHallLevel(colony);
         rows.add(Row.line(Component.translatable("colonynations.gov.policies.slots", String.valueOf(Policies.slots(level)), String.valueOf(level),
             fmt(st.influence), fmt2(GovStats.influencePerDay(content(), st)))));
-XX, fmt(st.authority), approval >= 1
+        final double approval = Policies.approval(st);
+        rows.add(Row.line(Component.translatable("colonynations.gov.policies.approval", fmt(st.authority), approval >= 1
             ? Component.translatable("colonynations.gov.policies.decree")
             : Component.translatable("colonynations.gov.policies.vote", fmt(approval * 100)))));
         adviceRows(rows, self, level);
