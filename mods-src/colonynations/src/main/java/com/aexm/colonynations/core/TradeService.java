@@ -206,7 +206,7 @@ public final class TradeService
         return !Diplomacy.view(state(), self, ai, day()).standing().atLeast(Standing.COLD);
     }
 
-    int caravanDays(final Settlement home, final Settlement town)
+    public int caravanDays(final Settlement home, final Settlement town)
     {
         return Caravans.days(DiplomacyService.distance(home, town), NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(), routeOf(home, town));
     }
