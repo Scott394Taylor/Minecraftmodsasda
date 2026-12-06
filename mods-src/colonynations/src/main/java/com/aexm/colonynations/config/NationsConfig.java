@@ -39,6 +39,9 @@ public final class NationsConfig
     public static final ModConfigSpec SPEC;
     /** Factions module 03 Phase 1 (docs/territory/design.md): section {@code territory}. */
     public static final ModConfigSpec.BooleanValue TERRITORY;
+    /** Factions module 04 (Balance of Power, docs/power/design.md): section {@code power}. */
+    public static final ModConfigSpec.BooleanValue POWER;
+    public static final ModConfigSpec.BooleanValue POWER_ALLIES_EXACT;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -647,6 +650,14 @@ public final class NationsConfig
             "(high 1.25, moderate 1, low trade 0.8, low consolidating 0.75; expansion_drive data, field founding).")
             .define("tierFounding", true);
         b.pop();
+        b.pop();
+
+        b.push("power");
+        POWER = b.comment("Factions module 04 (Balance of Power, docs/power/design.md): each dawn every faction's military, diplomacy and",
+                "economics are compared with every other faction's and combined into a score of 0 to 100 and a world rank (weights in the",
+                "bop_weights datapack folder). Off: nothing is computed and the saved scores are left as they are.").define("enabled", true);
+        POWER_ALLIES_EXACT = b.comment("Players see the exact Balance of Power of factions they have an Alliance treaty with, as well as their own",
+                "(spec 04 open decision, default yes). Off: only their own faction's.").define("alliesSeeExact", true);
         b.pop();
 
         SPEC = b.build();

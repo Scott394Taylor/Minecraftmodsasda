@@ -298,6 +298,24 @@ paths:
   `territory.estimateThread` (default true). `runNow`/`stepOnce` stay synchronous. `NationsService.clear()` closes it.
   Generator thread safety is `UNVERIFIED` from source (R-T25); GameTest step 8 compares worker and server-thread
   estimates while both run. Unit test `deferredSamplesGiveTheSameBordersAndAreNeverAskedTwice`.
-- Next: specs 04 to 08 (04 Balance of Power first; it sets `TerritoryInputs.balanceOfPower`).
+  Merged as PR #51 (merge 3af3997, CI green): server thread 8.29 us per unloaded chunk (was about 5,000), 400 of 400
+  thread answers equal server-thread estimates (design 11.8). Spec 03 is complete.
+- Balance of Power (spec 04) Phase 0 and 1 (0.31.0-power1): docs `mods-src/colonynations/docs/power/` (ground-truth,
+  design, roadmap, risks-and-questions D-P1..D-P11, R-P1..R-P8). Pure package `power/`: `PowerSources` (inputs per
+  pillar, latent/mobilized: levy, host, influence, trust, allies, population, territory, connectivity, funds, income,
+  production, trade; host = `Wars.strength` x guard quality Q x war record R x naval 1.1), `PowerIndex` (norm 0-100
+  with floor min(0, min), pillar 0.5 latent + 0.5 mobilized, BoP = weighted mean 0.40/0.25/0.35, rank, 30-day trend
+  +-5), `PowerDay` (daily run; allies in two passes from partners' hard power), `PowerRecord` (`WorldState.power`,
+  version 1; schema stays 2). Server `core/PowerService` after the government day: guard quality from real colonies
+  (armour `ItemStackUtils.getArmorLevel`, weapon `Compatibility.getItemLevel`, primary skill by guard job id, count of
+  11 military research effects; q = clamp(r / 1.80303, 0.5, 2), 0.5 with no guards), territory counts, providers
+  registered through `INationsApi.registerPowerInput`; posts `PowerRankChangedEvent`. Data `bop_weights/` from
+  `tools/textgen/power.py` (validator: treaty order Alliance > Defensive Pact > Non-Aggression > Trade). Panel:
+  Statistics tab bars for own faction and Alliance partners only (config `power.alliesSeeExact`); nothing about other
+  factions' power is sent. `/colonynations power [now|faction <id>]`. Tests `PowerIndexTest` (4), `PowerSourcesTest`
+  (6, perf 1.648 ms per dawn for 60 factions), GameTest step 4c in `FactionPanelGameTests`. Nothing else reads the
+  index yet; `TerritoryInputs.balanceOfPower` stays 1 until Phase 3.
+- Next: Balance of Power Phases 2 (perception and threat), 3 (strategies; Historical Basis section 16), 4 (soak), then
+  specs 05 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

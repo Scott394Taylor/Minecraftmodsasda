@@ -1,0 +1,229 @@
+package com.aexm.colonynations.core;
+
+import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.api.event.PowerRankChangedEvent;
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.data.BopWeightsDef;
+import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.power.PowerDay;
+import com.aexm.colonynations.power.PowerInputs;
+import com.aexm.colonynations.power.PowerSources;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.territory.TerritoryMap;
+import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.jobs.IJob;
+import com.minecolonies.api.compatibility.Compatibility;
+import com.minecolonies.api.entity.citizen.Skill;
+import com.minecolonies.api.equipment.ModEquipmentTypes;
+import com.minecolonies.api.inventory.InventoryCitizen;
+import com.minecolonies.api.research.IResearchEffectManager;
+import com.minecolonies.api.research.util.ResearchConstants;
+import com.minecolonies.api.util.ItemStackUtils;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.NeoForge;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * Server side of Factions module 04, Phase 1 (docs/power/design.md section 5): each dawn reads what only the server can
+ * (guards of real MineColonies colonies, territory chunk counts, other mods' providers), runs {@link PowerDay}, and
+ * posts {@link PowerRankChangedEvent}s. MineColonies is only read, through its public API (ground-truth section 1).
+ */
+public final class PowerService
+{
+    /** Other mods' inputs (API {@code registerPowerInput}); kept across servers. */
+    private static final List<PowerInputs.Provider> PROVIDERS = new CopyOnWriteArrayList<>();
+
+    /** MineColonies research effects that strengthen guards (ResearchConstants, ground-truth section 1.4). */
+    private static final List<ResourceLocation> MILITARY_RESEARCH = List.of(ResearchConstants.MELEE_DAMAGE, ResearchConstants.ARCHER_DAMAGE,
+        ResearchConstants.HEALTH_BOOST, ResearchConstants.MELEE_ARMOR, ResearchConstants.ARCHER_ARMOR, ResearchConstants.ARMOR_DURABILITY,
+        ResearchConstants.BLOCK_ATTACKS, ResearchConstants.SHIELD_USAGE, ResearchConstants.PLATE_ARMOR, ResearchConstants.RETREAT,
+        ResearchConstants.GUARD_CRIT);
+
+    private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+    private final NationsService svc;
+    private final Set<String> failedProviders = new HashSet<>();
+    private long lastNanos;
+    private int errors;
+
+    PowerService(final NationsService svc)
+    {
+        this.svc = svc;
+    }
+
+    public static void register(final PowerInputs.Provider provider)
+    {
+        if (provider != null && provider.id() != null && provider.pillar() != null)
+        {
+            PROVIDERS.removeIf(p -> p.id().equals(provider.id()));
+            PROVIDERS.add(provider);
+        }
+    }
+
+    /** Wall time of the last computation, nanoseconds. */
+    public long lastNanos()
+    {
+        return lastNanos;
+    }
+
+    void onNewDay(final long day)
+    {
+        if (NationsConfig.POWER.get())
+        {
+            computeNow(day);
+        }
+    }
+
+    /** Works the index out now (each dawn, and the command {@code power now}). Returns the factions ranked, -1 on error. */
+    public int computeNow(final long day)
+    {
+        final long t0 = System.nanoTime();
+        try
+        {
+            final WorldState state = svc.state();
+            final PowerSources.Extras extras = new PowerSources.Extras(guardQuality(state, svc.content().bopWeights()), territory(), PROVIDERS,
+                (id, e) -> {
+                    if (failedProviders.add(id))
+                    {
+                        ColonyNations.LOGGER.warn("[colonynations] Balance of Power input '{}' failed; it counts 0", id, e);
+                    }
+                });
+            for (final PowerDay.RankChange c : PowerDay.run(state, svc.content(), extras, day))
+            {
+                NeoForge.EVENT_BUS.post(new PowerRankChangedEvent(c.faction(), c.oldRank(), c.newRank(), c.bop()));
+            }
+            svc.markDirty();
+            return state.power.size();
+        }
+        catch (final RuntimeException e)
+        {
+            if (errors++ < 5)
+            {
+                ColonyNations.LOGGER.error("[colonynations] Balance of Power failed today; keeping yesterday's scores", e);
+            }
+            return -1;
+        }
+        finally
+        {
+            lastNanos = System.nanoTime() - t0;
+        }
+    }
+
+    /** Territory chunks held per faction over every dimension (spec 03), empty when territory is off. */
+    private Map<String, Double> territory()
+    {
+        final Map<String, Double> out = new LinkedHashMap<>();
+        for (final TerritoryService.Dim d : svc.territory().dims().values())
+        {
+            final TerritoryMap m = d.engine.map;
+            final int[] counts = m.counts();
+            for (int i = 0; i < counts.length; i++)
+            {
+                final String f = counts[i] > 0 ? m.faction(i) : null;
+                if (f != null)
+                {
+                    out.merge(f, (double) counts[i], Double::sum);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Guard quality of every settlement that is a real MineColonies colony (design section 2.2). */
+    private Map<String, Double> guardQuality(final WorldState state, final BopWeightsDef w)
+    {
+        final Map<String, Double> out = new LinkedHashMap<>();
+        for (final Nation n : state.nations.values())
+        {
+            if (n.ended())
+            {
+                continue;
+            }
+            for (final Settlement s : Factions.holdings(state, n))
+            {
+                final IColony colony = s.colonyId < 0 ? null : RealColonies.colony(s);
+                if (colony != null)
+                {
+                    out.put(s.id, PowerSources.quality(ratings(colony, w.guard), w.guard));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Every guard's rating in one colony: armour, best weapon, primary combat skill, the colony's military research. */
+    static List<Double> ratings(final IColony colony, final BopWeightsDef.Guard g)
+    {
+        int research = 0;
+        final IResearchEffectManager effects = colony.getResearchManager().getResearchEffects();
+        for (final ResourceLocation id : MILITARY_RESEARCH)
+        {
+            if (effects.getEffectStrength(id) > 0)
+            {
+                research++;
+            }
+        }
+        final List<Double> out = new ArrayList<>();
+        for (final ICitizenData c : colony.getCitizenManager().getCitizens())
+        {
+            final IJob<?> job = c.getJob();
+            if (job == null || !job.isGuard())
+            {
+                continue;
+            }
+            final InventoryCitizen inv = c.getInventory();
+            int armour = 0;
+            for (final EquipmentSlot slot : ARMOR)
+            {
+                final ItemStack st = inv.getArmorInSlot(slot);
+                if (!st.isEmpty())
+                {
+                    armour += ItemStackUtils.getArmorLevel(st);
+                }
+            }
+            int weapon = 0;
+            for (int i = 0; i < inv.getSlots(); i++)
+            {
+                final ItemStack st = inv.getStackInSlot(i);
+                if (!st.isEmpty() && (ModEquipmentTypes.sword.get().checkIsEquipment(st) || ModEquipmentTypes.bow.get().checkIsEquipment(st)
+                    || ModEquipmentTypes.crossbow.get().checkIsEquipment(st)))
+                {
+                    weapon = Math.max(weapon, Compatibility.getItemLevel(st));
+                }
+            }
+            out.add(PowerSources.guardRating(armour / 4.0, weapon, level(c, job), research, g));
+        }
+        return out;
+    }
+
+    /** The guard's primary combat skill (ModGuardTypesInitializer); an unknown guard job uses the best of the three. */
+    private static int level(final ICitizenData c, final IJob<?> job)
+    {
+        final String id = job.getJobRegistryEntry() == null ? "" : job.getJobRegistryEntry().getKey().getPath();
+        final Skill skill = switch (id)
+        {
+            case "knight", "huscarl" -> Skill.Adaptability;
+            case "ranger", "marksman" -> Skill.Agility;
+            case "druid" -> Skill.Mana;
+            default -> null;
+        };
+        if (skill != null)
+        {
+            return c.getCitizenSkillHandler().getLevel(skill);
+        }
+        return Math.max(c.getCitizenSkillHandler().getLevel(Skill.Adaptability),
+            Math.max(c.getCitizenSkillHandler().getLevel(Skill.Agility), c.getCitizenSkillHandler().getLevel(Skill.Mana)));
+    }
+}

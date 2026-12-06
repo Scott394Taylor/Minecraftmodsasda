@@ -26,6 +26,7 @@ FOLDERS = {
     "policies": "policy", "leader_lines": "leader_lines",
     "casus_belli": "casus_belli", "war_goals": "war_goal", "peace_terms": "peace_term",
     "government_events": "government_event", "terrain_costs": "terrain_cost", "expansion_drive": "expansion_drive",
+    "bop_weights": "bop_weights",
 }
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
 STANDINGS = ["hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"]
@@ -170,6 +171,21 @@ def territory_checks(mod_dir, data, lang, need):
         if "maxCost" in r:
             need(r["maxCost"] >= r["cost"], f"terrain_costs {tid}: maxCost below cost")
             need(r.get("slopeFull", 1.5) > r.get("slopeMin", 0), f"terrain_costs {tid}: slopeFull must be above slopeMin")
+
+
+def power_checks(data, lang, need):
+    """Balance of Power (spec 04): one weight set named default, treaty weights for known treaties in the spec's order."""
+    need("default" in data["bop_weights"], "bop_weights: no default.json (spec 04 'Datapack: bop_weights/')")
+    for wid, w in data["bop_weights"].items():
+        need(sum(w["weights"].values()) > 0, f"bop_weights {wid}: weights add up to 0")
+        for tid in w["treatyWeights"]:
+            need(tid in data["treaties"], f"bop_weights {wid}: unknown treaty {tid}")
+        tw = w["treatyWeights"]
+        order = [t for t in ("alliance", "defensive_pact", "non_aggression", "trade_agreement") if t in tw]
+        for a, b in zip(order, order[1:]):
+            need(tw[a] > tw[b], f"bop_weights {wid}: {a} must weigh more than {b} (spec 04 section 1.1)")
+    for p in ("military", "diplomacy", "economics"):
+        need(f"colonynations.power.{p}" in lang, f"power: no lang name for pillar {p}")
 
 
 def goal_checks(mod_dir, data, lang, need):
@@ -545,6 +561,7 @@ def main(mod_dir):
     war_checks(mod_dir, data, lang, need)
     gov_event_checks(mod_dir, data, lang, need)
     territory_checks(mod_dir, data, lang, need)
+    power_checks(data, lang, need)
     content_rule_checks(data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):

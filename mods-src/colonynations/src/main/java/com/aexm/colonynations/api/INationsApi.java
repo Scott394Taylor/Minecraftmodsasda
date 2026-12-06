@@ -93,6 +93,33 @@ public interface INationsApi
     /** Territory: the factions sharing a border or contested land with a faction, with their adjacency. */
     java.util.Map<String, Adjacency> territoryNeighbours(String factionId);
 
+    /**
+     * Balance of Power (spec 04 Public API "query BoP, pillars"; docs/power/design.md section 6): a faction's last
+     * computed index, exact. Empty if it has none (power off, not yet computed, or the faction is gone). What a player
+     * may be shown is the caller's business: the Faction panel shows exact values only for the player's own faction and
+     * Alliance partners.
+     */
+    Optional<PowerInfo> balanceOfPower(String factionId);
+
+    /** Balance of Power: every ranked faction, rank 1 first. */
+    List<PowerInfo> powerRanking();
+
+    /**
+     * Balance of Power: adds another mod's input to a pillar (spec 04 "register pillar input providers"). Called once per
+     * faction each dawn on the server thread; a provider with the same id replaces the old one.
+     */
+    void registerPowerInput(com.aexm.colonynations.power.PowerInputs.Provider provider);
+
+    /**
+     * One faction's Balance of Power: score 0..100, world rank of {@code of}, each pillar with its latent (could field)
+     * and mobilized (fields now) halves (NaN when a half has no input), and the change over the last {@code trendDays}.
+     */
+    record PowerInfo(String factionId, long day, double bop, int rank, int of, double military, double militaryLatent,
+                     double militaryMobilized, double diplomacy, double diplomacyLatent, double diplomacyMobilized, double economics,
+                     double economicsLatent, double economicsMobilized, double trend, long trendDays, String trendId)
+    {
+    }
+
     /** One pair's adjacency (see {@link #territoryAdjacency}). */
     record Adjacency(int border, int contestedOfA, int contestedOfB, double capitalDistance, int outposts, double crossingsPerDay,
                      double proximity)

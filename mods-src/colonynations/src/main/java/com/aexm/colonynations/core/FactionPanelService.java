@@ -431,6 +431,7 @@ public final class FactionPanelService
             rows.add(Row.line(Component.translatable("colonynations.panel.stat_trade", r == null ? "0" : DiplomacyService.fmt(r.tradeVolume))));
         }
         rows.add(Row.line(Component.translatable("colonynations.panel.stat_military", strengthText(FactionDirectory.strength(state, n), mine))));
+        power(rows, own, n, mine);
         if (mine && NationsConfig.network())
         {
             rows.add(Row.line(Component.translatable("colonynations.panel.stat_network_header"), NationsViewPayload.HEADER));
@@ -450,6 +451,81 @@ public final class FactionPanelService
             }
         }
         rows.add(Row.line(Component.translatable("colonynations.panel.stats_note_network")));
+    }
+
+    /**
+     * Balance of Power (spec 04 section 5; docs/power/design.md section 7): score, rank, trend and the three pillar bars,
+     * exact for the player's own faction and, with config {@code power.alliesSeeExact}, for Alliance partners. Nothing
+     * about other factions is sent (their estimates need intelligence, a later phase).
+     */
+    private void power(final List<Row> rows, final Nation own, final Nation n, final boolean mine)
+    {
+        if (!NationsConfig.POWER.get())
+        {
+            return;
+        }
+        final WorldState state = state();
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_power_header"), NationsViewPayload.HEADER));
+        if (!mayKnowPower(state, own, n, mine, NationsConfig.POWER_ALLIES_EXACT.get()))
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.stat_power_hidden")));
+            return;
+        }
+        final com.aexm.colonynations.power.PowerRecord r = state.power.get(n.id);
+        if (r == null || r.day < 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.stat_power_none")));
+            return;
+        }
+        final com.aexm.colonynations.data.BopWeightsDef.Trend t = service.content().bopWeights().trend;
+        final String trend = r.trendId(t.days, t.threshold);
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_power", one(r.bop), String.valueOf(r.rank), String.valueOf(r.of),
+            Component.translatable("colonynations.power.trend." + trend), signed(r.trend(t.days)), String.valueOf(r.trendDays(t.days))),
+            "rising".equals(trend) ? NationsViewPayload.GOOD : "falling".equals(trend) ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
+        for (final com.aexm.colonynations.power.Pillar p : com.aexm.colonynations.power.Pillar.values())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.stat_power_pillar", Component.translatable("colonynations.power." + p.id()),
+                bar(r.pillar(p)), one(r.pillar(p)), one(r.latent(p)), one(r.mobilized(p)))));
+        }
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_power_note")));
+    }
+
+    /** Exact Balance of Power is shown for the viewer's own faction, and for an Alliance partner when {@code allies} is on. */
+    public static boolean mayKnowPower(final WorldState state, final Nation own, final Nation n, final boolean mine, final boolean allies)
+    {
+        if (mine)
+        {
+            return true;
+        }
+        if (!allies || own == null || n == null)
+        {
+            return false;
+        }
+        for (final Treaty t : Treaties.between(state, own.id, n.id, state.day))
+        {
+            if ("alliance".equals(t.type))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A ten-cell text bar, one '#' per 10 points (the default font draws '#' and '-' the same width). */
+    static String bar(final double value)
+    {
+        final int filled = Double.isFinite(value) ? (int) Math.round(Math.max(0, Math.min(100, value)) / 10.0) : 0;
+        return "[" + "#".repeat(filled) + "-".repeat(10 - filled) + "]";
+    }
+
+    private static String one(final double v)
+    {
+        return Double.isFinite(v) ? String.format(Locale.ROOT, "%.1f", v) : "-";
+    }
+
+    private static String signed(final double v)
+    {
+        return String.format(Locale.ROOT, "%+.1f", v);
     }
 
     private void relations(final List<Row> rows, final String uuid, final Nation own, final Nation n, final boolean mine)

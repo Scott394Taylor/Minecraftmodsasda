@@ -62,6 +62,7 @@ public final class NationsService
     private final FactionService factions = new FactionService(this);
     private final FactionPanelService panel = new FactionPanelService(this);
     private final TerritoryService territory = new TerritoryService(this);
+    private final PowerService power = new PowerService(this);
     private final TickStats stats = new TickStats();
     private long ticks;
     private boolean coloniesSynced;
@@ -197,6 +198,12 @@ public final class NationsService
     public FactionService factions()
     {
         return factions;
+    }
+
+    /** Factions module 04: Balance of Power. */
+    public PowerService power()
+    {
+        return power;
     }
 
     /** Factions module 03: territory and borders, one engine per dimension. */
@@ -372,6 +379,7 @@ public final class NationsService
         events.onNewDay(state.day);
         factions.onNewDay(state.day);
         governments.onNewDay(state.day);
+        power.onNewDay(state.day);
         markDirty();
     }
 

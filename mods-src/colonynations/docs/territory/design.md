@@ -763,5 +763,19 @@ at the lowest priority while there is land to sample; the cold start takes as lo
 longer waits for the next tick between estimates). One field job waits for its footprint at a time, so factions' borders
 appear one after another during a cold start.
 
-**Measured** (GameTest step 8, `terrain thread:` and `one estimate in parts` lines): filled in from this PR's CI run.
+**Measured** (GameTest step 8 of PR #51, commit `db0921e`, CI job 146239312082, one run on the CI runner):
+
+| Measure | Result |
+|---|---|
+| One estimate in parts (100 chunks) | planned surface (`WORLD_SURFACE_WG`) 2,981.8 us, ocean floor (`OCEAN_FLOOR_WG`) 2,290.8 us, biome tags 30.5 us |
+| Whole estimate on the server thread (400 chunks, same step) | mean 5,042.4 us, median 4,554.1 us, 95th percentile 7,449.5 us, max 8,436.4 us |
+| 400 chunks on the terrain thread | all 400 back in 2,470 ms of wall time, 6.2 ms a chunk on the thread (it shared the machine with the server thread's own estimates) |
+| Server thread's cost for those 400 | 3,317 us to drain them, **8.29 us a chunk** |
+| Same answers? | 0 of 400 differ from the server thread's estimates; the server thread's 100 estimates made meanwhile all equal its earlier ones; 0 failures |
+
+So the server thread now pays 8.29 us per unloaded chunk instead of about 5,000 us (5,042.4 / 8.29 = 608 times less),
+and a slice stays inside its 500 us budget. The two `getBaseHeight` calls are 99.4 percent of an estimate
+((2,981.8 + 2,290.8) / (2,981.8 + 2,290.8 + 30.5)); the biome lookup is cheap. The thread's throughput is about 160
+chunks a second on this runner (400 / 2.47 s), so the GameTest's 66,698-chunk cold start would take about 7 minutes of
+wall time on one such core (66,698 / 162 / 60), with borders appearing faction by faction.
 
