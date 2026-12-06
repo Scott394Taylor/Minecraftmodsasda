@@ -56,9 +56,12 @@ public final class ScenarioTests
      * plank orders, so neither has an empty queue and picks work by itself (MineColonies lets an idle courier take
      * any Warehouse task, which Colony Freight does not control: docs/02 section 6). Then two huts each ask for a
      * full stack of cobblestone at the same tick. MineColonies creates a delivery for each order at once, both
-     * against the same rack, so the check is on what Colony Freight sends couriers for: the cobblestone it put in
-     * couriers' queues that is not picked up yet must never exceed what the Warehouse holds. Colony Freight must have
-     * assigned at least one of them, exactly one order is delivered, and not one item is created or lost.
+     * against the same rack, so the check is on what Colony Freight sends couriers for: whenever it puts a cobblestone
+     * delivery in a courier's queue, the cobblestone waiting in all couriers' queues (not picked up yet, counting what
+     * couriers took by themselves before that moment, as Colony Freight's reservation book does) must not exceed what
+     * the Warehouse holds. Checking at every tick instead is wrong: an idle courier may take stock by itself after
+     * Colony Freight's pass (second CI run on PR 17), which Colony Freight does not control. Colony Freight must have assigned at
+     * least one of them, exactly one order is delivered, and not one item is created or lost.
      */
     @GameTest(template = "empty", timeoutTicks = 12000, batch = "colonyfreight_reservations")
     public static void reservations(final GameTestHelper helper)
@@ -79,6 +82,8 @@ public final class ScenarioTests
             int worstCreated;
             int worstNative;
             boolean addonAssigned;
+            final Set<String> seen = new HashSet<>();
+            final List<String> newAddon = new ArrayList<>();
 
             @Override
             void start(final long now)
@@ -108,13 +113,19 @@ public final class ScenarioTests
                     orders.add(order(tc.consumers.get(1), Items.COBBLESTONE, 64));
                 }
                 final int[] c = census(Items.COBBLESTONE);
-                final int[] sent = courierQueuedQty(Items.COBBLESTONE);
+                newAddon.clear();
+                final int[] sent = courierQueuedQty(Items.COBBLESTONE, t, c);
                 worstNative = Math.max(worstNative, sent[1]);
-                final int excess = sent[0] - c[0];
-                if (excess > worstExcess)
+                if (!newAddon.isEmpty())
                 {
-                    worstExcess = excess;
-                    worstAt = "t=" + t + " Colony Freight sent couriers for " + sent[0] + ", warehouse " + c[0] + ", carried " + c[2];
+                    // Native picks first seen this very tick happened after Colony Freight's pass: not its decision.
+                    final int queued = sent[0] + sent[1] - sent[2];
+                    final int excess = queued - c[0];
+                    if (excess > worstExcess)
+                    {
+                        worstExcess = excess;
+                        worstAt = "t=" + t + " couriers queued for " + queued + " (Colony Freight " + sent[0] + "), warehouse " + c[0] + ", carried " + c[2];
+                    }
                 }
                 int created = 0;
                 for (final IToken<?> o : orders)
@@ -135,11 +146,11 @@ public final class ScenarioTests
                 tc.note("delivered " + done + "/2 (states " + orders.stream().map(o -> state(o).name()).toList()
                     + ", courier queues " + queueSizes() + "); MineColonies created deliveries for up to " + worstCreated
                     + "; Colony Freight assigned a cobblestone delivery: " + addonAssigned
-                    + "; worst Colony Freight allocation vs Warehouse stock " + worstExcess + " (" + worstAt + ")"
+                    + "; worst Colony Freight allocation vs Warehouse stock when it assigned " + worstExcess + " (" + worstAt + ")"
                     + "; most cobblestone couriers took by themselves (not Colony Freight) " + worstNative);
                 if (worstExcess > 0)
                 {
-                    fail("double allocation: Colony Freight sent couriers for " + worstExcess + " more cobblestone than the Warehouse held (" + worstAt + ")");
+                    fail("double allocation: when Colony Freight assigned, couriers were sent for " + worstExcess + " more cobblestone than the Warehouse held (" + worstAt + ")");
                 }
                 else if (!addonAssigned)
                 {
@@ -157,11 +168,11 @@ public final class ScenarioTests
 
             /**
              * Cobblestone in couriers' queues that is not picked up yet (deliveries not ongoing): {assigned by Colony
-             * Freight, taken by couriers themselves}.
+             * Freight, taken by couriers themselves, of which first seen this tick}.
              */
-            private int[] courierQueuedQty(final Item item)
+            private int[] courierQueuedQty(final Item item, final long t, final int[] census)
             {
-                final int[] n = new int[2];
+                final int[] n = new int[3];
                 final ColonyFreightData data = FreightState.data(tc.colony);
                 for (final var c : tc.couriers)
                 {
@@ -185,9 +196,23 @@ public final class ScenarioTests
                             }
                             final boolean byAddon = data != null && data.assignedTokens.contains(tok.toString());
                             addonAssigned |= byAddon;
+                            final boolean first = seen.add(tok.toString());
+                            if (first)
+                            {
+                                if (byAddon)
+                                {
+                                    newAddon.add(tok.toString());
+                                }
+                                tc.note("t=" + t + " " + (byAddon ? "Colony Freight assigned " : "courier took by itself ") + d.getStack().getCount()
+                                    + " cobblestone to courier " + c.getId() + " (warehouse " + census[0] + ", huts " + census[1] + ", carried " + census[2] + ")");
+                            }
                             if (!store.getOngoingDeliveries().contains(tok))
                             {
                                 n[byAddon ? 0 : 1] += d.getStack().getCount();
+                                if (first && !byAddon)
+                                {
+                                    n[2] += d.getStack().getCount();
+                                }
                             }
                         }
                         catch (final IllegalArgumentException ignored)
@@ -326,6 +351,8 @@ public final class ScenarioTests
                         + preempted.size() + " " + preempted);
                     if (done != orders.size())
                     {
+                        orders.stream().filter(o -> !Scenario.delivered(state(o))).forEach(o -> tc.note("not delivered: " + describe(o)));
+                        tc.note("courier queues at the end: " + queueSizes());
                         fail((orders.size() - done) + " orders not delivered");
                     }
                     else if (preempted.isEmpty())
