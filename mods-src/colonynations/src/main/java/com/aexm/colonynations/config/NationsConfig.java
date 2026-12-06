@@ -54,6 +54,8 @@ public final class NationsConfig
     public static final ModConfigSpec.DoubleValue TERRITORY_BARRIER_COST;
     public static final ModConfigSpec.IntValue TERRITORY_SMOOTHING_MAJORITY;
     public static final ModConfigSpec.BooleanValue TERRITORY_REFINE;
+    /** Territory 5.1 (docs/territory/design.md section 11.8): estimate unloaded chunks on a background thread. */
+    public static final ModConfigSpec.BooleanValue TERRITORY_ESTIMATE_THREAD;
     /** Factions module 03 Phase 2 (docs/territory/design.md section 8): section {@code territory.sync}. */
     public static final ModConfigSpec.BooleanValue TERRITORY_SYNC;
     public static final ModConfigSpec.ConfigValue<String> TERRITORY_VISIBILITY;
@@ -574,6 +576,10 @@ public final class NationsConfig
             .defineInRange("smoothingMajority", 6, 5, 8);
         TERRITORY_REFINE = b.comment("Replace the generator's terrain estimate with the real heightmap when a chunk loads.")
             .define("refineOnLoad", true);
+        TERRITORY_ESTIMATE_THREAD = b.comment("Estimate the terrain of unloaded chunks on one background thread, so the server tick never waits for",
+                "the world generator (one estimate of a real, non-flat world took about 6 ms on the test server, more than the tick",
+                "budget). Off: estimates run inside the territory slice, one at a time. It turns itself off for the session if the",
+                "generator fails on that thread.").define("estimateThread", true);
         b.push("sync");
         TERRITORY_SYNC = b.comment("Send the territory layer to players' clients, for Xaero's World Map and the schematic map (spec 03 section 3.4).")
             .define("enabled", true);

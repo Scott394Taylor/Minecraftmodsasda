@@ -8,6 +8,7 @@ import com.aexm.colonynations.api.event.TerritoryChangedEvent;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.MineColoniesHooks;
 import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.core.TerrainWorker;
 import com.aexm.colonynations.core.TerritoryService;
 import com.aexm.colonynations.core.TerritorySync;
 import com.aexm.colonynations.diplomacy.Diplomacy;
@@ -43,6 +44,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -500,6 +502,114 @@ public final class TerritoryGameTests
                     + "95th percentile %.1f us, max %.1f us a chunk (%.1f chunks per 500 us slice); planned surface %d to %d; terrain rules %s",
                 sorted.size(), level.getSeed(), mean, sorted.get(sorted.size() / 2) / 1000.0, sorted.get((int) Math.floor(sorted.size() * 0.95)) / 1000.0,
                 sorted.get(sorted.size() - 1) / 1000.0, 500.0 / Math.max(0.001, mean), low, high, names));
+            terrainThread(generator, random, rules, cache, x0, z0);
+        }
+
+        /**
+         * Territory 5.1 (docs/territory/design.md section 11.8). First the three calls of one estimate are timed apart
+         * (100 chunks). Then the 400 chunks timed above go to a {@link TerrainWorker} while this (server) thread
+         * estimates the 100 chunks again at the same time, both on the same generator and random state; every answer
+         * of the thread must equal the server thread's estimate of the same chunk, and the server thread's cost is only
+         * the drain. Evidence that the vanilla generator accepts these calls from two threads at once, not proof.
+         */
+        private void terrainThread(final NoiseBasedChunkGenerator generator, final RandomState random, final TerrainRules rules,
+                                   final TerrainCache cache, final int x0, final int z0)
+        {
+            final int bx = x0 + 300;
+            long surfaceNs = 0;
+            long floorNs = 0;
+            long biomeNs = 0;
+            final int[] surfaces = new int[100];
+            final int[] floors = new int[100];
+            for (int i = 0; i < 100; i++)
+            {
+                final int x = ((bx + (i % 10) * 5) << 4) + 8;
+                final int z = ((z0 + (i / 10) * 5) << 4) + 8;
+                final long t0 = System.nanoTime();
+                surfaces[i] = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, random);
+                final long t1 = System.nanoTime();
+                floors[i] = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+                final long t2 = System.nanoTime();
+                TerrainProbe.biomeTags(generator.getBiomeSource(), random, x, surfaces[i], z);
+                biomeNs += System.nanoTime() - t2;
+                surfaceNs += t1 - t0;
+                floorNs += t2 - t1;
+            }
+            note(String.format(Locale.ROOT, "real generator, one estimate in parts (100 chunks): planned surface %.1f us, ocean floor %.1f us, "
+                + "biome tags %.1f us", surfaceNs / 1000.0 / 100, floorNs / 1000.0 / 100, biomeNs / 1000.0 / 100));
+
+            final TerrainWorker worker = new TerrainWorker();
+            try
+            {
+                final long start = System.nanoTime();
+                for (int i = 0; i < 20; i++)
+                {
+                    for (int j = 0; j < 20; j++)
+                    {
+                        check(worker.submit("test", generator, random, level, x0 + i * 5, z0 + j * 5), "the terrain thread refused a chunk");
+                    }
+                }
+                int sameHere = 0;
+                for (int i = 0; i < 100; i++)
+                {
+                    final int x = ((bx + (i % 10) * 5) << 4) + 8;
+                    final int z = ((z0 + (i / 10) * 5) << 4) + 8;
+                    if (generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, random) == surfaces[i]
+                        && generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random) == floors[i])
+                    {
+                        sameHere++;
+                    }
+                }
+                final int[] got = {0};
+                final int[] differ = {0};
+                final int[] failed = {0};
+                long drainNs = 0;
+                final long end = System.nanoTime() + 60_000_000_000L;
+                while (got[0] < 400 && System.nanoTime() < end)
+                {
+                    final long d0 = System.nanoTime();
+                    worker.drain(r -> {
+                        got[0]++;
+                        if (r.failed())
+                        {
+                            failed[0]++;
+                            return;
+                        }
+                        final int rule = rules.classify(r.tags(), r.surface(), Math.min(r.surface(), r.floor()));
+                        if (rule != cache.rule(r.chunkX(), r.chunkZ()) || r.surface() != cache.height(r.chunkX(), r.chunkZ()))
+                        {
+                            differ[0]++;
+                        }
+                    });
+                    drainNs += System.nanoTime() - d0;
+                    if (got[0] < 400)
+                    {
+                        try
+                        {
+                            Thread.sleep(2);
+                        }
+                        catch (final InterruptedException e)
+                        {
+                            Thread.currentThread().interrupt();
+                            break;
+                        }
+                    }
+                }
+                final long wall = System.nanoTime() - start;
+                note(String.format(Locale.ROOT, "terrain thread: %d of 400 chunks back in %.0f ms (%.1f ms a chunk on the thread); the server thread "
+                        + "spent %.0f us draining them (%.2f us a chunk) and meanwhile estimated 100 chunks itself (%d of 100 the same as before); "
+                        + "%d answers differ from the server thread's estimates, %d failed",
+                    got[0], wall / 1e6, worker.count() == 0 ? 0 : worker.nanos() / 1e6 / worker.count(), drainNs / 1000.0,
+                    drainNs / 1000.0 / Math.max(1, got[0]), sameHere, differ[0], failed[0]));
+                check(got[0] == 400, "the terrain thread answered " + got[0] + " of 400 chunks in 60 s");
+                check(failed[0] == 0 && worker.errors() == 0, failed[0] + " chunks failed on the terrain thread");
+                check(differ[0] == 0, differ[0] + " answers of the terrain thread differ from the server thread's estimates");
+                check(sameHere == 100, "the server thread's own estimates changed while the terrain thread ran: " + sameHere + " of 100 the same");
+            }
+            finally
+            {
+                worker.close();
+            }
         }
 
         /**

@@ -64,6 +64,10 @@ public final class TerritoryService
     private long lastDay = Long.MIN_VALUE;
     private long lastRefresh;
     private int errors;
+    /** Territory 5.1: the background thread that estimates unloaded chunks (null until needed, or when turned off). */
+    private TerrainWorker worker;
+    /** True once a broken worker's deferred chunks were handed back to the engines. */
+    private boolean workerReleased;
 
     /** One dimension's engine and save. */
     public static final class Dim
@@ -167,12 +171,13 @@ public final class TerritoryService
                 lastDay = state.day;
             }
             drainLoaded();
+            drainWorker();
             if (!dims.isEmpty())
             {
                 final long budget = NationsConfig.TERRITORY_BUDGET_MICROS.get() * 1000L / dims.size();
                 for (final Dim d : dims.values())
                 {
-                    d.engine.step(budget, (x, z, cache) -> sample(d.level, x, z, cache, d.engine.rules()));
+                    d.engine.step(budget, sampler(d, worker()));
                     publish(d);
                 }
             }
@@ -334,6 +339,119 @@ public final class TerritoryService
                 break;
             }
         }
+    }
+
+    /**
+     * The sampler a slice uses: loaded chunks are read at once (cheap); unloaded ones go to {@code w}, the terrain
+     * thread, when there is one (design section 11.8), and are otherwise estimated here.
+     */
+    private static TerritoryEngine.Sampler sampler(final Dim d, final TerrainWorker w)
+    {
+        return new TerritoryEngine.Sampler()
+        {
+            @Override
+            public boolean sample(final int chunkX, final int chunkZ, final TerrainCache cache)
+            {
+                return TerritoryService.sample(d.level, chunkX, chunkZ, cache, d.engine.rules());
+            }
+
+            @Override
+            public boolean defer(final int chunkX, final int chunkZ)
+            {
+                if (w == null || w.broken())
+                {
+                    return false;
+                }
+                final ServerChunkCache chunks = d.level.getChunkSource();
+                if (chunks.getChunkNow(chunkX, chunkZ) != null)
+                {
+                    return false;
+                }
+                return w.submit(d.id, chunks.getGenerator(), chunks.randomState(), d.level, chunkX, chunkZ);
+            }
+        };
+    }
+
+    /** The terrain thread if config {@code territory.estimateThread} is on and it has not failed; starts it on first use. */
+    private TerrainWorker worker()
+    {
+        if (!NationsConfig.TERRITORY_ESTIMATE_THREAD.get())
+        {
+            if (worker != null)
+            {
+                closeWorker();
+            }
+            return null;
+        }
+        if (worker == null)
+        {
+            worker = new TerrainWorker();
+            workerReleased = false;
+        }
+        return worker.broken() ? null : worker;
+    }
+
+    /** Server thread: writes the terrain thread's finished estimates into the caches; hands chunks back if it broke. */
+    private void drainWorker()
+    {
+        if (worker == null)
+        {
+            return;
+        }
+        if (worker.broken() && !workerReleased)
+        {
+            workerReleased = true;
+            dims.values().forEach(d -> d.engine.forgetDeferred());
+        }
+        worker.drain(r -> {
+            final Dim d = dims.get(r.dimension());
+            if (d == null)
+            {
+                return;
+            }
+            final int x = r.chunkX();
+            final int z = r.chunkZ();
+            final TerrainCache cache = d.engine.terrain;
+            if (cache.sampled(x, z))
+            {
+                return; // a loaded chunk, or an earlier answer, got there first
+            }
+            if (r.failed())
+            {
+                try
+                {
+                    sample(d.level, x, z, cache, d.engine.rules());
+                }
+                catch (final RuntimeException e)
+                {
+                    d.engine.fallback(x, z);
+                }
+                return;
+            }
+            cache.put(x, z, d.engine.rules().classify(r.tags(), r.surface(), Math.min(r.surface(), r.floor())), r.surface(), false);
+        });
+    }
+
+    private void closeWorker()
+    {
+        worker.close();
+        worker = null;
+        dims.values().forEach(d -> d.engine.forgetDeferred());
+    }
+
+    /** Server stopped: ends the terrain thread. */
+    public void close()
+    {
+        if (worker != null)
+        {
+            closeWorker();
+        }
+    }
+
+    /** The terrain thread, if one is running (command {@code territory stats}). */
+    public TerrainWorker terrainWorker()
+    {
+        return worker;
     }
 
     /**

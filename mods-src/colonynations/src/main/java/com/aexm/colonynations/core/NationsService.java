@@ -91,7 +91,12 @@ public final class NationsService
 
     public static void clear()
     {
+        final NationsService s = current;
         current = null;
+        if (s != null)
+        {
+            s.territory.close();
+        }
     }
 
     public static void onServerTick(final ServerTickEvent.Post event)

@@ -211,12 +211,14 @@ check every addon still needs.
   Pack Xaero versions come from `pack/manifest.json` (World Map 1.47.0, Minimap 26.6.0).
 - In-game checks for Scott once installed: outline on the outer edge (R-T11), territory under or beside FTB claim
   colours (R-T13), semicolon toggles, F6 opens the map, territory on the Minimap (R-T16), the entering toast.
-- Open: Territory Phase 5 (0.30.0-territory5, design section 11), the last phase of spec 03: drive modifier from
-  goals, Ambitious/Cautious leaders and a Balance of Power hook (`TerritoryInputs.balanceOfPower`, for spec 04),
-  founding reach by drive tier, naval capacity from a finished harbour project, benchmark `TerritoryPerfTest` (20
-  factions, 70 settlements: under 20 us per tick averaged over a day), the vanilla noise generator's sample cost in
-  the GameTest (step 8), a 200-day soak with and without borders (wars 3 -> 5, D-T14), compatibility notes from the
-  pack manifest. D-T13, D-T14, R-T23, R-T24.
+- Territory Phase 5 (0.30.0-territory5, design section 11), the last phase of spec 03, merged as PR #50 (45dedb8):
+  drive modifier from goals, Ambitious/Cautious leaders and a Balance of Power hook (`TerritoryInputs.balanceOfPower`,
+  for spec 04), founding reach by drive tier, naval capacity from a finished harbour project, benchmark
+  `TerritoryPerfTest` (20 factions, 70 settlements: under 20 us per tick averaged over a day), a 200-day soak with and
+  without borders (wars 3 -> 5, D-T14), compatibility notes from the pack manifest. D-T13, D-T14, R-T23, R-T24. Its
+  GameTest found one estimate of an unloaded chunk on the vanilla noise generator costs about 5.9 ms (design 11.7).
+- Open: Territory 5.1 (0.30.1-territory5.1, design section 11.8): those estimates run on a background thread
+  (`core/TerrainWorker`, config `territory.estimateThread`), so the server tick never waits for the generator. R-T25.
 - Next: specs 04 to 08, starting with 04 Balance of Power.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites

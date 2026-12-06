@@ -287,6 +287,17 @@ paths:
   `FactionSoakTest#twoHundredDaysWithAndWithoutTerritory` (wars 3 -> 5, D-T14), GameTest step 8 (vanilla overworld
   noise generator sample cost). Puretest must run from the repo (TestContent reads `src/main/resources` relative to
   the working directory; from elsewhere content is empty). D-T13, D-T14, R-T23, R-T24.
+  Merged as PR #50 (merge 45dedb8). Its GameTest measured the vanilla noise generator at about 5.9 ms per unloaded-chunk
+  estimate (design 11.7): one estimate cannot be split, so a slice took 12x its budget.
+- Territory 5.1 (0.30.1-territory5.1), design section 11.8: `core/TerrainWorker` estimates unloaded chunks on one
+  background daemon thread ("Colony Nations terrain", lowest priority). `TerritoryEngine.Sampler.defer(x, z)` (default
+  false) hands a chunk over; `FieldJob.request(max, skip)` with a request cursor never hands one out twice; a slice
+  with only deferred chunks left returns (`waits`). `TerritoryService.drainWorker` writes answers into the cache at the
+  start of each territory tick (answers for chunks sampled meanwhile are dropped; failed ones are estimated on the
+  server thread). 8 errors turn the thread off for the session (`forgetDeferred` hands chunks back). Config
+  `territory.estimateThread` (default true). `runNow`/`stepOnce` stay synchronous. `NationsService.clear()` closes it.
+  Generator thread safety is `UNVERIFIED` from source (R-T25); GameTest step 8 compares worker and server-thread
+  estimates while both run. Unit test `deferredSamplesGiveTheSameBordersAndAreNeverAskedTwice`.
 - Next: specs 04 to 08 (04 Balance of Power first; it sets `TerritoryInputs.balanceOfPower`).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

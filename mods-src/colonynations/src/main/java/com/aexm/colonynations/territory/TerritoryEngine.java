@@ -22,6 +22,17 @@ public final class TerritoryEngine
     public interface Sampler
     {
         boolean sample(int chunkX, int chunkZ, TerrainCache cache);
+
+        /**
+         * Hands a chunk to a worker thread instead of sampling it now (design section 11.8). Returns true when the
+         * worker took it: its sample then reaches the cache later, through the caller, and the engine waits for it
+         * instead of sampling it on this thread. Every deferred chunk must end up sampled, or {@link #fallback}-ed, or
+         * be released with {@link TerritoryEngine#forgetDeferred}. Default: no worker, sample at once.
+         */
+        default boolean defer(final int chunkX, final int chunkZ)
+        {
+            return false;
+        }
     }
 
     private final TerrainRules rules;
@@ -39,6 +50,10 @@ public final class TerritoryEngine
     private final List<OwnershipJob.Change> changes = new ArrayList<>();
     private final List<Long> contested = new ArrayList<>();
     private final java.util.Set<Long> adjacencyRegions = new java.util.LinkedHashSet<>();
+    /** Chunks handed to the sampler's worker and not sampled yet when they were last looked at (cleared per field). */
+    private final java.util.Set<Long> deferred = new java.util.HashSet<>();
+    private long deferredTotal;
+    private long waits;
     private long sampledTotal;
     private long sampleNanos;
     private long workNanos;
@@ -124,6 +139,7 @@ public final class TerritoryEngine
     {
         fields.clear();
         fieldJob = null;
+        deferred.clear();
         ownershipJob = null;
         dirty.clear();
         dirty.addAll(inputs.keySet());
@@ -173,17 +189,33 @@ public final class TerritoryEngine
                     if (!fieldJob.sampled())
                     {
                         final long s0 = System.nanoTime();
-                        for (final long k : fieldJob.missing(16))
+                        final List<Long> need = fieldJob.request(16, deferred);
+                        if (need.isEmpty())
                         {
-                            sampledTotal++;
-                            if (!sampler.sample(Grid.x(k), Grid.z(k), terrain))
+                            // Everything still missing is with the sampler's worker: nothing to do until it answers.
+                            waits++;
+                            sampleNanos += System.nanoTime() - s0;
+                            return false;
+                        }
+                        for (int i = 0; i < need.size(); i++)
+                        {
+                            final long k = need.get(i);
+                            final int x = Grid.x(k);
+                            final int z = Grid.z(k);
+                            if (sampler.defer(x, z))
                             {
-                                // Never stall on a chunk the sampler cannot read: classify it as the fallback with the
-                                // height of the nearest sampled side, so it adds no false slope.
-                                terrain.put(Grid.x(k), Grid.z(k), rules.classify(java.util.Set.of(), 0, 0), neighbourHeight(Grid.x(k), Grid.z(k)), false);
+                                deferred.add(k);
+                                deferredTotal++;
+                                continue;
                             }
-                            if (System.nanoTime() > deadline)
+                            sampledTotal++;
+                            if (!sampler.sample(x, z, terrain))
                             {
+                                fallback(x, z);
+                            }
+                            if (System.nanoTime() > deadline && i + 1 < need.size())
+                            {
+                                fieldJob.rewindRequests(); // the rest of this batch was not handled
                                 break;
                             }
                         }
@@ -194,6 +226,7 @@ public final class TerritoryEngine
                     {
                         fields.put(fieldJob.faction(), fieldJob.result());
                         fieldJob = null;
+                        deferred.clear();
                         fieldRuns++;
                         evaluate = true;
                     }
@@ -213,6 +246,50 @@ public final class TerritoryEngine
         {
             workNanos += System.nanoTime() - start;
         }
+    }
+
+    /**
+     * Never stall on a chunk the sampler cannot read: classifies it as the fallback with the height of the nearest
+     * sampled side, so it adds no false slope. Also for a deferred chunk whose worker failed.
+     */
+    public void fallback(final int x, final int z)
+    {
+        terrain.put(x, z, rules.classify(java.util.Set.of(), 0, 0), neighbourHeight(x, z), false);
+    }
+
+    /** Releases every deferred chunk (the worker stopped): the engine samples whatever is still missing itself. */
+    public void forgetDeferred()
+    {
+        deferred.clear();
+        if (fieldJob != null)
+        {
+            fieldJob.rewindRequests();
+        }
+    }
+
+    /** Chunks waiting for the worker right now. */
+    public int deferredCount()
+    {
+        int n = 0;
+        for (final long k : deferred)
+        {
+            if (!terrain.sampled(Grid.x(k), Grid.z(k)))
+            {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Chunks ever handed to the worker, and slices that found nothing to do but wait for it. */
+    public long deferredTotal()
+    {
+        return deferredTotal;
+    }
+
+    public long waits()
+    {
+        return waits;
     }
 
     private int neighbourHeight(final int x, final int z)
