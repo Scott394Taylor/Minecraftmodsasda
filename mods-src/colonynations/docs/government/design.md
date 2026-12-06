@@ -847,6 +847,7 @@ stays off while such an addon is loaded (spec 3.4 and its compatibility rules).
 
 `FactionSoakTest` (10 AI factions, 100 days, seeds 1 to 3) now runs the war day. Local run: one war (seed 2: declared,
 a siege won, tribute after 7 days, final score 26) and one accepted ultimatum (seed 3) in 3000 faction-days; mean day
-2.24 ms, worst of days 2 to 100 12.73 ms (Phase 3: 1.84 to 2.08 and 11.5 to 16.6 ms). Wars are rare because rivals
+2.24 ms, worst of days 2 to 100 12.73 ms (Phase 3: 1.84 to 2.08 and 11.5 to 16.6 ms). On the CI runner (PR 36, run
+47659830441) the same wars, mean day 4.09 ms and worst of days 2 to 100 15.43 ms. Wars are rare because rivals
 must stand Unfriendly or worse and hold a grievance, and the soak's factions mostly stand Cold or better (R-G20). The
 balance pass and the 200-day soak that reports wars are Phase 6's exit criterion.
