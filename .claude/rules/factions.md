@@ -40,6 +40,13 @@ paths:
   the player, their faction or a fellow member knows it; the server never sends an unmet one. `core/FactionPanelService`
   builds the cards and tabs, `ui/WindowFactions` lays them out. Shared key list: `faction/KeybindRegistry` and
   `docs/factions/keybinds.md`; Colony Relations 0.4.1-keys moved Talk to mouse 4 and Journal to Shift+Left Alt.
-  Next: Phase 3 (network effects).
+  Merged as PR #28 (6b9597c).
+- Phase 3 (0.10.0-factions3, PR from `claude/project-thread-y3grm8`): the faction network, design section 12.
+  `faction/Network.java` (pure, `NetworkTest`) computes connectivity C = 100 x best product of link qualities
+  q = 1000 / (1000 + d, halved on a road), x0.5 past an Unfriendly town, x0.8 past any other, blocked past a Hostile
+  one (within radius + 200 blocks); cut off = no unblocked path. `FactionService#runNetwork` runs it at dawn. Effects
+  (freight, migration, knowledge, roles from `settlement_roles/`) change only towns Colony Nations simulates; real
+  colonies are measured only. Config `factions.network`. Player factions build no roads yet (Q-F13).
+  Next: Phase 4 (goals and AI).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
