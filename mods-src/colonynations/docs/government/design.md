@@ -5,8 +5,10 @@ Spec: `01_Government_System_Subagent_Prompt_v2.md` (shared rules: `00_Shared_Pro
 [risks-and-questions.md](risks-and-questions.md). Plan: [roadmap.md](roadmap.md).
 
 Every number below is in a data file or a named constant, and each worked example is a unit test (named in
-brackets). The pure-Java tests (140, of which 23 are new) pass locally. The MineColonies-dependent parts (council
-jobs, Government tab, GameTests) are compiled and run for the first time by CI on this PR.
+brackets). The pure-Java tests (140, of which 23 are new) pass locally and in CI. The MineColonies-dependent parts
+compiled in CI on PR 21 and both government GameTests passed there in two runs (47632274642 and 47632859269). The
+Government tab itself has not been opened by a person yet: CI has no client, so the window layout and the bookmark
+spacing are unchecked until it is played.
 
 ## 1. Where it lives
 

@@ -7,8 +7,10 @@ earlier ground truth ([../00-ground-truth.md](../00-ground-truth.md)) is not rep
 Government module needs.
 
 Status words: **Verified** = read in source. **Not verified** = could not be checked; the fallback is given.
-Nothing in this file has been run in game yet except where a GameTest is named; the first compile and the first
-GameTest run of the council code happen in CI on this PR.
+The council code (questions 1 and 2) compiled and ran in CI on PR 21: GameTest `GovernmentGameTests` found six
+council jobs in the registry and seven modules on the Town Hall, appointed and dismissed a Regent in a real Town
+Hall, and found no request resolvers on it (runs 47632274642 and 47632859269). The rest of this file is source
+reading only.
 
 ## 1. Town Hall: class, modules, window, adding a tab and jobs
 
