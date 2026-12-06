@@ -1,0 +1,47 @@
+{
+  "governments": [
+    "sultanate"
+  ],
+  "trigger": "review",
+  "defaultChoice": "confirm_exemptions",
+  "effects": [],
+  "choices": [
+    {
+      "id": "confirm_exemptions",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 4
+        },
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": -2
+        }
+      ]
+    },
+    {
+      "id": "enforce_increase",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": 4
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": -6,
+          "days": 30
+        }
+      ]
+    }
+  ],
+  "basis": [
+    "basis-sultanate S1",
+    "basis-sultanate S2"
+  ],
+  "available": false,
+  "needs": "Government Phase 7: the jizya"
+}

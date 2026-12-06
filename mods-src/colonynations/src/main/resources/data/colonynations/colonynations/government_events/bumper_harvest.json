@@ -1,0 +1,41 @@
+{
+  "governments": [],
+  "trigger": "review",
+  "defaultChoice": "store_surplus",
+  "effects": [
+    {
+      "type": "production",
+      "amount": 0.1,
+      "days": 20
+    }
+  ],
+  "choices": [
+    {
+      "id": "store_surplus",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 3,
+          "days": 30
+        }
+      ]
+    },
+    {
+      "id": "harvest_feast",
+      "effects": [
+        {
+          "type": "morale",
+          "amount": 5,
+          "days": 20
+        },
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": 3
+        }
+      ]
+    }
+  ],
+  "weight": 0.5
+}

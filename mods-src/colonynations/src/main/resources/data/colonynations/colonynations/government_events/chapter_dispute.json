@@ -1,0 +1,59 @@
+{
+  "governments": [
+    "ecclesiastical_principality",
+    "military_order_state"
+  ],
+  "trigger": "succession",
+  "defaultChoice": "second_ballot",
+  "effects": [
+    {
+      "type": "stat",
+      "stat": "legitimacy",
+      "amount": -6
+    },
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -6,
+      "days": 30
+    }
+  ],
+  "choices": [
+    {
+      "id": "second_ballot",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": 4
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": -2,
+          "days": 20
+        }
+      ]
+    },
+    {
+      "id": "confirm_by_seniority",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": 5
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": -4,
+          "days": 20
+        }
+      ]
+    }
+  ],
+  "basis": [
+    "basis-ecclesiastical_principality S1",
+    "basis-military_order_state S1"
+  ]
+}

@@ -25,6 +25,7 @@ FOLDERS = {
     "settlement_roles": "settlement_role", "goals": "goal", "goal_interactions": "goal_interaction",
     "policies": "policy", "leader_lines": "leader_lines",
     "casus_belli": "casus_belli", "war_goals": "war_goal", "peace_terms": "peace_term",
+    "government_events": "government_event",
 }
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
 STANDINGS = ["hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"]
@@ -249,6 +250,64 @@ def war_checks(mod_dir, data, lang, need):
                 need(k in lang, f"{folder} {eid}: missing lang key {k}")
 
 
+def gov_event_checks(mod_dir, data, lang, need):
+    """Government Phase 6 part 2 (design section 22): 15+ events that can happen; an event naming governments cites a
+    source of each one's Historical Basis section, an any-government event cites none (spec 00 Rule 1); the default
+    choice is open to players and costs no Influence; references and lang keys exist."""
+    basis_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
+    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    events = data["government_events"]
+    usable = [e for e in events.values() if e.get("available", True)]
+    need(len(usable) >= 15, f"only {len(usable)} government events can happen (spec 01 deliverable 5: 15 or more)")
+    outcomes = {k.rsplit(".", 1)[1] for k in lang if k.startswith("colonynations.succession_outcome.")}
+    for eid, e in events.items():
+        base = f"colonynations.gov_event.{eid}"
+        for key in (".title", ".text", ".effects", ".when"):
+            need(base + key in lang, f"government event {eid}: missing lang key {base}{key}")
+        govs = e["governments"]
+        for g in govs:
+            need(g in data["governments"], f"government event {eid}: unknown government {g}")
+        cites = e.get("basis", [])
+        if not govs:
+            need(not cites, f"government event {eid}: an any-government event makes no historical claim, so it cites nothing")
+        else:
+            need(base + ".note" in lang, f"government event {eid}: a historical event needs a note saying what the source documents")
+            for g in govs:
+                need(any(c.startswith(f"basis-{g} ") for c in cites), f"government event {eid}: cites no Historical Basis source for {g}")
+        for one in cites:
+            anchor, label = one.split(" ")
+            mark = f'<a id="{anchor}"></a>'
+            section = basis.split(mark, 1)[1].split('<a id="basis-', 1)[0] if mark in basis else ""
+            need(section, f"government event {eid}: Historical Basis anchor {anchor} not found")
+            need(f"\n- {label} " in section, f"government event {eid}: {anchor} lists no source {label}")
+            need(anchor[len("basis-"):] in govs, f"government event {eid}: cites {anchor}, a government it does not apply to")
+        for pol in e.get("policies", []) + e.get("requires", []):
+            need(pol in data["policies"], f"government event {eid}: unknown policy {pol}")
+        ids = [c["id"] for c in e["choices"]]
+        need(len(set(ids)) == len(ids), f"government event {eid}: duplicate choice ids")
+        need(e["defaultChoice"] in ids, f"government event {eid}: default choice {e['defaultChoice']} is not a choice")
+        need(any(not x.get("aiOnly") for x in e["choices"]), f"government event {eid}: no choice open to players")
+        for c in e["choices"]:
+            need(f"{base}.choice.{c['id']}" in lang and f"{base}.choice.{c['id']}.effects" in lang,
+                 f"government event {eid}: missing lang for choice {c['id']}")
+            if c["id"] == e["defaultChoice"]:
+                need(not c.get("aiOnly"), f"government event {eid}: the default choice must be open to players")
+                need(not any(x["type"] == "influence" and x["amount"] < 0 for x in c["effects"]),
+                     f"government event {eid}: the default choice must cost no Influence")
+            for x in c["effects"] + e.get("effects", []):
+                if x["type"] == "repeal":
+                    need(x["policy"] in data["policies"], f"government event {eid}: repeals unknown policy {x['policy']}")
+                if x["type"] == "ruler":
+                    need(c.get("aiOnly", False), f"government event {eid}/{c['id']}: only an AI choice may replace the ruler")
+                    need(x["outcome"] in outcomes, f"government event {eid}: unknown succession outcome {x['outcome']}")
+                if x["type"] == "council_rule":
+                    need(govs == ["holy_lordship"], f"government event {eid}: council_rule is a Holy Lordship mode")
+        for x in e.get("effects", []):
+            need(x["type"] not in ("ruler", "repeal", "council_rule", "new_heir"), f"government event {eid}: {x['type']} must be a choice")
+        if e["trigger"] == "divine_low":
+            need(govs == ["holy_lordship"], f"government event {eid}: divine_low is a Holy Lordship trigger")
+
+
 def main(mod_dir):
     res = os.path.join(mod_dir, "src", "main", "resources")
     data_dir = os.path.join(res, "data", "colonynations", "colonynations")
@@ -289,6 +348,7 @@ def main(mod_dir):
     policy_checks(mod_dir, data, lang, need)
     leader_line_checks(mod_dir, data, lang, need)
     war_checks(mod_dir, data, lang, need)
+    gov_event_checks(mod_dir, data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):
             need(other in data["treaties"], f"treaty {tid}: unknown treaty {other}")

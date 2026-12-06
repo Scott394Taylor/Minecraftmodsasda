@@ -63,6 +63,13 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   or, with low Legitimacy, rise in revolution: a new government or a coup, a new ruler, and 30 days of lower output.
   Your own faction is never overthrown; you can reform your government from the Reform page of the Government tab
   (Influence, a council vote, a transition). Config `government.reforms`, `revolutions`, `reformCost`.
+  Government Phase 6 part 2 (design section 22): government events. 20 can happen now: succession crises (Monarchy,
+  Pharaonic Throne, Sapa Empire), the barons' demands, a challenge at the Thing, a lord failing to attend, a poor flood
+  year, a storehouse shortfall, an ostracism vote, a deadlocked election, a contested tanist, the divine king's failing
+  standing, a disputed chapter election, flooded mines, and six for any government (holy day, corruption, harvest,
+  council feud, war, hunger). Each historical one cites the Historical Basis and says what is a game situation. AI
+  rulers answer at once; your faction answers on the Events page of the Government tab within 5 days. Config
+  `government.events`, `eventChance`.
   Factions, module 02, Phase 1 ([docs/factions/design.md](docs/factions/design.md)): all of a player's colonies form
   one faction; invite other players (`/colonynations faction invite|accept|leave|stay`), who get Officer or Friend rank
   in every faction colony; leaving takes your colonies after 3 days; a lost capital passes to the next settlement by

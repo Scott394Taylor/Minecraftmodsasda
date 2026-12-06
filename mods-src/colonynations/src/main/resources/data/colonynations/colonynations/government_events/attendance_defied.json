@@ -1,0 +1,68 @@
+{
+  "governments": [
+    "shogunate"
+  ],
+  "trigger": "review",
+  "defaultChoice": "grant_delay",
+  "effects": [
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -4,
+      "days": 30
+    }
+  ],
+  "choices": [
+    {
+      "id": "grant_delay",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": -5
+        },
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": -2
+        }
+      ]
+    },
+    {
+      "id": "lend_funds",
+      "effects": [
+        {
+          "type": "influence",
+          "amount": -15
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "order_attendance",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": 6
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": -6,
+          "days": 30
+        }
+      ]
+    }
+  ],
+  "requires": [
+    "alternate_attendance"
+  ],
+  "basis": [
+    "basis-shogunate S1"
+  ]
+}

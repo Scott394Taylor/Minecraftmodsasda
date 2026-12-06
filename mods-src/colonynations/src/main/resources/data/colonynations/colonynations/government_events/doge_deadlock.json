@@ -1,0 +1,55 @@
+{
+  "governments": [
+    "merchant_republic"
+  ],
+  "trigger": "succession",
+  "defaultChoice": "more_rounds",
+  "effects": [
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -4
+    },
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -6,
+      "days": 30
+    }
+  ],
+  "choices": [
+    {
+      "id": "more_rounds",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": 5
+        },
+        {
+          "type": "production",
+          "amount": -0.05,
+          "days": 20
+        }
+      ]
+    },
+    {
+      "id": "compromise",
+      "effects": [
+        {
+          "type": "influence",
+          "amount": -15
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 5
+        }
+      ]
+    }
+  ],
+  "basis": [
+    "basis-merchant_republic S1",
+    "basis-merchant_republic S2"
+  ]
+}

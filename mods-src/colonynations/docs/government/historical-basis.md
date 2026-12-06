@@ -214,6 +214,10 @@ Temple official (jisha-bugyō): **confirmed** (S3, S4). "Senior retainer" as mar
   royal wife; there were occasional coregencies. [S7] "Most pharaohs were the sons of the previous king"; when the
   line broke, a new family or dynasty took over. [S8] Both describe Egyptian kingship in general, not the Old
   Kingdom alone (labeled).
+- Weni recorded that Pepi I (6th Dynasty) had him judge, alone and without any vizier or other magistrate, a
+  secret case in the royal harem against a royal wife; the charges are not specified. Kanawati counts two
+  conspiracies under Pepi I; Callender suggested the wife might have tried to secure the throne for her son
+  (a scholar's suggestion, labeled). [S9]
 
 **Mechanics and their basis**
 
@@ -243,6 +247,8 @@ remain `UNVERIFIED` as exact titles (descriptive English labels).
 - S7 S. Allen, "Kings and Queens of Egypt", Heilbrunn Timeline of Art History, The Metropolitan Museum of Art
   (October 2004). https://www.metmuseum.org/en/essays/kings-and-queens-of-egypt
 - S8 Royal Ontario Museum, "Kings". https://rom.on.ca/en/node/8994
+- S9 Wikipedia, "Conspiracies in ancient Egypt" (Weni's account; cites N. Kanawati, *Conspiracies in the Egyptian
+  Palace: Unis to Pepy I*, 2003; Callender). https://en.wikipedia.org/wiki/Conspiracies_in_ancient_Egypt
 
 ---
 
@@ -261,6 +267,8 @@ remain `UNVERIFIED` as exact titles (descriptive English labels).
 - Mitma resettlement: groups likely to rebel were broken up and moved far away; resettled people worked as
   specialist farmers, herders, miners and artisans and were set over local populations; a quarter to a third of the
   Andean population may have been moved (numbers debated; Spanish colonial sources are biased). [S4]
+- After Huayna Capac's death his sons Huáscar and Atahualpa, half-brothers, fought a civil war, 1529–1532 (dates
+  without an inline citation); "they had no clear rules of succession" (Davies 1995). [S5]
 
 **Mechanics and their basis**
 
@@ -287,6 +295,8 @@ remain `UNVERIFIED` as exact titles (descriptive English labels).
   Antiquity* 26(4), 2015, 512–529. https://www.cambridge.org/core/journals/latin-american-antiquity/article/accounting-in-the-kings-storehouse-the-inkawasi-khipu-archive/417CED6AB7ED0F6D37DC7A3E84F698D5
 - S4 R. Davidson, L. Fehren-Schmitz and B. Llamas, "A Multidisciplinary Review of the Inka Imperial Resettlement
   Policy and Implications for Future Investigations", *Genes* 12(2):215, 2021. https://pmc.ncbi.nlm.nih.gov/articles/PMC7913103/
+- S5 Wikipedia, "Inca Civil War" (the succession sentence cites N. Davies, *The Incas*, 1995, pp. 180–182; the
+  dates sentence has no inline citation). https://en.wikipedia.org/wiki/Inca_Civil_War
 
 ---
 
@@ -650,6 +660,39 @@ Grand Vizier (S7): confirmed. "Chief architect" and "Chief religious authority" 
 - S9 Wikipedia, "Ottoman dynasty" (cites D. Quataert 2005; H. E. Çıpa 2017). https://en.wikipedia.org/wiki/Ottoman_dynasty
 
 ---
+
+<a id="basis-events"></a>
+## Government events (spec 01 deliverable 5; design section 22)
+
+An event for named governments is a historical claim: it cites sources of those governments' sections above, and
+its in-game note says what the source documents and what is a **game situation** (the event's trigger, choices and
+numbers are always game balance). Events for any government (holy day, corruption scandal, bumper harvest, council
+feud, burden of war, hunger in the towns) make no claim and cite nothing. `tools/validate_data.py` and
+`GovEventsTest` check every citation.
+
+| Event | Governments | Basis | What the source documents / what is labeled |
+|---|---|---|---|
+| A disputed succession | Monarchy | Monarchy S10, S11 | 1199: John succeeded while many held Arthur the rightful heir; primogeniture not yet established (S11 uncited sentence, labeled) |
+| A plot in the royal household | Pharaonic Throne | Pharaonic S7, S9 | Weni's secret harem trial under Pepi I; the plot's aim is not stated (labeled), Callender's succession reading is a suggestion |
+| A rival court | Sapa Empire | Sapa S2, S5 | Huáscar and Atahualpa's civil war after Huayna Capac's death; no clear succession rules |
+| The barons demand concessions | Monarchy | Monarchy S6 | Magna Carta cl. 12, counsel before scutage or aid |
+| A challenge at the Thing | Jarldom | Jarldom S1, S5 | the Althing judged disputes; compensation settled insults; the challenge is a game situation |
+| A vassal lord fails to attend | Shogunate | Shogunate S1 | alternate attendance and daimyo debts; open refusal is a game situation |
+| A poor flood year | Pharaonic Throne | Pharaonic S4, S3 | the Palermo Stone records flood heights; nomarchs fed the people in famines |
+| A storehouse shortfall | Sapa Empire | Sapa S1, S3 | state storehouses kept by labour tax; khipu accounts; the shortfall is a game situation |
+| An ostracism vote | Polis | Polis S3 | ostracism: 10 days to leave, 10 years, property kept |
+| A deadlocked election | Merchant Republic | Merchant Republic S1, S2 | the 1268 rounds, 25 of 41 electors; a deadlock is a game situation |
+| A contested tanist | Clan Chiefdom | Clan S1, S2, S4 | tanistry "most worthy of the same blood"; brehons arbitrated; fosterage |
+| The divine king's standing fails | Holy Lordship | Holy Lordship S1–S3 | shift toward council rule (spec sources, checked by the spec's author) |
+| A disputed chapter election | Ecclesiastical Principality, Military Order State | Ecclesiastical S1, Military Order S1 | elections by chapters; a dispute is a game situation |
+| The deep mines flood | Mining Free Town | Mining S1 | flooding of the deepest mines in the 1530s |
+| A jizya exemption dispute (Phase 7) | Sultanate | Sultanate S1, S2 | exemptions; the 1585 revolt near Debar over an increase |
+| Resistance to the levy (Phase 7) | Sultanate | Sultanate S3, S2 | devshirme exemptions; fugitives in the 1686 register |
+| Captives flee (Phase 7) | Jarldom, Polis, Pharaonic Throne | Jarldom S7, Polis S7, Pharaonic S5 | captive labour in each model (see the table below) |
+| A ransom offer (Phase 7) | Monarchy | Monarchy S7, S8 | Richard I's ransom; ransom at all ranks later (labeled later period) |
+
+The four Phase 7 events are in the data with `"available": false` and never fire until captive labour, the jizya
+and the devshirme levy exist.
 
 ## Captive labour: which governments may use it (section 1.5)
 

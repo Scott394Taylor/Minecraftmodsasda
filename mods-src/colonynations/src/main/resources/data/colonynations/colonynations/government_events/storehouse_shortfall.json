@@ -1,0 +1,60 @@
+{
+  "governments": [
+    "sapa_empire"
+  ],
+  "trigger": "review",
+  "defaultChoice": "call_labour",
+  "effects": [
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -8,
+      "days": 40
+    }
+  ],
+  "choices": [
+    {
+      "id": "call_labour",
+      "effects": [
+        {
+          "type": "production",
+          "amount": 0.1,
+          "days": 20
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": -3,
+          "days": 20
+        }
+      ]
+    },
+    {
+      "id": "audit_accounts",
+      "effects": [
+        {
+          "type": "influence",
+          "amount": -10
+        },
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": 5
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 4,
+          "days": 20
+        }
+      ]
+    }
+  ],
+  "policies": [
+    "labour_tribute"
+  ],
+  "basis": [
+    "basis-sapa_empire S1",
+    "basis-sapa_empire S3"
+  ]
+}

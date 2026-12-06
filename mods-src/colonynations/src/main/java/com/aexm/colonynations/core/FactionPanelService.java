@@ -717,6 +717,12 @@ public final class FactionPanelService
             a = e.a == null ? Component.literal("-") : Component.translatable("colonynations.government." + e.a);
             b = Component.translatable("colonynations.reform_kind." + (e.b == null ? "reformed" : e.b));
         }
+        else if (FactionEvent.GOV_EVENT.equals(e.type))
+        {
+            // Government Phase 6 part 2: a = the event, b = the answer.
+            a = Component.translatable("colonynations.gov_event." + e.a + ".title");
+            b = e.b == null ? Component.literal("-") : Component.translatable("colonynations.gov_event." + e.a + ".choice." + e.b);
+        }
         else if (FactionEvent.SUCCESSION.equals(e.type))
         {
             a = e.a == null ? "-" : e.a;

@@ -1,0 +1,57 @@
+{
+  "governments": [
+    "mining_free_town"
+  ],
+  "trigger": "review",
+  "defaultChoice": "shallow_workings",
+  "effects": [
+    {
+      "type": "production",
+      "amount": -0.15,
+      "days": 40
+    },
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -8,
+      "days": 40
+    }
+  ],
+  "choices": [
+    {
+      "id": "shallow_workings",
+      "effects": [
+        {
+          "type": "production",
+          "amount": 0.05,
+          "days": 40
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": -2
+        }
+      ]
+    },
+    {
+      "id": "drainage_works",
+      "effects": [
+        {
+          "type": "influence",
+          "amount": -20
+        },
+        {
+          "type": "production",
+          "amount": 0.15,
+          "days": 40
+        }
+      ]
+    }
+  ],
+  "policies": [
+    "mining_freedom"
+  ],
+  "basis": [
+    "basis-mining_free_town S1"
+  ]
+}

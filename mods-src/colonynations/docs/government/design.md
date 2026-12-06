@@ -1258,4 +1258,162 @@ Overview and as news; there is no crisis, rising or coup.
 
 The 100-day faction soak (section 15) now runs this. At the current balance no faction's Stability fell below 54.7
 by day 100 (3 seeds), so no unrest and no change happened. Government events and the balance pass (part 2) are where
-Stability gets shocks; the 200-day soak of part 2 reports the government changes (R-G24).
+Stability gets shocks; the 200-day soak of part 2 reports the government changes (R-G24, section 22.8).
+
+## 22. Government events (Phase 6, part 2)
+
+Spec 01 deliverable 5 asks for "15+ government events" and lists 18; section 1.4 says "Succession crises, contested
+elections, and coups are events"; deliverable 10 asks for "a 200-in-game-day AI-vs-AI soak test with 10 factions,
+reporting wars declared, treaties formed, government changes, and tick cost". Code: `government/GovEvents` (pure,
+`GovEventsTest`), `data/GovEventDef`, data `government_events/` from `tools/textgen/gov_events.py` (schema
+`schemas/government_event.schema.json`), `core/GovernmentService` (news, the Events page).
+
+### 22.1 The events and their sources (spec 00 Rule 1)
+
+24 events; 20 can happen now. Which governments an event names is a historical claim: the event cites sources of
+those governments' Historical Basis sections and its in-game note says what the source documents and what is a **game
+situation** (Historical Basis, "Government events"). Six events are for any government and make no claim: holy day,
+corruption scandal, bumper harvest, council feud, the burden of war, hunger in the towns. The four that need captives,
+the jizya or the devshirme levy (jizya exemption dispute, resistance to the levy, captives flee, ransom offer) are in
+the data with `available: false` and `needs: Government Phase 7 ...`; they never fire. The validator and
+`GovEventsTest` check: 15 or more can happen; an event naming governments cites a source of each one's section and no
+other government's; an any-government event cites nothing; the default answer is open to players and costs no
+Influence; only an AI-only answer may replace the ruler; Council Rule only for the Holy Lordship; every lang key.
+
+| Event | Governments | When | Answers (AI-only in brackets) |
+|---|---|---|---|
+| A disputed succession | Monarchy | after a contested succession | great council; land grants; (the claimant takes the throne) |
+| A plot in the royal household | Pharaonic Throne | while an heir is named | secret hearing; proclaim the heir; (a different heir) |
+| A rival court | Sapa Empire | when a new ruler takes power | win the nobles; rally the governors; (the half-brother prevails) |
+| The barons demand concessions | Monarchy, holding heavy taxes or conscription | review day | concede (both end); council; refuse |
+| A challenge at the Thing | Jarldom | review day | answer at the Thing; compensation; (the challenger) |
+| A vassal lord fails to attend | Shogunate, holding alternate attendance | review day | delay; loan; order |
+| A poor flood year | Pharaonic Throne (x3 with inundation corvée) | review day | open the granaries; keep the works |
+| A storehouse shortfall | Sapa Empire (x3 with labour tribute) | review day | extra work turns; audit the accounts |
+| An ostracism vote | Polis | review day | let it run; canvass; (the leader is ostracized) |
+| A deadlocked election | Merchant Republic | when a new ruler takes power | more rounds; a compromise candidate |
+| A contested tanist | Clan Chiefdom | while an heir is named | a brehon; fosterage; (the kin choose again) |
+| The divine king's standing fails | Holy Lordship | Divine Kingship, Stability below 45 | a monument; share power (Council Rule) |
+| A disputed chapter election | Ecclesiastical Principality, Military Order State | when a new ruler takes power | second ballot; seniors confirm |
+| The deep mines flood | Mining Free Town (x3 with mining freedom) | review day | shallower workings; drainage works |
+| Any-government events (6) | any | review day; war; famine | two or three answers each |
+
+### 22.2 When an event happens
+
+```
+review event     : on the faction's review day (every 10 days, staggered as policy reviews), at least MIN_GAP (30)
+                   days after its last event (or after its government began), with chance government.eventChance (0.3)
+which            : weighted pick among events that are available, for its government, whose trigger holds and whose
+                   required policy (if any) it holds
+weight           : weight (1; any-government events 0.5) x 3 when the faction holds one of the event's policies
+triggers         : review (always), famine (one of its towns starving), war (at war), heir (an heir is named),
+                   divine_low (Holy Lordship under Divine Kingship below Stability 45)
+succession event : AI factions only, on the day a new ruler took power (not by a revolution or coup), chance 0.5;
+                   succession = any new ruler, succession_contested = the succession rule's outcome was "contested"
+                   or "princes" (section 13)
+```
+
+Worked examples [GovEventsTest]: the first review day 30 days after an event is eligible, and each has chance 0.3, so
+on average 0.7 / 0.3 = 2.33 misses come first: the expected gap is `30 + 10 x 2.33 = 53.3` days, 188 events in
+10,000 days (one run: within 25). A Sultanate now has four candidates (the generic review events, 0.5 each); a
+Pharaonic Throne holding inundation corvée weighs the poor flood 3 against 1. Over 1,000 orderly new Sapa rulers about
+500 bring the rival court; none after a coup.
+
+### 22.3 Effects
+
+```
+stat, no days   : a shock now (GovStats.shock, clamped 0..100)
+stat, days      : the stat's target moves by amount for that many days (GovStats.target adds GovEvents.effect);
+                  the stat drifts toward it at 5% of the gap a day (section 12) and back after
+production      : the faction's simulated towns' production modifier, for that many days (WorldSim)
+morale          : their morale target, for that many days
+influence       : Influence now (clamped 0..100); a negative amount is a cost: an answer needs that much
+repeal          : the policy ends, if held
+council_rule    : a Holy Lordship under Divine Kingship turns to Council Rule (no heir)
+new_heir        : the heir is set aside; the ruler names another after HEIR_DAYS (section 13)
+ruler           : AI factions: a new ruler through the succession code with the named outcome (claimant,
+                  challenger, ostracism), as a revolution's ruler is made (section 21.4)
+```
+
+An event's own effects apply first, whatever the answer. Lasting effects end on their day (checked at the start of
+each faction's day) and are saved (`GovState.mods`). Worked example [GovEventsTest]: a poor flood on day 100 gives
+town output -15% until day 130 and a Stability target -8 until day 140; "keep the works" adds output +10% and a
+Stability target -8 until day 130 (target -16 for 30 days), "open the granaries" adds morale +5 until day 130 and
+Stability +3 now.
+
+### 22.4 An AI ruler's answer
+
+```
+utility(answer) = sum over its effects of
+    stat         amount x w(stat) x (days > 0 ? days / 20 : 1)
+                 w = 1 + max(0, 50 - value) / 50 for Stability and Legitimacy; 0.5 for Authority and War Support
+    influence    amount x 0.4
+    production   amount x days x 2
+    morale       amount x days / 20
+    repeal       -3 when the policy is held
+    council_rule -3;  new_heir -2
+    ruler        -10, or +15 when Legitimacy is below 30
+choice = argmax(utility + uniform noise in [-2, 2]) over the answers it can pay for (the default when none)
+```
+
+Worked examples [GovEventsTest]: barons at Stability 50, Legitimacy 50, holding heavy taxes: concede `-3 + 0 + 5 x 1 -
+5 x 0.5 = -0.5`, summon the council `-15 x 0.4 + 3 = -3`, refuse `6 x 0.5 - 8 x 1 x 40 / 20 = -13`; at Stability 20
+refusing is `3 - 8 x 1.6 x 2 = -22.6`. A Jarldom at Legitimacy 20 values the challenger `15 - 3 x 1.6 = 10.2` against
+`4 x 1.6 - 3 = 3.4` for answering at the Thing, so the challenger takes power (a new ruler, outcome "challenger").
+
+### 22.5 The player's faction (Government tab, Events page)
+
+The event waits on the **Events** page (menu line in warning colour with the deadline) for `responseDays` (5) days:
+its text, what already happened, the historical note, and the answers with their effects. An answer the faction
+cannot pay for is shown greyed with its cost. AI-only answers are never offered: the player is the sovereign and is
+never replaced (D-G1, D-G19). With no answer by the deadline the default (the first answer, free) applies and the
+news says so. One event at a time. Town output and morale effects change only the towns Colony Nations simulates
+(as policies, R-G12); a player's own colonies change through the stats and Influence.
+
+### 22.6 What players see
+
+- News in chat and the ledger: an AI faction's event and its ruler's answer to every player faction that knows it;
+  the player's own event (answer by day N), a defaulted answer, an answer given (ledger).
+- Faction history `gov_event` (event, answer); foreign card: an event in the last 30 days.
+- Government tab: the Events page, a pending event and lasting effects on the Overview.
+- Operators: `/colonynations government <faction>` adds an events line; `/colonynations government <faction> event
+  <id>` makes an event happen now, whatever its trigger (test tooling).
+- Config `government.events` (true), `government.eventChance` (0.3).
+
+### 22.7 Balance pass
+
+Every number in this section is game balance. Three passes on the 200-day soak (22.8):
+
+| Pass | Change | Events (3 seeds) | Lowest Stability | Days below 35 | Government changes |
+|---|---|---|---|---|---|
+| 0 | events off | 0 | 50.1 | 0 | 0 |
+| 1 | events as first written (chance 0.25, every event weight 1) | 84 | 50.1 | 0 | 0 |
+| 2 | crisis events get lasting Stability penalties (-3 to -8 for 20 to 60 days); any-government events weight 0.5 | 84 | 48.3 | 0 | 0 |
+| 3 | stronger penalties (-4 to -10), chance 0.3 (as built) | 98 | 46.9 | 0 | 0 |
+
+Finding: at the Phase 2 resting levels (Stability 50 to 70 by government, plus Popular Support and policies), an AI
+faction at peace sits near Stability 70 and events move it by 5 to 15 points for a few weeks. Unrest (35 for 20 days)
+needs a lost war, famine or a run of crises on top, which the 200-day soak did not produce. AI governments therefore
+change rarely; the reform and revolution chain itself is tested in `ReformsTest` and the GameTest. This is D-G21: say
+if AI governments should change more often (the lever would be lower resting Stability or a stronger unrest feedback,
+not the event chance).
+
+### 22.8 The 200-day soak
+
+`FactionSoakTest#twoHundredDaysWithTenAiFactionsAndGovernmentEvents`: the faction soak of section 15 (10 AI factions,
+5 cultures, a new site every day, AI diplomacy, wars, successions, policies, ministries, reforms) for 200 days with
+events on, seeds 1 to 3. Local run (cloud sandbox, pure Java, as built):
+
+| | 3 seeds x 200 days x 10 factions |
+|---|---|
+| Wars declared | 3 (2 peaces with tribute, 1 ultimatum met; 3 sieges won) |
+| Treaties formed | 108 |
+| Government changes | 0 (no unrest: lowest Stability 46.9; see 22.7) |
+| Successions | 7 (3 elected, 2 heir, 1 heir confirmed, 1 Thing confirmed) |
+| Government events | 98 of 12 kinds (holy day, corruption, feud, harvest most often; storehouse 12, mines 6, flood 4, Thing 4, attendance 3, plot 2, tanist 1, chapter 1) |
+| Mean Stability / Legitimacy at day 200 | 70.6 / 60.8 |
+| Tick cost | mean day 2.0 to 2.2 ms; worst of days 2 to 200 13.7 to 16.5 ms in two runs; day 1 of seed 1 (class loading) 38.6 ms, reported apart |
+
+The test asserts: every day under 50 ms, at least 45 events of at least 10 kinds, mean Stability and Legitimacy
+between 20 and 90. The 100-day soak keeps events off, so its Phase 5 checks stay as measured.
+

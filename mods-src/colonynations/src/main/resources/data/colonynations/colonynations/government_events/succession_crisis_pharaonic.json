@@ -1,0 +1,70 @@
+{
+  "governments": [
+    "pharaonic_throne"
+  ],
+  "trigger": "heir",
+  "defaultChoice": "secret_trial",
+  "effects": [
+    {
+      "type": "stat",
+      "stat": "legitimacy",
+      "amount": -4
+    },
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -6,
+      "days": 40
+    }
+  ],
+  "choices": [
+    {
+      "id": "secret_trial",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": 5
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": -3,
+          "days": 20
+        }
+      ]
+    },
+    {
+      "id": "proclaim_heir",
+      "effects": [
+        {
+          "type": "influence",
+          "amount": -15
+        },
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": 6
+        }
+      ]
+    },
+    {
+      "id": "name_new_heir",
+      "aiOnly": true,
+      "effects": [
+        {
+          "type": "new_heir"
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 3
+        }
+      ]
+    }
+  ],
+  "basis": [
+    "basis-pharaonic_throne S7",
+    "basis-pharaonic_throne S9"
+  ]
+}

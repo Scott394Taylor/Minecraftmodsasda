@@ -1,0 +1,66 @@
+{
+  "governments": [
+    "clan_chiefdom"
+  ],
+  "trigger": "heir",
+  "defaultChoice": "brehon_judgement",
+  "effects": [
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -8,
+      "days": 40
+    }
+  ],
+  "choices": [
+    {
+      "id": "brehon_judgement",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": 4
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": -3,
+          "days": 20
+        }
+      ]
+    },
+    {
+      "id": "fosterage_bond",
+      "effects": [
+        {
+          "type": "influence",
+          "amount": -15
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "kin_choose_again",
+      "aiOnly": true,
+      "effects": [
+        {
+          "type": "new_heir"
+        },
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": -3
+        }
+      ]
+    }
+  ],
+  "basis": [
+    "basis-clan_chiefdom S1",
+    "basis-clan_chiefdom S2",
+    "basis-clan_chiefdom S4"
+  ]
+}

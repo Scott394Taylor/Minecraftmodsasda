@@ -8,6 +8,7 @@ import com.aexm.colonynations.council.CouncilJobs;
 import com.aexm.colonynations.council.CouncilSeatModule;
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.CultureDef;
+import com.aexm.colonynations.data.GovEventDef;
 import com.aexm.colonynations.data.GovernmentDef;
 import com.aexm.colonynations.data.NameList;
 import com.aexm.colonynations.diplomacy.Diplomacy;
@@ -19,6 +20,7 @@ import com.aexm.colonynations.government.Climates;
 import com.aexm.colonynations.government.Council;
 import com.aexm.colonynations.data.PolicyDef;
 import com.aexm.colonynations.government.Delegation;
+import com.aexm.colonynations.government.GovEvents;
 import com.aexm.colonynations.government.GovState;
 import com.aexm.colonynations.government.GovStats;
 import com.aexm.colonynations.government.GovernmentDay;
@@ -169,9 +171,20 @@ public final class GovernmentService
         {
             return;
         }
-        final List<Reforms.Change> changes = GovernmentDay.run(state(), content(), day, NationsConfig.governmentDay(), this::playerContext,
-            this::playerSupport, NationsConfig.reforms(AiService.settings()));
-        for (final Reforms.Change c : changes)
+        final GovernmentDay.Day result = GovernmentDay.run(state(), content(), day, NationsConfig.governmentDay(), this::playerContext,
+            this::playerSupport, NationsConfig.reforms(AiService.settings()), NationsConfig.events(AiService.settings()));
+        for (final GovEvents.Fired f : result.events())
+        {
+            try
+            {
+                announce(f, day);
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.error("[colonynations] could not announce event {} of {}", f.event(), f.nation().id, e);
+            }
+        }
+        for (final Reforms.Change c : result.reforms())
         {
             try
             {
@@ -183,6 +196,183 @@ public final class GovernmentService
             }
         }
         service.markDirty();
+    }
+
+    // ------------------------------------------------------------------------------------------------ Phase 6: events
+
+    /**
+     * Phase 6 part 2 (design section 22.6): a new ruler a choice brought in (as any succession), then the news. An AI
+     * faction's event and answer go to every player faction that knows it; a player's own event goes to its owner and
+     * members (pending: answer on the Events page; defaulted: the council chose).
+     */
+    public void announce(final GovEvents.Fired f, final long day)
+    {
+        final Nation n = f.nation();
+        if (f.succession() != null)
+        {
+            service.ai().succeeded(f.succession(), day);
+        }
+        final String base = "colonynations.gov_event." + f.event();
+        final String key;
+        final Component text;
+        final List<String> args;
+        switch (f.kind())
+        {
+            case PENDING -> {
+                key = "colonynations.news.gov_event.own";
+                text = Component.translatable(key, DiplomacyService.name(n), Component.translatable(base + ".title"),
+                    String.valueOf(n.gov == null ? day : n.gov.eventUntil)).withStyle(ChatFormatting.GOLD);
+                args = List.of(Ledger.nation(n.id), Ledger.key(base + ".title"), String.valueOf(n.gov == null ? day : n.gov.eventUntil));
+            }
+            case DEFAULTED, ANSWERED -> {
+                key = f.kind() == GovEvents.Kind.DEFAULTED ? "colonynations.news.gov_event.default" : "colonynations.news.gov_event.answered";
+                text = Component.translatable(key, DiplomacyService.name(n), Component.translatable(base + ".title"),
+                    Component.translatable(base + ".choice." + f.choice())).withStyle(ChatFormatting.AQUA);
+                args = List.of(Ledger.nation(n.id), Ledger.key(base + ".title"), Ledger.key(base + ".choice." + f.choice()));
+            }
+            default -> {
+                key = "colonynations.news.gov_event";
+                text = Component.translatable(key, DiplomacyService.name(n), Component.translatable(base + ".title"),
+                    Component.translatable(base + ".choice." + f.choice())).withStyle(ChatFormatting.AQUA);
+                args = List.of(Ledger.nation(n.id), Ledger.key(base + ".title"), Ledger.key(base + ".choice." + f.choice()));
+            }
+        }
+        for (final Nation p : List.copyOf(state().nations.values()))
+        {
+            if (p.isAi() || p.ended())
+            {
+                continue;
+            }
+            final boolean own = p.id.equals(n.id);
+            if (!own && (!n.isAi() || p.ownerUuid == null || !Diplomacy.knows(n, p.ownerUuid)))
+            {
+                continue;
+            }
+            state().log(new LedgerEntry(day, p.id, null, key, args), DiplomacyService.cap());
+            if (f.kind() == GovEvents.Kind.ANSWERED)
+            {
+                continue;
+            }
+            final Set<String> to = new HashSet<>();
+            if (p.ownerUuid != null)
+            {
+                to.add(p.ownerUuid);
+            }
+            if (own)
+            {
+                to.addAll(p.members.keySet());
+            }
+            for (final String uuid : to)
+            {
+                service.diplomacy().tell(uuid, text);
+            }
+        }
+    }
+
+    /** Admin command: the event happens to the faction now (announced). Null when it cannot. */
+    public GovEvents.Fired forceEvent(final Nation n, final String eventId)
+    {
+        if (!NationsConfig.government() || n == null)
+        {
+            return null;
+        }
+        final long day = state().day;
+        final GovEvents.Fired f = GovEvents.force(state(), content(), n, eventId, day, NationsConfig.events(AiService.settings()));
+        if (f != null)
+        {
+            announce(f, day);
+            service.markDirty();
+        }
+        return f;
+    }
+
+    /** The player answers the faction's pending event (Events page). */
+    public Component answerEvent(final Nation self, final String choiceId)
+    {
+        final long day = state().day;
+        final String event = self.gov == null ? null : self.gov.event;
+        final GovEvents.Answer a = GovEvents.answer(state(), content(), self, choiceId, day, NationsConfig.events(AiService.settings()));
+        if (a == GovEvents.Answer.CHOSEN)
+        {
+            announce(new GovEvents.Fired(self, event, choiceId, GovEvents.Kind.ANSWERED, null), day);
+            service.markDirty();
+            return Component.translatable("colonynations.gov.events.result.chosen",
+                Component.translatable("colonynations.gov_event." + event + ".choice." + choiceId));
+        }
+        return Component.translatable("colonynations.gov.events.result." + a.name().toLowerCase(Locale.ROOT));
+    }
+
+    private void eventsPage(final List<Row> rows, final Nation self)
+    {
+        final GovState st = self.gov;
+        if (!NationsConfig.events(null).events())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.events.off"), NationsViewPayload.WARN));
+        }
+        rows.add(Row.line(Component.translatable("colonynations.gov.events.note")));
+        final GovEventDef def = st.event == null ? null : content().govEvents.get(st.event);
+        if (def == null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.events.none")));
+        }
+        else
+        {
+            final String base = "colonynations.gov_event." + def.id;
+            rows.add(Row.line(Component.translatable("colonynations.gov.events.pending", Component.translatable(base + ".title"),
+                String.valueOf(st.eventUntil)), NationsViewPayload.HEADER));
+            rows.add(Row.line(Component.translatable(base + ".text")));
+            if (!def.effects.isEmpty())
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.events.happened", Component.translatable(base + ".effects")),
+                    NationsViewPayload.WARN));
+            }
+            if (!def.basis.isEmpty())
+            {
+                rows.add(Row.line(Component.translatable(base + ".note")));
+            }
+            for (final GovEventDef.Choice c : GovEvents.playerChoices(def))
+            {
+                final Component line = Component.translatable("colonynations.gov.events.choice", Component.translatable(base + ".choice." + c.id),
+                    Component.translatable(base + ".choice." + c.id + ".effects"));
+                if (GovEvents.affordable(st, c))
+                {
+                    rows.add(Row.button(line, "gov:event_answer:" + c.id, Component.translatable("colonynations.gov.events.choose")));
+                }
+                else
+                {
+                    rows.add(Row.line(Component.translatable("colonynations.gov.events.cost", line, fmt(GovEvents.cost(c))), NationsViewPayload.WARN));
+                }
+            }
+        }
+        if (st.lastEvent != null && !st.lastEvent.equals(st.event))
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.events.last", Component.translatable("colonynations.gov_event." + st.lastEvent
+                + ".title"), String.valueOf(st.lastEventDay))));
+        }
+        if (!st.mods.isEmpty())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.events.mods", modsText(st)), NationsViewPayload.HEADER));
+        }
+    }
+
+    /** The faction's lasting event effects as one line ("Stability target -8 until day 120, ..."). */
+    private static Component modsText(final GovState st)
+    {
+        final MutableComponent out = Component.empty();
+        boolean first = true;
+        for (final GovEvents.Mod m : st.mods)
+        {
+            if (!first)
+            {
+                out.append(", ");
+            }
+            first = false;
+            final String amount = "production".equals(m.key) ? (m.amount >= 0 ? "+" : "") + Math.round(m.amount * 100) + "%"
+                : (m.amount >= 0 ? "+" : "") + fmt(m.amount);
+            out.append(Component.translatable("colonynations.gov.events.mod", Component.translatable("colonynations.gov.mod." + m.key), amount,
+                String.valueOf(m.until)));
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------------------------------------ Phase 6: reforms
@@ -611,6 +801,10 @@ public final class GovernmentService
                 status = abandonReform(self);
                 page = "reform";
             }
+            case "event_answer" -> {
+                status = answerEvent(self, q.length > 2 ? q[2] : "");
+                page = "events";
+            }
             case "reserve" -> {
                 if (self.gov != null)
                 {
@@ -665,6 +859,10 @@ public final class GovernmentService
             case "reform" -> {
                 title = Component.translatable("colonynations.gov.title.reform");
                 reformPage(right, colony, self);
+            }
+            case "events" -> {
+                title = Component.translatable("colonynations.gov.title.events");
+                eventsPage(right, self);
             }
             case "choose" -> {
                 title = Component.translatable("colonynations.gov.title.choose");
@@ -749,6 +947,9 @@ public final class GovernmentService
             left.add(new Row(gs.reformStage == null ? Component.translatable("colonynations.gov.menu.reform")
                 : Component.translatable("colonynations.gov.menu.reform_running", Component.translatable("colonynations.gov.reform.stage." + gs.reformStage),
                     String.valueOf(gs.reformEnds)), "gov:reform", open, gs.reformStage == null ? NationsViewPayload.PLAIN : NationsViewPayload.WARN));
+            left.add(new Row(gs.event == null ? Component.translatable("colonynations.gov.menu.events")
+                : Component.translatable("colonynations.gov.menu.events_pending", String.valueOf(gs.eventUntil)), "gov:events", open,
+                gs.event == null ? NationsViewPayload.PLAIN : NationsViewPayload.WARN));
             left.add(Row.button(Component.translatable("colonynations.gov.menu.traits"), "gov:traits", open));
             left.add(Row.button(Component.translatable("colonynations.gov.menu.institutions"), "gov:institutions", open));
             left.add(Row.button(Component.translatable("colonynations.gov.menu.basis"), "gov:basis", open));
@@ -804,6 +1005,16 @@ public final class GovernmentService
         {
             rows.add(Row.line(Component.translatable("colonynations.gov.reform.running", govName(st.reformTo),
                 Component.translatable("colonynations.gov.reform.stage." + st.reformStage), String.valueOf(st.reformEnds)), NationsViewPayload.HEADER));
+        }
+        // Phase 6 part 2: an event waiting for an answer, lasting event effects.
+        if (st.event != null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.events.pending", Component.translatable("colonynations.gov_event." + st.event
+                + ".title"), String.valueOf(st.eventUntil)), NationsViewPayload.WARN));
+        }
+        if (!st.mods.isEmpty())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.events.mods", modsText(st))));
         }
     }
 
@@ -1232,6 +1443,12 @@ public final class GovernmentService
             if (day < st.disorderUntil)
             {
                 rows.add(Row.line(Component.translatable("colonynations.gov.disorder", String.valueOf(st.disorderUntil)), NationsViewPayload.WARN));
+            }
+            // Phase 6 part 2: an event in the last 30 days (public knowledge, like a rising).
+            if (st.lastEvent != null && st.lastEventDay >= 0 && day - st.lastEventDay < GovEvents.MIN_GAP && content().govEvents.containsKey(st.lastEvent))
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.event_ai", Component.translatable("colonynations.gov_event." + st.lastEvent
+                    + ".title"), String.valueOf(st.lastEventDay))));
             }
         }
         if (!detail || st == null)

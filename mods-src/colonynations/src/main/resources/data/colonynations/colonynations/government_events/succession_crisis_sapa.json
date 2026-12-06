@@ -1,0 +1,75 @@
+{
+  "governments": [
+    "sapa_empire"
+  ],
+  "trigger": "succession",
+  "defaultChoice": "win_nobles",
+  "effects": [
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -8
+    },
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -10,
+      "days": 60
+    }
+  ],
+  "choices": [
+    {
+      "id": "win_nobles",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "legitimacy",
+          "amount": 3
+        },
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "rally_governors",
+      "effects": [
+        {
+          "type": "influence",
+          "amount": -20
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 8
+        },
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "rival_prevails",
+      "aiOnly": true,
+      "effects": [
+        {
+          "type": "ruler",
+          "outcome": "claimant"
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": -5
+        }
+      ]
+    }
+  ],
+  "basis": [
+    "basis-sapa_empire S2",
+    "basis-sapa_empire S5"
+  ]
+}

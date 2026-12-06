@@ -23,7 +23,8 @@ import java.util.function.ToDoubleFunction;
  *       review their policies under the player's delegation levels ({@link Delegation}).</li>
  * </ul>
  * Successions and the Polis's elections run with the other leader changes ({@code nation/Succession#day}).
- * Phase 6: after each faction's day, {@link Reforms#day} counts unrest and moves reforms and risings on.
+ * Phase 6: after each faction's day, {@link GovEvents#day} ends lasting event effects and may bring an event, then
+ * {@link Reforms#day} counts unrest and moves reforms and risings on.
  * Random draws use their own seeds (faction id, leader seed and day), so they do not disturb other systems' rolls.
  */
 public final class GovernmentDay
@@ -95,6 +96,23 @@ public final class GovernmentDay
                                            final Function<Nation, Delegation.Context> player, final ToDoubleFunction<Nation> playerSupport,
                                            final Reforms.Settings reforms)
     {
+        return run(state, content, day, cfg, player, playerSupport, reforms, GovEvents.Settings.off()).reforms();
+    }
+
+    /** What a day of government did, for the news: reforms and risings, government events. */
+    public record Day(List<Reforms.Change> reforms, List<GovEvents.Fired> events)
+    {
+    }
+
+    /**
+     * As above, with Phase 6 part 2 (design section 22): before the reforms, each faction's lasting event effects end
+     * when due and an event may happen ({@link GovEvents#day}).
+     */
+    public static Day run(final WorldState state, final Content content, final long day, final Settings cfg,
+                          final Function<Nation, Delegation.Context> player, final ToDoubleFunction<Nation> playerSupport,
+                          final Reforms.Settings reforms, final GovEvents.Settings events)
+    {
+        final List<GovEvents.Fired> fired = new ArrayList<>();
         final List<Reforms.Change> changes = new ArrayList<>();
         for (final Nation n : List.copyOf(state.nations.values()))
         {
@@ -102,6 +120,8 @@ public final class GovernmentDay
             {
                 continue;
             }
+            // Phase 6 part 2: lasting event effects end on their day, before today's targets use them.
+            GovEvents.expire(n.gov, day);
             final boolean ai = n.isAi();
             // Phase 3: seat effectiveness first, so today's targets use it; then the AI council (design section 16).
             final Delegation.Context ctx = ai ? null : player.apply(n);
@@ -144,8 +164,9 @@ public final class GovernmentDay
                     }
                 }
             }
+            fired.addAll(GovEvents.day(state, content, n, day, events));
             changes.addAll(Reforms.day(state, content, n, day, reforms));
         }
-        return changes;
+        return new Day(changes, fired);
     }
 }

@@ -1,0 +1,51 @@
+{
+  "governments": [],
+  "trigger": "review",
+  "defaultChoice": "side_with_elder",
+  "effects": [
+    {
+      "type": "stat",
+      "stat": "authority",
+      "amount": -4
+    },
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -4,
+      "days": 30
+    }
+  ],
+  "choices": [
+    {
+      "id": "side_with_elder",
+      "effects": [
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": 4
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": -3,
+          "days": 20
+        }
+      ]
+    },
+    {
+      "id": "reconcile",
+      "effects": [
+        {
+          "type": "influence",
+          "amount": -10
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 4
+        }
+      ]
+    }
+  ],
+  "weight": 0.5
+}

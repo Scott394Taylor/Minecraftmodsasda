@@ -1,0 +1,45 @@
+{
+  "governments": [],
+  "trigger": "famine",
+  "defaultChoice": "ration",
+  "effects": [
+    {
+      "type": "stat",
+      "stat": "stability",
+      "amount": -10,
+      "days": 30
+    }
+  ],
+  "choices": [
+    {
+      "id": "ration",
+      "effects": [
+        {
+          "type": "morale",
+          "amount": -3,
+          "days": 20
+        },
+        {
+          "type": "stat",
+          "stat": "authority",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "buy_grain",
+      "effects": [
+        {
+          "type": "influence",
+          "amount": -15
+        },
+        {
+          "type": "stat",
+          "stat": "stability",
+          "amount": 5
+        }
+      ]
+    }
+  ],
+  "weight": 0.5
+}

@@ -52,11 +52,12 @@ public final class WorldSim
         final GovState gov = nation == null ? null : nation.gov;
         // Government Phase 2: the faction's policies (docs/government/design.md section 11).
         // Government Phase 3: the ministers' effectiveness and the council's focus (design section 16).
+        // Government Phase 6 part 2: lasting effects of government events (design section 22).
         final double morale = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "morale") + Policies.effect(content, gov, "morale")
-            + Ministries.effect(gov, "morale");
+            + Ministries.effect(gov, "morale") + com.aexm.colonynations.government.GovEvents.effect(gov, "morale");
         // Government Phase 6 (design section 21): a revolution's disorder lowers output for 30 days.
         final Economy.Mods mods = new Economy.Mods(Policies.effect(content, gov, "production") + Ministries.effect(gov, "production")
-            + com.aexm.colonynations.government.Reforms.output(gov, state.day),
+            + com.aexm.colonynations.government.Reforms.output(gov, state.day) + com.aexm.colonynations.government.GovEvents.effect(gov, "production"),
             Policies.effect(content, gov, "build") + Ministries.effect(gov, "build"),
             Policies.effect(content, gov, "consumption") + Ministries.effect(gov, "consumption"));
         final double defense = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "defense") + Ministries.effect(gov, "defense");

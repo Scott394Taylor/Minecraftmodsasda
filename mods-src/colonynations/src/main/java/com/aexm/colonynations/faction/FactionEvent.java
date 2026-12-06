@@ -44,6 +44,8 @@ public final class FactionEvent
      * unrest, proposed, rejected, transition, reformed, abandoned, rising, faded, revolution, coup).
      */
     public static final String GOVERNMENT = "government";
+    /** Government Phase 6 part 2: a government event and the answer (a = event id, b = choice id). */
+    public static final String GOV_EVENT = "gov_event";
 
     public long day;
     public String type;

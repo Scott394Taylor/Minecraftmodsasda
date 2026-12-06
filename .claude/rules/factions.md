@@ -116,7 +116,7 @@ paths:
   changes hands. `hostileGuards` (true): members get MineColonies' Hostile rank in the AI's real towns while at war
   (`Settlement.hostileTo`, removed at peace). GameTest `SiegeGameTests` (batch `colonynations_siege`, X=168000).
   D-G18, R-G23 (guard combat unseen).
-- Government Phase 6 part 1 (0.19.0-government6, PR #39): design section 21. `government/Reforms` (pure, `ReformsTest` 12):
+- Government Phase 6 part 1 (0.19.0-government6, PR #39, merge 7610654, CI 47668185312 green): design section 21. `government/Reforms` (pure, `ReformsTest` 12):
   unrest = Stability below 35 for 20 days (`GovState.lowDays`); AI crisis on review days (government 120+ days old)
   with chance clamp(0.25 + (35 - S) / 50, 0.25, 0.75): Legitimacy 40+ opens a reform to a culturally eligible type
   (selection weights of section 3 without the current one; Nordic Spruce Jarldom has none), below 40 a rising.
@@ -127,7 +127,20 @@ paths:
   disorder (simulated output x 0.75). Player: Reform page (`gov:reform`, `reform_start`, `reform_abandon`), cost
   `government.reformCost` 40; never overthrown (D-G19). D-G20 reading of the spec, R-G24 balance (soak: no faction
   below Stability 54.7, so no crisis without events). API `StabilityThresholdEvent`. `/colonynations government <f> revolt`.
-- Next: Government Phase 6 part 2 (15+ government events with Historical Basis citations, balance pass, 200-day soak
-  with 10 factions), Phase 7, then specs 03 to 08.
+- Government Phase 6 part 2 (0.20.0-government6b, PR #40): design section 22. `government/GovEvents` (pure,
+  `GovEventsTest` 11), `data/GovEventDef`, data `government_events/` from `tools/textgen/gov_events.py` (schema
+  `government_event.schema.json`). 24 events, 20 can happen (jizya, devshirme, captives, ransom wait for Phase 7 with
+  `available: false`). An event naming governments cites `basis-<gov> S<n>` for each and has a `.note` saying what
+  the source documents and what is a game situation; any-government events cite nothing (validator + test). New
+  Historical Basis sources: Pharaonic S9 (Weni's harem trial; he judged alone, charge not stated, Callender's
+  succession reading is a suggestion), Sapa S5 (Inca Civil War; dates uncited, "no clear rules of succession" cites
+  Davies 1995), section "Government events". Review day, 30-day gap, chance `government.eventChance` 0.3, weight 1
+  (any-government 0.5) x3 with the event's policy, `requires` policies; succession events on a new AI ruler's day
+  (0.5). AI answer = max utility + noise 2; player: Events page (`gov:events`, `gov:event_answer:<id>`), 5 days, then
+  the free default; AI-only answers (ruler, new heir) never offered. Lasting effects `GovState.mods` feed
+  `GovStats.target` and `WorldSim`. History `gov_event`. `/colonynations government <f> event <id>`. 200-day soak
+  (`FactionSoakTest#twoHundredDays...`): 3 wars, 108 treaties, 0 government changes, 98 events, lowest Stability 46.9:
+  D-G21 (AI governments at peace do not fall; Scott may want otherwise), R-G24, R-G25.
+- Next: Government Phase 7 (section 1.5 historical elements), then specs 03 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
