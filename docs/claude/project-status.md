@@ -13,12 +13,12 @@ when something here changes.
 | #18 | `claude/project-thread-7dtlq4` | Colony Freight Dispatcher fix | Open, ready for review |
 | #19 | `claude/project-thread-y09okx` | Colony Nations Phases 2-6 and 6.1 tools/planting (0.6.1-tools) | Open |
 | #20 | `claude/project-thread-k0jkts` | Colony Relations Phases 2-4 (0.4.0-phase4) | Open, ready for review |
+| #21 | `claude/project-thread-y3grm8` | Factions 01 Government v2, Phase 0 and 1 (inside Colony Nations) | Opened 2026-12-06 09:16 UTC against #19's branch, not `main`; a cloud session was still working on it |
 
 Merged so far (all by Scott): #9 Colony Minds Phase 0; #10 Colony Relations Phases 0-1; #11 Colony Nations
 Phases 0-1; #12 to #17 Colony Freight Phases 0 to 6b.
 
-Not pushed when this was written: `claude/project-thread-y3grm8` (Factions modules, stacked on #19), being built by
-a cloud session that was still running.
+PR #21 is stacked on #19: merge #19 first, then retarget #21 to `main`.
 
 ## Open issues
 

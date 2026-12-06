@@ -74,7 +74,7 @@ Always:
 | `colonytrade` | Several colonies per player, Trade tab in the Town Hall, supply caravans, self-taught recipes | not merged | #8 | yes, trading tested OK |
 | `colonyminds` | Hazard-aware pathing, autonomy, explainable decisions (Phase 0 design + skeleton) | 0.0.1-design | none | 0.0.1-design, not tested |
 | `colonyrelations` | Friendship, courtship, marriage, family, player romance, colony events | 0.1.1-phase1 | #20 (0.4.0-phase4) | 0.4.0-phase4, not played yet |
-| `colonynations` | AI nations of settlements, diplomacy, trade, joint projects; home of the Factions modules | 0.1.0-phase1 | #19 (0.6.1-tools) | 0.6.1-tools, not played yet |
+| `colonynations` | AI nations of settlements, diplomacy, trade, joint projects; home of the Factions modules | 0.1.0-phase1 | #19 (0.6.1-tools), #21 (Factions 01, on top of #19) | 0.6.1-tools, not played yet |
 | `colonyfreight` | Logistics: task board, Dispatcher, reservations, Depot, Freight Dock, KPIs | 0.6.0-phase6 | #18 (Dispatcher fix) | 0.6.0-phase6, not played yet |
 
 Per-addon notes (status, Scott's decisions, verified MineColonies facts, gotchas) are in `.claude/rules/<modid>.md`.

@@ -17,7 +17,7 @@ paths:
 - Order: 01 first (Phase 0 historical research + code ground truth, then Phase 1), then 02 to 08 in order.
 - Government v2 replaces the 5 current governments (council, merchant_republic, monarchy, theocracy,
   tribal_chiefdom) with 13 historical types, including Sultanate.
-- Work in progress: a cloud session ("Build faction government modules") started on 2026-12-06 on branch
-  `claude/project-thread-y3grm8`, stacked on `claude/project-thread-y09okx` (PR #19). Check `git ls-remote origin`
-  for that branch and its state before starting Factions work locally, so two sessions don't edit the same files.
-  Never force-push or rebase `claude/project-thread-y09okx`.
+- Work in progress: a cloud session ("Build faction government modules") started on 2026-12-06 and opened PR #21
+  (Government v2 Phase 0 and 1) from branch `claude/project-thread-y3grm8`, based on `claude/project-thread-y09okx`
+  (PR #19), not on `main`. Check PR #21's state before starting Factions work locally, so two sessions don't edit
+  the same files. Never force-push or rebase `claude/project-thread-y09okx`.
