@@ -98,7 +98,7 @@ server with MineColonies 1.1.1420, Structurize, BlockUI and Domum Ornamentum (th
 | Grow while away | Colony INACTIVE (nobody near); the record gains Town Hall level 2 and a residence | `HandOff.plan` lists the steps |
 | Visit | A packet-dropping test player becomes the colony's important player, so MineColonies makes it ACTIVE | Within 30000 ticks: real Town Hall level 2, one more residence, nothing left to plan, citizens > 0, beds registered |
 | Ruins | `Removal.dissolve(RUINS)` | 0 citizens for 2400 ticks while ACTIVE, "move in" off, colony kept, record RUIN |
-| Relocation | Hamlet planned 400 blocks east (closer than `minColonyDistance` 500 to the first colony); only its centre and one spot 192 blocks further east are loaded | First attempt does not found; with `blockedCount = FAR_AFTER` it founds 192 blocks east |
+| Relocation | Hamlet planned 300 blocks east, so every centre of its near search (up to 144 blocks) is closer than `minColonyDistance` 500 to the first colony; its centre and land about 256 blocks further east are loaded | First attempt does not found; with `blockedCount = FAR_AFTER` it founds at least 144 blocks east |
 | Remove | `Removal.dissolve(REMOVE)` on the second town | Colony gone from MineColonies, record RUIN with `colonyId = -1` |
 
 Log lines starting with `[colonynations-test]` give each step's numbers; the CI job prints them.

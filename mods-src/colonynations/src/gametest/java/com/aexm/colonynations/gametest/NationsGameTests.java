@@ -50,9 +50,9 @@ import java.util.Locale;
  *       {@link HandOff#plan}; the town must have citizens.</li>
  *   <li><b>Ruins</b>: {@link Removal#dissolve} with RUINS: no citizens, "move in" off, and still none after
  *       2400 ticks with the colony ACTIVE.</li>
- *   <li><b>Relocation</b>: a second hamlet 400 blocks east (inside {@code minColonyDistance} of the first colony)
- *       cannot be founded nearby; after {@link Materializer#FAR_AFTER} failed days the search reaches 192 blocks
- *       further east, where it is founded.</li>
+ *   <li><b>Relocation</b>: a second hamlet 300 blocks east (its whole near search lies inside
+ *       {@code minColonyDistance} of the first colony) cannot be founded nearby; after {@link Materializer#FAR_AFTER}
+ *       failed days the far search finds the loaded land about 256 blocks further east, where it is founded.</li>
  *   <li><b>Remove</b>: {@link Removal#dissolve} with REMOVE deletes that colony through MineColonies; the record is a
  *       ruin with no colony id.</li>
  * </ol>
@@ -65,11 +65,15 @@ public final class NationsGameTests
 {
     private static final int AX = 3000;
     private static final int AZ = 3000;
-    /** 400 blocks east of A: every nearby centre is closer than minColonyDistance (500) to A's colony. */
-    private static final int BX = AX + 400;
+    /**
+     * 300 blocks east of A: every centre of the near search (at most 144 blocks from B) is at most 444 blocks from A's
+     * colony, closer than minColonyDistance (500), whether its chunks are loaded or not. (A first version put B 400
+     * blocks out; chunks next to force-loaded ones are loaded too, and a near centre 520 blocks from A was taken.)
+     */
+    private static final int BX = AX + 300;
     private static final int BZ = AZ;
-    /** The one far candidate whose chunks are loaded: 192 blocks east of B (592 from A). */
-    private static final int FAR_DX = 192;
+    /** Centre of the loaded far area: 256 blocks east of B (556 from A), inside the 144-288 far ring. */
+    private static final int FAR_DX = 256;
     private static final int A_FORCE_CHUNKS = 9;
     private static final int RUIN_WAIT = 2400;
 
@@ -311,7 +315,7 @@ public final class NationsGameTests
                     next(Stage.FOUND_B);
                 }
                 case FOUND_B -> {
-                    // Load only B's centre (every nearby candidate there is within 500 of A) and one far spot.
+                    // Load B's centre (the whole near search is within 500 of A) and land in the far ring.
                     forceLoad(BX, BZ, 5);
                     forceLoad(BX + FAR_DX, BZ, 5);
                     b = plan(svc, BX, BZ, 11L);
