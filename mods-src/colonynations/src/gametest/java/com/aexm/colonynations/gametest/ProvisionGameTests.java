@@ -428,21 +428,29 @@ public final class ProvisionGameTests
                 case SICK -> {
                     // MineColonies makes a citizen sick at random (CitizenDiseaseHandler#update). An AI town has no hospital,
                     // and without one a sick citizen wanders until it carries its cure (EntityAISickTask#searchHospital).
+                    final Disease disease = DiseasesListener.getRandomDisease(level.random);
+                    check(disease != null, "MineColonies has no diseases loaded");
+                    // setDisease refuses a citizen that is immune or while the colony is small. A citizen that fell sick by
+                    // itself earlier in the run and was handed its cure stays immune for 45 minutes or more (MineColonies
+                    // CitizenDiseaseHandler#cure), far longer than this step waits, so every healthy citizen is tried, not
+                    // only the first one (CI run 2026-12-06, job 146278212438: the farmer had been cured and was the first).
                     patient = null;
+                    int healthy = 0;
                     for (final ICitizenData c : colony.getCitizenManager().getCitizens())
                     {
                         if (patient == null && c.getEntity().isPresent() && !c.getCitizenDiseaseHandler().isSick())
                         {
-                            patient = c;
+                            healthy++;
+                            if (c.getCitizenDiseaseHandler().setDisease(disease))
+                            {
+                                patient = c;
+                            }
                         }
                     }
-                    check(patient != null, "no citizen to make sick");
-                    final Disease disease = DiseasesListener.getRandomDisease(level.random);
-                    check(disease != null, "MineColonies has no diseases loaded");
-                    if (!patient.getCitizenDiseaseHandler().setDisease(disease))
+                    if (patient == null)
                     {
-                        // setDisease refuses while the citizen is immune or the colony is small; try again shortly.
-                        check(waited() <= 2000, patient.getName() + " cannot be made sick");
+                        check(healthy > 0 || waited() <= 2000, "no citizen to make sick");
+                        check(waited() <= 2000, "none of the " + healthy + " healthy citizens can be made sick");
                         return;
                     }
                     curesBefore = Provisioner.totals().cures();

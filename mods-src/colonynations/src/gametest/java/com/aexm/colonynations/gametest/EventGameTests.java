@@ -131,6 +131,8 @@ public final class EventGameTests
         final Set<String> rolled = new HashSet<>();
         final Map<String, Integer> rolledByType = new LinkedHashMap<>();
         final List<Double> dayMillis = new ArrayList<>();
+        /** RunnerSpeed calibration at the start of the soak, microseconds. */
+        double soakSpeed;
         int newsSeen;
         int aiSigned;
         int answerErrors;
@@ -485,6 +487,7 @@ public final class EventGameTests
             soakInterval = Math.max(20, state.settlements.size() / NationsConfig.SETTLEMENTS_PER_TICK.get() + 10);
             soakFirstDay = state.day + 1;
             svc.stats().reset();
+            soakSpeed = RunnerSpeed.micros();
             stageStart = level.getGameTime();
             note("soak: founded " + founded + " settlements (" + soakSettlements + " AI settlements, " + state.nations.size() + " nations in the world), "
                 + "the player met " + met + " nations; one day every " + soakInterval + " ticks, eventFrequency " + SOAK_FREQUENCY);
@@ -529,10 +532,18 @@ public final class EventGameTests
             final List<Double> sorted = new ArrayList<>(dayMillis);
             sorted.sort(Double::compare);
             final double median = sorted.get(sorted.size() / 2);
-            final long over50 = dayMillis.stream().filter(d -> d > 50).count();
+            // Time limits hold as written on the reference runner and stretch on a slower one (RunnerSpeed): the slower
+            // of the calibrations taken before and after the soak counts.
+            final double speed = Math.max(soakSpeed, RunnerSpeed.micros());
+            final double stretch = RunnerSpeed.factor(speed);
+            final double tickMillis = 50 * stretch;
+            final long over50 = dayMillis.stream().filter(d -> d > tickMillis).count();
+            note(RunnerSpeed.describe(speed));
             note(String.format(Locale.ROOT, "soak cost: %d ticks of Colony Nations, mean %.1f us, worst %.2f ms, %d over 5 ms; %d new days, mean %.2f ms, "
-                    + "median %.2f ms, worst %.2f ms, %d over 50 ms (%d AI settlements, %d ticks)", st.ticks(), st.meanMicros(), st.worstMillis(),
-                st.slowTicks(), st.days(), st.meanDayMillis(), median, st.worstDayMillis(), over50, soakSettlements, level.getGameTime() - stageStart));
+                    + "median %.2f ms, worst %.2f ms, %d over %.0f ms (%d AI settlements, %d ticks); Balance of Power's last dawn run %.2f ms, spread "
+                    + "over the three ticks after the dawn tick", st.ticks(), st.meanMicros(), st.worstMillis(),
+                st.slowTicks(), st.days(), st.meanDayMillis(), median, st.worstDayMillis(), over50, tickMillis, soakSettlements,
+                level.getGameTime() - stageStart, svc.power().lastNanos() / 1e6));
             note(String.format(Locale.ROOT, "soak events: %d rolled in %d days (expected %.1f, sd %.1f) %s; answer errors %d", rolled.size(), SOAK_DAYS,
                 expected, sd, rolledByType, answerErrors));
             note("soak AI-to-AI: " + aiSigned + " treaties signed, " + newsSeen + " news entries in the player's ledger, " + aiTreaties(state)
@@ -541,9 +552,18 @@ public final class EventGameTests
             check(answerErrors == 0, answerErrors + " default answers failed");
             check(aiSigned > 0, "no AI nations signed a treaty in " + SOAK_DAYS + " days");
             check(newsSeen > 0, "the player heard no news of AI diplomacy");
-            check(st.meanDayMillis() < 25, "a new day takes " + st.meanDayMillis() + " ms on average");
-            check(over50 <= 3, over50 + " new days took over 50 ms (a whole tick)");
-            check(st.meanMicros() < 2000, "Colony Nations' tick takes " + st.meanMicros() + " us on average");
+            check(st.meanDayMillis() < 25 * stretch, String.format(Locale.ROOT, "a new day takes %.2f ms on average (limit %.1f ms)",
+                st.meanDayMillis(), 25 * stretch));
+            check(over50 <= 3, String.format(Locale.ROOT, "%d new days took over %.0f ms (a whole tick on the reference runner)", over50, tickMillis));
+            check(st.meanMicros() < 2000 * stretch, String.format(Locale.ROOT, "Colony Nations' tick takes %.1f us on average (limit %.0f us)",
+                st.meanMicros(), 2000 * stretch));
+            // The dawn run is spread over the three ticks after the dawn tick (power design section 5): by now it is done
+            // for the last day, index, threats, strategies and effects.
+            check(!svc.power().pending(), "Balance of Power's dawn run was still pending " + soakInterval + " ticks after the last day");
+            check(state.power.values().stream().allMatch(r -> r.day == state.day) && state.strategiesDay == state.day
+                    && state.effectsDay == state.day && state.coalitionsDay == state.day,
+                "Balance of Power's spread dawn run did not finish for day " + state.day + ": strategies " + state.strategiesDay + ", effects "
+                    + state.effectsDay + ", coalitions " + state.coalitionsDay);
             return true;
         }
 

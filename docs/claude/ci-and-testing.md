@@ -77,6 +77,62 @@ Most likely cause: the farmer fell sick (MineColonies `CitizenDiseaseHandler`, a
 hospital in an AI town, never worked again. PR #26 hands sick AI-town citizens their cure and adds a sickness check
 to the test; the test logs the farmer's state every 1000 ticks, so another cause would show in the log.
 
+## Time limits and runner speed (Colony Nations, from 0.34.1)
+
+Three in-game checks assert wall-clock limits: the territory slice (95th percentile under 2 ms with the 500 us
+budget), and the events soak (a new day under 25 ms on average, at most 3 of 100 days over 50 ms, the mod's tick under
+2 ms on average). GitHub's hosted runners differ in speed from run to run, so the same code passed and failed them on
+2026-12-06:
+
+| Run | In-game tests | BoP ranking, 48 factions | Territory mean sample | Territory slice p95 | Soak new day: mean / worst / over 50 ms |
+|---|---|---|---|---|---|
+| PR #54 (0744ce5), job 146264433009 | 17 of 17 | 4.57 ms | 41.7 us | 579 us | 12.15 ms / 55.33 ms / 1 |
+| `main` after #54 (20202a9), job 146267655588 | events soak failed: 4 days over 50 ms | 12.23 ms | 75.8 us | 1 us (86297 slices) | 22.55 ms / 89.31 ms / 4 |
+| PR #55 first run (5ea0a52), job 146272937332 | territory failed: p95 2293 us | 7.49 ms | 64.5 us | 2293 us | 16.76 ms / 54.23 ms / 2 |
+| PR #55 re-run (same commit), job 146274525035 | 17 of 17 | 8.88 ms | 40.1 us | 647 us | 17.52 ms / 90.15 ms / 2 |
+
+| `main` after #55 (e624d13, same code as the two above), job 146276535204 | events soak failed: 6 days over 50 ms | 11.37 ms | 74.5 us | 1 us (87088 slices) | 24.72 ms / 98.59 ms / 6 |
+| PR #56 first run (45e8bea: dawn run spread, limits scaled), job 146278212438 | time limits passed; `toolsandplanting` failed (see below) | 9.41 ms | 62.4 us | 1 us (74877 slices) | 11.69 ms / 189.60 ms / 1 |
+
+(The first two runs are the same code; so are the next three. Read from each job's `[colonynations-test]` lines. Both
+push runs on `main` were among the slowest; why push runs would be slower than pull-request runs is not known, and
+five runs are too few to say they are.)
+
+What 0.34.1 does about it:
+
+- `src/gametest/.../RunnerSpeed.java` times a fixed piece of work that does not call the mod (40,000 string-keyed
+  hash-map merges with a square root and an exponential each, then a sort; the median of 9 runs after a warm-up) and
+  turns it into a factor: calibration / `REFERENCE_MICROS`, at least 1, at most 3. Each of the limits above is
+  multiplied by the factor measured next to it (territory: when the slices are judged; soak: the slower of the
+  calibrations before and after the 100 days). A limit is never tightened. The log line is
+  `runner speed: calibration N us against a reference of R us, time limits x F`.
+  `REFERENCE_MICROS` is 2900: PR #56's first run logged 2847 us and 2903 us and passed every time limit while ranking
+  48 factions in 9.41 ms, so the limits hold as written on a runner of that speed. How well the calibration tracks the
+  slow runs is not known yet: no run slower than that one has logged it. Compare the logged factor with the
+  `balance of power:` time when a run fails a limit.
+- The Balance of Power dawn run no longer sits in the dawn tick: it is spread over the next three ticks
+  (`mods-src/colonynations/docs/power/design.md` section 5), which takes it out of the "new day" time.
+
+- With the dawn run spread, that run's new days took 11.69 ms on average (16.76 to 24.72 ms in the three runs before
+  it with the same strategy effects), and the mod's mean tick rose from 0.67 to 0.86 ms to 1.02 ms, because the
+  Balance of Power work now counts as ticks instead of as the day.
+- The territory slice percentile is diluted when the engine waits for the terrain thread: most slices then return at
+  once (74,877 slices with a 95th percentile of 1 us in PR #56's first run, against 220 to 356 slices in runs
+  without the wait). The test now also logs the 95th percentile of the slices that took 50 us or more. It is not
+  asserted yet: assert it once a few runs have logged it.
+
+What this does not do: it is not a retry and it skips nothing. Code that becomes more than three times slower fails on
+any runner; code that becomes up to three times slower can pass on a slow runner and fail on a fast one, so the
+logged times above are still worth comparing when a change touches a hot path.
+
+`toolsandplanting`, second cause (2026-12-06, PR #56's first run, job 146278212438): the step that makes a citizen
+sick failed with "Jay I. Cripps cannot be made sick". The log shows the farmer fell sick by himself earlier in the run
+and was handed his cure (`cures=2` before the step). MineColonies' `CitizenDiseaseHandler` (read on branch
+`version/1.21` that day; the pack's 1.1.1420 was not re-read) refuses a new disease while `immunityTicks` is above 0,
+and `cure()` sets it to 90 minutes of ticks for a citizen cured asleep in a hospital and to half of that otherwise.
+The step picked the first healthy citizen every time, the cured farmer, and gave up after 2000 ticks. It now tries
+every healthy citizen.
+
 ## Colony Freight benchmark
 
 `colonyfreight-bench.yml` runs the same seeded workload on a test colony with the addon off (vanilla couriers) and

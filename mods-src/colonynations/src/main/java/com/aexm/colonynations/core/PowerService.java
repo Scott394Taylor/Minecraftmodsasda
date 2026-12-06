@@ -74,6 +74,11 @@ public final class PowerService
     private long lastNanos;
     private long threatNanos;
     private long strategyNanos;
+    /** The dawn run spread over ticks: the day still to work out (-1: none), the next stage, the threats for the strategies. */
+    private static final int DONE = 3;
+    private long pendingDay = -1;
+    private int stage;
+    private ThreatDay.Result pendingThreats;
     private int strategyErrors;
     private int errors;
     private int threatErrors;
@@ -136,22 +141,104 @@ public final class PowerService
         return lastNanos;
     }
 
+    /**
+     * A new day: the run is spread over the next three server ticks (design section 5), the index first, then the
+     * threats, then the strategies with their effects, so that no single tick carries all of it. The dawn tick itself
+     * already carries every other module's day.
+     */
     void onNewDay(final long day)
     {
-        if (NationsConfig.POWER.get())
+        pendingThreats = null;
+        if (!NationsConfig.POWER.get())
         {
-            computeNow(day);
-        }
-        else
-        {
+            pendingDay = -1;
             effects(day, false);
+            return;
+        }
+        pendingDay = day;
+        stage = 0;
+    }
+
+    /** One stage of a pending dawn run per server tick; called before the clock advances, so never on the dawn tick itself. */
+    void tick()
+    {
+        if (pendingDay < 0)
+        {
+            return;
+        }
+        final long day = pendingDay;
+        final long t0 = System.nanoTime();
+        switch (stage)
+        {
+            case 0 ->
+            {
+                stage = index(day) < 0 ? DONE : 1;
+                lastNanos = System.nanoTime() - t0;
+            }
+            case 1 ->
+            {
+                pendingThreats = threats(day);
+                stage = pendingThreats == null ? DONE : 2;
+                threatNanos = System.nanoTime() - t0;
+                lastNanos += threatNanos;
+            }
+            default ->
+            {
+                strategies(pendingThreats, day);
+                stage = DONE;
+                final long took = System.nanoTime() - t0;
+                threatNanos += took;
+                lastNanos += took;
+            }
+        }
+        if (stage >= DONE)
+        {
+            pendingDay = -1;
+            pendingThreats = null;
         }
     }
 
-    /** Works the index out now (each dawn, and the command {@code power now}). Returns the factions ranked, -1 on error. */
+    /** True while a dawn run still has stages to do (GameTests). */
+    public boolean pending()
+    {
+        return pendingDay >= 0;
+    }
+
+    /**
+     * Works everything out now, in one go (the command {@code power now}, GameTests): the index, then the threats, the
+     * strategies and their effects. Replaces a dawn run still pending. Returns the factions ranked, -1 on error.
+     */
     public int computeNow(final long day)
     {
+        pendingDay = -1;
+        pendingThreats = null;
         final long t0 = System.nanoTime();
+        try
+        {
+            final int ranked = index(day);
+            if (ranked >= 0)
+            {
+                final long t1 = System.nanoTime();
+                try
+                {
+                    strategies(threats(day), day);
+                }
+                finally
+                {
+                    threatNanos = System.nanoTime() - t1;
+                }
+            }
+            return ranked;
+        }
+        finally
+        {
+            lastNanos = System.nanoTime() - t0;
+        }
+    }
+
+    /** Stage 1: the Power Index (design sections 2 to 5). Returns the factions ranked, -1 on error (yesterday's scores stay). */
+    private int index(final long day)
+    {
         try
         {
             final WorldState state = svc.state();
@@ -167,7 +254,6 @@ public final class PowerService
                 NeoForge.EVENT_BUS.post(new PowerRankChangedEvent(c.faction(), c.oldRank(), c.newRank(), c.bop()));
             }
             svc.markDirty();
-            threats(day);
             return state.power.size();
         }
         catch (final RuntimeException e)
@@ -178,21 +264,19 @@ public final class PowerService
             }
             return -1;
         }
-        finally
-        {
-            lastNanos = System.nanoTime() - t0;
-        }
     }
 
-    /** Phase 2: every pair's threat (design section 11.4); an error keeps yesterday's threats. */
-    private void threats(final long day)
+    /**
+     * Stage 2, Phase 2: every pair's threat (design section 11.4). Returns the run for the strategies, or null when
+     * threats are switched off (the strategy effects are then cleared) or failed (yesterday's stay).
+     */
+    private ThreatDay.Result threats(final long day)
     {
         if (!NationsConfig.POWER_THREAT.get())
         {
             effects(day, false);
-            return;
+            return null;
         }
-        final long t0 = System.nanoTime();
         try
         {
             final ThreatDay.Result result = ThreatDay.runFull(svc.state(), svc.content(), proximity(), this::spy, day);
@@ -201,7 +285,7 @@ public final class PowerService
                 NeoForge.EVENT_BUS.post(new ThreatThresholdCrossedEvent(c.observer(), c.source(), c.oldLevel(), c.newLevel(), c.threat()));
             }
             svc.markDirty();
-            strategies(result, day);
+            return result;
         }
         catch (final RuntimeException e)
         {
@@ -209,16 +293,17 @@ public final class PowerService
             {
                 ColonyNations.LOGGER.error("[colonynations] Balance of Power threats failed today; keeping yesterday's", e);
             }
-        }
-        finally
-        {
-            threatNanos = System.nanoTime() - t0;
+            return null;
         }
     }
 
-    /** Phase 3: every AI faction's strategies (design section 12.5); an error keeps yesterday's. */
+    /** Stage 3, Phase 3: every AI faction's strategies (design section 12.5) and their effects (13); an error keeps yesterday's. */
     private void strategies(final ThreatDay.Result result, final long day)
     {
+        if (result == null)
+        {
+            return;
+        }
         if (!NationsConfig.POWER_STRATEGIES.get())
         {
             effects(day, false);
