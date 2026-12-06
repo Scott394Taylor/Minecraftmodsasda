@@ -19,6 +19,7 @@ import com.ldtteam.structurize.storage.StructurePacks;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.buildings.IBuilding;
 import com.minecolonies.api.util.CreativeBuildingStructureHandler;
+import com.minecolonies.core.colony.buildingextensions.FarmField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Tuple;
@@ -344,6 +345,11 @@ public final class Construction
             {
                 taken.add(Layout.Box.of(c.getA().getX(), c.getA().getZ(), c.getB().getX(), c.getB().getZ()));
             }
+        }
+        for (final FarmField f : FarmFields.all(b.colony))
+        {
+            // Farm fields are not buildings, but nothing should be built on them (FieldPlots, Provisioner).
+            taken.add(FarmFields.box(f));
         }
         final IBuilding hall = b.colony.getServerBuildingManager().hasTownHall() ? b.colony.getServerBuildingManager().getTownHall() : null;
         final int cx = hall == null ? s.x : hall.getPosition().getX();

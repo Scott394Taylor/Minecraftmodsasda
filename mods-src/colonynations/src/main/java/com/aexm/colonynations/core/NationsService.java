@@ -12,6 +12,7 @@ import com.aexm.colonynations.diplomacy.Standing;
 import com.aexm.colonynations.persist.NationsSavedData;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Construction;
+import com.aexm.colonynations.settlement.FieldPlots;
 import com.aexm.colonynations.settlement.Materializer;
 import com.aexm.colonynations.settlement.Removal;
 import com.aexm.colonynations.settlement.Settlement;
@@ -50,6 +51,7 @@ public final class NationsService
     private final Set<String> awake = new HashSet<>();
     private final TalkService talk = new TalkService(this);
     private final Construction construction = new Construction();
+    private final FieldPlots fieldPlots = new FieldPlots();
     private final DiplomacyService diplomacy = new DiplomacyService(this);
     private final TradeService trade = new TradeService(this, diplomacy);
     private final ProjectService projects = new ProjectService(this, diplomacy, trade);
@@ -145,6 +147,11 @@ public final class NationsService
         return construction;
     }
 
+    public FieldPlots fieldPlots()
+    {
+        return fieldPlots;
+    }
+
     public DiplomacyService diplomacy()
     {
         return diplomacy;
@@ -225,7 +232,9 @@ public final class NationsService
             AwakeTracker.update(this, awake);
         }
         TownKeeper.tick(this, awake, ticks);
+        Provisioner.tick(this, awake, ticks);
         construction.tick(this, awake, ticks);
+        fieldPlots.tick(this, awake, ticks);
         diplomacy.tick(ticks);
         projects.tick(ticks);
         events.tick(ticks);

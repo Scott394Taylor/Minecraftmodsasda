@@ -51,6 +51,8 @@ final class AwakeTracker
                 }
                 NeoForge.EVENT_BUS.post(new SettlementWakeEvent(s.id, s.colonyId));
                 TownKeeper.runSafely(service, s);
+                Provisioner.runSafely(service, s);
+                service.fieldPlots().wakeAll();
             }
             else if (!now && before)
             {

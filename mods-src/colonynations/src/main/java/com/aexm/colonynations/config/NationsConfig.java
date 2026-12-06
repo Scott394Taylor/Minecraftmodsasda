@@ -99,6 +99,12 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue TRAIN_CITIZENS;
     public static final ModConfigSpec.BooleanValue APPLY_GROWTH;
     public static final ModConfigSpec.IntValue BUILD_STEPS_PER_BATCH;
+    // Provisioning (tools and planting in AI towns)
+    public static final ModConfigSpec.BooleanValue PROVIDE_TOOLS;
+    public static final ModConfigSpec.IntValue TOOL_MAX_LEVEL;
+    public static final ModConfigSpec.BooleanValue AI_PLANTING;
+    public static final ModConfigSpec.IntValue FIELDS_PER_FARMER;
+    public static final ModConfigSpec.IntValue PROVISION_INTERVAL;
 
     static
     {
@@ -211,6 +217,24 @@ public final class NationsConfig
                 "(new buildings in free space inside its claim, upgrades pasted over the old level).").define("applyGrowth", true);
         BUILD_STEPS_PER_BATCH = b.comment("Buildings placed or upgraded per batch; a town with more to do continues with the next batch.")
             .defineInRange("buildStepsPerBatch", 4, 1, 16);
+        b.pop();
+
+        b.push("provisioning");
+        PROVIDE_TOOLS = b.comment("Workers in AI towns always carry the vanilla tools their job needs (a forester an axe, a miner a pickaxe",
+                "and shovel, ...), and any tool a worker asks for is handed to it. Tools are made from nothing; player colonies are never touched.")
+            .define("provideTools", true);
+        TOOL_MAX_LEVEL = b.comment("Best tool tier handed out unasked: 0 wood, 1 stone, 2 iron, 3 diamond, 4 netherite. The hut's own limit",
+                "still applies (a level-1 hut uses stone at most). A worker whose task needs a better tool still gets one, up to its hut's limit.",
+                "Citizens may drop their tools when they die, so a high value makes AI towns a source of free tools.")
+            .defineInRange("providedToolMaxLevel", 2, 0, 4);
+        AI_PLANTING = b.comment("AI towns can grow what they need, given the building for it: farm fields in farmer huts are registered and",
+                "given a seed, farmers without a field get one laid out next to them, and farmers, foresters, planters and florists",
+                "are handed the seeds, saplings, plants, bone meal or compost they ask for.").define("aiTownsPlant", true);
+        FIELDS_PER_FARMER = b.comment("Farm fields an AI town lays out for each farmer that has fewer (fields built into the farmer's hut count;",
+                "MineColonies lets a farmer work as many fields as its hut level). 0 = never lay out fields.")
+            .defineInRange("aiFieldsPerFarmer", 1, 0, 5);
+        PROVISION_INTERVAL = b.comment("Ticks between tool and seed checks of an awake AI town (200 = 10 seconds).")
+            .defineInRange("provisionIntervalTicks", 200, 20, 6000);
         b.pop();
 
         b.push("removal");

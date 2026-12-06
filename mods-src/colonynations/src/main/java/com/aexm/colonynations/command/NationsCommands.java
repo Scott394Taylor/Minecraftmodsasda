@@ -2,6 +2,7 @@ package com.aexm.colonynations.command;
 
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.core.Provisioner;
 import com.aexm.colonynations.diplomacy.Diplomacy;
 import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Relations;
@@ -561,6 +562,9 @@ public final class NationsCommands
             byState.getOrDefault(SettlementState.REAL, 0L), byState.getOrDefault(SettlementState.RUIN, 0L), blocked,
             st.plannedRegions.size() + st.rejectedRegions.size(), svc.materializer().describe());
         say(ctx, "colonynations.command.status.construction", svc.construction().describe());
+        final Provisioner.Result p = Provisioner.totals();
+        say(ctx, "colonynations.command.status.provision", p.kits(), p.toolRequests(), p.plantRequests(), p.fieldsRegistered(), p.fieldsSeeded(),
+            p.saplings(), svc.fieldPlots().describe());
         return 1;
     }
 
