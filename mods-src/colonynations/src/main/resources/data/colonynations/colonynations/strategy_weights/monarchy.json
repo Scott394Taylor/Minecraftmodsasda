@@ -1,0 +1,15 @@
+{
+  "weights": {
+    "hegemonic": 2.0,
+    "balance": 1.5
+  },
+  "basis": {
+    "hegemonic": [
+      "basis-goals G3",
+      "basis-strategies B8"
+    ],
+    "balance": [
+      "basis-strategies B9"
+    ]
+  }
+}

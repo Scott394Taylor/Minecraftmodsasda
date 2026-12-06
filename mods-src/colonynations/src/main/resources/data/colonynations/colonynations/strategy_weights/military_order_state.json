@@ -1,0 +1,16 @@
+{
+  "weights": {
+    "opportunist": 2.0,
+    "hegemonic": 1.5
+  },
+  "basis": {
+    "opportunist": [
+      "basis-strategies B16",
+      "basis-military_order_state S3"
+    ],
+    "hegemonic": [
+      "basis-military_order_state S1",
+      "basis-military_order_state S2"
+    ]
+  }
+}

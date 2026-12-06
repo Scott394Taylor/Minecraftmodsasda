@@ -43,6 +43,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue POWER;
     public static final ModConfigSpec.BooleanValue POWER_ALLIES_EXACT;
     public static final ModConfigSpec.BooleanValue POWER_THREAT;
+    public static final ModConfigSpec.BooleanValue POWER_STRATEGIES;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -663,6 +664,10 @@ public final class NationsConfig
                 "power through its intelligence and works out the threat each one poses (power, proximity, offense, intent; coefficients in",
                 "the threat_coefficients datapack folder). Players see estimates and their faction's threat list in the Faction panel.",
                 "Off: no threats are worked out and the panel shows other factions' power as unknown.").define("threat", true);
+        POWER_STRATEGIES = b.comment("Balance of Power Phase 3 (docs/power/design.md section 12): each dawn every AI faction picks a response",
+                "strategy toward each significant threat (Balance, Bandwagon, Buck-pass, Opportunist, Hegemonic, Seclusion, Accommodate),",
+                "weighted by its government (strategy_weights datapack folder, cited in the Historical Basis) and traits. Needs 'threat'.",
+                "Off: no strategies are chosen and the saved ones are left as they are.").define("strategies", true);
         b.pop();
 
         SPEC = b.build();

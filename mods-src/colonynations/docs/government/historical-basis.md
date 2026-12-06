@@ -873,3 +873,98 @@ Departures, labeled (spec 00 Rule 1):
   Landnámabók). https://www.britannica.com/place/Iceland/History
 - E3 Britannica, "Cleruchy". https://www.britannica.com/topic/cleruchy
 - E4 Wikipedia, "Stato da Màr". https://en.wikipedia.org/wiki/Stato_da_M%C3%A0r
+
+<a id="basis-strategies"></a>
+## 16. Foreign-policy behaviour: strategy weights (Balance of Power, spec 04 section 3.1)
+
+Spec 04 asks that "each government's weights must cite documented foreign-policy behavior of its model, or be labeled
+`UNVERIFIED`", naming two examples: Venice's preference for commerce and hired armies, and the Teutonic Order's
+crusading expansion. A strategy's weight for a government (`strategy_weights/<government>.json`) is a claim that the
+model behaved that way toward stronger, weaker or threatening neighbours. The scale is section 14's:
+
+- **2.0**: a cited source documents it as a main behaviour of the model.
+- **1.5**: a cited source documents it once, in part, or the reading is debated (labeled).
+- **0.5**: a cited source documents that the model avoided it (none used so far).
+- **1 (not listed)**: nothing documented in the sources read; the strategy is neutral for that government. This is
+  not a claim that the model never acted so.
+
+What the strategies mean is spec 04 section 3: Balance (alliances against the threat, arming; a weak faction seeks a
+protector), Bandwagon (aligning with the threat: tribute, vassalage, favourable trade), Buck-pass (letting a third
+party face the threat), Opportunist (striking a weakening or distracted neighbour), Hegemonic (using superiority to
+demand submission or tribute), Seclusion (ignoring the threat unless adjacent, fortifying), Accommodate (good relations
+with a strong but non-hostile power). Matching an event to a strategy is a reading of the source, not the source's own
+words; each row says what the source documents. The fit to the situation, the trait multipliers and the hysteresis are
+game balance (docs/power/design.md section 12), not historical claims.
+
+Sources S1-S9 are those of each government's own section, G1-G9 those of section 14. B1-B18 were opened and read for
+this section (December 2026). Every event below falls within the model's period of that government's section.
+
+| Government | Strategy | Weight | Basis | What the sources document |
+|---|---|---|---|---|
+| monarchy | hegemonic | 2.0 | goals G3, B8 | William the Lion became Henry II's liegeman for Scotland, 1174 (G3); by the Treaty of Windsor (1175) the Irish high king Rory O'Connor "accepted Henry as his overlord", kept only Connaught and collected tribute from the other Irish kings (B8) |
+| monarchy | balance | 1.5 | B9 | Bouvines, 1214: "an international coalition of the Holy Roman emperor Otto IV, King John of England, and the French vassals" (Flanders, Boulogne) against Philip II (B9). Partial (labeled): John organised it "in order to reclaim lands lost" to Philip, so it was also a war of recovery |
+| jarldom | opportunist | 2.0 | S7, goals G2, B15 | Raids made to take captives (S7); wealth "by plunder, tribute, and conquest" (G2); Danegeld, paid in England from 991 to 1016 "to buy off Danish invaders" (B15; labeled: Danish, not Norwegian, raiders) |
+| jarldom | bandwagon | 1.5 | B7 | Haakon Sigurdsson, earl of Lade, overthrew his father's murderer "with the aid of Harald Bluetooth" and supported the Danish king against Emperor Otto II in 974 (B7). Partial: he later revolted against Bluetooth's attempt to Christianize Norway (B7) |
+| jarldom | accommodate | 1.5 | goals G2, S8 | "Skilled and successful traders" with trading centres (G2); a raiding crew calls a truce and trades with its former victims (S8, labeled: popular-history retelling of a saga) |
+| shogunate | seclusion | 2.0 | S5 | Seclusion (later called sakoku): foreign trade only with the Chinese and the Dutch (S5) |
+| shogunate | accommodate | 1.5 | S5 | The same policy kept trade with the Chinese and the Dutch (S5). Partial: limited to two partners |
+| shogunate | bandwagon | 1.5 | B4 | Treaty of Kanagawa, 31 March 1854: signed "as a result of pressure" from Perry's warships; "aware that none of their armaments was a match", the Japanese admitted U.S. ships to Shimoda and Hakodate (B4). Partial: once, at the end of the period |
+| pharaonic_throne | opportunist | 1.5 | S3, S6, B14 | The Palermo Stone records a campaign to Lower Nubia under Snefru (S3); captives from the Nubian and Libyan campaigns (S6); "depictions of Egyptian military campaigns" on royal cult temple walls (B14). Partial: whether the targets were weakening is not stated |
+| pharaonic_throne | accommodate | 1.5 | B14 | Objects naming several Old Kingdom kings found at Byblos; imports "mainly cedar wood"; "an expedition under Sahure to Punt" (B14) |
+| sapa_empire | hegemonic | 2.0 | B6, goals G1 | Pachacuti began the swift, far-ranging expansion (G1); under Topa Inca on the southern coast "most valleys submitted peacefully or put up only minimal resistance" (B6) |
+| sapa_empire | opportunist | 1.5 | B6 | Each valley "was attacked separately"; the Colla forts "fell one by one" (B6). Partial (labeled): divide and conquer, not a documented choice of distracted targets |
+| polis | balance | 2.0 | goals G7 | The Delian League, founded 478 BCE, to "protect themselves from Achaemenian Persia" (G7) |
+| polis | hegemonic | 2.0 | goals G7 | The league "became an acknowledged Athenian empire"; Naxos "was reduced and subjugated" when it tried to leave; "a Thasian revolt was crushed in 463" (G7) |
+| polis | opportunist | 1.5 | B12 | The Sicilian expedition, 415 BCE, hoped for "dominance over Sicily as a whole" and resources for the war with Sparta (B12). Partial: it ended in disaster (B12) |
+| merchant_republic | accommodate | 2.0 | S5, B3 | State galley convoys leased to merchants (S5); in 1479 Venice "again received the right to trade freely and without taxation in the Ottoman Empire" (B3) |
+| merchant_republic | balance | 1.5 | B2, B1 | Venice joined the Holy League of 1495 against Charles VIII, "formed for the purpose of protecting Italy from threatened French domination" (B2); it fought its wars with hired condottieri such as Carmagnola, who "conducted the wars of Venice" until 1432 (B1) |
+| merchant_republic | bandwagon | 1.5 | B3 | The 1479 peace with the Ottomans: Venice gave up Scutari, Lemnos and Mani and paid 100,000 ducats, and its trade rights came "against an annual payment of 10,000 ducats" (B3). Partial: imposed after a lost war |
+| clan_chiefdom | balance | 1.5 | B10 | Domhnall Ó Néill "encouraged" Edward Bruce's invasion of 1315; Gaelic lords granted him lordship; Ó Néill's 1317 Remonstrance: "We call to our help and assistance Edward Bruce" against the English (B10). Partial: one episode |
+| clan_chiefdom | bandwagon | 1.5 | B11 | Surrender and regrant (from 1540): lords handed their lands to Henry VIII and took them back with English titles; by 1547 forty important Gaelic and Anglo-Irish lords had submitted (B11) |
+| clan_chiefdom | opportunist | 1.5 | S4 | The cattle raid was a social institution (S4) |
+| holy_lordship | hegemonic | 1.5 | goals G8 | Calakmul's affiliates: "many, if not all, were its effective vassals" (G8, labeled: preliminary paper, debated readings) |
+| holy_lordship | bandwagon | 1.5 | goals G8 | A Naranjo ruler "appears to have been the y-ahaw [subordinate] of the Calakmul king"; Dos Pilas' ruler likewise (G8, labeled as above) |
+| holy_lordship | balance | 1.5 | goals G8 | "Calakmul had developed a strategy of surrounding Tikal with hostile states that constituted its allies"; members of a sphere "shared the same antagonisms as their partners" (G8, labeled as above) |
+| holy_lordship | opportunist | 1.5 | S5 | Warfare and captives a common theme on Late Classic monuments (S5) |
+| ecclesiastical_principality | balance | 1.5 | B13 | The Swabian League (1488) for "the keeping of the imperial peace" and "curbing the expansionist Bavarian dukes": the archbishops of Mainz and Trier were founding members, the prince-bishop of Augsburg joined, Bamberg and Eichstätt "were admitted" in 1512, Würzburg in 1523 (B13). Partial: Mainz and Trier were electoral archbishoprics |
+| military_order_state | opportunist | 2.0 | B16, S3 | Danzig, 1308: called in against Brandenburg, the knights "took it as their own" and then seized all of Pomerelia (B16); the Prussian crusade (S3) |
+| military_order_state | hegemonic | 1.5 | S1, S2 | Conquest of Prussia from 1231-33 (S1, S2). Partial (labeled): conquest and conversion, not demands for tribute |
+| sultanate | hegemonic | 2.0 | goals G4 | Vassal and tributary states: Wallachia, Moldavia, the Crimean Khanate (G4) |
+| sultanate | opportunist | 2.0 | goals G5 | Mehmed II's campaigns after 1453 in the Balkans, Anatolia, the Crimea and at Otranto (G5) |
+| sultanate | balance | 1.5 | B5 | The Franco-Ottoman alliance of 1536 between Francis I and Suleiman I, "an opportunity for both rulers to fight against the hegemony of the House of Habsburg" (B5) |
+| sultanate | accommodate | 1.5 | B5, B3 | The 1536 capitulations were made "on the model of previous Ottoman commercial treaties with Venice and Genoa" (B5); Venice's trade rights of 1479 (B3) |
+
+- **Mining Free Town: `UNVERIFIED`, every weight 1.** The sources read document a royal mining town whose mint "largely
+  created the power and greatness of the medieval kings of Bohemia", taken by the Hussites, retaken by Sigismund and
+  burned in 1421-24 (B18), but no foreign policy of the town's own. Its traits decide (`strategy_weights/
+  mining_free_town.json` carries the note).
+- **Buck-pass: no government.** Spec 04 names "Isolationist governments" as its typical driver; no source read here
+  documents a model letting a third party face a threat, so no weight is above 1 and only the Isolationist trait
+  raises it (design 12.3). The label itself is the spec's `UNVERIFIED` one, traced at second hand (ground-truth
+  section 3, risk R-P7).
+- **Military Order State, bandwagon kept at 1.** After the Thirteen Years' War the Order's remaining land "remained
+  with the Teutonic Order as a fief of the Polish Crown" and each Grand Master swore allegiance to the Polish king
+  (B17, 1466). That was imposed by defeat, not chosen, so it is not counted as bandwagoning.
+- **Shogunate**: no source read documents a ban on going abroad or on foreign war, so Opportunist and Hegemonic are
+  not lowered to 0.5 although Seclusion is its main weight.
+
+**Sources**
+- B1 Britannica, "Condottiere". https://www.britannica.com/topic/condottiere
+- B2 Britannica, "Holy League (European alliance, 1495)". https://www.britannica.com/topic/Holy-League-European-alliance-1495
+- B3 Wikipedia, "Treaty of Constantinople (1479)" (cites Setton 1978, p. 328; Babinger 1992, p. 369). https://en.wikipedia.org/wiki/Treaty_of_Constantinople_(1479)
+- B4 Britannica, "Treaty of Kanagawa". https://www.britannica.com/event/Treaty-of-Kanagawa
+- B5 Wikipedia, "Franco-Ottoman alliance" (cites Miller, p. 2; a source abbreviated "Shaw97"). https://en.wikipedia.org/wiki/Franco-Ottoman_alliance
+- B6 Britannica, "Pre-Columbian civilizations: Topa Inca Yupanqui". https://www.britannica.com/topic/pre-Columbian-civilizations/Topa-Inca-Yupanqui
+- B7 Britannica, "Haakon Sigurdsson". https://www.britannica.com/biography/Haakon-Sigurdsson
+- B8 Britannica, "Treaty of Windsor" (1175). https://www.britannica.com/topic/Treaty-of-Windsor
+- B9 Britannica, "Battle of Bouvines". https://www.britannica.com/event/Battle-of-Bouvines-1214
+- B10 Medieval History Research Centre, Trinity College Dublin, "Bruce Invasion 1315/2015" (exhibition panels, quoting
+  the annals and the 1317 Remonstrance). https://www.tcd.ie/medieval-history/assets/pdf/bruceinvasion.pdf
+- B11 M. A. Brennan, "Surrender and Regrant", *Encyclopedia of Irish History and Culture* (via Encyclopedia.com). https://www.encyclopedia.com/international/encyclopedias-almanacs-transcripts-and-maps/surrender-and-regrant
+- B12 Britannica, "Sicilian Expedition". https://www.britannica.com/topic/Sicilian-Expedition
+- B13 Wikipedia, "Swabian League" (cites A. B. Gough, 1911 Britannica; C. W. Close 2013). https://en.wikipedia.org/wiki/Swabian_League
+- B14 UCL Digital Egypt, "Foreign relations: Old Kingdom". https://www.ucl.ac.uk/museums-static/digitalegypt/foreignrelations/oldkingdom.html
+- B15 Britannica, "Danegeld". https://www.britannica.com/topic/Danegeld
+- B16 Wikipedia, "Teutonic takeover of Danzig (Gdańsk)" (cites M. Bogucka 1995; E. Cieślak and C. Biernat, *History of Gdańsk*, 1995). https://en.wikipedia.org/wiki/Teutonic_takeover_of_Danzig_(Gda%C5%84sk)
+- B17 Wikipedia, "Second Peace of Thorn (1466)" (cites Friedrich 2011, pp. 19-20; Magocsi 2018, p. 31; Górski 1949). https://en.wikipedia.org/wiki/Second_Peace_of_Thorn_(1466)
+- B18 *The Columbia Encyclopedia*, 6th ed., "Kutná Hora" (via Encyclopedia.com). https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/kutna-hora

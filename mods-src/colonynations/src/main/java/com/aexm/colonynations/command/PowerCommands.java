@@ -3,10 +3,15 @@ package com.aexm.colonynations.command;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.data.BopWeightsDef;
+import com.aexm.colonynations.data.ThreatDef;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.power.Pillar;
 import com.aexm.colonynations.power.PowerRecord;
 import com.aexm.colonynations.power.perception.Estimate;
+import com.aexm.colonynations.power.strategy.Strategies;
+import com.aexm.colonynations.power.strategy.Strategy;
+import com.aexm.colonynations.power.strategy.StrategyDay;
+import com.aexm.colonynations.power.strategy.StrategyRecord;
 import com.aexm.colonynations.power.threat.ThreatDay;
 import com.aexm.colonynations.power.threat.ThreatRecord;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -25,7 +30,8 @@ import java.util.Map;
 /**
  * Operator commands of Factions module 04 (docs/power/design.md section 8), under {@code /colonynations power}:
  * the world ranking (exact, so operators only), one faction's pillars and every raw input, {@code now} to work the
- * index out without waiting for dawn, and (Phase 2) {@code threats <faction>} and {@code perceive <observer> <target>}.
+ * index out without waiting for dawn, (Phase 2) {@code threats <faction>} and {@code perceive <observer> <target>}, and
+ * (Phase 3) {@code strategies <faction>} and {@code strategy <observer> <target>}.
  */
 public final class PowerCommands
 {
@@ -40,7 +46,76 @@ public final class PowerCommands
             .then(Commands.literal("faction").then(Commands.argument("faction", StringArgumentType.word()).executes(PowerCommands::faction)))
             .then(Commands.literal("threats").then(Commands.argument("faction", StringArgumentType.word()).executes(PowerCommands::threats)))
             .then(Commands.literal("perceive").then(Commands.argument("observer", StringArgumentType.word())
-                .then(Commands.argument("target", StringArgumentType.word()).executes(PowerCommands::perceive))));
+                .then(Commands.argument("target", StringArgumentType.word()).executes(PowerCommands::perceive))))
+            .then(Commands.literal("strategies").then(Commands.argument("faction", StringArgumentType.word()).executes(PowerCommands::strategies)))
+            .then(Commands.literal("strategy").then(Commands.argument("observer", StringArgumentType.word())
+                .then(Commands.argument("target", StringArgumentType.word()).executes(PowerCommands::strategy))));
+    }
+
+    /** Phase 3: the strategies an AI faction followed at the last dawn (design section 12). */
+    private static int strategies(final CommandContext<CommandSourceStack> ctx)
+    {
+        if (off(ctx))
+        {
+            return 0;
+        }
+        final NationsService svc = NationsService.of(ctx.getSource().getServer());
+        final String id = StringArgumentType.getString(ctx, "faction");
+        final List<StrategyRecord> list = StrategyDay.of(svc.state(), id);
+        if (list.isEmpty())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.power.strategies_none", name(svc, id)));
+            return 0;
+        }
+        say(ctx, "colonynations.command.power.strategies", name(svc, id), list.get(0).day);
+        for (final StrategyRecord r : list)
+        {
+            say(ctx, "colonynations.command.power.strategy_row", name(svc, r.target) + " (" + r.target + ")", strategyName(r),
+                String.format(Locale.ROOT, "%.3f", r.score), r.sinceDay, pct(r.threat),
+                Component.translatable(r.threatPair ? "colonynations.command.power.pair_threat" : "colonynations.command.power.pair_opportunity"));
+        }
+        return list.size();
+    }
+
+    /** Phase 3: one AI faction's choice toward another worked out now, every candidate's W x M x fit (Rule 10). */
+    private static int strategy(final CommandContext<CommandSourceStack> ctx)
+    {
+        if (off(ctx))
+        {
+            return 0;
+        }
+        final NationsService svc = NationsService.of(ctx.getSource().getServer());
+        final String observer = StringArgumentType.getString(ctx, "observer");
+        final String target = StringArgumentType.getString(ctx, "target");
+        final StrategyRecord r = svc.power().strategyNow(observer, target);
+        final ThreatRecord t = svc.power().threatNow(observer, target);
+        if (r == null || t == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.power.strategy_none", name(svc, observer), name(svc, target)));
+            return 0;
+        }
+        say(ctx, "colonynations.command.power.strategy_explain", name(svc, observer), name(svc, target), pct(t.threat),
+            Component.translatable("colonynations.power.threat." + t.level), pct(t.power), pct(t.proximity), pct(t.intent), strategyName(r));
+        final Nation a = svc.state().nation(observer);
+        final ThreatDef.StrategySettings s = svc.content().threat().strategy;
+        for (final Map.Entry<String, Double> e : r.scores.entrySet())
+        {
+            final Strategy k = Strategy.of(e.getKey());
+            say(ctx, "colonynations.command.power.strategy_score", Component.translatable("colonynations.power.strategy." + e.getKey()),
+                String.format(Locale.ROOT, "%.2f", Strategies.weight(svc.content(), a, k)),
+                String.format(Locale.ROOT, "%.2f", Strategies.multiplier(svc.content(), s, a, k)),
+                String.format(Locale.ROOT, "%.3f", r.fits.getOrDefault(e.getKey(), 0.0)), String.format(Locale.ROOT, "%.3f", e.getValue()));
+        }
+        if (!r.blocked.isEmpty())
+        {
+            say(ctx, "colonynations.command.power.strategy_blocked", String.join(", ", r.blocked));
+        }
+        return 1;
+    }
+
+    private static Component strategyName(final StrategyRecord r)
+    {
+        return Component.translatable(r.protector ? "colonynations.power.strategy.protector" : "colonynations.power.strategy." + r.strategy);
     }
 
     /** Phase 2: the threats a faction perceived at the last dawn, with the four terms (design section 11). */

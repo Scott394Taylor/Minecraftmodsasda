@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "weights": {
+      "type": "object",
+      "propertyNames": {"enum": ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]},
+      "additionalProperties": {"type": "number", "exclusiveMinimum": 0, "maximum": 5}
+    },
+    "basis": {
+      "type": "object",
+      "propertyNames": {"enum": ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]},
+      "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^basis-[a-z_]+ [A-Z][0-9]+$"}}
+    },
+    "note": {"type": "string"}
+  },
+  "required": ["weights", "basis"],
+  "additionalProperties": false
+}

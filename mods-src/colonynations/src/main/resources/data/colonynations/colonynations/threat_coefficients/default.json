@@ -56,5 +56,21 @@
   "store": {
     "min": 0.4,
     "top": 5
+  },
+  "strategy": {
+    "holdDays": 30,
+    "sharpChange": 0.15,
+    "switchMargin": 1.1,
+    "weakFrom": 0.75,
+    "weakFull": 0.9,
+    "lowBop": 40,
+    "hegemonyFrom": 1.5,
+    "hegemonyFull": 3.0,
+    "neighbour": 0.3,
+    "opportunityMin": 0.25,
+    "partnerShare": 0.4,
+    "falling": 0.5,
+    "leaderMin": 0.6,
+    "leaderMax": 1.6
   }
 }

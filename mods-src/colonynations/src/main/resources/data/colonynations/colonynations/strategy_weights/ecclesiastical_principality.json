@@ -1,0 +1,10 @@
+{
+  "weights": {
+    "balance": 1.5
+  },
+  "basis": {
+    "balance": [
+      "basis-strategies B13"
+    ]
+  }
+}

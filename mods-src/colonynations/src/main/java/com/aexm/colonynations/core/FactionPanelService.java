@@ -542,6 +542,10 @@ public final class FactionPanelService
         if (mine && NationsConfig.POWER_THREAT.get())
         {
             threatRows(rows, n);
+            if (NationsConfig.POWER_STRATEGIES.get())
+            {
+                stanceRows(rows, uuid, n);
+            }
             rankingRows(rows, uuid, n);
         }
     }
@@ -599,6 +603,50 @@ public final class FactionPanelService
             rows.add(Row.line(Component.translatable("colonynations.panel.stat_threat_why", reasons(r.reasons))));
         }
     }
+
+    /**
+     * How other factions respond to the player's faction (spec 04 Phase 3; design section 12.5): the strategy each known
+     * AI faction follows toward it. Which strategy is shown only from trade-agreement intelligence up (D-P22), the same
+     * level that reveals a trend; below that the row says only that a response was chosen.
+     */
+    private void stanceRows(final List<Row> rows, final String uuid, final Nation own)
+    {
+        final WorldState state = state();
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_stance_header"), NationsViewPayload.HEADER));
+        int shown = 0;
+        for (final com.aexm.colonynations.power.strategy.StrategyRecord r : com.aexm.colonynations.power.strategy.StrategyDay.toward(state, own.id))
+        {
+            final Nation obs = state.nation(r.observer);
+            if (obs == null || r.strategy() == null || FactionDirectory.insight(state, obs, uuid) < Diplomacy.MET)
+            {
+                continue;
+            }
+            if (++shown > STANCE_ROWS)
+            {
+                break;
+            }
+            final Estimate e = service.power().estimate(own.id, obs.id);
+            if (e == null || e.intel().ordinal() < Intel.TRADE.ordinal())
+            {
+                rows.add(Row.line(Component.translatable("colonynations.panel.stat_stance_hidden", DiplomacyService.name(obs))));
+                continue;
+            }
+            final String phrase = r.protector ? "colonynations.power.strategy.protector.toward"
+                : "colonynations.power.strategy." + r.strategy + ".toward";
+            final boolean hostile = r.strategy() == com.aexm.colonynations.power.strategy.Strategy.OPPORTUNIST
+                || r.strategy() == com.aexm.colonynations.power.strategy.Strategy.HEGEMONIC
+                || r.strategy() == com.aexm.colonynations.power.strategy.Strategy.BALANCE && !r.protector;
+            rows.add(Row.line(Component.translatable("colonynations.panel.stat_stance", DiplomacyService.name(obs), Component.translatable(phrase),
+                String.valueOf(r.sinceDay)), hostile ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
+        }
+        if (shown == 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.stat_stance_none")));
+        }
+    }
+
+    /** Rows of the stance block at most. */
+    static final int STANCE_ROWS = 5;
 
     /** Reason ids as one line: "aims at Territorial Expansion, attacked you lately". */
     public static Component reasons(final List<String> ids)

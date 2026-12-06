@@ -79,6 +79,26 @@
         "top": {"type": "integer", "minimum": 0, "maximum": 100}
       },
       "additionalProperties": false
+    },
+    "strategy": {
+      "type": "object",
+      "properties": {
+        "holdDays": {"type": "integer", "minimum": 0, "maximum": 3650},
+        "sharpChange": {"type": "number", "minimum": 0, "maximum": 1},
+        "switchMargin": {"type": "number", "minimum": 1, "maximum": 5},
+        "weakFrom": {"type": "number", "minimum": 0.5, "maximum": 1},
+        "weakFull": {"type": "number", "minimum": 0.5, "maximum": 1},
+        "lowBop": {"type": "number", "minimum": 0, "maximum": 100},
+        "hegemonyFrom": {"type": "number", "minimum": 1, "maximum": 20},
+        "hegemonyFull": {"type": "number", "minimum": 1, "maximum": 50},
+        "neighbour": {"type": "number", "minimum": 0, "maximum": 1},
+        "opportunityMin": {"type": "number", "minimum": 0, "maximum": 10},
+        "partnerShare": {"type": "number", "minimum": 0, "maximum": 1},
+        "falling": {"type": "number", "minimum": 0, "maximum": 1},
+        "leaderMin": {"type": "number", "minimum": 0, "maximum": 1},
+        "leaderMax": {"type": "number", "minimum": 1, "maximum": 10}
+      },
+      "additionalProperties": false
     }
   },
   "required": ["coefficients", "intelligence"],

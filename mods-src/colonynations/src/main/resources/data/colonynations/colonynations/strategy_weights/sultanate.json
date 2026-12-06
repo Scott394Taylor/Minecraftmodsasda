@@ -1,0 +1,23 @@
+{
+  "weights": {
+    "hegemonic": 2.0,
+    "opportunist": 2.0,
+    "balance": 1.5,
+    "accommodate": 1.5
+  },
+  "basis": {
+    "hegemonic": [
+      "basis-goals G4"
+    ],
+    "opportunist": [
+      "basis-goals G5"
+    ],
+    "balance": [
+      "basis-strategies B5"
+    ],
+    "accommodate": [
+      "basis-strategies B5",
+      "basis-strategies B3"
+    ]
+  }
+}

@@ -71,6 +71,25 @@
 - **D-P20 Proximity without territory.** With the territory module off, proximity is only its capital term,
   0.30 x exp(-d / 40), d the straight distance between capitals in chunks (0 across dimensions), so threats still fall
   with distance (design 11.1). A simplification of spec 03's figure.
+- **D-P21 Which pairs get a strategy (reading).** Spec 04 section 3 lists strategies "toward a threat", but Opportunist
+  and Hegemonic act on weaker or distracted neighbours, which are rarely threats. Reading: every significant or severe
+  threat weighs all seven; a faction that is no threat but is a neighbour (proximity 0.30 or more) that the observer
+  outweighs at least 1.5 times or that is distracted weighs only Opportunist and Hegemonic, and needs a score of 0.25
+  (design 12.1). Only AI factions choose; a player decides for their own faction. Game design.
+- **D-P22 Who sees a stance.** The own faction's panel names another faction's strategy toward it from trade-agreement
+  intelligence up, the level that already shows the trend (D-P15); below that it says only that a response was chosen
+  (design 12.5). Game design.
+- **D-P23 Fit formulas.** The spec names the strategies and what drives them, not how much. The fits (design 12.2:
+  weakness from 3 times to 9 times the observer's power, superiority from 1.5 to 3 times, Balance 0.6 without
+  partners, half weight for a low own BoP in Bandwagon) are game balance, data in `threat_coefficients/` `strategy`,
+  to be tuned in Phase 4. Only "very weak states are more likely to bandwagon" comes from the theory (ground-truth 3).
+- **D-P24 Trait multipliers.** Spec 04 3.1 names Militaristic, Honor-bound and leader traits shifting weights "within
+  bounds" without sizes. Multipliers 1.2 to 1.5 (Cautious opportunist 0.8) and the leader bound 0.6 to 1.6 are game
+  design (design 12.3), data in `trait_modifiers/`.
+- **D-P25 Seeking a protector.** Spec 04 lists "seek protector" under Balance for a weak faction. Balance chosen while
+  the observer is weak (weakness above 0, the target over 3 times as strong) is that case: shown as "seeking a protector
+  against you" and flagged `protector` in the record. Phase 3b decides what a protector seeker does (ask an ally or
+  the strongest friendly faction for a defensive pact).
 
 ## Risks
 
@@ -109,9 +128,20 @@
 - **R-P11 Threat weights have no source.** Walt's four sources of threat are quoted from his 1988 article's abstract,
   which gives no weights; the full article was not read (R-P7), so whether it ranks the four is `UNVERIFIED`. The
   coefficients and the intent parts' sizes are game balance (D-P17) and will be tuned in Phase 4.
+- **R-P12 Strategies change no behaviour yet.** Phase 3a chooses, saves, shows and announces strategies; wars, treaties,
+  opinion, armament and territory read them only from Phase 3b. Another mod listening to `StrategyChangedEvent` sees
+  them now.
+- **R-P13 No opportunities without the territory module.** Proximity without territory is at most 0.30 (D-P20,
+  0.30 x exp(-d / 40)), reached only at distance 0, so the opportunity rule (proximity 0.30 or more, D-P21) never
+  fires and Opportunist or Hegemonic appear only toward threats. With territory on (the default), shared borders and
+  contested land lift proximity above 0.30. Phase 4 checks whether the threshold should scale when territory is off.
+- **R-P14 Weights from one or two episodes.** Most 1.5 weights in Historical Basis section 16 rest on one documented
+  episode (labeled "Partial" there), and three rest on Martin and Grube's preliminary, debated reading of Calakmul
+  (G8). They tilt a choice, they do not decide it alone: fit and traits move a score as much.
 
 ## Questions for Scott (none blocking)
 
 None new. The three open decisions above use the spec's defaults; Scott can change D-P1 by datapack and D-P2 by
 config. The Phase 2 readings (D-P12 to D-P20) are game design or readings of the spec's wording; all their numbers are
-data (`threat_coefficients/`, `trait_modifiers/`).
+data (`threat_coefficients/`, `trait_modifiers/`). The Phase 3a readings (D-P21 to D-P25) are the same kind; their
+numbers are data too (`threat_coefficients/` `strategy`, `trait_modifiers/`, `strategy_weights/`).

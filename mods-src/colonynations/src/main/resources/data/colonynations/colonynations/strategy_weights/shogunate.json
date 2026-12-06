@@ -1,0 +1,18 @@
+{
+  "weights": {
+    "seclusion": 2.0,
+    "bandwagon": 1.5,
+    "accommodate": 1.5
+  },
+  "basis": {
+    "seclusion": [
+      "basis-shogunate S5"
+    ],
+    "bandwagon": [
+      "basis-strategies B4"
+    ],
+    "accommodate": [
+      "basis-shogunate S5"
+    ]
+  }
+}
