@@ -6,6 +6,7 @@ import com.aexm.colonyfreight.core.DispatchService;
 import com.aexm.colonyfreight.core.FreightActions;
 import com.aexm.colonyfreight.core.FreightScheduler;
 import com.aexm.colonyfreight.core.FreightState;
+import com.aexm.colonyfreight.courier.CourierQueues;
 import com.aexm.colonyfreight.data.ColonyFreightData;
 import com.aexm.colonyfreight.dispatch.DispatcherProfile;
 import com.google.gson.GsonBuilder;
@@ -19,7 +20,10 @@ import com.minecolonies.api.colony.requestsystem.request.RequestState;
 import com.minecolonies.api.colony.requestsystem.requestable.Stack;
 import com.minecolonies.api.colony.requestsystem.token.IToken;
 import com.minecolonies.api.entity.citizen.Skill;
+import com.minecolonies.api.colony.requestsystem.data.IRequestSystemDeliveryManJobDataStore;
 import com.minecolonies.api.tileentities.AbstractTileEntityRack;
+import com.minecolonies.core.colony.buildings.modules.WarehouseRequestQueueModule;
+import com.minecolonies.core.colony.jobs.JobDeliveryman;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -462,6 +466,7 @@ final class Bench
         }
         o.add("perDay", perDay);
         o.add("openAtEnd", openDetails());
+        o.add("couriersAtEnd", courierDetails());
         final JsonArray log = new JsonArray();
         tc.log.forEach(log::add);
         o.add("setupLog", log);
@@ -492,7 +497,7 @@ final class Bench
                     {
                         final IRequest<?> cr = rm.getRequestForToken(c);
                         children.add(cr == null ? "gone" : cr.getClass().getSimpleName() + " " + cr.getState().name() + " "
-                            + cr.getShortDisplayString().getString());
+                            + cr.getShortDisplayString().getString() + " | " + where(c));
                     }
                     o.add("children", children);
                 }
@@ -502,6 +507,73 @@ final class Bench
                 o.addProperty("error", ex.toString());
             }
             out.add(o);
+        }
+        return out;
+    }
+
+    /** Where a delivery token sits: the Warehouse queue, a courier's queue (and whether it is ongoing), or nowhere. */
+    private String where(final IToken<?> token)
+    {
+        final StringBuilder sb = new StringBuilder();
+        final WarehouseRequestQueueModule wq = tc.warehouse.getModule(WarehouseRequestQueueModule.class);
+        if (wq != null)
+        {
+            final int i = wq.getMutableRequestList().indexOf(token);
+            if (i >= 0)
+            {
+                sb.append("warehouse queue #").append(i).append(" of ").append(wq.getMutableRequestList().size()).append("; ");
+            }
+        }
+        for (final ICitizenData c : tc.couriers)
+        {
+            if (!(c.getJob() instanceof JobDeliveryman job))
+            {
+                continue;
+            }
+            final IRequestSystemDeliveryManJobDataStore store = CourierQueues.store(tc.colony, c.getId(), job);
+            if (store == null)
+            {
+                continue;
+            }
+            final int i = store.getQueue().indexOf(token);
+            if (i >= 0 || store.getOngoingDeliveries().contains(token))
+            {
+                sb.append("courier ").append(c.getId()).append(" queue #").append(i).append(" of ").append(store.getQueue().size())
+                    .append(store.getOngoingDeliveries().contains(token) ? " (ongoing)" : "")
+                    .append(", working ").append(c.isWorking()).append(", asleep ").append(c.isAsleep())
+                    .append(", entity ").append(c.getEntity().isPresent())
+                    .append(", ongoing ").append(store.getOngoingDeliveries().size()).append("; ");
+            }
+        }
+        final ColonyFreightData data = FreightState.data(tc.colony);
+        if (data != null && data.assignedTokens.contains(token.toString()))
+        {
+            sb.append("assigned by Colony Freight (").append(data.assignNotes.getOrDefault(token.toString(), "?")).append("); ");
+        }
+        return sb.length() == 0 ? "in no queue" : sb.toString();
+    }
+
+    /** Every courier's queue length, ongoing deliveries and state, for the report. */
+    private JsonArray courierDetails()
+    {
+        final JsonArray out = new JsonArray();
+        for (final ICitizenData c : tc.couriers)
+        {
+            final StringBuilder sb = new StringBuilder("citizen " + c.getId());
+            if (c.getJob() instanceof JobDeliveryman job)
+            {
+                final IRequestSystemDeliveryManJobDataStore store = CourierQueues.store(tc.colony, c.getId(), job);
+                if (store != null)
+                {
+                    sb.append(", queue ").append(store.getQueue().size()).append(", ongoing ").append(store.getOngoingDeliveries().size());
+                }
+            }
+            else
+            {
+                sb.append(", job ").append(c.getJob() == null ? "none" : c.getJob().getClass().getSimpleName());
+            }
+            sb.append(", working ").append(c.isWorking()).append(", asleep ").append(c.isAsleep()).append(", entity ").append(c.getEntity().isPresent());
+            out.add(sb.toString());
         }
         return out;
     }
