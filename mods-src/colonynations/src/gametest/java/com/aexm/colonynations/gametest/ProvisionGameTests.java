@@ -19,12 +19,18 @@ import com.minecolonies.api.IMinecoloniesAPI;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.entity.citizen.Skill;
 import com.minecolonies.api.colony.requestsystem.token.IToken;
 import com.minecolonies.api.colony.requestsystem.requestable.Tool;
 import com.minecolonies.api.equipment.ModEquipmentTypes;
 import com.minecolonies.api.equipment.registry.EquipmentTypeEntry;
 import com.minecolonies.api.util.InventoryUtils;
+import com.minecolonies.api.colony.buildingextensions.IBuildingExtension;
 import com.minecolonies.core.colony.buildingextensions.FarmField;
+import com.minecolonies.core.datalistener.DiseasesListener;
+import com.minecolonies.core.datalistener.model.Disease;
+import com.minecolonies.core.colony.buildings.modules.BuildingExtensionsModule;
+import com.minecolonies.core.entity.citizen.EntityCitizen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -87,6 +93,8 @@ public final class ProvisionGameTests
         WAIT_CROPS,
         TREES,
         WAIT_SAPLING,
+        SICK,
+        WAIT_CURED,
         DONE,
         FAILED
     }
@@ -104,6 +112,9 @@ public final class ProvisionGameTests
         ICitizenData forester;
         IToken<?> shearsRequest;
         FarmField field;
+        IBuilding farmerHut;
+        ICitizenData patient;
+        int curesBefore;
         int townLifeBefore;
         int newPerRunBefore;
         int saplingsBefore;
@@ -194,7 +205,8 @@ public final class ProvisionGameTests
                     // WAIT_CROPS means the same in every run; the hour found is logged.
                     final long hour = level.getDayTime() % 24000L;
                     level.setDayTime(level.getDayTime() - hour + 24000L);
-                    note("day time at batch start was " + hour + " of 24000; set to dawn");
+                    note("day time at batch start was " + hour + " of 24000; set to dawn; " + (level.isRaining() ? "raining" : "clear") + "; handed out by earlier batches "
+                        + Provisioner.totals());
                     check(Provisioner.enabled() && NationsConfig.PROVIDE_TOOLS.get() && NationsConfig.AI_PLANTING.get(),
                         "tools or planting are turned off in the config");
                     forceLoad(X, Z, FORCE_CHUNKS);
@@ -316,7 +328,7 @@ public final class ProvisionGameTests
                 }
                 case WAIT_FIELD -> {
                     final List<FarmField> fields = FarmFields.all(colony);
-                    IBuilding farmerHut = null;
+                    farmerHut = null;
                     for (final IBuilding b : colony.getServerBuildingManager().getBuildings().values())
                     {
                         if (b.getBuildingType() != null && "farmer".equals(b.getBuildingType().getRegistryName().getPath()))
@@ -353,17 +365,21 @@ public final class ProvisionGameTests
                     final int crops = crops(field);
                     if (crops == 0)
                     {
-                        if (waited() % 2000 == 0)
+                        if (waited() % 1000 == 0)
                         {
                             note("waiting for crops on " + field.getPosition().toShortString() + ": stage " + field.getFieldStage() + ", handed out "
-                                + Provisioner.totals());
+                                + Provisioner.totals() + "; " + farmerState());
                         }
-                        check(waited() <= 36000, "nothing planted on the field after 36000 ticks (stage " + field.getFieldStage() + "), handed out "
-                            + Provisioner.totals());
+                        if (waited() > 36000)
+                        {
+                            note("citizens at the time of failure: " + citizens());
+                            check(false, "nothing planted on the field after 36000 ticks (stage " + field.getFieldStage() + "), handed out "
+                                + Provisioner.totals() + "; " + farmerState());
+                        }
                         return;
                     }
                     final Provisioner.Result t = Provisioner.totals();
-                    note(crops + " crop block(s) on the field after " + waited() + " ticks; handed out " + t);
+                    note(crops + " crop block(s) on the field after " + waited() + " ticks; handed out " + t + "; " + farmerState());
                     check(t.plantRequests() > 0, "crops grew but no seed request was filled: " + t);
                     next(Stage.TREES);
                 }
@@ -407,6 +423,45 @@ public final class ProvisionGameTests
                         return;
                     }
                     note(given + " sapling(s) handed to the forester after " + waited() + " ticks; handed out " + Provisioner.totals());
+                    next(Stage.SICK);
+                }
+                case SICK -> {
+                    // MineColonies makes a citizen sick at random (CitizenDiseaseHandler#update). An AI town has no hospital,
+                    // and without one a sick citizen wanders until it carries its cure (EntityAISickTask#searchHospital).
+                    patient = null;
+                    for (final ICitizenData c : colony.getCitizenManager().getCitizens())
+                    {
+                        if (patient == null && c.getEntity().isPresent() && !c.getCitizenDiseaseHandler().isSick())
+                        {
+                            patient = c;
+                        }
+                    }
+                    check(patient != null, "no citizen to make sick");
+                    final Disease disease = DiseasesListener.getRandomDisease(level.random);
+                    check(disease != null, "MineColonies has no diseases loaded");
+                    if (!patient.getCitizenDiseaseHandler().setDisease(disease))
+                    {
+                        // setDisease refuses while the citizen is immune or the colony is small; try again shortly.
+                        check(waited() <= 2000, patient.getName() + " cannot be made sick");
+                        return;
+                    }
+                    curesBefore = Provisioner.totals().cures();
+                    note(patient.getName() + " made sick with " + disease.name().getString() + ", cure " + disease.getCureString().getString());
+                    next(Stage.WAIT_CURED);
+                }
+                case WAIT_CURED -> {
+                    if (patient.getCitizenDiseaseHandler().isSick())
+                    {
+                        if (waited() % 400 == 0)
+                        {
+                            note("waiting for " + patient.getName() + " to be cured; cures handed out " + (Provisioner.totals().cures() - curesBefore));
+                        }
+                        check(waited() <= 3000, patient.getName() + " still sick after 3000 ticks; cures handed out "
+                            + (Provisioner.totals().cures() - curesBefore));
+                        return;
+                    }
+                    check(Provisioner.totals().cures() > curesBefore, patient.getName() + " got well without being handed a cure");
+                    note(patient.getName() + " cured after " + waited() + " ticks; handed out " + Provisioner.totals());
                     next(Stage.DONE);
                     finish();
                     note("PASSED");
@@ -414,6 +469,100 @@ public final class ProvisionGameTests
                 default -> {
                 }
             }
+        }
+
+        /** What the farmer is doing right now, for the log (issue 24: why planting sometimes takes more than a day and a half). */
+        private String farmerState()
+        {
+            final StringBuilder sb = new StringBuilder("hour " + level.getDayTime() % 24000L + ", colony day " + colony.getDay() + ", farmland "
+                + farmland(field) + (level.isRaining() ? ", RAINING" : "") + (level.isThundering() ? ", THUNDER" : "") + ", " + fieldWork());
+            for (final ICitizenData c : colony.getCitizenManager().getCitizens())
+            {
+                if (farmerHut == null || c.getWorkBuilding() == null || !farmerHut.getID().equals(c.getWorkBuilding().getID()))
+                {
+                    continue;
+                }
+                sb.append(", farmer ").append(c.getId()).append(' ').append(c.getName())
+                    .append(" stamina ").append(c.getCitizenSkillHandler().getLevel(Skill.Stamina))
+                    .append(" job ").append(c.getJobStatus())
+                    .append(" ai ").append(c.getJob() == null || c.getJob().getWorkerAI() == null ? "none" : String.valueOf(c.getJob().getWorkerAI().getState()))
+                    .append(" food ").append(String.format(Locale.ROOT, "%.1f", c.getSaturation()))
+                    .append(c.isAsleep() ? " asleep" : "")
+                    .append(c.getCitizenDiseaseHandler().isSick() ? " SICK" : "")
+                    .append(c.getCitizenMournHandler().isMourning() ? " MOURNING" : "")
+                    .append(" leisure ").append(c.getLeisureTime())
+                    .append(c.getEntity().map(e -> " at " + e.blockPosition().toShortString() + " mind "
+                        + (e instanceof EntityCitizen ec ? String.valueOf(ec.getCitizenAI().getState()) : "?")).orElse(" no entity"));
+            }
+            return sb.toString();
+        }
+
+        /** Every citizen's job, AI state, place and needs, for the failure message. */
+        private String citizens()
+        {
+            final StringBuilder sb = new StringBuilder();
+            for (final ICitizenData c : colony.getCitizenManager().getCitizens())
+            {
+                sb.append("\n  ").append(c.getId()).append(' ').append(c.getName())
+                    .append(" job ").append(c.getJob() == null ? "none" : c.getJob().getClass().getSimpleName())
+                    .append(" status ").append(c.getJobStatus())
+                    .append(" ai ").append(c.getJob() == null || c.getJob().getWorkerAI() == null ? "none" : String.valueOf(c.getJob().getWorkerAI().getState()))
+                    .append(" food ").append(String.format(Locale.ROOT, "%.1f", c.getSaturation()))
+                    .append(c.isAsleep() ? " asleep" : "").append(c.getCitizenDiseaseHandler().isSick() ? " SICK" : "")
+                    .append(c.getEntity().map(e -> " at " + e.blockPosition().toShortString() + " mind "
+                        + (e instanceof EntityCitizen ec ? String.valueOf(ec.getCitizenAI().getState()) : "?")).orElse(" no entity"));
+            }
+            return sb.toString();
+        }
+
+        /**
+         * Which field the farmer hut is working on (MineColonies works a field at most once per colony day,
+         * {@code BuildingExtensionsModule#getBuildingExtensionToWorkOn}).
+         */
+        private String fieldWork()
+        {
+            if (farmerHut == null)
+            {
+                return "no farmer hut";
+            }
+            final BuildingExtensionsModule module;
+            try
+            {
+                module = farmerHut.getModule(BuildingExtensionsModule.class);
+            }
+            catch (final RuntimeException e)
+            {
+                return "no field module (" + e.getClass().getSimpleName() + ")";
+            }
+            if (module == null)
+            {
+                return "no field module";
+            }
+            final IBuildingExtension current = module.getCurrentExtension();
+            return "current field " + (current == null ? "none" : current.getPosition().toShortString()) + ", owned " + module.getOwnedExtensions().size();
+        }
+
+        /** Tilled blocks on the field so far. */
+        private int farmland(final FarmField f)
+        {
+            final Layout.Box box = FarmFields.box(f);
+            final int y = f.getPosition().getY();
+            int n = 0;
+            final BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            for (int x = box.minX(); x <= box.maxX(); x++)
+            {
+                for (int z = box.minZ(); z <= box.maxZ(); z++)
+                {
+                    for (int dy = -2; dy <= 2; dy++)
+                    {
+                        if (level.getBlockState(p.set(x, y + dy, z)).is(Blocks.FARMLAND))
+                        {
+                            n++;
+                        }
+                    }
+                }
+            }
+            return n;
         }
 
         private int crops(final FarmField f)

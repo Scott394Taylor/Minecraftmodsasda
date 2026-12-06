@@ -11,6 +11,7 @@ Per-addon detail (next phases, open questions): `handoff.md`.
 | #6 | `chore/repo-scaffold` | Charter repo layout: `pack/` snapshot of configs, issue and PR templates, `checks.yml` (JSON/TOML parse, no JARs/logs/saves/secrets), `docs/` (CHANGELOG, CONTRIBUTING, CREDITS, DECISIONS, KNOWN_ISSUES), `.gitignore` | Open since 2026-12-02. It has no check runs at all: they never started during that day's GitHub Actions outage. Its `build-mods` job only builds folders that have a `gradlew`, and no addon has one. Closes #4. |
 | #8 | `claude/project-thread-wubf2u` | Colony Trade 0.1.0 | Open. Scott tested trading in game: OK. |
 | #18 | `claude/project-thread-7dtlq4` | Colony Freight Dispatcher fix | Open, ready for review, CI green |
+| #26 | `claude/project-thread-y3grm8` | Colony Nations 0.7.1-cures: sick AI-town citizens get their cure (issue #24) | Open, opened 2026-12-06 by the Factions thread |
 
 Merged (all by Scott): #9 Colony Minds Phase 0; #10, #20 Colony Relations Phases 0 to 4; #11, #19 Colony Nations
 Phases 0 to 6 and 6.1; #23 Government v2 Phase 0 and 1 (Factions 01); #12 to #17 Colony Freight Phases 0 to 6b;
@@ -39,7 +40,7 @@ No cloud session is working on the repo any more: every thread was stopped with 
 | 4 | chore, P1 | Snapshot the instance into the repo (manifest, configs, docs, CI) | PR #6 |
 | 5 | chore, P2 | Add read-only instance audit script | Not started |
 | 7 | crash, P0 | Crash at launch: Sentry Mechanical Arm 1.3.7 mixin fails on TaCZ 1.2.0 | The audit disabled Sentry Mechanical Arm and a duplicate TaCZ 1.1.8 jar |
-| 24 | bug, P2 | Colony Nations GameTest toolsandplanting fails on main (R-G11) | Opened 2026-12-06 at the handoff |
+| 24 | bug, P2 | Colony Nations GameTest toolsandplanting fails on main (R-G11) | PR #26 closes it |
 
 Issues #1 to #7 all date from the 2026-12-02 audit, which worked around most of them in the instance without closing
 them. Ask Scott whether to close or update them.

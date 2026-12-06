@@ -564,7 +564,7 @@ public final class NationsCommands
         say(ctx, "colonynations.command.status.construction", svc.construction().describe());
         final Provisioner.Result p = Provisioner.totals();
         say(ctx, "colonynations.command.status.provision", p.kits(), p.toolRequests(), p.plantRequests(), p.fieldsRegistered(), p.fieldsSeeded(),
-            p.saplings(), svc.fieldPlots().describe());
+            p.saplings(), svc.fieldPlots().describe(), p.cures());
         return 1;
     }
 

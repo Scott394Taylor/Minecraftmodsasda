@@ -71,8 +71,11 @@ PR #21's first run (field hoed, nothing planted in 36000 ticks), passed twice af
 dawn (5dfe74d), then failed again on `main` after the Government merge (run 47633419377, f488a42: field never hoed,
 stage EMPTY, `plantRequests=0`, with the dawn start in place). Successful runs planted after 23203 to 25839 ticks.
 The failing run handed out fewer kits and tool requests than the last passing one (`kits=9, toolRequests=2`
-against 13 and 3). The cause is not known; it is issue #24 and risk R-G11 in
-`mods-src/colonynations/docs/government/risks-and-questions.md`.
+against 13 and 3). It is issue #24 and risk R-G11 in
+`mods-src/colonynations/docs/government/risks-and-questions.md`. 14 later runs with farmer diagnostics all passed.
+Most likely cause: the farmer fell sick (MineColonies `CitizenDiseaseHandler`, about 3.5% per run) and, with no
+hospital in an AI town, never worked again. PR #26 hands sick AI-town citizens their cure and adds a sickness check
+to the test; the test logs the farmer's state every 1000 ticks, so another cause would show in the log.
 
 ## Colony Freight benchmark
 

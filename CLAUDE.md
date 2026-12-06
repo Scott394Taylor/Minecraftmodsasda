@@ -1,8 +1,9 @@
 # Arcanus Ex Machina modding project
 
 This repository holds Scott's in-house MineColonies addons for the Arcanus Ex Machina modpack, the CI that
-builds them, and the specs they are built from. Until 2026-12-06 the work ran in Claude cloud sessions, which have
-all stopped; this file and `docs/claude/` carry what they knew, so local Claude Code sessions can continue.
+builds them, and the specs they are built from. The work runs in Claude cloud project threads; on 2026-12-06 Scott
+briefly moved it to Claude Code on his PC and then back. This file and `docs/claude/` carry what the threads know,
+so a local Claude Code session can pick up at any time.
 Start with `docs/claude/handoff.md` (where each addon stands and what comes next).
 
 Facts below are dated. Treat them as a starting point and check anything that may have changed
@@ -63,8 +64,9 @@ Always:
   at the pinned tag (cite the file path) or label the item `UNVERIFIED`.
 - Generated content: several addons generate their JSON data and `en_us.json` from Python in
   `tools/textgen/`. Edit the generator, then rerun it; never hand-edit the generated files.
-- Scott merged every addon PR himself so far (#9 to #17). Open the PR, assign `Scott394Taylor`, and leave merging to
-  him unless he says otherwise.
+- Scott merged every addon PR himself so far (#9 to #23). Open the PR, assign `Scott394Taylor`, and leave merging to
+  him unless he says otherwise. Exception: on 2026-12-06 he gave full permission for the Factions specs 00 to 08,
+  including merging their PRs once every check is green.
 - Branch names: the charter asks for `type/short-description` (for example `fix/dispatcher-queue`). Older
   branches are named `claude/project-thread-*`; keep using an existing PR's branch when you add to that PR.
 
@@ -75,10 +77,11 @@ Always:
 | `colonytrade` | Several colonies per player, Trade tab in the Town Hall, supply caravans, self-taught recipes | not merged | #8 | PR #8 build, trading tested OK |
 | `colonyminds` | Hazard-aware pathing, autonomy, explainable decisions (Phase 0 design + skeleton) | 0.0.1-design | none | 0.0.1-design (older build), not tested |
 | `colonyrelations` | Friendship, courtship, marriage, family, player romance, colony events (Phases 0-4) | 0.4.0-phase4 | none | 0.4.0-phase4, not played yet |
-| `colonynations` | AI nations, diplomacy, trade, joint projects; home of the Factions modules (Government v2 Phase 0-1) | 0.7.0-government1 | none | 0.6.1-tools, not played yet |
+| `colonynations` | AI nations, diplomacy, trade, joint projects; home of the Factions modules (Government v2 Phase 0-1) | 0.7.0-government1 | #26 (0.7.1-cures) | 0.6.1-tools, not played yet |
 | `colonyfreight` | Logistics: task board, Dispatcher, reservations, Depot, Freight Dock, KPIs | 0.6.0-phase6 | #18 (Dispatcher fix) | 0.6.0-phase6, not played yet |
 
-On `main`, Colony Nations' in-game test `toolsandplanting` fails (issue #24); see `docs/claude/handoff.md`.
+Colony Nations' in-game test `toolsandplanting` failed on `main` (issue #24); PR #26 fixes the most likely cause
+(sick citizens in AI towns); see `docs/claude/handoff.md`.
 
 Per-addon notes (status, Scott's decisions, verified MineColonies facts, gotchas) are in `.claude/rules/<modid>.md`.
 They load automatically when you open a file under that addon; read them before changing an addon.
