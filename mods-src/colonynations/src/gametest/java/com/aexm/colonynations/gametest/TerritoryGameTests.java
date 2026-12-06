@@ -449,7 +449,8 @@ public final class TerritoryGameTests
             final MultiNoiseBiomeSource biomes = MultiNoiseBiomeSource.createFromPreset(
                 reg.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST).getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD));
             final NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(biomes, settings);
-            final RandomState random = RandomState.create(reg, NoiseGeneratorSettings.OVERWORLD, level.getSeed());
+            // the same call vanilla's ChunkMap makes for a noise generator's random state
+            final RandomState random = RandomState.create(settings.value(), reg.lookupOrThrow(Registries.NOISE), level.getSeed());
             final TerrainRules rules = engine.rules();
             final TerrainCache cache = new TerrainCache();
             final int x0 = 4000;

@@ -657,7 +657,7 @@ chunk and samples the same chunks.
 
 The GameTest world is superflat, so step 8 of `TerritoryGameTests` builds the vanilla overworld noise generator from the
 server's own registries and seed (`NoiseBasedChunkGenerator` with the `minecraft:overworld` noise settings and the
-`MultiNoiseBiomeSource` overworld preset, `RandomState.create(registries, NoiseGeneratorSettings.OVERWORLD, seed)`) and
+`MultiNoiseBiomeSource` overworld preset, `RandomState.create(settings, registries' noise lookup, seed)`) and
 times `TerritoryService.estimate`, the exact path the server takes for every chunk that is not loaded: two
 `getBaseHeight` calls (`WORLD_SURFACE_WG`, `OCEAN_FLOOR_WG`) and the biome source's tags at the surface. 64 chunks warm
 the JIT, then 400 chunks on a 20 x 20 grid 5 chunks apart are timed; the step checks that none of them got a chunk
