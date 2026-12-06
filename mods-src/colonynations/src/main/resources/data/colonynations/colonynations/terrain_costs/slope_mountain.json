@@ -1,0 +1,9 @@
+{
+  "type": "slope",
+  "priority": 510,
+  "slopeMin": 0.6,
+  "cost": 4.0,
+  "maxCost": 8.0,
+  "slopeFull": 1.5,
+  "tags": []
+}

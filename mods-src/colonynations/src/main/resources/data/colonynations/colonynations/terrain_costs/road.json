@@ -1,0 +1,6 @@
+{
+  "type": "road",
+  "priority": 900,
+  "cost": 0.5,
+  "tags": []
+}

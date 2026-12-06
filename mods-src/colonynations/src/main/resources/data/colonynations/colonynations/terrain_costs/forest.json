@@ -1,0 +1,11 @@
+{
+  "type": "biome",
+  "priority": 80,
+  "tags": [
+    "c:is_forest",
+    "minecraft:is_forest",
+    "c:is_taiga",
+    "minecraft:is_taiga"
+  ],
+  "cost": 1.5
+}

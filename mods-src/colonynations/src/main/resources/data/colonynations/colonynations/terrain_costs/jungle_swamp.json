@@ -1,0 +1,10 @@
+{
+  "type": "biome",
+  "priority": 50,
+  "tags": [
+    "c:is_jungle",
+    "minecraft:is_jungle",
+    "c:is_swamp"
+  ],
+  "cost": 2.5
+}

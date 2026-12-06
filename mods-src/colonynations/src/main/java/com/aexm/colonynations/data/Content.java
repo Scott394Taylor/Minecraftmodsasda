@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  * Folders under {@code data/<namespace>/colonynations/}: cultures, governments, personalities, treaties, events,
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
  * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
- * government_events.
+ * government_events, terrain_costs, expansion_drive.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -28,7 +28,7 @@ public final class Content
     public static final List<String> FOLDERS = List.of("cultures", "governments", "personalities", "treaties", "events",
         "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
         "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines", "casus_belli", "war_goals", "peace_terms",
-        "government_events");
+        "government_events", "terrain_costs", "expansion_drive");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -62,6 +62,9 @@ public final class Content
     public final Map<String, PeaceTermDef> peaceTerms;
     /** Government module 01 Phase 6: government events, by id (design section 22). */
     public final Map<String, GovEventDef> govEvents;
+    /** Factions module 03 Phase 1: terrain cost rules and each government's expansion drive (by government id). */
+    public final Map<String, TerrainCostDef> terrainCosts;
+    public final Map<String, ExpansionDriveDef> expansionDrives;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -92,6 +95,8 @@ public final class Content
         warGoals = Collections.unmodifiableMap(b.warGoals);
         peaceTerms = Collections.unmodifiableMap(b.peaceTerms);
         govEvents = Collections.unmodifiableMap(b.govEvents);
+        terrainCosts = Collections.unmodifiableMap(b.terrainCosts);
+        expansionDrives = Collections.unmodifiableMap(b.expansionDrives);
         problems = List.copyOf(b.problems);
     }
 
@@ -125,6 +130,8 @@ public final class Content
         final Map<String, WarGoalDef> warGoals = new LinkedHashMap<>();
         final Map<String, PeaceTermDef> peaceTerms = new LinkedHashMap<>();
         final Map<String, GovEventDef> govEvents = new LinkedHashMap<>();
+        final Map<String, TerrainCostDef> terrainCosts = new LinkedHashMap<>();
+        final Map<String, ExpansionDriveDef> expansionDrives = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -213,6 +220,16 @@ public final class Content
                     case "government_events" -> put(govEvents, id, GSON.fromJson(json, GovEventDef.class), d -> {
                         d.id = id;
                         d.repair();
+                    });
+                    case "terrain_costs" -> put(terrainCosts, id, GSON.fromJson(json, TerrainCostDef.class), d -> {
+                        d.id = id;
+                        if (d.tags == null) d.tags = new java.util.ArrayList<>();
+                        if (d.type == null) d.type = "biome";
+                    });
+                    case "expansion_drive" -> put(expansionDrives, id, GSON.fromJson(json, ExpansionDriveDef.class), d -> {
+                        d.id = id;
+                        if (d.basis == null) d.basis = new java.util.ArrayList<>();
+                        if (d.tier == null) d.tier = "moderate";
                     });
                     default -> problems.add("unknown folder " + folder + " for " + id);
                 }

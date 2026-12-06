@@ -1,0 +1,10 @@
+{
+  "tier": "high",
+  "strength": 1.25,
+  "reach": 1.25,
+  "naval": false,
+  "basis": [
+    "basis-goals G5",
+    "basis-goals G4"
+  ]
+}

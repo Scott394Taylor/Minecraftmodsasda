@@ -1,0 +1,9 @@
+{
+  "tier": "low_consolidating",
+  "strength": 1.1,
+  "reach": 0.75,
+  "naval": false,
+  "basis": [
+    "basis-goals G9"
+  ]
+}

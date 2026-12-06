@@ -61,6 +61,7 @@ public final class NationsService
     private final WarService wars = new WarService(this, diplomacy);
     private final FactionService factions = new FactionService(this);
     private final FactionPanelService panel = new FactionPanelService(this);
+    private final TerritoryService territory = new TerritoryService(this);
     private final TickStats stats = new TickStats();
     private long ticks;
     private boolean coloniesSynced;
@@ -193,6 +194,12 @@ public final class NationsService
         return factions;
     }
 
+    /** Factions module 03: territory and borders, one engine per dimension. */
+    public TerritoryService territory()
+    {
+        return territory;
+    }
+
     /** The Faction panel's server side (spec 02 Phase 2). */
     public FactionPanelService panel()
     {
@@ -269,6 +276,7 @@ public final class NationsService
         governments.tick(ticks);
         wars.tick(ticks);
         factions.tick(ticks);
+        territory.tick(ticks);
         if (NationsConfig.SPAWNING.get())
         {
             if (ticks % 40 == 0)

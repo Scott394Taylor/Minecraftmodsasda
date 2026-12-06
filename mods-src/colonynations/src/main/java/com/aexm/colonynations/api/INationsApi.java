@@ -68,6 +68,19 @@ public interface INationsApi
      */
     List<String> goals(String factionId);
 
+    /**
+     * Territory (spec 03 Public API): the faction holding a chunk (chunk coordinates) in a dimension such as
+     * "minecraft:overworld"; empty if nobody holds it or territory is off. Territory is political only: it never
+     * changes MineColonies claims or protection.
+     */
+    Optional<String> territoryOwner(String dimension, int chunkX, int chunkZ);
+
+    /** Territory: true if the chunk's runner-up is within the contested margin of its holder. */
+    boolean territoryContested(String dimension, int chunkX, int chunkZ);
+
+    /** Territory: how many chunks a faction holds in a dimension. */
+    int territorySize(String factionId, String dimension);
+
     /** {@code stage}: negotiating, funding, building, complete, decaying. */
     record ProjectInfo(String id, String type, String nationA, String nationB, String stage, double condition) {}
 

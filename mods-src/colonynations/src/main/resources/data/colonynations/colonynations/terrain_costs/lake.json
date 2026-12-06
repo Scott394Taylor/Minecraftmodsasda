@@ -1,0 +1,8 @@
+{
+  "type": "depth",
+  "priority": 30,
+  "minDepth": 3,
+  "cost": 3.0,
+  "water": "river",
+  "tags": []
+}

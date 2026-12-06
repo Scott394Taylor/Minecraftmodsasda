@@ -1,0 +1,10 @@
+{
+  "type": "biome",
+  "priority": 60,
+  "tags": [
+    "c:is_desert",
+    "c:is_badlands",
+    "minecraft:is_badlands"
+  ],
+  "cost": 2.0
+}

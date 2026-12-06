@@ -1,0 +1,10 @@
+{
+  "tier": "low_consolidating",
+  "strength": 1.1,
+  "reach": 0.75,
+  "naval": false,
+  "basis": [
+    "basis-mining_free_town S1",
+    "basis-mining_free_town S4"
+  ]
+}

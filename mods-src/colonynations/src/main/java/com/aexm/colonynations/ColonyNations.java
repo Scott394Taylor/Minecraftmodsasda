@@ -53,6 +53,7 @@ public final class ColonyNations
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, NationsDataLoader::register);
         NeoForge.EVENT_BUS.addListener(NationsCommands::register);
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, e -> NationsService.clear());
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Load.class, com.aexm.colonynations.core.TerritoryService::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, TalkService::onInteract);
         NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Post.class, TalkService::onDamage);
         NeoForge.EVENT_BUS.addListener(LivingDeathEvent.class, TalkService::onDeath);

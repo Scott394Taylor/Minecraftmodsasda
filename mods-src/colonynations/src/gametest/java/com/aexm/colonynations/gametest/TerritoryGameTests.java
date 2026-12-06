@@ -1,0 +1,464 @@
+package com.aexm.colonynations.gametest;
+
+import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.api.INationsApi;
+import com.aexm.colonynations.api.NationsApi;
+import com.aexm.colonynations.api.event.ChunkOwnerChangedEvent;
+import com.aexm.colonynations.api.event.TerritoryChangedEvent;
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.core.MineColoniesHooks;
+import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.core.TerritoryService;
+import com.aexm.colonynations.government.GovState;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.nation.PlayerNations;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.territory.Grid;
+import com.aexm.colonynations.territory.TerritoryCodec;
+import com.aexm.colonynations.territory.TerritoryEngine;
+import com.aexm.colonynations.worldgen.TerrainProbe;
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.IColonyManager;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Factions module 03 (Territory and Borders), Phase 1 in-game test (docs/territory/roadmap.md, Phase 1 exit criteria;
+ * spec 03 deliverable 6). Two real MineColonies colonies, owned by two {@link QuietPlayer}s and so in two factions,
+ * stand 24 chunks apart, and an abstract AI town (no blocks, nothing loaded) stands 50 chunks east of the second. The
+ * territory engine is run slice by slice with the configured tick budget until it is idle, then:
+ * <ol>
+ *   <li><b>Claims inside</b>: every chunk MineColonies says a colony claims (and that is loaded) is held by that
+ *       colony's faction, and so is the town hall chunk.</li>
+ *   <li><b>Borders</b>: the land near each colony is its own faction's; both factions hold land; the API answers.</li>
+ *   <li><b>No chunk loaded or generated</b>: after every slice, no chunk the engine estimated from the generator
+ *       (farther than {@value #FAR} chunks from a force-loaded one, which covers the whole footprint of the abstract
+ *       town) has a chunk holder at any status. Force-loaded chunks give their neighbours chunk holders at lower
+ *       statuses for some distance, which is why the colonies' own footprints are not checked.</li>
+ *   <li><b>Events and save</b>: owner-change and territory-change events were posted for both factions, and the save
+ *       format gives back the same owners.</li>
+ *   <li><b>Tick cost</b>: slice times are logged (the 95th percentile must stay under 2 ms with the 500 us budget).</li>
+ * </ol>
+ * The mountain ridge, ocean strait, river snap and hysteresis cases need terrain the superflat GameTest world does not
+ * have; they run as unit tests on synthetic worlds (TerritoryTest). Lines starting with
+ * {@code [colonynations-test] territory} in the log tell what happened.
+ */
+@GameTestHolder(ColonyNations.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class TerritoryGameTests
+{
+    private static final int X = 200_000;
+    private static final int Z = 12_000;
+    /** Blocks between the two colonies (24 chunks). */
+    private static final int GAP = 384;
+    /** Blocks from the second colony to the abstract AI town (50 chunks). */
+    private static final int AI_GAP = 800;
+    /**
+     * Chunks from a force-loaded chunk within which chunk holders may exist because of the force ticket (vanilla gives
+     * neighbours lower generation statuses out to roughly 11 to 13 chunks; 20 leaves room).
+     */
+    private static final int FAR = 20;
+    private static final String AI_NATION = "cn_territory_test";
+    private static final String AI_TOWN = "cn_territory_test_town";
+    /** Wall time of slices per server tick while the test drives the engine. */
+    private static final long TICK_WORK_NANOS = 40_000_000L;
+
+    private static final List<String> SEEN = Collections.synchronizedList(new ArrayList<>());
+    private static boolean listening;
+
+    private TerritoryGameTests()
+    {
+    }
+
+    private static synchronized void listen()
+    {
+        if (listening)
+        {
+            return;
+        }
+        listening = true;
+        NeoForge.EVENT_BUS.addListener(ChunkOwnerChangedEvent.class, e -> {
+            if (e.chunkX() >= (X >> 4) - 40 && e.chunkX() <= ((X + GAP + AI_GAP) >> 4) + 40)
+            {
+                SEEN.add("owner:" + e.to());
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(TerritoryChangedEvent.class, e -> SEEN.add("region:" + e.regionX() + "," + e.regionZ()));
+    }
+
+    private enum Stage
+    {
+        SETUP,
+        RUN,
+        DONE,
+        FAILED
+    }
+
+    private static final class Scenario implements Runnable
+    {
+        final ServerLevel level;
+        final String dim;
+        final List<long[]> forced = new ArrayList<>();
+        final List<IColony> made = new ArrayList<>();
+        final List<Long> slices = new ArrayList<>();
+        Stage stage = Stage.SETUP;
+        String failure;
+        IColony a;
+        IColony b;
+        String fa;
+        String fb;
+        WorldState state;
+        int ticks;
+        int estimatedChecked;
+
+        Scenario(final ServerLevel level)
+        {
+            this.level = level;
+            this.dim = level.dimension().location().toString();
+        }
+
+        void note(final String line)
+        {
+            ColonyNations.LOGGER.info("[colonynations-test] territory: {}", line);
+        }
+
+        static void check(final boolean ok, final String what)
+        {
+            if (!ok)
+            {
+                throw new IllegalStateException(what);
+            }
+        }
+
+        void fail(final String why)
+        {
+            failure = why;
+            note("FAILED " + failure);
+            stage = Stage.FAILED;
+            release();
+        }
+
+        @Override
+        public void run()
+        {
+            try
+            {
+                final NationsService svc = NationsService.of(level.getServer());
+                switch (stage)
+                {
+                    case SETUP -> setup(svc);
+                    case RUN -> drive(svc);
+                    default -> {
+                    }
+                }
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.error("[colonynations-test] territory threw", e);
+                fail(e instanceof IllegalStateException ? e.getMessage() : e.toString());
+            }
+        }
+
+        private IColony colony(final NationsService svc, final ServerPlayer owner, final int x, final String name)
+        {
+            forceLoad(x, Z, 2);
+            final IColony c = IColonyManager.getInstance().createColony(level, new BlockPos(x, TerrainProbe.baseHeight(level, x, Z), Z), owner, name,
+                "Caledonia");
+            check(c != null, "colony " + name + " was not created");
+            made.add(c);
+            c.getPackageManager().removeImportantColonyPlayer(owner);
+            c.getPackageManager().removeCloseSubscriber(owner);
+            MineColoniesHooks.registerPlayerColony(svc, c);
+            return c;
+        }
+
+        private Settlement settlement(final WorldState state, final IColony c)
+        {
+            final Settlement s = PlayerNations.find(state, dim, c.getID());
+            check(s != null, "no settlement for colony " + c.getName());
+            return s;
+        }
+
+        /** An AI faction with one abstract town far from every loaded chunk (the FactionNetworkGameTests pattern). */
+        private void abstractTown(final WorldState state)
+        {
+            final Nation n = new Nation();
+            n.id = AI_NATION;
+            n.name = "Farholt Test";
+            n.leaderName = "Konrad";
+            n.government = "monarchy";
+            n.gov = new GovState();
+            final Settlement s = new Settlement();
+            s.id = AI_TOWN;
+            s.nation = n.id;
+            s.name = "Farholt";
+            s.dimension = dim;
+            s.x = X + GAP + AI_GAP;
+            s.z = Z;
+            s.population = 10;
+            s.morale = 60;
+            s.state = SettlementState.ABSTRACT;
+            n.settlements.add(s.id);
+            n.capital = s.id;
+            state.nations.put(n.id, n);
+            state.settlements.put(s.id, s);
+        }
+
+        private void setup(final NationsService svc)
+        {
+            check(NationsConfig.territory(), "the Territory module (territory.enabled) is off");
+            listen();
+            SEEN.clear();
+            state = svc.state();
+            a = colony(svc, QuietPlayer.create(level, "CNMarchA"), X, "Westmarch");
+            b = colony(svc, QuietPlayer.create(level, "CNMarchB"), X + GAP, "Eastmarch");
+            fa = settlement(state, a).nation;
+            fb = settlement(state, b).nation;
+            check(fa != null && fb != null && !fa.equals(fb), "the two colonies are not in two factions: " + fa + ", " + fb);
+            abstractTown(state);
+            svc.territory().refreshNow();
+            check(svc.territory().dim(dim) != null, "no territory engine for " + dim);
+            note("colonies " + a.getName() + " (" + fa + ") and " + b.getName() + " (" + fb + ") stand " + (GAP >> 4) + " chunks apart");
+            stage = Stage.RUN;
+        }
+
+        private void drive(final NationsService svc)
+        {
+            final TerritoryService ts = svc.territory();
+            final TerritoryEngine engine = ts.dim(dim).engine;
+            final long budget = NationsConfig.TERRITORY_BUDGET_MICROS.get() * 1000L;
+            final long end = System.nanoTime() + TICK_WORK_NANOS;
+            while (!engine.idle() && System.nanoTime() < end)
+            {
+                slices.add(ts.stepOnce(dim, budget));
+            }
+            ticks++;
+            noChunkMade(engine);
+            if (engine.idle())
+            {
+                verify(svc, engine);
+                stage = Stage.DONE;
+                release();
+                note("PASSED");
+            }
+            else
+            {
+                check(ticks < 1500, "the engine was not idle after " + ticks + " ticks (" + engine.queued() + " fields queued)");
+            }
+        }
+
+        /** No chunk the engine estimated, far from the force-loaded ones, has a chunk holder at any status. */
+        private void noChunkMade(final TerritoryEngine engine)
+        {
+            final int ax = X >> 4;
+            final int cx = (X + GAP + AI_GAP) >> 4;
+            final int cz = Z >> 4;
+            for (int x = ax - 30; x <= cx + 30; x++)
+            {
+                for (int z = cz - 30; z <= cz + 30; z++)
+                {
+                    if (!engine.terrain.sampled(x, z) || engine.terrain.real(x, z) || nearForced(x, z))
+                    {
+                        continue;
+                    }
+                    check(level.getChunk(x, z, ChunkStatus.EMPTY, false) == null,
+                        "chunk " + x + "," + z + " has a chunk holder after the engine estimated it (slice " + slices.size() + ")");
+                    estimatedChecked++;
+                }
+            }
+        }
+
+        private boolean nearForced(final int x, final int z)
+        {
+            for (final long[] f : forced)
+            {
+                if (Math.max(Math.abs(x - f[0]), Math.abs(z - f[1])) <= FAR)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void verify(final NationsService svc, final TerritoryEngine engine)
+        {
+            final INationsApi api = NationsApi.get().orElseThrow();
+            final int cz = Z >> 4;
+            final int ax = X >> 4;
+            final int bx = (X + GAP) >> 4;
+
+            // 1. Claims inside.
+            int claimsA = 0;
+            int claimsB = 0;
+            for (final long rk : engine.claims.regionKeys())
+            {
+                final int[] cells = engine.claims.region(rk);
+                for (int i = 0; i < cells.length; i++)
+                {
+                    if (cells[i] != a.getID() && cells[i] != b.getID())
+                    {
+                        continue;
+                    }
+                    final int x = Grid.cellX(Grid.x(rk), i);
+                    final int z = Grid.cellZ(Grid.z(rk), i);
+                    final String want = cells[i] == a.getID() ? fa : fb;
+                    check(want.equals(engine.map.ownerAt(x, z)), "claimed chunk " + x + "," + z + " of colony " + cells[i] + " is held by "
+                        + engine.map.ownerAt(x, z) + ", not " + want);
+                    if (cells[i] == a.getID())
+                    {
+                        claimsA++;
+                    }
+                    else
+                    {
+                        claimsB++;
+                    }
+                }
+            }
+            check(claimsA > 0 && claimsB > 0, "no claims recorded: " + claimsA + " / " + claimsB);
+            check(fa.equals(api.territoryOwner(dim, ax, cz).orElse(null)) && fb.equals(api.territoryOwner(dim, bx, cz).orElse(null)),
+                "town hall chunks are held by " + api.territoryOwner(dim, ax, cz) + " / " + api.territoryOwner(dim, bx, cz));
+            note("claimed chunks inside their own territory: " + claimsA + " of " + a.getName() + ", " + claimsB + " of " + b.getName());
+
+            // 2. Borders.
+            check(fa.equals(engine.map.ownerAt(ax + 6, cz)) && fb.equals(engine.map.ownerAt(bx - 6, cz)),
+                "near land: " + engine.map.ownerAt(ax + 6, cz) + " / " + engine.map.ownerAt(bx - 6, cz));
+            final int sizeA = api.territorySize(fa, dim);
+            final int sizeB = api.territorySize(fb, dim);
+            check(sizeA > claimsA && sizeB > claimsB, "territory sizes " + sizeA + " / " + sizeB);
+            int border = -1;
+            for (int x = ax; x <= bx; x++)
+            {
+                if (!fa.equals(engine.map.ownerAt(x, cz)))
+                {
+                    border = x - ax;
+                    break;
+                }
+            }
+            note("territory " + sizeA + " and " + sizeB + " chunks; on the line between the town halls " + fa + " holds the first "
+                + border + " chunks; " + engine.map.contestedCount() + " contested chunks in the dimension");
+
+            // 3. No chunk loaded or generated (checked after every slice).
+            final int tx = (X + GAP + AI_GAP) >> 4;
+            check(AI_NATION.equals(engine.map.ownerAt(tx, cz)) && AI_NATION.equals(engine.map.ownerAt(tx - 6, cz)),
+                "the abstract town's land is held by " + engine.map.ownerAt(tx, cz));
+            final int aiSize = api.territorySize(AI_NATION, dim);
+            check(estimatedChecked >= aiSize && aiSize > 100, "only " + estimatedChecked + " chunk checks for an abstract territory of " + aiSize);
+            note("abstract town holds " + aiSize + " chunks; chunk holders checked after every slice: " + estimatedChecked
+                + " checks, none found; " + engine.terrain.sampledCount()
+                + " chunks sampled, " + engine.terrain.realCount() + " from loaded chunks");
+
+            // 4. Events and save.
+            check(SEEN.contains("owner:" + fa) && SEEN.contains("owner:" + fb) && SEEN.contains("owner:" + AI_NATION),
+                "owner-change events: " + SEEN.size());
+            check(SEEN.stream().anyMatch(s -> s.startsWith("region:")), "no TerritoryChangedEvent");
+            try
+            {
+                final byte[] data = TerritoryCodec.write(engine);
+                final TerritoryEngine copy = new TerritoryEngine(engine.rules(), engine.params());
+                TerritoryCodec.read(copy, data);
+                for (int x = ax - 20; x <= tx + 20; x++)
+                {
+                    for (int z = cz - 20; z <= cz + 20; z++)
+                    {
+                        final String o = engine.map.ownerAt(x, z);
+                        check(o == null ? copy.map.ownerAt(x, z) == null : o.equals(copy.map.ownerAt(x, z)), "save changed the owner of " + x + ","
+                            + z);
+                        check(engine.claims.get(x, z) == copy.claims.get(x, z), "save changed the claim of " + x + "," + z);
+                    }
+                }
+                note("save: " + data.length + " bytes for " + engine.terrain.sampledCount() + " sampled chunks; owners and claims come back the same");
+            }
+            catch (final java.io.IOException e)
+            {
+                throw new IllegalStateException("save round trip failed: " + e);
+            }
+
+            // 5. Tick cost.
+            final List<Long> sorted = new ArrayList<>(slices);
+            Collections.sort(sorted);
+            final long p95 = sorted.get(Math.min(sorted.size() - 1, (int) Math.floor(sorted.size() * 0.95)));
+            final long max = sorted.get(sorted.size() - 1);
+            final double perSample = engine.sampledTotal() == 0 ? 0 : engine.sampleNanos() / 1000.0 / engine.sampledTotal();
+            note(String.format(Locale.ROOT, "%d slices over %d ticks with a %d us budget: 95th percentile %.0f us, max %.0f us; "
+                    + "%d fields, %d evaluations; mean sample %.1f us (superflat generator)", slices.size(), ticks,
+                NationsConfig.TERRITORY_BUDGET_MICROS.get(), p95 / 1000.0, max / 1000.0, engine.fieldRuns(), engine.evaluations(), perSample));
+            check(p95 < 2_000_000L, "95th percentile slice " + p95 / 1000 + " us is over 2 ms");
+        }
+
+        private void forceLoad(final int x, final int z, final int radius)
+        {
+            final int cx = x >> 4;
+            final int cz = z >> 4;
+            for (int dx = -radius; dx <= radius; dx++)
+            {
+                for (int dz = -radius; dz <= radius; dz++)
+                {
+                    level.setChunkForced(cx + dx, cz + dz, true);
+                    level.getChunk(cx + dx, cz + dz);
+                    forced.add(new long[] {cx + dx, cz + dz});
+                }
+            }
+        }
+
+        void release()
+        {
+            for (final IColony c : made)
+            {
+                try
+                {
+                    IColonyManager.getInstance().deleteColonyByDimension(c.getID(), false, level.dimension());
+                }
+                catch (final RuntimeException e)
+                {
+                    ColonyNations.LOGGER.warn("[colonynations-test] territory: could not delete colony {}: {}", c.getID(), e.toString());
+                }
+            }
+            made.clear();
+            for (final long[] c : forced)
+            {
+                level.setChunkForced((int) c[0], (int) c[1], false);
+            }
+            forced.clear();
+            if (state != null)
+            {
+                state.nations.remove(AI_NATION);
+                state.settlements.remove(AI_TOWN);
+            }
+            NationsGameTests.undrive(this);
+        }
+    }
+
+    /** Spec 03 Phase 1 exit criteria on a real server: claims inside, no chunk loaded or generated, events, save, tick cost. */
+    @GameTest(template = "empty", timeoutTicks = 2000, batch = "colonynations_territory")
+    public static void territoryClaimsAndChunkSafety(final GameTestHelper helper)
+    {
+        final ServerLevel level = helper.getLevel();
+        final Scenario sc = new Scenario(level);
+        NationsGameTests.drive(sc);
+        helper.succeedWhen(() -> {
+            if (sc.stage == Stage.FAILED)
+            {
+                throw new GameTestAssertException(sc.failure);
+            }
+            if (sc.stage != Stage.DONE)
+            {
+                throw new GameTestAssertException("waiting: " + sc.stage);
+            }
+        });
+    }
+}

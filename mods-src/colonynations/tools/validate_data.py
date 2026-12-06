@@ -25,7 +25,7 @@ FOLDERS = {
     "settlement_roles": "settlement_role", "goals": "goal", "goal_interactions": "goal_interaction",
     "policies": "policy", "leader_lines": "leader_lines",
     "casus_belli": "casus_belli", "war_goals": "war_goal", "peace_terms": "peace_term",
-    "government_events": "government_event",
+    "government_events": "government_event", "terrain_costs": "terrain_cost", "expansion_drive": "expansion_drive",
 }
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
 STANDINGS = ["hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"]
@@ -136,6 +136,40 @@ def role_checks(data, lang, need):
 GOAL_ACTIONS = ["found_settlement", "propose_trade", "send_missionaries", "raid", "demand_tribute", "build_road"]
 GOAL_NEEDS = ["food", "housing", "defense", "production", "prestige"]
 TERRAIN = ["coastal", "riverine", "island", "mountain", "plains", "forest", "desert", "inland"]
+
+
+def territory_checks(mod_dir, data, lang, need):
+    """Factions module 03 (Territory, docs/territory/design.md): every government has an expansion drive whose tier
+    cites the Historical Basis appendix (spec 00 Rule 1), one fallback terrain rule, ocean and river rules, terrain
+    names in the lang file."""
+    basis_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
+    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    for gov in data["governments"]:
+        need(gov in data["expansion_drive"], f"government {gov}: no expansion_drive file (spec 03 section 2.5)")
+    for gid, d in data["expansion_drive"].items():
+        need(gid in data["governments"], f"expansion_drive {gid}: unknown government")
+        need(d["basis"] or d.get("unverified"), f"expansion_drive {gid}: tier {d['tier']} cites nothing and is not marked unverified")
+        for one in d["basis"]:
+            anchor, label = one.split(" ")
+            mark = f'<a id="{anchor}"></a>'
+            section = basis.split(mark, 1)[1].split('<a id="basis-', 1)[0] if mark in basis else ""
+            need(section, f"expansion_drive {gid}: Historical Basis anchor {anchor} not found")
+            need(f"\n- {label} " in section, f"expansion_drive {gid}: {anchor} lists no source {label}")
+            if anchor not in ("basis-goals", "basis-expansion"):
+                need(anchor == f"basis-{gid}", f"expansion_drive {gid}: cites {anchor}, another government's section")
+        need(f"| {gid} |" in basis.split('<a id="basis-expansion"></a>', 1)[-1], f"expansion_drive {gid}: no row in Historical Basis section 15")
+    rules = data["terrain_costs"]
+    fallbacks = [t for t, r in rules.items() if r["type"] == "biome" and not r.get("tags")]
+    need(len(fallbacks) == 1, f"terrain_costs: need exactly one biome rule without tags (the fallback), found {fallbacks}")
+    need(any(r.get("water") == "ocean" for r in rules.values()), "terrain_costs: no ocean rule")
+    need(any(r.get("water") == "river" for r in rules.values()), "terrain_costs: no river rule")
+    need(sum(1 for r in rules.values() if r["type"] == "road") <= 1, "terrain_costs: more than one road rule")
+    for tid, r in rules.items():
+        if r["type"] in ("biome", "depth"):
+            need(f"colonynations.terrain.{tid}" in lang, f"terrain_costs {tid}: no lang key colonynations.terrain.{tid}")
+        if "maxCost" in r:
+            need(r["maxCost"] >= r["cost"], f"terrain_costs {tid}: maxCost below cost")
+            need(r.get("slopeFull", 1.5) > r.get("slopeMin", 0), f"terrain_costs {tid}: slopeFull must be above slopeMin")
 
 
 def goal_checks(mod_dir, data, lang, need):
@@ -510,6 +544,7 @@ def main(mod_dir):
     leader_line_checks(mod_dir, data, lang, need)
     war_checks(mod_dir, data, lang, need)
     gov_event_checks(mod_dir, data, lang, need)
+    territory_checks(mod_dir, data, lang, need)
     content_rule_checks(data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):

@@ -1,0 +1,11 @@
+{
+  "type": "biome",
+  "priority": 70,
+  "tags": [
+    "c:is_hill",
+    "minecraft:is_hill",
+    "c:is_windswept",
+    "c:is_plateau"
+  ],
+  "cost": 2.0
+}

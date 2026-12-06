@@ -1,0 +1,186 @@
+package com.aexm.colonynations.command;
+
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.core.TerritoryService;
+import com.aexm.colonynations.data.ExpansionDriveDef;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.territory.Influence;
+import com.aexm.colonynations.territory.TerritoryEngine;
+import com.aexm.colonynations.territory.TerritoryInputs;
+import com.aexm.colonynations.territory.TerritoryMap;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.ChunkPos;
+
+import java.util.Locale;
+
+/**
+ * {@code /colonynations territory ...} (Factions module 03 Phase 1, admin): who holds the chunk you stand in and why,
+ * statistics, one faction's territory, and a full recompute (spec 03: "full recompute only on admin command").
+ */
+public final class TerritoryCommands
+{
+    private TerritoryCommands()
+    {
+    }
+
+    static LiteralArgumentBuilder<CommandSourceStack> node()
+    {
+        return Commands.literal("territory").requires(s -> s.hasPermission(2)).executes(TerritoryCommands::here)
+            .then(Commands.literal("stats").executes(TerritoryCommands::stats))
+            .then(Commands.literal("recompute").executes(TerritoryCommands::recompute))
+            .then(Commands.literal("now").executes(TerritoryCommands::now))
+            .then(Commands.literal("faction").then(Commands.argument("faction", StringArgumentType.word()).executes(TerritoryCommands::faction)));
+    }
+
+    private static TerritoryService.Dim dim(final CommandContext<CommandSourceStack> ctx)
+    {
+        if (!NationsConfig.loaded() || !NationsConfig.ENABLED.get() || !NationsConfig.territory())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.territory.off"));
+            return null;
+        }
+        final String id = ctx.getSource().getLevel().dimension().location().toString();
+        final TerritoryService.Dim d = NationsService.of(ctx.getSource().getServer()).territory().dim(id);
+        if (d == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.territory.unknown", id));
+        }
+        return d;
+    }
+
+    private static String r2(final double v)
+    {
+        return String.format(Locale.ROOT, "%.2f", v);
+    }
+
+    private static void say(final CommandContext<CommandSourceStack> ctx, final String key, final Object... args)
+    {
+        final Object[] text = new Object[args.length];
+        for (int i = 0; i < args.length; i++)
+        {
+            text[i] = args[i] instanceof Component ? args[i] : String.valueOf(args[i]);
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable(key, text), false);
+    }
+
+    private static Component name(final NationsService svc, final String faction)
+    {
+        final Nation n = faction == null ? null : svc.state().nation(faction);
+        return Component.literal(n == null ? String.valueOf(faction) : n.name);
+    }
+
+    private static int here(final CommandContext<CommandSourceStack> ctx)
+    {
+        final TerritoryService.Dim d = dim(ctx);
+        if (d == null)
+        {
+            return 0;
+        }
+        final NationsService svc = NationsService.of(ctx.getSource().getServer());
+        final ChunkPos pos = new ChunkPos(net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()));
+        final TerritoryEngine e = d.engine;
+        final TerritoryMap m = e.map;
+        final String owner = m.ownerAt(pos.x, pos.z);
+        final Component held = owner == null ? Component.translatable("colonynations.command.territory.unheld")
+            : Component.translatable("colonynations.command.territory.held", name(svc, owner), r2(m.topInfluence(pos.x, pos.z)));
+        say(ctx, "colonynations.command.territory.here", pos.x, pos.z, held);
+        final String runner = m.runnerUpAt(pos.x, pos.z);
+        if (runner != null)
+        {
+            say(ctx, "colonynations.command.territory.runner", name(svc, runner), r2(m.secondInfluence(pos.x, pos.z)),
+                m.contested(pos.x, pos.z) ? Component.translatable("colonynations.command.territory.contested") : Component.literal(""));
+        }
+        if (m.pendingCount(pos.x, pos.z) > 0)
+        {
+            say(ctx, "colonynations.command.territory.pending", name(svc, m.pendingAt(pos.x, pos.z)), m.pendingCount(pos.x, pos.z),
+                e.params().hysteresisEvaluations());
+        }
+        final int rule = e.terrain.rule(pos.x, pos.z);
+        if (rule < 0)
+        {
+            say(ctx, "colonynations.command.territory.unsampled");
+        }
+        else
+        {
+            say(ctx, "colonynations.command.territory.terrain", Component.translatable("colonynations.terrain." + e.rules().rule(rule).id),
+                r2(e.cost(pos.x, pos.z, owner)), r2(e.terrain.slope(pos.x, pos.z)),
+                Component.translatable(e.terrain.real(pos.x, pos.z) ? "colonynations.command.territory.real" : "colonynations.command.territory.estimated"));
+        }
+        if (e.claims.get(pos.x, pos.z) != 0)
+        {
+            say(ctx, "colonynations.command.territory.claim", e.claims.get(pos.x, pos.z));
+        }
+        return 1;
+    }
+
+    private static int stats(final CommandContext<CommandSourceStack> ctx)
+    {
+        final TerritoryService.Dim d = dim(ctx);
+        if (d == null)
+        {
+            return 0;
+        }
+        final TerritoryEngine e = d.engine;
+        int held = 0;
+        int factions = 0;
+        for (final int c : e.map.counts())
+        {
+            held += c;
+            if (c > 0) factions++;
+        }
+        say(ctx, "colonynations.command.territory.stats", d.id, factions, held, e.map.contestedCount(), e.terrain.sampledCount(),
+            e.terrain.realCount(), e.queued(), r2(e.workNanos() / 1e6), r2(e.sampleNanos() / 1e6), e.sampledTotal(), e.evaluations());
+        return 1;
+    }
+
+    private static int faction(final CommandContext<CommandSourceStack> ctx)
+    {
+        final TerritoryService.Dim d = dim(ctx);
+        if (d == null)
+        {
+            return 0;
+        }
+        final NationsService svc = NationsService.of(ctx.getSource().getServer());
+        final String id = StringArgumentType.getString(ctx, "faction");
+        final Nation n = svc.state().nation(id);
+        final Influence.FactionInput in = d.engine.input(id);
+        if (n == null || in == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.territory.unknown", id));
+            return 0;
+        }
+        final ExpansionDriveDef drive = TerritoryInputs.drive(svc.content(), n);
+        say(ctx, "colonynations.command.territory.faction", Component.literal(n.name), d.engine.map.chunksOf(id).size(), in.sources.size(),
+            r2(in.strongest()), r2(in.lambda), in.naval, Component.translatable("colonynations.expansion." + drive.tier));
+        return 1;
+    }
+
+    private static int recompute(final CommandContext<CommandSourceStack> ctx)
+    {
+        final TerritoryService.Dim d = dim(ctx);
+        if (d == null)
+        {
+            return 0;
+        }
+        NationsService.of(ctx.getSource().getServer()).territory().recompute(d.id);
+        say(ctx, "colonynations.command.territory.recompute", d.id);
+        return 1;
+    }
+
+    private static int now(final CommandContext<CommandSourceStack> ctx)
+    {
+        final TerritoryService.Dim d = dim(ctx);
+        if (d == null)
+        {
+            return 0;
+        }
+        NationsService.of(ctx.getSource().getServer()).territory().runNow(d.id, 2000);
+        return stats(ctx);
+    }
+}

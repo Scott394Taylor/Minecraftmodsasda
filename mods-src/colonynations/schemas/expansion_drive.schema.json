@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "tier": {"enum": ["high", "moderate", "low_trade", "low_consolidating"]},
+    "strength": {"type": "number", "exclusiveMinimum": 0, "maximum": 4},
+    "reach": {"type": "number", "exclusiveMinimum": 0, "maximum": 4},
+    "naval": {"type": "boolean"},
+    "basis": {"type": "array", "items": {"type": "string", "pattern": "^basis-[a-z_]+ [A-Z][0-9]+$"}},
+    "unverified": {"type": "boolean"}
+  },
+  "required": ["tier", "strength", "reach", "naval", "basis"],
+  "additionalProperties": false
+}
