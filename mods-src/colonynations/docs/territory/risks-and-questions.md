@@ -23,8 +23,8 @@
 Open decisions of the spec, defaults kept and flagged:
 - **What adjacency also influences** (the author's unfinished sentence): default relations, conflict likelihood,
   trade and religious spread (Phase 4).
-- **Visibility mode default:** known factions only (built in Phase 2 with `everything` for admins; "explored only" is
-  Phase 3).
+- **Visibility mode default:** known factions only (built in Phase 2 with `everything` for admins; `explored` built
+  in Phase 3).
 - **Do borders restrict anything physically?** Default no: territory never touches MineColonies claims or protection
   (Phase 1 holds to it).
 - **Faction colour:** chosen at founding from the id, stepped away from factions within 2,000 blocks (Phase 2,
@@ -33,6 +33,15 @@ Open decisions of the spec, defaults kept and flagged:
   64 KB burst; both are server config. Measured: see the PR and the GameTest log.
 - **D-T8 Met, not heard of.** The layer shows factions the player has *met* (`insight` at least `MET`). A faction the
   player has only heard of stays off the map, as it has no card on the Faction panel either.
+- **D-T9 Mode "explored" (spec 03 section 3.3 "territory only in chunks you have explored").** Reading: every chunk
+  the player has not explored is blank, also for factions they know; a faction they have not met reaches their client
+  (name, colour, markers) only once its land is on a chunk they explored. "Explored" = within `exploreRadius` (8)
+  chunks of where the player has been, since the server has no record of what a client rendered; a simplification.
+  Explored chunks are recorded in every mode ([design.md](design.md) section 9.3).
+- **D-T10 Toast rules (spec 03 section 3.5 "toast on crossing a border (config)").** The toast shows on entering a
+  faction's land, not on leaving it, and not again for the same faction within 30 seconds of leaving it (client config
+  `enteringToastCooldownSeconds`; 0 = every crossing). It names only factions on the player's palette. The
+  `FactionEnteredEvent` fires on every crossing for every faction.
 
 ## Risks
 
@@ -53,3 +62,7 @@ Open decisions of the spec, defaults kept and flagged:
 | R-T13 | Draw order against claim layers (FTB Chunks x Xaero's Compat, OPAC) is `UNVERIFIED` | Territory is translucent (30 percent) so claims stay readable either way; in-game check |
 | R-T14 | `requiredMods` support in the pack's NeoForge 21.1.268 is `UNVERIFIED` (ground-truth section 1) | Mixin config is client-only and not required; without Xaero the target class never loads and Mixin only logs it |
 | R-T15 | A palette change (meeting a faction, a relation step) resends every region in the radius | Bounded by the burst and budget; regions are small (3 to 300 bytes typically) |
+| R-T16 | The Minimap's redraw path (`BuiltInHudModules` ... `requestRefresh`) is read from one addon's notes for Minimap 26.6.0, not from Xaero | CI compiles against 26.6.0, so the names exist there; every call is guarded and logged once. In-game check: territory appears on the Minimap within a second of joining and follows a border change |
+| R-T17 | Xaero's Minimap "Fair-Play" edition has another mod id (`xaerominimapfair`, `UNVERIFIED`) | The Minimap Mixin applies only with `xaerominimap` (the pack's edition, ground-truth section 1); the World Map layer, toast and schematic map work either way |
+| R-T18 | The crossing check runs every 10 ticks, so a player on a fast mount or elytra can skip a narrow strip of land without an event | Acceptable for a toast; mods needing every chunk should listen to their own movement events. The event says the chunk it saw |
+| R-T19 | Mode "explored": when the player first comes near an unmet faction's land the palette changes, and every region in the radius is resent | Same bound as R-T15; happens once per newly found faction |

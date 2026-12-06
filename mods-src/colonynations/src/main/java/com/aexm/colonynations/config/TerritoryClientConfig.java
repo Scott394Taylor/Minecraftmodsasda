@@ -24,6 +24,9 @@ public final class TerritoryClientConfig
     public static final ModConfigSpec.IntValue OUTLINE_WIDTH;
     public static final ModConfigSpec.IntValue MAP_CHUNK_PIXELS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> COLOR_OVERRIDES;
+    public static final ModConfigSpec.BooleanValue MINIMAP;
+    public static final ModConfigSpec.BooleanValue TOAST;
+    public static final ModConfigSpec.IntValue TOAST_COOLDOWN;
 
     static
     {
@@ -44,6 +47,11 @@ public final class TerritoryClientConfig
             .defineInRange("mapChunkPixels", 6, 1, 32);
         COLOR_OVERRIDES = b.comment("Your own colour for a faction, as \"faction_id=#RRGGBB\" (for example \"n12=#3366ff\"); others keep theirs.")
             .defineListAllowEmpty("colorOverrides", List.of(), () -> "n1=#3366ff", o -> o instanceof String s && parse(s) != null);
+        MINIMAP = b.comment("Also draw the territory layer on Xaero's Minimap, when it is installed (spec 03 section 3.5).").define("showOnMinimap", true);
+        TOAST = b.comment("Show \"You are entering [Faction]\" when you cross into a faction's territory (spec 03 section 3.5).")
+            .define("enteringToast", true);
+        TOAST_COOLDOWN = b.comment("Seconds after leaving a faction's land before entering it again shows the toast again (walking along a",
+            "ragged border shows it once).").defineInRange("enteringToastCooldownSeconds", 30, 0, 3600);
         b.pop();
         SPEC = b.build();
     }

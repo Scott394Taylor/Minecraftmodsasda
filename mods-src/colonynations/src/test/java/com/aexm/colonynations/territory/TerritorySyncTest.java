@@ -303,4 +303,108 @@ class TerritorySyncTest
         final List<SyncPlanner.Msg> other = p.tick(map, "nether", ids, 1, 100, 0, 30, 8, 20, List.of());
         assertInstanceOf(SyncPlanner.Palette.class, other.get(0), "a new dimension starts with a palette");
     }
+
+    @Test
+    void crossingsAreReportedAndTheToastWaitsOutRaggedBorders()
+    {
+        final EntryTracker t = new EntryTracker(200);
+        assertNull(t.update("o", "a", 0), "joining inside a territory is not a crossing");
+        assertNull(t.update("o", "a", 5));
+        EntryTracker.Crossing c = t.update("o", null, 10);
+        assertEquals(new EntryTracker.Crossing("a", null, false), c, "leaving into empty land: an event, no toast");
+        c = t.update("o", "b", 20);
+        assertEquals(new EntryTracker.Crossing(null, "b", true), c, "entering b: toast");
+        c = t.update("o", "a", 30);
+        assertEquals(new EntryTracker.Crossing("b", "a", false), c, "back into a 20 ticks after leaving it: event, no toast");
+        c = t.update("o", "b", 40);
+        assertFalse(c.announce(), "and back into b: still no toast");
+        c = t.update("o", "a", 400);
+        assertTrue(c.announce(), "a again long after leaving it: toast");
+        assertNull(t.update("nether", "c", 401), "a new dimension starts over");
+        assertTrue(t.update("nether", "d", 402).announce());
+        assertEquals("d", t.current());
+    }
+
+    @Test
+    void exploredChunksAreRememberedAndSaved() throws Exception
+    {
+        final ExploredSet e = new ExploredSet();
+        final List<Long> changed = new java.util.ArrayList<>();
+        assertEquals(25, e.markAround(-1, -1, 2, changed));
+        assertEquals(java.util.Set.of(Grid.key(-1, -1), Grid.key(0, -1), Grid.key(-1, 0), Grid.key(0, 0)), new java.util.HashSet<>(changed),
+            "the square crosses four regions");
+        assertTrue(e.has(-3, -3) && e.has(1, 1) && !e.has(2, 1));
+        changed.clear();
+        assertEquals(5, e.markAround(0, -1, 2, changed), "only the new column counts");
+        final ExploredSet back = ExploredSet.read(e.write());
+        assertEquals(e.count(), back.count());
+        assertTrue(back.has(2, 1) && !back.has(3, 1));
+        assertThrows(java.io.IOException.class, () -> ExploredSet.read(new byte[] {0, 0, 0, 9}));
+    }
+
+    @Test
+    void clientToastFromServerCrossingsSeedsWhereThePlayerWas()
+    {
+        // TerritoryClient.onCrossing: update(from) then update(to) for each server message
+        final EntryTracker t = new EntryTracker(600);
+        assertNull(t.update("o", null, 0), "first message: the player was in nobody's land");
+        final EntryTracker.Crossing first = t.update("o", "a", 0);
+        assertEquals(new EntryTracker.Crossing(null, "a", true), first, "the very first crossing after joining shows the toast");
+        assertNull(t.update("o", "a", 10), "the next message starts where the last one ended: nothing new");
+        assertFalse(t.update("o", null, 10).announce());
+        assertNull(t.update("o", null, 15), "a missed message is taken from the next one's from");
+        assertFalse(t.update("o", "a", 15).announce(), "back into a within the cooldown: no toast");
+    }
+
+    @Test
+    void exploredModeHidesUnexploredChunksAndFindsFactionsOnExploredOnes()
+    {
+        final TerritoryMap map = new TerritoryMap();
+        final short a = (short) map.index("a");
+        final short b = (short) map.index("b");
+        for (int x = 0; x < 32; x++)
+        {
+            map.owner.set(x, 0, x < 16 ? a : b);
+        }
+        map.runnerUp.set(5, 0, b);
+        map.flags.set(5, 0, TerritoryMap.CONTESTED);
+        final long rk = Grid.regionKey(0, 0);
+        final ExploredSet explored = new ExploredSet();
+        final java.util.Set<String> unseen = new java.util.LinkedHashSet<>();
+
+        assertNull(TerritoryView.cells(map, rk, Map.of("a", 1), explored, unseen), "nothing explored: nothing shown");
+        assertTrue(unseen.isEmpty(), "and nothing found");
+
+        explored.mark(4, 0);
+        explored.mark(5, 0);
+        final int[] cells = TerritoryView.cells(map, rk, Map.of("a", 1), explored, unseen);
+        assertNotNull(cells);
+        assertEquals(RegionCodec.cell(1, 0), cells[Grid.cell(4, 0)]);
+        assertEquals(RegionCodec.cell(1, 0), cells[Grid.cell(5, 0)], "challenger b not in the palette: not shown as contested");
+        assertEquals(0, cells[Grid.cell(6, 0)], "an unexplored chunk of a known faction is hidden");
+        assertEquals(java.util.Set.of("b"), unseen, "b contests an explored chunk: found");
+
+        unseen.clear();
+        explored.mark(20, 0);
+        TerritoryView.cells(map, rk, Map.of("a", 1, "b", 2), explored, unseen);
+        assertTrue(unseen.isEmpty(), "factions already in the palette are not reported");
+
+        // the planner reports the found factions once, and only while it filters by explored chunks
+        final SyncPlanner p = new SyncPlanner(100000, 100000);
+        p.setExplored(explored);
+        p.tick(map, "o", List.of("a"), 1, 0, 0, 2, 8, 20, List.of());
+        final List<SyncPlanner.Msg> out = p.tick(map, "o", List.of("a"), 1, 0, 0, 2, 8, 20, List.of());
+        assertEquals(1, out.size());
+        final int[] sent = RegionCodec.decode(((SyncPlanner.Region) out.get(0)).data());
+        assertEquals(RegionCodec.cell(1, 0), sent[Grid.cell(4, 0)]);
+        assertEquals(0, sent[Grid.cell(20, 0)], "b's explored chunk stays empty until b is in the palette");
+        assertEquals(java.util.Set.of("b"), p.drainUnseen());
+        assertEquals(java.util.Set.of(), p.drainUnseen(), "emptied by the call");
+
+        final SyncPlanner known = new SyncPlanner(100000, 100000);
+        known.tick(map, "o", List.of("a"), 1, 0, 0, 2, 8, 20, List.of());
+        final int[] all = RegionCodec.decode(((SyncPlanner.Region) known.tick(map, "o", List.of("a"), 1, 0, 0, 2, 8, 20, List.of()).get(0)).data());
+        assertEquals(RegionCodec.cell(1, 0), all[Grid.cell(6, 0)], "mode known: every chunk of a known faction");
+        assertEquals(java.util.Set.of(), known.drainUnseen(), "mode known never reports unmet factions");
+    }
 }

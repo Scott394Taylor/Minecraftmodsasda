@@ -62,5 +62,8 @@ public final class NationsNetwork
             ctx.enqueueWork(() -> TerritoryClient.onPalette(payload)));
         registrar.playToClient(TerritoryRegionPayload.TYPE, TerritoryRegionPayload.CODEC, (payload, ctx) ->
             ctx.enqueueWork(() -> TerritoryClient.onRegion(payload)));
+        // Phase 3: border crossings for the "You are entering [Faction]" toast (unmet factions are sent as "").
+        registrar.playToClient(TerritoryCrossingPayload.TYPE, TerritoryCrossingPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> TerritoryClient.onCrossing(payload)));
     }
 }

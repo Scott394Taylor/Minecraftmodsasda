@@ -57,6 +57,8 @@ public final class SyncPlanner
     private final Map<Long, Integer> sent = new HashMap<>();
     private final ArrayDeque<Long> dirty = new ArrayDeque<>();
     private final Set<Long> dirtySet = new LinkedHashSet<>();
+    private ExploredSet explored;
+    private final Set<String> unseen = new LinkedHashSet<>();
     private List<Long> sweep = List.of();
     private int cursor;
     private int rest;
@@ -160,6 +162,30 @@ public final class SyncPlanner
         return out;
     }
 
+    /**
+     * Visibility mode "explored only" (spec 03 section 3.3): only chunks in {@code set} are shown; null shows every
+     * chunk. The service passes the regions the player newly explored as changed, so they are checked at once.
+     */
+    public void setExplored(final ExploredSet set)
+    {
+        this.explored = set;
+    }
+
+    /**
+     * Factions found on chunks the player explored that are not in the palette (only while {@link #setExplored} is
+     * set); emptied by the call. The service adds them to the palette, which then goes out again.
+     */
+    public Set<String> drainUnseen()
+    {
+        if (unseen.isEmpty())
+        {
+            return Set.of();
+        }
+        final Set<String> out = new LinkedHashSet<>(unseen);
+        unseen.clear();
+        return out;
+    }
+
     /** Counts a palette message's bytes against the budget (the service knows its encoded size). */
     public void spend(final int bytes)
     {
@@ -171,7 +197,7 @@ public final class SyncPlanner
         final int rx = Grid.x(rk);
         final int rz = Grid.z(rk);
         final boolean inside = Math.max(Math.abs(rx - crx), Math.abs(rz - crz)) <= radius;
-        final int[] cells = inside && map != null ? TerritoryView.cells(map, rk, palette) : null;
+        final int[] cells = inside && map != null ? TerritoryView.cells(map, rk, palette, explored, explored == null ? null : unseen) : null;
         if (cells == null)
         {
             return sent.remove(rk) != null ? new Region(dimension, rx, rz, new byte[0]) : null;

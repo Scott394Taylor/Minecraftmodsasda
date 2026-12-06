@@ -76,6 +76,9 @@ dependencies {
     // Xaero's World Map, the pack's file, for the territory layer (spec 03 Phase 2). Compile only, never shipped or run in
     // the tests: the layer's classes load only on a client that has the map (see colonynations.worldmap.mixins.json).
     compileOnly "curse.maven:xaeros-world-map-317780:${xaero_worldmap_file}"
+    // Xaero's Minimap, the pack's file, for the same layer at minimap scale (Phase 3). Compile only, as above
+    // (colonynations.minimap.mixins.json).
+    compileOnly "curse.maven:xaeros-minimap-263420:${xaero_minimap_file}"
 
     // Runtime only, for the gameTestServer run. MineColonies 1.1.1420 requires these three libraries in its
     // neoforge.mods.toml (the same four jars Colony Freight's in-game tests run with).

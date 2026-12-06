@@ -205,7 +205,7 @@ D_max = 8 ln(20 / 0.25) = 8 ln 80 = **35.1**.
   (I = 20 e^(-31/8) = 0.415). a holds the strait and the far shore up to x = 20 (D = 35, I = 0.252). **Coasts become
   borders unless the faction has naval capacity**, which lets coastal factions hold islands and opposite shores.
 
-## 7. Tests (Phases 1 and 2)
+## 7. Tests (Phases 1 to 3)
 
 - Unit (`src/test/.../territory/TerritoryTest.java`, 16 tests): grid packing, the terrain table, the strength example,
   every government's drive, flat midpoint, ridge (6.1), strait (6.2), river snap (3.3), hysteresis (3 evaluations, no
@@ -225,8 +225,15 @@ D_max = 8 ln(20 / 0.25) = 8 ln 80 = **35.1**.
   the real palette rule, planner and config: the palette holds that faction only, every chunk it holds is sent, no
   chunk of the other two reaches the payload and no challenger shows; bytes and ticks until steady state are logged;
   after meeting the second faction both appear and contested chunks between them carry both colours.
-- Not testable in CI: the Xaero drawing itself (no client in CI). In-game checks for Scott: R-T11 edge order, R-T13
-  draw order, the layer key, the schematic map.
+- Phase 3 unit (`TerritorySyncTest`, 4 more, 13 in all): crossings and the toast cooldown on a ragged border
+  (`EntryTracker`), the client's toast sequence built from server crossing messages, explored chunks remembered and
+  saved (`ExploredSet`), and mode "explored" (unexplored chunks blank even for a known faction, factions found on
+  explored chunks reported once, mode "known" never reports them).
+- Phase 3 in game (same GameTest, step 6): the viewer who met one faction, in mode "explored", has been near the other
+  colony's town hall only: no unexplored chunk is sent, every explored chunk with a holder is, the faction whose land
+  they explored joins their palette, and the palette names no faction they neither met nor came near.
+- Not testable in CI: the Xaero drawing itself and the toast (no client in CI). In-game checks for Scott: R-T11 edge
+  order, R-T13 draw order, the layer key, the schematic map, the Minimap layer and the toast (section 9).
 
 ## 8. Phase 2: the layer on the client (spec 03 section 3)
 
@@ -244,7 +251,7 @@ schematic map. The server stays the only place territory is computed (spec 03 se
   so the layer never reveals that an unmet faction exists. The GameTest checks this on the payload contents.
 - **Explored only.** Xaero's highlighter is registered with `coveringOutsideDiscovered = false`, so Xaero never draws or
   tooltips the layer over a chunk the player has not explored (ground-truth.md section 1). The schematic map shows
-  every chunk the server sent. A server-side "explored only" mode is Phase 3 (fog of war).
+  every chunk the server sent. The server-side mode `explored` came in Phase 3 (section 9.3).
 - **Markers.** The palette carries the settlement markers of its factions in the player's dimension: name, capital or
   not, tier. The position is exact for the player's own faction or once the player's faction has visited the
   settlement, otherwise rounded to 250 blocks and marked "~", as on the Faction panel (spec 02).
@@ -342,3 +349,73 @@ markers (capital: gold frame; approximate: hollow and "~"), the player, a legend
 the same tooltip with block coordinates. Drag to move, mouse wheel to zoom (1 to 32 pixels per chunk), R to centre.
 The fill fades below 4 pixels per chunk (alpha x pixels / 4) so the outlines stay readable when zoomed out
 (spec 03 section 3.2). It reads only what the server sent, so it shows nothing an unmet faction holds.
+
+## 9. Phase 3: Minimap, "You are entering", fog of war (spec 03 sections 3.3 and 3.5)
+
+### 9.1 The layer on Xaero's Minimap (spec 03 section 3.5)
+
+- **Hook.** `integration/xaero/MinimapTerritoryHighlighter` extends the Minimap's own `ChunkHighlighter`
+  (`xaero.common.minimap.highlight`, a separate copy of the World Map's class) and is registered by
+  `mixin/minimap/MinimapHighlighterRegistryMixin` at `HighlighterRegistry.end()` HEAD: the second and last Xaero
+  Mixin Scott allowed (D-T1), client only, applied only when Xaero's Minimap is installed (`requiredMods =
+  ["xaerominimap"]`). Same signatures as an open-source addon built against Minimap 26.6.0 (ground-truth.md
+  section 1). `super(false)`: the Minimap too draws only over chunks the player has mapped.
+- **Same look.** Colours come from the same `TerritoryColors` as the World Map (fill, outer outline, contested
+  stripes, the player's colour overrides). No minimap readout: the Minimap shows no tooltip line; the toast (9.2)
+  says where the player is.
+- **Redraw.** The Minimap does not compare region hashes every frame as the World Map does. Its writer redraws a
+  region when `MinimapWriter.getDimensionHighlightHandler().requestRefresh(rx, rz)` is called (whole canvas:
+  `requestRefresh()`), reached through `BuiltInHudModules.MINIMAP.getCurrentSession().getProcessor().getMinimapWriter()`
+  (ground-truth.md section 1). `integration/xaero/MinimapRefresh` calls it for a region the client store changed and
+  its four neighbours (edges depend on the neighbouring chunks), for everything after a new palette, and once a
+  second when the client's colour, opacity, layer or `showOnMinimap` settings changed. `TerritoryClient` calls it
+  only when `ModList` says `xaerominimap` is loaded, so the class that imports Minimap internals never loads without
+  the Minimap. Any error is logged once and leaves the Minimap undrawn rather than crashing it.
+
+### 9.2 "You are entering [Faction]" and the Faction entered event
+
+- **Server.** Twice a second (`ENTRY_TICKS` 10, staggered per player) `TerritorySync` compares the holder of each
+  player's chunk with the last one (`territory/EntryTracker`). On a change it posts `FactionEnteredEvent` (spec 03
+  Public API "Faction entered (for toasts and other mods)": player, dimension, chunk, from, to; null = nobody's land)
+  for every faction, met or not. Joining or changing dimension is not a crossing.
+- **Client message.** If the player's client has the channel and sync is on, the server also sends
+  `TerritoryCrossingPayload` (dimension, from, to). A faction not in the player's palette is sent as "" (nobody's
+  land), so the message names nothing the layer would not show; a crossing between two such factions is not sent.
+- **Toast.** `TerritoryClient.onCrossing` feeds a client `EntryTracker` (first the message's `from`, so the first
+  crossing after joining counts, then its `to`) and shows `ui/TerritoryToast` (4 seconds; a stripe in the faction's
+  colour, "You are entering", the faction's name and government) when the player enters a faction's land and has not
+  left that same land within `enteringToastCooldownSeconds` (default 30). Walking along a ragged border shows the toast
+  once; the event still fires on every crossing (spec 03 section 3.5 "toast on crossing a border (config)").
+  Worked example: enter A at t = 0 s (toast), step out at 10 s and back in at 12 s (no toast: A was left 2 s ago),
+  out at 20 s and back at 60 s (toast: 40 s > 30 s).
+- **Cost.** One map lookup per player per 10 ticks and one message per crossing of a few dozen bytes (the dimension name,
+  "minecraft:overworld" = 19 characters, plus two short faction ids).
+
+### 9.3 Fog of war: visibility modes (spec 03 section 3.3)
+
+| Mode (`territory.sync.visibility`) | Palette (whose land may reach the client) | Chunks sent |
+|---|---|---|
+| `known` (default) | own faction and factions met | every chunk of those factions |
+| `explored` | own, met, and every faction whose land (or challenge) is on a chunk the player explored | only chunks the player explored |
+| `everything` | every faction | every chunk |
+
+- **Explored chunks.** Once a second (`EXPLORE_TICKS` 20) the square of chunks within `exploreRadius` (default 8
+  chunks, 128 blocks; a simplification of "chunks you have explored", which Minecraft does not record
+  for the server) around each player is marked in `territory/ExploredSet` (one bit per chunk, 128 bytes per touched
+  32 x 32 region), kept per player in each dimension's `data/colonynations_explored.dat`
+  (`persist/ExploredSavedData`). It is kept in every mode, so a world switched to `explored` later starts from where
+  players have been. Size: a player who has covered 10,000 x 10,000 blocks touched about 400 regions, about 50 KB.
+- **Filter.** `TerritoryView.cells` with an explored set blanks every chunk the player has not explored, also for a
+  faction they know, and reports factions found on explored chunks that are not in the palette yet. The planner hands
+  them to `TerritorySync`, which adds them to the player's `seen` set and rebuilds the palette, which then goes out
+  again (with every region, under the same budget). So a faction reaches the client only once the player has met it
+  or been near its land (D-T9). Newly explored regions are checked at once.
+- **Markers.** In mode `explored` a settlement of a faction the player has not met is listed only once its own chunk
+  is explored; exact positions follow the same rule as before (own faction, or visited).
+- **Xaero.** Xaero's own fog (9.1, 8.1) still applies on top: its maps draw nothing where the player has not mapped.
+
+### 9.4 Config added in Phase 3
+
+Server (`territory.sync`): `visibility` gains `explored`; `exploreRadius` (8 chunks, 1 to 32). Client
+(`colonynations-client.toml`, `territory`): `showOnMinimap` (true), `enteringToast` (true),
+`enteringToastCooldownSeconds` (30, 0 to 3600).

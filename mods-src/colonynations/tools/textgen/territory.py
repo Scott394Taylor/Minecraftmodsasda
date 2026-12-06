@@ -130,9 +130,13 @@ LANG = {
     "colonynations.territory.layer_off": "Territory layer hidden",
     "colonynations.territory.map.title": "Territory",
     "colonynations.territory.map.hint": "Drag to move, mouse wheel to zoom, R to centre on you, %1$s or Esc to close",
-    "colonynations.territory.map.empty": "No territory known here yet. You see your own faction's land and the land of factions you have met.",
+    "colonynations.territory.map.empty": "No territory known here yet. The server decides whose land you see: by default your own "
+                                         "faction's and that of factions you have met.",
     "colonynations.territory.map.approx": "~ marks a settlement whose location is approximate",
     "colonynations.territory.map.legend_more": "and %1$s more",
+    # Phase 3: the "You are entering [Faction]" toast (spec 03 section 3.5)
+    "colonynations.territory.toast.title": "You are entering",
+    "colonynations.territory.toast.line": "%1$s (%2$s)",
     "key.colonynations.territory_layer": "Territory layer on or off",
     "key.colonynations.territory_map": "Territory map",
     **{f"colonynations.terrain.{k}": v for k, v in TERRAIN_NAMES.items()},

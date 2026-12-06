@@ -70,6 +70,7 @@ public final class FactionKeys
             checked = true;
             logConflicts(mc);
         }
+        TerritoryClient.clientTick();
         while (PANEL.consumeClick())
         {
             WindowFactions.requestOpen();
