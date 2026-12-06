@@ -81,14 +81,14 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  K[Talk key G / Talk… button] --> RQ[DialogueRequestPayload] --> PR[PlayerRomance.handle]
+  K[Talk key, mouse 4 / Talk… button] --> RQ[DialogueRequestPayload] --> PR[PlayerRomance.handle]
   PR -->|answers| RR[RomanceRules: gates and chances] --> R[RelationsService]
   PR --> D[Dates: spot, walk, topics]
   PR --> PM[PlayerMarriage: proposal, wedding scheduled]
   PR --> VW[DialogueViewPayload] --> WD[WindowDialogue]
   LE[LifeEngine, citizens] --> RR
   L[LifePaths each colony hour] --> PM2[PlayerMarriage: wedding, upkeep, Steward at 7, neglect] --> EV[EventService: personal events]
-  J[Journal key J] --> JR[JournalRequestPayload] --> JB[Journal.build] --> WJ[WindowJournal]
+  J[Journal key, Shift+Left Alt] --> JR[JournalRequestPayload] --> JB[Journal.build] --> WJ[WindowJournal]
 ```
 
 ## Phase 4 flow
