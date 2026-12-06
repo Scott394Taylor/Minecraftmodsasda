@@ -7,6 +7,7 @@ import com.aexm.colonynations.network.NationsViewPayload.Row;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.project.JointProject;
 import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.war.Captives;
 import com.aexm.colonynations.war.Demand;
 import com.aexm.colonynations.war.Sieges;
 import com.aexm.colonynations.war.War;
@@ -113,6 +114,9 @@ final class WarRoom
         rows.add(Row.line(Component.translatable("colonynations.war_room.engagements", String.valueOf(w.battles), String.valueOf(w.sieges),
             String.valueOf(w.raids), String.valueOf(attacker ? w.casualtiesAttacker : w.casualtiesDefender),
             String.valueOf(attacker ? w.casualtiesDefender : w.casualtiesAttacker))));
+        // Government Phase 7 (design section 23): captives between the two sides, whatever war they were taken in.
+        rows.add(Row.line(Component.translatable("colonynations.war_room.captives", String.valueOf(Captives.held(state, own.id, n.id)),
+            String.valueOf(Captives.held(state, n.id, own.id)))));
         final List<String> ours = attacker ? w.attackerAllies : w.defenderAllies;
         final List<String> theirs = attacker ? w.defenderAllies : w.attackerAllies;
         final double mine = Wars.side(state, content, own, ours);

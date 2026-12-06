@@ -2,7 +2,7 @@
   "governments": [
     "monarchy"
   ],
-  "trigger": "review",
+  "trigger": "ransom",
   "defaultChoice": "accept",
   "effects": [],
   "choices": [
@@ -10,8 +10,7 @@
       "id": "accept",
       "effects": [
         {
-          "type": "influence",
-          "amount": 10
+          "type": "ransom"
         },
         {
           "type": "stat",
@@ -40,7 +39,5 @@
   "basis": [
     "basis-monarchy S7",
     "basis-monarchy S8"
-  ],
-  "available": false,
-  "needs": "Government Phase 7: captives and ransom"
+  ]
 }

@@ -925,12 +925,16 @@ public final class Wars
                 w.occupied.add(target.id);
                 final double delta = target.id.equals(d.capital) ? CAPITAL_WON : SIEGE_WON;
                 w.score = clampScore(w.score + delta);
-                w.casualtiesDefender += casualties(state, d, target, LOSER_CASUALTIES);
+                final int lost = casualties(state, d, target, LOSER_CASUALTIES);
+                w.casualtiesDefender += lost;
+                Captives.take(state, w, a, d, lost, day);
                 log(w, day, "siege_won", target.id, delta);
                 return new News(Kind.SIEGE_WON, w, a.id, d.id, target.id, delta);
             }
             w.score = clampScore(w.score + SIEGE_LOST);
-            w.casualtiesAttacker += casualties(state, a, largest(state, a), LOSER_CASUALTIES);
+            final int lost = casualties(state, a, largest(state, a), LOSER_CASUALTIES);
+            w.casualtiesAttacker += lost;
+            Captives.take(state, w, d, a, lost, day);
             log(w, day, "siege_lost", target.id, SIEGE_LOST);
             return new News(Kind.SIEGE_LOST, w, a.id, d.id, target.id, SIEGE_LOST);
         }
@@ -944,6 +948,7 @@ public final class Wars
         final int won = casualties(state, winner, largest(state, winner), WINNER_CASUALTIES);
         w.casualtiesAttacker += attackerWins ? won : lost;
         w.casualtiesDefender += attackerWins ? lost : won;
+        Captives.take(state, w, winner, loser, lost, day);
         if (!attackerWins)
         {
             delta = -delta;
@@ -1111,6 +1116,8 @@ public final class Wars
         {
             spend(state, w.attacker, w.defender, w.casusBelli);
         }
+        // Government Phase 7 (design section 23.5): prisoner exchange and ransom clauses of every peace.
+        Captives.atPeace(state, content, w, winner, day);
         w.occupied.clear();
         w.occupiedByDefender.clear();
         Sieges.release(state, w);
@@ -1359,6 +1366,7 @@ public final class Wars
             {
                 w.casualtiesDefender += lost;
             }
+            Captives.take(state, w, player, ai, lost, day);
         }
         final double delta = (won ? RAID_WON : RAID_LOST) * (ai == a ? 1 : -1);
         w.score = clampScore(w.score + delta);

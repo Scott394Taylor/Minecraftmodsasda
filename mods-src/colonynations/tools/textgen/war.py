@@ -45,9 +45,13 @@ PEACE_TERMS = {
     "cede_settlement": ("Cede a settlement", "A settlement changes hands.", 40, {}, False, "Outposts (05) and Capital Settlements (08)"),
     "vassal_treaty": ("Vassal treaty", "The loser swears fealty.", 60, {}, False, "vassal treaties (Balance of Power, 04)"),
     "release_vassal": ("Release a vassal", "The loser frees a vassal.", 30, {}, False, "vassal treaties (Balance of Power, 04)"),
-    "prisoner_exchange": ("Prisoner exchange", "Captives go home on both sides.", 0, {}, False, "captives (Government Phase 7)"),
-    "ransom": ("Ransom", "Captives are ransomed for emeralds.", 10, {}, False, "captives (Government Phase 7)"),
+    "prisoner_exchange": ("Prisoner exchange", "Captives are exchanged one for one; the rest go home after a white peace.", 0, {}, True, None),
+    "ransom": ("Ransom", "The loser ransoms its people the winner holds, as far as its emeralds go.", 0, {}, True, None),
 }
+
+# Government Phase 7 (design section 23.5): clauses every peace carries with it. They are never a war goal's term and
+# never proposed on their own; Wars.makePeace applies them through war/Captives#atPeace.
+CLAUSES = ("prisoner_exchange", "ransom")
 
 LANG = {
     "colonynations.war.at_war": "At war with %1$s since day %2$s: war score %3$s, goal %4$s, casus belli %5$s",
@@ -190,6 +194,9 @@ def write(data, lang, write_json):
         lang[f"colonynations.casus_belli.{cid}.desc"] = desc
     for tid, (name, desc, cost, effects, available, needs) in PEACE_TERMS.items():
         body = {"cost": cost, "effects": effects, "available": available}
+        if tid in CLAUSES:
+            assert not any(g[4] == tid for g in WAR_GOALS.values()), f"peace term {tid}: a clause is never a war goal's term"
+            body["clause"] = True
         if needs:
             body["needs"] = needs
         write_json(os.path.join(data, "peace_terms", tid + ".json"), body)

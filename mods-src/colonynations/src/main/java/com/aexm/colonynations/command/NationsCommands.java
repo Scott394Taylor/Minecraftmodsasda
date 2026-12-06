@@ -175,7 +175,12 @@ public final class NationsCommands
             .then(Commands.literal("event").then(Commands.argument("event", StringArgumentType.word())
                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
                     NationsService.current().map(x -> List.copyOf(x.content().govEvents.keySet())).orElse(List.of()), b))
-                .executes(NationsCommands::govEvent)))));
+                .executes(NationsCommands::govEvent)))
+            // Government Phase 7 test tooling: the faction holds this many captives of another faction (no war needed).
+            .then(Commands.literal("captives").then(Commands.argument("from", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                    NationsService.current().map(x -> List.copyOf(x.state().nations.keySet())).orElse(List.of()), b))
+                .then(Commands.argument("count", IntegerArgumentType.integer(1, 100)).executes(NationsCommands::govCaptives))))));
         // Government Phase 4 test tooling: running wars, grievances, truces and the war addons found.
         root.then(admin("war").executes(NationsCommands::wars));
         root.then(admin("perf").executes(c -> perf(c, false))
@@ -443,6 +448,9 @@ public final class NationsCommands
             .collect(Collectors.joining(", "));
         say(ctx, "colonynations.command.government.events", st.event == null ? "-" : st.event, st.eventUntil, st.lastEventDay,
             mods.isEmpty() ? "-" : mods);
+        // Government Phase 7: captives held, the ratio, its own people held elsewhere, ransom owed to a player.
+        say(ctx, "colonynations.command.government.captives_status", com.aexm.colonynations.war.Captives.held(svc.state(), n.id),
+            MathUtil.round2(st.captiveRatio), com.aexm.colonynations.war.Captives.heldFrom(svc.state(), n.id), MathUtil.round2(st.ransomDue));
         return 1;
     }
 
@@ -479,6 +487,34 @@ public final class NationsCommands
                 String.valueOf(n.gov.eventUntil))
             : Component.translatable("colonynations.news.gov_event", n.name, Component.translatable("colonynations.gov_event." + event + ".title"),
                 Component.translatable("colonynations.gov_event." + event + ".choice." + f.choice())));
+        return 1;
+    }
+
+    /** {@code /colonynations government <nation> captives <from> <count>}: the faction holds captives of {@code from} (design 23). */
+    private static int govCaptives(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        if (!NationsConfig.government() || !NationsConfig.captives())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.government.captives_off"));
+            return 0;
+        }
+        final Nation n = svc.state().nation(StringArgumentType.getString(ctx, "nation"));
+        final Nation from = svc.state().nation(StringArgumentType.getString(ctx, "from"));
+        final int count = IntegerArgumentType.getInteger(ctx, "count");
+        if (n == null || from == null || n.ended() || from.ended() || n == from)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.government.captives_bad"));
+            return 0;
+        }
+        com.aexm.colonynations.war.Captives.add(svc.state(), n.id, from.id, null, count, svc.state().day);
+        svc.markDirty();
+        say(ctx, "colonynations.command.government.captives", n.id, String.valueOf(com.aexm.colonynations.war.Captives.held(svc.state(), n.id)),
+            from.id);
         return 1;
     }
 

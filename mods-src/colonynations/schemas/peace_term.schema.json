@@ -16,6 +16,7 @@
       "additionalProperties": false
     },
     "available": {"type": "boolean"},
+    "clause": {"type": "boolean", "description": "Government Phase 7: applied with every peace (captives), never a war goal's term"},
     "needs": {"type": "string"}
   },
   "required": ["cost", "effects", "available"],

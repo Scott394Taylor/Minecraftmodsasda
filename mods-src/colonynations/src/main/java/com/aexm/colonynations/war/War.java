@@ -34,6 +34,9 @@ public final class War
     public List<String> defenderAllies = new ArrayList<>();
     public int casualtiesAttacker;
     public int casualtiesDefender;
+    /** Government Phase 7 (design section 23.1): captives each side took in this war (part of the other side's casualties). */
+    public int captivesAttacker;
+    public int captivesDefender;
     /** Raids on a player's colony (Phase 5, design 19.3), abstract or through MineColonies' raid manager. */
     public int raids;
     /**

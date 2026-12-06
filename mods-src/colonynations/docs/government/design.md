@@ -1417,3 +1417,154 @@ events on, seeds 1 to 3. Local run (cloud sandbox, pure Java, as built):
 The test asserts: every day under 50 ms, at least 45 events of at least 10 kinds, mean Stability and Legitimacy
 between 20 and 90. The 100-day soak keeps events off, so its Phase 5 checks stay as measured.
 
+
+## 23. War captives (Phase 7, part 1)
+
+Spec 01 section 1.5 "Captive labor" and section 3.4 "Captives": "battles, sieges, and raids produce captives ... Each
+captive is ransomed, exchanged, put to documented labor, or released"; "the count is set by casualties and war score
+(show the formula)"; "real MineColonies citizens with a captive status when loaded; an abstract count in the AI
+simulation". Phase 7 is split in three (D-G22): part 1 (this section) builds the abstract captives of the simulation,
+their costs, labour and exits; part 2 the Sultanate's jizya, devshirme levy, Janissary loyalty and the ruler's fifth;
+part 3 captive status for real citizens of loaded towns (never children, no romance, never guards), the institution
+audit and R-G3. Code: `war/Captives` and `war/CaptiveGroup` (pure, `CaptivesTest` 16 tests), `WorldState.captives`,
+hooks in `Wars` and `Sieges`, government data `captiveLabor` and `captiveExits` (`tools/textgen/government.py`),
+peace term `clause` (`tools/textgen/war.py`), `core/GovernmentService` (Captives page, news, ransom delivery). Every
+number in this section is game balance (R-G26).
+
+### 23.1 Taking captives
+
+```
+captives = min(lost, round(lost x 0.5 x (1 + lead / 100)))      lead = the taker's war score, clamped 0..100
+where    : a battle (the winner takes from the loser's casualties), a settlement siege (won: the attacker takes from
+           the defender's; lost: the defender from the attacker's), an objective siege (taken or held), an abstract
+           raid on a player colony that the AI loses (the player's faction takes from the raider)
+also     : Trust between the two -2 per taking; a Holy Lordship holding Monument Records +1 Legitimacy per taking
+           (captures recorded on monuments, Holy Lordship S5)
+```
+
+Only towns Colony Nations simulates lose people in a war (`Wars.casualties` never touches a REAL settlement), so a
+player's colony never loses a citizen and a player's faction can only hold captives, never lose them. Worked examples
+[CaptivesTest]: lead 0, 1 lost: `1 x 0.5 = 0.5`, rounds to 1; lead 20, 4 lost: `4 x 0.5 x 1.2 = 2.4` → 2; lead 60, 10
+lost: `10 x 0.5 x 1.6 = 8`; lead 100, 3 lost: `3 x 0.5 x 2 = 3` (never more than were lost); a taker behind by 50
+counts lead 0: 2 lost → 1. Captives are a count per holder, home faction and war (`CaptiveGroup`, saved).
+
+### 23.2 Holding and its costs (section 1.5 "Costs")
+
+```
+ratio      = captives held / free population (people of the holder's standing settlements, at least 1), 2 decimals
+Stability  : target - 40 x min(ratio, 0.375)                     (at most -15)
+flight     : each captive, each day, flees home with chance 0.003 + 0.02 x ratio
+revolt     : above ratio 0.25, chance min(0.05, 0.08 x (ratio - 0.25)) a day: Stability -8 now, town output -10% for
+             30 days, half of each group (rounded up) flees home
+opinion    : the home faction's opinion of the holder -5 - 2 per captive (at most -25); its allies' -5 (both renewed
+             daily, gone 2 days after the last captive leaves)
+going home : the home faction's largest simulated town grows by the count
+```
+
+Worked examples [CaptivesTest]: 2 captives in a faction of 10 people: ratio 0.2, Stability target −8; flight 0.007 a
+day, so over 30 days `1 - 0.993^30 = 19%` of them flee. Ratio 0.375 or more: target −15, revolt chance `0.08 x 0.125 =
+0.01` a day. A revolt at Stability 50 leaves 42; 5 captives: 3 flee (half rounded up). 3 captives: the home faction's
+opinion −11.
+
+### 23.3 Labour (only where the model documents it)
+
+```
+who     : governments whose data has captiveLabor (Historical Basis "Captive labour"): Jarldom farm work (S7), Polis
+          state mines (S7), Pharaonic Throne crown estates (S5, S6, labeled scholarly inference)
+where   : the capital, if Colony Nations simulates it
+output  : + daily production of that resource (farm: food, mine: ore) x morale factor x 0.5 x min(1, captives /
+          capital population)                       (they work at half a free citizen's rate)
+config  : government.captives.enableCaptiveLabor (default true, spec 01 1.5); off: captives are held, ransomed,
+          exchanged or released but never work
+```
+
+Worked example [CaptivesTest]: a Jarldom capital of 10 holding 2: food +`0.5 x 2 / 10` = +10%. A player's faction
+gets no labour: its captives are abstract and its colony's work is done by its real citizens (part 3 gives captives
+a status on real citizens). An abstract count never serves as guards.
+
+### 23.4 Exits
+
+| Government | Exits besides release | Basis |
+|---|---|---|
+| Jarldom | manumission, ransom, exchange | Jarldom S7 (freed thralls stayed bound to their former owners) |
+| Polis | ransom, exchange | Polis S7 |
+| Pharaonic Throne | exchange | Pharaonic S5, S6 |
+| Holy Lordship | exchange | Holy Lordship S5 |
+| Monarchy | ransom, exchange | Monarchy S7, S8 (later period, labeled) |
+| All others | ransom, exchange | spec 01 section 3.4's general war exits (game rules) |
+
+```
+ransom      : 12 emeralds a captive. The home faction pays from its treasury's currency, then its capital's purse
+              (the emerald balance its market pays from, docs/13-phase-4.md "Purse"), for as many as it can afford.
+              Only an AI faction pays (a player's people are never captive). An AI holder's emeralds go to its
+              treasury; a player's are owed (GovState.ransomDue) and delivered to its capital colony as a payment
+              caravan (whole emeralds) on the next new day. Trust +, as a kept agreement.
+exchange    : at peace only (23.5)
+manumission : Jarldom only: the freed join the holder's largest simulated town (they stay, as S7 documents)
+release     : always possible: they go home
+AI holders  : on review days (every 10 days): manumission of groups held 120 days or more (where documented); a
+              government with labour keeps up to floor(0.2 x free population); the rest is offered for ransom where
+              its government ransoms; what is left goes home unless the holder is at war with their faction (they wait
+              for the exchange at peace)
+```
+
+Worked examples [CaptivesTest]: a home faction with 30 emeralds in its treasury and 22 in its capital's purse
+ransoms 4 of 5 for 48 (treasury 30, then 18 from the purse, 4 left); a player holder of 2 is owed 24.
+
+### 23.5 Peace clauses
+
+Spec 01 section 3.4 lists "ransom" and "prisoner exchange" as peace terms. They are built as clauses of every peace
+(`clause: true` in `peace_terms/`; the validator checks no war goal uses them as its term), applied in this order:
+
+```
+exchange : one for one, as many as the smaller side holds
+white    : peace without a winner: everyone left goes home
+loser    : releases the winner's people
+winner   : ransoms the loser's people as far as the loser can pay (if its government ransoms); a government with
+           neither labour nor ransom releases the rest; one with labour keeps them (its review days decide later)
+```
+
+Worked example [CaptivesTest]: A holds 3 of D's, D holds 1 of A's, A wins, D has 30 emeralds: 1 for 1 exchanged, then
+2 of the 3 ransomed for 24, 1 left with A. A Pharaonic winner (exchange only, labour) keeps its captives for crown
+estate work; a Holy Lordship releases them.
+
+### 23.6 Events
+
+The two Phase 6 events that waited for captives now happen (Historical Basis, "Government events"):
+
+| Event | Governments | Trigger | Answers |
+|---|---|---|---|
+| Captives flee | Jarldom, Polis, Pharaonic Throne | review day, holds captives and its government uses captive labour | a quarter flee (at least one a group); let them go (Authority −3) or free the rest (Legitimacy +3) |
+| A ransom offer | Monarchy | review day, holds captives of an AI faction that can pay one ransom | accept (ransom the largest group that can pay, Legitimacy +2) or hold out (Authority +3, Stability target −2 for 20 days) |
+
+### 23.7 What players see
+
+- Government tab: a **Captives** page (menu line with the count): whether the government's model uses captive labour
+  and what work, its exits, the count, ratio and Stability cost, each group with buttons to ask a ransom (AI home
+  faction, ransoming governments), free (Jarldom) or release; people of the faction held by others; ransom owed.
+  Overview: a captives line. Foreign faction card: captives held. War Room: captives each side holds.
+- News in chat and the ledger: captives fled, a revolt, ransomed, exchanged, released, freed (to the player factions
+  involved, and AI news to those who know the holder). Faction history `captives` (kind and count).
+- Operators: `/colonynations government <faction>` adds a captives line; `/colonynations government <faction>
+  captives <from> <count>` gives a faction captives of another (test tooling).
+- Config `government.captives.enabled` (true; off: everyone held goes home the next day and no more are taken),
+  `government.captives.enableCaptiveLabor` (true).
+
+### 23.8 Soak
+
+Local run (cloud sandbox, pure Java, as built), seeds 1 to 3, 200 days, 10 AI factions, events on:
+
+| | Section 22.8 soak (AI wars only) | Five wars forced on day 31 (`twoHundredDaysWithFiveForcedWarsAndCaptives`) |
+|---|---|---|
+| Wars | 3 declared | 11 forced (4 refused by the declaration rules) + 5 declared; 39 battles, 13 settlement sieges, 15 peaces |
+| Captives taken | 3 | 52 |
+| Where they went | 3 ransomed on review days | 30 ransomed on review days, 19 at peace (exchange, ransom, release), 1 by an event, 2 still held at day 200 |
+| Most held at once | 1 | 6 |
+| Highest ratio | 0.06 | 0.33 (Stability target −13.2) |
+| Lowest Stability | 46.9 | 46.6 |
+| Worst day | 17.1 ms | 13.0 ms |
+
+No captive fled, revolted or was freed in these runs: AI holders ransom most captives on their next review day, so
+groups stay small and short-lived. The tests assert: wars take captives, captives never appear from nowhere, most
+leave their holders, no faction holds half its population, and (forced wars) every day under 50 ms. Captives taking
+Trust moves AI diplomacy slightly: the section 22.8 soak now forms 107 treaties instead of 108.

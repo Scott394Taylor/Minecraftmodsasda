@@ -170,6 +170,7 @@ public final class Sieges
             {
                 w.casualtiesAttacker += lost;
             }
+            Captives.take(state, w, besieger, other, lost, day);
             Wars.log(w, day, "objective_taken", p.id, sign * Wars.SIEGE_WON);
             return new Wars.News(Wars.Kind.OBJECTIVE_TAKEN, w, besieger.id, other.id, p.id, sign * Wars.SIEGE_WON);
         }
@@ -183,6 +184,7 @@ public final class Sieges
         {
             w.casualtiesDefender += lost;
         }
+        Captives.take(state, w, other, besieger, lost, day);
         Wars.log(w, day, "objective_held", p.id, sign * Wars.SIEGE_LOST);
         return new Wars.News(Wars.Kind.OBJECTIVE_HELD, w, besieger.id, other.id, p.id, sign * Wars.SIEGE_LOST);
     }

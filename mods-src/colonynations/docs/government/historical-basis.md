@@ -688,11 +688,12 @@ feud, burden of war, hunger in the towns) make no claim and cite nothing. `tools
 | The deep mines flood | Mining Free Town | Mining S1 | flooding of the deepest mines in the 1530s |
 | A jizya exemption dispute (Phase 7) | Sultanate | Sultanate S1, S2 | exemptions; the 1585 revolt near Debar over an increase |
 | Resistance to the levy (Phase 7) | Sultanate | Sultanate S3, S2 | devshirme exemptions; fugitives in the 1686 register |
-| Captives flee (Phase 7) | Jarldom, Polis, Pharaonic Throne | Jarldom S7, Polis S7, Pharaonic S5 | captive labour in each model (see the table below) |
-| A ransom offer (Phase 7) | Monarchy | Monarchy S7, S8 | Richard I's ransom; ransom at all ranks later (labeled later period) |
+| Captives flee | Jarldom, Polis, Pharaonic Throne | Jarldom S7, Polis S7, Pharaonic S5 | captive labour in each model (see the table below) |
+| A ransom offer | Monarchy | Monarchy S7, S8 | Richard I's ransom; ransom at all ranks later (labeled later period) |
 
-The four Phase 7 events are in the data with `"available": false` and never fire until captive labour, the jizya
-and the devshirme levy exist.
+Captives flee and the ransom offer happen since Phase 7 part 1 (design section 23.6). The jizya exemption dispute and
+resistance to the levy are in the data with `"available": false` and never fire until the jizya and the devshirme
+levy exist (Phase 7 part 2).
 
 ## Captive labour: which governments may use it (section 1.5)
 
@@ -709,7 +710,9 @@ Only where the model documents it, and only the documented work:
 | All others | no | none | ransom, exchange | removed or not documented |
 
 Rule 1 limits apply in every row: never children (labeled departure), never items or listings, never courtship,
-romance or marriage, no graphic depiction. Config `enableCaptiveLabor` (default on) switches all of it off.
+romance or marriage, no graphic depiction. Config `government.captives.enableCaptiveLabor` (default on) switches the
+labour off; `government.captives.enabled` switches captives off altogether. Phase 7 part 1 builds these rows for the
+abstract captives of simulated towns (design section 23); the Sultanate row is part 2.
 
 ## Source quality notes
 

@@ -109,6 +109,9 @@ public final class NationsConfig
     // Government Phase 6 part 2: government events (design section 22)
     public static final ModConfigSpec.BooleanValue GOV_EVENTS;
     public static final ModConfigSpec.DoubleValue GOV_EVENT_CHANCE;
+    /** Government Phase 7 (design section 23): section {@code government.captives}. */
+    public static final ModConfigSpec.BooleanValue CAPTIVES;
+    public static final ModConfigSpec.BooleanValue CAPTIVE_LABOUR;
     // Government Phase 4: war (design section 18)
     public static final ModConfigSpec.BooleanValue WAR;
     public static final ModConfigSpec.IntValue WAR_TRUCE_DAYS;
@@ -384,6 +387,14 @@ public final class NationsConfig
                 "real towns, so the towns' guards attack them and defend the Town Hall. Only ranks Colony Nations gave are taken back at peace.")
             .define("hostileGuards", true);
         b.pop();
+        b.push("captives");
+        CAPTIVES = b.comment("Phase 7 (design section 23): the winner of a battle, siege or raid takes part of the loser's casualties captive",
+                "(only from towns Colony Nations simulates: a player's colony never loses a citizen). Captives are ransomed, exchanged at",
+                "peace, freed or released. Off: none are taken and everyone held goes home.").define("enabled", true);
+        CAPTIVE_LABOUR = b.comment("Spec 01 section 1.5: captives work only where the government's model documents it (Jarldom farms, Polis",
+                "state mines, Pharaonic Throne crown estates), in simulated towns. On by default because historical accuracy is mandatory;",
+                "off: captives are held, ransomed or exchanged but never work.").define("enableCaptiveLabor", true);
+        b.pop();
         b.pop();
 
         b.push("factions");
@@ -532,6 +543,18 @@ public final class NationsConfig
     public static boolean government()
     {
         return SPEC.isLoaded() && ENABLED.get() && GOVERNMENT.get();
+    }
+
+    /** Government Phase 7: war captives are taken and held ({@code government.captives.enabled}). */
+    public static boolean captives()
+    {
+        return !SPEC.isLoaded() || CAPTIVES.get();
+    }
+
+    /** Government Phase 7: captives work where the model documents it ({@code government.captives.enableCaptiveLabor}). */
+    public static boolean captiveLabour()
+    {
+        return !SPEC.isLoaded() || CAPTIVE_LABOUR.get();
     }
 
     public static SitePlanner.Settings siteSettings()

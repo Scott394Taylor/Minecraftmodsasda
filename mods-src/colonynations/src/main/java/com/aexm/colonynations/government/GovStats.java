@@ -45,6 +45,8 @@ public final class GovStats
         if ("stability".equals(stat))
         {
             t += (support - 50) * SUPPORT_WEIGHT;
+            // Phase 7 (design section 23.2): held captives weigh on order, -40 x ratio (at most -15).
+            t += com.aexm.colonynations.war.Captives.stability(st);
         }
         else if ("warSupport".equals(stat))
         {

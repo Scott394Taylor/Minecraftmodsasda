@@ -54,5 +54,9 @@
       "id": "mine_wages",
       "source": "S3"
     }
+  ],
+  "captiveExits": [
+    "ransom",
+    "exchange"
   ]
 }

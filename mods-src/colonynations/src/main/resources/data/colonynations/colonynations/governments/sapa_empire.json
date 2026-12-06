@@ -60,5 +60,9 @@
       "id": "mitma",
       "source": "S4"
     }
+  ],
+  "captiveExits": [
+    "ransom",
+    "exchange"
   ]
 }

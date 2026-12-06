@@ -63,5 +63,9 @@
       "id": "communal_autonomy",
       "source": "S8"
     }
+  ],
+  "captiveExits": [
+    "ransom",
+    "exchange"
   ]
 }

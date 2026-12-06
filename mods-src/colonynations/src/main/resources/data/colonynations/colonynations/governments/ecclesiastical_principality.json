@@ -51,5 +51,9 @@
       "id": "lay_advocate",
       "source": "S2"
     }
+  ],
+  "captiveExits": [
+    "ransom",
+    "exchange"
   ]
 }

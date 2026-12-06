@@ -70,6 +70,13 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   council feud, war, hunger). Each historical one cites the Historical Basis and says what is a game situation. AI
   rulers answer at once; your faction answers on the Events page of the Government tab within 5 days. Config
   `government.events`, `eventChance`.
+  Government Phase 7 part 1 (design section 23): war captives. The winner of a battle, siege or raid takes part of the
+  loser's casualties captive (only from towns Colony Nations simulates: your colonies never lose a citizen). Holding
+  them lowers Stability as their share of your people grows; they may flee or revolt; their faction and its allies
+  think less of you. Only the Jarldom (farms), Polis (state mines) and Pharaonic Throne (crown estates) put them to
+  work, in simulated towns, at half rate. They leave by ransom (12 emeralds each, paid by their faction; yours arrive
+  by payment caravan), exchange at peace, manumission (Jarldom) or release. Captives are never items. Captives page on
+  the Government tab. Config `government.captives.enabled`, `enableCaptiveLabor`.
   Factions, module 02, Phase 1 ([docs/factions/design.md](docs/factions/design.md)): all of a player's colonies form
   one faction; invite other players (`/colonynations faction invite|accept|leave|stay`), who get Officer or Friend rank
   in every faction colony; leaving takes your colonies after 3 days; a lost capital passes to the next settlement by

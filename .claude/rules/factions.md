@@ -141,6 +141,22 @@ paths:
   `GovStats.target` and `WorldSim`. History `gov_event`. `/colonynations government <f> event <id>`. 200-day soak
   (`FactionSoakTest#twoHundredDays...`): 3 wars, 108 treaties, 0 government changes, 98 events, lowest Stability 46.9:
   D-G21 (AI governments at peace do not fall; Scott may want otherwise), R-G24, R-G25.
-- Next: Government Phase 7 (section 1.5 historical elements), then specs 03 to 08.
+- Government Phase 7 part 1 (0.21.0-government7, PR #41): design section 23. `war/Captives` + `war/CaptiveGroup` (pure,
+  `CaptivesTest` 16), `WorldState.captives` (holder, home, war, count, since). Taken in `Wars` (battle, settlement
+  siege won/lost, abstract raid lost by the AI) and `Sieges` (objective taken/held): `min(lost, round(lost x 0.5 x
+  (1 + lead/100)))`; only simulated towns lose people, so players only hold captives. Costs: Stability target
+  -40 x min(ratio, 0.375) (`GovState.captiveRatio`), flight 0.003 + 0.02 x ratio a day, revolt above 0.25, opinion
+  -5 - 2 per captive (cap -25) and allies -5. Labour only where `captiveLabor` is in the government data (Jarldom
+  farm, Polis mine, Pharaonic farm), capital of simulated towns, 0.5 rate (`WorldSim`). Exits from `captiveExits`
+  (Holy Lordship exchange only; others ransom + exchange; Jarldom manumission): ransom 12 emeralds (treasury
+  currency then capital `Market.purse`; player holder -> `GovState.ransomDue` -> PAY caravan in
+  `GovernmentService.deliverRansoms`), exchange + ransom clauses at every peace (`peace_terms` `clause`), AI review
+  days decide. Events captives_flee and ransom_offer now available (jizya/devshirme still `available: false`).
+  Captives page (`gov:captives`, `gov:captive_release|free|ransom:<home>`), config `government.captives.enabled`,
+  `enableCaptiveLabor`, `/colonynations government <f> captives <from> <count>`. Soak with 5 forced wars
+  (`twoHundredDaysWithFiveForcedWarsAndCaptives`): 52 taken, highest ratio 0.33. D-G22 readings, R-G26 balance.
+- Next: Government Phase 7 part 2 (Sultanate jizya, devshirme levy, Janissary loyalty, ruler's fifth), part 3
+  (captive status on real citizens: never children, no romance, never guards; institution audit; R-G3), then specs
+  03 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

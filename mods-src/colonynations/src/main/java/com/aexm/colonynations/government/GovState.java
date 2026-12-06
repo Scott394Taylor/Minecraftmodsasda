@@ -78,6 +78,11 @@ public final class GovState
     public long reformEnds = -1;
     /** True when the player started the reform (Influence was paid; abandoning it is allowed). */
     public boolean reformByPlayer;
+    // Phase 7 (design section 23, war captives). Additive.
+    /** Captives held / free population, updated daily by {@code war/Captives#day}; feeds the Stability target. */
+    public double captiveRatio;
+    /** Player factions: ransom emeralds owed to the faction, delivered to its capital colony by the server. */
+    public double ransomDue;
     /** Influence paid for a player's reform (half comes back when the council rejects it). */
     public double reformPaid;
     /** No new reform or rising before this day (after a rejected or abandoned reform, a coup or a change). */

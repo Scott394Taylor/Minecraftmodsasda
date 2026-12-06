@@ -61,10 +61,18 @@ public final class WorldSim
             Policies.effect(content, gov, "build") + Ministries.effect(gov, "build"),
             Policies.effect(content, gov, "consumption") + Ministries.effect(gov, "consumption"));
         final double defense = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "defense") + Ministries.effect(gov, "defense");
+        // Government Phase 7 (design section 23.3): captives at documented work add to the capital's output of one resource.
+        final com.aexm.colonynations.settlement.Resource work = com.aexm.colonynations.war.Captives.work(content, nation);
+        final double labour = com.aexm.colonynations.war.Captives.labourShare(state, content, nation, s);
         for (long i = 0; i < days && s.state != SettlementState.RUIN; i++)
         {
             reports.add(Economy.simulateDay(s, content, culture, planner, morale, mods));
             s.defense += defense;
+            if (work != null && labour > 0)
+            {
+                final double add = Economy.production(s, content, culture).getOrDefault(work, 0.0) * Economy.moraleFactor(s.morale) * labour;
+                s.setStock(work, com.aexm.colonynations.util.MathUtil.round2(Math.min(Economy.storageCap(s), s.stock(work) + add)));
+            }
         }
         s.lastSimDay = state.day;
         return reports;

@@ -437,6 +437,7 @@ public final class GovernmentGameTests
                     note("policies: " + decreed + " / " + again + "; steward now " + Delegation.level(player.gov, Council.STEWARD));
                     reform(svc, gov, player, eligible);
                     events(gov, player);
+                    captives(svc, gov, player);
                     note("player nation adopted " + player.government + " (eligible: " + eligible + "), climate " + gov.climateOf(colony) + ", style "
                         + colony.getStructurePack());
                     next(Stage.HOLD_SEAT);
@@ -526,6 +527,61 @@ public final class GovernmentGameTests
             check(player.history.stream().anyMatch(e -> FactionEvent.GOV_EVENT.equals(e.type) && "holy_day".equals(e.a) && "feast".equals(e.b)),
                 "no history entry");
             note("events: " + said);
+        }
+
+        /**
+         * Phase 7 part 1 (design section 23.7): captives the player's faction holds show on the Captives page; a ransom
+         * (where the government allows it) is paid by the AI faction and owed to the player; owed ransom leaves as
+         * emeralds by a PAY caravan to the faction's capital colony; release sends captives home.
+         */
+        private void captives(final NationsService svc, final GovernmentService gov, final Nation player)
+        {
+            com.aexm.colonynations.war.Captives.add(svc.state(), player.id, aiNation.id, null, 3, svc.state().day);
+            check(com.aexm.colonynations.war.Captives.held(svc.state(), player.id) == 3, "captives not added");
+            final List<NationsViewPayload.Row> page = gov.view(colony, player, "gov:captives").right();
+            check(page.stream().anyMatch(r -> ("gov:captive_release:" + aiNation.id).equals(r.action())), "the Captives page offers no release");
+            final boolean ransom = com.aexm.colonynations.war.Captives.exits(svc.content(), player).contains(com.aexm.colonynations.war.Captives.RANSOM);
+            check(ransom == page.stream().anyMatch(r -> ("gov:captive_ransom:" + aiNation.id).equals(r.action())),
+                "ransom offered " + !ransom + " for " + player.government);
+            String said = "-";
+            if (ransom)
+            {
+                aiNation.treasury.put("currency", 100.0);
+                said = gov.view(colony, player, "gov:captive_ransom:" + aiNation.id).status().getString();
+                check(com.aexm.colonynations.war.Captives.held(svc.state(), player.id) == 0, "not ransomed: " + said);
+                check(player.gov.ransomDue == 3 * com.aexm.colonynations.war.Captives.RANSOM_PRICE, "ransom owed " + player.gov.ransomDue);
+                player.gov.ransomDue = 0;
+                com.aexm.colonynations.war.Captives.add(svc.state(), player.id, aiNation.id, null, 2, svc.state().day);
+            }
+            final String released = gov.view(colony, player, "gov:captive_release:" + aiNation.id).status().getString();
+            check(com.aexm.colonynations.war.Captives.held(svc.state(), player.id) == 0, "not released: " + released);
+            check(player.history.stream().anyMatch(e -> FactionEvent.CAPTIVES.equals(e.type)), "no history entry");
+
+            // Delivery: a player faction with an owner and a capital colony (here borrowing the AI town's colony id) gets a PAY caravan.
+            final Nation owed = new Nation();
+            owed.id = "gametest_ransom";
+            owed.kind = NationKind.PLAYER;
+            owed.name = "Ransom Test";
+            owed.ownerUuid = java.util.UUID.randomUUID().toString();
+            owed.capital = aiNation.capital;
+            owed.gov = new com.aexm.colonynations.government.GovState();
+            owed.gov.ransomDue = 24.5;
+            svc.state().nations.put(owed.id, owed);
+            try
+            {
+                gov.deliverRansoms(svc.state().day);
+                final List<com.aexm.colonynations.trade.Caravan> pay = svc.state().caravans.stream()
+                    .filter(x -> x.kind == com.aexm.colonynations.trade.Caravan.Kind.PAY && owed.id.equals(x.playerNation)).toList();
+                check(pay.size() == 1 && pay.get(0).cargo.stream().anyMatch(k -> "currency".equals(k.good) && k.count == 24),
+                    "no ransom caravan: " + pay.size());
+                check(Math.abs(owed.gov.ransomDue - 0.5) < 1e-6, "still owed " + owed.gov.ransomDue);
+                svc.state().caravans.removeAll(pay);
+            }
+            finally
+            {
+                svc.state().nations.remove(owed.id);
+            }
+            note("captives (" + player.government + "): " + said + " / " + released + "; ransom delivery by PAY caravan");
         }
 
         /** Phase 6 part 2: an AI faction's ruler answers an event at once. */

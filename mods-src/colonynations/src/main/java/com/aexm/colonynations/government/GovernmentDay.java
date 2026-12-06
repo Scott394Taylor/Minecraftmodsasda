@@ -24,7 +24,8 @@ import java.util.function.ToDoubleFunction;
  * </ul>
  * Successions and the Polis's elections run with the other leader changes ({@code nation/Succession#day}).
  * Phase 6: after each faction's day, {@link GovEvents#day} ends lasting event effects and may bring an event, then
- * {@link Reforms#day} counts unrest and moves reforms and risings on.
+ * {@link Reforms#day} counts unrest and moves reforms and risings on. Phase 7: before the factions,
+ * {@code war/Captives#day} moves war captives on (flight, revolts, AI ransom and release, opinions).
  * Random draws use their own seeds (faction id, leader seed and day), so they do not disturb other systems' rolls.
  */
 public final class GovernmentDay
@@ -99,8 +100,8 @@ public final class GovernmentDay
         return run(state, content, day, cfg, player, playerSupport, reforms, GovEvents.Settings.off()).reforms();
     }
 
-    /** What a day of government did, for the news: reforms and risings, government events. */
-    public record Day(List<Reforms.Change> reforms, List<GovEvents.Fired> events)
+    /** What a day of government did, for the news: reforms and risings, government events, captives (Phase 7). */
+    public record Day(List<Reforms.Change> reforms, List<GovEvents.Fired> events, List<com.aexm.colonynations.war.Captives.News> captives)
     {
     }
 
@@ -114,6 +115,8 @@ public final class GovernmentDay
     {
         final List<GovEvents.Fired> fired = new ArrayList<>();
         final List<Reforms.Change> changes = new ArrayList<>();
+        // Phase 7 (design section 23): captives flee, revolt and are decided on first, so today's Stability target sees them.
+        final List<com.aexm.colonynations.war.Captives.News> captives = com.aexm.colonynations.war.Captives.day(state, content, day);
         for (final Nation n : List.copyOf(state.nations.values()))
         {
             if (n.ended() || n.gov == null || n.government == null || !content.governments.containsKey(n.government))
@@ -167,6 +170,6 @@ public final class GovernmentDay
             fired.addAll(GovEvents.day(state, content, n, day, events));
             changes.addAll(Reforms.day(state, content, n, day, reforms));
         }
-        return new Day(changes, fired);
+        return new Day(changes, fired, captives);
     }
 }

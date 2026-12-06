@@ -5,8 +5,9 @@ Writes government_events/<id>.json and the lang keys. Spec 00 Rule 1:
   sections ("basis-<government> S<n>"), and its note says what the source documents and what is a game situation.
   tools/validate_data.py checks every cited source exists in that section.
 - An event for any government (holy_day, corruption_scandal, ...) makes no historical claim and cites nothing.
-- Events that need a later phase (captives, the jizya, the devshirme levy: Phase 7) are written now with
-  "available": false and "needs", and never fire until that phase exists.
+- Events that need a later phase (the jizya, the devshirme levy: Phase 7 part 2) are written now with
+  "available": false and "needs", and never fire until that phase exists. Captives flee and the ransom offer came
+  with Phase 7 part 1 (design section 23).
 Every number (chances, effects, days) is game balance, not a historical claim. The effect text shown to players
 is generated from the effects below, so it always matches the data.
 """
@@ -48,6 +49,25 @@ def ruler(outcome):
 
 def new_heir():
     return {"type": "new_heir"}
+
+
+def flee(share):
+    """Government Phase 7: this share of the faction's captives flee home (event-level only)."""
+    return {"type": "captives_flee", "amount": share}
+
+
+def free_captives():
+    """Government Phase 7: the faction frees all its captives (manumission where documented, else release)."""
+    return {"type": "free_captives"}
+
+
+def ransom():
+    """Government Phase 7: the faction's largest group of captives is ransomed, as far as their faction can pay."""
+    return {"type": "ransom"}
+
+
+# Emeralds per captive (game balance). Must equal war/Captives.RANSOM_PRICE; CaptivesTest checks the lang text.
+RANSOM_PRICE = 12
 
 
 def choice(cid, name, effects, ai_only=False):
@@ -381,29 +401,31 @@ EVENTS = {
         ],
     },
     "captives_flee": {
-        "governments": ["jarldom", "polis", "pharaonic_throne"], "trigger": "review", "available": False,
-        "needs": "Government Phase 7: captive labour",
+        "governments": ["jarldom", "polis", "pharaonic_throne"], "trigger": "captives",
         "basis": ["basis-jarldom S7", "basis-polis S7", "basis-pharaonic_throne S5"],
         "title": "Captives flee",
-        "text": "Captive labourers have fled their work and their keepers ask what to do.",
+        "text": "A group of captive labourers has fled toward home, and their keepers ask what to do with the rest.",
         "note": "History: thralls in Viking-Age Scandinavia (Smithsonian), slaves in the Laurion mines (Livius) and "
-                "prisoners of war in Old Kingdom Egypt (UCLA Encyclopedia of Egyptology) were put to labour.",
+                "prisoners of war in Old Kingdom Egypt (UCLA Encyclopedia of Egyptology) were put to labour. This "
+                "flight and the answers are game situations.",
+        "effects": [flee(0.25)],
         "default": "let_them_go",
         "choices": [
             choice("let_them_go", "Let them go", [stat("authority", -3)]),
-            choice("free_the_rest", "Free the rest as well", [stat("legitimacy", 3), production(-0.05, 30)]),
+            choice("free_the_rest", "Free the rest as well", [free_captives(), stat("legitimacy", 3)]),
         ],
     },
     "ransom_offer": {
-        "governments": ["monarchy"], "trigger": "review", "available": False, "needs": "Government Phase 7: captives and ransom",
+        "governments": ["monarchy"], "trigger": "ransom",
         "basis": ["basis-monarchy S7", "basis-monarchy S8"],
         "title": "A ransom offer",
-        "text": "The family of a captured noble offers a ransom for his release.",
+        "text": "The kin of captives your faction holds offer a ransom for their release.",
         "note": "History: Richard I was released in 1194 for 150,000 marks (Britannica); in the later Hundred Years' War "
-                "prisoners of all ranks were ransomed (Ambühl 2013).",
+                "prisoners of all ranks were ransomed (Ambühl 2013, a later period than the model). The offer and its "
+                "price are game rules.",
         "default": "accept",
         "choices": [
-            choice("accept", "Accept the ransom", [influence(10), stat("legitimacy", 2)]),
+            choice("accept", "Accept the ransom", [ransom(), stat("legitimacy", 2)]),
             choice("hold_out", "Hold out for more", [stat("authority", 3), stat("stability", -2, 20)]),
         ],
     },
@@ -417,6 +439,8 @@ TRIGGER_TEXT = {
     "divine_low": "under Divine Kingship with Stability below 45",
     "succession": "when a new ruler takes power",
     "succession_contested": "after a contested succession",
+    "captives": "while captives work for the faction",
+    "ransom": "while the faction holds captives whose own faction can pay a ransom",
 }
 
 
@@ -446,6 +470,12 @@ def effects_text(effects):
             parts.append("a new ruler")
         elif t == "new_heir":
             parts.append("a new heir is chosen")
+        elif t == "captives_flee":
+            parts.append(f"{round(e['amount'] * 100)}% of the faction's captives flee home")
+        elif t == "free_captives":
+            parts.append("the remaining captives are freed")
+        elif t == "ransom":
+            parts.append(f"the largest group of captives goes home for {RANSOM_PRICE} emeralds each, as far as their faction can pay")
     return "; ".join(parts) if parts else "no further effect"
 
 

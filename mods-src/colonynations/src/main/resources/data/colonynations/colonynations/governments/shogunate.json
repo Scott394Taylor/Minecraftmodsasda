@@ -55,5 +55,9 @@
       "id": "status_order",
       "source": "S6"
     }
+  ],
+  "captiveExits": [
+    "ransom",
+    "exchange"
   ]
 }

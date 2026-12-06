@@ -65,6 +65,8 @@ public final class WorldState
     public List<com.aexm.colonynations.war.Grievance> grievances = new ArrayList<>();
     /** Government Phase 5: ultimatums waiting for a player's answer (design 19.2). */
     public List<com.aexm.colonynations.war.Demand> demands = new ArrayList<>();
+    /** Government Phase 7: war captives every faction holds (design section 23). */
+    public List<com.aexm.colonynations.war.CaptiveGroup> captives = new ArrayList<>();
 
     public String newId(final String prefix)
     {
