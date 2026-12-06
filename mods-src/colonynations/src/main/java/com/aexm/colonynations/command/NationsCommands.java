@@ -185,6 +185,8 @@ public final class NationsCommands
         root.then(admin("war").executes(NationsCommands::wars));
         root.then(admin("perf").executes(c -> perf(c, false))
             .then(Commands.literal("reset").executes(c -> perf(c, true))));
+        // Factions module 03: territory and borders (admin).
+        root.then(TerritoryCommands.node());
         event.getDispatcher().register(root);
     }
 

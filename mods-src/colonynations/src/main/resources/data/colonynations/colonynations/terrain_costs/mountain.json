@@ -1,0 +1,14 @@
+{
+  "type": "biome",
+  "priority": 40,
+  "tags": [
+    "c:is_mountain",
+    "minecraft:is_mountain",
+    "c:is_mountain/peak",
+    "c:is_mountain/slope"
+  ],
+  "cost": 4.0,
+  "maxCost": 8.0,
+  "slopeMin": 0.0,
+  "slopeFull": 1.5
+}

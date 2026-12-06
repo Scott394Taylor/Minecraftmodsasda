@@ -1,0 +1,11 @@
+{
+  "tier": "high",
+  "strength": 1.25,
+  "reach": 1.25,
+  "naval": false,
+  "basis": [
+    "basis-military_order_state S1",
+    "basis-military_order_state S2",
+    "basis-military_order_state S3"
+  ]
+}

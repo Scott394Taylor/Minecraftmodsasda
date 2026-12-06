@@ -202,6 +202,29 @@ public final class NationsApi implements INationsApi
         }).orElse(0.0);
     }
 
+    private static Optional<com.aexm.colonynations.territory.TerritoryMap> territory(final String dimension)
+    {
+        return com.aexm.colonynations.core.NationsService.current().map(svc -> svc.territory().dim(dimension)).map(d -> d.engine.map);
+    }
+
+    @Override
+    public Optional<String> territoryOwner(final String dimension, final int chunkX, final int chunkZ)
+    {
+        return territory(dimension).map(m -> m.ownerAt(chunkX, chunkZ));
+    }
+
+    @Override
+    public boolean territoryContested(final String dimension, final int chunkX, final int chunkZ)
+    {
+        return territory(dimension).map(m -> m.contested(chunkX, chunkZ)).orElse(false);
+    }
+
+    @Override
+    public int territorySize(final String factionId, final String dimension)
+    {
+        return territory(dimension).map(m -> m.chunksOf(factionId).size()).orElse(0);
+    }
+
     static Optional<Settlement> findColony(final WorldState s, final String dimension, final int colonyId)
     {
         return s.settlements.values().stream().filter(st -> st.colonyId == colonyId && dimension.equals(st.dimension)).findFirst();

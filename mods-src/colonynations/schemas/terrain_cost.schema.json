@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "type": {"enum": ["biome", "depth", "slope", "road"]},
+    "priority": {"type": "integer"},
+    "tags": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"}},
+    "cost": {"type": "number", "exclusiveMinimum": 0, "maximum": 100},
+    "maxCost": {"type": "number", "maximum": 100},
+    "slopeMin": {"type": "number", "minimum": 0},
+    "slopeFull": {"type": "number", "exclusiveMinimum": 0},
+    "water": {"enum": ["river", "ocean"]},
+    "navalCost": {"type": "number", "exclusiveMinimum": 0, "maximum": 100},
+    "minDepth": {"type": "integer", "minimum": 1}
+  },
+  "required": ["type", "priority", "cost"],
+  "additionalProperties": false
+}

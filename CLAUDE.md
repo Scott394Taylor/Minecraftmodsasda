@@ -59,7 +59,9 @@ Always:
   Versions look like `0.6.0-phase6`.
 - No Mixins and no reflection into MineColonies. MineColonies' own `AGENTS.md` says it does not support addons
   that patch its internals, so the addons use its public API, NeoForge events and BlockUI's loader only. If a
-  feature seems to need a Mixin, bring it to Scott as a decision first.
+  feature seems to need a Mixin, bring it to Scott as a decision first. One exception, decided by Scott on
+  2026-12-06 (Territory D-T1): Colony Nations may carry exactly two client Mixins, one per Xaero map at
+  `HighlighterRegistry.end()` HEAD, so faction borders can be drawn there (Xaero has no registration call).
 - Never invent MineColonies, Structurize, BlockUI, Domum Ornamentum or NeoForge names. Verify against source
   at the pinned tag (cite the file path) or label the item `UNVERIFIED`.
 - Generated content: several addons generate their JSON data and `en_us.json` from Python in
@@ -77,7 +79,7 @@ Always:
 | `colonytrade` | Several colonies per player, Trade tab in the Town Hall, supply caravans, self-taught recipes | not merged | #8 | PR #8 build, trading tested OK |
 | `colonyminds` | Hazard-aware pathing, autonomy, explainable decisions (Phase 0 design + skeleton) | 0.0.1-design | none | 0.0.1-design (older build), not tested |
 | `colonyrelations` | Friendship, courtship, marriage, family, player romance, colony events (Phases 0-4) | 0.5.0-unfree (Colony Nations' captives never court, love or marry; PR #43) | none | 0.4.0-phase4, not played yet |
-| `colonynations` | AI nations, diplomacy, trade, joint projects; home of the Factions modules (Government v2 Phases 0-7 part 3b, Factions 02 complete; Government Phase 7 part 3c in PR) | 0.24.0-government7d | #45 Government Phase 7 part 3c: the 33 planned institutions as mechanics (0.25.0-government7e) | 0.6.1-tools, not played yet |
+| `colonynations` | AI nations, diplomacy, trade, joint projects; home of the Factions modules (Government v2 Phases 0-7 and Factions 02 complete; Territory 03 Phase 0+1 in PR) | 0.25.0-government7e | Territory and Borders (Factions 03) Phase 0 and 1 (0.26.0-territory1) | 0.6.1-tools, not played yet |
 | `colonyfreight` | Logistics: task board, Dispatcher, reservations, Depot, Freight Dock, KPIs | 0.6.0-phase6 | #18 (Dispatcher fix) | 0.6.0-phase6, not played yet |
 
 Colony Nations' in-game test `toolsandplanting` failed on `main` (issue #24); PR #26 (merged) fixed the most likely

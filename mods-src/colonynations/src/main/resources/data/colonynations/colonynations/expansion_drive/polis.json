@@ -1,0 +1,11 @@
+{
+  "tier": "low_trade",
+  "strength": 0.9,
+  "reach": 0.9,
+  "naval": true,
+  "basis": [
+    "basis-expansion E3",
+    "basis-polis S7",
+    "basis-goals G7"
+  ]
+}

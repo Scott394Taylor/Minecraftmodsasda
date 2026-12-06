@@ -1,0 +1,13 @@
+{
+  "type": "biome",
+  "priority": 10,
+  "tags": [
+    "c:is_ocean",
+    "minecraft:is_ocean",
+    "c:is_deep_ocean",
+    "c:is_shallow_ocean"
+  ],
+  "cost": 20.0,
+  "navalCost": 6.0,
+  "water": "ocean"
+}

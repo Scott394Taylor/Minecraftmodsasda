@@ -37,6 +37,23 @@ public final class NationsConfig
     }
 
     public static final ModConfigSpec SPEC;
+    /** Factions module 03 Phase 1 (docs/territory/design.md): section {@code territory}. */
+    public static final ModConfigSpec.BooleanValue TERRITORY;
+    public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
+    public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
+    public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
+    public static final ModConfigSpec.DoubleValue TERRITORY_CONTESTED_MARGIN;
+    public static final ModConfigSpec.DoubleValue TERRITORY_HYSTERESIS_MARGIN;
+    public static final ModConfigSpec.IntValue TERRITORY_HYSTERESIS_EVALUATIONS;
+    public static final ModConfigSpec.DoubleValue TERRITORY_SNAP_SHARE;
+    public static final ModConfigSpec.IntValue TERRITORY_MAX_RADIUS;
+    public static final ModConfigSpec.DoubleValue TERRITORY_POPULATION_WEIGHT;
+    public static final ModConfigSpec.IntValue TERRITORY_POPULATION_FULL;
+    public static final ModConfigSpec.DoubleValue TERRITORY_CAPITAL_BONUS;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends Double>> TERRITORY_TIER_BASE;
+    public static final ModConfigSpec.DoubleValue TERRITORY_BARRIER_COST;
+    public static final ModConfigSpec.IntValue TERRITORY_SMOOTHING_MAJORITY;
+    public static final ModConfigSpec.BooleanValue TERRITORY_REFINE;
 
     public static final ModConfigSpec.BooleanValue ENABLED;
     // Spawning
@@ -494,6 +511,40 @@ public final class NationsConfig
         b.pop();
         b.pop();
 
+        b.push("territory");
+        TERRITORY = b.comment("Factions module 03 (Territory and Borders, docs/territory/design.md): political borders per chunk, computed",
+                "from every faction's settlements and the terrain (mountains, rivers and seas bend them) without loading or generating",
+                "chunks. Borders restrict nothing physically and never change MineColonies claims. Off: no territory is computed",
+                "and the saved territory is left as it is.").define("enabled", true);
+        TERRITORY_BUDGET_MICROS = b.comment("Most time territory work may take in one server tick, in microseconds (sampling terrain,",
+                "propagating influence and settling owners are spread over ticks).").defineInRange("budgetMicros", 500, 50, 20000);
+        TERRITORY_LAMBDA = b.comment("Reach scale lambda in I = S x exp(-D / lambda): the cost distance (1 = one chunk of open land) over",
+                "which influence falls to 1/e. Multiplied by the government's expansion drive reach.").defineInRange("lambda", 8.0, 1.0, 64.0);
+        TERRITORY_MIN_INFLUENCE = b.comment("Least influence that can own a chunk.").defineInRange("minInfluence", 0.25, 0.01, 10.0);
+        TERRITORY_CONTESTED_MARGIN = b.comment("A chunk is contested when the runner-up has at least (1 - this) of the owner's influence.")
+            .defineInRange("contestedMargin", 0.15, 0.0, 1.0);
+        TERRITORY_HYSTERESIS_MARGIN = b.comment("A challenger must lead the holder by this share (0.10 = 10%) to start taking a chunk.")
+            .defineInRange("hysteresisMargin", 0.10, 0.0, 2.0);
+        TERRITORY_HYSTERESIS_EVALUATIONS = b.comment("Evaluations in a row (one a day, plus one after each recompute) a challenger must lead",
+                "by the margin before the chunk changes hands.").defineInRange("hysteresisEvaluations", 3, 1, 30);
+        TERRITORY_SNAP_SHARE = b.comment("Snap to water: the runner-up keeps its own bank of a river or coast if it has at least this share of",
+                "the influence of a winner whose path crossed the water.").defineInRange("snapShare", 0.5, 0.0, 1.0);
+        TERRITORY_MAX_RADIUS = b.comment("Largest distance in chunks a settlement's influence is searched (bounds the work).")
+            .defineInRange("maxRadius", 40, 4, 128);
+        TERRITORY_POPULATION_WEIGHT = b.comment("Strength bonus of a full population: S x (1 + this x min(1, population / populationFull)).")
+            .defineInRange("populationWeight", 0.5, 0.0, 5.0);
+        TERRITORY_POPULATION_FULL = b.comment("Population that gives the full population bonus.").defineInRange("populationFull", 100, 1, 10000);
+        TERRITORY_CAPITAL_BONUS = b.comment("Strength multiplier of a faction's capital.").defineInRange("capitalBonus", 1.5, 1.0, 10.0);
+        TERRITORY_TIER_BASE = b.comment("Base strength by settlement tier: hamlet, village, town, city.")
+            .defineList("tierBase", java.util.List.of(1.0, 1.5, 2.0, 3.0), o -> o instanceof Double d && d > 0 && d < 100);
+        TERRITORY_BARRIER_COST = b.comment("Land costing at least this much (and all water) is a natural barrier: never smoothed across.")
+            .defineInRange("barrierCost", 3.0, 1.0, 100.0);
+        TERRITORY_SMOOTHING_MAJORITY = b.comment("A chunk takes the owner of at least this many of its 8 neighbours (majority filter).")
+            .defineInRange("smoothingMajority", 6, 5, 8);
+        TERRITORY_REFINE = b.comment("Replace the generator's terrain estimate with the real heightmap when a chunk loads.")
+            .define("refineOnLoad", true);
+        b.pop();
+
         SPEC = b.build();
     }
 
@@ -627,5 +678,30 @@ public final class NationsConfig
     {
         return new Founding.Settings(JOIN_CHANCE.get(), REGION_SIZE.get() * 2, MAX_SETTLEMENTS_PER_NATION.get(), VILLAGE_CHANCE.get(),
             TOWN_CHANCE.get(), (int) Math.round(REGION_SIZE.get() * 2.33));
+    }
+
+    /** Factions module 03: territory is computed ({@code territory.enabled}). */
+    public static boolean territory()
+    {
+        return !SPEC.isLoaded() || TERRITORY.get();
+    }
+
+    /** Factions module 03: the tunable numbers of the border algorithm ({@code territory.*}). */
+    public static com.aexm.colonynations.territory.Influence.Params territoryParams()
+    {
+        if (!SPEC.isLoaded())
+        {
+            return com.aexm.colonynations.territory.Influence.Params.defaults();
+        }
+        final java.util.List<? extends Double> tiers = TERRITORY_TIER_BASE.get();
+        final double[] base = new double[4];
+        for (int i = 0; i < 4; i++)
+        {
+            base[i] = i < tiers.size() ? tiers.get(i) : com.aexm.colonynations.territory.Influence.Params.defaults().tierBase()[i];
+        }
+        return new com.aexm.colonynations.territory.Influence.Params(TERRITORY_LAMBDA.get(), TERRITORY_MIN_INFLUENCE.get(),
+            TERRITORY_CONTESTED_MARGIN.get(), TERRITORY_HYSTERESIS_MARGIN.get(), TERRITORY_HYSTERESIS_EVALUATIONS.get(), TERRITORY_SNAP_SHARE.get(),
+            TERRITORY_MAX_RADIUS.get(), TERRITORY_POPULATION_WEIGHT.get(), TERRITORY_POPULATION_FULL.get(), TERRITORY_CAPITAL_BONUS.get(), base,
+            TERRITORY_BARRIER_COST.get(), TERRITORY_SMOOTHING_MAJORITY.get());
     }
 }

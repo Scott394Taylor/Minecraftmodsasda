@@ -1,0 +1,12 @@
+{
+  "tier": "moderate",
+  "strength": 1.0,
+  "reach": 1.0,
+  "naval": true,
+  "basis": [
+    "basis-jarldom S8",
+    "basis-goals G2",
+    "basis-expansion E2",
+    "basis-jarldom S2"
+  ]
+}

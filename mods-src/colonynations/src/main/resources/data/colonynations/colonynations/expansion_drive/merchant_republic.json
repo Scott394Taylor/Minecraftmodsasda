@@ -1,0 +1,11 @@
+{
+  "tier": "low_trade",
+  "strength": 0.9,
+  "reach": 0.9,
+  "naval": true,
+  "basis": [
+    "basis-expansion E4",
+    "basis-merchant_republic S4",
+    "basis-merchant_republic S5"
+  ]
+}

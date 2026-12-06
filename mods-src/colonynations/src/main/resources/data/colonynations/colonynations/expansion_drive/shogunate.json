@@ -1,0 +1,10 @@
+{
+  "tier": "low_consolidating",
+  "strength": 1.1,
+  "reach": 0.75,
+  "naval": false,
+  "basis": [
+    "basis-shogunate S5",
+    "basis-shogunate S7"
+  ]
+}

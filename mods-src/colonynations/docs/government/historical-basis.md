@@ -826,3 +826,50 @@ Every government has at least one goal above 1 (the data validator and `GoalsTes
 - G7 Britannica, "Delian League". https://www.britannica.com/event/Delian-League
 - G8 S. Martin and N. Grube, "Macro-Politics", preliminary paper (1994), Mesoweb. https://www.mesoweb.com/articles/Martin-Grube/Macro-Politics.pdf
 - G9 K. Nicholls, "Gaelic Recovery", *Encyclopedia of Irish History and Culture* (via encyclopedia.com). https://www.encyclopedia.com/international/encyclopedias-almanacs-transcripts-and-maps/gaelic-recovery
+
+<a id="basis-expansion"></a>
+## 15. Expansion drive (Territory module, spec 03 section 2.5)
+
+Spec 03 asks that each government's expansion tier "cite documented expansion behavior of its model". The tier is the
+spec's own default for every government; each row below says what the cited sources document and whether they support
+the tier fully or only in part ("partial", labeled). Naval capacity (crossing open water at the ocean rule's naval
+cost) is given only where a source documents a fleet or sea-borne settlement of the model. The strength and reach
+multipliers of each tier (high 1.25 x 1.25, moderate 1 x 1, low trade-focused 0.9 x 0.9, low consolidating
+1.1 x 0.75) are game balance, not historical claims, and so are all terrain costs (spec 03 section 2.1).
+
+Sources S1-S9 are those of each government's own section above, G1-G9 those of section 14. E1-E4 were opened and read
+for this section (December 2026). Column "Sources" lists them without the anchor.
+
+| Government | Tier | Naval | Sources | Fit | What the sources document |
+|---|---|---|---|---|---|
+| military_order_state | High | no | S1, S2, S3 | supported | Conquest of Prussia from 1231-33 and campaigns to Christianize the Prussians |
+| sapa_empire | High | no | goals G1, S4 | supported | Pachacuti began the swift, far-ranging expansion of the Inca state (G1); imperial resettlement of communities (S4) |
+| sultanate | High | no | goals G5, goals G4 | supported | Mehmed II's campaigns after 1453 (G5); vassal and tributary states (G4). Ottoman fleets existed (Otranto 1480, G5), but naval capacity here comes only from ports (modules 05 and 08): a simplification |
+| monarchy | Moderate | no | E1, S4 | supported | Henry II extended Anglo-Norman supremacy in Ireland in 1171 and gained the west of France by conquest, diplomacy and marriage, but took homage in Wales 'without conquest' (E1); knight service of vassals (S4) |
+| jarldom | Moderate | yes | S8, goals G2, E2, S2 | supported | Raids (S8); wealth by plunder, tribute and conquest (G2); Norse settlement of Iceland c. 870-930, mostly from Norway (E2); the leidang naval levy (S2) gives naval capacity |
+| holy_lordship | Moderate | no | goals G8, S5 | supported | A few Classic Maya states held sway over others (G8, debated); warfare and captives on Late Classic monuments (S5) |
+| merchant_republic | Low (trade-focused) | yes | E4, S4, S5 | partial (labeled) | The Stato da Mar: maritime and overseas possessions (islands such as Crete and Corfu) that served Venice's commerce (E4); the Arsenale (S4) and state galley convoys (S5). Partial: Venice also held a mainland domain in northern Italy (E4) |
+| polis | Low (trade-focused) | yes | E3, S7, goals G7 | partial (labeled) | Athenian cleruchies on islands and sea routes (Salamis, Andros, Naxos, Samos, Sestos) (E3); Laurion silver paid for 200 triremes (S7). Partial: cleruchies were also 'a regular part of Athenian expansion' in the Delian League (E3, G7) |
+| shogunate | Low (consolidating) | no | S5, S7 | supported | Seclusion (sakoku) closed the country (S5); Tokugawa mastery of Japan was domestic (S7) |
+| clan_chiefdom | Low (consolidating) | no | goals G9 | partial (labeled) | Gaelic lords rebuilt power in forested regions and frontiers were stable by 1400 (G9). Partial: the 14th-century Gaelic recovery itself retook land (G9) |
+| ecclesiastical_principality | Low (consolidating) | no | S1 | partial (labeled) | Prince-bishops held territory from imperial grants and privileges, 'relatively small' even for Mainz; no conquest described (S1). Partial: Albert of Riga (G6) led a conversion campaign in Livonia |
+| pharaonic_throne | Low (consolidating) | no | S3 | supported | Old Kingdom: no significant 4th-dynasty sites away from the Memphite area; Nubian campaigns, a settlement at Buhen and expeditions for stone, timber and turquoise (S3) |
+| mining_free_town | Low (consolidating) | no | S1, S4 | supported | One royal mining town (S1) under the royal mining law (S4); no founding of other settlements documented in these sources |
+
+Departures, labeled (spec 00 Rule 1):
+- **Sultanate** has no naval capacity of its own although Ottoman fleets existed (G5 names the Otranto expedition of
+  1480): ports from modules 05 and 08 will carry naval capacity. A simplification.
+- **Merchant Republic** and **Polis** are "low (trade-focused)" though both also expanded on land or through their
+  leagues (E4 Terraferma; E3 and G7 the Delian League): the tier keeps their sea-borne, port-and-island pattern.
+- **Ecclesiastical Principality**: G6 (Albert of Riga) is a counterexample to "consolidating"; the tier follows S1
+  (territories from grants, small, no conquest described).
+- **Clan Chiefdom**: the Gaelic recovery (G9) retook land before the frontiers settled; the tier follows the settled
+  frontiers of c. 1400 onwards.
+- **Mining Free Town**: the sources document one royal town and its mining law; that no other settlements were founded
+  is an absence of evidence in these sources, not a documented policy.
+
+- E1 Britannica, "Henry II, king of England". https://www.britannica.com/biography/Henry-II-king-of-England
+- E2 Britannica, "Iceland: History" (settlement c. 870-930 per Íslendingabók; most settlers from Norway per
+  Landnámabók). https://www.britannica.com/place/Iceland/History
+- E3 Britannica, "Cleruchy". https://www.britannica.com/topic/cleruchy
+- E4 Wikipedia, "Stato da Màr". https://en.wikipedia.org/wiki/Stato_da_M%C3%A0r

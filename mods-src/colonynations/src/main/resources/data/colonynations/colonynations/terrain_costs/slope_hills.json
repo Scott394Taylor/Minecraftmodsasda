@@ -1,0 +1,7 @@
+{
+  "type": "slope",
+  "priority": 500,
+  "slopeMin": 0.3,
+  "cost": 2.0,
+  "tags": []
+}

@@ -1,0 +1,10 @@
+{
+  "type": "biome",
+  "priority": 20,
+  "tags": [
+    "c:is_river",
+    "minecraft:is_river"
+  ],
+  "cost": 3.0,
+  "water": "river"
+}
