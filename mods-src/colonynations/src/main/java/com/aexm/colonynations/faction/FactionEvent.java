@@ -47,6 +47,12 @@ public final class FactionEvent
     /** Government Phase 6 part 2: a government event and the answer (a = event id, b = choice id). */
     public static final String GOV_EVENT = "gov_event";
 
+    /**
+     * Government Phase 7 (design section 23): captives. a = the other faction's name ("-" for a revolt), b = "kind:count"
+     * with kind ransomed, released, freed, exchanged or revolt.
+     */
+    public static final String CAPTIVES = "captives";
+
     public long day;
     public String type;
     public String a;

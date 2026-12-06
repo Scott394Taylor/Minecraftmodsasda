@@ -53,5 +53,9 @@
       "id": "ransom",
       "source": "S7"
     }
+  ],
+  "captiveExits": [
+    "ransom",
+    "exchange"
   ]
 }

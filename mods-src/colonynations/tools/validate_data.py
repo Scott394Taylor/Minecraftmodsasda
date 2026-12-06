@@ -42,6 +42,11 @@ def load(path):
         return json.load(fh)
 
 
+def captive_exits(g):
+    """Government Phase 7: how a government's captives leave besides release (design section 23.4)."""
+    return g["captiveLabor"]["exits"] if "captiveLabor" in g else g.get("captiveExits", [])
+
+
 def government_checks(mod_dir, data, lang, need):
     """Government v2 (spec 01): counts, Historical Basis citations, the jizya and captive-labour rules, lang keys."""
     basis_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
@@ -63,6 +68,12 @@ def government_checks(mod_dir, data, lang, need):
                 need(gid == "sultanate", f"government {gid}: the jizya belongs to the Sultanate only (spec 1.5)")
         if "captiveLabor" in g:
             need(gid in ("jarldom", "polis", "pharaonic_throne"), f"government {gid}: captive labour without a documented basis")
+            need("captiveExits" not in g, f"government {gid}: captive labour lists its exits itself")
+        else:
+            need("captiveExits" in g, f"government {gid}: no captiveExits (Government Phase 7: how its captives leave)")
+        # Manumission is documented for the Jarldom only (Jarldom S7); release is always possible and never listed.
+        need("manumission" not in captive_exits(g) or gid == "jarldom", f"government {gid}: manumission is documented for the Jarldom only")
+        need("release" not in captive_exits(g), f"government {gid}: release is always possible and is not listed")
         for c in list(g.get("climates", {})):
             need(c in data["climates"], f"government {gid}: unknown climate {c}")
         for form in g.get("nameForms", []):
@@ -243,6 +254,11 @@ def war_checks(mod_dir, data, lang, need):
         need(not g["available"] or (term is not None and term["available"]), f"war goal {gid}: available but its term is not")
     for gid in ("tribute", "humiliation"):
         need(data["war_goals"].get(gid, {}).get("available"), f"war goal {gid}: Wars.NO_CB_GOALS needs it available")
+    # Government Phase 7 (design section 23.5): ransom and prisoner exchange are clauses of every peace, never a goal's term.
+    for tid in ("ransom", "prisoner_exchange"):
+        need(data["peace_terms"].get(tid, {}).get("clause"), f"peace term {tid}: must be a clause (Government Phase 7)")
+    for gid, g in data["war_goals"].items():
+        need(not data["peace_terms"].get(g["term"], {}).get("clause"), f"war goal {gid}: its term {g['term']} is a clause")
     need(data["peace_terms"].get("white_peace", {}).get("cost") == 0, "peace term white_peace: must exist and cost 0")
     for folder, key in (("casus_belli", "casus_belli"), ("war_goals", "war_goal"), ("peace_terms", "peace_term")):
         for eid in data[folder]:
@@ -303,9 +319,19 @@ def gov_event_checks(mod_dir, data, lang, need):
                 if x["type"] == "council_rule":
                     need(govs == ["holy_lordship"], f"government event {eid}: council_rule is a Holy Lordship mode")
         for x in e.get("effects", []):
-            need(x["type"] not in ("ruler", "repeal", "council_rule", "new_heir"), f"government event {eid}: {x['type']} must be a choice")
+            need(x["type"] not in ("ruler", "repeal", "council_rule", "new_heir", "free_captives", "ransom"),
+                 f"government event {eid}: {x['type']} must be a choice")
         if e["trigger"] == "divine_low":
             need(govs == ["holy_lordship"], f"government event {eid}: divine_low is a Holy Lordship trigger")
+        # Government Phase 7 (design section 23): captive events only where the model documents captives at work or
+        # ransom, so no event invents a practice for a government (spec 00 Rule 1).
+        labour = {g for g, d in data["governments"].items() if "captiveLabor" in d}
+        effects = [x["type"] for x in e.get("effects", [])] + [x["type"] for c in e["choices"] for x in c["effects"]]
+        if e["trigger"] == "captives" or "captives_flee" in effects:
+            need(govs and set(govs) <= labour, f"government event {eid}: captives at work exist only for {sorted(labour)}")
+        if e["trigger"] == "ransom" or "ransom" in effects:
+            need(govs and all("ransom" in captive_exits(data["governments"][g]) for g in govs),
+                 f"government event {eid}: ransom only for governments whose captives can be ransomed")
 
 
 def main(mod_dir):

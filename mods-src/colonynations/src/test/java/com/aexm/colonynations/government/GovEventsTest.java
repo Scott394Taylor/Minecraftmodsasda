@@ -85,13 +85,20 @@ class GovEventsTest
                 assertTrue(section.contains("\n- " + p[1] + " "), e.id + ": " + b + " is not a source of that section");
             }
         }
-        // The jizya appears only on the Sultanate (spec 01 GameTest list), and the four Phase 7 events cannot happen yet.
+        // The jizya appears only on the Sultanate (spec 01 GameTest list), and its two events wait for Phase 7 part 2.
+        // Captives flee and the ransom offer came with Phase 7 part 1 (design section 23).
         assertEquals(List.of("sultanate"), C.govEvents.get("jizya_dispute").governments);
-        for (final String id : List.of("jizya_dispute", "devshirme_resistance", "captives_flee", "ransom_offer"))
+        for (final String id : List.of("jizya_dispute", "devshirme_resistance"))
         {
             assertFalse(C.govEvents.get(id).available, id);
             assertNotNull(C.govEvents.get(id).needs, id);
         }
+        for (final String id : List.of("captives_flee", "ransom_offer"))
+        {
+            assertTrue(C.govEvents.get(id).available, id);
+        }
+        assertEquals("captives", C.govEvents.get("captives_flee").trigger);
+        assertEquals("ransom", C.govEvents.get("ransom_offer").trigger);
     }
 
     @Test

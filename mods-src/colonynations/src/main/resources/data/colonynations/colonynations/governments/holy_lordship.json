@@ -50,5 +50,8 @@
       "id": "monument_records",
       "source": "S5"
     }
+  ],
+  "captiveExits": [
+    "exchange"
   ]
 }

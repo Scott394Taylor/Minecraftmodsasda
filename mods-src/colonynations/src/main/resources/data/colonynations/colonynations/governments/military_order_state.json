@@ -50,5 +50,9 @@
       "id": "conquest_conversion",
       "source": "S3"
     }
+  ],
+  "captiveExits": [
+    "ransom",
+    "exchange"
   ]
 }

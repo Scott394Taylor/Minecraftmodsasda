@@ -24,6 +24,7 @@ import com.aexm.colonynations.worldgen.SitePlanner;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,12 +59,13 @@ class FactionSoakTest
         "jadecourt", Set.of("c:is_jungle", "c:is_wet/overworld"));
     private static final int SPACING = 3000;
     private static final int CAP = 200;
+    private static final int FORCED_WAR_DAY = 31;
 
     record Report(Map<String, Integer> foundedByGoal, Map<String, Integer> goalDays, int expansionJoins, int seclusionJoins, int unclaimed, Map<String, Integer> signedByClass,
                   Map<String, Long> pairDaysByClass, int conflicts, int cooperative, int raids, int embargoes, int hostilePairs, double firstMs, double worstMs, double totalMs, String goals,
                   Map<String, Integer> successions, Map<String, Integer> policyEvents, Map<String, Integer> policiesHeld, double[] statMeans, double[] statRange, Map<String, Integer> councils, double[] eRange, Map<Integer, Integer> townHalls,
                   Map<String, Integer> wars, double[] warScore, Map<String, Integer> reforms, Map<String, Integer> events, double lowestStability,
-                  int unrestDays)
+                  int unrestDays, Map<String, Integer> captives, int maxHeld, double maxRatio)
     {
         double rate(final String cls)
         {
@@ -127,6 +129,15 @@ class FactionSoakTest
      */
     static Report run(final long seed, final int days, final boolean events)
     {
+        return run(seed, days, events, false);
+    }
+
+    /**
+     * {@code wars}: Government Phase 7 part 1 (design section 23.8) declares five wars on day {@value #FORCED_WAR_DAY}
+     * (faction i against faction i + 5, refused declarations skipped), so captives are taken in numbers worth measuring.
+     */
+    static Report run(final long seed, final int days, final boolean events, final boolean forcedWars)
+    {
         final Content content = content();
         final WorldState state = new WorldState();
         final List<Nation> factions = new ArrayList<>();
@@ -169,6 +180,11 @@ class FactionSoakTest
         final Map<String, Integer> fired = new TreeMap<>();
         double lowest = 100;
         int unrestDays = 0;
+        // Government Phase 7 part 1 (design section 23): captives taken, where they went, and the most held at once.
+        final Map<String, Integer> captives = new TreeMap<>();
+        final Map<String, Integer> takenByWar = new HashMap<>();
+        int maxHeld = 0;
+        double maxRatio = 0;
         long first = 0;
         long worst = 0;
         long total = 0;
@@ -232,6 +248,16 @@ class FactionSoakTest
                 embargoes += news.kind() == AiDiplomacy.Kind.EMBARGO ? 1 : 0;
             }
             // Government Phase 4: wars (own random stream, so the rest of the soak rolls as before).
+            final int heldBefore = heldCaptives(state);
+            if (forcedWars && day == FORCED_WAR_DAY)
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    final Wars.Declaration dec = Wars.declare(state, content, factions.get(i), factions.get(i + 5), null, "tribute", day, warCfg,
+                        (k, a, b) -> true);
+                    wars.merge(dec.war() == null ? "forced_refused" : "forced", 1, Integer::sum);
+                }
+            }
             for (final Wars.News news : Wars.day(state, content, day, warCfg, new SplittableRandom(seed * 7919 + day), (k, a, b) -> true))
             {
                 wars.merge(news.kind().name().toLowerCase(java.util.Locale.ROOT), 1, Integer::sum);
@@ -251,8 +277,33 @@ class FactionSoakTest
             }
             Succession.day(state, content, day, rng, ai);
             // Government Phase 2: stats drift, heirs, AI policy reviews (no player factions in this soak).
+            // Captives: taken in today's battles and sieges (war counters, by war, so ended wars still count) and handed
+            // back at today's peaces (what the war step removed beyond what it took).
+            final int heldAfterWars = heldCaptives(state);
+            int takenToday = 0;
+            for (final com.aexm.colonynations.war.War w : state.wars)
+            {
+                final int t = w.captivesAttacker + w.captivesDefender;
+                takenToday += t - takenByWar.getOrDefault(w.id, 0);
+                takenByWar.put(w.id, t);
+            }
+            captives.merge("taken", takenToday, Integer::sum);
+            captives.merge("returned at peace", heldBefore + takenToday - heldAfterWars, Integer::sum);
             final GovernmentDay.Day govDay = GovernmentDay.run(state, content, day, GovernmentDay.Settings.defaults(),
                 f -> Delegation.Context.UNKNOWN, f -> 50, reformCfg, eventCfg);
+            int dailyOut = 0;
+            for (final com.aexm.colonynations.war.Captives.News c : govDay.captives())
+            {
+                captives.merge(c.kind().name().toLowerCase(java.util.Locale.ROOT), c.count(), Integer::sum);
+                dailyOut += c.count();
+            }
+            final int heldAfterDay = heldCaptives(state);
+            captives.merge("by events", heldAfterWars - dailyOut - heldAfterDay, Integer::sum);
+            maxHeld = Math.max(maxHeld, heldAfterDay);
+            for (final Nation n : factions)
+            {
+                maxRatio = Math.max(maxRatio, n.gov.captiveRatio);
+            }
             for (final com.aexm.colonynations.government.Reforms.Change c : govDay.reforms())
             {
                 reforms.merge(c.kind().id(), 1, Integer::sum);
@@ -338,9 +389,15 @@ class FactionSoakTest
             range[0] = Math.min(range[0], n.gov.stability);
             range[1] = Math.max(range[1], n.gov.stability);
         }
+        captives.put("still held", heldCaptives(state));
         return new Report(foundedByGoal, goalDays, expansion, seclusion, unclaimed, signedByClass, pairDays, conflicts, cooperative, raids, embargoes, hostile, first / 1e6, worst / 1e6,
             total / 1e6, goals.toString(), successions, policyEvents, held, means, range, councils, eRange, townHalls, wars, warScore, reforms, fired, lowest,
-            unrestDays);
+            unrestDays, captives, maxHeld, maxRatio);
+    }
+
+    private static int heldCaptives(final WorldState state)
+    {
+        return state.captives.stream().mapToInt(g -> g.count).sum();
     }
 
     @Test
@@ -459,6 +516,9 @@ class FactionSoakTest
         int unrestDays = 0;
         double meanStability = 0;
         double meanLegitimacy = 0;
+        final Map<String, Integer> captives = new TreeMap<>();
+        int maxHeld = 0;
+        double maxRatio = 0;
         for (final long seed : new long[] {1, 2, 3})
         {
             final Report r = run(seed, 200, true);
@@ -477,6 +537,11 @@ class FactionSoakTest
             unrestDays += r.unrestDays();
             meanStability += r.statMeans()[0] / 3;
             meanLegitimacy += r.statMeans()[1] / 3;
+            System.out.printf("[gov-soak] seed %d captives: %s; most held at once %d; highest captive ratio %.3f%n", seed, r.captives(), r.maxHeld(),
+                r.maxRatio());
+            r.captives().forEach((k, v) -> captives.merge(k, v, Integer::sum));
+            maxHeld = Math.max(maxHeld, r.maxHeld());
+            maxRatio = Math.max(maxRatio, r.maxRatio());
         }
         final Map<String, Integer> byEvent = new TreeMap<>();
         events.forEach((k, v) -> byEvent.merge(k.split(":")[0], v, Integer::sum));
@@ -494,5 +559,50 @@ class FactionSoakTest
         assertTrue(byEvent.size() >= 10, "many kinds of events happen: " + byEvent);
         assertTrue(meanStability > 20 && meanStability < 90, "Stability neither collapses nor saturates on average: " + meanStability);
         assertTrue(meanLegitimacy > 20 && meanLegitimacy < 90, "Legitimacy neither collapses nor saturates on average: " + meanLegitimacy);
+        // Government Phase 7 part 1 (design section 23.8).
+        System.out.printf("[gov-soak] captives over 3 seeds: %s; most held at once %d; highest captive ratio %.3f%n", captives, maxHeld, maxRatio);
+        assertTrue(captives.getOrDefault("taken", 0) > 0, "wars take captives: " + captives);
+        assertTrue(captives.getOrDefault("returned at peace", 0) >= 0 && captives.getOrDefault("by events", 0) >= 0,
+            "captives never appear from nowhere: " + captives);
+        assertTrue(captives.getOrDefault("still held", 0) < captives.getOrDefault("taken", 0), "most captives leave their holders: " + captives);
+        assertTrue(maxRatio < 0.5, "no faction holds as many captives as half its people: " + maxRatio);
+    }
+
+    /**
+     * Government Phase 7 part 1 (design section 23.8): the same 200 days with five wars declared on day 31, so captives
+     * are taken, held, ransomed, exchanged, freed and flee in numbers. Reports the flows and the cost to Stability.
+     */
+    @Test
+    void twoHundredDaysWithFiveForcedWarsAndCaptives()
+    {
+        final Map<String, Integer> captives = new TreeMap<>();
+        final Map<String, Integer> wars = new TreeMap<>();
+        int maxHeld = 0;
+        double maxRatio = 0;
+        double worst = 0;
+        double lowest = 100;
+        for (final long seed : new long[] {1, 2, 3})
+        {
+            final Report r = run(seed, 200, true, true);
+            System.out.printf("[captive-soak] seed %d: wars %s; captives %s; most held at once %d; highest captive ratio %.3f; lowest Stability %.1f, "
+                + "faction-days below 35: %d; worst of days 2-200 %.2f ms%s%n", seed, r.wars(), r.captives(), r.maxHeld(), r.maxRatio(), r.lowestStability(),
+                r.unrestDays(), r.worstMs(), r.goals());
+            r.captives().forEach((k, v) -> captives.merge(k, v, Integer::sum));
+            r.wars().forEach((k, v) -> wars.merge(k, v, Integer::sum));
+            maxHeld = Math.max(maxHeld, r.maxHeld());
+            maxRatio = Math.max(maxRatio, r.maxRatio());
+            worst = Math.max(worst, r.worstMs());
+            lowest = Math.min(lowest, r.lowestStability());
+        }
+        System.out.printf("[captive-soak] 3 seeds: wars %s; captives %s; most held at once %d; highest captive ratio %.3f (Stability target %.1f); "
+            + "lowest Stability %.1f; worst day %.2f ms%n", wars, captives, maxHeld, maxRatio, -com.aexm.colonynations.war.Captives.STABILITY_WEIGHT * Math.min(com.aexm.colonynations.war.Captives.RATIO_CAP, maxRatio),
+            lowest, worst);
+        assertTrue(wars.getOrDefault("forced", 0) >= 10, "most forced declarations go through: " + wars);
+        assertTrue(captives.getOrDefault("taken", 0) >= 20, "wars take captives: " + captives);
+        assertTrue(captives.getOrDefault("returned at peace", 0) >= 0 && captives.getOrDefault("by events", 0) >= 0,
+            "captives never appear from nowhere: " + captives);
+        assertTrue(captives.getOrDefault("still held", 0) < captives.getOrDefault("taken", 0), "most captives leave their holders: " + captives);
+        assertTrue(maxRatio < 0.5, "no faction holds as many captives as half its people: " + maxRatio);
+        assertTrue(worst < 50, "a day of 10 factions at war costs under one 50 ms tick: " + worst);
     }
 }

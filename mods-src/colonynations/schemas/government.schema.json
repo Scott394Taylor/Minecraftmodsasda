@@ -134,6 +134,17 @@
         "exits"
       ],
       "additionalProperties": false
+    },
+    "captiveExits": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "ransom",
+          "exchange"
+        ]
+      },
+      "description": "Government Phase 7: how captives held by a government without captive labour leave (release is always possible)"
     }
   },
   "required": [

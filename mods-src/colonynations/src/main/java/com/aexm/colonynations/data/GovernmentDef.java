@@ -46,6 +46,11 @@ public final class GovernmentDef
     public List<Institution> institutions = new ArrayList<>();
     /** Documented captive labour for this model (spec 1.5); null when the model has none. Used from Phase 7. */
     public CaptiveLabor captiveLabor;
+    /**
+     * Phase 7 (design section 23.4): how captives held by a government without captive labour leave ("ransom",
+     * "exchange"); release is always possible and not listed. Ignored when {@link #captiveLabor} is set.
+     */
+    public List<String> captiveExits = new ArrayList<>();
 
     /** One historical institution; {@code source} is the label (S1, S2, ...) in the government's Historical Basis section. */
     public static final class Institution
@@ -58,6 +63,16 @@ public final class GovernmentDef
     {
         public String work;
         public List<String> exits = new ArrayList<>();
+    }
+
+    /** How this government's captives leave besides release: the labour's exits, else {@link #captiveExits}. */
+    public List<String> exits()
+    {
+        if (captiveLabor != null)
+        {
+            return captiveLabor.exits == null ? List.of() : captiveLabor.exits;
+        }
+        return captiveExits == null ? List.of() : captiveExits;
     }
 
     public double stat(final String key, final double fallback)

@@ -36,6 +36,8 @@ import com.aexm.colonynations.network.NationsViewPayload;
 import com.aexm.colonynations.network.NationsViewPayload.Row;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.war.Captives;
+import com.aexm.colonynations.war.Wars;
 import com.aexm.colonynations.worldgen.TerrainProbe;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
@@ -102,6 +104,8 @@ public final class GovernmentService
         final GovernmentDay.Settings cfg = NationsConfig.governmentDay();
         Policies.active = cfg.policies();
         Ministries.active = cfg.ministries();
+        Captives.active = NationsConfig.captives();
+        Captives.labourActive = NationsConfig.captiveLabour();
         if (ticks % ENSURE_INTERVAL == 1)
         {
             ensureAll();
@@ -195,7 +199,191 @@ public final class GovernmentService
                 ColonyNations.LOGGER.error("[colonynations] could not announce {} of {}", c.kind(), c.nation().id, e);
             }
         }
+        for (final Captives.News c : result.captives())
+        {
+            try
+            {
+                announce(c, day);
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.error("[colonynations] could not announce captives {} of {}", c.kind(), c.holder(), e);
+            }
+        }
+        deliverRansoms(day);
         service.markDirty();
+    }
+
+    // ------------------------------------------------------------------------------------------------ Phase 7: captives
+
+    /**
+     * Design section 23.7: news of captives for the player factions involved (holder or home) and, for AI factions, for
+     * player factions that know the holder. A player's own captives' news also goes to its members.
+     */
+    public void announce(final Captives.News c, final long day)
+    {
+        if (c == null || c.kind() == Captives.Kind.TAKEN)
+        {
+            return;
+        }
+        final Nation holder = state().nation(c.holder());
+        final Nation home = c.home() == null ? null : state().nation(c.home());
+        if (holder == null)
+        {
+            return;
+        }
+        final String key = "colonynations.news.captives." + c.kind().name().toLowerCase(Locale.ROOT);
+        final List<String> args = List.of(Ledger.nation(holder.id), home == null ? "-" : Ledger.nation(home.id), String.valueOf(c.count()),
+            String.valueOf(c.emeralds()));
+        final Component text = Component.translatable(key, DiplomacyService.name(holder), home == null ? Component.literal("-") : DiplomacyService.name(home),
+            String.valueOf(c.count()), String.valueOf(c.emeralds())).withStyle(ChatFormatting.GRAY);
+        for (final Nation p : List.copyOf(state().nations.values()))
+        {
+            if (p.isAi() || p.ended())
+            {
+                continue;
+            }
+            final boolean own = p.id.equals(holder.id) || home != null && p.id.equals(home.id);
+            if (!own && (p.ownerUuid == null || !holder.isAi() || !Diplomacy.knows(holder, p.ownerUuid)))
+            {
+                continue;
+            }
+            state().log(new LedgerEntry(day, p.id, null, key, args), DiplomacyService.cap());
+            final Set<String> to = new HashSet<>();
+            if (p.ownerUuid != null)
+            {
+                to.add(p.ownerUuid);
+            }
+            if (own)
+            {
+                to.addAll(p.members.keySet());
+            }
+            for (final String uuid : to)
+            {
+                service.diplomacy().tell(uuid, text);
+            }
+        }
+    }
+
+    /**
+     * Ransom owed to player factions ({@code GovState.ransomDue}) leaves as emeralds by a PAY caravan to the capital colony,
+     * addressed to the faction's owner (the same delivery as a trade contract's payment).
+     */
+    public void deliverRansoms(final long day)
+    {
+        for (final Nation n : List.copyOf(state().nations.values()))
+        {
+            if (n.isAi() || n.ended() || n.gov == null || n.gov.ransomDue < 1 || n.ownerUuid == null)
+            {
+                continue;
+            }
+            final Settlement cap = state().settlement(n.capital);
+            if (cap == null || cap.colonyId < 0)
+            {
+                continue;
+            }
+            final int items = (int) Math.floor(n.gov.ransomDue);
+            final com.aexm.colonynations.trade.Caravan c = com.aexm.colonynations.trade.Caravans.send(state(),
+                com.aexm.colonynations.trade.Caravan.Kind.PAY, cap.id, n.id, n.id, cap.colonyId, cap.dimension, n.ownerUuid,
+                service.diplomacy().playerName(n.ownerUuid), 0, NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(), 0, false, 1, day);
+            com.aexm.colonynations.trade.Caravans.load(c, "currency",
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(TradeService.currency()).toString(), items, 0);
+            n.gov.ransomDue = Math.max(0, n.gov.ransomDue - items);
+            service.diplomacy().tell(n.ownerUuid, Component.translatable("colonynations.gov.captives.ransom_sent", String.valueOf(items),
+                TradeService.currencyName(), cap.name).withStyle(ChatFormatting.GREEN));
+        }
+    }
+
+    /** Captives page actions (Sovereign's view): release, free, ask a ransom of {@code home}'s people. */
+    public Component captiveAction(final Nation self, final String action, final String homeId)
+    {
+        final long day = state().day;
+        final Nation home = state().nation(homeId);
+        if (home == null || Captives.held(state(), self.id, homeId) <= 0)
+        {
+            return Component.translatable("colonynations.gov.captives.result.none");
+        }
+        final Captives.News n = switch (action)
+        {
+            case "release" -> Captives.release(state(), self, homeId, day);
+            case "free" -> Captives.free(state(), content(), self, homeId, day);
+            case "ransom" -> Captives.ransom(state(), content(), self, homeId, Captives.held(state(), self.id, homeId), day);
+            default -> null;
+        };
+        if (n == null)
+        {
+            return Component.translatable("ransom".equals(action) ? "colonynations.gov.captives.result.cannot_pay" : "colonynations.gov.captives.result.none",
+                DiplomacyService.name(home));
+        }
+        announce(n, day);
+        deliverRansoms(day);
+        service.markDirty();
+        return Component.translatable("colonynations.gov.captives.result." + n.kind().name().toLowerCase(Locale.ROOT), String.valueOf(n.count()),
+            DiplomacyService.name(home), String.valueOf(n.emeralds()));
+    }
+
+    private void captivesPage(final List<Row> rows, final Nation self)
+    {
+        final GovState st = self.gov;
+        if (!Captives.active)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.captives.off")));
+            return;
+        }
+        rows.add(Row.line(Component.translatable("colonynations.gov.captives.note")));
+        final List<String> exits = Captives.exits(content(), self);
+        final GovernmentDef g = content().governments.get(self.government);
+        rows.add(Row.line(g != null && g.captiveLabor != null
+            ? Component.translatable(Captives.labourActive ? "colonynations.gov.captives.labour" : "colonynations.gov.captives.labour_off",
+                Component.translatable("colonynations.gov.captives.work." + g.captiveLabor.work))
+            : Component.translatable("colonynations.gov.captives.no_labour"), NationsViewPayload.HEADER));
+        rows.add(Row.line(Component.translatable("colonynations.gov.captives.exits", exitsText(exits))));
+        final int held = Captives.held(state(), self.id);
+        rows.add(Row.line(Component.translatable("colonynations.gov.captives.held", String.valueOf(held), fmt(st.captiveRatio),
+            fmt(Captives.stability(st))), held > 0 ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
+        if (held == 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.captives.none")));
+        }
+        for (final String h : Captives.homes(state(), self.id))
+        {
+            final Nation home = state().nation(h);
+            final int count = Captives.held(state(), self.id, h);
+            final Component name = home == null ? Component.literal("-") : DiplomacyService.name(home);
+            rows.add(Row.line(Component.translatable("colonynations.gov.captives.group", String.valueOf(count), name,
+                Wars.atWar(state(), self.id, h) ? Component.translatable("colonynations.gov.captives.at_war") : Component.empty()), NationsViewPayload.HEADER));
+            if (exits.contains(Captives.RANSOM) && home != null && home.isAi())
+            {
+                rows.add(Row.button(Component.translatable("colonynations.gov.captives.ask_ransom", String.valueOf(count * Captives.RANSOM_PRICE),
+                    TradeService.currencyName()), "gov:captive_ransom:" + h, Component.translatable("colonynations.gov.captives.ask")));
+            }
+            if (exits.contains(Captives.MANUMISSION))
+            {
+                rows.add(Row.button(Component.translatable("colonynations.gov.captives.free_line"), "gov:captive_free:" + h,
+                    Component.translatable("colonynations.gov.captives.free")));
+            }
+            rows.add(Row.button(Component.translatable("colonynations.gov.captives.release_line"), "gov:captive_release:" + h,
+                Component.translatable("colonynations.gov.captives.release")));
+        }
+        final int ours = Captives.heldFrom(state(), self.id);
+        if (ours > 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.captives.ours", String.valueOf(ours)), NationsViewPayload.WARN));
+        }
+        if (st.ransomDue >= 1)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.captives.due", fmt(st.ransomDue), TradeService.currencyName())));
+        }
+    }
+
+    private static Component exitsText(final List<String> exits)
+    {
+        final MutableComponent out = Component.empty();
+        for (final String e : exits)
+        {
+            out.append(Component.translatable("colonynations.gov.captives.exit." + e)).append(", ");
+        }
+        return out.append(Component.translatable("colonynations.gov.captives.exit.release"));
     }
 
     // ------------------------------------------------------------------------------------------------ Phase 6: events
@@ -805,6 +993,10 @@ public final class GovernmentService
                 status = answerEvent(self, q.length > 2 ? q[2] : "");
                 page = "events";
             }
+            case "captive_release", "captive_free", "captive_ransom" -> {
+                status = captiveAction(self, verb.substring("captive_".length()), q.length > 2 ? q[2] : "");
+                page = "captives";
+            }
             case "reserve" -> {
                 if (self.gov != null)
                 {
@@ -863,6 +1055,10 @@ public final class GovernmentService
             case "events" -> {
                 title = Component.translatable("colonynations.gov.title.events");
                 eventsPage(right, self);
+            }
+            case "captives" -> {
+                title = Component.translatable("colonynations.gov.title.captives");
+                captivesPage(right, self);
             }
             case "choose" -> {
                 title = Component.translatable("colonynations.gov.title.choose");
@@ -950,6 +1146,9 @@ public final class GovernmentService
             left.add(new Row(gs.event == null ? Component.translatable("colonynations.gov.menu.events")
                 : Component.translatable("colonynations.gov.menu.events_pending", String.valueOf(gs.eventUntil)), "gov:events", open,
                 gs.event == null ? NationsViewPayload.PLAIN : NationsViewPayload.WARN));
+            final int held = Captives.held(state(), self.id);
+            left.add(new Row(Component.translatable("colonynations.gov.menu.captives", String.valueOf(held)), "gov:captives", open,
+                held > 0 ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
             left.add(Row.button(Component.translatable("colonynations.gov.menu.traits"), "gov:traits", open));
             left.add(Row.button(Component.translatable("colonynations.gov.menu.institutions"), "gov:institutions", open));
             left.add(Row.button(Component.translatable("colonynations.gov.menu.basis"), "gov:basis", open));
@@ -1015,6 +1214,13 @@ public final class GovernmentService
         if (!st.mods.isEmpty())
         {
             rows.add(Row.line(Component.translatable("colonynations.gov.events.mods", modsText(st))));
+        }
+        // Phase 7: captives held weigh on Stability.
+        final int held = Captives.held(state(), self.id);
+        if (held > 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.captives.held", String.valueOf(held), fmt(st.captiveRatio),
+                fmt(Captives.stability(st))), NationsViewPayload.WARN));
         }
     }
 
@@ -1449,6 +1655,13 @@ public final class GovernmentService
             {
                 rows.add(Row.line(Component.translatable("colonynations.gov.event_ai", Component.translatable("colonynations.gov_event." + st.lastEvent
                     + ".title"), String.valueOf(st.lastEventDay))));
+            }
+            // Phase 7: captives held and its own people held by others (public knowledge, like wars).
+            final int held = Captives.held(state(), ai.id);
+            final int lost = Captives.heldFrom(state(), ai.id);
+            if (held > 0 || lost > 0)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.captives_ai", String.valueOf(held), String.valueOf(lost))));
             }
         }
         if (!detail || st == null)

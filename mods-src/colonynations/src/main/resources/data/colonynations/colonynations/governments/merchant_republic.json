@@ -58,5 +58,9 @@
       "id": "hired_companies",
       "source": "S6"
     }
+  ],
+  "captiveExits": [
+    "ransom",
+    "exchange"
   ]
 }

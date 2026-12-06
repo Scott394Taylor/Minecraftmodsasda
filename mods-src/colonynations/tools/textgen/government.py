@@ -507,6 +507,15 @@ JOB_NAMES = {
     "marshal": "Councillor of War", "envoy": "Councillor of Envoys", "spiritual": "Councillor of Culture",
 }
 
+# Government Phase 7 (design section 23; Historical Basis "Captive labour"): how governments without captive labour let
+# captives go. Ransom and exchange are spec 01 section 3.4's general war exits (game rules), and the Monarchy's ransom
+# culture is documented (Monarchy S7, S8). The Holy Lordship's documented captives end by exchange or release (Holy
+# Lordship S5). Release is always possible and is not listed.
+CAPTIVE_EXITS = {
+    "holy_lordship": ["exchange"],
+}
+DEFAULT_CAPTIVE_EXITS = ["ransom", "exchange"]
+
 GOV_LANG = {
     "colonynations.gov.tab": "Government",
     "colonynations.gov.left_title": "Government",
@@ -628,6 +637,8 @@ def write(data, lang, write_json):
         }
         if g["captiveLabor"]:
             body["captiveLabor"] = g["captiveLabor"]
+        else:
+            body["captiveExits"] = CAPTIVE_EXITS.get(gid, DEFAULT_CAPTIVE_EXITS)
         write_json(os.path.join(data, "governments", gid + ".json"), body)
         p = f"colonynations.government.{gid}"
         lang[p] = g["name"]

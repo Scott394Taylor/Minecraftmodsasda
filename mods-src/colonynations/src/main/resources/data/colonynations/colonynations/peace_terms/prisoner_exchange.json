@@ -1,6 +1,6 @@
 {
   "cost": 0,
   "effects": {},
-  "available": false,
-  "needs": "captives (Government Phase 7)"
+  "available": true,
+  "clause": true
 }
