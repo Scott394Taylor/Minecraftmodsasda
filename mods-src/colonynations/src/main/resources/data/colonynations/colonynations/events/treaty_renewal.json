@@ -13,6 +13,9 @@
           "amount": 6
         },
         {
+          "type": "treaty_renew"
+        },
+        {
           "type": "opinion",
           "amount": 6,
           "days": 30,
@@ -33,6 +36,11 @@
           "amount": 3
         },
         {
+          "type": "treaty_renew",
+          "check": true,
+          "bonus": 4
+        },
+        {
           "type": "opinion",
           "amount": 2,
           "days": 20,
@@ -44,7 +52,9 @@
       "id": "renew_as_is",
       "effects": [
         {
-          "type": "treaty_review"
+          "type": "treaty_renew",
+          "check": true,
+          "bonus": 0
         },
         {
           "type": "opinion",

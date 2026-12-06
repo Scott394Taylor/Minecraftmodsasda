@@ -8,8 +8,9 @@
       "id": "pay_share",
       "effects": [
         {
-          "type": "project_cost",
-          "multiplier": 1.2
+          "type": "project_extra",
+          "fraction": 0.2,
+          "side": "share"
         },
         {
           "type": "trust",
@@ -21,8 +22,9 @@
       "id": "pay_all",
       "effects": [
         {
-          "type": "project_cost",
-          "multiplier": 1.4
+          "type": "project_extra",
+          "fraction": 0.2,
+          "side": "all"
         },
         {
           "type": "opinion",
@@ -39,6 +41,10 @@
     {
       "id": "pause",
       "effects": [
+        {
+          "type": "project_delay",
+          "days": 10
+        },
         {
           "type": "opinion",
           "amount": -4,

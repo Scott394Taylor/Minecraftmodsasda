@@ -26,6 +26,10 @@ public final class Relation
     /** Phase 4: trade between the two, in currency, halving every 15 days (trade/Market "trade opinion"). */
     public double tradeVolume;
     public long tradeDay = -1;
+    /** Phase 6: an embargo set by an event lasts at least until this day (-1: only the standing decides). */
+    public long embargoUntil = -1;
+    /** Phase 6: event type to the day it last started between these two (the same event is not repeated soon). */
+    public Map<String, Long> events = new LinkedHashMap<>();
 
     public static String key(final String x, final String y)
     {

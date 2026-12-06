@@ -1,21 +1,25 @@
 """Diplomatic events (spec B5). Each choice has benefits AND costs. Effect types are listed in EFFECT_TYPES and
 checked by tools/validate_data.py. "us" = the player's nation, "them" = the event's nation, "third" = a third nation.
 %1$s in text = the other nation's name, %2$s = a third nation's name (when the event has one).
+give/receive amounts are items of the resource's reference good by value (16 = one resource unit; currency = coins).
+A default choice never gives (checked by tools/validate_data.py), so an unanswered event can always be applied.
 """
 
 EFFECT_TYPES = {
     "opinion": "amount, days, reason (lang key); optional with: them|third",
     "trust": "amount; optional with: them|third",
-    "give": "resource, amount: the player's colony pays (from its warehouse)",
-    "receive": "resource, amount: the player's colony receives",
+    "give": "resource, amount: the player's colony pays (from its warehouse; currency from the player's inventory first)",
+    "receive": "resource, amount: the player's colony receives (a caravan from their town, no risk)",
     "morale": "target us|them, amount, days",
     "population": "target us|them, amount",
     "insight": "amount (reveals more of the nation in the UI)",
     "treaty_review": "the nation re-evaluates its treaties with the player now",
-    "project_cost": "multiplier on the remaining cost of the event's joint project",
+    "treaty_renew": "renews the event's treaty; check: true = only if the nation would renew it, bonus added to its utility",
+    "project_extra": "fraction of the event's joint project cost, side share|all: extra materials the player pays now",
+    "project_delay": "days the building of the event's joint project is pushed back",
     "project_cancel": "the event's joint project is abandoned (no trust penalty)",
     "embargo": "with: them|third, days",
-    "research_progress": "amount (progress points on one shared research branch)",
+    "research_progress": "amount (progress points on the colony's research in progress)",
     "reputation": "amount: change in standing with every nation that knows both parties",
 }
 
@@ -94,9 +98,10 @@ EVENTS = {
         trigger="project_overrun", weight=0.8, responseDays=4, default="pause",
         title="The Project Runs Over", text="Builders on our joint project with %1$s need more materials than planned.",
         choices=[
-            ch("pay_share", "Pay our share of the extra cost.", {"type": "project_cost", "multiplier": 1.2}, {"type": "trust", "amount": 4}),
-            ch("pay_all", "Cover the whole overrun ourselves.", {"type": "project_cost", "multiplier": 1.4}, op(12, 40, "colonynations.modifier.paid_overrun"), {"type": "trust", "amount": 6}),
-            ch("pause", "Pause the work until next season.", op(-4, 20, "colonynations.modifier.project_paused")),
+            ch("pay_share", "Pay our share of the extra cost.", {"type": "project_extra", "fraction": 0.2, "side": "share"}, {"type": "trust", "amount": 4}),
+            ch("pay_all", "Cover the whole overrun ourselves.", {"type": "project_extra", "fraction": 0.2, "side": "all"},
+               op(12, 40, "colonynations.modifier.paid_overrun"), {"type": "trust", "amount": 6}),
+            ch("pause", "Pause the work until next season.", {"type": "project_delay", "days": 10}, op(-4, 20, "colonynations.modifier.project_paused")),
             ch("cancel", "Cancel the project.", {"type": "project_cancel"}, op(-12, 40, "colonynations.modifier.project_cancelled")),
         ]),
     "take_sides": dict(
@@ -130,9 +135,11 @@ EVENTS = {
         trigger="treaty_renewal", weight=1.0, responseDays=5, default="let_lapse",
         title="Renewal Terms", text="Our treaty with %1$s is ending. They will renew it, but want better terms.",
         choices=[
-            ch("accept_terms", "Accept their new terms.", {"type": "give", "resource": "currency", "amount": 6}, op(6, 30, "colonynations.modifier.renewed"), {"type": "trust", "amount": 3}),
-            ch("counter", "Counter with a smaller concession.", {"type": "give", "resource": "currency", "amount": 3}, op(2, 20, "colonynations.modifier.renewed")),
-            ch("renew_as_is", "Insist on the old terms.", {"type": "treaty_review"}, op(-4, 20, "colonynations.modifier.hard_bargain")),
+            ch("accept_terms", "Accept their new terms.", {"type": "give", "resource": "currency", "amount": 6}, {"type": "treaty_renew"},
+               op(6, 30, "colonynations.modifier.renewed"), {"type": "trust", "amount": 3}),
+            ch("counter", "Counter with a smaller concession.", {"type": "give", "resource": "currency", "amount": 3},
+               {"type": "treaty_renew", "check": True, "bonus": 4}, op(2, 20, "colonynations.modifier.renewed")),
+            ch("renew_as_is", "Insist on the old terms.", {"type": "treaty_renew", "check": True, "bonus": 0}, op(-4, 20, "colonynations.modifier.hard_bargain")),
             ch("let_lapse", "Let the treaty lapse.", op(-6, 30, "colonynations.modifier.treaty_lapsed")),
         ]),
     "leader_change": dict(

@@ -23,6 +23,7 @@ import java.util.function.Predicate;
  *   standing = Standing.of(opinion, trust)
  *   gift     = +clamp(5 x ln(1 + amount / 4), 0, 20) opinion, decaying to 0 over 30 days (8 emeralds +5.5, 24 +9.7, 64 +14.2)
  *   embargo  : the AI nation imposes one when the standing is Hostile, lifts it at Cold or better
+ *              (Phase 6: not before {@code embargoUntil} when an event set one for a number of days)
  * </pre>
  * Worked example (DiplomacyCoreTest): base 0, an active open-borders treaty (+8), two towns that think 30 and 10 of
  * the player: towns = 0.5 x 20 = 10, opinion 18 (Cordial); town trust 60 and 55 make trust 50 + 0.5 x 7.5 = 53.75.
@@ -323,9 +324,10 @@ public final class Diplomacy
                 r.embargo = true;
                 state.log(new LedgerEntry(day, ai.id, player.id, "colonynations.ledger.embargo", List.of(Ledger.nation(ai.id))), ledgerCap);
             }
-            else if (r.embargo && v.standing().atLeast(Standing.COLD))
+            else if (r.embargo && v.standing().atLeast(Standing.COLD) && day >= r.embargoUntil)
             {
                 r.embargo = false;
+                r.embargoUntil = -1;
                 state.log(new LedgerEntry(day, ai.id, player.id, "colonynations.ledger.embargo_lifted", List.of(Ledger.nation(ai.id))), ledgerCap);
             }
         }

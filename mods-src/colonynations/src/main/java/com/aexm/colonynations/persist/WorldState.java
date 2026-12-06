@@ -52,6 +52,12 @@ public final class WorldState
     public List<com.aexm.colonynations.trade.Contract> contracts = new ArrayList<>();
     /** Joint projects (Phase 5), from counter-offer to completion. */
     public List<com.aexm.colonynations.project.JointProject> projects = new ArrayList<>();
+    /** Diplomatic events (Phase 6): open ones and the most recent answered ones, oldest first. */
+    public List<com.aexm.colonynations.event.GameEvent> events = new ArrayList<>();
+    /** Happiness effects of events on player colonies (Phase 6), re-applied to the citizens until they end. */
+    public List<com.aexm.colonynations.event.ColonyMood> moods = new ArrayList<>();
+    /** Research progress won by events and not yet given to a research in progress, by "dimension|colonyId". */
+    public Map<String, Integer> researchBank = new LinkedHashMap<>();
 
     public String newId(final String prefix)
     {

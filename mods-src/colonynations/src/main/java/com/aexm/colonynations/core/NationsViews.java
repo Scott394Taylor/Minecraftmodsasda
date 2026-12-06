@@ -37,7 +37,8 @@ import java.util.List;
  * "open" (first known nation), "nation:&lt;id&gt;", "ledger", "ledger:&lt;id&gt;", "confirmbreak:&lt;treaty&gt;", and the Phase 4
  * trade pages of {@link TradeViews} ("market:&lt;town&gt;:&lt;lots&gt;", "contracts:&lt;town&gt;:&lt;lots&gt;", "board",
  * "confirmcancel:&lt;contract&gt;"), and the Phase 5 project pages of {@link ProjectViews} ("projects:&lt;nation&gt;:&lt;share&gt;",
- * "pview:&lt;project&gt;", "pconfirmleave:&lt;project&gt;", "pboard").
+ * "pview:&lt;project&gt;", "pconfirmleave:&lt;project&gt;", "pboard"), and the Phase 6 event pages of {@link EventViews} ("events",
+ * "event:&lt;id&gt;").
  * How much is shown about a nation follows the player's insight (docs/12-phase-3.md, "What you know"):
  * heard of = name only; met = culture, government, leader, towns, standing and its reasons, treaties, proposals with
  * hints; dealt with (a treaty or a finished task) = their character traits and, with proposalPreview FULL, the score.
@@ -104,6 +105,12 @@ final class NationsViews
             }
             left.add(new Row(line, "nation:" + ai.id, Component.translatable("colonynations.gui.open"),
                 insight < Diplomacy.MET ? NationsViewPayload.PLAIN : styleOf(Diplomacy.view(state(), self, ai, day).standing())));
+        }
+        if (EventViews.enabled())
+        {
+            final int open = EventViews.open(state(), self);
+            left.add(new Row(Component.translatable("colonynations.gui.events_all", String.valueOf(open)), "events",
+                Component.translatable("colonynations.gui.open"), open > 0 ? NationsViewPayload.WARN : NationsViewPayload.HEADER));
         }
         left.add(new Row(Component.translatable("colonynations.gui.ledger_all"), "ledger", Component.translatable("colonynations.gui.ledger"),
             NationsViewPayload.HEADER));
@@ -190,6 +197,14 @@ final class NationsViews
                 new TradeViews(service).board(right, self);
             }
         }
+        if (EventViews.enabled() && EventViews.isPage(p))
+        {
+            final Component title = new EventViews(service).page(right, player, self, p);
+            if (title != null)
+            {
+                rightTitle = title;
+            }
+        }
         if (ProjectViews.enabled() && ProjectViews.isPage(p))
         {
             final Component title = new ProjectViews(service, diplomacy).page(right, player, self, colony, p, known);
@@ -267,6 +282,10 @@ final class NationsViews
             ai.leaderName == null ? "-" : ai.leaderName)));
         rows.add(Row.line(Component.translatable("colonynations.gui.towns", String.valueOf(ai.settlements.size()),
             capital == null ? "-" : capital.name, String.valueOf(Math.round(DiplomacyService.distance(home(self), capital))))));
+        if (ai.successions > 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gui.leader_since", String.valueOf(ai.leaderSince))));
+        }
         if (insight >= Diplomacy.DEALT && !ai.personalities.isEmpty())
         {
             final MutableComponent traits = Component.empty();
@@ -340,6 +359,9 @@ final class NationsViews
                     Component.translatable("colonynations.gui.renew")));
             }
         }
+
+        // Phase 6: their dealings with other nations the player knows (AI-to-AI treaties and embargoes).
+        dealings(rows, player, self, ai, day);
 
         // Proposal composer.
         rows.add(Row.line(Component.translatable("colonynations.gui.propose_header", days(self, ai)), NationsViewPayload.HEADER));
@@ -512,11 +534,15 @@ final class NationsViews
         }
     }
 
-    private Object arg(final String a)
+    Object arg(final String a)
     {
         if (a == null)
         {
             return "";
+        }
+        if (a.startsWith("res:"))
+        {
+            return EventService.resName(a.substring("res:".length()));
         }
         if (a.startsWith(Ledger.KEY))
         {
@@ -549,6 +575,47 @@ final class NationsViews
             return Component.translatable("colonynations.project." + a.substring(Ledger.PROJECT.length()));
         }
         return a;
+    }
+
+    /** AI-to-AI treaties and embargoes of {@code ai} with nations this player knows (spec B6: the political map). */
+    private void dealings(final List<Row> rows, final ServerPlayer player, final Nation self, final Nation ai, final long day)
+    {
+        final WorldState state = state();
+        final String uuid = player.getStringUUID();
+        final List<Row> lines = new ArrayList<>();
+        for (final Relation r : state.relations.values())
+        {
+            if (!r.a.equals(ai.id) && !r.b.equals(ai.id))
+            {
+                continue;
+            }
+            final Nation other = state.nation(r.other(ai.id));
+            if (other == null || !other.isAi() || !(Diplomacy.knows(other, uuid) || Diplomacy.knows(other, self.ownerUuid)))
+            {
+                continue;
+            }
+            final List<Treaty> ts = Treaties.between(state, ai.id, other.id, day);
+            if (ts.isEmpty() && !r.embargo)
+            {
+                continue;
+            }
+            final MutableComponent names = Component.empty();
+            for (int i = 0; i < ts.size(); i++)
+            {
+                names.append(i == 0 ? Component.empty() : Component.literal(", ")).append(DiplomacyService.treatyName(ts.get(i).type));
+            }
+            if (r.embargo)
+            {
+                names.append(ts.isEmpty() ? Component.empty() : Component.literal(", ")).append(Component.translatable("colonynations.gui.embargo_word"));
+            }
+            lines.add(Row.line(Component.translatable("colonynations.gui.dealing_line", DiplomacyService.name(other), names),
+                r.embargo ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
+        }
+        if (!lines.isEmpty())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gui.dealings_header"), NationsViewPayload.HEADER));
+            rows.addAll(lines);
+        }
     }
 
     // ------------------------------------------------------------------------------------------------ helpers

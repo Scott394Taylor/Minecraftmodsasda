@@ -52,6 +52,10 @@ import java.util.stream.Collectors;
  *   <li>{@code diplomacy}: your colony's known nations, standings, treaties and envoys. {@code diplomacy meet <nation>},
  *   {@code diplomacy opinion|trust <nation> <value>} (sets it for testing), {@code diplomacy propose <nation> <treaty>}
  *   (answered at once, with every part of the formula) and {@code diplomacy break <treatyId>}.</li>
+ *   <li>{@code event <id> <choice>} (everyone): answers a diplomatic event; its chat card runs it.</li>
+ *   <li>{@code events}, {@code events fire <type> <nation>}: every event; start one now with a met AI nation.</li>
+ *   <li>{@code ai}, {@code ai decide}: treaties and embargoes between AI nations; every AI nation decides now.</li>
+ *   <li>{@code leader <nation>}: a new ruler for an AI nation now. {@code perf [reset]}: Colony Nations' tick and day cost.</li>
  * </ul>
  */
 public final class NationsCommands
@@ -68,6 +72,10 @@ public final class NationsCommands
             .then(Commands.argument("token", IntegerArgumentType.integer())
                 .then(Commands.argument("action", StringArgumentType.word()).executes(c -> talk(c, null))
                     .then(Commands.argument("option", StringArgumentType.word()).executes(c -> talk(c, StringArgumentType.getString(c, "option")))))));
+        // Player-facing: the clickable choices of a diplomatic event's chat card (core/EventService).
+        root.then(Commands.literal("event").requires(CommandSourceStack::isPlayer)
+            .then(Commands.argument("id", StringArgumentType.word())
+                .then(Commands.argument("choice", StringArgumentType.word()).executes(NationsCommands::eventChoose))));
         // Admin and test tooling (op level 2).
         root.then(admin("status").executes(NationsCommands::status));
         root.then(admin("list").executes(NationsCommands::listNations)
@@ -122,7 +130,141 @@ public final class NationsCommands
         root.then(admin("projects").executes(NationsCommands::projects)
             .then(Commands.literal("fund").then(projectArg().executes(c -> projectDo(c, "fund"))))
             .then(Commands.literal("finish").then(projectArg().executes(c -> projectDo(c, "finish")))));
+        // Phase 6 test tooling: events, AI-to-AI diplomacy, leader changes and what the mod costs the server.
+        root.then(admin("events").executes(NationsCommands::events)
+            .then(Commands.literal("fire").then(Commands.argument("type", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                    NationsService.current().map(x -> List.copyOf(x.content().events.keySet())).orElse(List.of()), b))
+                .then(nationArg().executes(NationsCommands::eventsFire)))));
+        root.then(admin("ai").executes(NationsCommands::ai)
+            .then(Commands.literal("decide").executes(NationsCommands::aiDecide)));
+        root.then(admin("leader").then(nationArg().executes(NationsCommands::leader)));
+        root.then(admin("perf").executes(c -> perf(c, false))
+            .then(Commands.literal("reset").executes(c -> perf(c, true))));
         event.getDispatcher().register(root);
+    }
+
+    /** {@code /colonynations event <id> <choice>}: what a choice line of an event's chat card runs. */
+    private static int eventChoose(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        if (svc == null || player == null)
+        {
+            return 0;
+        }
+        svc.events().chooseInChat(player, StringArgumentType.getString(ctx, "id"), StringArgumentType.getString(ctx, "choice"));
+        return 1;
+    }
+
+    /** {@code /colonynations events}: every open and recent event. */
+    private static int events(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        for (final Component line : svc.events().adminList())
+        {
+            ctx.getSource().sendSuccess(() -> line, false);
+        }
+        return 1;
+    }
+
+    /** {@code /colonynations events fire <type> <nation>}: the event now, for your nation with that AI nation. */
+    private static int eventsFire(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        final Nation self = svc == null || player == null ? null : myNation(ctx, svc, player);
+        if (self == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "nation");
+        final Nation ai = svc.state().nation(id);
+        if (ai == null || !ai.isAi())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+            return 0;
+        }
+        final Component out = svc.events().adminFire(self, StringArgumentType.getString(ctx, "type"), ai);
+        ctx.getSource().sendSuccess(() -> out, false);
+        return 1;
+    }
+
+    /** {@code /colonynations ai}: treaties and embargoes between AI nations. */
+    private static int ai(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        for (final Component line : svc.ai().adminList())
+        {
+            ctx.getSource().sendSuccess(() -> line, false);
+        }
+        return 1;
+    }
+
+    /** {@code /colonynations ai decide}: every AI nation takes a decision now; prints what changed. */
+    private static int aiDecide(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final var news = svc.ai().decideAll();
+        say(ctx, "colonynations.command.ai.decided", news.size());
+        for (final var n : news)
+        {
+            final Component line = svc.ai().newsLine(n);
+            ctx.getSource().sendSuccess(() -> line, false);
+        }
+        return 1;
+    }
+
+    /** {@code /colonynations leader <nation>}: a new ruler for that AI nation now. */
+    private static int leader(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "nation");
+        final Nation ai = svc.state().nation(id);
+        if (ai == null || !ai.isAi())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+            return 0;
+        }
+        final var change = svc.ai().forceSuccession(ai);
+        say(ctx, "colonynations.command.leader", ai.id, change.oldLeader() == null ? "-" : change.oldLeader(),
+            ai.leaderName == null ? "-" : ai.leaderName, change.ended().size());
+        return 1;
+    }
+
+    /** {@code /colonynations perf [reset]}: what Colony Nations' tick and new day cost since start or the last reset. */
+    private static int perf(final CommandContext<CommandSourceStack> ctx, final boolean reset)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final var st = svc.stats();
+        say(ctx, "colonynations.command.perf", st.ticks(), MathUtil.round2(st.meanMicros()), MathUtil.round2(st.worstMillis()), st.slowTicks(),
+            st.days(), MathUtil.round2(st.meanDayMillis()), MathUtil.round2(st.worstDayMillis()), MathUtil.round2(st.lastDayMillis()));
+        if (reset)
+        {
+            st.reset();
+            say(ctx, "colonynations.command.perf_reset");
+        }
+        return 1;
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> projectArg()

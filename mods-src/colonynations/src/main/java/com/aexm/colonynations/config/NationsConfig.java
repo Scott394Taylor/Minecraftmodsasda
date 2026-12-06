@@ -71,6 +71,9 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue MIRROR_NATIVE_ALLIANCE;
     public static final ModConfigSpec.IntValue LEDGER_SIZE;
     public static final ModConfigSpec.BooleanValue AI_DIPLOMACY;
+    public static final ModConfigSpec.IntValue AI_DECISION_MULTIPLIER;
+    public static final ModConfigSpec.BooleanValue AI_INCIDENTS;
+    public static final ModConfigSpec.BooleanValue LEADER_CHANGES;
     // Trade (Phase 4+)
     public static final ModConfigSpec.BooleanValue TRADE;
     public static final ModConfigSpec.ConfigValue<String> CURRENCY;
@@ -82,6 +85,9 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue PROJECTS;
     public static final ModConfigSpec.BooleanValue EVENTS;
     public static final ModConfigSpec.DoubleValue EVENT_FREQUENCY;
+    public static final ModConfigSpec.IntValue MAX_OPEN_EVENTS;
+    public static final ModConfigSpec.BooleanValue EVENT_COLONY_HAPPINESS;
+    public static final ModConfigSpec.BooleanValue EVENT_REFUGEES;
     public static final ModConfigSpec.BooleanValue MARRIAGE_ALLIANCES;
     // Removal
     public static final ModConfigSpec.EnumValue<Removal> ON_REMOVAL;
@@ -154,7 +160,13 @@ public final class NationsConfig
         MIRROR_NATIVE_ALLIANCE = b.comment("Mirror an Alliance treaty into MineColonies' own colony diplomacy (gate-house connections) where the two",
                 "colonies are connected.").define("mirrorNativeAlliance", true);
         LEDGER_SIZE = b.comment("Entries kept in each nation's Diplomatic Ledger.").defineInRange("ledgerSize", 200, 20, 5000);
-        AI_DIPLOMACY = b.comment("Phase 6. AI nations deal with each other.").define("enableAiDiplomacy", true);
+        AI_DIPLOMACY = b.comment("Phase 6. AI nations deal with each other: treaties, renewals, embargoes, incidents, trade between capitals.")
+            .define("enableAiDiplomacy", true);
+        AI_DECISION_MULTIPLIER = b.comment("AI nations decide about each other every (their government's decision interval x this) days;",
+                "with players they decide at the normal interval. Spec: 'at a lower frequency'.").defineInRange("aiDecisionMultiplier", 5, 1, 20);
+        AI_INCIDENTS = b.comment("Random incidents between neighbouring AI nations (border skirmishes, royal visits...) that move their opinion,",
+                "so the political map changes over time.").define("enableAiIncidents", true);
+        LEADER_CHANGES = b.comment("AI rulers change now and then (government successionChance): new traits, treaties reviewed.").define("enableLeaderChanges", true);
         b.pop();
 
         b.push("trade");
@@ -171,7 +183,13 @@ public final class NationsConfig
         b.push("projects_events");
         PROJECTS = b.comment("Phase 5. Joint projects.").define("enableProjects", true);
         EVENTS = b.comment("Phase 6. Diplomatic events.").define("enableEvents", true);
-        EVENT_FREQUENCY = b.comment("Multiplier on event chances.").defineInRange("eventFrequency", 1.0, 0.0, 10.0);
+        EVENT_FREQUENCY = b.comment("Diplomatic events per week for each player nation, on average (chance per day = this / 7, at most 0.9).",
+                "Events only come while the nation's owner is online.").defineInRange("eventFrequency", 1.0, 0.0, 10.0);
+        MAX_OPEN_EVENTS = b.comment("Most unanswered events a player nation has at once; no new one comes while it is at this number.")
+            .defineInRange("maxOpenEvents", 2, 1, 10);
+        EVENT_COLONY_HAPPINESS = b.comment("Event choices that change 'our morale' change the colony's MineColonies happiness for some days.")
+            .define("eventColonyHappiness", true);
+        EVENT_REFUGEES = b.comment("Refugees an event lets in become citizens of your colony (up to its free beds).").define("eventRefugees", true);
         MARRIAGE_ALLIANCES = b.comment("Marriage alliances when Colony Relations is installed (soft dependency).").define("marriageAlliances", true);
         b.pop();
 

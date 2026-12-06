@@ -389,7 +389,7 @@ public final class ProjectService
     }
 
     /** One pick of goods worth {@code units}: item counts by good id, or null when the warehouse has too little. */
-    private Map<String, Integer> pick(final WarehouseStore store, final String resource, final double units, final boolean allOrNothing)
+    Map<String, Integer> pick(final WarehouseStore store, final String resource, final double units, final boolean allOrNothing)
     {
         final Map<String, Integer> out = new LinkedHashMap<>();
         double left = units;
@@ -416,7 +416,7 @@ public final class ProjectService
     }
 
     /** Takes picked goods out of the warehouse; returns what was really taken (by good id). */
-    private Map<String, Integer> extract(final WarehouseStore store, final Map<String, Integer> pick)
+    Map<String, Integer> extract(final WarehouseStore store, final Map<String, Integer> pick)
     {
         final Map<String, Integer> out = new LinkedHashMap<>();
         for (final var e : pick.entrySet())

@@ -222,7 +222,7 @@ public final class TradeService
         return self == null || ai == null ? Caravans.Route.PLAIN : Projects.route(state(), content(), self.id, ai.id);
     }
 
-    private Caravans.Route routeOf(final Settlement home, final Settlement town)
+    Caravans.Route routeOf(final Settlement home, final Settlement town)
     {
         return home == null || town == null || home.nation == null || town.nation == null ? Caravans.Route.PLAIN
             : Projects.route(state(), content(), home.nation, town.nation);
@@ -830,7 +830,7 @@ public final class TradeService
     // ------------------------------------------------------------------------------------------------ items
 
     /** Takes {@code total} currency from the player's inventory first and the rest from the colony's warehouse. */
-    private static boolean pay(final ServerPlayer player, final WarehouseStore store, final int total)
+    static boolean pay(final ServerPlayer player, final WarehouseStore store, final int total)
     {
         final Item money = currency();
         final int carried = player.getInventory().countItem(money);

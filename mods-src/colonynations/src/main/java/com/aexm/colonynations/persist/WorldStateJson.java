@@ -93,9 +93,18 @@ public final class WorldStateJson
             if (p.paid == null) p.paid = new java.util.LinkedHashMap<>();
             if (p.delivered == null) p.delivered = new java.util.LinkedHashMap<>();
         });
+        if (s.events == null) s.events = d.events;
+        s.events.removeIf(e -> e == null || e.id == null || e.type == null || e.state == null);
+        s.events.forEach(e -> {
+            if (e.outcome == null) e.outcome = new java.util.ArrayList<>();
+        });
+        if (s.moods == null) s.moods = d.moods;
+        s.moods.removeIf(m -> m == null || m.dimension == null);
+        if (s.researchBank == null) s.researchBank = d.researchBank;
         s.relations.values().forEach(r -> {
             if (r.modifiers == null) r.modifiers = new java.util.ArrayList<>();
             if (r.proposals == null) r.proposals = new java.util.LinkedHashMap<>();
+            if (r.events == null) r.events = new java.util.LinkedHashMap<>();
         });
         s.nations.values().forEach(n -> {
             if (n.knownBy == null) n.knownBy = new java.util.LinkedHashSet<>();

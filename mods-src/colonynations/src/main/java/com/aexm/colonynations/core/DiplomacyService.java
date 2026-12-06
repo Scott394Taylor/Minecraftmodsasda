@@ -7,6 +7,7 @@ import com.aexm.colonynations.api.event.TreatySignedEvent;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.TreatyDef;
+import com.aexm.colonynations.diplomacy.AiDiplomacy;
 import com.aexm.colonynations.diplomacy.Diplomacy;
 import com.aexm.colonynations.diplomacy.Envoy;
 import com.aexm.colonynations.diplomacy.Envoys;
@@ -309,14 +310,19 @@ public final class DiplomacyService
         return x.isAi() ? y : x;
     }
 
-    /** Tells the player nation's owner about a treaty change and posts the API events. */
-    private void announce(final Treaties.Change c)
+    /** Tells the player nation's owner about a treaty change and posts the API events (AI-to-AI changes go to the news). */
+    void announce(final Treaties.Change c)
     {
         final Treaty t = c.treaty();
         final Nation x = state().nation(t.a);
         final Nation y = state().nation(t.b);
         if (x == null || y == null)
         {
+            return;
+        }
+        if (x.isAi() && y.isAi())
+        {
+            service.ai().announce(AiDiplomacy.news(c));
             return;
         }
         final Nation player = x.isAi() ? y : x;
@@ -786,6 +792,13 @@ public final class DiplomacyService
         }
     }
 
+    /** A player's name from a UUID string ("player" when unknown). */
+    String playerName(final String uuid)
+    {
+        final UUID id = uuidOf(uuid);
+        return id == null ? "player" : playerName(id);
+    }
+
     private String playerName(final UUID id)
     {
         final ServerPlayer online = service.server().getPlayerList().getPlayer(id);
@@ -1035,6 +1048,11 @@ public final class DiplomacyService
         {
             status = service.projects().act(player, self, colony, action);
             page = service.projects().pageAfter(action);
+        }
+        else if (EventService.isAction(action))
+        {
+            status = service.events().act(player, action);
+            page = service.events().pageAfter(action);
         }
         views.colony(colony);
         return views.build(player, colony.getID(), self, page, status);
