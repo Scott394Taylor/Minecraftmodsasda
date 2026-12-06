@@ -37,9 +37,20 @@ overlays on both Xaero maps, [HexaHexes/tensura-xaero-integration](https://githu
 therefore waits for Scott's decision D-T1 ([risks-and-questions.md](risks-and-questions.md)). Phase 1 does not touch
 Xaero at all; territory computes and works without any map mod (spec 03 hard constraint).
 
-**Which Xaero versions the pack has:** `UNVERIFIED`. [../07-compatibility.md](../07-compatibility.md) records Xaero's maps
-as in the pack; the exact versions must be read from the instance's `mods` folder before Phase 2 (Scott's PC was not
-reachable from this session).
+**Which Xaero versions the pack has** (Phase 2): the pack manifest (`pack/manifest.json` on branch
+`chore/repo-scaffold`, the 2026-12-02 audit of the instance) lists Xaero's World Map **1.47.0**
+(`xaeroworldmap-neoforge-1.21.1-1.47.0.jar`, CurseForge file 9067277) and Xaero's Minimap **26.6.0**
+(`xaerominimap-neoforge-1.21.1-26.6.0.jar`, file 9067173): exactly the versions the source above verified. The
+manifest is a snapshot; if the pack updates Xaero, the hook must be checked again (R-T1). Colony Nations compiles
+against file 9067277 (compile only).
+
+**`requiredMods` in a `[[mixins]]` entry** (Phase 2): NeoForge's current mods.toml documentation lists it ("Mod IDs that
+must be present for these mixins to be applied", [docs.neoforged.net](https://docs.neoforged.net/docs/gettingstarted/modfiles/)),
+and both overlay addons use it on NeoForge 21.1 (the reference builds against 21.1.259; the pack runs 21.1.268). The
+1.21.1 page of the documentation does not mention it, and the FancyModLoader version that added it was not found:
+`UNVERIFIED` for 21.1.268. Fallback if it is ignored: the Mixin config is client-only and `required: false`, so a
+client without Xaero's World Map only logs that the target class was not found, and a dedicated server never applies
+client Mixins.
 
 ## 2. How the MineColonies map addons and Open Parties and Claims register their layers
 
@@ -48,7 +59,7 @@ reachable from this session).
 | Open Parties and Claims | Xaero's World Map registers OPAC's highlighters itself inside `WorldMapSession.init` (section 1) | Verified through the source above |
 | Xaero's World Map x MineColonies ([listing](https://www.modpackindex.com/mod/233185/xaeros-world-map-x-minecolonies)) | Not read: no source found | `UNVERIFIED`; most likely a highlighter registered the same way |
 | MapColonies ([listing](https://www.modpackindex.com/mod/232608/mapcolonies-minecolonies-addon-for-xaeros-minimap)) | Not read: no source found | `UNVERIFIED` |
-| FTB Chunks ([CurseForge](https://www.curseforge.com/minecraft/mc-mods/ftb-chunks-forge)) | Its own map; whether it is in the pack is `UNVERIFIED` | `UNVERIFIED` |
+| FTB Chunks ([CurseForge](https://www.curseforge.com/minecraft/mc-mods/ftb-chunks-forge)) | Its own map. In the pack: FTB Chunks 2101.1.24 and "FTB Chunks x Xaero's Compat" 1.4.0 (pack manifest, Phase 2), which shows FTB claims on Xaero's maps; how it registers is not read | In pack (manifest); mechanism `UNVERIFIED` |
 
 **Draw order:** highlighters registered at `end()` HEAD come after OPAC's in the list. Whether a later highlighter is
 drawn above or below an earlier one is `UNVERIFIED`; Phase 2 checks it in game. The design keeps territory translucent

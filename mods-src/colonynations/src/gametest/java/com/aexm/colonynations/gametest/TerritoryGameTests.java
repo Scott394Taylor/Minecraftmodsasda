@@ -9,6 +9,8 @@ import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.MineColoniesHooks;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.TerritoryService;
+import com.aexm.colonynations.core.TerritorySync;
+import com.aexm.colonynations.diplomacy.Diplomacy;
 import com.aexm.colonynations.government.GovState;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.PlayerNations;
@@ -16,6 +18,8 @@ import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.territory.Grid;
+import com.aexm.colonynations.territory.RegionCodec;
+import com.aexm.colonynations.territory.SyncPlanner;
 import com.aexm.colonynations.territory.TerritoryCodec;
 import com.aexm.colonynations.territory.TerritoryEngine;
 import com.aexm.colonynations.worldgen.TerrainProbe;
@@ -34,8 +38,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Factions module 03 (Territory and Borders), Phase 1 in-game test (docs/territory/roadmap.md, Phase 1 exit criteria;
@@ -398,6 +404,101 @@ public final class TerritoryGameTests
                     + "%d fields, %d evaluations; mean sample %.1f us (superflat generator)", slices.size(), ticks,
                 NationsConfig.TERRITORY_BUDGET_MICROS.get(), p95 / 1000.0, max / 1000.0, engine.fieldRuns(), engine.evaluations(), perSample));
             check(p95 < 2_000_000L, "95th percentile slice " + p95 / 1000 + " us is over 2 ms");
+
+            // 6. Sync to clients (Phase 2): a viewer who has met only Westmarch's faction is sent only its land.
+            sync(svc, engine, ax, tx, cz);
+        }
+
+        private void sync(final NationsService svc, final TerritoryEngine engine, final int ax, final int tx, final int cz)
+        {
+            final String viewer = "00000000-0000-4000-8000-00000000c0de";
+            final Nation na = state.nation(fa);
+            final Nation nb = state.nation(fb);
+            try
+            {
+                Diplomacy.learn(na, viewer, Diplomacy.MET);
+                Diplomacy.learn(nb, viewer, Diplomacy.HEARD);
+                final TerritorySync.Simulation one = svc.territory().sync().simulate(viewer, dim, ax, cz, 600);
+                check(one.palette().equals(List.of(fa)), "a viewer who met only " + fa + " (and heard of " + fb + ") got palette " + one.palette());
+                final Map<Long, int[]> held = regions(one);
+                int shownA = 0;
+                for (int x = ax - 40; x <= tx + 40; x++)
+                {
+                    for (int z = cz - 40; z <= cz + 40; z++)
+                    {
+                        final int cell = cellOf(held, x, z);
+                        check(RegionCodec.challenger(cell) == 0, "chunk " + x + "," + z + " shows a challenger the viewer has not met");
+                        if (fa.equals(engine.map.ownerAt(x, z)))
+                        {
+                            check(RegionCodec.owner(cell) == 1, "chunk " + x + "," + z + " of " + fa + " was not sent");
+                            shownA++;
+                        }
+                        else
+                        {
+                            check(cell == 0, "chunk " + x + "," + z + " held by " + engine.map.ownerAt(x, z) + " reached a viewer who has not met it");
+                        }
+                    }
+                }
+                check(one.lastBusyTick() >= 0 && one.lastBusyTick() < 400, "the sync was still sending at tick " + one.lastBusyTick());
+                note(String.format(Locale.ROOT, "sync: viewer who met 1 of 3 factions: palette %d bytes, %d regions, %d chunks shown, %d bytes in all, "
+                        + "done after %d ticks, then nothing for %d ticks (steady state 0 B/s; budget %d B/s, burst %d B)", one.paletteBytes(),
+                    held.size(), shownA, one.bytes(), one.lastBusyTick() + 1, 600 - one.lastBusyTick() - 1,
+                    NationsConfig.TERRITORY_SYNC_BYTES_PER_SECOND.get(), NationsConfig.TERRITORY_SYNC_BURST.get()));
+
+                Diplomacy.learn(nb, viewer, Diplomacy.MET);
+                final TerritorySync.Simulation two = svc.territory().sync().simulate(viewer, dim, ax, cz, 600);
+                check(two.palette().size() == 2 && two.palette().containsAll(List.of(fa, fb)), "palette after meeting both: " + two.palette());
+                final Map<Long, int[]> held2 = regions(two);
+                final int ib = two.palette().indexOf(fb) + 1;
+                final int bx = (X + GAP) >> 4;
+                check(RegionCodec.owner(cellOf(held2, bx, cz)) == ib, "the newly met faction's town hall chunk was not sent");
+                int contested = 0;
+                for (int x = ax; x <= bx; x++)
+                {
+                    if (engine.map.contested(x, cz) && RegionCodec.challenger(cellOf(held2, x, cz)) > 0)
+                    {
+                        contested++;
+                    }
+                }
+                note("sync: after meeting both, " + two.bytes() + " bytes; " + contested + " contested chunks on the line between them show both colours");
+            }
+            finally
+            {
+                for (final Nation n : new Nation[] {na, nb})
+                {
+                    if (n != null)
+                    {
+                        n.knownBy.remove(viewer);
+                        n.insight.remove(viewer);
+                    }
+                }
+            }
+        }
+
+        private static Map<Long, int[]> regions(final TerritorySync.Simulation sim)
+        {
+            final Map<Long, int[]> held = new HashMap<>();
+            for (final SyncPlanner.Msg m : sim.messages())
+            {
+                if (m instanceof SyncPlanner.Region r)
+                {
+                    if (r.data().length == 0)
+                    {
+                        held.remove(Grid.key(r.rx(), r.rz()));
+                    }
+                    else
+                    {
+                        held.put(Grid.key(r.rx(), r.rz()), RegionCodec.decode(r.data()));
+                    }
+                }
+            }
+            return held;
+        }
+
+        private static int cellOf(final Map<Long, int[]> held, final int x, final int z)
+        {
+            final int[] cells = held.get(Grid.regionKey(x, z));
+            return cells == null ? 0 : cells[((z & (Grid.REGION - 1)) << Grid.REGION_SHIFT) | (x & (Grid.REGION - 1))];
         }
 
         private void forceLoad(final int x, final int z, final int radius)

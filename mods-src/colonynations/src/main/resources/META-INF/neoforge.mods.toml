@@ -10,8 +10,15 @@ displayName = "Colony Nations"
 authors = "Scott (Arcanus Ex Machina personal build)"
 description = '''
 AI nations of MineColonies settlements on unexplored land, with diplomacy, trade and joint projects.
-Built on MineColonies' public API, Structurize, NeoForge events and datapacks (no mixins).
+Built on MineColonies' public API, Structurize, NeoForge events and datapacks (no mixins into MineColonies;
+one client-only mixin registers the territory layer in Xaero's World Map when it is installed).
 '''
+
+# Factions module 03 Phase 2 (Scott's decision D-T1): the territory layer registers itself in Xaero's World Map.
+# Client only, and only applied when Xaero's World Map is installed.
+[[mixins]]
+config = "colonynations.worldmap.mixins.json"
+requiredMods = ["xaeroworldmap"]
 
 [[dependencies.colonynations]]
 modId = "neoforge"
@@ -69,3 +76,12 @@ type = "optional"
 versionRange = "*"
 ordering = "AFTER"
 side = "BOTH"
+
+# Xaero's World Map: optional, client only; the territory layer draws on it when present (any version loads; the
+# hook was checked for 1.47.0, the pack's version).
+[[dependencies.colonynations]]
+modId = "xaeroworldmap"
+type = "optional"
+versionRange = "*"
+ordering = "NONE"
+side = "CLIENT"

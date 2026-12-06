@@ -223,6 +223,24 @@ paths:
   `TerritoryChangedEvent`, `ChunkOwnerChangedEvent`, `BorderContestedEvent`, `/colonynations territory`, config
   section `territory`. Tests `TerritoryTest` (16), GameTest `TerritoryGameTests` (batch `colonynations_territory`,
   X 200000). Scott decided D-T1 2026-12-06 18:34 UTC: two client Mixins into Xaero (one per map) for Phase 2.
-- Next: Territory Phases 2 to 5, then specs 04 to 08.
+  Merged as PR #46 (merge e969db3, CI 47687298361 green, 17/17 GameTests; slice p95 1.2 ms, max 5.3 ms).
+- Territory Phase 2 (0.27.0-territory2): design section 8. Server `core/TerritorySync` with pure
+  `territory/SyncPlanner` (one per player): palette = own faction + factions met (insight >= MET, D-T8; config
+  `territory.sync.visibility` known|everything), `TerritoryView` hides unmet holders and unmet challengers,
+  `RegionCodec` RLE varints (empty region 3 bytes), changed regions first then a sweep of `radiusRegions` 16 nearest
+  first (rest 100 ticks), "forget" messages, `ByteBudget` 8 KB/s + 64 KB burst (D-T7). Payloads
+  `TerritoryPalettePayload` (entries with colour, name, government, relation; settlement markers exact once visited,
+  else 250-block rounding) and `TerritoryRegionPayload`, sent only where `NetworkRegistry.hasChannel`. Client
+  `ui/TerritoryClient` + pure `ClientTerritoryStore` (lock-free, versioned) + `TerritoryColors` (fill 30%, outline
+  90% on outer edges only, contested stripes by (x+z) parity, Xaero colour packing, region hash with 4 neighbours).
+  Xaero: `integration/xaero/WorldMapTerritoryHighlighter` (`super(false)` = explored chunks only), Mixin
+  `mixin/worldmap/WorldMapHighlighterRegistryMixin` + `colonynations.worldmap.mixins.json` (client, required false,
+  `requiredMods = ["xaeroworldmap"]`, R-T14), compile-only CurseMaven 9067277. Schematic map `ui/ScreenTerritoryMap`
+  (F6; markers, legend, drag/zoom, fill fades below 4 px per chunk). Keys semicolon (layer) and F6 in
+  `KeybindRegistry`. Client config `TerritoryClientConfig` (`colonynations-client.toml`). `Factions.colorAvoiding`
+  (30 degrees from factions within 2,000 blocks; existing colours unchanged). Tests `TerritorySyncTest` (9),
+  `FactionsTest#colourAvoidsNearbyFactions`, GameTest step 6 (payload contents for a viewer who met 1 of 3 factions).
+  Risks R-T11 (edge order), R-T12 (Xaero zoom fade/width/markers), R-T13 (draw order), R-T14, R-T15.
+- Next: Territory Phases 3 to 5 (Phase 3: Minimap Mixin, entering toast, explored-only mode), then specs 04 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

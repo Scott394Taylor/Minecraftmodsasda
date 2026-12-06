@@ -29,9 +29,10 @@ import org.slf4j.Logger;
 /**
  * Colony Nations: AI nations of MineColonies settlements, diplomacy, trade and joint projects.
  * <p>
- * Design rule (docs/01-architecture.md): no Mixins, no reflection, no access transformers. Everything goes through
- * MineColonies' public API and event bus, Structurize's public placement API, NeoForge events and datapacks. The
- * {@code mixin} package is intentionally empty; docs/01-architecture.md section 6 lists what would justify one.
+ * Design rule (docs/01-architecture.md): no Mixins into MineColonies, no reflection, no access transformers. Everything
+ * goes through MineColonies' public API and event bus, Structurize's public placement API, NeoForge events and
+ * datapacks. The only Mixin is the client-only registration of the territory layer in Xaero's World Map (Scott's
+ * decision D-T1, docs/territory/risks-and-questions.md; docs/01-architecture.md section 6).
  */
 @Mod(ColonyNations.MOD_ID)
 public final class ColonyNations
@@ -63,6 +64,8 @@ public final class ColonyNations
         {
             // Client-only class: the Faction panel key (spec 02 Phase 2). A dedicated server never loads it.
             FactionKeys.init(modBus);
+            // Spec 03 Phase 2: how this player's client draws the territory layer (colonynations-client.toml).
+            container.registerConfig(ModConfig.Type.CLIENT, com.aexm.colonynations.config.TerritoryClientConfig.SPEC);
         }
 
         NationsApi.install();

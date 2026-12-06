@@ -303,4 +303,33 @@ class FactionsTest
         assertEquals(Factions.colorFor("n12"), Factions.colorFor("n12"));
         assertNotEquals(Factions.colorFor("n12"), Factions.colorFor("n13"));
     }
+
+    /** Spec 03 open decision: a new faction's colour keeps 30 degrees of hue from factions within 2000 blocks. */
+    @Test
+    void colourAvoidsNearbyFactions()
+    {
+        final WorldState st = new WorldState();
+        final Nation near = new Nation();
+        near.id = "near";
+        st.nations.put(near.id, near);
+        near.capital = town(st, near, "a", SettlementTier.TOWN, 10, 0).id;
+        final Nation b = new Nation();
+        b.id = "b";
+        st.nations.put(b.id, b);
+        b.capital = town(st, b, "bt", SettlementTier.HAMLET, 4, 300).id;
+        // The neighbour already wears exactly b's natural colour.
+        near.color = Factions.colorFor("b");
+        final int picked = Factions.colorAvoiding(st, b);
+        assertNotEquals(Factions.colorFor("b"), picked);
+        final double d = Math.abs(Factions.hueOf(picked) - Factions.hueOf(near.color));
+        assertTrue(Math.min(d, 1 - d) >= Factions.MIN_HUE_GAP - 1e-9, "hue gap " + d);
+        // Far away (5000 blocks), the natural colour stays.
+        st.settlement("a").x = 5000;
+        assertEquals(Factions.colorFor("b"), Factions.colorAvoiding(st, b));
+        // ensureDefaults uses it for a faction without a colour.
+        st.settlement("a").x = 0;
+        b.color = -1;
+        Factions.ensureDefaults(st);
+        assertNotEquals(Factions.colorFor("b"), b.color);
+    }
 }
