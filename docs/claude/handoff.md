@@ -1,4 +1,4 @@
-# Handoff: where each addon stands (2026-12-06, updated 18:45 UTC)
+# Handoff: where each addon stands (2026-12-06, updated 23:50 UTC)
 
 Written at 09:40 UTC for a move to local Claude Code; that move was reversed and the cloud project thread for the
 Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 PR opened). A local session can pick up at any time. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.34.0-power3b (BoP Phase 3b) | 0.6.1-tools (no Government yet) | 0.34.1-power3b.1 (BoP dawn run over three ticks; test time limits by runner speed) | BoP Phases 3c and 4, then 05-08 | `docs/specs/factions/04_...` + `mods-src/colonynations/docs/power/roadmap.md` |
+| Colony Nations | 0.34.1-power3b.1 (BoP Phase 3b; dawn run over three ticks, PR #56) | 0.6.1-tools (no Government yet) | #57: 0.35.0-power3c (BoP Phase 3c, tribute and vassal treaties) | BoP Phase 4 (soak), then 05-08 from their Phase 0 plans | `docs/specs/factions/04_...` + `mods-src/colonynations/docs/power/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -251,12 +251,24 @@ check every addon still needs.
   `coalitions`/`strategyStance`, command `power coalitions`, panel rows, config `power.strategyEffects`. Save:
   `GovState.stance`, `tributeDay`, `WorldState.coalitions`, `coalitionsDay`, `effectsDay` (schema stays 2). All sizes
   are game balance in `threat_coefficients/` `effects`.
-- Open: 0.34.1-power3b.1: the Balance of Power dawn run is spread over the three ticks after the dawn tick (power
-  design section 5), and the in-game tests' time limits are multiplied by a measured runner-speed factor of 1 to 3
-  (`gametest/RunnerSpeed`; `docs/claude/ci-and-testing.md` "Time limits and runner speed").
-- Next: Balance of Power Phase 3c (tribute and vassal treaties: peace term `vassal_treaty`, war goals `vassalization`
-  and `release_vassal`; a player's faction can then receive tribute, R-P15; the spec's two strategy tests as
-  GameTests), Phase 4 (soak: `FactionSoakTest` does not run the power pipeline yet), then specs 05 to 08.
+- Balance of Power 3b.1 (0.34.1-power3b.1), PR #56, merged dd8a96c (2026-12-06 22:55 UTC): the Balance of Power
+  dawn run is spread over the three ticks after the dawn tick (power design section 5), and the in-game tests' time
+  limits are multiplied by a measured runner-speed factor of 1 to 3 (`gametest/RunnerSpeed`;
+  `docs/claude/ci-and-testing.md` "Time limits and runner speed").
+- Open: PR #57, Balance of Power Phase 3c (0.35.0-power3c), design section 14, D-P32..D-P39, R-P20..R-P22 (R-P15
+  resolved for treaties), Historical Basis section 17: two treaties of submission in `diplomacy/Subordination`. The
+  tribute treaty (the weaker side by BoP pays the stronger 5% of its funds, at most 20, every 30 days, 120 days; AI
+  factions put it forward only when the weaker side bandwagons) and the vassal treaty (permanent, includes an
+  alliance; 10%, at most 40; only from the war goal `vassalization` or an ultimatum; an AI vassal at 0.9 of its
+  lord's BoP revolts unless it keeps its word; at most 4 vassals; no chains). War goals `vassalization` and
+  `release_vassal` available; no war between lord and vassal; an AI never vassalizes a player's faction; the
+  Hegemon's ultimatum now demands vassalage. A player lord receives tribute by caravan with ransoms. Vassals count in
+  the diplomacy pillar. Save `Treaty.lord`, `paidDay`, `GovState.tributeDue` (schema stays 2); config `power.vassals`.
+  Tests: `SubordinationTest` (7), 476 unit tests; GameTest `PowerStrategyGameTests` (batch `colonynations_power`)
+  runs the spec's two strategy tests on the real server. All sizes are game balance.
+- Next: Balance of Power Phase 4 (soak: `FactionSoakTest` does not run the power pipeline yet; it measures R-P17,
+  R-P21, R-P22), then specs 05 to 08 from the Phase 0 plans in the cloud project's shared notes folder
+  (`notes/factions-plans/`: 05 outposts, 06 emerald economy, 07 religion, 08 capitals; not in the repo).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

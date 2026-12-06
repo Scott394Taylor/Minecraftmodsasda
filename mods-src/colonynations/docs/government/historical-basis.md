@@ -968,3 +968,51 @@ this section (December 2026). Every event below falls within the model's period 
 - B16 Wikipedia, "Teutonic takeover of Danzig (Gdańsk)" (cites M. Bogucka 1995; E. Cieślak and C. Biernat, *History of Gdańsk*, 1995). https://en.wikipedia.org/wiki/Teutonic_takeover_of_Danzig_(Gda%C5%84sk)
 - B17 Wikipedia, "Second Peace of Thorn (1466)" (cites Friedrich 2011, pp. 19-20; Magocsi 2018, p. 31; Górski 1949). https://en.wikipedia.org/wiki/Second_Peace_of_Thorn_(1466)
 - B18 *The Columbia Encyclopedia*, 6th ed., "Kutná Hora" (via Encyclopedia.com). https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/kutna-hora
+
+<a id="basis-submission"></a>
+## 17. Tribute and vassal treaties (Balance of Power, spec 04 Phase 3c)
+
+Spec 04 names "tribute, vassal treaty" under Bandwagon and "vassalage or tribute" under Hegemonic (section 16 above).
+Phase 3c builds them as two treaties of submission, the tribute treaty and the vassal treaty (docs/power/design.md
+section 14). Unlike the strategy weights they carry no government weight and claim nothing about any one model: any
+faction may pay tribute or become a vassal. This section says which of their rules match documented history and which
+are game. Matching an event to a rule is a reading of the source, not the source's own words.
+
+No new source was opened for this section. It uses goals G3, G4, G7 and G8 (section 14) and B3, B8, B15 and B17
+(section 16), only for what those sections already quote, plus three quotes from G3, which was opened again and read
+for this section (December 2026).
+
+| Game rule (design 14) | Sources | Fit | What the sources document |
+|---|---|---|---|
+| A submission the weaker side cannot refuse: the loser of a war, or a far weaker faction facing an ultimatum, takes a vassal treaty with the winner as lord (14.4) | goals G3, B17 | supported | 1174: "Left with little choice, William agreed to the Treaty" (G3) and became Henry II's liegeman for Scotland (G3, section 14); after the Thirteen Years' War the Teutonic Order's remaining land "remained with the Teutonic Order as a fief of the Polish Crown" (B17, 1466) |
+| One lord over several subordinate rulers (14.4) | goals G4, goals G8, B8 | partial (labeled) | Vassal and tributary states of the Ottoman Empire: Wallachia, Moldavia, the Crimean Khanate (G4); Calakmul's affiliates: "many, if not all, were its effective vassals" (G8, labeled: preliminary paper, debated readings); the Irish high king Rory O'Connor "accepted Henry as his overlord" (B8, 1175). Partial: the cap of 4 vassals is game balance |
+| The weaker side pays the stronger at intervals: tribute (14.3), offered by a faction that bandwagons (14.2) | B15, B3 | partial (labeled) | Danegeld, paid in England from 991 to 1016 "to buy off Danish invaders" (B15); in 1479 Venice's trade rights in the Ottoman Empire came "against an annual payment of 10,000 ducats" (B3). Partial: the Venetian payment was imposed after a lost war (section 16), and neither source states who was the weaker side by any measure |
+| A subordinate that tries to leave meets force: a revolt breaks the treaty, and the lord gains a casus belli (14.3) | goals G7 | partial (labeled) | The Delian League "became an acknowledged Athenian empire"; Naxos "was reduced and subjugated" when it tried to leave; "a Thasian revolt was crushed in 463" (G7). Partial: league members, not sworn vassals (a reading); why they revolted is not stated (see the revolt ratio below) |
+| A vassal is freed: the war goal and peace term `release_vassal` (14.4) | goals G3 | partial (labeled) | Richard I's charter of 5 December 1189 "nullified the Treaty of Falaise in its entirety", and William gave Richard "ten thousand marks sterling" (G3, the Quitclaim of Canterbury). Partial: that release was bought from the lord; in the game a third party wins it in war |
+
+Game, not history (no historical claim; spec 00 Rule 1):
+- **Who is lord** (D-P32): the side with the higher Balance of Power on the day of signing. No source read gives a rule
+  for it; the comparison is a game rule.
+- **Every size** (D-P33): tribute 5% of funds, at most 20 emeralds, every 30 days, for 120 days; vassal tribute 10%, at
+  most 40, every 30 days; the treaty values (lord +10, payer -8, a bandwagoning payer +24 more). Neither the 10,000
+  ducats a year of B3 nor the ten thousand marks of G3 is converted into any game number.
+- **4 vassals per lord** (D-P36): game balance.
+- **The revolt ratio** (D-P38): an AI vassal revolts once its Balance of Power reaches 0.9 of its lord's. G7 documents
+  that Naxos tried to leave and that Thasos revolted, and that Athens subjugated and crushed them; it does not say that
+  they revolted because they had grown strong. That revolt follows strength is `UNVERIFIED` as history and is a game
+  rule only.
+- **Honour**: a vassal that keeps its word (Honor-bound government or Honorable ruler) never revolts. A trait rule of
+  the game.
+- **What the vassal treaty includes** (D-P34): alliance, open borders, trade agreement, non-aggression, defensive pact
+  and tribute. A game bundle; the quotes above do not list a vassal's duties.
+- **Players** (D-P37): an AI faction never makes a player's faction its vassal (spec 02's default). A game rule.
+
+Departures, labeled:
+- **No vassal chains** (D-P36): B8 documents one. Rory O'Connor accepted Henry as his overlord yet collected tribute
+  from the other Irish kings (B8, section 16). The game frees a new vassal's own vassals and tributaries: a
+  simplification.
+- **No bought release**: the release of 1189 was paid for (G3). Of the ways a vassal goes free in the game (a revolt
+  or another broken treaty, a third party's peace term `release_vassal`, fealty to a new lord) none is a purchase.
+- **Tribute treaty and vassal treaty**: G4 names vassal and tributary states as two kinds, and the game splits
+  submission along those two words. What distinguished the two kinds of Ottoman state is not in the quotes used here:
+  `UNVERIFIED`, and no rule rests on it.

@@ -765,8 +765,8 @@ tribute or humiliation, at a price (18.4).
 | Humiliation | 30 | 15 | Humiliation: loser Legitimacy −10 and Influence −20, winner Legitimacy +5 | yes |
 | Border settlement | 50 | 40 | Cession of a settlement | no: Territory (03) and Outposts (05) |
 | Capture of the capital | 80 | 60 | Cession of a settlement | no: Capital Settlements (08) |
-| Vassalization | 90 | 75 | Vassal treaty | no: Balance of Power (04) |
-| Release of a vassal | 40 | 30 | Release of the vassal | no: Balance of Power (04) |
+| Vassalization | 90 | 75 | Vassal treaty | no; since Balance of Power Phase 3c (0.35.0), see [../power/design.md](../power/design.md) section 14.4 |
+| Release of a vassal | 40 | 30 | Release of the vassal | no; since Balance of Power Phase 3c (0.35.0), section 14.4 there |
 
 Terms also carry an acceptance cost: white peace 0, humiliation 15, tribute 20, reparations 25. Prisoner exchange
 and ransom are in the data as unavailable terms for Phase 7. An unavailable goal is never chosen and an unavailable

@@ -1,4 +1,4 @@
-# Project status snapshot (2026-12-06, updated 22:10 UTC)
+# Project status snapshot (2026-12-06, updated 23:50 UTC)
 
 Written at the handoff from Claude cloud sessions to Claude Code on Scott's PC. It goes stale: check the live state
 with `gh pr list`, `gh issue list` and the instance's `mods` folder, and update this file when something changes.
@@ -11,23 +11,25 @@ Per-addon detail (next phases, open questions): `handoff.md`.
 | #6 | `chore/repo-scaffold` | Charter repo layout: `pack/` snapshot of configs, issue and PR templates, `checks.yml` (JSON/TOML parse, no JARs/logs/saves/secrets), `docs/` (CHANGELOG, CONTRIBUTING, CREDITS, DECISIONS, KNOWN_ISSUES), `.gitignore` | Open since 2026-12-02. It has no check runs at all: they never started during that day's GitHub Actions outage. Its `build-mods` job only builds folders that have a `gradlew`, and no addon has one. Closes #4. |
 | #8 | `claude/project-thread-wubf2u` | Colony Trade 0.1.0 | Open. Scott tested trading in game: OK. |
 | #18 | `claude/project-thread-7dtlq4` | Colony Freight Dispatcher fix | Open, ready for review, CI green |
-| (next) | `claude/project-thread-y3grm8` | Colony Nations 0.34.1-power3b.1: the Balance of Power dawn run spread over three ticks; in-game test time limits scaled by measured runner speed (`gametest/RunnerSpeed`), after two CI runs failed a time limit on slow runners | Opened 2026-12-06 by the Factions thread; merged by it when CI is green (Scott's full permission for specs 00-08) |
+| #57 | `claude/project-thread-y3grm8` | Colony Nations 0.35.0-power3c: Balance of Power Phase 3c, tribute and vassal treaties (`diplomacy/Subordination`, power design section 14); the spec's two strategy tests as GameTests (`PowerStrategyGameTests`) | Opened 2026-12-06 by the Factions thread; merged by it when CI is green (Scott's full permission for specs 00-08) |
 
 Merged (all by Scott): #9 Colony Minds Phase 0; #10, #20 Colony Relations Phases 0 to 4; #11, #19 Colony Nations
 Phases 0 to 6 and 6.1; #23 Government v2 Phase 0 and 1 (Factions 01); #26 the issue #24 fix and #27 Factions 02 Phase 1
-#28 Factions 02 Phase 2, #29 Phase 3, #30 Phase 4, #31 Phase 5, #32 Government Phase 2, #33 Phase 3 part 1, #34 Phase 3 part 2, #36 Phase 4, #37 Phase 5 part 1, #38 Phase 5 part 2, #39 Phase 6 part 1, #40 Phase 6 part 2, #41 Phase 7 part 1, #42 Phase 7 part 2, #43 Phase 7 part 3a with Colony Relations 0.5.0-unfree, #44 Phase 7 part 3b, #45 Phase 7 part 3c, #46 Territory (Factions 03) Phase 0 and 1, #47 Territory Phase 2, #48 Territory Phase 3, #49 Territory Phase 4, #50 Territory Phase 5, #51 Territory 5.1, #52 Balance of Power (Factions 04) Phase 0 and 1, #53 Phase 2, #54 Phase 3a and #55 Phase 3b (all twenty-nine merged by the Factions thread under Scott's full permission); #12 to #17 Colony Freight Phases 0 to 6b;
+#28 Factions 02 Phase 2, #29 Phase 3, #30 Phase 4, #31 Phase 5, #32 Government Phase 2, #33 Phase 3 part 1, #34 Phase 3 part 2, #36 Phase 4, #37 Phase 5 part 1, #38 Phase 5 part 2, #39 Phase 6 part 1, #40 Phase 6 part 2, #41 Phase 7 part 1, #42 Phase 7 part 2, #43 Phase 7 part 3a with Colony Relations 0.5.0-unfree, #44 Phase 7 part 3b, #45 Phase 7 part 3c, #46 Territory (Factions 03) Phase 0 and 1, #47 Territory Phase 2, #48 Territory Phase 3, #49 Territory Phase 4, #50 Territory Phase 5, #51 Territory 5.1, #52 Balance of Power (Factions 04) Phase 0 and 1, #53 Phase 2, #54 Phase 3a, #55 Phase 3b and #56 Phase 3b.1 (merge dd8a96c, 2026-12-06 22:55 UTC) (all thirty merged by the Factions thread under Scott's full permission); #12 to #17 Colony Freight Phases 0 to 6b;
 #22 the first version of these Claude Code docs. #21 (Government v2) was merged into PR #19's branch
 `claude/project-thread-y09okx` nine seconds after #19 itself, so it never reached `main` directly; #23 carried the
 same work to `main`. Don't reuse `claude/project-thread-y09okx`.
 
 The cloud project thread "Build faction government modules" works on the Factions specs again (branch
-`claude/project-thread-y3grm8`); the local Claude Code migration was reversed at 09:42 UTC.
+`claude/project-thread-y3grm8`); the local Claude Code migration was reversed at 09:42 UTC. After PR #57 it goes on
+with Balance of Power Phase 4 (soak), then specs 05 to 08 from their Phase 0 plans in the cloud project's shared notes
+folder (`notes/factions-plans/`, not in the repo).
 
 ## CI on `main`
 
 | Workflow | Last run on `main` | Result |
 |---|---|---|
-| colonynations | PR #55's re-run (green, 17/17 GameTests; merged as e624d13). The push runs on `main` for 20202a9 (after #54) failed one time limit on a slow runner (events soak: 4 new days over 50 ms; same code as the green PR run); see ci-and-testing.md "Time limits and runner speed" | See note |
+| colonynations | Not yet updated for PR #56 (merged as dd8a96c, 2026-12-06 22:55 UTC): check its runs with `gh run list`. Before it: PR #55's re-run (green, 17/17 GameTests; merged as e624d13). The push runs on `main` for 20202a9 (after #54) failed one time limit on a slow runner (events soak: 4 new days over 50 ms; same code as the green PR run); see ci-and-testing.md "Time limits and runner speed" | See note |
 | colonyrelations | PR #43's run 47677640112 (b18aadf, green first try; merged as 8c75010) | Green |
 | colonyfreight | 47595859287 (17dcbcd, PR #17 merge) | Green |
 | colonyminds | 47596794058 (5359fd0) | Green |
@@ -54,7 +56,7 @@ them. Ask Scott whether to close or update them.
 | colonytrade | PR #8 build | 2026-12-05 | PR #8 CI | Not on `main` | Trading tested OK |
 | colonyminds | 0.0.1-design | 2026-12-05 | run 47508542570 (be9a265) | No: `main` adds the switch-off when Colony Relations is loaded | No |
 | colonyrelations | 0.4.0-phase4 | 2026-12-05 | run 47614313586 (6b19fe3) | No: `main` is 0.5.0-unfree (0.4.1 keys: Talk on mouse 4, Journal on Shift+Left Alt; 0.5.0 romance veto for Colony Nations captives) | Not on 0.4.0 |
-| colonynations | 0.6.1-tools | 2026-12-05 | run 47616098571 (2f67c96) | No: `main` is 0.34.0-power3b (save schema 2, a one-way migration: ask Scott before installing on his world) | No |
+| colonynations | 0.6.1-tools | 2026-12-05 | run 47616098571 (2f67c96) | No: `main` is 0.34.1-power3b.1 (save schema 2, a one-way migration: ask Scott before installing on his world) | No |
 | colonyfreight | 0.6.0-phase6 | 2026-12-05 | run 47585802392 (59318bb) | Gameplay yes; `main` adds benchmark counters | No |
 
 ## Waiting on Scott

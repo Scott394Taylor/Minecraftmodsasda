@@ -17,6 +17,7 @@ import com.aexm.colonynations.diplomacy.LedgerEntry;
 import com.aexm.colonynations.diplomacy.OpinionModifier;
 import com.aexm.colonynations.diplomacy.ProposalEvaluator;
 import com.aexm.colonynations.diplomacy.Relation;
+import com.aexm.colonynations.diplomacy.Subordination;
 import com.aexm.colonynations.diplomacy.Treaties;
 import com.aexm.colonynations.diplomacy.Treaty;
 import com.aexm.colonynations.nation.Founding;
@@ -296,7 +297,8 @@ public final class DiplomacyGameTests
             // 6. Breaking, through the page (confirm first). Alliance first, then non-aggression: the defensive pact must lapse.
             final int brokenBefore = self.treatiesBroken;
             int broken = 0;
-            for (final String type : List.of("alliance", "non_aggression", "defensive_pact", "open_borders", "trade_agreement", "research_exchange"))
+            for (final String type : List.of("alliance", "non_aggression", "defensive_pact", "open_borders", "trade_agreement", "research_exchange",
+                Subordination.TRIBUTE))
             {
                 final Treaty t = find(state, self, ai, type);
                 if (t == null)
@@ -450,6 +452,9 @@ public final class DiplomacyGameTests
                     }
                     terms += f.getValue() * w;
                 }
+                // Balance of Power Phase 3c (docs/power/design.md section 14.2): a treaty of submission adds the lord's
+                // or the payer's value
+                terms += Subordination.value(state, content, ai, self, def);
                 final GovernmentDef gov = content.governments.get(ai.government);
                 final double threshold = (gov == null ? 6.0 : gov.acceptanceThreshold) * NationsConfig.AGGRESSIVENESS.get();
                 final double relation = 0.25 * v.opinion() + 0.15 * (v.trust() - 50);
