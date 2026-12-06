@@ -95,11 +95,24 @@
           "source": {
             "type": "string",
             "pattern": "^S[0-9]+$"
+          },
+          "status": {
+            "enum": [
+              "mechanic",
+              "office",
+              "planned",
+              "waits"
+            ]
+          },
+          "module": {
+            "type": "string",
+            "pattern": "^0[3-8]$"
           }
         },
         "required": [
           "id",
-          "source"
+          "source",
+          "status"
         ],
         "additionalProperties": false
       }

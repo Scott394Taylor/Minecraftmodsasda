@@ -33,23 +33,28 @@
   "institutions": [
     {
       "id": "chapter_election",
-      "source": "S1"
+      "source": "S1",
+      "status": "mechanic"
     },
     {
       "id": "tithes",
-      "source": "S3"
+      "source": "S3",
+      "status": "mechanic"
     },
     {
       "id": "church_estates",
-      "source": "S4"
+      "source": "S4",
+      "status": "planned"
     },
     {
       "id": "almonry",
-      "source": "S3"
+      "source": "S3",
+      "status": "planned"
     },
     {
       "id": "lay_advocate",
-      "source": "S2"
+      "source": "S2",
+      "status": "office"
     }
   ],
   "captiveExits": [

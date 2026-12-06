@@ -37,31 +37,38 @@
   "institutions": [
     {
       "id": "assembly",
-      "source": "S1"
+      "source": "S1",
+      "status": "planned"
     },
     {
       "id": "sortition",
-      "source": "S1"
+      "source": "S1",
+      "status": "planned"
     },
     {
       "id": "elected_generals",
-      "source": "S2"
+      "source": "S2",
+      "status": "mechanic"
     },
     {
       "id": "ostracism",
-      "source": "S3"
+      "source": "S3",
+      "status": "mechanic"
     },
     {
       "id": "liturgies",
-      "source": "S4"
+      "source": "S4",
+      "status": "mechanic"
     },
     {
       "id": "metics",
-      "source": "S6"
+      "source": "S6",
+      "status": "planned"
     },
     {
       "id": "laurion_mines",
-      "source": "S7"
+      "source": "S7",
+      "status": "mechanic"
     }
   ],
   "captiveLabor": {

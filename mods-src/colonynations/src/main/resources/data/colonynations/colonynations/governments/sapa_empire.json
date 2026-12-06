@@ -34,31 +34,40 @@
   "institutions": [
     {
       "id": "labour_tribute",
-      "source": "S1"
+      "source": "S1",
+      "status": "mechanic"
     },
     {
       "id": "storehouse_network",
-      "source": "S1"
+      "source": "S1",
+      "status": "planned"
     },
     {
       "id": "relay_runners",
-      "source": "S1"
+      "source": "S1",
+      "status": "planned"
     },
     {
       "id": "quipu_keeper",
-      "source": "S3"
+      "source": "S3",
+      "status": "planned"
     },
     {
       "id": "no_internal_market",
-      "source": "S1"
+      "source": "S1",
+      "status": "waits",
+      "module": "06"
     },
     {
       "id": "inspectors",
-      "source": "S2"
+      "source": "S2",
+      "status": "planned"
     },
     {
       "id": "mitma",
-      "source": "S4"
+      "source": "S4",
+      "status": "waits",
+      "module": "08"
     }
   ],
   "captiveExits": [

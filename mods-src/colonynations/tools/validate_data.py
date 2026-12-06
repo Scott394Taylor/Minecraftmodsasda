@@ -71,6 +71,12 @@ def government_checks(mod_dir, data, lang, need):
             need(f"colonynations.institution.{gid}.{inst['id']}" in lang, f"government {gid}: no lang for institution {inst['id']}")
             if inst["id"] == "jizya":
                 need(gid == "sultanate", f"government {gid}: the jizya belongs to the Sultanate only (spec 1.5)")
+            # Phase 7 part 3b (design section 26): a waiting institution names the module it comes with.
+            if inst.get("status") == "waits":
+                need(f"colonynations.factions_module.{inst.get('module')}" in lang,
+                     f"government {gid}: institution {inst['id']} waits for an unknown module {inst.get('module')}")
+            else:
+                need("module" not in inst, f"government {gid}: institution {inst['id']} names a module but does not wait")
         if "captiveLabor" in g:
             need(gid in ("jarldom", "polis", "pharaonic_throne"), f"government {gid}: captive labour without a documented basis")
             # Phase 7 part 3 (design 25.3): captive citizens hold only the MineColonies jobs of the documented work.
@@ -352,7 +358,116 @@ def gov_event_checks(mod_dir, data, lang, need):
             need(govs and all(has_inst(g, "devshirme") for g in govs), f"government event {eid}: the devshirme levy exists only for the Sultanate")
 
 
+# Government Phase 7 part 3b (design section 26): the two content rules of spec 01 deliverable 9 that are about words
+# and data. Spec 01 section 1.5 (Holy Lordship): "Any rite involving killing is codex-only (Rule 1)". The history notes
+# (lang keys ending ".note", shown only on the Basis and Events pages as "History: ...") are this mod's codex; every
+# other text is something a player sees an NPC say or do, a choice, a name or a description.
+WORD = re.compile(r"[a-z]+")
+# Historical Basis, Holy Lordship: "any rite involving killing or bloodletting ... is never performed by NPCs".
+RITE_KILLING = {"sacrifice", "sacrifices", "sacrificed", "sacrificing", "sacrificial", "immolate", "immolated",
+                "immolation", "immolating", "bloodletting", "bloodlet"}
+KILLING = {"kill", "kills", "killed", "killing", "killings", "slay", "slays", "slain", "slew", "murder", "murders",
+           "murdered", "execute", "executes", "executed", "execution", "executions", "behead", "beheads", "beheaded",
+           "beheading", "slaughter", "slaughters", "slaughtered", "massacre", "massacres", "massacred", "strangle",
+           "strangled", "fratricide"}
+RITE = {"rite", "rites", "ritual", "rituals", "ceremony", "ceremonies", "ceremonial", "offering", "offerings", "altar",
+        "altars", "sacred", "temple", "temples", "god", "gods", "goddess", "deity", "deities", "shrine", "shrines",
+        "worship", "priest", "priests", "priestess", "festival", "festivals", "holy", "divine", "blessing", "appease"}
+# Spec 01 section 1.5, captive labour limits: "Captives are never items or trade listings." Words for a person, matched
+# as whole words of an id (split at _ / . :) or a name, never as parts of a longer word.
+PERSON = {"slave", "slaves", "enslaved", "captive", "captives", "thrall", "thralls", "prisoner", "prisoners", "hostage",
+          "hostages", "servant", "servants", "serf", "serfs", "villager", "villagers", "citizen", "citizens", "person",
+          "persons", "people", "child", "children", "worker", "workers", "peasant", "peasants", "janissary",
+          "janissaries", "recruit", "recruits", "human", "humans", "man", "men", "woman", "women", "boy", "boys", "girl",
+          "girls", "body", "bodies", "corpse", "head", "heads", "skull", "skulls"}
+ITEM_ID = re.compile(r"#?[a-z0-9_.-]+:[a-z0-9_/.-]+")
+
+
+def killing_rite(words):
+    """Why a text or a data document describes a rite involving killing, or None (design 26.1)."""
+    words = set(words)
+    if words & RITE_KILLING:
+        return f"names a rite of killing ({', '.join(sorted(words & RITE_KILLING))})"
+    if words & KILLING and words & RITE:
+        return f"puts a killing ({', '.join(sorted(words & KILLING))}) next to a rite ({', '.join(sorted(words & RITE))})"
+    return None
+
+
+def person_item(item_id):
+    """Why an item id is a person as an item, or None (design 26.2). A spawn egg is a creature as an item."""
+    path = item_id.lstrip("#").split(":", 1)[-1]
+    words = set(WORD.findall(path))
+    if words & PERSON:
+        return f"names a person ({', '.join(sorted(words & PERSON))})"
+    if path.endswith("spawn_egg"):
+        return "is a spawn egg"
+    return None
+
+
+def strings(x):
+    """Every string in a JSON document, keys and values."""
+    if isinstance(x, dict):
+        for k, v in x.items():
+            yield k
+            yield from strings(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from strings(v)
+    elif isinstance(x, str):
+        yield x
+
+
+def content_rule_checks(data, lang, need):
+    """Spec 01 deliverable 9: "No NPC performs a rite involving killing" and "No person appears as an item or trade
+    listing" (design section 26)."""
+    for key, text in lang.items():
+        if key.endswith(".note"):
+            continue  # the codex: history notes may describe what happened, with their sources
+        why = killing_rite(WORD.findall(text.lower()))
+        need(why is None, f"lang {key}: {why}; a rite involving killing is codex-only (spec 01 section 1.5, Rule 1)")
+    for folder, docs in data.items():
+        for did, doc in docs.items():
+            ids = [did] + [s for s in strings(doc) if not s.startswith("colonynations.")]
+            why = killing_rite(w for s in ids for w in WORD.findall(s.lower()))
+            need(why is None, f"{folder} {did}: {why}; no NPC performs a rite involving killing (spec 01 deliverable 9)")
+            for s in strings(doc):
+                if ITEM_ID.fullmatch(s) and not s.startswith(("c:", "#c:", "incident:")):
+                    why = person_item(s)
+                    need(why is None, f"{folder} {did}: item {s} {why}; no person is an item (spec 01 section 1.5)")
+    for gid, g in data["trade_goods"].items():
+        words = set(WORD.findall(gid)) | set(WORD.findall(g.get("resource", "")))
+        name = lang.get(f"colonynations.trade_good.{gid}", "")
+        words |= set(WORD.findall(name.lower()))
+        need(not words & PERSON, f"trade good {gid}: a trade listing names a person ({', '.join(sorted(words & PERSON))})")
+        need(person_item(g["item"]) is None, f"trade good {gid}: item {g['item']} {person_item(g['item'])}")
+    for folder in ("events", "government_events"):
+        for eid, e in data[folder].items():
+            effects = list(e.get("effects", [])) + [x for c in e.get("choices", []) for x in c.get("effects", [])]
+            for x in effects:
+                if x.get("type") in ("give", "receive"):
+                    words = set(WORD.findall(str(x.get("resource", ""))))
+                    need(not words & PERSON, f"{folder} {eid}: {x['type']} of {x.get('resource')}: people are never goods")
+
+
+def content_rule_selftest():
+    """The two rules above catch what they are for and let ordinary text through (run on every validation)."""
+    caught = ["The priests sacrifice captives at the temple.", "Captives are killed at the altar.",
+              "A ritual execution ends the festival.", "The lord's bloodletting opens the festival."]
+    allowed = ["Killings and insults can be settled by payment instead of war.", "Killed one of their people",
+               "People of %1$s are leaving small offerings.", "Enough blood. Let us talk of terms.",
+               "3 citizen(s) lost, 2 raider(s) killed."]
+    for t in caught:
+        assert killing_rite(WORD.findall(t.lower())), f"self-test: not caught: {t}"
+    for t in allowed:
+        assert killing_rite(WORD.findall(t.lower())) is None, f"self-test: wrongly caught: {t}"
+    for i in ("minecraft:villager_spawn_egg", "examplemod:captive", "examplemod:thrall_contract", "minecraft:pig_spawn_egg"):
+        assert person_item(i), f"self-test: item not caught: {i}"
+    for i in ("minecraft:wheat", "minecraft:manuscript_page", "minecraft:iron_ingot", "minecraft:mangrove_log"):
+        assert person_item(i) is None, f"self-test: item wrongly caught: {i}"
+
+
 def main(mod_dir):
+    content_rule_selftest()
     res = os.path.join(mod_dir, "src", "main", "resources")
     data_dir = os.path.join(res, "data", "colonynations", "colonynations")
     lang = load(os.path.join(res, "assets", "colonynations", "lang", "en_us.json"))
@@ -393,6 +508,7 @@ def main(mod_dir):
     leader_line_checks(mod_dir, data, lang, need)
     war_checks(mod_dir, data, lang, need)
     gov_event_checks(mod_dir, data, lang, need)
+    content_rule_checks(data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):
             need(other in data["treaties"], f"treaty {tid}: unknown treaty {other}")

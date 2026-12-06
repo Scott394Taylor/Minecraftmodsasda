@@ -32,23 +32,29 @@
   "institutions": [
     {
       "id": "chapter_election",
-      "source": "S1"
+      "source": "S1",
+      "status": "mechanic"
     },
     {
       "id": "officer_seats",
-      "source": "S1"
+      "source": "S1",
+      "status": "office"
     },
     {
       "id": "commanderies",
-      "source": "S1"
+      "source": "S1",
+      "status": "planned"
     },
     {
       "id": "recruitment",
-      "source": "S2"
+      "source": "S2",
+      "status": "mechanic"
     },
     {
       "id": "conquest_conversion",
-      "source": "S3"
+      "source": "S3",
+      "status": "waits",
+      "module": "07"
     }
   ],
   "captiveExits": [

@@ -308,11 +308,11 @@ GOVERNMENTS = {
         stats=dict(stability=55, legitimacy=55, authority=40),
         personalityNudge={"mercantile": 0.4},
         institutions=[
-            ("mining_freedom", "Mining Freedom", "Citizens and companies stake claims and pay a royalty share to the treasury.", "S3"),
-            ("mining_court", "Mining Court", "A court of the royal official and sworn assessors settles mining disputes.", "S3"),
+            ("mining_freedom", "Mining Freedom", "Citizens and companies stake claims and pay a royalty share to the treasury.", "S5"),
+            ("mining_court", "Mining Court", "A court of the royal official and sworn assessors settles mining disputes.", "S5"),
             ("mint", "The Mint", "Mined ore becomes emerald coinage (emeralds stand in for silver).", "S1"),
             ("ore_depletion", "Ore Depletion and Flooding", "Deep mines flood and thin out unless kept pumped.", "S1"),
-            ("mine_wages", "Mine Wages", "Miners work for wages that must be paid on time.", "S3"),
+            ("mine_wages", "Mine Wages", "Miners work for wages that must be paid on time.", "S5"),
         ],
         strengths=["Wealth", "Minting", "Smelting"],
         weaknesses=["Depends on ore", "Must import food", "Boom and bust"],
@@ -516,6 +516,42 @@ CAPTIVE_EXITS = {
 }
 DEFAULT_CAPTIVE_EXITS = ["ransom", "exchange"]
 
+# Government Phase 7 part 3b (design section 26, docs/government/institution-audit.md): whether each institution acts
+# in play. "mechanic" = a rule of its own (policy, succession, event, captives, Sultanate); "office" = it is a council
+# seat, whose holder's effectiveness E drives that ministry (design 16.1); "planned" = not in play yet (Phase 7 part
+# 3c); ("waits", "NN") = it needs Factions module NN. An institution missing here is "planned".
+INSTITUTION_STATUS = {
+    "monarchy": {"royal_decrees": "mechanic", "ransom": "mechanic", "fealty": ("waits", "04")},
+    "jarldom": {"the_thing": "mechanic", "thralls": "mechanic", "lawspeaker": "office"},
+    "shogunate": {"alternate_attendance": "mechanic", "elder_council": "office", "magistrates": "office"},
+    "pharaonic_throne": {"inundation_corvee": "mechanic", "crown_estate_captives": "mechanic", "vizier": "office",
+                         "ration_economy": ("waits", "06"), "temple_exemption": ("waits", "07")},
+    "sapa_empire": {"labour_tribute": "mechanic", "no_internal_market": ("waits", "06"), "mitma": ("waits", "08")},
+    "polis": {"elected_generals": "mechanic", "ostracism": "mechanic", "liturgies": "mechanic",
+              "laurion_mines": "mechanic"},
+    "merchant_republic": {"doge_election": "mechanic", "state_convoys": "mechanic"},
+    "clan_chiefdom": {"tanistry": "mechanic", "fosterage": "mechanic"},
+    "holy_lordship": {"divine_kingship": "mechanic", "council_rule": "mechanic", "monument_records": "mechanic"},
+    "ecclesiastical_principality": {"chapter_election": "mechanic", "tithes": "mechanic", "lay_advocate": "office"},
+    "mining_free_town": {"mining_freedom": "mechanic", "mint": ("waits", "06"), "mine_wages": ("waits", "06")},
+    "military_order_state": {"chapter_election": "mechanic", "recruitment": "mechanic", "officer_seats": "office",
+                             "conquest_conversion": ("waits", "07")},
+    "sultanate": {"jizya": "mechanic", "devshirme": "mechanic", "janissaries": "mechanic", "rulers_fifth": "mechanic",
+                  "divan": "office", "communal_autonomy": ("waits", "07")},
+}
+FACTIONS_MODULES = {"03": "Territory and Borders", "04": "Balance of Power", "05": "Outposts", "06": "Emerald Economy",
+                    "07": "Religion", "08": "Capital Settlements"}
+
+
+def institution_body(gid, iid, src):
+    """The data entry of one institution, with its status (design section 26)."""
+    st = INSTITUTION_STATUS.get(gid, {}).get(iid, "planned")
+    body = {"id": iid, "source": src, "status": st if isinstance(st, str) else st[0]}
+    if not isinstance(st, str):
+        body["module"] = st[1]
+    return body
+
+
 GOV_LANG = {
     "colonynations.gov.tab": "Government",
     "colonynations.gov.left_title": "Government",
@@ -568,6 +604,11 @@ GOV_LANG = {
     "colonynations.gov.gov_traits": "Institutional traits",
     "colonynations.gov.no_leader_traits": "You are the sovereign, so your own choices stand in for leader traits.",
     "colonynations.gov.institution": "%1$s: %2$s",
+    "colonynations.gov.institution_status": "%1$s: %2$s (%3$s)",
+    "colonynations.gov.institution_status.mechanic": "in play",
+    "colonynations.gov.institution_status.office": "a council seat",
+    "colonynations.gov.institution_status.planned": "not in play yet",
+    "colonynations.gov.institution_status.waits": "comes with the %1$s module",
     "colonynations.gov.basis_line": "The mechanics follow %1$s (%2$s). Every institution cites its sources in the Historical Basis appendix (docs/government/historical-basis.md, section %3$s).",
     "colonynations.gov.basis_departures": "Simplifications and fantasy departures are labelled in that appendix; nothing invented is presented as history.",
     "colonynations.gov.eligible_note": "These types suit your colony's style (%1$s) and climate (%2$s).",
@@ -621,6 +662,12 @@ def write(data, lang, write_json):
     for sid, text in SUCCESSION_NAMES.items():
         lang[f"colonynations.succession.{sid}"] = text
     lang.update(GOV_LANG)
+    for num, name in FACTIONS_MODULES.items():
+        lang[f"colonynations.factions_module.{num}"] = name
+    for gid, table in INSTITUTION_STATUS.items():
+        known = {i for i, _, _, _ in GOVERNMENTS[gid]["institutions"]}
+        for iid in table:
+            assert iid in known, f"INSTITUTION_STATUS: {gid} has no institution {iid}"
     for rid, text in COUNCIL_REASONS.items():
         lang[f"colonynations.council_reason.{rid}"] = text
     for cid, c in CLIMATES.items():
@@ -634,7 +681,7 @@ def write(data, lang, write_json):
             "basis": g["basis"], "climates": g["climates"], "otherClimates": g["otherClimates"],
             "stylePacks": g["stylePacks"], "forcedStylePacks": g["forcedStylePacks"], "nameForms": g["nameForms"],
             "succession": g["succession"], "stats": g["stats"], "personalityNudge": g["personalityNudge"],
-            "institutions": [{"id": i, "source": src} for i, _, _, src in g["institutions"]],
+            "institutions": [institution_body(gid, i, src) for i, _, _, src in g["institutions"]],
         }
         if g["captiveLabor"]:
             body["captiveLabor"] = g["captiveLabor"]

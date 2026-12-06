@@ -167,7 +167,7 @@ paths:
   takes Content). Events jizya_dispute (trigger `jizya`, effect `jizya` mod) and devshirme_resistance (trigger
   `levy_due`, effect `skip_levy` = mod `levy` -1) available: all 24 events can happen. Config `government.sultanate`
   (`enabled`, `protectedShare`). History `sultanate`, news `colonynations.news.sultanate.*`. D-G23 readings, R-G27.
-- Government Phase 7 part 3a (0.23.0-government7c, PR #43, with Colony Relations 0.5.0-unfree): design section 25.
+- Government Phase 7 part 3a (0.23.0-government7c, PR #43, merge 8c75010, CI green first try, with Colony Relations 0.5.0-unfree): design section 25.
   `war/CaptiveCitizens` + `war/CaptiveMark` (pure, `CaptiveCitizensTest` 12), `WorldState.captiveCitizens` keyed by
   citizen UUID (MineColonies reuses citizen ids: `CitizenManager#createAndRegisterCivilianData`). `core/CaptiveKeeper`
   every 40 ticks: a faction's captives live in its capital while it is a loaded real colony (AI: up to 0.25 of beds,
@@ -181,7 +181,17 @@ paths:
   Popular Support = per-citizen happiness of adults who are not captives; `government.polisFranchise` HISTORICAL =
   Polis adult men (Historical Basis Polis S8, Britannica "Ecclesia"). Config `government.captives.realCitizens`.
   GameTest step `realCaptives`; hook `CaptiveKeeper.wantedOverride`. D-G24, R-G28.
-- Next: Government Phase 7 part 3b (remaining validator rules of deliverable 9: rites involving killing, people as
-  items or listings; institution audit; R-G3 Mining Free Town source), then specs 03 to 08.
+- Government Phase 7 part 3b (0.24.0-government7d, PR #44): design section 26. `tools/validate_data.py`
+  `content_rule_checks` + `content_rule_selftest`: no killing rite (sacrifice/immolate/bloodletting words, or a killing
+  word next to a rite word) in any lang value except `.note` keys (the codex) or any data identifier; no person word or
+  spawn egg in any item id, trade good or give/receive resource. Institution audit
+  `docs/government/institution-audit.md`: each institution has `status` mechanic (28) / office (7) / planned (33) /
+  waits + `module` (9: 04 fealty; 06 ration_economy, no_internal_market, mint, mine_wages; 07 temple_exemption,
+  conquest_conversion, communal_autonomy; 08 mitma), from `INSTITUTION_STATUS` in `tools/textgen/government.py`; the
+  Institutions page shows it; `GovernmentContentTest#everyInstitutionHasAStatusAndTheAuditAgrees` keeps audit and data
+  in step. R-G3 resolved: Mining Free Town S5 = Bulín, Právněhistorické studie 2 (1956) (mining freedom, court, wages);
+  S3 thesis only for the urbura fraction and 32 shares, unused. R-G29 (word lists).
+- Next: Government Phase 7 part 3c (build the 33 `planned` institutions as mechanics, then flip their status and the
+  audit row), then specs 03 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

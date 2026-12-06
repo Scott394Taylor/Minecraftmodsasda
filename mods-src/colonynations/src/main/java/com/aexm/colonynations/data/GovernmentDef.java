@@ -55,8 +55,19 @@ public final class GovernmentDef
     /** One historical institution; {@code source} is the label (S1, S2, ...) in the government's Historical Basis section. */
     public static final class Institution
     {
+        /** Government Phase 7 part 3b (design section 26): the statuses an institution can have. */
+        public static final java.util.List<String> STATUSES = java.util.List.of("mechanic", "office", "planned", "waits");
+
         public String id;
         public String source;
+        /**
+         * Whether it acts in play (design section 26, docs/government/institution-audit.md): "mechanic" (a rule of its
+         * own), "office" (a council seat whose effectiveness drives its ministry), "planned" (not in play yet) or
+         * "waits" (it comes with Factions module {@link #module}). Null in data written before Phase 7 part 3b.
+         */
+        public String status;
+        /** The Factions module ("03" to "08") a "waits" institution needs. */
+        public String module;
     }
 
     public static final class CaptiveLabor

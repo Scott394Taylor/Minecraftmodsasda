@@ -69,6 +69,46 @@ class GovernmentContentTest
         }
     }
 
+    /**
+     * Phase 7 part 3b (design section 26): every institution says whether it acts in play, and the institution audit
+     * (docs/government/institution-audit.md) lists each one with the same status and source.
+     */
+    @Test
+    void everyInstitutionHasAStatusAndTheAuditAgrees() throws IOException
+    {
+        Path p = Path.of("docs/government/institution-audit.md");
+        if (!Files.isRegularFile(p))
+        {
+            p = Path.of("mods-src/colonynations").resolve(p);
+        }
+        final java.util.Map<String, String> audit = new java.util.HashMap<>();
+        final java.util.regex.Pattern row = java.util.regex.Pattern.compile("^\\| (\\w+) \\| (\\w+) \\| (S\\d+) \\| (mechanic|office|planned|waits 0[3-8]) \\|.*");
+        for (final String line : Files.readAllLines(p, StandardCharsets.UTF_8))
+        {
+            final java.util.regex.Matcher m = row.matcher(line);
+            if (m.matches())
+            {
+                assertNull(audit.put(m.group(1) + "/" + m.group(2), m.group(3) + " " + m.group(4)), "audit lists " + m.group(1) + "/" + m.group(2) + " twice");
+            }
+        }
+        int count = 0;
+        for (final GovernmentDef g : content.governments.values())
+        {
+            for (final GovernmentDef.Institution i : g.institutions)
+            {
+                count++;
+                assertTrue(GovernmentDef.Institution.STATUSES.contains(i.status), g.id + "/" + i.id + ": status " + i.status);
+                if ("waits".equals(i.status))
+                {
+                    assertTrue(i.module != null && i.module.matches("0[3-8]"), g.id + "/" + i.id + ": waits for module " + i.module);
+                }
+                final String want = i.source + " " + ("waits".equals(i.status) ? "waits " + i.module : i.status);
+                assertEquals(want, audit.get(g.id + "/" + i.id), g.id + "/" + i.id + " in docs/government/institution-audit.md");
+            }
+        }
+        assertEquals(count, audit.size(), "the audit lists exactly the institutions in the data");
+    }
+
     @Test
     void theJizyaIsOnlyOnTheSultanate()
     {
