@@ -18,6 +18,7 @@ import com.minecolonies.api.colony.buildings.IBuilding;
 import com.minecolonies.api.colony.buildings.ModBuildings;
 import com.minecolonies.api.entity.ai.statemachine.AIOneTimeEventTarget;
 import com.minecolonies.api.entity.ai.statemachine.states.IState;
+import com.minecolonies.api.entity.ai.statemachine.tickratestatemachine.IStateSupplier;
 import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
 import com.minecolonies.core.entity.citizen.EntityCitizen;
 import com.minecolonies.core.entity.pathfinding.navigation.EntityNavigationUtils;
@@ -273,7 +274,7 @@ public final class Dates
                 entity.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
                 return;
             }
-            final AIOneTimeEventTarget<IState> event = new AIOneTimeEventTarget<>(() -> {
+            final AIOneTimeEventTarget<IState> event = new AIOneTimeEventTarget<>((IStateSupplier<IState>) () -> {
                 if (active(s) && !EntityNavigationUtils.walkToPos(citizen, target, 3, true))
                 {
                     return citizen.getCitizenAI().getState();

@@ -339,18 +339,18 @@ public final class RelationsService implements IRelationshipManager
             // Records only exist once two parties know each other (spec section 11).
             rec.set(Stat.FAMILIARITY, 1f);
         }
-        float amount = event.getAmount();
-        if (stat == Stat.LOYALTY && amount > 0f)
+        float gain = event.getAmount();
+        if (stat == Stat.LOYALTY && gain > 0f && from.isCitizen() && to.isPlayer())
         {
             // Spec 6: a married player gains Loyalty 25% faster from their spouse's family.
             final ICitizenData owner = citizen(from);
             if (owner != null && PlayerMarriage.familyOfSpouse(this, owner, to.playerId()))
             {
-                amount *= 1.25f;
+                gain *= 1.25f;
             }
         }
         final float current = rec.get(stat);
-        final float applied = StatMath.applied(amount, StatMath.traitMultiplier(ownerTraits(from), stat, amount), current, stat);
+        final float applied = StatMath.applied(gain, StatMath.traitMultiplier(ownerTraits(from), stat, gain), current, stat);
         final float real = rec.change(stat, applied, reason.id(), today());
         if (stat == Stat.ROMANCE)
         {
