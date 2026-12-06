@@ -43,7 +43,16 @@ public class WindowNations extends AbstractWindowTownHall
 
     public WindowNations(final BuildingTownHall.View townHall)
     {
-        super(townHall, "colonynations_layoutnations.xml");
+        this(townHall, "colonynations_layoutnations.xml", "open");
+    }
+
+    /**
+     * @param page        layout file in minecolonies:gui/townhall/ (it must hold the panes of {@link #getWindowId()}).
+     * @param firstAction the request sent to the server when the window opens.
+     */
+    protected WindowNations(final BuildingTownHall.View townHall, final String page, final String firstAction)
+    {
+        super(townHall, page);
         this.townHall = townHall;
         ClientEvents.rememberTownHall(townHall);
 
@@ -55,7 +64,7 @@ public class WindowNations extends AbstractWindowTownHall
         rightList.setDataProvider(provider(false));
 
         setStatus(Component.translatable("colonynations.gui.loading"));
-        send("open");
+        send(firstAction);
     }
 
     BuildingTownHall.View townHall()

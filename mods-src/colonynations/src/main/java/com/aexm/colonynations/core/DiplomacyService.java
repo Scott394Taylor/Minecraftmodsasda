@@ -1003,7 +1003,9 @@ public final class DiplomacyService
             return null;
         }
         final NationsViews views = new NationsViews(service, this);
-        if (!enabled())
+        // The Government page (Factions module 01) has its own switch (config government.enabled), so it also works
+        // when diplomacy is off.
+        if (!enabled() && !(request != null && GovernmentService.isAction(request)))
         {
             return views.message(colonyId, Component.translatable("colonynations.gui.disabled"));
         }
@@ -1030,6 +1032,11 @@ public final class DiplomacyService
             return views.message(colonyId, Component.translatable("colonynations.gui.no_rank"));
         }
         final String action = request == null ? "" : request;
+        if (GovernmentService.isAction(action))
+        {
+            // The Town Hall's Government page (Factions module 01); same checks as above, own pages.
+            return service.governments().view(colony, self, action);
+        }
         Component status = Component.empty();
         String page = action;
         if (action.startsWith("propose:") || action.startsWith("renew:") || action.startsWith("break:") || action.startsWith("gift:")

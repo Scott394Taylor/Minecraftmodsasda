@@ -286,6 +286,8 @@ final class NationsViews
         {
             rows.add(Row.line(Component.translatable("colonynations.gui.leader_since", String.valueOf(ai.leaderSince))));
         }
+        // Government v2: the model and the ruler's title; traits and council once the player has dealt with them.
+        service.governments().foreignRows(rows, ai, insight >= Diplomacy.DEALT);
         if (insight >= Diplomacy.DEALT && !ai.personalities.isEmpty())
         {
             final MutableComponent traits = Component.empty();

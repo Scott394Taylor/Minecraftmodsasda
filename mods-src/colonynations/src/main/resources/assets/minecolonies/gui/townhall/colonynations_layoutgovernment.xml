@@ -1,0 +1,34 @@
+<!-- Colony Nations: the Government page of the town hall (Factions module 01, Phase 1). Same structure as the
+     Nations page (colonynations_layoutnations.xml): the file lives in the minecolonies namespace because MineColonies'
+     town hall window loads its pages from minecolonies:gui/townhall/. Every row is built by the server
+     (core/GovernmentService); a row is up to three lines of text and an optional button. -->
+<window size="524 243">
+    <layout source="minecolonies:gui/townhall/windowtownhall.xml"/>
+    <layout source="colonynations:gui/townhall_nations_tab.xml"/>
+    <layout source="colonynations:gui/townhall_government_tab.xml"/>
+
+    <button id="colonynations_gov1" size="204 17" pos="58 43" source="minecolonies:textures/gui/bookmark_ribbon_04.png" visible="false"
+            label="$(colonynations.gov.tab)"
+            textalign="MIDDLE_LEFT" textoffset="35 2" textcolor="White" textdisabledcolor="DarkGray"/>
+
+    <!-- ===== left page: the sections ===== -->
+    <text id="lefttitle" pos="100 63" size="160 10" color="black"/>
+    <list id="nationlist" pos="100 74" size="160 140">
+        <box size="100% 24" linewidth="1">
+            <text id="text" pos="2 2" size="116 20" color="black" textscale="0.7" wrap="true"/>
+            <button id="lact" pos="120 4" size="36 15" label=""
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+        </box>
+    </list>
+    <text id="status" pos="100 216" size="160 22" color="black" textscale="0.7" wrap="true"/>
+
+    <!-- ===== right page: the selected section ===== -->
+    <text id="righttitle" pos="268 25" size="160 10" color="black"/>
+    <list id="detaillist" pos="268 37" size="160 196">
+        <box size="100% 24" linewidth="1">
+            <text id="text" pos="2 2" size="116 20" color="black" textscale="0.7" wrap="true"/>
+            <button id="ract" pos="120 4" size="36 15" label=""
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+        </box>
+    </list>
+</window>

@@ -1,6 +1,7 @@
 package com.aexm.colonynations.ui;
 
 import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.config.NationsConfig;
 import com.ldtteam.blockui.Loader;
 import com.ldtteam.blockui.Pane;
 import com.ldtteam.blockui.controls.Button;
@@ -12,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Adds the Nations bookmark to MineColonies' town hall pages (same approach as Colony Trade's Trade bookmark, which
+ * Adds the Nations and Government bookmarks to MineColonies' town hall pages (same approach as Colony Trade's Trade bookmark, which
  * is proven in game): the bookmark panes come from our own BlockUI layout and are added to the already-built window
  * with BlockUI's public {@link Loader}; then every bookmark, MineColonies' own, Colony Trade's (when installed) and
  * ours, is re-spaced so all fit. This runs after Colony Trade's listener (EventPriority.LOWEST), so the final layout
@@ -21,8 +22,12 @@ import java.util.List;
 public final class TownHallTabs
 {
     public static final String TAB_ID = "colonynations";
+    /** The Government bookmark (Factions module 01), below the Nations one. */
+    public static final String GOV_TAB_ID = "colonynations_gov";
 
     private static final ResourceLocation TAB_LAYOUT = ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, "gui/townhall_nations_tab.xml");
+    private static final ResourceLocation GOV_TAB_LAYOUT =
+        ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, "gui/townhall_government_tab.xml");
 
     /** Bookmarks top to bottom: {button, ribbon image, hover label}. Missing ones are skipped. */
     private static final String[][] OTHER_TABS = {
@@ -45,7 +50,7 @@ public final class TownHallTabs
     }
 
     /**
-     * Makes sure the window has the Nations bookmark, lays out all bookmarks and wires the click.
+     * Makes sure the window has the Nations and Government bookmarks, lays out all bookmarks and wires the clicks.
      *
      * @param window   a MineColonies town hall page.
      * @param townHall the town hall it shows, or null if unknown (the bookmark is then hidden).
@@ -56,20 +61,39 @@ public final class TownHallTabs
         {
             Loader.createFromXMLFile(TAB_LAYOUT, window);
         }
+        // The server config is synced to the client, so the bookmark is only added while the Government module is on.
+        if (window.findPaneByID(GOV_TAB_ID) == null && NationsConfig.government())
+        {
+            Loader.createFromXMLFile(GOV_TAB_LAYOUT, window);
+        }
 
         layout(window);
 
-        final Pane tab = window.findPaneByID(TAB_ID);
-        if (tab instanceof Button button && !(window instanceof WindowNations))
+        // The page that is open hides its own bookmark (AbstractWindowTownHall), so only the other ones get a click.
+        final boolean governmentPage = window instanceof WindowGovernment;
+        final boolean nationsPage = window instanceof WindowNations && !governmentPage;
+        if (!nationsPage)
+        {
+            wire(window, townHall, TAB_ID, () -> new WindowNations(townHall).open());
+        }
+        if (!governmentPage)
+        {
+            wire(window, townHall, GOV_TAB_ID, () -> new WindowGovernment(townHall).open());
+        }
+    }
+
+    private static void wire(final BOWindow window, final BuildingTownHall.View townHall, final String id, final Runnable open)
+    {
+        if (window.findPaneByID(id) instanceof Button button)
         {
             if (townHall == null)
             {
                 button.hide();
-                hide(window, TAB_ID + "0");
+                hide(window, id + "0");
             }
             else
             {
-                button.setHandler(b -> new WindowNations(townHall).open());
+                button.setHandler(b -> open.run());
             }
         }
     }
@@ -85,6 +109,10 @@ public final class TownHallTabs
             }
         }
         tabs.add(new String[] {TAB_ID, TAB_ID + "0", TAB_ID + "Ext"});
+        if (window.findPaneByID(GOV_TAB_ID) != null)
+        {
+            tabs.add(new String[] {GOV_TAB_ID, GOV_TAB_ID + "0", GOV_TAB_ID + "Ext"});
+        }
 
         final int spacing = tabs.size() <= 1 ? DEFAULT_SPACING : Math.min(DEFAULT_SPACING, (LAST_Y_MAX - FIRST_Y) / (tabs.size() - 1));
         for (int i = 0; i < tabs.size(); i++)

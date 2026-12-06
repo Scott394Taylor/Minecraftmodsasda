@@ -91,6 +91,11 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue MARRIAGE_ALLIANCES;
     // Removal
     public static final ModConfigSpec.EnumValue<Removal> ON_REMOVAL;
+    // Government (Factions module 01)
+    public static final ModConfigSpec.BooleanValue GOVERNMENT;
+    public static final ModConfigSpec.BooleanValue COUNCIL_JOBS;
+    public static final ModConfigSpec.BooleanValue COUNCIL_AUTO_FILL;
+    public static final ModConfigSpec.BooleanValue PLAYER_ANY_GOVERNMENT;
     // Player relations and town life
     public static final ModConfigSpec.BooleanValue PLAYER_RELATIONS;
     public static final ModConfigSpec.BooleanValue TOWN_LIFE;
@@ -242,6 +247,19 @@ public final class NationsConfig
                 "inert colony; REMOVE deletes the colony (buildings stay as plain blocks).").defineEnum("onRemoval", Removal.RUINS);
         b.pop();
 
+        b.push("government");
+        GOVERNMENT = b.comment("Factions module 01 (Government). Off: the Government tab says so, player colonies cannot choose a government and",
+                "nobody can be appointed to the council. AI nations keep their government type, because diplomacy has always used it.")
+            .define("enabled", true);
+        COUNCIL_JOBS = b.comment("Council seats are jobs in the Town Hall, filled with the colony's citizens from the Government tab. Off: nobody",
+                "new can be appointed (citizens already on the council keep their seat until dismissed).").define("councilJobs", true);
+        COUNCIL_AUTO_FILL = b.comment("Let MineColonies hire jobless citizens into free council seats by itself, like any other job (only when the",
+                "colony hires automatically). Off: seats are filled only when you appoint someone, so a young colony keeps its workers.")
+            .define("councilAutoFill", false);
+        PLAYER_ANY_GOVERNMENT = b.comment("Player colonies may choose any government type, not only the ones that suit their building style and climate.")
+            .define("playerAnyGovernment", false);
+        b.pop();
+
         SPEC = b.build();
     }
 
@@ -252,6 +270,12 @@ public final class NationsConfig
     public static boolean loaded()
     {
         return SPEC.isLoaded();
+    }
+
+    /** Government module on (also false while the config is not loaded yet). */
+    public static boolean government()
+    {
+        return SPEC.isLoaded() && ENABLED.get() && GOVERNMENT.get();
     }
 
     public static SitePlanner.Settings siteSettings()
