@@ -116,6 +116,10 @@ LANG = {
     "colonynations.command.territory.stats": "Territory in %1$s: %2$s factions, %3$s chunks held, %4$s contested. Terrain "
                                              "sampled %5$s (%6$s real). Queued %7$s. Work %8$s ms in all; sampling %9$s ms "
                                              "for %10$s samples; %11$s evaluations.",
+    "colonynations.command.territory.thread": "Terrain thread: %1$s chunks estimated, %2$s ms each on average; %3$s waiting "
+                                              "now, %4$s handed over in all, %5$s slices only waited; %6$s errors.",
+    "colonynations.command.territory.thread_off": "Terrain thread: not running (config territory.estimateThread off, or it "
+                                                  "failed); unloaded chunks are estimated inside the slice.",
     "colonynations.command.territory.faction": "%1$s: %2$s chunks, %3$s sources, strongest %4$s, reach %5$s, naval %6$s, "
                                                "drive %7$s (modifier %8$s, founding reach %9$s).",
     "colonynations.command.territory.recompute": "Recomputing all territory in %1$s, a slice per tick.",

@@ -125,6 +125,8 @@
   "colonynations.command.territory.runner": "Runner-up: %1$s (influence %2$s)%3$s.",
   "colonynations.command.territory.stats": "Territory in %1$s: %2$s factions, %3$s chunks held, %4$s contested. Terrain sampled %5$s (%6$s real). Queued %7$s. Work %8$s ms in all; sampling %9$s ms for %10$s samples; %11$s evaluations.",
   "colonynations.command.territory.terrain": "Terrain: %1$s, cost %2$s, slope %3$s (%4$s).",
+  "colonynations.command.territory.thread": "Terrain thread: %1$s chunks estimated, %2$s ms each on average; %3$s waiting now, %4$s handed over in all, %5$s slices only waited; %6$s errors.",
+  "colonynations.command.territory.thread_off": "Terrain thread: not running (config territory.estimateThread off, or it failed); unloaded chunks are estimated inside the slice.",
   "colonynations.command.territory.unheld": "held by nobody",
   "colonynations.command.territory.unknown": "No territory for %1$s in this dimension.",
   "colonynations.command.territory.unsampled": "Terrain: not sampled yet.",

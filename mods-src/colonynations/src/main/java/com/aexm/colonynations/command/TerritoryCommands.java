@@ -138,6 +138,16 @@ public final class TerritoryCommands
         }
         say(ctx, "colonynations.command.territory.stats", d.id, factions, held, e.map.contestedCount(), e.terrain.sampledCount(),
             e.terrain.realCount(), e.queued(), r2(e.workNanos() / 1e6), r2(e.sampleNanos() / 1e6), e.sampledTotal(), e.evaluations());
+        final com.aexm.colonynations.core.TerrainWorker w = NationsService.of(ctx.getSource().getServer()).territory().terrainWorker();
+        if (w == null || w.broken())
+        {
+            say(ctx, "colonynations.command.territory.thread_off");
+        }
+        else
+        {
+            say(ctx, "colonynations.command.territory.thread", w.count(), r2(w.count() == 0 ? 0 : w.nanos() / 1e6 / w.count()),
+                e.deferredCount(), e.deferredTotal(), e.waits(), w.errors());
+        }
         return 1;
     }
 

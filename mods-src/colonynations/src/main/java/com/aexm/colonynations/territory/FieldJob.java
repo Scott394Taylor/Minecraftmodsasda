@@ -36,6 +36,7 @@ public final class FieldJob
     private final double sMax;
     private final double dMax;
     private int missingCursor;
+    private int requestCursor;
     private boolean started;
     private boolean done;
     private long pops;
@@ -88,6 +89,39 @@ public final class FieldJob
 
     /** The next footprint chunks that still need a terrain sample (at most {@code max}); empty when all are sampled. */
     public List<Long> missing(final int max)
+    {
+        return missingFrom(max);
+    }
+
+    /**
+     * The next footprint chunks that still need a sample and were not handed out yet (at most {@code max}, none in
+     * {@code skip}); moves the request cursor past them, so chunks with a worker are not scanned again every slice.
+     * Empty when every missing chunk is out (or all are sampled). {@link #rewindRequests} hands the skipped-over ones
+     * out again.
+     */
+    public List<Long> request(final int max, final java.util.Set<Long> skip)
+    {
+        sampled();
+        requestCursor = Math.max(requestCursor, missingCursor);
+        final List<Long> need = new ArrayList<>();
+        while (requestCursor < footprint.size() && need.size() < max)
+        {
+            final long k = footprint.get(requestCursor++);
+            if (!terrain.sampled(Grid.x(k), Grid.z(k)) && !skip.contains(k))
+            {
+                need.add(k);
+            }
+        }
+        return need;
+    }
+
+    /** Lets {@link #request} hand out again every chunk still missing (a slice ended mid-batch, or the worker stopped). */
+    public void rewindRequests()
+    {
+        requestCursor = missingCursor;
+    }
+
+    private List<Long> missingFrom(final int max)
     {
         sampled();
         final List<Long> need = new ArrayList<>();

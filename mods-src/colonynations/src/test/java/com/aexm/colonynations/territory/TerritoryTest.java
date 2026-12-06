@@ -355,6 +355,102 @@ class TerritoryTest
         assertTrue(same.test(whole, sliced));
     }
 
+    /**
+     * Territory 5.1 (design section 11.8): a sampler that hands every chunk to a "worker" (here a queue answered a few
+     * chunks per step, out of order) gives the same borders as sampling at once; the engine waits instead of sampling
+     * a deferred chunk itself, never asks for one twice, and samples again itself after {@code forgetDeferred}.
+     */
+    @Test
+    void deferredSamplesGiveTheSameBordersAndAreNeverAskedTwice()
+    {
+        final World w = new World((x, z) -> (x * 5 + z) % 9 == 0 ? Set.of("c:is_mountain") : Set.of("c:is_plains"), (x, z) -> 64 + (x + 2 * z) % 4);
+        final TerritoryEngine whole = run(w, faction("a", 8, false, 0, 0), faction("b", 6, false, 30, 5));
+        final java.util.ArrayDeque<Long> queue = new java.util.ArrayDeque<>();
+        final Set<Long> handed = new HashSet<>();
+        final int[] twice = {0};
+        final int[] direct = {0};
+        final TerritoryEngine.Sampler async = new TerritoryEngine.Sampler()
+        {
+            @Override
+            public boolean sample(final int x, final int z, final TerrainCache cache)
+            {
+                direct[0]++;
+                return w.sample(x, z, cache);
+            }
+
+            @Override
+            public boolean defer(final int x, final int z)
+            {
+                if (!handed.add(Grid.key(x, z)))
+                {
+                    twice[0]++;
+                }
+                queue.add(Grid.key(x, z));
+                return true;
+            }
+        };
+        final TerritoryEngine e = new TerritoryEngine(RULES, P);
+        e.setInputs(List.of(faction("a", 8, false, 0, 0), faction("b", 6, false, 30, 5)));
+        int steps = 0;
+        final java.util.SplittableRandom rnd = new java.util.SplittableRandom(7);
+        while (!e.step(200_000L, async) && steps < 1_000_000)
+        {
+            steps++;
+            // The worker answers up to 40 chunks between slices, newest first now and then (order must not matter).
+            for (int i = 0; i < 40 && !queue.isEmpty(); i++)
+            {
+                final long k = rnd.nextInt(4) == 0 ? queue.pollLast() : queue.pollFirst();
+                w.sample(Grid.x(k), Grid.z(k), e.terrain);
+            }
+        }
+        assertTrue(e.idle());
+        assertEquals(0, direct[0], "no chunk was sampled on the engine's thread");
+        assertEquals(0, twice[0], "no chunk was handed to the worker twice");
+        assertTrue(e.waits() > 0, "the engine waited for the worker");
+        assertEquals(handed.size(), e.deferredTotal());
+        assertEquals(0, e.deferredCount());
+        for (int cx = -30; cx <= 60; cx++)
+        {
+            for (int cz = -30; cz <= 35; cz++)
+            {
+                assertEquals(whole.map.ownerAt(cx, cz), e.map.ownerAt(cx, cz), "owner at " + cx + " " + cz);
+            }
+        }
+
+        // A worker that stops answering: forgetDeferred hands its chunks back and the engine samples them itself.
+        final TerritoryEngine stuck = new TerritoryEngine(RULES, P);
+        stuck.setInputs(List.of(faction("a", 8, false, 200, 0)));
+        final boolean[] workerUp = {true};
+        final TerritoryEngine.Sampler dying = new TerritoryEngine.Sampler()
+        {
+            @Override
+            public boolean sample(final int x, final int z, final TerrainCache cache)
+            {
+                return w.sample(x, z, cache);
+            }
+
+            @Override
+            public boolean defer(final int x, final int z)
+            {
+                return workerUp[0];
+            }
+        };
+        for (int i = 0; i < 50; i++)
+        {
+            stuck.step(200_000L, dying);
+        }
+        assertFalse(stuck.idle(), "waiting for answers that never come");
+        assertTrue(stuck.deferredCount() > 0);
+        workerUp[0] = false;
+        stuck.forgetDeferred();
+        for (int i = 0; i < 100000 && !stuck.step(50_000_000L, dying); i++)
+        {
+            // keep going
+        }
+        assertTrue(stuck.idle());
+        assertEquals("a", stuck.map.ownerAt(200, 0));
+    }
+
     @Test
     void saveRoundTripKeepsOwnersTerrainAndClaims() throws Exception
     {

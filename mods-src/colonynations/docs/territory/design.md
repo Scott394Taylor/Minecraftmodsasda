@@ -661,11 +661,13 @@ server's own registries and seed (`NoiseBasedChunkGenerator` with the `minecraft
 times `TerritoryService.estimate`, the exact path the server takes for every chunk that is not loaded: two
 `getBaseHeight` calls (`WORLD_SURFACE_WG`, `OCEAN_FLOOR_WG`) and the biome source's tags at the surface. 64 chunks warm
 the JIT, then 400 chunks on a 20 x 20 grid 5 chunks apart are timed; the step checks that none of them got a chunk
-holder. Result: see the PR's CI log line `real generator:` (copied into section 11.7 once measured).
+holder. Result: section 11.7 (about 6 ms a chunk, twelve times the 500 us slice budget), which led to the terrain
+thread of section 11.8.
 
 Terralith (in the pack, with TerraBlender and Lithostitched) replaces the overworld's terrain and biomes, so its cost
 per sample differs and is not measured here (R-T23). Sampling is cached for good (saved), so a chunk is sampled once
-per world; its cost lands in the cold start and in newly reached land, always inside the 500 us budget.
+per world; its cost lands in the cold start and in newly reached land. One estimate cannot be split, so before 5.1 a
+slice that estimated a chunk took as long as the estimate, whatever the budget (section 11.7).
 
 ### 11.5 Borders in the 200-day soak (R-T20)
 
@@ -705,4 +707,61 @@ and FTB claims both readable on the World Map and Minimap (R-T13, R-T16); the "Y
 
 ### 11.7 Measured in CI
 
-Filled in from the GameTest log of the Phase 5 PR.
+From the GameTest log of PR #50 (commit `1e90b9d`, CI job 146234614479, a GitHub-hosted Linux runner that also runs the
+GameTest server with MineColonies; one run):
+
+| Measure | Result |
+|---|---|
+| Real generator: one estimate of an unloaded chunk (400 chunks, after 64 to warm up) | mean 5,928.8 us, median 5,266.4 us, 95th percentile 8,624.5 us, max 43,619.7 us |
+| Planned surface over those chunks; terrain rules met | 27 to 166; ocean, river, lake, mountain, forest, plains |
+| Superflat generator: mean sample | 5.0 us |
+| Slices on the superflat world (500 us budget) | 417 slices over 6 ticks: 95th percentile 594 us, max 3,968 us |
+| Capital cost searches (A*) | 106 in 139,062 us, 1.31 ms each |
+
+**What the real-generator number means.** The 500 us budget is checked between samples, and one estimate cannot be
+split, so a slice that estimates one unloaded chunk takes about 5.9 ms, 12 times the budget (5,928.8 / 500 = 11.9).
+The GameTest's three settlements sampled 66,698 chunks. On real terrain that is 66,698 x 5.93 ms = 395 s of server
+thread time; at one estimate per tick (20 ticks a second) it would take 66,698 / 20 / 60 = 56 minutes of play, every
+tick about 6 ms heavier. That breaks spec 03's "under 1 ms per tick average" for as long as new land is sampled, so the
+Phase 5 benchmark (section 11.3, a synthetic sampler) does not hold on a real world. Section 11.8 moves the estimates
+off the server thread. How much faster Scott's PC is than the CI runner: I cannot confirm this; it does not change the
+conclusion, since even a 5x faster machine would spend over 1 ms per estimate.
+
+### 11.8 Territory 5.1: estimates on a terrain thread (fixes section 11.7)
+
+**What changes.** Unloaded chunks are estimated on one background thread (`core/TerrainWorker`, thread
+"Colony Nations terrain", lowest priority, a daemon so it never holds the server open), not inside the territory slice.
+
+- The engine asks its sampler to `defer` each chunk it needs. The server's sampler hands an unloaded chunk to the
+  worker; a loaded chunk is still read at once on the server thread (heightmap and biome of a chunk that exists, cheap).
+- The worker calls only the generator's planning methods with the level's own random state: two
+  `ChunkGenerator.getBaseHeight` calls and the biome source at the surface, the same three calls as before
+  (`TerritoryService.estimate`). It writes nothing. Each answer goes into a queue.
+- At the start of every territory tick the server thread drains the queue into the terrain cache (classifying with the
+  current terrain rules). An answer for a chunk that is sampled by then (it loaded meanwhile) is dropped.
+- A field job runs only when its whole footprint is sampled, as before. While chunks are still with the worker, the
+  slice has nothing to do for that job and returns at once (`waits` in the stats). The request cursor never hands a
+  chunk out twice (unit test `deferredSamplesGiveTheSameBordersAndAreNeverAskedTwice`).
+- The borders do not depend on when the answers arrive: an estimate depends only on the chunk, and owners are settled
+  only after every field is complete (same unit test: identical owners with answers in shuffled order).
+
+**Failure handling (Rule 3).** A chunk that fails on the worker is estimated again on the server thread when its
+failure is drained (or gets the fallback class if that fails too). After 8 failures the worker turns itself off for the
+session: every chunk still waiting is handed back to the engines (`forgetDeferred`) and estimates run inside the slice
+again. Config `territory.estimateThread` (default on) turns the thread off; turning it off at runtime also hands the
+waiting chunks back. Server stop closes the thread.
+
+**Thread safety: `UNVERIFIED` from source.** Vanilla generates chunks and places structures (which ask the generator
+for base heights) on worker threads, so a generator in a NeoForge 1.21.1 world must already accept these calls off the
+server thread; this was not read in Minecraft's source in this session. The GameTest gathers evidence instead: it runs
+400 estimates on the worker while the server thread estimates 100 other chunks on the same generator and random state,
+and requires every worker answer to equal the server thread's own estimate of that chunk and the server thread's
+estimates to be unchanged (risk R-T25).
+
+**What it costs.** The server thread pays only for handing chunks over and draining answers. The worker uses one core
+at the lowest priority while there is land to sample; the cold start takes as long as before in wall time (or less: it no
+longer waits for the next tick between estimates). One field job waits for its footprint at a time, so factions' borders
+appear one after another during a cold start.
+
+**Measured** (GameTest step 8, `terrain thread:` and `one estimate in parts` lines): filled in from this PR's CI run.
+
