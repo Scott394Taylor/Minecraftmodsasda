@@ -126,8 +126,9 @@ public final class FreightConfig
                 "queue, so work stays in the shared Warehouse queue where any free courier can take it. Critical work is",
                 "still slotted in after a busy courier's current task when no courier is free.")
             .define("fillAhead", false);
-        WAVE_STACKS = b.comment("Large orders: at most this many deliveries per destination in couriers' queues at once.")
-            .defineInRange("waveStacks", 8, 1, 256);
+        WAVE_STACKS = b.comment("Large orders: at most this many deliveries per destination in couriers' queues at once.",
+                "16 since the Phase 6 benchmark: 8 kept builder orders waiting twice as long as plain MineColonies.")
+            .defineInRange("waveStacks", 16, 1, 256);
         BACKHAUL_MAX = b.comment("Pickups a delivery trip may collect on the way back.")
             .defineInRange("backhaulMax", 2, 0, 8);
         BACKHAUL_RADIUS = b.comment("Blocks from the delivery destination a backhaul pickup may be.")
