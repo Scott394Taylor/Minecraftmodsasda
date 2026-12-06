@@ -49,7 +49,34 @@ public final class PowerCommands
                 .then(Commands.argument("target", StringArgumentType.word()).executes(PowerCommands::perceive))))
             .then(Commands.literal("strategies").then(Commands.argument("faction", StringArgumentType.word()).executes(PowerCommands::strategies)))
             .then(Commands.literal("strategy").then(Commands.argument("observer", StringArgumentType.word())
-                .then(Commands.argument("target", StringArgumentType.word()).executes(PowerCommands::strategy))));
+                .then(Commands.argument("target", StringArgumentType.word()).executes(PowerCommands::strategy))))
+            .then(Commands.literal("coalitions").executes(PowerCommands::coalitions));
+    }
+
+    /** Phase 3b: the balancing coalitions found at the last dawn (design section 13.9). */
+    private static int coalitions(final CommandContext<CommandSourceStack> ctx)
+    {
+        if (off(ctx))
+        {
+            return 0;
+        }
+        final NationsService svc = NationsService.of(ctx.getSource().getServer());
+        final List<com.aexm.colonynations.power.strategy.Coalition> list = svc.state().coalitions;
+        if (list.isEmpty())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.power.coalitions_none"));
+            return 0;
+        }
+        for (final com.aexm.colonynations.power.strategy.Coalition c : list)
+        {
+            final StringBuilder members = new StringBuilder();
+            for (final String m : c.members)
+            {
+                members.append(members.length() == 0 ? "" : ", ").append(name(svc, m));
+            }
+            say(ctx, "colonynations.command.power.coalition_row", c.id, name(svc, c.target) + " (" + c.target + ")", members.toString(), c.formedDay);
+        }
+        return list.size();
     }
 
     /** Phase 3: the strategies an AI faction followed at the last dawn (design section 12). */
@@ -73,6 +100,15 @@ public final class PowerCommands
             say(ctx, "colonynations.command.power.strategy_row", name(svc, r.target) + " (" + r.target + ")", strategyName(r),
                 String.format(Locale.ROOT, "%.3f", r.score), r.sinceDay, pct(r.threat),
                 Component.translatable(r.threatPair ? "colonynations.command.power.pair_threat" : "colonynations.command.power.pair_opportunity"));
+        }
+        // Phase 3b (design section 13): what the strategies do to the faction today
+        final com.aexm.colonynations.nation.Nation n = svc.state().nation(id);
+        if (n != null && n.gov != null && com.aexm.colonynations.power.strategy.StrategyEffects.enabled)
+        {
+            final java.util.Map<String, Double> st = n.gov.stance;
+            say(ctx, "colonynations.command.power.stance", String.format(Locale.ROOT, "%.2f", st.getOrDefault("armament", 0.0)),
+                String.format(Locale.ROOT, "%.1f", st.getOrDefault("legitimacy", 0.0)), String.format(Locale.ROOT, "%.1f", st.getOrDefault("stability", 0.0)),
+                String.format(Locale.ROOT, "%.2f", com.aexm.colonynations.territory.TerritoryInputs.balanceOfPower.applyAsDouble(id)));
         }
         return list.size();
     }

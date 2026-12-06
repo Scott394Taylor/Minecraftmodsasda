@@ -40,7 +40,7 @@ one standing settlement (`PowerSources.live`), AI and player alike (spec 02: a p
 | Economics | mobilized | `trade` | trade volume with every other live faction |
 
 Inputs the spec lists that do not exist yet count 0 and are named so later phases fill them: outposts (spec 05),
-vassals (no vassal treaty yet; Phase 3), a shared religion bloc (spec 07), emerald income proper (spec 06). Other mods
+vassals (no vassal treaty yet; Phase 3c), a shared religion bloc (spec 07), emerald income proper (spec 06). Other mods
 add inputs through the API (2.5).
 
 ### 2.1 Host
@@ -199,7 +199,8 @@ The Statistics tab gains a Balance of Power block:
 - `/colonynations power` (operators): the world ranking with each pillar and trend. `/colonynations power faction
   <id>`: pillars, latent and mobilized, and every raw and normalized input. `/colonynations power now`: works it out
   now and says how long it took.
-- Config section `power`: `enabled` (true), `alliesSeeExact` (true), `threat` (true, Phase 2).
+- Config section `power`: `enabled` (true), `alliesSeeExact` (true), `threat` (true, Phase 2), `strategies` (true,
+  Phase 3a), `strategyEffects` (true, Phase 3b).
 - Phase 2: `/colonynations power threats <faction>` (the threats it perceived at dawn, with the four terms, its
   intelligence and the BoP it believes) and `/colonynations power perceive <observer> <target>` (one estimate next to
   the true value).
@@ -214,9 +215,12 @@ The Statistics tab gains a Balance of Power block:
 - **Phase 3a, strategy choice**: built, section 12. Balance, Bandwagon, Buck-pass, Opportunist, Hegemonic, Seclusion,
   Accommodate, weighted by the 13 governments (Historical Basis section 16, cited per government), government and
   leader traits, with hysteresis and the Honor-bound rule; `strategy_weights/`; `StrategyChangedEvent`.
-- **Phase 3b, strategy effects**: the war formula, treaty evaluation, opinion drift, armament, the territory drive hook
-  (`TerritoryInputs.balanceOfPower`), the costs of each strategy (spec 00 Rule 9), tribute and the vassal treaty,
-  coalitions and `CoalitionFormedEvent`.
+- **Phase 3b, strategy effects and coalitions**: built, section 13. The war formula and review, treaty value, opinion
+  drift, armament and its upkeep, the costs of bandwagoning, the territory drive hook
+  (`TerritoryInputs.balanceOfPower`), predatory intent, coalitions and `CoalitionFormedEvent`.
+- **Phase 3c, tribute and vassal treaties**: the standing tribute treaty and the vassal treaty (peace term
+  `vassal_treaty`, war goals `vassalization` and `release_vassal`), so that Bandwagon and Hegemonic end in a treaty
+  and a player's faction can receive tribute (R-P15).
 - **Phase 4, balance and soak**: 200 days, 10 factions, one with a large economic head start; whether a balancing
   coalition forms, strategies chosen, wars, treaties, tick cost; the spec's GameTests for error bands, the weak
   faction that bandwagons or seeks a protector, and Honor-bound factions that never break treaties.
@@ -320,6 +324,8 @@ system's strength includes war institutions); no separate siege measure exists (
 | Opinion below 0 | 0.3 x (-opinion) / 100 (named from -26, Unfriendly) | `hostile_opinion` |
 | An open ultimatum from B to A | 0.4 | `ultimatum` |
 | Religious friction (spec 07) | weight 0 until the Religion module | `religion` |
+| B follows Opportunist or Hegemonic toward A (Phase 3b, section 13.7) | 0.3 | `predatory` |
+| B follows Opportunist or Hegemonic toward others (Phase 3b) | 0.1 each, at most 0.2 | `predatory_others` |
 
 Goals are known between AI factions; a player faction counts B's goals only once a member has dealt with B (insight
 Dealt, when the Faction panel shows goals; D-P18).
@@ -367,8 +373,8 @@ Expansion, broken trust"). Each faction's chosen strategy toward the player is l
 
 ## 12. Strategies (Phase 3a; spec 04 section 3; `power/strategy`)
 
-Phase 3a decides and shows what each AI faction does about each threat. Nothing acts on the choice yet: Phase 3b wires
-it into wars, treaties, opinion, armament and territory (R-P12).
+Phase 3a decides and shows what each AI faction does about each threat. Phase 3b (section 13) wires the choice into
+wars, treaties, opinion, armament and territory.
 
 ### 12.1 The seven strategies
 
@@ -460,6 +466,11 @@ M = product of the government traits' multipliers x clamp(product of the leader 
 
 Honor-bound is a rule, not a multiplier (section 12.4).
 
+Goals (Phase 3b, D-P26). Spec 04 section 3 names two goals as drivers: Opportunist "Raiding goal", Hegemonic
+"High-BoP factions with the Hegemony goal". M is also multiplied by `threat_coefficients` `strategy.goals`: primary
+goal Raiding and Tribute x 1.3 for Opportunist, primary goal Hegemony x 1.3 for Hegemonic; as a secondary goal half
+the shift (1 + 0.3 x 0.5 = 1.15). The sizes are game design. Unit test `StrategyEffectsTest#goalsShiftStrategyWeights`.
+
 ### 12.4 Hysteresis and honour
 
 Spec 04 3.1: "Strategies persist for a minimum period unless the threat changes sharply." A kept strategy changes only
@@ -500,3 +511,203 @@ below that "Northmark has chosen a response to you". Config `power.strategies` (
 Commands: `/colonynations power strategies <faction>` (each target, strategy, score, since) and
 `/colonynations power strategy <observer> <target>` (worked out now: weight x traits x fit = score for every
 candidate, what was blocked and why).
+
+## 13. Strategy effects and coalitions (Phase 3b; spec 04 section 4 and Rule 9; `power/strategy/StrategyEffects`, `Coalitions`)
+
+### 13.1 Overview
+
+Spec 04 section 4: strategies feed "the war-declaration formula in 01 (the strength-gap term and opportunity term)",
+"treaty evaluation in Factions core (the value of allies against a common threat)", "daily Opinion drift" and
+"armament policy (guard targets)". Rule 9: "Balancing costs upkeep. Bandwagoning costs tribute and Legitimacy.
+Opportunism risks coalitions against you."
+
+| Strategy toward B | What it changes | Its cost (Rule 9) |
+|---|---|---|
+| Balance | Arms up (13.4); security treaties are worth more with factions that share the threat, less with B (13.3); may join a coalition (13.9) | Armament upkeep every day; Stability falls while it goes unpaid |
+| Balance, seeking a protector | Arms half as much; a security treaty with a faction at least as strong is worth more (13.3) | Upkeep, at half |
+| Bandwagon | War on B is worth 15 less; peace and trade treaties with B are worth more | Legitimacy target -5; tribute to B every 30 days (13.5) |
+| Buck-pass | War on B is worth 5 less; nothing else | None of its own: the threat stays, and no shared-threat value comes from arming or allying (labelled: a missing action is the cost) |
+| Opportunist | War on B is worth up to 10 more and B is reviewed for war up to Neutral standing (13.2); security treaties with B are worth less; territory drive up | Others see it as predatory (13.7), which raises their threat and their Balance fit: "risks coalitions against you" |
+| Hegemonic | As Opportunist, up to 8 more; a far weaker B gives in to the ultimatum and pays tribute (13.2) | The same |
+| Seclusion | Arms half as much; war on B is worth 5 less; territory drive down | Upkeep, at half; less expansion |
+| Accommodate | War on B is worth 15 less; peace and trade treaties with B are worth more; territory drive slightly down | Slightly less expansion; no shield if B turns hostile (labelled: no number) |
+
+Every number is game balance (D-P27), data in `threat_coefficients/default.json` block `effects`, to be tuned in
+Phase 4. What the spec gives is the direction of each effect; the theory behind the directions is cited in
+ground-truth section 3. Historical cases of the same behaviours are in Historical Basis section 16 (tribute to a
+stronger power: B3, B15; coalitions against a leading power: B2, B9, B13); they illustrate the strategies and are no
+source for these sizes.
+
+Only AI factions have strategies (D-P21), so only AI factions get these effects. A player's faction is affected from
+outside: AI factions arm, ally, form coalitions against it and judge its treaty proposals by these rules (spec 04
+open decision 3, default kept: coalitions form against a player's faction "under the same rules as against AI
+factions").
+
+### 13.2 War: the strategy term, the review, power transition
+
+The government module's declaration value (government design 18.4) gains one term:
+
+```
+D = V x P x J x (War Support / 100) x A - G - W - Pen + S
+S = effects.war[strategy of the attacker toward the target] x k   + transition
+k = min(1, the strategy's score) for Opportunist and Hegemonic, 1 otherwise
+```
+
+| Attacker's strategy toward the target | S |
+|---|---|
+| Opportunist | +10 x min(1, score) |
+| Hegemonic | +8 x min(1, score) |
+| Balance | 0 (balancing is defensive) |
+| Seclusion, Buck-pass | -5 |
+| Bandwagon, Accommodate | -15 |
+
+The spec's "strength-gap term" is G, unchanged, and already uses each side with its allies. Reading (D-P28): the
+"opportunity term" is S for Opportunist and Hegemonic, because their score already measures the opportunity
+(superiority, distraction, proximity; section 12.2). `Wars.Plan` reports S as `strategy`.
+
+**Review.** The war review (government design 18.4) looks at rivals it stands Unfriendly or Hostile with. A faction
+it follows Opportunist or Hegemonic toward is also reviewed while the standing is Cold or Neutral
+(`effects.preyStanding`, D-P29), never at Cordial or better. The plan still needs D at the threshold (8), the hard
+rules still hold (honour, truce, treaties' penalties), and without a casus belli J is 0.5 and Pen 15. A target whose
+own chance is below 0.3 gives in to the ultimatum and pays the goal's term instead of fighting: this is how a
+Hegemon "demands tribute from weaker neighbours" until Phase 3c adds the vassal treaty.
+
+Worked numbers [StrategyEffectsTest#strategiesMoveTheWarDeclarationValue]: an attacker with a `broken_treaty`
+grievance and goal `tribute` has D = base. Opportunist with score 0.6: base + 6.0. Hegemonic with score 1.2: base +
+8.0. Bandwagon or Accommodate: base - 15. Seclusion or Buck-pass: base - 5. Balance: base.
+[`#aHegemonPressesANeutralNeighbourIntoTribute`]: five hamlets against one, standing Neutral, a grievance: no review
+without a strategy or with Balance; with Hegemonic the target yields to the ultimatum and pays tribute.
+
+**Power transition.** Spec 04 section 4: "A declining former leader (`UNVERIFIED` power-transition label): higher
+war risk when a challenger approaches parity". The theory is cited in ground-truth section 3 (Organski 1958, through
+an encyclopedia; the book was not read). transition = +5 when all hold:
+
+- the attacker's own BoP divided by the target's BoP as the attacker believes it is within 0.8 to 1.25;
+- over the 30-day trend one of the two rises and the other falls (5 BoP points, the trend arrow's threshold);
+- the one falling is the one ahead (a rising challenger meets a declining leader; either may strike: the challenger,
+  or the leader preventively);
+- the attacker knows the target's trend: trade-agreement intelligence or better (D-P15).
+
+[`#powerTransitionRaisesTheWarValueNearParity`]: own 45 against a believed 50 (ratio 0.9), the challenger rising and
+the leader falling: +5 for either side; a believed 70 (ratio 0.64): none; the one ahead rising: none.
+
+### 13.3 Treaties and opinion: the common threat
+
+Shared threat of A and B = the largest min(threat C poses to A, threat C poses to B) over every third faction C both
+perceive as a significant or severe threat (`StrategyEffects.sharedThreat`).
+
+Added to V_goals when A judges a treaty with B (`Diplomacy.evaluate` for a player's proposal, `AiDiplomacy.value`
+between AI factions); security, peace and trade are the treaty's own factors (`treaties/*.json`):
+
+```
++ security x shared threat x 1.0
++ (peace + trade) x 0.5          when A bandwagons with or accommodates B
++ security x threat x 0.5        when A seeks a protector against a third faction and B's BoP is at least A's
+- security x 1.0                 when A balances against B (not as a protector seeker) or follows Opportunist or Hegemonic toward B
+```
+
+[`#aSharedThreatRaisesTreatyValueAndOpinion`]: A feels C at 0.7, B at 0.5: shared 0.5. An alliance or defensive pact
+(security 8) is worth 4.0 more to both, a non-aggression pact (security 3) 1.5, a trade agreement nothing. With A
+seeking a protector against C (threat 0.7) and B stronger: the defensive pact is worth 4.0 + 8 x 0.7 x 0.5 = 6.8.
+This is how Balance "seeks alliances against the threat; signs Defensive Pacts" and how a weak faction "seeks a
+protector" (D-P25): the AI's own treaty rounds propose what is now worth more; nothing is forced.
+
+**Opinion drift.** Spec 04 section 4: "A shared threat: former rivals become friendlier: Opinion drift up". Every
+pair with a relation carries a "Common enemy" opinion modifier that moves by at most 0.5 a day toward 20 x shared
+threat and fades by the same once nothing is shared. Shared 0.5: +0.5 a day up to +10 after 20 days; gone 20 days
+after the threat ends. It applies to a player's faction too (its threats are worked out like any other's).
+
+### 13.4 Armament and its upkeep
+
+```
+armament a = max over the faction's strategies of threat x (Balance 1.0 | Balance as protector seeker 0.5 | Seclusion 0.5), 0..1
+war strength factor  x (1 + 0.10 x a)      (Wars.factor: battles, sieges, and through the host the military pillar)
+defence need weight  x (1 + 1.0 x a)       (simulated towns build defences sooner; WorldSim)
+upkeep = 0.2 emeralds x a x max(1, settlements held) per day, from the treasury, then the capital's purse
+unpaid: Stability target -3 x a until it is paid again
+```
+
+[`#balancingArmsUpAndCostsUpkeep`]: Balance toward a threat of 0.7 with two hamlets: armament 0.7, strength 6.0 x
+1.07 = 6.42, defence need x 1.7, upkeep 0.2 x 0.7 x 2 = 0.28 emeralds a day (a hamlet's purse earns 1.75 a day). A
+faction with no money and armament 1.0: Stability target -3.
+
+Spec 04 says "armament policy (guard targets)". Simulated towns have no guards to count, so the policy acts on their
+defence buildings and on war strength; real (materialized) AI colonies get no extra guards from it yet (R-P16).
+Because war strength feeds the military pillar, an arming faction's Balance of Power rises by up to 10% of its host
+term, which its neighbours perceive: the spec's "arms buildup" between rising neighbours (bounded, labelled).
+
+### 13.5 The costs of bandwagoning
+
+Rule 9: "Bandwagoning costs tribute and Legitimacy." While a faction bandwagons with anyone:
+
+- Legitimacy target -5 (`GovState.stance`, added in `GovStats.target`);
+- every 30 days it pays each AI faction it bandwagons with min(20, 5% of its funds) emeralds (`Treasury.spend`, into
+  the receiver's treasury; ledger entry "tribute").
+
+[`#bandwagoningCostsTributeAndLegitimacy`]: funds 122: tribute 6.1 emeralds, again 30 days later. A player's faction
+receives none yet (R-P15): paying a player needs the tribute treaty of Phase 3c; the Legitimacy cost applies anyway.
+This is the simple, standing form of "tribute, vassal treaty, favorable trade"; favourable trade is the treaty value
+of 13.3.
+
+### 13.6 Territory drive
+
+Spec 03's hook `TerritoryInputs.balanceOfPower` (a multiplier on a faction's expansion drive, 1 until now) answers,
+from an immutable map rebuilt each dawn:
+
+```
+clamp(1 + 0.15 x best Opportunist or Hegemonic score (at most 1) - 0.15 if it secludes itself from anyone
+        - 0.05 if it bandwagons with or accommodates anyone, 0.8, 1.2)
+```
+
+[`#strategiesMoveTheTerritoryDrive`]: Opportunist score 0.8: 1.12; Hegemonic score 2.4: 1.15; Seclusion and
+Bandwagon together: 0.80.
+
+### 13.7 Predatory intent
+
+Rule 9: "Opportunism risks coalitions against you." A faction that follows Opportunist or Hegemonic looks more
+hostile the next dawn (section 11.2): +0.3 intent toward its target, +0.1 per other target (at most 0.2) toward
+everyone else. More intent is more threat, and more threat is a better fit for Balance, so its neighbours arm, ally
+and may form a coalition (13.9). AI observers know another faction's designs on them; a player's faction learns of
+designs on itself only from trade-agreement intelligence up (D-P22), and the count of other victims never includes
+the observer. [`#predatoryFactionsLookMoreHostile`].
+
+### 13.8 Daily run, config, save, API, commands, panel
+
+Each dawn after the strategies (`PowerService.effects`): stances, upkeep, tribute, opinion drift
+(`StrategyEffects.day`), the drive map, coalitions. Money and opinion move once per day (`WorldState.effectsDay`):
+`/colonynations power now` works the stances out again but charges nothing a second time. Config
+`power.strategyEffects` (default on; needs `power.strategies`): off, every hook answers "no effect", stances are
+cleared, the "Common enemy" modifier fades, coalitions end, and behaviour is Phase 3a's.
+
+Save (schema stays 2): `GovState.stance` (armament, legitimacy, stability) and `tributeDay`, `WorldState.coalitions`,
+`coalitionsDay`, `effectsDay`; the opinion modifier lives in the relation.
+
+API: `coalitions()` (record `CoalitionInfo`: id, target, members, formed day), `strategyStance(factionId)`. Commands:
+`/colonynations power coalitions`; `/colonynations power strategies <faction>` ends with the faction's stance
+(armament, Legitimacy and Stability shifts, territory drive).
+
+### 13.9 Coalitions
+
+Spec 04 section 4: "A runaway leader (BoP far above others): balancing coalition forms against it; more Defensive
+Pacts and Alliances among others." Definition (D-P30): the factions that follow Balance toward the same target,
+grouped by the alliances and defensive pacts running among them (connected groups); a group of at least 2
+(`effects.coalition.minMembers`) is a coalition against that target. Found each dawn (`Coalitions.run`), saved with
+an id that is kept while the group shares a member with the day before.
+
+`CoalitionFormedEvent(coalitionId, targetId, memberIds)` (spec 04 public API "Coalition formed") fires once per new
+coalition, with a ledger entry; not on the module's very first run in a world. Membership changes and endings are
+saved and fire no event. A coalition is a description of what the treaties already do: its members are bound to
+defend each other by their pacts (government design 18), and each already values pacts with the others more (13.3).
+It adds no rule of its own.
+
+Panel: the own faction's Statistics tab lists coalitions against it under "How others respond to you", naming only
+members the player has met ("Coalition against you: Northmark, Eastvale, bound by alliances (since day 52)"; with
+unmet members "... and 1 more you have not met"). A coalition none of whose members the player has met is not shown.
+
+[`#factionsBalancingTheSameTargetAndBoundByTreatiesFormACoalition`]: a, b, c, d all balance against t; a-b allied,
+b-c in a defensive pact, c-d only trading: coalition {a, b, c}; d joins by a pact (same id, changed); the alliance
+ends and b stops balancing: {c, d}; the last pact ends: dissolved; a new alliance: a new coalition, announced.
+GameTest step 4c checks on the real server that the effects ran with the strategies, that every balancing or secluded
+faction is armed, that the territory hook stays within 0.8 to 1.2, and logs how many factions are armed and how many
+coalitions exist.
+

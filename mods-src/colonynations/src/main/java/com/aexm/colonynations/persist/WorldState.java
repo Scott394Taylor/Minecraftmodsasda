@@ -80,6 +80,12 @@ public final class WorldState
     public Map<String, com.aexm.colonynations.power.strategy.StrategyRecord> strategies = new LinkedHashMap<>();
     /** Day strategies were last worked out (-1: never), so the very first run reports no changes. */
     public long strategiesDay = -1;
+    /** Balance of Power Phase 3b: balancing coalitions found at the last dawn (docs/power/design.md section 13.9). */
+    public List<com.aexm.colonynations.power.strategy.Coalition> coalitions = new ArrayList<>();
+    /** Day coalitions were last found (-1: never). */
+    public long coalitionsDay = -1;
+    /** Day strategy effects last charged upkeep and tribute and stepped the opinion drift (-1: never; design 13.8). */
+    public long effectsDay = -1;
 
     public String newId(final String prefix)
     {

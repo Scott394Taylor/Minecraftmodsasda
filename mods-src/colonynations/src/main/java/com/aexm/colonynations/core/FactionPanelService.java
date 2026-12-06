@@ -639,6 +639,33 @@ public final class FactionPanelService
             rows.add(Row.line(Component.translatable("colonynations.panel.stat_stance", DiplomacyService.name(obs), Component.translatable(phrase),
                 String.valueOf(r.sinceDay)), hostile ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
         }
+        // Phase 3b (design section 13.9): coalitions balancing against the player's faction, by the members it has met
+        if (com.aexm.colonynations.power.strategy.StrategyEffects.enabled)
+        {
+            for (final com.aexm.colonynations.power.strategy.Coalition c : com.aexm.colonynations.power.strategy.Coalitions.against(state, own.id))
+            {
+                final MutableComponent names = Component.empty();
+                int known = 0;
+                for (final String m : c.members)
+                {
+                    final Nation member = state.nation(m);
+                    if (member != null && FactionDirectory.insight(state, member, uuid) >= Diplomacy.MET)
+                    {
+                        names.append(known++ == 0 ? Component.empty() : Component.literal(", ")).append(DiplomacyService.name(member));
+                    }
+                }
+                if (known == 0)
+                {
+                    continue;
+                }
+                shown++;
+                final int unknown = c.members.size() - known;
+                rows.add(Row.line(unknown == 0
+                    ? Component.translatable("colonynations.panel.stat_coalition", names, String.valueOf(c.formedDay))
+                    : Component.translatable("colonynations.panel.stat_coalition_more", names, String.valueOf(unknown), String.valueOf(c.formedDay)),
+                    NationsViewPayload.WARN));
+            }
+        }
         if (shown == 0)
         {
             rows.add(Row.line(Component.translatable("colonynations.panel.stat_stance_none")));

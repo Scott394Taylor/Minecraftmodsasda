@@ -353,6 +353,32 @@ public final class NationsApi implements INationsApi
         return out;
     }
 
+    @Override
+    public List<CoalitionInfo> coalitions()
+    {
+        final List<CoalitionInfo> out = new java.util.ArrayList<>();
+        com.aexm.colonynations.core.NationsService.current().ifPresent(svc -> {
+            for (final com.aexm.colonynations.power.strategy.Coalition c : svc.state().coalitions)
+            {
+                out.add(new CoalitionInfo(c.id, c.target, List.copyOf(c.members), c.formedDay));
+            }
+        });
+        return out;
+    }
+
+    @Override
+    public java.util.Map<String, Double> strategyStance(final String factionId)
+    {
+        if (factionId == null || !com.aexm.colonynations.power.strategy.StrategyEffects.enabled)
+        {
+            return java.util.Map.of();
+        }
+        return com.aexm.colonynations.core.NationsService.current().map(svc -> {
+            final com.aexm.colonynations.nation.Nation n = svc.state().nation(factionId);
+            return n == null || n.gov == null || n.gov.stance == null ? java.util.Map.<String, Double>of() : java.util.Map.copyOf(n.gov.stance);
+        }).orElse(java.util.Map.of());
+    }
+
     static StrategyInfo strategyInfo(final com.aexm.colonynations.power.strategy.StrategyRecord r)
     {
         if (r == null)

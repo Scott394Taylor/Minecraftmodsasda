@@ -59,7 +59,10 @@
         "distrust": {"type": "number", "minimum": 0, "maximum": 1},
         "hostileOpinion": {"type": "number", "minimum": 0, "maximum": 1},
         "ultimatum": {"type": "number", "minimum": 0, "maximum": 1},
-        "religion": {"type": "number", "minimum": 0, "maximum": 1}
+        "religion": {"type": "number", "minimum": 0, "maximum": 1},
+        "predatory": {"type": "number", "minimum": 0, "maximum": 1},
+        "predatoryOthers": {"type": "number", "minimum": 0, "maximum": 1},
+        "predatoryOthersMax": {"type": "number", "minimum": 0, "maximum": 1}
       },
       "additionalProperties": false
     },
@@ -96,7 +99,89 @@
         "partnerShare": {"type": "number", "minimum": 0, "maximum": 1},
         "falling": {"type": "number", "minimum": 0, "maximum": 1},
         "leaderMin": {"type": "number", "minimum": 0, "maximum": 1},
-        "leaderMax": {"type": "number", "minimum": 1, "maximum": 10}
+        "leaderMax": {"type": "number", "minimum": 1, "maximum": 10},
+        "goals": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": {"enum": ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]},
+            "additionalProperties": {"type": "number", "minimum": 0, "maximum": 5}
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "effects": {
+      "type": "object",
+      "properties": {
+        "war": {
+          "type": "object",
+          "propertyNames": {"enum": ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]},
+          "additionalProperties": {"type": "number", "minimum": -100, "maximum": 100}
+        },
+        "transition": {"type": "number", "minimum": 0, "maximum": 100},
+        "transitionLow": {"type": "number", "minimum": 0, "maximum": 1},
+        "transitionHigh": {"type": "number", "minimum": 1, "maximum": 10},
+        "preyStanding": {"enum": ["hostile", "unfriendly", "cold", "neutral", "cordial", "friendly", "allied"]},
+        "treaty": {
+          "type": "object",
+          "properties": {
+            "shared": {"type": "number", "minimum": 0, "maximum": 10},
+            "aligned": {"type": "number", "minimum": 0, "maximum": 10},
+            "protector": {"type": "number", "minimum": 0, "maximum": 10},
+            "opposed": {"type": "number", "minimum": 0, "maximum": 10}
+          },
+          "additionalProperties": false
+        },
+        "opinion": {
+          "type": "object",
+          "properties": {
+            "cap": {"type": "number", "minimum": 0, "maximum": 100},
+            "rate": {"type": "number", "minimum": 0, "maximum": 100}
+          },
+          "additionalProperties": false
+        },
+        "armament": {
+          "type": "object",
+          "properties": {
+            "balance": {"type": "number", "minimum": 0, "maximum": 1},
+            "protector": {"type": "number", "minimum": 0, "maximum": 1},
+            "seclusion": {"type": "number", "minimum": 0, "maximum": 1},
+            "strength": {"type": "number", "minimum": 0, "maximum": 1},
+            "need": {"type": "number", "minimum": 0, "maximum": 5},
+            "upkeep": {"type": "number", "minimum": 0, "maximum": 100},
+            "unpaidStability": {"type": "number", "minimum": -100, "maximum": 0}
+          },
+          "additionalProperties": false
+        },
+        "drive": {
+          "type": "object",
+          "properties": {
+            "offensive": {"type": "number", "minimum": -1, "maximum": 1},
+            "seclusion": {"type": "number", "minimum": -1, "maximum": 1},
+            "aligned": {"type": "number", "minimum": -1, "maximum": 1},
+            "min": {"type": "number", "minimum": 0, "maximum": 1},
+            "max": {"type": "number", "minimum": 1, "maximum": 5}
+          },
+          "additionalProperties": false
+        },
+        "bandwagon": {
+          "type": "object",
+          "properties": {
+            "legitimacy": {"type": "number", "minimum": -100, "maximum": 0},
+            "tributeDays": {"type": "integer", "minimum": 1, "maximum": 3650},
+            "tributeShare": {"type": "number", "minimum": 0, "maximum": 1},
+            "tributeMax": {"type": "number", "minimum": 0, "maximum": 100000}
+          },
+          "additionalProperties": false
+        },
+        "coalition": {
+          "type": "object",
+          "properties": {
+            "minMembers": {"type": "integer", "minimum": 2, "maximum": 100}
+          },
+          "additionalProperties": false
+        }
       },
       "additionalProperties": false
     }

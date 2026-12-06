@@ -120,6 +120,14 @@ public final class GovState
     public long drainedDay = -1;
     /** Lasting effects of events: stat targets, town output and morale, each until its day. */
     public List<GovEvents.Mod> mods = new ArrayList<>();
+    // Balance of Power Phase 3b (docs/power/design.md section 13). Additive.
+    /**
+     * What the faction's response strategies do to it today, rewritten each dawn: "armament" (0..1), and stat-target
+     * shifts "legitimacy" (bandwagoning) and "stability" (unpaid armament upkeep). Empty for player factions.
+     */
+    public Map<String, Double> stance = new LinkedHashMap<>();
+    /** Last day the faction paid tribute to the factions it bandwagons with (-1 = never). */
+    public long tributeDay = -1;
 
     /** Fills collections a save left out. */
     public void repair()
@@ -133,6 +141,7 @@ public final class GovState
         if (advice == null) advice = new ArrayList<>();
         if (effectiveness == null) effectiveness = new LinkedHashMap<>();
         if (mods == null) mods = new ArrayList<>();
+        if (stance == null) stance = new LinkedHashMap<>();
         mods.removeIf(m -> m == null || m.key == null);
     }
 }

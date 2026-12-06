@@ -149,6 +149,24 @@ public interface INationsApi
     List<StrategyInfo> strategiesToward(String targetFactionId);
 
     /**
+     * Balance of Power Phase 3b (design section 13.9): the balancing coalitions found at the last dawn, each a group of
+     * factions that balance against the same target and are bound by alliances or defensive pacts.
+     */
+    List<CoalitionInfo> coalitions();
+
+    /**
+     * Balance of Power Phase 3b (design section 13.5): what an AI faction's strategies do to it today: "armament" (0..1),
+     * and stat-target shifts "legitimacy" (bandwagoning) and "stability" (unpaid armament upkeep). Empty for a player's
+     * faction, an unknown id, or when strategy effects are off.
+     */
+    java.util.Map<String, Double> strategyStance(String factionId);
+
+    /** A balancing coalition (see {@link #coalitions}): member ids sorted. */
+    record CoalitionInfo(String id, String targetId, List<String> memberIds, long formedDay)
+    {
+    }
+
+    /**
      * A chosen strategy (see {@link #strategy}): id (balance, bandwagon, buck_pass, opportunist, hegemonic, seclusion,
      * accommodate), the day it was chosen, its score, the threat score of the pair, whether the target is a threat (else
      * an opportunity), whether a weak faction's Balance means seeking a protector, and every candidate's score.

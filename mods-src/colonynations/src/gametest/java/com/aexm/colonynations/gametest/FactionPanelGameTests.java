@@ -215,6 +215,39 @@ public final class FactionPanelGameTests
         note("error bands narrow with intelligence (BoP range widths): " + widths + "; threats worked out in "
             + String.format(java.util.Locale.ROOT, "%.2f", svc.power().threatNanos() / 1e6) + " ms, " + state.threats.size() + " saved; strategies (part of it) "
             + String.format(java.util.Locale.ROOT, "%.2f", svc.power().strategyNanos() / 1e6) + " ms, " + state.strategies.size() + " saved");
+        // Phase 3b (design section 13): the strategy effects and the coalition search ran with the strategies, on the real
+        // server: every faction that balances or secludes itself is armed, the territory hook answers within its bounds
+        check(com.aexm.colonynations.power.strategy.StrategyEffects.enabled && state.effectsDay == state.day && state.coalitionsDay == state.day,
+            "strategy effects did not run: effects day " + state.effectsDay + ", coalitions day " + state.coalitionsDay + ", day " + state.day);
+        int armed = 0;
+        int drives = 0;
+        for (final Nation n : state.nations.values())
+        {
+            if (n.gov == null || n.ended())
+            {
+                continue;
+            }
+            final double drive = com.aexm.colonynations.territory.TerritoryInputs.balanceOfPower.applyAsDouble(n.id);
+            check(drive >= 0.8 - 1e-9 && drive <= 1.2 + 1e-9, "territory drive of " + n.id + " out of 0.8..1.2: " + drive);
+            drives += drive != 1.0 ? 1 : 0;
+            armed += com.aexm.colonynations.power.strategy.StrategyEffects.armament(n) > 0 ? 1 : 0;
+            check(n.isAi() || n.gov.stance.isEmpty(), "a player's faction got a strategy stance: " + n.gov.stance);
+        }
+        for (final com.aexm.colonynations.power.strategy.StrategyRecord r : state.strategies.values())
+        {
+            final com.aexm.colonynations.power.strategy.Strategy k = r.strategy();
+            if ((k == com.aexm.colonynations.power.strategy.Strategy.BALANCE || k == com.aexm.colonynations.power.strategy.Strategy.SECLUSION) && r.threat >= 0.05)
+            {
+                check(com.aexm.colonynations.power.strategy.StrategyEffects.armament(state.nation(r.observer)) > 0,
+                    r.observer + " follows " + r.strategy + " toward " + r.target + " without arming");
+            }
+        }
+        for (final com.aexm.colonynations.power.strategy.Coalition c : state.coalitions)
+        {
+            check(c.members.size() >= 2 && !c.members.contains(c.target), "a coalition of " + c.members + " against " + c.target);
+        }
+        note("strategy effects: " + armed + " factions armed, " + drives + " with a territory drive other than 1, " + state.coalitions.size()
+            + " coalitions");
         final PowerRecord top = byRank.get(0);
         note(String.format(java.util.Locale.ROOT, "balance of power: %d factions ranked in %.2f ms; largest gap between BoP and the weighted pillars "
             + "%.4f; rank 1 %s at %.2f; own faction exact, a met faction estimated until an Alliance", ranked, svc.power().lastNanos() / 1e6, worst,

@@ -44,6 +44,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue POWER_ALLIES_EXACT;
     public static final ModConfigSpec.BooleanValue POWER_THREAT;
     public static final ModConfigSpec.BooleanValue POWER_STRATEGIES;
+    public static final ModConfigSpec.BooleanValue POWER_STRATEGY_EFFECTS;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -668,6 +669,11 @@ public final class NationsConfig
                 "strategy toward each significant threat (Balance, Bandwagon, Buck-pass, Opportunist, Hegemonic, Seclusion, Accommodate),",
                 "weighted by its government (strategy_weights datapack folder, cited in the Historical Basis) and traits. Needs 'threat'.",
                 "Off: no strategies are chosen and the saved ones are left as they are.").define("strategies", true);
+        POWER_STRATEGY_EFFECTS = b.comment("Balance of Power Phase 3b (docs/power/design.md section 13): what the strategies do and cost. War desire",
+                "(Opportunist, Hegemonic up; Bandwagon, Accommodate, Seclusion, Buck-pass down; power transition), treaty value against a shared",
+                "threat, 'Common enemy' opinion drift, armament (war strength, defence building) and its upkeep, bandwagon tribute and",
+                "Legitimacy, the territory drive, threat from predatory factions, and balancing coalitions. Numbers in threat_coefficients",
+                "'effects'. Needs 'strategies'. Off: strategies are still chosen and shown but change nothing.").define("strategyEffects", true);
         b.pop();
 
         SPEC = b.build();

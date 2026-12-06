@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.31.0-power1 (BoP Phase 1) | 0.6.1-tools (no Government yet) | Balance of Power (Factions 04) Phase 2 (0.32.0-power2) | BoP Phases 3 and 4, then 05-08 | `docs/specs/factions/04_...` + `mods-src/colonynations/docs/power/roadmap.md` |
+| Colony Nations | 0.33.0-power3a (BoP Phase 3a) | 0.6.1-tools (no Government yet) | Balance of Power (Factions 04) Phase 3b (0.34.0-power3b) | BoP Phases 3c and 4, then 05-08 | `docs/specs/factions/04_...` + `mods-src/colonynations/docs/power/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -234,14 +234,25 @@ check every addon still needs.
   2), data `threat_coefficients/` and `trait_modifiers/`, API `perceivedPower`/`threat`/`threats`/
   `registerIntelligenceSource`, event `ThreatThresholdCrossedEvent`, panel estimates, threat list, ranking block,
   faction list sorted by BoP estimate, commands `power threats` and `power perceive`, config `power.threat`.
-- Open: Balance of Power Phase 3a (0.33.0-power3a), design section 12, D-P21..D-P25, R-P12..R-P14: each AI faction
-  picks one of 7 strategies toward each significant threat (and Opportunist/Hegemonic toward weak or distracted
-  neighbours), score = government weight (Historical Basis section 16, `strategy_weights/`) x trait multipliers x fit,
-  30-day hysteresis, Honor-bound rule; save `WorldState.strategies` (schema stays 2), `StrategyChangedEvent`, API
-  `strategy`/`strategies`/`strategiesToward`, own-faction panel block, commands `power strategies`/`power strategy`,
-  config `power.strategies`. Strategies change no behaviour yet (R-P12).
-- Next: Balance of Power Phase 3b (strategy effects on war, treaties, opinion, armament, territory; costs; tribute and
-  vassal treaty; coalitions), Phase 4 (soak), then specs 05 to 08.
+- Balance of Power Phase 3a (0.33.0-power3a), PR #54, merged 20202a9 (CI green), design section 12, D-P21..D-P25,
+  R-P12..R-P14: each AI faction picks one of 7 strategies toward each significant threat (and Opportunist/Hegemonic
+  toward weak or distracted neighbours), score = government weight (Historical Basis section 16, `strategy_weights/`)
+  x trait multipliers x fit, 30-day hysteresis, Honor-bound rule; save `WorldState.strategies` (schema stays 2),
+  `StrategyChangedEvent`, API `strategy`/`strategies`/`strategiesToward`, own-faction panel block, commands
+  `power strategies`/`power strategy`, config `power.strategies`.
+- Open: Balance of Power Phase 3b (0.34.0-power3b), design section 13, D-P26..D-P31, R-P15..R-P19: strategies now
+  act and cost (spec 04 section 4, Rule 9). War: a strategy term in the declaration value, Opportunist and Hegemonic
+  targets reviewed up to Neutral standing (D-P29, one data value to undo), power transition +5. Treaties and opinion:
+  a shared threat raises security treaties' value and a "Common enemy" opinion modifier. Armament from Balance and
+  Seclusion (war strength, simulated towns' defence need) with daily upkeep; Bandwagon costs Legitimacy and tribute to
+  AI lords; territory drive 0.8..1.2 through `TerritoryInputs.balanceOfPower`; predatory factions look more hostile.
+  Coalitions (balancers of one target bound by alliances or defensive pacts) with `CoalitionFormedEvent`, API
+  `coalitions`/`strategyStance`, command `power coalitions`, panel rows, config `power.strategyEffects`. Save:
+  `GovState.stance`, `tributeDay`, `WorldState.coalitions`, `coalitionsDay`, `effectsDay` (schema stays 2). All sizes
+  are game balance in `threat_coefficients/` `effects`.
+- Next: Balance of Power Phase 3c (tribute and vassal treaties: peace term `vassal_treaty`, war goals `vassalization`
+  and `release_vassal`; a player's faction can then receive tribute, R-P15; the spec's two strategy tests as
+  GameTests), Phase 4 (soak: `FactionSoakTest` does not run the power pipeline yet), then specs 05 to 08.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

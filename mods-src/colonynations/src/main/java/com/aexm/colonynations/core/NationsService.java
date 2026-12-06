@@ -94,6 +94,9 @@ public final class NationsService
     {
         final NationsService s = current;
         current = null;
+        // Balance of Power Phase 3b: the next world starts without this one's strategy effects
+        com.aexm.colonynations.territory.TerritoryInputs.balanceOfPower = id -> 1.0;
+        com.aexm.colonynations.power.strategy.StrategyEffects.enabled = true;
         if (s != null)
         {
             s.territory.close();

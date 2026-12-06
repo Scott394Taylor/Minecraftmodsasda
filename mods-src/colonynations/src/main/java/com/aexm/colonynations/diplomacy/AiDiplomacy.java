@@ -312,8 +312,10 @@ public final class AiDiplomacy
                     return neediest;
                 }
             };
+        // Balance of Power Phase 3b (docs/power/design.md section 13.3): shared threats and strategies change a treaty's value.
         return ProposalEvaluator.evaluate(evaluator, def, Relations.opinion(r, day), r.trust, r.embargo, content, s.aggressiveness(), ctx,
-            Goals.treatyValue(state, content, evaluator, other));
+            Goals.treatyValue(state, content, evaluator, other)
+                + com.aexm.colonynations.power.strategy.StrategyEffects.treatyValue(state, content, evaluator, other, def));
     }
 
     static void decide(final WorldState state, final Content content, final Nation n, final long day, final Settings s, final SplittableRandom rng,

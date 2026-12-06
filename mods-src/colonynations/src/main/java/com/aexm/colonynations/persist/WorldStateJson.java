@@ -161,6 +161,9 @@ public final class WorldStateJson
         s.strategies.values().removeIf(r -> r == null || r.observer == null || r.target == null
             || com.aexm.colonynations.power.strategy.Strategy.of(r.strategy) == null);
         s.strategies.values().forEach(com.aexm.colonynations.power.strategy.StrategyRecord::repair);
+        if (s.coalitions == null) s.coalitions = d.coalitions;
+        s.coalitions.removeIf(c -> c == null || c.id == null || c.target == null);
+        s.coalitions.forEach(com.aexm.colonynations.power.strategy.Coalition::repair);
         s.relations.values().forEach(r -> {
             if (r.modifiers == null) r.modifiers = new java.util.ArrayList<>();
             if (r.proposals == null) r.proposals = new java.util.LinkedHashMap<>();

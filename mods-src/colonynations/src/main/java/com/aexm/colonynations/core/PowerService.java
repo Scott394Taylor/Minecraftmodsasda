@@ -1,6 +1,7 @@
 package com.aexm.colonynations.core;
 
 import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.api.event.CoalitionFormedEvent;
 import com.aexm.colonynations.api.event.PowerRankChangedEvent;
 import com.aexm.colonynations.api.event.StrategyChangedEvent;
 import com.aexm.colonynations.api.event.ThreatThresholdCrossedEvent;
@@ -13,11 +14,16 @@ import com.aexm.colonynations.power.PowerDay;
 import com.aexm.colonynations.power.PowerInputs;
 import com.aexm.colonynations.power.PowerSources;
 import com.aexm.colonynations.power.perception.Estimate;
+import com.aexm.colonynations.diplomacy.Ledger;
+import com.aexm.colonynations.diplomacy.LedgerEntry;
+import com.aexm.colonynations.power.strategy.Coalitions;
 import com.aexm.colonynations.power.strategy.StrategyDay;
+import com.aexm.colonynations.power.strategy.StrategyEffects;
 import com.aexm.colonynations.power.strategy.StrategyRecord;
 import com.aexm.colonynations.power.threat.ThreatDay;
 import com.aexm.colonynations.power.threat.ThreatRecord;
 import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.territory.TerritoryInputs;
 import com.aexm.colonynations.territory.TerritoryMap;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
@@ -136,6 +142,10 @@ public final class PowerService
         {
             computeNow(day);
         }
+        else
+        {
+            effects(day, false);
+        }
     }
 
     /** Works the index out now (each dawn, and the command {@code power now}). Returns the factions ranked, -1 on error. */
@@ -179,6 +189,7 @@ public final class PowerService
     {
         if (!NationsConfig.POWER_THREAT.get())
         {
+            effects(day, false);
             return;
         }
         final long t0 = System.nanoTime();
@@ -210,6 +221,7 @@ public final class PowerService
     {
         if (!NationsConfig.POWER_STRATEGIES.get())
         {
+            effects(day, false);
             return;
         }
         final long t0 = System.nanoTime();
@@ -221,6 +233,7 @@ public final class PowerService
                     c.newStrategy() == null ? null : c.newStrategy().id(), c.score()));
             }
             svc.markDirty();
+            effects(day, NationsConfig.POWER_STRATEGY_EFFECTS.get());
         }
         catch (final RuntimeException e)
         {
@@ -233,6 +246,34 @@ public final class PowerService
         {
             strategyNanos = System.nanoTime() - t0;
         }
+    }
+
+    /**
+     * Phase 3b (design section 13): stances, upkeep, tribute and opinion drift, the territory drive hook, coalitions.
+     * {@code on} false clears every effect (stances emptied, drift fades, drive 1, no coalition).
+     */
+    private void effects(final long day, final boolean on)
+    {
+        StrategyEffects.enabled = on;
+        final WorldState state = svc.state();
+        final StrategyEffects.Day d = StrategyEffects.day(state, svc.content(), day);
+        for (final StrategyEffects.Tribute t : d.tributes())
+        {
+            state.log(new LedgerEntry(day, t.payer(), t.receiver(), "colonynations.ledger.tribute", List.of(Ledger.nation(t.payer()),
+                Ledger.nation(t.receiver()), String.valueOf(t.amount()))), NationsConfig.LEDGER_SIZE.get());
+        }
+        final Map<String, Double> drives = Map.copyOf(StrategyEffects.drives(state, svc.content()));
+        TerritoryInputs.balanceOfPower = drives.isEmpty() ? id -> 1.0 : id -> drives.getOrDefault(id, 1.0);
+        for (final Coalitions.Change c : Coalitions.run(state, svc.content(), day))
+        {
+            if (c.kind() == Coalitions.Kind.FORMED)
+            {
+                NeoForge.EVENT_BUS.post(new CoalitionFormedEvent(c.coalition().id, c.coalition().target, c.coalition().members));
+                state.log(new LedgerEntry(day, c.coalition().members.get(0), c.coalition().target, "colonynations.ledger.coalition_formed",
+                    List.of(Ledger.nation(c.coalition().target), String.valueOf(c.coalition().members.size()))), NationsConfig.LEDGER_SIZE.get());
+            }
+        }
+        svc.markDirty();
     }
 
     /** Time the last strategy run took (GameTest note). */
