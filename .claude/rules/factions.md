@@ -181,7 +181,7 @@ paths:
   Popular Support = per-citizen happiness of adults who are not captives; `government.polisFranchise` HISTORICAL =
   Polis adult men (Historical Basis Polis S8, Britannica "Ecclesia"). Config `government.captives.realCitizens`.
   GameTest step `realCaptives`; hook `CaptiveKeeper.wantedOverride`. D-G24, R-G28.
-- Government Phase 7 part 3b (0.24.0-government7d, PR #44): design section 26. `tools/validate_data.py`
+- Government Phase 7 part 3b (0.24.0-government7d, PR #44, merge 9fbbbae, CI 47679252688 green first try): design section 26. `tools/validate_data.py`
   `content_rule_checks` + `content_rule_selftest`: no killing rite (sacrifice/immolate/bloodletting words, or a killing
   word next to a rite word) in any lang value except `.note` keys (the codex) or any data identifier; no person word or
   spawn egg in any item id, trade good or give/receive resource. Institution audit
@@ -191,7 +191,21 @@ paths:
   Institutions page shows it; `GovernmentContentTest#everyInstitutionHasAStatusAndTheAuditAgrees` keeps audit and data
   in step. R-G3 resolved: Mining Free Town S5 = Bulín, Právněhistorické studie 2 (1956) (mining freedom, court, wages);
   S3 thesis only for the urbura fraction and 32 shares, unused. R-G29 (word lists).
-- Next: Government Phase 7 part 3c (build the 33 `planned` institutions as mechanics, then flip their status and the
-  audit row), then specs 03 to 08.
+- Government Phase 7 part 3c (0.25.0-government7e, PR #45): design section 27. `government/Institutions.java` (pure,
+  `InstitutionsTest` 19) gives the 33 planned institutions rules (now `mechanic`; 61 mechanics, 7 seats, 9 waits) plus
+  Divine Kingship's battles (Legitimacy +-3). Rules belong to institution ids in the data (`Institutions.has`), each
+  id in one government. Hooks: `GovStats.target`/`influencePerDay(content, Nation)` (skald, poet, status order, Council
+  of Ten, mining court, inspectors, subordinate lords); `Policies.approval(content, n, policy)` (baronial council votes
+  heavy_taxes/conscription, Great Council never decrees; reforms pass null); `Ministries.aiSkills(..., 5, 95)`
+  (sortition); `WorldSim` town output/build/consumption/growth (`Economy.Mods` 4th field)/morale/defence (simulated
+  towns only); `Wars.strength` (rice assessment levy, timar, retinue, ship levy, status order, hired companies),
+  battles, `Wars.review` + `ProposalEvaluator` reason `assembly` (AI Polis below Support 40); `Reforms.day` (Council of
+  Ten uncovers half the risings); `GovEvents` (inspectors halve corruption_scandal; new choice-only effect `drain` on
+  mines_flood resets ore depletion); `Envoys.send` (relay runners = trade road); `TradeService` (closed ports count as
+  an embargo without a trade agreement); `Institutions.day` from `GovernmentDay.run` (satire, royal progress, famine
+  relief, companies' pay, metics' tax, compensation and cattle raids for AI). New `GovState.companiesPaidDay`,
+  `drainedDay`; history type `institution`; lang from `tools/textgen/institutions.py` (effect line per institution);
+  config `government.institutions.enabled`. Soak: 120 compensations, 13 cattle raids, wars 2 (was 3). R-G30.
+- Next: Factions spec 03 (Territory and Borders), then 04 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

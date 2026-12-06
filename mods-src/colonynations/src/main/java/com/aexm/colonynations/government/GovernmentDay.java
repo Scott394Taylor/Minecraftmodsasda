@@ -27,6 +27,7 @@ import java.util.function.ToDoubleFunction;
  * {@link Reforms#day} counts unrest and moves reforms and risings on. Phase 7: before the factions,
  * {@code war/Captives#day} moves war captives on (flight, revolts, AI ransom and release, opinions).
  * Phase 7 part 2: in each AI faction's day, {@link Sultanate#day} runs the Sultanate's jizya, devshirme levy and Janissary corps.
+ * Phase 7 part 3c: then {@link Institutions#day} runs the other institutions' daily rules (design section 27).
  * Random draws use their own seeds (faction id, leader seed and day), so they do not disturb other systems' rolls.
  */
 public final class GovernmentDay
@@ -103,7 +104,7 @@ public final class GovernmentDay
 
     /** What a day of government did, for the news: reforms and risings, government events, captives (Phase 7). */
     public record Day(List<Reforms.Change> reforms, List<GovEvents.Fired> events, List<com.aexm.colonynations.war.Captives.News> captives,
-                      List<Sultanate.News> sultanate)
+                      List<Sultanate.News> sultanate, List<Institutions.Done> institutions)
     {
     }
 
@@ -120,6 +121,7 @@ public final class GovernmentDay
         // Phase 7 (design section 23): captives flee, revolt and are decided on first, so today's Stability target sees them.
         final List<com.aexm.colonynations.war.Captives.News> captives = com.aexm.colonynations.war.Captives.day(state, content, day);
         final List<Sultanate.News> sultanate = new ArrayList<>();
+        final List<Institutions.Done> institutions = new ArrayList<>();
         for (final Nation n : List.copyOf(state.nations.values()))
         {
             if (n.ended() || n.gov == null || n.government == null || !content.governments.containsKey(n.government))
@@ -130,6 +132,8 @@ public final class GovernmentDay
             GovEvents.expire(n.gov, day);
             // Phase 7 part 2 (design section 24): the Sultanate's jizya, levy and Janissary corps, before today's stats.
             sultanate.addAll(Sultanate.day(state, content, n, day));
+            // Phase 7 part 3c (design section 27): the other institutions' daily rules (progress, relief, compensation, ...).
+            institutions.addAll(Institutions.day(state, content, n, day));
             final boolean ai = n.isAi();
             // Phase 3: seat effectiveness first, so today's targets use it; then the AI council (design section 16).
             final Delegation.Context ctx = ai ? null : player.apply(n);
@@ -175,6 +179,6 @@ public final class GovernmentDay
             fired.addAll(GovEvents.day(state, content, n, day, events));
             changes.addAll(Reforms.day(state, content, n, day, reforms));
         }
-        return new Day(changes, fired, captives, sultanate);
+        return new Day(changes, fired, captives, sultanate, institutions);
     }
 }

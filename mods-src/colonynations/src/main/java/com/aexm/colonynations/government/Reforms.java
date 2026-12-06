@@ -250,6 +250,13 @@ public final class Reforms
                         out.add(new Change(n, Kind.PROPOSED, n.government, target, false, null));
                     }
                 }
+                else if (cfg.revolutions() && cfg.ai() != null && Institutions.has(content, n, Institutions.COUNCIL_OF_TEN)
+                    && r.nextDouble() < Institutions.PLOT_UNCOVERED)
+                {
+                    // Phase 7 part 3c (design section 27): the Council of Ten uncovers the plot before it starts.
+                    st.reformCooldown = day + AI_COOLDOWN;
+                    Factions.record(n, day, FactionEvent.INSTITUTION, Institutions.COUNCIL_OF_TEN, null);
+                }
                 else if (cfg.revolutions() && cfg.ai() != null)
                 {
                     begin(st, target, RISING, day + RISING_DAYS, false, 0);
@@ -393,7 +400,7 @@ public final class Reforms
             out.add(new Change(n, Kind.ABANDONED, n.government, target, false, null));
             return;
         }
-        final double approval = Policies.approval(st);
+        final double approval = Policies.approval(content, n, null);
         if (approval < 1 && GovernmentDay.rng(n, day, VOTE_SALT).nextDouble() >= approval)
         {
             if (st.reformByPlayer)

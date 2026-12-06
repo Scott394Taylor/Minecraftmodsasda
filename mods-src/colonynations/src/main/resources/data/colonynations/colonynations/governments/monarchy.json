@@ -43,17 +43,17 @@
     {
       "id": "royal_progress",
       "source": "S1",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "baronial_council",
       "source": "S6",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "demesne_labour",
       "source": "S5",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "ransom",

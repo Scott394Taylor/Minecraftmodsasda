@@ -27,6 +27,7 @@ import com.aexm.colonynations.government.GovernmentDay;
 import com.aexm.colonynations.government.GovernmentSelector;
 import com.aexm.colonynations.government.LeaderLines;
 import com.aexm.colonynations.government.Governments;
+import com.aexm.colonynations.government.Institutions;
 import com.aexm.colonynations.government.Sultanate;
 import com.aexm.colonynations.government.Ministries;
 import com.aexm.colonynations.government.Policies;
@@ -111,6 +112,7 @@ public final class GovernmentService
         com.aexm.colonynations.government.Franchise.rule = NationsConfig.polisFranchise();
         Sultanate.active = NationsConfig.sultanate();
         Sultanate.protectedShare = NationsConfig.protectedShare();
+        Institutions.active = NationsConfig.institutions();
         if (ticks % ENSURE_INTERVAL == 1)
         {
             ensureAll();
@@ -742,7 +744,7 @@ public final class GovernmentService
         {
             rows.add(Row.line(Component.translatable("colonynations.gov.reform.cooldown", String.valueOf(st.reformCooldown)), NationsViewPayload.WARN));
         }
-        final double approval = Policies.approval(st);
+        final double approval = Policies.approval(content(), self, null);
         rows.add(Row.line(Component.translatable("colonynations.gov.reform.vote", approval >= 1 ? Component.translatable("colonynations.gov.policies.decree")
             : Component.translatable("colonynations.gov.policies.vote", fmt(approval * 100)))));
         int shown = 0;
@@ -1430,10 +1432,18 @@ public final class GovernmentService
                 continue;
             }
             // Phase 7 part 3b (design section 26): say whether the institution acts in play yet.
+            // Phase 7 part 3c (design section 27): the institutions' own rules can be switched off in the config.
+            final boolean ruled = Institutions.RULES.contains(i.id);
             final Component status = "waits".equals(i.status)
                 ? Component.translatable("colonynations.gov.institution_status.waits", Component.translatable("colonynations.factions_module." + i.module))
+                : ruled && !Institutions.active && !Institutions.DIVINE_KINGSHIP.equals(i.id)
+                    ? Component.translatable("colonynations.gov.institution_status.off")
                 : Component.translatable("colonynations.gov.institution_status." + i.status);
             rows.add(Row.line(Component.translatable("colonynations.gov.institution_status", name, desc, status)));
+            if (ruled && Institutions.active && !"waits".equals(i.status))
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.institution_effect", Component.translatable("colonynations.institution.effect." + i.id))));
+            }
         }
     }
 
@@ -1495,11 +1505,20 @@ public final class GovernmentService
         }
         final int level = townHallLevel(colony);
         rows.add(Row.line(Component.translatable("colonynations.gov.policies.slots", String.valueOf(Policies.slots(level)), String.valueOf(level),
-            fmt(st.influence), fmt2(GovStats.influencePerDay(content(), st)))));
-        final double approval = Policies.approval(st);
+            fmt(st.influence), fmt2(GovStats.influencePerDay(content(), self)))));
+        final double approval = Policies.approval(content(), self, "");
         rows.add(Row.line(Component.translatable("colonynations.gov.policies.approval", fmt(st.authority), approval >= 1
             ? Component.translatable("colonynations.gov.policies.decree")
             : Component.translatable("colonynations.gov.policies.vote", fmt(approval * 100)))));
+        // Phase 7 part 3c (design section 27): councils that never let the leader decree some or all policies.
+        if (Institutions.has(content(), self, Institutions.GREAT_COUNCIL))
+        {
+            rows.add(Row.line(Component.translatable("colonynations.institution.note.great_council")));
+        }
+        else if (Institutions.has(content(), self, Institutions.BARONIAL_COUNCIL))
+        {
+            rows.add(Row.line(Component.translatable("colonynations.institution.note.baronial_council")));
+        }
         adviceRows(rows, self, level);
         rows.add(Row.line(Component.translatable("colonynations.gov.policies.adopted"), NationsViewPayload.HEADER));
         if (st.policies.isEmpty())

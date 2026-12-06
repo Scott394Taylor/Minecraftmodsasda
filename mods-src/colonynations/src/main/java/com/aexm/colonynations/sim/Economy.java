@@ -122,9 +122,14 @@ public final class Economy
      * Outside multipliers on a simulated day (Government Phase 2 policies, docs/government/design.md section 11):
      * each is a fraction added to 1 (production 0.1 = +10% output; build = construction speed; consumption = food use).
      */
-    public record Mods(double production, double build, double consumption)
+    public record Mods(double production, double build, double consumption, double growth)
     {
-        public static final Mods NONE = new Mods(0, 0, 0);
+        public static final Mods NONE = new Mods(0, 0, 0, 0);
+
+        public Mods(final double production, final double build, final double consumption)
+        {
+            this(production, build, consumption, 0);
+        }
     }
 
     public static DayReport simulateDay(final Settlement s, final Content content, final CultureDef culture,
@@ -206,7 +211,8 @@ public final class Economy
         }
         else if (!starving && s.population < housing && s.stock(Resource.FOOD) >= cons.getOrDefault(Resource.FOOD, 0.0) * 3)
         {
-            s.growthAccumulator += Math.max(0.25, s.population) * GROWTH_RATE * (s.morale / 100.0) + 0.05;
+            // Government Phase 7 part 3c: metics (resident foreigners) add to growth (mods.growth, design section 27).
+            s.growthAccumulator += (Math.max(0.25, s.population) * GROWTH_RATE * (s.morale / 100.0) + 0.05) * Math.max(0, 1 + mods.growth());
             while (s.growthAccumulator >= 1 && s.population < housing)
             {
                 s.growthAccumulator -= 1;

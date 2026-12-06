@@ -129,8 +129,12 @@ public final class TradeService
         final Diplomacy.View v = Diplomacy.view(state(), self, ai, day);
         final Relation r = state().relation(self.id, ai.id);
         // Government Phase 5: no trade with a faction one is at war with (it counts as an embargo).
-        return new Market.Terms(v.standing(), Treaties.covers(state(), content(), self.id, ai.id, Contracts.TREATY, day), thirdParty(self, ai, day),
-            r != null && r.embargo || com.aexm.colonynations.war.Wars.atWar(state(), self.id, ai.id), Projects.fair(state(), content(), self.id, ai.id, day));
+        // Government Phase 7 part 3c (design section 27): nor with a Shogunate's closed ports without a trade agreement.
+        final boolean agreement = Treaties.covers(state(), content(), self.id, ai.id, Contracts.TREATY, day);
+        return new Market.Terms(v.standing(), agreement, thirdParty(self, ai, day),
+            r != null && r.embargo || com.aexm.colonynations.war.Wars.atWar(state(), self.id, ai.id)
+                || com.aexm.colonynations.government.Institutions.portsClosed(content(), ai, agreement),
+            Projects.fair(state(), content(), self.id, ai.id, day));
     }
 
     /** Price terms in person: what this town thinks of the player, with the treaties and embargoes of the player's nations. */
@@ -155,6 +159,8 @@ public final class TradeService
                 fair = Math.min(fair, Projects.fair(state, content(), mine.id, ai.id, day));
             }
         }
+        // Government Phase 7 part 3c: a Shogunate's closed ports open only to a holder of a trade agreement.
+        embargo |= com.aexm.colonynations.government.Institutions.portsClosed(content(), ai, agreement);
         return new Market.Terms(standing, agreement, third, embargo, fair);
     }
 

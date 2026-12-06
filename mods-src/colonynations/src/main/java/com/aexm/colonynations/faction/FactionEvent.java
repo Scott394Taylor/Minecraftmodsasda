@@ -59,6 +59,12 @@ public final class FactionEvent
      */
     public static final String SULTANATE = "sultanate";
 
+    /**
+     * Government Phase 7 part 3c (design section 27): an institution acted. a = institution id (royal_progress,
+     * council_of_ten, cattle_wealth) or "compensation"; b = the other town's or faction's name, or null.
+     */
+    public static final String INSTITUTION = "institution";
+
     public long day;
     public String type;
     public String a;

@@ -115,7 +115,8 @@ class PoliciesTest
     @Test
     void aPolicyOfTheSameGroupReplacesTheOldOneWithoutASlot()
     {
-        final Nation n = GovTestNations.ai(C, "monarchy");
+        // A Jarldom: no baronial council, so Authority 70 decrees Heavy Taxes (part 3c, design section 27).
+        final Nation n = GovTestNations.ai(C, "jarldom");
         GovTestNations.stats(n, 50, 50, 70, 60);
         assertEquals(Policies.Result.DECREED, Policies.adopt(C, n, "light_taxes", 0, 0, new SplittableRandom(1)));
         assertEquals(Policies.Result.NO_SLOT, Policies.check(C, n, "conscription", 0, 0), "one slot at Town Hall level 0");
@@ -133,13 +134,14 @@ class PoliciesTest
         GovTestNations.stats(n, 50, 50, 70, 100);
         assertEquals(Policies.Result.NOT_ALLOWED, Policies.check(C, n, "janissary_corps", 5, 0));
         assertEquals(Policies.Result.DECREED, Policies.adopt(C, n, "royal_decrees", 5, 0, new SplittableRandom(1)));
-        assertEquals(Policies.Result.DECREED, Policies.adopt(C, n, "conscription", 5, 0, new SplittableRandom(1)));
+        // Open Markets, not Conscription: a monarchy's baronial council votes on conscription (part 3c, design section 27).
+        assertEquals(Policies.Result.DECREED, Policies.adopt(C, n, "open_markets", 5, 0, new SplittableRandom(1)));
         assertEquals(Policies.Result.DECREED, Policies.adopt(C, n, "public_works", 5, 0, new SplittableRandom(1)));
         Policies.prune(C, n, 2);
-        assertEquals(java.util.List.of("royal_decrees", "conscription"), n.gov.policies, "2 slots at level 2: the newest goes");
+        assertEquals(java.util.List.of("royal_decrees", "open_markets"), n.gov.policies, "2 slots at level 2: the newest goes");
         n.government = "polis";
         Policies.prune(C, n, 2);
-        assertEquals(java.util.List.of("conscription"), n.gov.policies, "a Polis may not hold Royal Decrees");
+        assertEquals(java.util.List.of("open_markets"), n.gov.policies, "a Polis may not hold Royal Decrees");
         assertEquals(Policies.Result.UNKNOWN, Policies.check(C, n, "no_such_policy", 2, 0));
     }
 

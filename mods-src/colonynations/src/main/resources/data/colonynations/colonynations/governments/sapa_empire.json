@@ -40,17 +40,17 @@
     {
       "id": "storehouse_network",
       "source": "S1",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "relay_runners",
       "source": "S1",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "quipu_keeper",
       "source": "S3",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "no_internal_market",
@@ -61,7 +61,7 @@
     {
       "id": "inspectors",
       "source": "S2",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "mitma",

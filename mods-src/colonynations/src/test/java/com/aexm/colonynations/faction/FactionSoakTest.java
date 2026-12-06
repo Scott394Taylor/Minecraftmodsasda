@@ -65,7 +65,8 @@ class FactionSoakTest
                   Map<String, Long> pairDaysByClass, int conflicts, int cooperative, int raids, int embargoes, int hostilePairs, double firstMs, double worstMs, double totalMs, String goals,
                   Map<String, Integer> successions, Map<String, Integer> policyEvents, Map<String, Integer> policiesHeld, double[] statMeans, double[] statRange, Map<String, Integer> councils, double[] eRange, Map<Integer, Integer> townHalls,
                   Map<String, Integer> wars, double[] warScore, Map<String, Integer> reforms, Map<String, Integer> events, double lowestStability,
-                  int unrestDays, Map<String, Integer> captives, int maxHeld, double maxRatio, Map<String, Double> sultanate)
+                  int unrestDays, Map<String, Integer> captives, int maxHeld, double maxRatio, Map<String, Double> sultanate,
+                  Map<String, Integer> institutions)
     {
         double rate(final String cls)
         {
@@ -187,6 +188,8 @@ class FactionSoakTest
         double maxRatio = 0;
         // Government Phase 7 part 2 (design section 24): the Sultanate's jizya, levies, corps and revolts.
         final Map<String, Double> sultanate = new TreeMap<>();
+        // Government Phase 7 part 3c (design section 27): what the other institutions did (progress, relief, compensation, raids).
+        final Map<String, Integer> institutions = new TreeMap<>();
         long first = 0;
         long worst = 0;
         long total = 0;
@@ -298,6 +301,10 @@ class FactionSoakTest
             {
                 captives.merge(c.kind().name().toLowerCase(java.util.Locale.ROOT), c.count(), Integer::sum);
                 dailyOut += c.count();
+            }
+            for (final com.aexm.colonynations.government.Institutions.Done d : govDay.institutions())
+            {
+                institutions.merge(d.institution(), 1, Integer::sum);
             }
             for (final com.aexm.colonynations.government.Sultanate.News sn : govDay.sultanate())
             {
@@ -422,7 +429,7 @@ class FactionSoakTest
         sultanate.replaceAll((k, v) -> Math.round(v * 100) / 100.0);
         return new Report(foundedByGoal, goalDays, expansion, seclusion, unclaimed, signedByClass, pairDays, conflicts, cooperative, raids, embargoes, hostile, first / 1e6, worst / 1e6,
             total / 1e6, goals.toString(), successions, policyEvents, held, means, range, councils, eRange, townHalls, wars, warScore, reforms, fired, lowest,
-            unrestDays, captives, maxHeld, maxRatio, sultanate);
+            unrestDays, captives, maxHeld, maxRatio, sultanate, institutions);
     }
 
     private static int heldCaptives(final WorldState state)
@@ -550,6 +557,7 @@ class FactionSoakTest
         int maxHeld = 0;
         double maxRatio = 0;
         double levies = 0;
+        final Map<String, Integer> institutionsDone = new TreeMap<>();
         for (final long seed : new long[] {1, 2, 3})
         {
             final Report r = run(seed, 200, true);
@@ -574,6 +582,8 @@ class FactionSoakTest
             assertTrue(r.sultanate().getOrDefault("jizya", 0.0) > 0, "a Sultanate collects the jizya: " + r.sultanate());
             assertTrue(r.sultanate().getOrDefault("most janissaries", 0.0) < 100, "the corps stays a corps: " + r.sultanate());
             levies += r.sultanate().getOrDefault("levied", 0.0);
+            System.out.printf("[gov-soak] seed %d institutions: %s%n", seed, r.institutions());
+            r.institutions().forEach((k, v) -> institutionsDone.merge(k, v, Integer::sum));
             r.captives().forEach((k, v) -> captives.merge(k, v, Integer::sum));
             maxHeld = Math.max(maxHeld, r.maxHeld());
             maxRatio = Math.max(maxRatio, r.maxRatio());
@@ -589,6 +599,10 @@ class FactionSoakTest
             reforms.getOrDefault("coup", 0), reforms, successions, fired, byEvent.size(), byEvent, events, lowest, unrestDays, meanStability, meanLegitimacy,
             total / 600, worst);
         assertTrue(worst < 50, "a day of 10 factions costs under one 50 ms tick: " + worst);
+        // Government Phase 7 part 3c (design section 27): the institutions' daily rules act.
+        System.out.printf("[gov-soak] institutions over 3 seeds: %s%n", institutionsDone);
+        assertTrue(institutionsDone.getOrDefault(com.aexm.colonynations.government.Institutions.COMPENSATION_ID, 0) > 0,
+            "the Jarldom's and the Clan Chiefdom's feuds are settled by compensation: " + institutionsDone);
         // 10 factions x 200 days: after 30 days, about one event per 60 days (GovEventsTest), so about 30 per seed.
         assertTrue(fired >= 45, "events happen: " + fired);
         assertTrue(byEvent.size() >= 10, "many kinds of events happen: " + byEvent);

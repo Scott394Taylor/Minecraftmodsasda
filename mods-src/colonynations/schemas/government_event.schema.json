@@ -6,7 +6,7 @@
     "effect": {
       "type": "object",
       "properties": {
-        "type": {"enum": ["stat", "influence", "production", "morale", "repeal", "council_rule", "ruler", "new_heir", "captives_flee", "free_captives", "ransom", "jizya", "skip_levy"]},
+        "type": {"enum": ["stat", "influence", "production", "morale", "repeal", "council_rule", "ruler", "new_heir", "captives_flee", "free_captives", "ransom", "jizya", "skip_levy", "drain"]},
         "stat": {"enum": ["stability", "legitimacy", "authority", "warSupport"]},
         "amount": {"type": "number"},
         "days": {"type": "integer", "minimum": 1, "maximum": 120},

@@ -42,17 +42,17 @@
     {
       "id": "brehon_judges",
       "source": "S2",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "poet",
       "source": "S4",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "cattle_wealth",
       "source": "S4",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "fosterage",

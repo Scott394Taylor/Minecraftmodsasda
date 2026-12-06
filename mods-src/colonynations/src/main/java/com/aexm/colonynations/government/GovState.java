@@ -113,6 +113,11 @@ public final class GovState
     public double jizyaToday;
     public long donativeFor = -1;
     public int janissaryRevolts;
+    // Phase 7 part 3c (design section 27, institutions). Additive.
+    /** Hired companies (AI): the last day their pay was met in full (-1 = never). */
+    public long companiesPaidDay = -1;
+    /** Ore depletion: the day of the last drainage works (-1 = none; depletion then counts from {@link #since}). */
+    public long drainedDay = -1;
     /** Lasting effects of events: stat targets, town output and morale, each until its day. */
     public List<GovEvents.Mod> mods = new ArrayList<>();
 

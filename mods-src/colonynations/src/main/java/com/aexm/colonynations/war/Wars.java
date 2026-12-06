@@ -400,11 +400,14 @@ public final class Wars
         {
             if (!occupied(state, s.id))
             {
-                total += power(s);
+                // Phase 7 part 3c (design section 27): the rice assessment and timar levies change a town's share.
+                total += power(s) * com.aexm.colonynations.government.Institutions.power(content, n, s);
             }
         }
         // Phase 7 part 2 (design 24.3): the Sultanate's Janissary corps fights wherever the faction does.
-        return (total + com.aexm.colonynations.government.Sultanate.power(n)) * factor(content, n);
+        // Phase 7 part 3c: retinue, ship levy, status order and hired companies act on the whole host.
+        return (total + com.aexm.colonynations.government.Sultanate.power(n)) * factor(content, n)
+            * com.aexm.colonynations.government.Institutions.war(state, content, n, state.day);
     }
 
     public static boolean occupied(final WorldState state, final String settlementId)
@@ -808,7 +811,8 @@ public final class Wars
                               final Diplomacy.Hostility hostility)
     {
         final Settlement home = state.settlement(n.capital);
-        if (home == null)
+        // Phase 7 part 3c (design section 27): a Polis whose Assembly has turned against its leaders votes war down.
+        if (home == null || com.aexm.colonynations.government.Institutions.assemblyRefuses(content, n))
         {
             return null;
         }
@@ -950,6 +954,8 @@ public final class Wars
         w.casualtiesAttacker += attackerWins ? won : lost;
         w.casualtiesDefender += attackerWins ? lost : won;
         Captives.take(state, content, w, winner, loser, lost, day);
+        // Phase 7 part 3c (design section 27): a divine king's Legitimacy rides on the battle.
+        com.aexm.colonynations.government.Institutions.battle(content, winner, loser);
         if (!attackerWins)
         {
             delta = -delta;

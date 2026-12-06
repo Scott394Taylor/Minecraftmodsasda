@@ -21,6 +21,7 @@ import reforms as R  # noqa: E402
 import gov_events as GE  # noqa: E402
 import captives as CA  # noqa: E402
 import sultanate as SU  # noqa: E402
+import institutions as IN  # noqa: E402
 
 STATIC_LANG = {
     # Standings and tiers
@@ -279,7 +280,7 @@ STATIC_LANG.update({
     "colonynations.trade.contract_name": "%1$s %2$s with %3$s",
     "colonynations.trade.refusal.none": "Possible",
     "colonynations.trade.refusal.hostile": "They will not trade with an enemy.",
-    "colonynations.trade.refusal.embargo": "They will not trade while their embargo stands.",
+    "colonynations.trade.refusal.embargo": "They will not trade: an embargo stands, or their ports are closed to factions without a trade agreement.",
     "colonynations.trade.refusal.no_stock": "They do not have that much to spare.",
     "colonynations.trade.refusal.no_room": "Their stores have no room for it.",
     "colonynations.trade.refusal.no_purse": "Their purse cannot pay that much now.",
@@ -820,6 +821,7 @@ def main(mod_dir):
     GE.write(data, lang, write_json)
     CA.write(data, lang, write_json)
     SU.write(data, lang, write_json)
+    IN.write(data, lang, write_json)
     for pid, p in C.PERSONALITIES.items():
         write_json(os.path.join(data, "personalities", pid + ".json"), {k: v for k, v in p.items() if k != "name"})
         lang[f"colonynations.personality.{pid}"] = p["name"]

@@ -44,12 +44,12 @@
     {
       "id": "church_estates",
       "source": "S4",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "almonry",
       "source": "S3",
-      "status": "planned"
+      "status": "mechanic"
     },
     {
       "id": "lay_advocate",

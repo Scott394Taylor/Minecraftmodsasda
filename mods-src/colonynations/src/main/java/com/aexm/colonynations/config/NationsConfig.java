@@ -118,6 +118,8 @@ public final class NationsConfig
     /** Government Phase 7 part 2 (design section 24): section {@code government.sultanate}. */
     public static final ModConfigSpec.BooleanValue SULTANATE;
     public static final ModConfigSpec.DoubleValue PROTECTED_SHARE;
+    /** Government Phase 7 part 3c (design section 27): section {@code government.institutions}. */
+    public static final ModConfigSpec.BooleanValue INSTITUTIONS;
     // Government Phase 4: war (design section 18)
     public static final ModConfigSpec.BooleanValue WAR;
     public static final ModConfigSpec.IntValue WAR_TRUCE_DAYS;
@@ -417,6 +419,12 @@ public final class NationsConfig
                 "are levied). A stand-in until the Religion module (07) gives settlements faiths: a game number, not a historical figure.")
             .defineInRange("protectedShare", 0.3, 0.0, 1.0);
         b.pop();
+        b.push("institutions");
+        INSTITUTIONS = b.comment("Phase 7 part 3c (design section 27): the 33 institutions that have no other rule act (royal progress,",
+                "baronial council, retinue, ship levy, skald, closed ports, flood measure, storehouses, relay runners, assembly,",
+                "sortition, Great Council, Council of Ten, hired companies, brehon judges, cattle raids, commanderies, timar and the",
+                "rest; spec 01 section 1.5). Their numbers are game balance. Off: those institutions are in name only.").define("enabled", true);
+        b.pop();
         b.pop();
 
         b.push("factions");
@@ -595,6 +603,12 @@ public final class NationsConfig
     public static boolean sultanate()
     {
         return !SPEC.isLoaded() || SULTANATE.get();
+    }
+
+    /** Government Phase 7 part 3c: the other institutions' rules run ({@code government.institutions.enabled}). */
+    public static boolean institutions()
+    {
+        return !SPEC.isLoaded() || INSTITUTIONS.get();
     }
 
     /** Government Phase 7 part 2: stand-in share of protected-religion people ({@code government.sultanate.protectedShare}). */

@@ -85,6 +85,26 @@ public final class Policies
         {
             return 1;
         }
+        return vote(st);
+    }
+
+    /**
+     * Same for {@code policy} in faction {@code n} (null = a reform). Phase 7 part 3c (design section 27): a Great
+     * Council never lets the leader decree, and a baronial council always votes on heavy taxes and conscription.
+     */
+    public static double approval(final Content content, final Nation n, final String policy)
+    {
+        final GovState st = n.gov;
+        if (st.authority >= DECREE_AUTHORITY && Institutions.decreeAllowed(content, n, policy))
+        {
+            return 1;
+        }
+        return vote(st);
+    }
+
+    /** The council's chance to vote yes: 0.5 + (Legitimacy - 50) / 100 + (Stability - 50) / 200, within 0.2..0.95. */
+    private static double vote(final GovState st)
+    {
         return MathUtil.clamp(0.5 + (st.legitimacy - 50) / 100.0 + (st.stability - 50) / 200.0, MIN_APPROVAL, MAX_APPROVAL);
     }
 
@@ -152,7 +172,7 @@ public final class Policies
         }
         final GovState st = n.gov;
         final PolicyDef p = content.policies.get(id);
-        final double approval = approval(st);
+        final double approval = approval(content, n, id);
         st.influence -= p.cost;
         if (approval < 1 && rng.nextDouble() >= approval)
         {

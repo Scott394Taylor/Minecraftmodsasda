@@ -52,7 +52,7 @@ deity or holy figure appears as a character; no tradition is mocked or ranked.
 |---|---|
 | Royal Decrees under the Chancellor's seal | S2 |
 | Fealty: vassal settlements owe levies (40-day service, scutage alternative) | S4 |
-| Royal Progress: the ruler's visit raises Stability | S1 (itinerant court) |
+| Royal Progress: the ruler's visit raises the town's morale and the ruler's Legitimacy | S1 (itinerant court) |
 | Hereditary succession: the ruler names an heir from the family; a rival claimant can contest it | S9, S10, S11 (S11 labeled: no inline citation) |
 | Baronial Council: taxes and levies above a threshold need council consent | S6 |
 | Labour dues on demesne (serf labour) | S5 |
@@ -112,7 +112,7 @@ chief royal chaplain (S2), so the spiritual seat is called "Royal chaplain".
 |---|---|
 | The Thing: seasonal assembly approves laws, settles feuds, can reject the jarl | S1 |
 | Lawspeaker seat | S1 |
-| Hall: household-guard Loyalty | S3 (retinue) |
+| Retinue: the jarl's armed companions fight well while the hall is fed | S3 (retinue) |
 | Ship Levy from coastal settlements | S2 (labeled: Viking-Age date debated) |
 | Skald: Legitimacy and Influence | S4 |
 | Feud compensation instead of war | S5, S6 |
@@ -124,8 +124,8 @@ chief royal chaplain (S2), so the spiritual seat is called "Royal chaplain".
 - **Labeled simplification:** the Thing is Icelandic in form (Althing); Norwegian law-things (Gulating) were
   similar regional assemblies (S5).
 - **Corrected:** the spec's "household guards' Loyalty depends on feasts and gifts". The sources read here confirm
-  the retinue (S3) but not gift-giving as its bond, so the Hall mechanic ties Loyalty to provisions and pay, and the
-  gift wording is `UNVERIFIED`.
+  the retinue (S3) but not gift-giving as its bond, so the retinue's mechanic ties its strength to provisions (design
+  section 27; pay is not modelled), and the gift wording is `UNVERIFIED`.
 
 **Spec items:** thralls: confirmed (S7). Compensation for killings: **confirmed** (S5, S6).
 
@@ -379,7 +379,7 @@ remain `UNVERIFIED` as exact titles (descriptive English labels).
 | Doge Election (multi-round lot and vote; slow, capture-resistant) | S1, S2 |
 | Great Council approvals | S1 |
 | Council of Ten (counter-espionage, Stability) | S3 |
-| Arsenal (fast ship and caravan production) | S4 |
+| Arsenal (state shipyard and arms works: fast building; no ships in play) | S4 |
 | State Convoys (trade routes auctioned to merchant citizens) | S5 |
 | Hired Companies (war armies cost the treasury) | S6 |
 
@@ -426,7 +426,7 @@ culture.
 | Mechanic | Basis |
 |---|---|
 | Tanistry (heir named from kin during the chief's life; contests possible) | S1, S4 |
-| Brehon Judges (compensation lowers Tension) | S2, S3 |
+| Brehon Judges (compensation settles grievances; Tension comes with module 04) | S2, S3 |
 | Poet: praise or satire shifts Legitimacy | S4 |
 | Cattle Wealth; cattle raids as low-level hostility | S4 |
 | Fosterage (platonic only; Relationship addon) | S4 |
@@ -503,7 +503,7 @@ Note: S1–S3 were checked by the spec's author; this pass did not re-open them.
 | Chapter Election (no dynasty) | S1 |
 | Tithes fund the treasury | S3 |
 | Church Estates as land base, with labour dues | S1, S4 |
-| Almonry: charity relieves unhappiness and famine | S3 (tithe for the poor) |
+| Almonry: charity eases unhappiness, above all in famine | S3 (tithe for the poor) |
 | Lay protector (Vogt) leads the military seat | S2 |
 | Holy Days | owned by Religion (07) |
 

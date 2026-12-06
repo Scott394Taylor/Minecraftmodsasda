@@ -5,6 +5,7 @@ import com.aexm.colonynations.data.CultureDef;
 import com.aexm.colonynations.data.PersonalityDef;
 import com.aexm.colonynations.government.GovState;
 import com.aexm.colonynations.government.Ministries;
+import com.aexm.colonynations.government.Institutions;
 import com.aexm.colonynations.government.Policies;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
@@ -54,20 +55,27 @@ public final class WorldSim
         // Government Phase 3: the ministers' effectiveness and the council's focus (design section 16).
         // Government Phase 6 part 2: lasting effects of government events (design section 22).
         final double morale = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "morale") + Policies.effect(content, gov, "morale")
-            + Ministries.effect(gov, "morale") + com.aexm.colonynations.government.GovEvents.effect(gov, "morale");
+            + Ministries.effect(gov, "morale") + com.aexm.colonynations.government.GovEvents.effect(gov, "morale")
+            + Institutions.town(content, nation, s, "morale", state.day);
         // Government Phase 6 (design section 21): a revolution's disorder lowers output for 30 days.
+        // Government Phase 7 part 3c (design section 27): the faction's institutions (estates, flood, mines, arsenal, ...).
         final Economy.Mods mods = new Economy.Mods(Policies.effect(content, gov, "production") + Ministries.effect(gov, "production")
-            + com.aexm.colonynations.government.Reforms.output(gov, state.day) + com.aexm.colonynations.government.GovEvents.effect(gov, "production"),
-            Policies.effect(content, gov, "build") + Ministries.effect(gov, "build"),
-            Policies.effect(content, gov, "consumption") + Ministries.effect(gov, "consumption"));
+            + com.aexm.colonynations.government.Reforms.output(gov, state.day) + com.aexm.colonynations.government.GovEvents.effect(gov, "production")
+            + Institutions.town(content, nation, s, "production", state.day),
+            Policies.effect(content, gov, "build") + Ministries.effect(gov, "build") + Institutions.town(content, nation, s, "build", state.day),
+            Policies.effect(content, gov, "consumption") + Ministries.effect(gov, "consumption")
+                + Institutions.town(content, nation, s, "consumption", state.day),
+            Institutions.town(content, nation, s, "growth", state.day));
         final double defense = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "defense") + Ministries.effect(gov, "defense");
+        // Commanderies: a share of the town's own building defence on top (design section 27).
+        final double ownDefence = Institutions.town(content, nation, s, "defence", state.day);
         // Government Phase 7 (design section 23.3): captives at documented work add to the capital's output of one resource.
         final com.aexm.colonynations.settlement.Resource work = com.aexm.colonynations.war.Captives.work(content, nation);
         final double labour = com.aexm.colonynations.war.Captives.labourShare(state, content, nation, s);
         for (long i = 0; i < days && s.state != SettlementState.RUIN; i++)
         {
             reports.add(Economy.simulateDay(s, content, culture, planner, morale, mods));
-            s.defense += defense;
+            s.defense = s.defense * (1 + ownDefence) + defense;
             if (work != null && labour > 0)
             {
                 final double add = Economy.production(s, content, culture).getOrDefault(work, 0.0) * Economy.moraleFactor(s.morale) * labour;

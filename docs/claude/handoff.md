@@ -1,4 +1,4 @@
-# Handoff: where each addon stands (2026-12-06, updated 17:55 UTC)
+# Handoff: where each addon stands (2026-12-06, updated 17:50 UTC)
 
 Written at 09:40 UTC for a move to local Claude Code; that move was reversed and the cloud project thread for the
 Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 PR opened). A local session can pick up at any time. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.23.0-government7c | 0.6.1-tools (no Government yet) | #44 Government Phase 7 part 3b (0.24.0-government7d) | Government Phase 7 part 3c (the 33 planned institutions), then Factions 03-08 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
+| Colony Nations | 0.24.0-government7d | 0.6.1-tools (no Government yet) | #45 Government Phase 7 part 3c (0.25.0-government7e) | Factions 03 (Territory and Borders), then 04-08 | `docs/specs/factions/01_...` + `mods-src/colonynations/docs/government/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -163,13 +163,17 @@ check every addon still needs.
   Relations' romance gate over IMC), marked by UUID in the save; Popular Support counts the franchise (adults who are
   not captives; `government.polisFranchise`). Config `government.captives.realCitizens`. D-G24, R-G28. No save schema
   change (additive list).
-- Open: Government Phase 7 part 3b (PR #44, branch `claude/project-thread-y3grm8`, 0.24.0-government7d), design
-  section 26: validator rules "no NPC performs a rite involving killing" and "no person appears as an item or trade
-  listing" (with a self-test), so all six content rules of deliverable 9 are enforced; institution audit
-  (`docs/government/institution-audit.md`: 28 mechanics, 7 council seats, 33 planned, 9 waiting for modules 04, 06,
-  07, 08; the Institutions page shows each status); R-G3 resolved (Bulín 1956 replaces the thesis); R-G29.
-- Next: Government Phase 7 part 3c (build the 33 planned institutions), then specs 03 to 08
-  (`docs/government/roadmap.md`).
+- Government Phase 7 part 3b (PR #44, merged 9fbbbae by the Factions thread, CI 47679252688 green first try;
+  0.24.0-government7d), design section 26: validator rules "no NPC performs a rite involving killing" and "no person
+  appears as an item or trade listing" (with a self-test), so all six content rules of deliverable 9 are enforced;
+  institution audit (`docs/government/institution-audit.md`); R-G3 resolved (Bulín 1956 replaces the thesis); R-G29.
+- Open: Government Phase 7 part 3c (PR #45, branch `claude/project-thread-y3grm8`, 0.25.0-government7e), design
+  section 27: the 33 planned institutions get rules of their own in `government/Institutions.java` (stat targets,
+  council votes, sortition, town output/growth/morale/defence, war strength, battles, the Polis Assembly, the Council
+  of Ten, famine relief, compensation, cattle raids, closed ports, relay runners, ore depletion), each explained on the
+  Institutions page; 68 of 77 institutions act in play, 9 wait for modules 04/06/07/08. Config
+  `government.institutions.enabled`. `InstitutionsTest` (19). R-G30 (balance). This meets Phase 7's exit.
+- Next: Factions spec 03 (Territory and Borders on Xaero's map), then 04 to 08.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability
