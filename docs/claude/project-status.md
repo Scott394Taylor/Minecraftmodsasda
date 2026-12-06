@@ -42,6 +42,7 @@ The cloud project thread "Build faction government modules" works on the Faction
 | 4 | chore, P1 | Snapshot the instance into the repo (manifest, configs, docs, CI) | PR #6 |
 | 5 | chore, P2 | Add read-only instance audit script | Not started |
 | 7 | crash, P0 | Crash at launch: Sentry Mechanical Arm 1.3.7 mixin fails on TaCZ 1.2.0 | The audit disabled Sentry Mechanical Arm and a duplicate TaCZ 1.1.8 jar |
+| 35 | type: bug, P2 | Colony Nations: AI hamlet founded in Colonial style places only its town hall | Found by PR #34's CI (run 47656201067). Cause not proven; R-G19. The founding GameTests now pin their style. |
 
 Issues #1 to #7 all date from the 2026-12-02 audit, which worked around most of them in the instance without closing
 them. Ask Scott whether to close or update them.

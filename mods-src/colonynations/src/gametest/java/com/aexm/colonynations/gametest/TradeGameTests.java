@@ -165,6 +165,10 @@ public final class TradeGameTests
                     check(homeTown != null, "no culture fits the test biome");
                     Founding.applyTemplate(homeTown, content, SettlementTier.VILLAGE);
                     check(homeTown.count("warehouse") > 0, "the village template has no warehouse");
+                    // Pin the style: settlement ids come from WorldState's shared counter (envoys, treaties, events use it too), so an
+                    // earlier test that takes an id changes this one, and with it the culture's pack rotation (Materializer.packs).
+                    // Run 47656201067 rolled Colonial that way and placed only the town hall (issue #35).
+                    homeTown.stylePack = "Caledonia"; // all 11 village buildings, the warehouse included
                     svc.markDirty();
                     final String r = svc.materializer().forceStart(svc, homeTown, svc.ticks());
                     note("home village = " + homeTown.name + " (" + homeTown.id + "), forceStart: " + r);

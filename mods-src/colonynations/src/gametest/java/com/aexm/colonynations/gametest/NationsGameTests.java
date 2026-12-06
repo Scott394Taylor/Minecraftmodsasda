@@ -194,6 +194,10 @@ public final class NationsGameTests
                         fail("no culture fits the test biome");
                         return;
                     }
+                    // Pin the style: settlement ids come from WorldState's shared counter (envoys, treaties, events use it too), so an
+                    // earlier test that takes an id changes this one, and with it the culture's pack rotation (Materializer.packs).
+                    // Run 47656201067 rolled Colonial that way and placed only the town hall (issue #35).
+                    a.stylePack = "Medieval Dark Oak"; // the style A was founded in on green runs (e.g. 47654879577)
                     final String r = svc.materializer().forceStart(svc, a, svc.ticks());
                     note("A = " + a.name + " (" + a.id + "), forceStart: " + r);
                     if (!"started".equals(r))
@@ -330,6 +334,7 @@ public final class NationsGameTests
                         fail("no culture fits the test biome");
                         return;
                     }
+                    b.stylePack = "Medieval Oak"; // pinned like A (see FOUND_A); B's style on green runs
                     final String first = svc.materializer().forceStart(svc, b, svc.ticks());
                     note("B = " + b.name + " (" + b.id + "), near search: " + first + ", state " + b.state);
                     if ("started".equals(first) || b.state != SettlementState.ABSTRACT)

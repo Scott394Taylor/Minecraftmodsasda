@@ -79,6 +79,8 @@ paths:
   honorifics; avoid office titles still UNVERIFIED in R-G1. `government/LeaderLines.pick` (trait line 30%).
   Used by `DiplomacyService.answerText` and the Audience on the Faction panel's Diplomacy tab (proposals by envoy,
   Sovereign/Lords only). Demand/threaten/war/peace lines wait for war. D-G13, R-G17 (no council portraits), R-G18.
+  R-G19 / issue #35: a Colonial-style founding placed only the town hall; founding GameTests pin their style because
+  settlement ids share `WorldState.newId` with envoys, treaties and events.
 - Next: Government Phase 4 (casus belli, declarations, AI-vs-AI war, peace), then Phases 5 to 7, then specs 03 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

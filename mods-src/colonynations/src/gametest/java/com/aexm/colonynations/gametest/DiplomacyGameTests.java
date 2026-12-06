@@ -173,6 +173,10 @@ public final class DiplomacyGameTests
                         level.dimension().location().toString(), y, TerrainProbe.biomeTags(level, TX, y, TZ), NationsConfig.foundingSettings());
                     check(town != null, "no culture fits the test biome");
                     Founding.applyTemplate(town, content, SettlementTier.HAMLET);
+                    // Pin the style: settlement ids come from WorldState's shared counter (envoys, treaties, events use it too), so an
+                    // earlier test that takes an id changes this one, and with it the culture's pack rotation (Materializer.packs).
+                    // Run 47656201067 rolled Colonial that way and placed only the town hall (issue #35).
+                    town.stylePack = "Medieval Oak"; // the style this town was founded in on green runs
                     svc.markDirty();
                     final String r = svc.materializer().forceStart(svc, town, svc.ticks());
                     note("town = " + town.name + " (" + town.id + ") of nation " + town.nation + ", forceStart: " + r);

@@ -138,6 +138,10 @@ check every addon still needs.
   hospital never works again. AI towns now hand a sick citizen its cure (`provisioning.cureSickCitizens`), and the
   test checks that. Not proven from the failing run's log, which had no diagnostics; the test now logs the farmer's
   state, so a failure with another cause will show it. Details: `ci-and-testing.md`.
+- Open bug (R-G19, issue #35): a hamlet founded in the Colonial style placed only its town hall (PR #34's CI run
+  47656201067). A Valeborn settlement of a Merchant Republic always plans Colonial. Cause not proven (hypothesis in
+  the issue: the grid cell is too big for the claim). Settlement ids share one counter with envoys, treaties and
+  events, so a test that takes an id changes later tests' style rotation: every founding GameTest now pins its style.
 - Thread work resumed 2026-12-06 ~09:48 UTC in the cloud project (the local migration was reversed). Scott gave
   full permission for specs 00 to 08: every phase without asking between phases, merging green PRs, installing
   with a backup (never while Minecraft runs). Charter approval items still go to him. Order: issue #24 (done), then spec 02
