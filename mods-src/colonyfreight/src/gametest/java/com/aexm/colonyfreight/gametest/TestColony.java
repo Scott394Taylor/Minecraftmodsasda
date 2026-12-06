@@ -129,6 +129,7 @@ final class TestColony
     Stage stage = Stage.PREPARE;
     String failure;
     long stageStart;
+    private boolean spawned;
     IColony colony;
     FakePlayer owner;
     ServerPlayer watcher;
@@ -453,8 +454,9 @@ final class TestColony
 
     private void spawn(final long now)
     {
-        if (now == stageStart)
+        if (!spawned)
         {
+            spawned = true;
             final BlockPos at = colony.getCenter();
             for (int i = 0; i < spec.citizens(); i++)
             {

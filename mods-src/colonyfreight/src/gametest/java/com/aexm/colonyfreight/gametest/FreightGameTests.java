@@ -66,7 +66,11 @@ public final class FreightGameTests
         DRIVERS.remove(r);
     }
 
-    /** Waits for {@code done}; a {@link IllegalStateException} from {@code check} fails the test at once. */
+    /**
+     * Waits until {@code check} stops throwing. A setup failure also throws {@link GameTestAssertException} (any other
+     * exception there crashes the whole test server), so the test then fails at its timeout with that message; the
+     * driver has already stopped, so the remaining ticks are idle and fast in sprint mode.
+     */
     private static void await(final GameTestHelper helper, final Runnable check)
     {
         helper.succeedWhen(check);
@@ -155,7 +159,7 @@ public final class FreightGameTests
             }
             if (!"ok".equals(outcome[0]))
             {
-                throw new IllegalStateException(outcome[0]);
+                throw new GameTestAssertException(outcome[0]);
             }
         });
     }
@@ -222,7 +226,7 @@ public final class FreightGameTests
             }
             if (!"ok".equals(outcome[0]))
             {
-                throw new IllegalStateException(outcome[0]);
+                throw new GameTestAssertException(outcome[0]);
             }
         });
     }
