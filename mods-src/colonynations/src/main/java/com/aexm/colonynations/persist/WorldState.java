@@ -71,6 +71,8 @@ public final class WorldState
     public List<com.aexm.colonynations.war.CaptiveMark> captiveCitizens = new ArrayList<>();
     /** Factions module 04 (Balance of Power, docs/power/design.md): each live faction's record, by faction id. */
     public Map<String, com.aexm.colonynations.power.PowerRecord> power = new LinkedHashMap<>();
+    /** Balance of Power Phase 2: threat one faction perceives from another, keyed "observer|source" (design 11.4). */
+    public Map<String, com.aexm.colonynations.power.threat.ThreatRecord> threats = new LinkedHashMap<>();
 
     public String newId(final String prefix)
     {

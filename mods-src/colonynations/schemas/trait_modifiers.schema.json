@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {"enum": ["leader", "government"]},
+    "perception": {"type": "number", "minimum": -0.5, "maximum": 0.5}
+  },
+  "required": ["kind"],
+  "additionalProperties": false
+}

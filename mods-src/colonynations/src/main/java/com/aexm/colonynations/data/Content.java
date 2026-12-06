@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  * Folders under {@code data/<namespace>/colonynations/}: cultures, governments, personalities, treaties, events,
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
  * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
- * government_events, terrain_costs, expansion_drive, bop_weights.
+ * government_events, terrain_costs, expansion_drive, bop_weights, threat_coefficients, trait_modifiers.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -28,7 +28,8 @@ public final class Content
     public static final List<String> FOLDERS = List.of("cultures", "governments", "personalities", "treaties", "events",
         "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
         "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines", "casus_belli", "war_goals", "peace_terms",
-        "government_events", "terrain_costs", "expansion_drive", "bop_weights");
+        "government_events", "terrain_costs", "expansion_drive", "bop_weights", "threat_coefficients",
+        "trait_modifiers");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -67,6 +68,10 @@ public final class Content
     public final Map<String, ExpansionDriveDef> expansionDrives;
     /** Balance of Power (spec 04): weight sets by id; {@link #bopWeights()} is the one used. */
     public final Map<String, BopWeightsDef> bopWeightSets;
+    /** Balance of Power Phase 2: threat coefficient sets by id; {@link #threat()} is the one used. */
+    public final Map<String, ThreatDef> threatSets;
+    /** Balance of Power Phase 2: modifiers by trait id (leader or government trait). */
+    public final Map<String, TraitModifierDef> traitModifiers;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -100,6 +105,8 @@ public final class Content
         terrainCosts = Collections.unmodifiableMap(b.terrainCosts);
         expansionDrives = Collections.unmodifiableMap(b.expansionDrives);
         bopWeightSets = Collections.unmodifiableMap(b.bopWeights);
+        threatSets = Collections.unmodifiableMap(b.threatSets);
+        traitModifiers = Collections.unmodifiableMap(b.traitModifiers);
         problems = List.copyOf(b.problems);
     }
 
@@ -111,6 +118,15 @@ public final class Content
     }
 
     private static final BopWeightsDef DEFAULT_BOP = BopWeightsDef.defaults();
+
+    /** The threat coefficients in use: the file {@code default}, else the shipped defaults. */
+    public ThreatDef threat()
+    {
+        final ThreatDef d = threatSets.get("default");
+        return d != null ? d : DEFAULT_THREAT;
+    }
+
+    private static final ThreatDef DEFAULT_THREAT = ThreatDef.defaults();
 
     public static Content empty()
     {
@@ -145,6 +161,8 @@ public final class Content
         final Map<String, TerrainCostDef> terrainCosts = new LinkedHashMap<>();
         final Map<String, ExpansionDriveDef> expansionDrives = new LinkedHashMap<>();
         final Map<String, BopWeightsDef> bopWeights = new LinkedHashMap<>();
+        final Map<String, ThreatDef> threatSets = new LinkedHashMap<>();
+        final Map<String, TraitModifierDef> traitModifiers = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -245,6 +263,14 @@ public final class Content
                         if (d.tier == null) d.tier = "moderate";
                     });
                     case "bop_weights" -> put(bopWeights, id, GSON.fromJson(json, BopWeightsDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "threat_coefficients" -> put(threatSets, id, GSON.fromJson(json, ThreatDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "trait_modifiers" -> put(traitModifiers, id, GSON.fromJson(json, TraitModifierDef.class), d -> {
                         d.id = id;
                         d.repair();
                     });

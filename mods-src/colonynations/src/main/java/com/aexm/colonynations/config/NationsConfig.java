@@ -42,6 +42,7 @@ public final class NationsConfig
     /** Factions module 04 (Balance of Power, docs/power/design.md): section {@code power}. */
     public static final ModConfigSpec.BooleanValue POWER;
     public static final ModConfigSpec.BooleanValue POWER_ALLIES_EXACT;
+    public static final ModConfigSpec.BooleanValue POWER_THREAT;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -658,6 +659,10 @@ public final class NationsConfig
                 "bop_weights datapack folder). Off: nothing is computed and the saved scores are left as they are.").define("enabled", true);
         POWER_ALLIES_EXACT = b.comment("Players see the exact Balance of Power of factions they have an Alliance treaty with, as well as their own",
                 "(spec 04 open decision, default yes). Off: only their own faction's.").define("alliesSeeExact", true);
+        POWER_THREAT = b.comment("Balance of Power Phase 2 (docs/power/design.md sections 10 and 11): each dawn every faction estimates the others'",
+                "power through its intelligence and works out the threat each one poses (power, proximity, offense, intent; coefficients in",
+                "the threat_coefficients datapack folder). Players see estimates and their faction's threat list in the Faction panel.",
+                "Off: no threats are worked out and the panel shows other factions' power as unknown.").define("threat", true);
         b.pop();
 
         SPEC = b.build();

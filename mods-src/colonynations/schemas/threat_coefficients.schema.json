@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "coefficients": {
+      "type": "object",
+      "properties": {
+        "power": {"type": "number", "minimum": 0, "maximum": 10},
+        "proximity": {"type": "number", "minimum": 0, "maximum": 10},
+        "offense": {"type": "number", "minimum": 0, "maximum": 10},
+        "intent": {"type": "number", "minimum": 0, "maximum": 10}
+      },
+      "required": ["power", "proximity", "offense", "intent"],
+      "additionalProperties": false
+    },
+    "intelligence": {
+      "type": "object",
+      "properties": {
+        "none": {"type": "number", "minimum": 0, "maximum": 0.95},
+        "envoys": {"type": "number", "minimum": 0, "maximum": 0.95},
+        "trade": {"type": "number", "minimum": 0, "maximum": 0.95},
+        "alliance": {"type": "number", "minimum": 0, "maximum": 0.95}
+      },
+      "required": ["none", "envoys", "trade", "alliance"],
+      "additionalProperties": false
+    },
+    "treatyIntelligence": {"type": "object", "additionalProperties": {"enum": ["none", "envoys", "trade", "alliance"]}},
+    "revisionDays": {"type": "integer", "minimum": 1, "maximum": 365},
+    "offense": {
+      "type": "object",
+      "properties": {
+        "mobilized": {"type": "number", "minimum": 0, "maximum": 1},
+        "outposts": {"type": "number", "minimum": 0, "maximum": 1},
+        "outpostsFull": {"type": "integer", "minimum": 1, "maximum": 100}
+      },
+      "additionalProperties": false
+    },
+    "proximityFallback": {
+      "type": "object",
+      "properties": {
+        "capitalWeight": {"type": "number", "minimum": 0, "maximum": 1},
+        "capitalScale": {"type": "number", "exclusiveMinimum": 0, "maximum": 10000}
+      },
+      "additionalProperties": false
+    },
+    "intent": {
+      "type": "object",
+      "properties": {
+        "atWar": {"type": "number", "minimum": 0, "maximum": 1},
+        "goals": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}},
+        "goalsAgainstWeaker": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}},
+        "warsOnYou": {"type": "number", "minimum": 0, "maximum": 1},
+        "warsOnYouMax": {"type": "number", "minimum": 0, "maximum": 1},
+        "warsOnOthers": {"type": "number", "minimum": 0, "maximum": 1},
+        "warsOnOthersMax": {"type": "number", "minimum": 0, "maximum": 1},
+        "aggressionDays": {"type": "integer", "minimum": 1, "maximum": 3650},
+        "grievance": {"type": "number", "minimum": 0, "maximum": 1},
+        "grievanceMax": {"type": "number", "minimum": 0, "maximum": 1},
+        "distrust": {"type": "number", "minimum": 0, "maximum": 1},
+        "hostileOpinion": {"type": "number", "minimum": 0, "maximum": 1},
+        "ultimatum": {"type": "number", "minimum": 0, "maximum": 1},
+        "religion": {"type": "number", "minimum": 0, "maximum": 1}
+      },
+      "additionalProperties": false
+    },
+    "levels": {
+      "type": "object",
+      "properties": {
+        "significant": {"type": "number", "minimum": 0, "maximum": 1},
+        "severe": {"type": "number", "minimum": 0, "maximum": 1},
+        "hysteresis": {"type": "number", "minimum": 0, "maximum": 0.5}
+      },
+      "additionalProperties": false
+    },
+    "store": {
+      "type": "object",
+      "properties": {
+        "min": {"type": "number", "minimum": 0, "maximum": 1},
+        "top": {"type": "integer", "minimum": 0, "maximum": 100}
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": ["coefficients", "intelligence"],
+  "additionalProperties": false
+}
