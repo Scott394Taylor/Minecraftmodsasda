@@ -156,8 +156,8 @@ final class TownKeeper
                 }
                 bread = 1;
             }
-            final ItemStack left = ItemHandlerHelper.insertItemStacked(c.getInventory(), new ItemStack(Items.BREAD, bread), false);
-            final int given = bread - left.getCount();
+            final ItemStack rest = ItemHandlerHelper.insertItemStacked(c.getInventory(), new ItemStack(Items.BREAD, bread), false);
+            final int given = bread - rest.getCount();
             if (given > 0)
             {
                 fed++;
