@@ -12,7 +12,9 @@
     "non_aggression": 0.3,
     "trade_agreement": 0.2,
     "research_exchange": 0.15,
-    "open_borders": 0.1
+    "open_borders": 0.1,
+    "vassal_treaty": 1.0,
+    "tribute_treaty": 0.2
   },
   "guard": {
     "armorStep": 0.1,

@@ -1,0 +1,29 @@
+{
+  "requiresStanding": "hostile",
+  "durationDays": 0,
+  "risk": 0,
+  "permanent": true,
+  "renewable": false,
+  "factors": {
+    "security": 4,
+    "independence": -6
+  },
+  "signOpinion": 0,
+  "breakOpinion": -60,
+  "breakTrust": -50,
+  "includes": [
+    "alliance",
+    "open_borders",
+    "trade_agreement",
+    "non_aggression",
+    "defensive_pact",
+    "tribute_treaty"
+  ],
+  "subordinate": true,
+  "proposable": false,
+  "tributeShare": 0.1,
+  "tributeMax": 40,
+  "tributeDays": 30,
+  "revoltRatio": 0.9,
+  "maxPerLord": 4
+}

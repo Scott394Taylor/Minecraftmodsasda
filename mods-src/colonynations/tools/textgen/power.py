@@ -12,6 +12,9 @@ BOP_WEIGHTS = {
     "treatyWeights": {
         "alliance": 1.0, "defensive_pact": 0.7, "marriage_alliance": 0.5, "non_aggression": 0.3,
         "trade_agreement": 0.2, "research_exchange": 0.15, "open_borders": 0.1,
+        # Phase 3c (design section 14.5): spec 04 lists "vassals" in the diplomacy pillar. A vassal treaty includes an
+        # alliance and counts like one for both sides; a tribute treaty like a trade agreement. Game balance.
+        "vassal_treaty": 1.0, "tribute_treaty": 0.2,
     },
     "guard": {
         "armorStep": 0.1, "weaponStep": 0.1, "referenceArmor": 3, "referenceWeapon": 2, "referenceLevel": 20,
@@ -27,7 +30,8 @@ BOP_WEIGHTS = {
 THREAT = {
     "coefficients": {"power": 0.30, "proximity": 0.25, "offense": 0.20, "intent": 0.25},
     "intelligence": {"none": 0.40, "envoys": 0.20, "trade": 0.15, "alliance": 0.05},
-    "treatyIntelligence": {"alliance": "alliance", "trade_agreement": "trade"},
+    # Phase 3c: a lord and its vassal see each other as allies do; tribute missions as trade partners do (game balance)
+    "treatyIntelligence": {"alliance": "alliance", "trade_agreement": "trade", "vassal_treaty": "alliance", "tribute_treaty": "trade"},
     "revisionDays": 10,
     "offense": {"mobilized": 0.9, "outposts": 0.1, "outpostsFull": 4},
     "proximityFallback": {"capitalWeight": 0.30, "capitalScale": 40},
@@ -261,6 +265,19 @@ LANG = {
     "colonynations.command.power.strategy_score": "  %1$s: weight %2$s x traits %3$s x fit %4$s = %5$s",
     "colonynations.command.power.strategy_blocked": "  not open to it: %1$s",
     "colonynations.command.power.strategy_none": "%1$s chooses no strategy toward %2$s today.",
+    # Phase 3c: treaties of submission (design section 14)
+    "colonynations.reason.not_offered": "That is not agreed at the table: it comes only from a war or an ultimatum.",
+    "colonynations.ledger.submitted": "%1$s became the vassal of %2$s (%3$s).",
+    "colonynations.ledger.released": "%1$s was freed from %2$s at the demand of %3$s.",
+    "colonynations.ledger.revolt": "%1$s rose against its lord %2$s and broke the %3$s.",
+    "colonynations.ledger.tribute_paid": "%1$s paid %3$s emeralds of tribute to %2$s under the %4$s.",
+    "colonynations.diplomacy.tribute_sent": "Tribute of %1$s %2$s is on its way to %3$s.",
+    "colonynations.diplomacy.tribute_paid": "Your faction paid %1$s %2$s of tribute to %3$s from its treasury (%4$s were due).",
+    "colonynations.gui.tribute_receive": "%1$s: they would pay you %2$s%% of their funds, at most %3$s emeralds, every %4$s days.",
+    "colonynations.gui.tribute_pay": "%1$s: you would pay them %2$s%% of your faction's treasury, at most %3$s emeralds, every %4$s days.",
+    "colonynations.panel.treaty_lord_you": "%1$s (they pay you tribute)",
+    "colonynations.panel.treaty_lord_them": "%1$s (you pay them tribute)",
+    "colonynations.command.power.submission": "  lord: %1$s; vassals: %2$s; tribute treaties as lord: %3$s, as payer: %4$s",
     "colonynations.command.power.pair_threat": "a threat",
     "colonynations.command.power.pair_opportunity": "an opportunity",
 }

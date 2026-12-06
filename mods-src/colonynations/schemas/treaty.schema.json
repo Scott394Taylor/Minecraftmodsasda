@@ -56,6 +56,42 @@
       "items": {
         "type": "string"
       }
+    },
+    "subordinate": {
+      "type": "boolean"
+    },
+    "proposable": {
+      "type": "boolean"
+    },
+    "tributeShare": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "tributeMax": {
+      "type": "number",
+      "minimum": 0
+    },
+    "tributeDays": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "lordValue": {
+      "type": "number"
+    },
+    "payerValue": {
+      "type": "number"
+    },
+    "bandwagonValue": {
+      "type": "number"
+    },
+    "revoltRatio": {
+      "type": "number",
+      "minimum": 0
+    },
+    "maxPerLord": {
+      "type": "integer",
+      "minimum": 0
     }
   },
   "required": [

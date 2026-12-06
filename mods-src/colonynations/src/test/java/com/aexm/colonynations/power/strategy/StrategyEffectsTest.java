@@ -50,6 +50,7 @@ class StrategyEffectsTest
     void switchBackOn()
     {
         StrategyEffects.enabled = true;
+        com.aexm.colonynations.diplomacy.Subordination.enabled = true;
     }
 
     /** The war tests' hamlet: population 3, six level-1 buildings, defence 1; purse 22 of 44 at the start. */
@@ -269,7 +270,7 @@ class StrategyEffectsTest
      * standing, where it otherwise looks only at Unfriendly and Hostile rivals (design 13.2).
      */
     @Test
-    void aHegemonPressesANeutralNeighbourIntoTribute()
+    void aHegemonPressesANeutralNeighbourIntoSubmission()
     {
         final Wars.Settings set = Wars.Settings.defaults();
         final WorldState s = world();
@@ -288,12 +289,30 @@ class StrategyEffectsTest
         assertTrue(StrategyEffects.preysOn(s, C, "a", "d", Standing.COLD));
         assertFalse(StrategyEffects.preysOn(s, C, "a", "d", Standing.CORDIAL), "never a faction it is on good terms with");
         assertFalse(StrategyEffects.preysOn(s, C, "d", "a", Standing.NEUTRAL));
-        // the target's own chance is below 0.3: it gives in to the ultimatum and pays tribute; no war is fought
+        // the target's own chance is below 0.3: it gives in to the ultimatum; no war is fought. Since Phase 3c the Hegemon
+        // demands vassalage (value 90 against tribute's 40; design 14.4): d becomes a's vassal
         final Wars.News n = Wars.review(s, C, a, DAY, set, (k, x, y) -> true);
         assertNotNull(n);
         assertEquals(Wars.Kind.ULTIMATUM_ACCEPTED, n.kind());
-        assertEquals("tribute", n.detail());
+        assertEquals("vassal_treaty", n.detail());
         assertTrue(s.wars.isEmpty());
+        assertEquals("a", com.aexm.colonynations.diplomacy.Subordination.lordOf(s, "d", DAY));
+        assertEquals("vassal", Wars.check(s, C, a, d, null, "tribute", DAY + 100, set, null), "a lord does not attack its own vassal");
+        assertEquals("vassal", Wars.check(s, C, d, a, null, "tribute", DAY + 100, set, null), "a vassal must break the treaty first");
+        // with treaties of submission switched off it presses for tribute instead (Phase 3b's behaviour)
+        final WorldState s1 = world();
+        final Nation a1 = faction(s1, "a", 5, 0, 80);
+        final Nation d1 = faction(s1, "d", 1, 2000, 20);
+        d1.treasury.put(Treasury.CURRENCY, 50.0);
+        s1.relationOrCreate(a1.id, d1.id).base = 0;
+        Wars.addGrievance(s1, C, a1.id, d1.id, "broken_treaty", DAY);
+        strategy(s1, "a", "d", Strategy.HEGEMONIC, 0.1, 0.9);
+        com.aexm.colonynations.diplomacy.Subordination.enabled = false;
+        final Wars.News n1 = Wars.review(s1, C, a1, DAY, set, (k, x, y) -> true);
+        assertNotNull(n1);
+        assertEquals("tribute", n1.detail());
+        assertEquals(40.0, d1.treasury.get(Treasury.CURRENCY), 1e-9, "a fifth of 50 paid");
+        com.aexm.colonynations.diplomacy.Subordination.enabled = true;
         // switched off: left alone again
         final WorldState s2 = world();
         final Nation a2 = faction(s2, "a", 5, 0, 80);

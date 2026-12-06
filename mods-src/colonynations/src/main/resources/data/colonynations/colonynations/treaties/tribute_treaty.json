@@ -1,0 +1,18 @@
+{
+  "requiresStanding": "hostile",
+  "durationDays": 120,
+  "risk": 2,
+  "factors": {
+    "peace": 2
+  },
+  "signOpinion": 5,
+  "breakOpinion": -30,
+  "breakTrust": -25,
+  "subordinate": true,
+  "tributeShare": 0.05,
+  "tributeMax": 20,
+  "tributeDays": 30,
+  "lordValue": 10,
+  "payerValue": -8,
+  "bandwagonValue": 24
+}

@@ -141,6 +141,24 @@ TREATIES = {
                      includes=["open_borders", "trade_agreement", "non_aggression", "defensive_pact"]),
     "marriage_alliance": dict(name="Marriage Alliance", requiresStanding="friendly", requiresMod="colonyrelations", durationDays=0, risk=2,
                               permanent=True, renewable=False, factors={"prestige": 6, "peace": 4, "faith": 2}, signOpinion=20, breakOpinion=-50, breakTrust=-40),
+    # Balance of Power Phase 3c (docs/power/design.md section 14): treaties of submission. subordinate: the side with
+    # the lower Balance of Power at signing pays its lord tributeShare of its funds (at most tributeMax emeralds) every
+    # tributeDays. lordValue / payerValue / bandwagonValue are what the treaty is worth to the lord, to the payer, and
+    # in addition to a payer that bandwagons with the lord (V_goals). Every number is game balance (D-P33), to tune in
+    # Phase 4. The tribute treaty is signed like any treaty (Bandwagon's "tribute"); the vassal treaty only comes from
+    # a war or an ultimatum (proposable False; peace term and war goal "vassalization"), never ends by itself, binds
+    # both sides like an alliance, and an AI vassal breaks it once its Balance of Power reaches revoltRatio of its
+    # lord's, unless it keeps its word (spec 01: vassals "can rebel"). Historical Basis section 17.
+    "tribute_treaty": dict(name="Tribute Treaty", requiresStanding="hostile", durationDays=120, risk=2,
+                           factors={"peace": 2}, signOpinion=5, breakOpinion=-30, breakTrust=-25,
+                           subordinate=True, tributeShare=0.05, tributeMax=20, tributeDays=30,
+                           lordValue=10, payerValue=-8, bandwagonValue=24),
+    "vassal_treaty": dict(name="Vassal Treaty", requiresStanding="hostile", durationDays=0, risk=0,
+                          permanent=True, renewable=False, factors={"security": 4, "independence": -6},
+                          signOpinion=0, breakOpinion=-60, breakTrust=-50,
+                          includes=["alliance", "open_borders", "trade_agreement", "non_aggression", "defensive_pact", "tribute_treaty"],
+                          subordinate=True, proposable=False, tributeShare=0.10, tributeMax=40, tributeDays=30,
+                          revoltRatio=0.9, maxPerLord=4),
 }
 
 # Building profiles: type = MineColonies building registry path (api/colony/buildings/ModBuildings.java).

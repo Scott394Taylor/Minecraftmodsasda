@@ -29,8 +29,11 @@ import java.util.Set;
  */
 public final class StrategyDay
 {
-    /** Treaties that bind their members to each other's side (an Honor-bound faction never breaks them to bandwagon). */
-    public static final Set<String> BINDING = Set.of("alliance", "defensive_pact");
+    /**
+     * Treaties that bind their members to each other's side (an Honor-bound faction never breaks them to bandwagon); the
+     * vassal treaty (Phase 3c) includes an alliance.
+     */
+    public static final Set<String> BINDING = Set.of("alliance", "defensive_pact", "vassal_treaty");
 
     private StrategyDay()
     {

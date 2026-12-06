@@ -25,8 +25,8 @@ import java.util.List;
  */
 public final class Perception
 {
-    /** Treaties whose partner a biased leader judges fairly (not a rival). */
-    public static final List<String> ALLIED = List.of("alliance", "defensive_pact");
+    /** Treaties whose partner a biased leader judges fairly (not a rival); the vassal treaty (Phase 3c) includes an alliance. */
+    public static final List<String> ALLIED = List.of("alliance", "defensive_pact", "vassal_treaty");
     /** A leader's total bias is kept within this (several traits can add up). */
     public static final double MAX_BIAS = 0.5;
 

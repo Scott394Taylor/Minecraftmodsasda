@@ -629,6 +629,17 @@ def main(mod_dir):
         for other in t.get("includes", []) + t.get("requiresTreaties", []):
             need(other in data["treaties"], f"treaty {tid}: unknown treaty {other}")
         need(f"colonynations.treaty.{tid}" in lang, f"treaty {tid}: no lang name")
+        # Balance of Power Phase 3c (docs/power/design.md section 14): treaties of submission.
+        tribute_fields = ("tributeShare", "tributeMax", "lordValue", "payerValue", "bandwagonValue", "revoltRatio", "maxPerLord")
+        if t.get("subordinate"):
+            need(t.get("tributeShare", 0) > 0 and t.get("tributeMax", 0) > 0,
+                 f"treaty {tid}: a subordinate treaty needs tributeShare and tributeMax above 0")
+        else:
+            need(not any(k in t for k in tribute_fields), f"treaty {tid}: tribute fields on a treaty that is not subordinate")
+        need(t.get("proposable", True) or t.get("subordinate", False), f"treaty {tid}: only a subordinate treaty may be unproposable")
+    if "vassal_treaty" in data["peace_terms"]:
+        need(data["treaties"].get("vassal_treaty", {}).get("subordinate", False),
+             "peace term vassal_treaty needs the subordinate treaty vassal_treaty (Balance of Power Phase 3c)")
     for pid, p in data["projects"].items():
         if "requiresTreaty" in p:
             need(p["requiresTreaty"] in data["treaties"], f"project {pid}: unknown treaty {p['requiresTreaty']}")

@@ -373,11 +373,24 @@ final class NationsViews
         }
         for (final TreatyDef def : content.treaties.values())
         {
+            // Balance of Power Phase 3c: the vassal treaty is never proposed; tribute only while treaties of submission are on
+            if (!def.proposable || def.subordinate && !com.aexm.colonynations.diplomacy.Subordination.enabled)
+            {
+                continue;
+            }
             final ProposalEvaluator.Result res = Diplomacy.evaluate(state, content, self, ai, def, day, NationsConfig.AGGRESSIVENESS.get(),
                 DiplomacyService::modLoaded, null);
             if (res.reason() == ProposalEvaluator.Reason.ALREADY_ACTIVE)
             {
                 continue;
+            }
+            if (def.subordinate)
+            {
+                // who would pay whom (design 14.1): the stronger side is the lord
+                final boolean lord = self.id.equals(com.aexm.colonynations.diplomacy.Subordination.stronger(state, content, self.id, ai.id));
+                rows.add(Row.line(Component.translatable(lord ? "colonynations.gui.tribute_receive" : "colonynations.gui.tribute_pay",
+                    DiplomacyService.treatyName(def.id), DiplomacyService.fmt(def.tributeShare * 100), DiplomacyService.fmt(def.tributeMax),
+                    String.valueOf(def.tributeDays))));
             }
             if (hardRefusal(res.reason()))
             {
@@ -445,7 +458,7 @@ final class NationsViews
     {
         return switch (reason)
         {
-            case ALREADY_ACTIVE, STANDING_TOO_LOW, MISSING_PREREQUISITE, GOVERNMENT_FORBIDS, MOD_MISSING, EMBARGO -> true;
+            case ALREADY_ACTIVE, STANDING_TOO_LOW, MISSING_PREREQUISITE, GOVERNMENT_FORBIDS, MOD_MISSING, EMBARGO, NOT_OFFERED -> true;
             default -> false;
         };
     }

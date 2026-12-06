@@ -155,6 +155,17 @@ public final class StrategyEffects
         return out;
     }
 
+    /** Phase 3c (design 14.4): {@code observer} follows Hegemonic toward {@code target} while the effects are on. */
+    public static boolean hegemonicToward(final WorldState state, final String observer, final String target)
+    {
+        if (!enabled)
+        {
+            return false;
+        }
+        final StrategyRecord r = state.strategies.get(StrategyRecord.key(observer, target));
+        return r != null && r.strategy() == Strategy.HEGEMONIC;
+    }
+
     // ------------------------------------------------------------------------------------------------ the dawn
 
     /**
@@ -224,8 +235,10 @@ public final class StrategyEffects
                     for (final String id : lords)
                     {
                         final Nation lord = state.nation(id);
-                        // a player's faction receives no tribute yet: Legitimacy is the only cost toward it (R-P15)
-                        if (lord == null || lord.ended() || !lord.isAi())
+                        // a player's faction receives tribute only under a tribute treaty it signed (Phase 3c, R-P15);
+                        // a treaty of submission replaces this standing tribute (design 14.3)
+                        if (lord == null || lord.ended() || !lord.isAi()
+                            || com.aexm.colonynations.diplomacy.Subordination.pays(state, content, n.id, lord.id, day))
                         {
                             continue;
                         }

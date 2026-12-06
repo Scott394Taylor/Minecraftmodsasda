@@ -264,6 +264,8 @@ public final class ThreatDef
             treatyIntelligence = new LinkedHashMap<>();
             treatyIntelligence.put("alliance", "alliance");
             treatyIntelligence.put("trade_agreement", "trade");
+            treatyIntelligence.put("vassal_treaty", "alliance");
+            treatyIntelligence.put("tribute_treaty", "trade");
         }
         if (revisionDays < 1) revisionDays = 10;
         if (offense == null) offense = new Offense();

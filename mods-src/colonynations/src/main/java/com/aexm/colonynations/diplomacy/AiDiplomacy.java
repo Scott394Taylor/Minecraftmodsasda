@@ -227,6 +227,13 @@ public final class AiDiplomacy
         }
     }
 
+    /** A treaty of submission between x and y is worth putting forward: the weaker side bandwagons toward the stronger (D-P39). */
+    static boolean tributeFits(final WorldState state, final Content content, final String x, final String y)
+    {
+        final String lord = Subordination.stronger(state, content, x, y);
+        return Subordination.enabled && Subordination.bandwagons(state, lord.equals(x) ? y : x, lord);
+    }
+
     /** Command: {@code n} takes a decision today, as on its normal decision day. */
     public static List<News> decideNow(final WorldState state, final Content content, final Nation n, final long day, final Settings s,
                                        final SplittableRandom rng)
@@ -315,7 +322,8 @@ public final class AiDiplomacy
         // Balance of Power Phase 3b (docs/power/design.md section 13.3): shared threats and strategies change a treaty's value.
         return ProposalEvaluator.evaluate(evaluator, def, Relations.opinion(r, day), r.trust, r.embargo, content, s.aggressiveness(), ctx,
             Goals.treatyValue(state, content, evaluator, other)
-                + com.aexm.colonynations.power.strategy.StrategyEffects.treatyValue(state, content, evaluator, other, def));
+                + com.aexm.colonynations.power.strategy.StrategyEffects.treatyValue(state, content, evaluator, other, def)
+                + Subordination.value(state, content, evaluator, other, def));
     }
 
     static void decide(final WorldState state, final Content content, final Nation n, final long day, final Settings s, final SplittableRandom rng,
@@ -347,7 +355,9 @@ public final class AiDiplomacy
                     index.refresh(n.id, other.id);
                     continue;
                 }
-                if (n.personalities.contains("opportunistic") && value(state, content, n, other, def, t, day, s, index).utility() < BREAK_UTILITY)
+                // Balance of Power Phase 3c: a faction that keeps its word (Honor-bound, Honorable) never breaks a treaty
+                if (n.personalities.contains("opportunistic") && !com.aexm.colonynations.war.Wars.keepsWord(content, n)
+                    && value(state, content, n, other, def, t, day, s, index).utility() < BREAK_UTILITY)
                 {
                     for (final Treaties.Change c : Treaties.breakTreaty(state, content, t, n.id, day, s.ledgerCap()))
                     {
@@ -374,13 +384,20 @@ public final class AiDiplomacy
         double bestU = 0;
         for (final Relation r : partners)
         {
-            if (r.embargo || com.aexm.colonynations.war.Wars.atWar(state, r.a, r.b))
+            if (com.aexm.colonynations.war.Wars.atWar(state, r.a, r.b))
             {
                 continue;
             }
             final Nation other = state.nation(r.other(n.id));
             for (final TreatyDef def : content.treaties.values())
             {
+                // Balance of Power Phase 3c: an embargo stops every treaty but tribute; the vassal treaty is never proposed;
+                // tribute is put forward only between a bandwagoner and the power it sides with (design 14.2: demands
+                // backed by force go through ultimatums and war goals)
+                if (!def.proposable || r.embargo && !def.subordinate || def.subordinate && !tributeFits(state, content, n.id, other.id))
+                {
+                    continue;
+                }
                 final Long last = r.proposals.get(def.id);
                 if (last != null && day < last + COOLDOWN_DAYS)
                 {

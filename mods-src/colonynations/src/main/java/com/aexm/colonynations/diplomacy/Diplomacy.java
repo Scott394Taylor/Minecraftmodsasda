@@ -256,7 +256,8 @@ public final class Diplomacy
         // Balance of Power Phase 3b (docs/power/design.md section 13.3): shared threats and strategies change a treaty's value.
         return ProposalEvaluator.evaluate(ai, def, v.opinion(), v.trust(), r != null && r.embargo, content, aggressiveness, ctx,
             com.aexm.colonynations.faction.Goals.treatyValue(state, content, ai, self)
-                + com.aexm.colonynations.power.strategy.StrategyEffects.treatyValue(state, content, ai, self, def));
+                + com.aexm.colonynations.power.strategy.StrategyEffects.treatyValue(state, content, ai, self, def)
+                + Subordination.value(state, content, ai, self, def));
     }
 
     /** The AI answers a renewal request for an active treaty. Accepted: extended by its duration. */
@@ -355,7 +356,7 @@ public final class Diplomacy
         return changes;
     }
 
-    static String fmt(final double v)
+    public static String fmt(final double v)
     {
         final double r = MathUtil.round2(v);
         return r == Math.rint(r) ? String.valueOf((long) r) : String.valueOf(r);

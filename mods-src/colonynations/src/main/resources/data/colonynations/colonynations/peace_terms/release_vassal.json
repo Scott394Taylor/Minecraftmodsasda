@@ -1,6 +1,5 @@
 {
   "cost": 30,
   "effects": {},
-  "available": false,
-  "needs": "vassal treaties (Balance of Power, 04)"
+  "available": true
 }
