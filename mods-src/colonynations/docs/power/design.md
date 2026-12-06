@@ -153,11 +153,20 @@ and intent.
 
 ## 5. Daily run and cost (`power/PowerDay`, `core/PowerService`)
 
-Each dawn, after the government day: the server reads guard quality from every real colony and territory counts,
-`PowerDay.run` gathers the inputs, computes the index, writes each faction's `PowerRecord` (`WorldState.power`, by
-faction id: score, rank, pillars, raw and normalized inputs, and up to 30 days of BoP and funds), drops records of
-factions that ended, and returns rank changes, which the server posts as `PowerRankChangedEvent`. An error keeps the
-day before's records and is logged (at most 5 times).
+Each day, on the first server tick after the dawn tick: the server reads guard quality from every real colony and
+territory counts, `PowerDay.run` gathers the inputs, computes the index, writes each faction's `PowerRecord`
+(`WorldState.power`, by faction id: score, rank, pillars, raw and normalized inputs, and up to 30 days of BoP and
+funds), drops records of factions that ended, and returns rank changes, which the server posts as
+`PowerRankChangedEvent`. An error keeps the day before's records and is logged (at most 5 times).
+
+The dawn run is spread over three ticks (0.34.1, `PowerService.tick`): the index on the first tick after the dawn
+tick, the threats (section 11.4) on the second, the strategies with their effects and coalitions (sections 12.5 and
+13.8) on the third. The dawn tick itself carries every other module's day, and the three parts together had grown to
+more than half of a new day's cost on the test server (56 AI settlements, 45 factions: 4.6 to 12 ms of 12 to 23 ms
+per day, GitHub runners of 2026-12-06). Until its stage has run, a reader sees the day before's value (at most three
+ticks, 0.15 s). `/colonynations power now` and the GameTests still work everything out in one go
+(`PowerService.computeNow`), which also replaces a run still pending. If the server stops between the dawn and the
+third tick, that day's run is skipped and the next dawn works it out.
 
 Cost (unit test `PowerSourcesTest#sixtyFactionsCostLittle`, one run in this sandbox): 60 factions, 180 settlements and
 120 treaties take **1.648 ms per dawn**, once every 24,000 ticks. Reading guards walks each real colony's citizens

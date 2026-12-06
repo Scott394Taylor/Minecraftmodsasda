@@ -77,6 +77,37 @@ Most likely cause: the farmer fell sick (MineColonies `CitizenDiseaseHandler`, a
 hospital in an AI town, never worked again. PR #26 hands sick AI-town citizens their cure and adds a sickness check
 to the test; the test logs the farmer's state every 1000 ticks, so another cause would show in the log.
 
+## Time limits and runner speed (Colony Nations, from 0.34.1)
+
+Three in-game checks assert wall-clock limits: the territory slice (95th percentile under 2 ms with the 500 us
+budget), and the events soak (a new day under 25 ms on average, at most 3 of 100 days over 50 ms, the mod's tick under
+2 ms on average). GitHub's hosted runners differ in speed from run to run, so the same code passed and failed them on
+2026-12-06:
+
+| Run | In-game tests | BoP ranking, 48 factions | Territory mean sample | Territory slice p95 | Soak new day: mean / worst / over 50 ms |
+|---|---|---|---|---|---|
+| PR #54 (0744ce5), job 146264433009 | 17 of 17 | 4.57 ms | 41.7 us | 579 us | 12.15 ms / 55.33 ms / 1 |
+| `main` after #54 (20202a9), job 146267655588 | events soak failed: 4 days over 50 ms | 12.23 ms | 75.8 us | 1 us (86297 slices) | 22.55 ms / 89.31 ms / 4 |
+| PR #55 first run (5ea0a52), job 146272937332 | territory failed: p95 2293 us | 7.49 ms | 64.5 us | 2293 us | 16.76 ms / 54.23 ms / 2 |
+| PR #55 re-run (same commit), job 146274525035 | 17 of 17 | 8.88 ms | 40.1 us | 647 us | 17.52 ms / 90.15 ms / 2 |
+
+(The first two runs are the same code; so are the last two. Read from each job's `[colonynations-test]` lines.)
+
+What 0.34.1 does about it:
+
+- `src/gametest/.../RunnerSpeed.java` times a fixed piece of work that does not call the mod (40,000 string-keyed
+  hash-map merges with a square root and an exponential each, then a sort; the median of 9 runs after a warm-up) and
+  turns it into a factor: calibration / `REFERENCE_MICROS`, at least 1, at most 3. Each of the limits above is
+  multiplied by the factor measured next to it (territory: when the slices are judged; soak: the slower of the
+  calibrations before and after the 100 days). A limit is never tightened. The log line is
+  `runner speed: calibration N us against a reference of R us, time limits x F`.
+- The Balance of Power dawn run no longer sits in the dawn tick: it is spread over the next three ticks
+  (`mods-src/colonynations/docs/power/design.md` section 5), which takes it out of the "new day" time.
+
+What this does not do: it is not a retry and it skips nothing. Code that becomes more than three times slower fails on
+any runner; code that becomes up to three times slower can pass on a slow runner and fail on a fast one, so the
+logged times above are still worth comparing when a change touches a hot path.
+
 ## Colony Freight benchmark
 
 `colonyfreight-bench.yml` runs the same seeded workload on a test colony with the addon off (vanilla couriers) and

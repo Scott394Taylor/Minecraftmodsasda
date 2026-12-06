@@ -270,6 +270,8 @@ public final class NationsService
             MineColoniesHooks.registerExisting(this);
         }
 
+        // Balance of Power: one stage of a pending dawn run, before the clock moves (never on the dawn tick itself)
+        power.tick();
         advanceClock(overworld.getDayTime() / 24000L);
 
         if (NationsConfig.SIMULATION.get())

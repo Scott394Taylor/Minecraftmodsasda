@@ -346,7 +346,7 @@ paths:
   Commands `power strategies <faction>`, `power strategy <observer> <target>`. Config `power.strategies`.
   `StrategyTest` (9; 2.06 ms per dawn for 60 factions). Without territory, proximity <= 0.30 so no opportunities
   (R-P13).
-- Balance of Power Phase 3b (0.34.0-power3b, open PR): design section 13, D-P26..D-P31, R-P15..R-P19. Pure
+- Balance of Power Phase 3b (0.34.0-power3b, PR #55, merge e624d13, CI green on the one re-run): design section 13, D-P26..D-P31, R-P15..R-P19. Pure
   `power/strategy/StrategyEffects` (static hooks; `enabled` is a volatile flag `PowerService.effects` sets each dawn
   from config `power.strategies` + `power.strategyEffects`; `NationsService.clear` resets it) and `Coalitions`.
   Hooks: `Wars.plan` + `warTerm` (Opportunist +10 x min(1, score), Hegemonic +8 x, Seclusion/Buck-pass -5,
@@ -368,6 +368,12 @@ paths:
   Panel: coalition rows against the own faction (met members only). `StrategyEffectsTest` (10); GameTest step 4c
   checks the effects ran on the real server. Not built: tribute/vassal treaties (3c), extra guards in real colonies
   (R-P16). `FactionSoakTest` still does not run the power pipeline (Phase 4).
+- 0.34.1-power3b.1 (open PR): `PowerService` spreads the dawn run over the three ticks after the dawn tick (stage 1
+  index, 2 threats, 3 strategies + effects + coalitions; `PowerService.tick()` is called before the clock advances;
+  `computeNow` still runs everything at once and cancels a pending run; `pending()` for tests). GameTest time limits
+  (territory slice p95, events soak day and tick cost) are multiplied by `gametest/RunnerSpeed.factor` (1 to 3, from a
+  fixed calibration workload against a reference CI runner; never tightens a limit): see
+  `docs/claude/ci-and-testing.md` "Time limits and runner speed".
 - Next: Balance of Power Phase 3c (tribute and vassal treaties; the spec's two strategy tests as GameTests), 4 (soak),
   then specs 05 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch

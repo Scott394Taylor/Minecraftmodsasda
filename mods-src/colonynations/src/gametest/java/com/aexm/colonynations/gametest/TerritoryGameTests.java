@@ -74,7 +74,8 @@ import java.util.Map;
  *       statuses for some distance, which is why the colonies' own footprints are not checked.</li>
  *   <li><b>Events and save</b>: owner-change and territory-change events were posted for both factions, and the save
  *       format gives back the same owners.</li>
- *   <li><b>Tick cost</b>: slice times are logged (the 95th percentile must stay under 2 ms with the 500 us budget).</li>
+ *   <li><b>Tick cost</b>: slice times are logged (the 95th percentile must stay under 2 ms with the 500 us budget, on the
+ *       reference runner; {@link RunnerSpeed} stretches the limit on a slower one).</li>
  *   <li><b>Sync</b> (Phases 2 and 3): what a viewer who met one faction is sent, in modes known and explored.</li>
  *   <li><b>Adjacency</b> (Phase 4): border and contested counts kept region by region equal a full count and a count
  *       by hand; API, capital cost distance, caravan risk and the player border event hook.</li>
@@ -424,7 +425,11 @@ public final class TerritoryGameTests
             note(String.format(Locale.ROOT, "%d slices over %d ticks with a %d us budget: 95th percentile %.0f us, max %.0f us; "
                     + "%d fields, %d evaluations; mean sample %.1f us (superflat generator)", slices.size(), ticks,
                 NationsConfig.TERRITORY_BUDGET_MICROS.get(), p95 / 1000.0, max / 1000.0, engine.fieldRuns(), engine.evaluations(), perSample));
-            check(p95 < 2_000_000L, "95th percentile slice " + p95 / 1000 + " us is over 2 ms");
+            // The limit is 2 ms on the reference runner, stretched on a slower one (RunnerSpeed).
+            final double speed = RunnerSpeed.micros();
+            final double limit = 2_000_000L * RunnerSpeed.factor(speed);
+            note(RunnerSpeed.describe(speed));
+            check(p95 < limit, String.format(Locale.ROOT, "95th percentile slice %d us is over %.0f us", p95 / 1000, limit / 1000));
 
             // 6. Sync to clients (Phase 2): a viewer who has met only Westmarch's faction is sent only its land.
             sync(svc, engine, ax, tx, cz);

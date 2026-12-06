@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.33.0-power3a (BoP Phase 3a) | 0.6.1-tools (no Government yet) | Balance of Power (Factions 04) Phase 3b (0.34.0-power3b) | BoP Phases 3c and 4, then 05-08 | `docs/specs/factions/04_...` + `mods-src/colonynations/docs/power/roadmap.md` |
+| Colony Nations | 0.34.0-power3b (BoP Phase 3b) | 0.6.1-tools (no Government yet) | 0.34.1-power3b.1 (BoP dawn run over three ticks; test time limits by runner speed) | BoP Phases 3c and 4, then 05-08 | `docs/specs/factions/04_...` + `mods-src/colonynations/docs/power/roadmap.md` |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -240,7 +240,8 @@ check every addon still needs.
   x trait multipliers x fit, 30-day hysteresis, Honor-bound rule; save `WorldState.strategies` (schema stays 2),
   `StrategyChangedEvent`, API `strategy`/`strategies`/`strategiesToward`, own-faction panel block, commands
   `power strategies`/`power strategy`, config `power.strategies`.
-- Open: Balance of Power Phase 3b (0.34.0-power3b), design section 13, D-P26..D-P31, R-P15..R-P19: strategies now
+- Balance of Power Phase 3b (0.34.0-power3b), PR #55, merged e624d13 (CI green on the one allowed re-run; the first
+  run failed only the territory slice time limit on a slow runner), design section 13, D-P26..D-P31, R-P15..R-P19: strategies now
   act and cost (spec 04 section 4, Rule 9). War: a strategy term in the declaration value, Opportunist and Hegemonic
   targets reviewed up to Neutral standing (D-P29, one data value to undo), power transition +5. Treaties and opinion:
   a shared threat raises security treaties' value and a "Common enemy" opinion modifier. Armament from Balance and
@@ -250,6 +251,9 @@ check every addon still needs.
   `coalitions`/`strategyStance`, command `power coalitions`, panel rows, config `power.strategyEffects`. Save:
   `GovState.stance`, `tributeDay`, `WorldState.coalitions`, `coalitionsDay`, `effectsDay` (schema stays 2). All sizes
   are game balance in `threat_coefficients/` `effects`.
+- Open: 0.34.1-power3b.1: the Balance of Power dawn run is spread over the three ticks after the dawn tick (power
+  design section 5), and the in-game tests' time limits are multiplied by a measured runner-speed factor of 1 to 3
+  (`gametest/RunnerSpeed`; `docs/claude/ci-and-testing.md` "Time limits and runner speed").
 - Next: Balance of Power Phase 3c (tribute and vassal treaties: peace term `vassal_treaty`, war goals `vassalization`
   and `release_vassal`; a player's faction can then receive tribute, R-P15; the spec's two strategy tests as
   GameTests), Phase 4 (soak: `FactionSoakTest` does not run the power pipeline yet), then specs 05 to 08.
