@@ -124,6 +124,11 @@ except `wall`: Phase 2a adds the wall plan (an additive change). The charter pro
 rule first runs. Three fields are new: `distance` (cost distance at founding), `paid` (emeralds) and `rebuilt` (true
 when the record was made on load from the role, 2.3). `purpose` can also be `unknown` (a rebuilt record, D-O32).
 
+**Phase 2b part 3a as built:** `OutpostRecord` gains `wallOrder` (int, the MineColonies work order id, 0 none),
+`wallOrderCell` (-1 none), `wallOrderLevel`, `wallStop` (String: "removed", "refused", "blueprint" or null) and
+`guards` (int, -1 = not counted); `repair()` clamps them. `WallPlan.Cell` gains `placed` (int; repair clamps it to
+0..built). Record version 1, save schema 2 unchanged.
+
 ### 2.3 Save
 
 - **Additive.** `WorldState.outposts` is a new map and `Settlement.kind` a new field; older saves load with the map
@@ -648,6 +653,46 @@ a kind (outposts). `WallDay.day` is decide, build, rate, in that order, and retu
   the Rule 9 cost, the paste of built pieces when an abstract outpost materializes, the repair action, and the outpost
   window rows.
 
+**Phase 2b part 3a as built:** work orders, the paste of simulated pieces and the carry at materialization (D-O57,
+D-O58, D-O60). The repair action moves to part 3b.
+
+- Pure `outpost/wall/WallPlace`: `CELL` 5, `OFFSET` 2, `KEPT` = "estimate_kept". `fits(p)` holds when the plan's cell is
+  5 (the blueprints are one 5 x 5 cell; with any other `wallCell` the wall is not built). `anchor(p, i)` = the cell's NW
+  block + (2, h + 1, 2), h the cell's median ground top: the blueprint's primary offset (2, footing rows, 2).
+  `rotation(p, i)` = the facing (0..3), an index into Structurize `RotationMirror.NOT_MIRRORED` {NONE, R90, R180, R270},
+  clockwise (Structurize `api/RotationMirror.java:22-35`). `path(style, p, i, level)` = the style's segment for the
+  piece (a tower slot on level 3 gives the tower blueprint). `toPlace(p)` lists cells with built > placed, in build
+  order; `placed(p, i, level)` sets placed = max(placed, min(level, built)).
+- Server `core/OutpostWallWorks` (MineColonies and Structurize side; never loads a chunk), ticked from `NationsService`
+  after `OutpostWalls.tick`. Every 100 ticks (`CHECK_TICKS`) it looks at each REAL outpost with an ok plan that fits.
+- Player's outpost: one work order at a time. When there is none, `wallTarget` > level and there is no `wallStop`, it
+  takes the next cell (`WallBuild.next`) at its need for the target, reads the blueprint with
+  `StructurePacks.getBlueprintFuture`, then `WorkOrderDecoration.create(WorkOrderType.BUILD, pack, path, "Wall <piece>",
+  anchor, NOT_MIRRORED[facing], 0)`, `order.setBlueprint(bp, level)` and `colony.getWorkManager().addWorkOrder(order,
+  false)`: MineColonies' own `DecorationBuildRequestMessage` path
+  (`core/network/messages/server/DecorationBuildRequestMessage.java:145-181`). An order id of 0, or an order not found
+  after adding it, means it was refused (`WorkManager.addWorkOrder` refuses an order outside the claim,
+  `core/colony/workorders/WorkManager.java:286-305`): `wallStop` "refused".
+- Check (the 90% rule, D-O58): when `getWorkOrder(id)` returns null and the cell's chunks are loaded, the blueprint is
+  read again and rotated (`Blueprint#setRotationMirror`). It counts the blueprint's blocks that are not air and not in
+  namespace "structurize" (placeholders) whose block stands at anchor - primary offset + pos. At 90% or more
+  (`WallPlace.standing`, `MATCH_PERCENT` 90) the piece is marked built and placed; else `wallStop` "removed" (a player
+  removed the order). A blueprint that cannot be read gives `wallStop` "blueprint".
+- Stop and resume: raising stops on "removed", "refused" or "blueprint"; the Sovereign or a Lord resumes without a new
+  fee (`WallRaise.mayResume`, `resume`; 13).
+- Paste of simulated pieces (D-O57): for any REAL outpost whose plan was made on real terrain (`p.real`), cells with
+  built > placed (pieces the simulation built for an AI outpost, or carried at materialization) are pasted one at a time
+  with Structurize `CreativeStructureHandler(level, anchor, bp, rot, fancy true)` + `StructurePlacer` +
+  `PlaceStructureOperation(placer, null)` on `Manager.addToQueue`, tracked like `Materializer`. A paste is given up after
+  2400 ticks and tried later; the cell's chunks must be loaded.
+- Carry at materialization (D-O60): in `core/OutpostWalls`, a wall built in the simulation on estimates (`p.real`
+  false) of an outpost that is now REAL is planned again on real terrain once the footprint is loaded (never on
+  estimates). `WallPlace.carry(old, fresh)` gives the fresh plan the old plan's whole level (every cell built = need,
+  placed 0); pieces of a level under way are not carried and are rebuilt (`wallTarget` unchanged). If no real plan keeps
+  the level, the old plan is kept with reason "estimate_kept": it is never planned again and never pasted. The carried
+  pieces are pasted as above. This is the "paste at materialization" (R-O37).
+- `WallDay.build` never runs for a player-owned settlement: players build with builders.
+
 ### 7.7 Levels and cost
 
 | Level | Name (spec 3.2) | Wall term W | Emerald fee | Materials per piece (simulated) |
@@ -681,6 +726,15 @@ ok, nothing may be under way (`wallTarget` <= level), the next level must be at 
 `OutpostRecord.wallTarget` is set. Spec 3.1's table has the wall "Always", so the palisade needs only its fee. Examples
 (`WallDayTest`): 9 emeralds start no palisade (fee 10); 10 start it and leave funds 0. The stone wall needs 2 x 25 = 50
 on hand; with 50 it starts and 25 remain. A resource outpost stops at the stone wall; a defense outpost adds towers.
+
+**Phase 2b part 3a as built:** the player's "Raise wall" action (D-O59), pure `outpost/WallRaise`. `next(r)` = level + 1
+(0 at the top). `fee(rules, r)` = `Outposts.emeraldItems(wallFee(next))` (10, 25, 40). `check(n, uuid, rules, r,
+emeralds)` gives a verdict: `AI` (an AI faction), `RANK` (not the Sovereign or a Lord, through `Outposts.mayCharter`),
+`NO_PLAN` (no ok plan, or no pieces), `CELL` (cell not 5), `BUILDING` (`wallTarget` > level), `TOP` (at the top, or
+`canRaise` false), `FUNDS` (emeralds below the fee), else `OK`. `raise(r)` sets `wallTarget` = next and clears
+`wallStop`; `mayResume` and `resume` restart a stopped raise with no new fee. The Government page action re-checks
+`WallRaise.check`, takes the fee as emerald items from the player's inventory (D-O25: no player treasury yet) and sets
+`wallTarget` (13).
 
 ### 7.8 Defense rating (abstract)
 
@@ -717,6 +771,13 @@ reading), at most the outpost's people. Example (`WallDayTest`): palisade, 1 gua
 4.05; with a barracks at level 4, guards = min(5, 3 people) = 3; readiness 0.5 gives 2.475, saved as 2.48. A real
 outpost's rating (guards from `IJob#isGuard`) is part 3 (R-O37).
 
+**Phase 2b part 3a as built:** real guards. At dawn `OutpostWallWorks` counts citizens with `IJob#isGuard` (as
+`WarService.captureStep` does) into `OutpostRecord.guards` for every REAL outpost, and rates player-owned outposts
+(`WallDay.rate`). `WallDay.guards(s, r)` is `r.guards` for a REAL settlement once counted (0 or more), else the
+simulated count; `rate()` uses it. `WallDay.recorded(state, s)` is `OutpostRecord.defense` for an outpost, else 0.
+`WarService.syncPlayerColonies` sets a player's settlement defense to `Economy.defense` + `WallDay.recorded` (the
+outpost's rating).
+
 ### 7.9 Raids
 
 MineColonies raiders path with doors enabled; when stuck they place ladders and, with `raidersbreakblocks` (default true),
@@ -726,6 +787,10 @@ gates rather than through walls" holds only while a gate path exists. Raids happ
 colony is online (`canRaid`), so a FakePlayer-owned outpost with no member online is never raided. Damage to the wall is
 not read back into DR (R-O6); Phase 2b adds a "repair" action that re-queues a damaged segment's work order (whether a
 decoration order skips blocks already in place is `UNVERIFIED`; if not, the builder rebuilds the whole segment).
+
+**Phase 2b part 3a as built:** no repair yet. The repair action (re-queue a damaged piece's order) moves to part 3b, with
+the `outpost wall <id> raise|repair` admin lines and the in-game check list. `WallPlan.Cell.placed` exists already
+(repair clamps it to 0..built).
 
 ## 8. Supply and isolation (spec 4.3)
 
@@ -1095,6 +1160,15 @@ blueprints, the planner, gates toward roads, towers at corners, the defense rati
   markers under the territory module's visibility rules (`TerritoryView`), never with their numbers.
 - All text uses translation keys from `tools/textgen/outposts.py` (Rule 7).
 
+**Phase 2b part 3a as built:** the wall rows are on the Government page "Outposts" (`core/GovernmentService`), not yet in
+an Outpost window. Per outpost: a wall line (level, pieces built, rating) and a "blocked" warning. While raising: "Being
+raised to X by the outpost's builder: k of n pieces built" (on the towers level, towers built of tower slots), a warning
+if there is no Builder's Hut (building type id "builder", `ModBuildings.BUILDER_ID`), the stop reason and a "Resume"
+button (`gov:outpost_wall_resume:<id>`, no fee). Otherwise a "Raise wall" button (`gov:outpost_wall:<id>`); its line
+shows the fee in emeralds, the number of pieces the builder will ask blocks for, and the rating after (Rule 9). The
+server re-checks every action (`WallRaise.check`, 7.7). 22 new lang keys `colonynations.gov.outposts.wall.*` in
+`tools/textgen/outposts.py`.
+
 ## 14. Data (datapack folders)
 
 Under `data/colonynations/colonynations/`, generated by a new `tools/textgen/outposts.py` and checked by
@@ -1145,6 +1219,11 @@ or government. `outpost_rules/default.json` (with `OutpostRulesDef` and its sche
 `reserve(level)` and `maxLevel(purpose)` (any other purpose 3). The part 1 comment in `tools/textgen/outposts.py` that
 labelled `wallPiecesPerDay` D-O48 now says D-O52. `OutpostRecord.wallTarget` (int, 0 = nothing started) is clamped to
 0..3 on load; the record version stays 1 and the save schema 2.
+
+**Phase 2b part 3a as built:** no new data folder or `outpost_rules` key. New save fields are listed in 2.2
+(`OutpostRecord` `wallOrder`, `wallOrderCell`, `wallOrderLevel`, `wallStop`, `guards`; `WallPlan.Cell.placed`); record
+version 1, schema 2 unchanged. `tools/textgen/outposts.py` adds 22 lang keys `colonynations.gov.outposts.wall.*` (lang
+keys 4,060 after merging main 0.52.0).
 
 ## 15. API and events
 
@@ -1239,6 +1318,10 @@ ABSTRACT outpost (D-O56) and are 0 for a real one until part 3; readiness comes 
 way, a new line "Being raised to <level>: k of n pieces built" shows, and the next-level cost line is not shown. The
 next level's rating uses the guards. Lang keys now 3,981.
 
+**Phase 2b part 3a as built:** in `/colonynations outpost wall <id>` the guards are `WallDay.guards(s, r)`, so a real
+outpost shows its dawn count. At level 3 the "Being raised to" line shows towers built of tower slots. The admin lines
+`outpost wall <id> raise|repair` move to part 3b.
+
 ## 18. Tests by phase
 
 | Spec GameTest (deliverable 6) | Phase | Also |
@@ -1266,6 +1349,21 @@ stock then the parent's (21 of 31 pieces from 30 + 100 wood), the rating with gu
 readiness 0.5), and `WorldSim` over 20 days (palisade started and finished in 16 days, `Settlement.defense` includes
 the rating). Pure suite all pass (sandbox 2026-12-07); CI pending. Still no GameTest: the GameTest that pastes the
 blueprints moved to part 3 with the work orders (R-O35, R-O36).
+
+**Phase 2b part 3a as built:** pure `WallPlaceTest` (5: anchor and rotation; blueprint per piece and the tower on level
+3; `toPlace` in build order, placed never above built; carry keeps level 2, towers not carried; the 90% rule) and
+`WallRaiseTest` (2: fees 10/25/40 with `FUNDS`, `RANK`, `AI`, `BUILDING`, `TOP`; resume, `NO_PLAN` and `CELL`).
+`WallDayTest` still 6 of 6. Pure suite passed with 0 failures (sandbox, rerun after the `KEPT` change). New GameTest class
+`gametest/OutpostWallBuildGameTests` (batch `colonynations_outpostbuild`, X 320000 Z -60000):
+`theWallBlueprintsLoadFromTheJar` (every segment and tower path of every wall style loads from its pack through
+`StructurePacks.getBlueprintFuture`; 5 x 5; primary offset (2, footing, 2), footing 1, slopeN 1 + N; R-O36) and
+`aRaisedWallIsBuiltPieceByPieceThroughWorkOrders` (timeout 4000: a player outpost founded by charter on flat ground,
+planned on real terrain, raised to palisade; a work order at the gate's anchor with the gate path and
+`NOT_MIRRORED[facing]`; the builder is stood in for by pasting the piece and removing the order, giving built 1 placed
+1, the wall row solid along the facing and the cell's NW corner empty; the next piece gets an order; removing that order
+with nothing built gives `wallStop` "removed"; resume gives an order again; a piece marked built, as the simulation
+does, is pasted by itself; at dawn guards 0 and `wallLevel` = level). No real builder works in the test: a builder
+finishing orders is an in-game check (R-O39). CI pending.
 
 ## 19. Rules check
 
