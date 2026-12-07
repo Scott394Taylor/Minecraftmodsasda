@@ -27,18 +27,34 @@ public final class Religion
     public static final String REGISTRATION_BAN = "registration_ban";
     public static final String INCORPORATION = "incorporation";
 
-    /** Config section {@code religion} (design 9.5); Phase 1 reads these. */
+    /**
+     * Config section {@code religion} (design 9.5). {@code customs}: Phase 2b customs on (design section 15); {@code yearDays}: length of the game year in days, onto which
+     * yearly festivals and fasts are spread (design 5.4; 120 by default, a labeled compression).
+     */
     public record Settings(boolean enabled, boolean stability, double devotionRate, double startUtraquistShare, String playerDefault,
-                           boolean genericLabels)
+                           boolean genericLabels, boolean customs, int yearDays)
     {
+        public static final int DEFAULT_YEAR_DAYS = 120;
+
+        public Settings(final boolean enabled, final boolean stability, final double devotionRate, final double startUtraquistShare,
+                        final String playerDefault, final boolean genericLabels)
+        {
+            this(enabled, stability, devotionRate, startUtraquistShare, playerDefault, genericLabels, true, DEFAULT_YEAR_DAYS);
+        }
+
         public static Settings defaults()
         {
-            return new Settings(true, true, 0.05, 0.3, "latin_christianity", false);
+            return new Settings(true, true, 0.05, 0.3, "latin_christianity", false, true, DEFAULT_YEAR_DAYS);
         }
 
         public Settings withEnabled(final boolean on)
         {
-            return new Settings(on, stability, devotionRate, startUtraquistShare, playerDefault, genericLabels);
+            return new Settings(on, stability, devotionRate, startUtraquistShare, playerDefault, genericLabels, customs, yearDays);
+        }
+
+        public Settings withCustoms(final boolean on)
+        {
+            return new Settings(enabled, stability, devotionRate, startUtraquistShare, playerDefault, genericLabels, on, yearDays);
         }
     }
 

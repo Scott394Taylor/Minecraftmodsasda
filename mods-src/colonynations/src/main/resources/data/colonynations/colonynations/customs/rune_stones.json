@@ -1,0 +1,18 @@
+{
+  "tradition": "norse",
+  "kind": "memorial",
+  "schedule": {
+    "times": 2,
+    "days": 1
+  },
+  "hours": 0,
+  "benefits": {
+    "legitimacy": 0.5
+  },
+  "costs": {
+    "treasury": -2
+  },
+  "basis": "basis-religion-norse F85 F86",
+  "name": "colonynations.religion.custom.rune_stones",
+  "desc": "colonynations.religion.custom.rune_stones.desc"
+}

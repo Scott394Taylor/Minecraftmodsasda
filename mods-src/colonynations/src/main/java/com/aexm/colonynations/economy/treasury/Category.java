@@ -51,7 +51,9 @@ public enum Category
     PLUNDER,
     /** Admin commands. */
     ADMIN,
-    OTHER;
+    OTHER,
+    /** Tithes, alms, zakat, temple dues and offerings (spec 07 Religion Phase 2b). Saved by id, so it sits after OTHER. */
+    RELIGION;
 
     public String id()
     {

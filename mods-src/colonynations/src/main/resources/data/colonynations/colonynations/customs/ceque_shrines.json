@@ -1,0 +1,17 @@
+{
+  "tradition": "inca",
+  "kind": "observance",
+  "schedule": {
+    "every": 7
+  },
+  "hours": 1,
+  "benefits": {
+    "stability": 1
+  },
+  "costs": {
+    "pause": 0.2
+  },
+  "basis": "basis-religion-inca F141 F142",
+  "name": "colonynations.religion.custom.ceque_shrines",
+  "desc": "colonynations.religion.custom.ceque_shrines.desc"
+}

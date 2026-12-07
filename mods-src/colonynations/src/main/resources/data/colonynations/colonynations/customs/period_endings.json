@@ -1,0 +1,18 @@
+{
+  "tradition": "classic_maya",
+  "kind": "festival",
+  "schedule": {
+    "every": 20
+  },
+  "hours": 10,
+  "benefits": {
+    "legitimacy": 2
+  },
+  "costs": {
+    "treasury": -2,
+    "pause": 0.4
+  },
+  "basis": "basis-religion-classic_maya F181 F182 F183 F184",
+  "name": "colonynations.religion.custom.period_endings",
+  "desc": "colonynations.religion.custom.period_endings.desc"
+}

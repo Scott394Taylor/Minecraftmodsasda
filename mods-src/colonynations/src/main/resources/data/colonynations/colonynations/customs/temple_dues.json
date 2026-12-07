@@ -1,0 +1,18 @@
+{
+  "tradition": "shinbutsu",
+  "kind": "temple_economy",
+  "schedule": {
+    "daily": true
+  },
+  "hours": 0,
+  "benefits": {
+    "relief": 1,
+    "devotion": 3
+  },
+  "costs": {
+    "income_share": -0.01
+  },
+  "basis": "basis-religion-shinbutsu F95",
+  "name": "colonynations.religion.custom.temple_dues",
+  "desc": "colonynations.religion.custom.temple_dues.desc"
+}

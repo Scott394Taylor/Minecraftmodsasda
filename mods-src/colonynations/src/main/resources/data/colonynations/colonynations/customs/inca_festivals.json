@@ -1,0 +1,20 @@
+{
+  "tradition": "inca",
+  "kind": "festival",
+  "schedule": {
+    "times": 2,
+    "days": 1
+  },
+  "hours": 10,
+  "benefits": {
+    "legitimacy": 2,
+    "happiness": 0.1
+  },
+  "costs": {
+    "pause": 0.4,
+    "food": 0.15
+  },
+  "basis": "basis-religion-inca F143",
+  "name": "colonynations.religion.custom.inca_festivals",
+  "desc": "colonynations.religion.custom.inca_festivals.desc"
+}

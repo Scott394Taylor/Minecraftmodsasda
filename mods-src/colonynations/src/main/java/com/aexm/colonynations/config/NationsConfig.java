@@ -74,6 +74,8 @@ public final class NationsConfig
     public static final ModConfigSpec.DoubleValue RELIGION_DEVOTION_RATE;
     public static final ModConfigSpec.DoubleValue RELIGION_UTRAQUIST_SHARE;
     public static final ModConfigSpec.ConfigValue<String> RELIGION_PLAYER_DEFAULT;
+    public static final ModConfigSpec.BooleanValue RELIGION_CUSTOMS;
+    public static final ModConfigSpec.IntValue RELIGION_YEAR_DAYS;
     public static final ModConfigSpec.BooleanValue CAPITALS;
     public static final ModConfigSpec.IntValue CAPITAL_SELECTION_DAYS;
     public static final ModConfigSpec.DoubleValue CAPITAL_LOSS_LEGITIMACY;
@@ -789,6 +791,10 @@ public final class NationsConfig
                 "two confessions in Kutna Hora, not their sizes).").defineInRange("startUtraquistShare", 0.3, 0.0, 1.0);
         RELIGION_PLAYER_DEFAULT = b.comment("State religion of a player's faction without a government (design 3.4, a game default).")
             .define("playerDefault", "latin_christianity");
+        RELIGION_CUSTOMS = b.comment("Phase 2b customs (design section 15): observances, festivals, fasts, alms, temple economy and memorials of",
+                "each state religion, every one with a benefit and a cost. Off: none of their effects apply.").define("customs", true);
+        RELIGION_YEAR_DAYS = b.comment("Days in the game year onto which yearly festivals and fasts are spread (design 5.4: a labeled compression;",
+                "a 40-day Lent lasts 40 x yearDays / 365 days). Weekly observances stay every 7 days.").defineInRange("yearDays", 120, 28, 365);
         b.pop();
 
         b.push("capitals");
@@ -989,7 +995,8 @@ public final class NationsConfig
             return com.aexm.colonynations.religion.Religion.Settings.defaults();
         }
         return new com.aexm.colonynations.religion.Religion.Settings(ENABLED.get() && RELIGION.get(), RELIGION_STABILITY.get(),
-            RELIGION_DEVOTION_RATE.get(), RELIGION_UTRAQUIST_SHARE.get(), RELIGION_PLAYER_DEFAULT.get(), RELIGION_GENERIC_LABELS.get());
+            RELIGION_DEVOTION_RATE.get(), RELIGION_UTRAQUIST_SHARE.get(), RELIGION_PLAYER_DEFAULT.get(), RELIGION_GENERIC_LABELS.get(),
+            RELIGION_CUSTOMS.get(), RELIGION_YEAR_DAYS.get());
     }
 
     /** Capitals (spec 08) settings; the defaults while the config is not loaded. */

@@ -1,12 +1,19 @@
 package com.aexm.colonynations.religion;
 
 import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.CustomDef;
+import com.aexm.colonynations.economy.EconomyDay;
+import com.aexm.colonynations.economy.treasury.Account;
+import com.aexm.colonynations.economy.treasury.Category;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.government.Sultanate;
+import com.aexm.colonynations.government.Treasury;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.BuildingRecord;
 import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.trade.Market;
+import com.aexm.colonynations.util.MathUtil;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -24,6 +31,10 @@ import java.util.Set;
  * (follows its government unless chosen), then each standing settlement's composition and devotion, then the faction's
  * share and Stability term (written to {@code GovState.religion}, read by {@code GovStats.target}).
  * <p>
+ * Phase 2b (design section 15): an AI faction's customs are paid first (from the last run's composition), then their
+ * devotion effect joins each town's target ({@code B_customs}), then their standing Stability and Legitimacy join
+ * {@code GovState.religion}.
+ * <p>
  * Off ({@code religion.enabled = false}): the Stability term is removed from every faction and the Sultanate hook goes
  * back to its stand-in; the record is kept as it is (design 9.5).
  */
@@ -32,6 +43,7 @@ public final class ReligionDay
     /** A real citizen's faith record is dropped after this many days unseen (moved away, dead, colony deleted). */
     public static final long FORGET_DAYS = 30;
     public static final String STABILITY = "stability";
+    public static final String LEGITIMACY = "legitimacy";
 
     /** One real citizen as the server sees it. {@code home}: the faction a captive was taken from, else null. */
     public record Citizen(String uuid, String name, boolean child, String parentA, String parentB, boolean captive, String home)
@@ -79,7 +91,12 @@ public final class ReligionDay
 
         double target(final int adherents, final double traits)
         {
-            return Devotion.target(Devotion.coverage(capacity, adherents), level, 0, traits);
+            return target(adherents, 0, traits);
+        }
+
+        double target(final int adherents, final double customs, final double traits)
+        {
+            return Devotion.target(Devotion.coverage(capacity, adherents), level, customs, traits);
         }
     }
 
@@ -108,6 +125,7 @@ public final class ReligionDay
                 if (n.gov != null && n.gov.religion != null)
                 {
                     n.gov.religion.remove(STABILITY);
+                    n.gov.religion.remove(LEGITIMACY);
                 }
             }
             Religion.publishMinorities(Map.of());
@@ -138,51 +156,70 @@ public final class ReligionDay
                 if (n.gov != null && n.gov.religion != null)
                 {
                     n.gov.religion.remove(STABILITY);
+                    n.gov.religion.remove(LEGITIMACY);
                 }
                 continue;
             }
             final ReligionRecord.State st = rec.states.get(n.id);
             final String religion = st.religion;
             final double traits = Devotion.traits(n);
+            final List<Settlement> holdings = Factions.holdings(state, n);
+            final Map<String, Service> services = new HashMap<>();
+            for (final Settlement s : holdings)
+            {
+                final List<Temple> built = temples != null && temples.containsKey(s.id) ? temples.get(s.id) : recordedTemples(s);
+                services.put(s.id, Service.of(built));
+            }
+            final boolean keeps = keepsCustoms(set, n, religion);
+            if (keeps)
+            {
+                money(state, content, set, n, st, holdings, services, day);
+            }
+            else
+            {
+                st.paid.clear();
+            }
             int all = 0;
             int faithful = 0;
-            for (final Settlement s : Factions.holdings(state, n))
+            double devSum = 0;
+            for (final Settlement s : holdings)
             {
                 standing.add(s.id);
                 final ReligionRecord.Town town = rec.towns.computeIfAbsent(s.id, k -> new ReligionRecord.Town());
                 final List<Citizen> list = real == null ? null : real.get(s.id);
-                final List<Temple> built = temples != null && temples.containsKey(s.id) ? temples.get(s.id) : recordedTemples(s);
-                final Service service = Service.of(built);
+                final Service service = services.get(s.id);
+                final double customs = keeps
+                    ? Customs.today(content, religion, town.devotion.getOrDefault(religion, Devotion.START), day, set, st.paid)
+                        .getOrDefault("devotion", 0.0)
+                    : 0;
                 if (list != null)
                 {
-                    citizens += realTown(rec, set, n, s, town, list, religion, traits, service, day);
+                    citizens += realTown(rec, set, n, s, town, list, religion, traits, customs, service, day);
                 }
                 else
                 {
-                    simulatedTown(set, n, s, town, religion, traits, service);
+                    simulatedTown(set, n, s, town, religion, traits, customs, service);
                 }
                 towns++;
                 final int inFaith = religion == null ? 0 : town.counts.getOrDefault(religion, 0);
                 all += town.people;
                 faithful += inFaith;
+                devSum += inFaith * town.devotion.getOrDefault(religion, Devotion.START);
                 minor.put(s.id, Math.max(0, town.people - inFaith));
             }
             st.share = all == 0 ? 1.0 : (double) faithful / all;
             st.stability = set.stability() && religion != null ? Religion.stabilityTerm(st.share, st.policy) : 0;
+            st.devotion = faithful == 0 ? Devotion.START : MathUtil.round2(devSum / faithful);
+            st.customs = keeps ? Customs.today(content, religion, st.devotion, day, set, st.paid) : new LinkedHashMap<>();
+            st.today = keeps ? Customs.activeIds(content, religion, day, set.yearDays()) : new ArrayList<>();
             if (n.gov != null)
             {
                 if (n.gov.religion == null)
                 {
                     n.gov.religion = new LinkedHashMap<>();
                 }
-                if (st.stability != 0)
-                {
-                    n.gov.religion.put(STABILITY, st.stability);
-                }
-                else
-                {
-                    n.gov.religion.remove(STABILITY);
-                }
+                putOrRemove(n.gov.religion, STABILITY, st.stability + st.customs.getOrDefault(STABILITY, 0.0));
+                putOrRemove(n.gov.religion, LEGITIMACY, st.customs.getOrDefault(LEGITIMACY, 0.0));
             }
         }
         rec.towns.keySet().retainAll(standing);
@@ -190,6 +227,145 @@ public final class ReligionDay
         rec.day = day;
         Religion.publishMinorities(minor);
         return new Result(true, changes, towns, citizens);
+    }
+
+    private static void putOrRemove(final Map<String, Double> map, final String key, final double v)
+    {
+        final double r = Math.round(v * 10000) / 10000.0;
+        if (r != 0)
+        {
+            map.put(key, r);
+        }
+        else
+        {
+            map.remove(key);
+        }
+    }
+
+    /** Design 15 and D-R32: customs are kept by an AI faction with a state religion while Religion and customs are on. */
+    static boolean keepsCustoms(final Religion.Settings set, final Nation n, final String religion)
+    {
+        return Customs.on(set) && religion != null && n != null && n.isAi();
+    }
+
+    /**
+     * Design 15.2: the money costs of today's customs, from the last run's composition and devotion. {@code treasury}: a
+     * sink ({@link Treasury#spend}); {@code treasury_per_50}: to each town's purse for its adherents ({@link Treasury#pay});
+     * {@code income_share}: a share of the faction's daily income ({@link EconomyDay#income}, none on the first day) to the
+     * purses of its towns with a temple (all towns when none has one), by adherents. All under {@link Category#RELIGION}.
+     * Records the share paid of each custom that fell due ({@link ReligionRecord.State#paid}); its benefits follow it.
+     */
+    static void money(final WorldState state, final Content content, final Religion.Settings set, final Nation n,
+                      final ReligionRecord.State st, final List<Settlement> holdings, final Map<String, Service> services, final long day)
+    {
+        final ReligionRecord rec = state.religion;
+        final String religion = st.religion;
+        final double m = Customs.multiplier(st.devotion);
+        final Set<String> charged = new HashSet<>();
+        double income = Double.NaN;
+        boolean incomeRead = false;
+        for (final CustomDef c : Customs.kept(content, religion))
+        {
+            final double flat = -c.costs.getOrDefault("treasury", 0.0);
+            final double per50 = -c.costs.getOrDefault("treasury_per_50", 0.0);
+            final double cut = -c.costs.getOrDefault("income_share", 0.0);
+            if (flat <= 0 && per50 <= 0 && cut <= 0)
+            {
+                continue;
+            }
+            charged.add(c.id);
+            if (!Customs.active(c, day, set.yearDays()))
+            {
+                continue;
+            }
+            double owed = 0;
+            double paid = 0;
+            if (flat > 0)
+            {
+                final double amt = MathUtil.round2(flat * m);
+                owed += amt;
+                paid += Treasury.spend(state, n, amt, day, Category.RELIGION);
+            }
+            if (per50 > 0)
+            {
+                for (final Settlement s : holdings)
+                {
+                    final ReligionRecord.Town t = rec.towns.get(s.id);
+                    final int a = t == null || s.playerOwned ? 0 : t.counts.getOrDefault(religion, 0);
+                    final double amt = MathUtil.round2(per50 * Customs.multiplier(t == null ? Devotion.START
+                        : t.devotion.getOrDefault(religion, Devotion.START)) * a / 50.0);
+                    if (amt >= 0.01)
+                    {
+                        owed += amt;
+                        paid += payTown(state, n, s, amt, day);
+                    }
+                }
+            }
+            if (cut > 0)
+            {
+                if (!incomeRead)
+                {
+                    income = EconomyDay.income(state, n, day);
+                    incomeRead = true;
+                }
+                if (income > 0)
+                {
+                    final List<Settlement> to = new ArrayList<>();
+                    for (final Settlement s : holdings)
+                    {
+                        final Service sv = services.get(s.id);
+                        if (!s.playerOwned && sv != null && sv.level() > 0)
+                        {
+                            to.add(s);
+                        }
+                    }
+                    if (to.isEmpty())
+                    {
+                        holdings.stream().filter(s -> !s.playerOwned).forEach(to::add);
+                    }
+                    double weights = 0;
+                    for (final Settlement s : to)
+                    {
+                        weights += weight(rec, s, religion);
+                    }
+                    final double total = cut * m * income;
+                    for (final Settlement s : to)
+                    {
+                        final double amt = MathUtil.round2(total * weight(rec, s, religion) / weights);
+                        if (amt >= 0.01)
+                        {
+                            owed += amt;
+                            paid += payTown(state, n, s, amt, day);
+                        }
+                    }
+                }
+            }
+            if (owed >= 0.01)
+            {
+                st.paid.put(c.id, MathUtil.round2(MathUtil.clamp(paid / owed, 0, 1)));
+            }
+        }
+        st.paid.keySet().retainAll(charged);
+    }
+
+    private static double weight(final ReligionRecord rec, final Settlement s, final String religion)
+    {
+        final ReligionRecord.Town t = rec.towns.get(s.id);
+        return Math.max(1, t == null ? 0 : t.counts.getOrDefault(religion, 0));
+    }
+
+    /**
+     * Pays a town's purse for a custom. The capital's own purse is the faction's last source of funds, so when the treasury
+     * runs out the capital's purse simply keeps what it would pay itself: that counts as paid, and nothing moves.
+     */
+    static double payTown(final WorldState state, final Nation n, final Settlement s, final double amount, final long day)
+    {
+        double paid = Treasury.pay(state, n, Account.town(s.id), amount, day, Category.RELIGION);
+        if (paid + 1e-9 < amount && s.id != null && s.id.equals(n.capital))
+        {
+            paid += Math.min(amount - paid, Math.max(0, Market.purse(s, day)));
+        }
+        return MathUtil.round2(paid);
     }
 
     /** Design 2.2 and 3.4: the state religion follows the government unless chosen; a player faction without one takes the default. */
@@ -278,11 +454,18 @@ public final class ReligionDay
     static void simulatedTown(final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
                               final String religion, final double traits)
     {
-        simulatedTown(set, n, s, town, religion, traits, Service.NONE);
+        simulatedTown(set, n, s, town, religion, traits, 0, Service.NONE);
     }
 
     static void simulatedTown(final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
                               final String religion, final double traits, final Service service)
+    {
+        simulatedTown(set, n, s, town, religion, traits, 0, service);
+    }
+
+    /** {@code customs}: B_customs of the state religion's adherents today (design 3.2, Phase 2b). */
+    static void simulatedTown(final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
+                              final String religion, final double traits, final double customs, final Service service)
     {
         final int people = Math.max(0, s.population);
         Map<String, Integer> counts = Composition.scale(town.counts, people);
@@ -296,7 +479,7 @@ public final class ReligionDay
         for (final String t : counts.keySet())
         {
             final double d = town.devotion.getOrDefault(t, Devotion.START);
-            final double target = t.equals(religion) ? service.target(adherents, traits) : Devotion.target(0, 0, 0, 0);
+            final double target = t.equals(religion) ? service.target(adherents, customs, traits) : Devotion.target(0, 0, 0, 0);
             dev.put(t, Devotion.step(d, target, set.devotionRate()));
         }
         town.devotion = dev;
@@ -307,11 +490,18 @@ public final class ReligionDay
     static int realTown(final ReligionRecord rec, final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
                         final List<Citizen> list, final String religion, final double traits, final long day)
     {
-        return realTown(rec, set, n, s, town, list, religion, traits, Service.NONE, day);
+        return realTown(rec, set, n, s, town, list, religion, traits, 0, Service.NONE, day);
     }
 
     static int realTown(final ReligionRecord rec, final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
                         final List<Citizen> list, final String religion, final double traits, final Service service, final long day)
+    {
+        return realTown(rec, set, n, s, town, list, religion, traits, 0, service, day);
+    }
+
+    static int realTown(final ReligionRecord rec, final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
+                        final List<Citizen> list, final String religion, final double traits, final double customs, final Service service,
+                        final long day)
     {
         final Map<String, ReligionRecord.Faith> byName = new HashMap<>();
         final Map<String, Integer> existing = new LinkedHashMap<>();
@@ -402,7 +592,7 @@ public final class ReligionDay
                 continue;
             }
             final boolean served = !f.captive && f.tradition.equals(religion);
-            final double target = served ? service.target(adherents, traits) : Devotion.target(0, 0, 0, 0);
+            final double target = served ? service.target(adherents, customs, traits) : Devotion.target(0, 0, 0, 0);
             f.devotion = Devotion.step(f.devotion, target, set.devotionRate());
             if (f.captive)
             {

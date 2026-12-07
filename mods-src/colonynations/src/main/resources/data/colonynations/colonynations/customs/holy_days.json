@@ -1,0 +1,20 @@
+{
+  "tradition": "latin_christianity",
+  "kind": "festival",
+  "schedule": {
+    "times": 4,
+    "days": 1
+  },
+  "hours": 10,
+  "benefits": {
+    "happiness": 0.15,
+    "legitimacy": 1
+  },
+  "costs": {
+    "pause": 0.4,
+    "food": 0.1
+  },
+  "basis": "basis-religion-latin_christianity F9 F10",
+  "name": "colonynations.religion.custom.holy_days",
+  "desc": "colonynations.religion.custom.holy_days.desc"
+}
