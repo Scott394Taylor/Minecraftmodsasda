@@ -659,8 +659,8 @@ paths:
   damage not read into the rating). R-O42 (repair may rebuild the whole piece, `UNVERIFIED`, on the check list), R-O43
   (simulated pieces of a player outpost would get builder orders; none expected). R-O39 open (check list); R-O35, R-O36
   partly. Phase 2b is complete with it. `WorkOrderDecoration` is now listed in `docs/00-ground-truth.md` section 7.
-- Outposts Phase 3a (0.60.0-outposts3a, PR #81, CI pending; branch `claude/project-thread-y3grm8`, commit cc30a6a on
-  main 8368bfa; next free minor, Capitals PR #77 and Religion PR #78 still open and will renumber): supply and
+- Outposts Phase 3a (0.61.0-outposts3a, PR #81, CI pending; branch `claude/project-thread-y3grm8`, commit cc30a6a on
+  main 8368bfa, merged with main 3feaff5; renumbered from 0.60.0, which Capitals PR #77 took (0.60.0-capitals2b)): supply and
   isolation; as-built notes in outposts design 8.4 and 15. Roadmap row 3 split into 3a, 3b (effects 10.1 to 10.3 and
   10.5), 3c (window, panel type and icon, map marker, payload GameTest, design 6 step 3) (D-O64); siege objectives (8.1
   rule 3), surrender and abandonment (9.2) belong to 5a. Pure `outpost/Supply` (record `Day(cutOff, changed, starving,
@@ -836,6 +836,14 @@ paths:
   `capture_capital` justified by `claim` (no source until Outposts 5a) and, by Scott's D-C28 (card, 2026-12-07), also
   without a casus belli as a war of conquest (`Wars.NO_CB_GOALS`; AI wars come more often). `CessionTest` (7),
   pure 589/589; GameTest 10 `aCapitalIsCapturedAndCededButAPlayerColonyIsNot` (real player colony keeps owner and rank).
-  D-C28, D-C29, R-C42, R-C43. Next: Phase 2 part 2 (mitma, D-C18).
+  D-C28, D-C29, R-C42, R-C43. Merged as PR #74 (merge 33ae865, CI green).
+- Capital Settlements (spec 08) Phase 2 part 2 (0.60.0-capitals2b, renumbered from 0.53.0 after Outposts PRs #75 (0.55.0), #79 (0.56.0) and #80 (0.59.0) merged first; 0.57.0 and 0.58.0 stay unused; capitals design section 15.4): the Sapa Empire's
+  institution `mitma` is a mechanic (`capital/Mitma.java`; institution audit row `mechanic`, 63 mechanic / 7 waits after Religion's temple exemption).
+  A `Cession` listener (`CapitalService` adds it at start, `CapitalService.stop()` removes it): when a treaty gives an
+  AI faction with `mitma` a simulated town, floor(people x `capitals.mitmaShare` 0.25) leave for its other simulated
+  non-outpost towns (same climate first, else any; farthest first, in turn) and as many settlers come from its most
+  populous towns (each keeps 5, `Mitma.DONOR_FLOOR`); history event `INSTITUTION`. Config `capitals.mitma`,
+  `capitals.mitmaShare`. Source S4 of `basis-sapa_empire` (Davidson et al., Genes 12(2):215, 2021, sections 3.1-3.3).
+  `MitmaTest` (4), pure 632/632; GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (war of conquest -> peace -> mitma). D-C18 built, D-C30, R-C44. Next: Phase 3 (generator, `tools/capitalgen/`).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

@@ -54,8 +54,14 @@ EFFECTS = {
     "timar": "Output -5% in every town but the capital (its revenues go to the cavalry), but their war strength x1.1.",
 }
 
+# Capitals Phase 2 part 2 (docs/capitals/design.md 15.4, D-C18): the rule lives in capital/Mitma.java.
+EFFECTS["mitma"] = ("AI factions: when a peace treaty gives the faction a simulated town, a quarter of its people leave it "
+                    "for good for the faction's towns of the same climate, the farthest first, and as many settlers come "
+                    "in from its most populous towns (each keeps at least 5). Nobody returns.")
+
 # The faction history (a = institution id or "compensation", b = the other town or faction).
 HISTORY = {
+    "mitma": "resettlement (mitma) of %1$s",
     "royal_progress": "royal progress to %1$s",
     "council_of_ten": "the Council of Ten uncovered a plot",
     "cattle_wealth": "cattle raid on %1$s",

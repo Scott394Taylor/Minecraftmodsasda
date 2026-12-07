@@ -56,20 +56,41 @@ public final class CapitalService
     {
     }
 
+    /** Phase 2 part 2: the mitma institution hears every cession (design 15.4); one per server. */
+    private static com.aexm.colonynations.war.Cession.Listener mitma;
+
     static void applySettings()
     {
         Capitals.settings = NationsConfig.capitalSettings();
+        com.aexm.colonynations.capital.Mitma.settings = NationsConfig.mitmaSettings();
     }
 
-    /** First tick of a world: the cost hook and the records (silently: no event for factions that already existed). */
+    /** First tick of a world: the cost hook, the mitma listener and the records (silently: no event for existing factions). */
     static void start(final NationsService svc)
     {
         Capitals.costDistance = (from, to) -> cost(svc, from, to);
+        if (mitma != null)
+        {
+            com.aexm.colonynations.war.Cession.LISTENERS.remove(mitma);
+        }
+        mitma = com.aexm.colonynations.capital.Mitma.listener(svc::content);
+        com.aexm.colonynations.war.Cession.LISTENERS.add(mitma);
         final Capitals.Refresh r = Capitals.refresh(svc.state(), svc.state().day, Capitals.settings);
         if (!r.created().isEmpty() || !r.closed().isEmpty() || !r.mismatched().isEmpty())
         {
             svc.markDirty();
         }
+    }
+
+    /** Server stop: the mitma listener goes, its settings return to the defaults. */
+    static void stop()
+    {
+        if (mitma != null)
+        {
+            com.aexm.colonynations.war.Cession.LISTENERS.remove(mitma);
+            mitma = null;
+        }
+        com.aexm.colonynations.capital.Mitma.settings = com.aexm.colonynations.capital.Mitma.Settings.defaults();
     }
 
     /** Dawn, before the faction day: player settlements read from their colonies, then the records refreshed. */

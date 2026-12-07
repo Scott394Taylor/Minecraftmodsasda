@@ -628,6 +628,7 @@ person as an item).
 | `slots`, `citySlots` | 3, 0 | 7.1 |
 | `replaceCost`, `replaceCooldownDays` | 30, 20 | 7.5 |
 | `liberationReturns` | false | Q-C6 |
+| `mitma`, `mitmaShare` | true, 0.25 | 15.4 (built in Phase 2 part 2) |
 | `gen.runtime`, `gen.maxAttempts`, `gen.tickBudgetMicros` | true, 5, 1000 | 8.6 |
 
 Static settings applied each server tick, like Outposts' `Settings` (GT 13).
@@ -857,7 +858,56 @@ Built (sections 4.2 and 13, D-C19), as agreed with the Outposts thread on 2026-1
   real player colony (created with `IColonyManager#createColony`) held by an AI keeps its faction, its MineColonies
   owner and the owner's rank after a forced `cede_settlement`.
 
-Not built yet (Phase 2 part 2 and later): mitma (D-C18), captured core buildings (D-C5, with the core buildings in
+Not built in part 1: mitma (D-C18, part 2, section 15.4), captured core buildings (D-C5, with the core buildings in
 Phase 5), a player faction ceding or gaining a settlement (a later decision; MineColonies ownership is never moved,
 D-C6).
+
+### 15.4 Phase 2 part 2: mitma (0.60.0-capitals2b, 2026-12-07)
+
+The Sapa Empire's institution `mitma` ("Resettlement (Mitma)", government data since Government v2: "Conquered
+communities are moved among loyal settlements", source S4 of `basis-sapa_empire`) was the one institution in the
+audit waiting on spec 08. It is now a mechanic (`capital/Mitma.java`, institution audit row `mechanic`).
+
+- **Source.** S4: R. Davidson, L. Fehren-Schmitz and B. Llamas, "A Multidisciplinary Review of the Inka Imperial
+  Resettlement Policy and Implications for Future Investigations", *Genes* 12(2):215, 2021
+  (https://pmc.ncbi.nlm.nih.gov/articles/PMC7913103/), sections 3.1 to 3.3. Section 3.1: mitmaqkuna were "groups of
+  people permanently resettled from one province to another for purposes of political control and cultural
+  homogenisation". Section 3.2: by Cobo's account a conquered province gave up families and received a similar number
+  from other provinces "so that the provincial population remained constant"; the numbers are debated, and scholars
+  agree that between a quarter and a third of the Andean population was relocated. Section 3.3: groups likely to
+  rebel were moved to "distant regions"; people were moved from more populous to less densely populated areas, and
+  into a climate similar to their own.
+- **When.** A `Cession` listener (`CapitalService` registers `Mitma.listener` at server start and removes it at
+  stop): a cession gives an AI faction a town, the faction's government has `mitma` (`Institutions.has`), the town is
+  simulated (`ABSTRACT`), and `capitals.enabled` and `capitals.mitma` are on. A materialized colony's people are its
+  MineColonies citizens, which mitma never moves. A player's faction gains no town by treaty (D-C29), so mitma is for
+  AI factions only.
+- **Out.** k = floor(the town's people × `capitals.mitmaShare`, 0.25) leave it for good. They go to the faction's other
+  simulated towns that are not outposts, those of the town's climate first (any of them when none shares it, since S4
+  3.3 says "it is not known to what extent" the climate rule held), the farthest first, one at a time in turn.
+- **In.** As many settlers come from the faction's most populous towns, one at a time from the town with the most
+  people (ties: the id last in order), each donor keeping at least 5 (`Mitma.DONOR_FLOOR`). With too few to spare,
+  fewer come. Nobody is lost or made, and nobody returns (S4 3.1, "permanently").
+- **Record.** The faction's history gains an `INSTITUTION` event ("resettlement (mitma) of <town>"); no news line.
+- **Worked example** (`MitmaTest`, the first test). The Inca faction holds Cuzco (60 people, highland, x 0), Far (12,
+  highland, x 2000) and Coast (30, temperate, x 900) and gains a highland town (40, x 500). k = floor(40 × 0.25) = 10.
+  The highland towns, farthest first: Far (1,500 blocks away), then Cuzco (500); in turn, 5 go to each (Far 17, Cuzco
+  65; Coast keeps 30). Then 10 settlers come one at a time from the most populous town, Cuzco, all 10 (Cuzco 55).
+  The town keeps 40; the faction keeps 142. The 5 who went to Cuzco and the 10 who came from it are different people,
+  which a count of people does not show.
+- **Labeled simplifications.** The share is game balance applied per conquest (S4 gives a total across the empire,
+  not a share per province). The documented aims (breaking up groups likely to rebel, settlers set above the local
+  people as an upper class, local competition) and the rule that mitmaqkuna keep making and wearing their own clothing
+  style (S4, in its review of the genetic evidence) have no town-level rule in the game, so only the moves are
+  modelled. The farthest-first order reads "distant regions"; the donor floor is game balance (D-C30).
+- **Config.** `capitals.mitma` (true) and `capitals.mitmaShare` (0.25, 0 to 1).
+- **Government tab.** The institution's row says it acts in play and shows its effect line
+  (`colonynations.institution.effect.mitma`) while `capitals.enabled` and `capitals.mitma` are on, and "switched off in
+  the config" otherwise (`GovernmentService`; the other institutions follow the institutions' own switch).
+- **Tests.** `MitmaTest` (4): the worked example; another climate when none shares it, and a donor's floor; only AI
+  factions with the institution and only simulated towns, with each switch off; a cession to the Sapa Empire runs it
+  through the listener. Pure suite 632/632 (after merging main with Religion 2b part 2 and Outposts 2b parts 2, 3a and 3b). GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (batch
+  `colonynations_capital`): on the live server, a war of conquest for a capital (no casus belli, D-C28) ends in a peace
+  through `WarService.peace` that cedes it to a Sapa Empire faction, and the live listener moves the same numbers as the
+  worked example.
 
