@@ -67,6 +67,8 @@ public final class EconomyRecord
     public Map<String, Double> payroll = new LinkedHashMap<>();
     /** Per "settlementId|citizen": what the citizen last bought and its purchasing power (design 10.2, 10.3). */
     public Map<String, com.aexm.colonynations.economy.citizen.CitizenTrade.State> citizens = new LinkedHashMap<>();
+    /** Per settlement id: the last day its citizens were paid. */
+    public Map<String, Long> paydays = new LinkedHashMap<>();
 
     /** A faction's exchange-mode state: the government seen at the last dawn and the transition it started. */
     public static final class ModeState
@@ -160,5 +162,6 @@ public final class EconomyRecord
         payroll.values().removeIf(v -> v == null || !(v > 0));
         if (citizens == null) citizens = new LinkedHashMap<>();
         citizens.values().removeIf(java.util.Objects::isNull);
+        if (paydays == null) paydays = new LinkedHashMap<>();
     }
 }

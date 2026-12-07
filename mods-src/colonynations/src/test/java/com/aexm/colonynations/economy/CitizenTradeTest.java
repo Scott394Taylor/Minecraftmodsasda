@@ -169,4 +169,30 @@ class CitizenTradeTest
         assertEquals(Account.payroll("c"), Account.parse(Account.payroll("c").key()));
         assertEquals("c", Account.household("c", "n").settlementId());
     }
+
+    @Test
+    void aLevelLMarketRunsLBatchesOfEightAMinuteAtItsOwnPhase()
+    {
+        for (final String id : List.of("s9", "aExampleTown", "x"))
+        {
+            for (int level = 1; level <= com.aexm.colonynations.economy.market.MarketHut.MAX_LEVEL; level++)
+            {
+                int runs = 0;
+                for (long t = 0; t < 10 * CitizenTrade.BATCH_TICKS; t++)
+                {
+                    if (CitizenTrade.due(id, level, t))
+                    {
+                        runs++;
+                        assertTrue(CitizenTrade.slot(id, t), "due only on a slot tick");
+                        assertEquals(CitizenTrade.phase(id), Math.floorMod(t, CitizenTrade.SLOT_TICKS));
+                    }
+                }
+                assertEquals(10 * level, runs, id + " level " + level);
+                assertEquals(com.aexm.colonynations.economy.market.MarketHut.served(level), level * CitizenTrade.PER_BATCH,
+                    "8 L citizens a minute, 8 a batch");
+            }
+        }
+        assertEquals(0, java.util.stream.LongStream.range(0, CitizenTrade.BATCH_TICKS).filter(t -> CitizenTrade.due("s9", 0, t)).count(),
+            "an unbuilt Market never trades");
+    }
 }

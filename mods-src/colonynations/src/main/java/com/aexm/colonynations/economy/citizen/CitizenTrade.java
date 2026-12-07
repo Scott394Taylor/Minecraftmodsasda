@@ -34,6 +34,33 @@ import java.util.Map;
  */
 public final class CitizenTrade
 {
+    /** design 10.2: the polling minute; a Market of level L runs L batches in it. */
+    public static final int BATCH_TICKS = 1200;
+    /** Ticks between batch slots: one slot per Market level each minute, a level L Market uses the first L. */
+    public static final int SLOT_TICKS = BATCH_TICKS / com.aexm.colonynations.economy.market.MarketHut.MAX_LEVEL;
+    /** design 10.2 and 18.3: at most 8 citizens in one batch (one tick). */
+    public static final int PER_BATCH = 8;
+
+    /** A settlement's phase within a slot, so colonies do not all trade on the same tick. */
+    public static int phase(final String settlementId)
+    {
+        return Math.floorMod(settlementId.hashCode() * 31 + 37, SLOT_TICKS);
+    }
+
+    /** Whether tick {@code ticks} is one of this settlement's slot ticks (cheap filter before any colony lookup). */
+    public static boolean slot(final String settlementId, final long ticks)
+    {
+        return Math.floorMod(ticks - phase(settlementId), SLOT_TICKS) == 0;
+    }
+
+    /** Whether a level {@code level} Market of this settlement runs a batch on tick {@code ticks}: L slots a minute. */
+    public static boolean due(final String settlementId, final int level, final long ticks)
+    {
+        final long t = ticks - phase(settlementId);
+        return Math.floorMod(t, SLOT_TICKS) == 0
+            && Math.floorMod(Math.floorDiv(t, SLOT_TICKS), com.aexm.colonynations.economy.market.MarketHut.MAX_LEVEL) < com.aexm.colonynations.economy.market.MarketHut.served(level) / PER_BATCH;
+    }
+
     private CitizenTrade()
     {
     }
