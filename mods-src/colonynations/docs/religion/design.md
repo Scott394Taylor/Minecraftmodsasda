@@ -391,6 +391,8 @@ Player factions follow their government's row; without a government, their state
   its goal weight × free slots × (a target of another religion within 600 blocks with relation not Hostile) passes 1,
   once per review (10 days).
 
+As built in Phase 4a: section 18 (readings D-R38).
+
 ### 6.3 Policies toward other religions
 
 | Policy | Effect on minorities | Conversion boost P_to (to the state religion) | Minority growth P_from | k (section 3.3) | Allowed for | Basis |
@@ -1081,3 +1083,122 @@ runs, so the budget is met in two runs and missed by 0.01 ms in the slowest. Tha
   outcome must equal the formula computed by the test from the colony, and the town's converts line must match. Round B
   (base 1000, every chance 1): everyone with a chance converts, today's converts do not roll again. The test sets
   `Spread.settings` for its own tick only.
+
+## 18. Phase 4a as built (0.63.0-religion4a)
+
+Phase 4 is split in two. Phase 4a sends missionaries and apostles: missions and congregations (sections 6.1 and 6.2),
+their channels in the conversion formula (7.1), the AI reading Goals' `send_missionaries`, `ConversionEvent` and
+`CongregationFoundedEvent` (9.2), and spec 07's two GameTests. Phase 4b brings the policies' costs and exits, policy
+changes, the conquest factors of 6.4, the institutions `conquest_conversion` and `communal_autonomy`, and worked
+example 3. Readings are D-R38.
+
+### 18.1 Who sends, and how many (pure `religion/Missions`)
+
+- **Row:** the faction's state religion must have a missionary (or apostle) row for its government in the
+  `traditions/` data (the table of 6.1). A faction without a government (a player's) uses the tradition's type: a
+  universalizing or mixed tradition with at least one row gives its first row.
+- **Ethnic traditions never send:** they have no rows (validator rule 2), and `Missions.row` returns none for them.
+  Apostles also need a universalizing tradition in code (spec 07 section 4.2), so a mixed tradition never founds a
+  congregation even if its data gained a row (D-R38). The Shogunate and the Mining Free Town have no rows (6.1). The
+  Sultanate's dervishes and lodge founders (`scope` `own_and_conquered`) work only in its own towns until Phase 4b
+  records conquests.
+- **Slots:** each built temple gives missionary slots 0, 1, 1, 2, 2 and apostle slots 0, 0, 0, 1, 2 for levels 1 to 5
+  (4.1); real colonies count their built temples, simulated towns their building records. A mission holds one
+  missionary slot of the town that sent it until it ends. A faction keeps as many standing congregations as it has
+  apostle slots in all its temples (D-R38).
+
+### 18.2 Missions
+
+A mission is refused, in this order, when: Religion, `religion.conversion` or `religion.missions` is off (`off`); the
+sender has ended (`ended`); it has no state religion (`no_religion`) or no row (`no_row`); the target is not a standing
+settlement of a standing faction (`unknown_target`); it is the sender's own town (`own_town`), or a foreign town for a
+sender whose row works only at home (`scope`); the two factions are at war (`at_war`); the host's standing toward the
+sender is Hostile (`hostile`); the host's policy gives the tradition P_from = 0, that is the Shogunate's
+`registration_ban` (`banned`); nobody in the town could convert to it (`nothing_to_do`); the sender has no free
+missionary slot (`no_slot`) or less than `missionInfluence` (5) Influence (`influence`). Each refusal has a lang line
+`colonynations.religion.mission.fail.<id>`.
+
+Otherwise the town with a free slot nearest the target sends a missionary for `missionDays` (30): the sender pays 5
+Influence and the mission counts on days start to start + 29. The target gets channel strength `K_m = 1 - 0.5^n` for its
+n missions of that tradition (7.1), added to the border pull, so `K_b = x_b u_b + pull_b + K_m + K_g`. While the
+missionary is out, its home town's temples count one clergy worker fewer for devotion coverage (3.2), taken from the
+highest level first. This replaces D-R19's pause of a real worker (D-R38).
+
+**Worked example 2 with a real mission (`MissionsTest`).** A Monarchy with two towns, temples of level 2 and 3 (one
+missionary slot each), sends a friar to a Jarldom town of 30 Norse at devotion 50, more than 600 blocks away (no border
+pull): K = 0.5, H = 0.5, P_from (toleration) = 1, so p = 0.01 x 0.5 x 0.5 x 1 x 0.5 x 1 = 0.00125 a day, 0.0375 converts
+a day. The other temple sends a second friar: K = 1 - 0.25 = 0.75; a third is refused `no_slot`. At a base so high that every chance is 1, the town with the
+missions turns Latin on the next run and a Norse town without one converts nobody.
+
+### 18.3 Congregations
+
+A congregation passes the same checks (with the apostle row and `religion.congregations`), then is refused when the
+tradition already has one in that town (`exists`); the host holds the tradition as its state religion and is not the
+sender (`host_religion`: a congregation is founded among people of another state religion); the tradition has less
+than 10% of the town (`share`); the sender has no free apostle slot (`no_slot`), less than `congregationInfluence` (20)
+Influence (`influence`) or less than `congregationEmeralds` (10) in `Treasury.funds` (`funds`). Founding pays the
+Influence and the emeralds (`Treasury.spend`, category `RELIGION`). It gives `K_g = 0.5` while it stands, and closes
+when its town or founder ends, when the host's policy bans its tradition, or when the host takes its tradition as
+state religion. Congregations are abstract everywhere: no chapel is placed (D-R38; 6.2's chapel in an AI real colony
+had no verified placement path).
+
+Example (`MissionsTest`): a Monarchy with a level-4 temple (one apostle slot) founds a Latin congregation in a Jarldom
+town of 27 Norse and 3 Latin, paying 20 Influence and 10 emeralds; a second one there is refused `exists`, and one in
+Venice (Latin state religion) is refused `host_religion`.
+
+### 18.4 The AI (design 6.2)
+
+On its review day (every `missionReviewDays`, 10, offset by its id's hash), an AI faction sends one mission when the goal
+weight of `send_missionaries` times its free missionary slots is more than 1, to the nearest settlement within
+`missionRadius` (600 blocks, same dimension) that passes the checks; it founds one congregation the same way with its
+free apostle slots. Without a goal a faction needs two free slots; a faction whose goal is `faith_propagation` (weight
+2.0) acts with one. The review runs once a day (`ReligionRecord.missionsDay`), so running the religion day again
+(`religion now`) sends nobody twice. The missions step runs before conversion, so a mission counts from its first day
+(section 10.1 listed missions after conversion; D-R38).
+
+### 18.5 Events, news, API
+
+- `ConversionEvent` (cancellable, `api/event`): asked through `Spread.Veto`, which `core/ReligionService` installs, before
+  a conversion applies: once for each real citizen who converts (its UUID and one move) and once for each simulated town
+  and day with all its moves (citizen null). Cancelled, none of the event's moves happen that day (7.2).
+- `CongregationFoundedEvent` (`api/event`): after a congregation is recorded, by the AI or by command.
+- News: the members of a player's faction hear when another faction's mission or congregation comes to one of their
+  towns (also in their ledger).
+
+### 18.6 Config, commands, save
+
+- Config `religion`: `missions` (true), `missionDays` (30), `missionInfluence` (5), `congregations` (true),
+  `congregationInfluence` (20), `congregationEmeralds` (10), `missionReviewDays` (10), `missionRadius` (600). Off: none
+  is sent or founded and none counts (their channels and the missing clergy go too).
+- Commands (admin): `/colonynations religion missions` lists missions and congregations; `religion mission <faction>
+  <settlement>` and `religion congregation <faction> <settlement>` send or found one now and name the refusal; `religion
+  town <id>` lists the missions and congregations there. Players get the window in Phase 5b.
+- Save: `ReligionRecord.missions`, `congregations`, `nextId` and `missionsDay`, repaired on load (broken entries are
+  dropped); record version 1, schema 2.
+
+### 18.7 Performance (Rule 5)
+
+`MissionsTest#sixtyFactionsReviewMissionsCheaply` (60 factions of 12 governments, 180 simulated towns on a 400-block
+grid, temples of level 5 and 3, every faction with the faith goal; after a 60-day warm-up, sandbox 2026-12-07): three
+runs measured the missions step alone at 0.258, 0.192 and 0.206 ms a day (budget 1 ms, a game choice); the whole
+religion day at 3.197, 2.344 and 2.207 ms with missions and congregations against 1.801, 1.754 and 1.617 ms with both
+off (the difference also holds the extra conversion chances the channels add). After 30 days 75 missions were out and
+23 congregations stood. The test fails only above 10 ms because CI runners vary up to about 2.5x.
+
+### 18.8 Tests
+
+- `MissionsTest` (10): every refusal has a lang line; slots and rows by government (ethnic, Shogunate, Mining Free Town,
+  player without government); worked example 2 with a real mission, two missions, and the run converting only where a
+  mission is; the refusals of 18.2 (war, Hostile, ban, scope, influence, off, ended); congregations (share, cost, exists,
+  host religion, closing on a ban and on adoption) and, for every tradition and government in the data, no apostle row
+  outside universalizing traditions and no missionary row for ethnic ones; the AI's review (no goal and one slot: none;
+  faith goal: one, nearest first, once a day; the Jarldom with a level 5 temple and the faith goal never sends);
+  missionaries away lower devotion; the veto (per real citizen, per simulated town); the save; the cost.
+- GameTests `MissionGameTests` (batch `colonynations_mission`, X 292000): `ethnicTraditionsNeverSendMissionaries` (one AI
+  faction for each government with an ethnic state religion, each with a level 5 temple, the faith goal, Influence and
+  emeralds, on its review day next to towns of other religions; a Latin Monarchy with one slot sends the only mission;
+  every ethnic faction is refused `no_row`; a ConversionEvent listener cancels a test conversion) and
+  `apostlesFoundCongregationsOnlyForUniversalizingTraditions` (one AI faction for each of the 13 governments around a host
+  town where every tradition has 10%; every congregation founded is universalizing and posts `CongregationFoundedEvent`;
+  every faction with an ethnic or mixed state religion is refused `no_row`). `ConversionGameTests` now also checks that
+  no mission or congregation pulls on its town.

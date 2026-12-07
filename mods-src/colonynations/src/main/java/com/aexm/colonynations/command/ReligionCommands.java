@@ -8,6 +8,7 @@ import com.aexm.colonynations.core.ReligionService;
 import com.aexm.colonynations.core.ServiceKeeper;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.religion.Missions;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
 import com.aexm.colonynations.religion.ReligionRecord;
@@ -27,7 +28,8 @@ import java.util.Map;
 /**
  * {@code /colonynations religion ...} (Religion, spec 07, Phase 1; admin, docs/religion/design.md section 9.3): a
  * faction's state religion, policy, share and Stability term with its settlements' make-up; one settlement; the number
- * of citizens with a record; run today's religion day now; set a faction's state religion.
+ * of citizens with a record; run today's religion day now; set a faction's state religion; Phase 4a: list missions and
+ * congregations, send a mission or found a congregation for a faction.
  */
 public final class ReligionCommands
 {
@@ -43,7 +45,12 @@ public final class ReligionCommands
             .then(Commands.literal("citizens").executes(ReligionCommands::citizens))
             .then(Commands.literal("now").executes(ReligionCommands::now))
             .then(Commands.literal("set").then(Commands.argument("faction", StringArgumentType.word())
-                .then(Commands.argument("tradition", StringArgumentType.word()).executes(ReligionCommands::set))));
+                .then(Commands.argument("tradition", StringArgumentType.word()).executes(ReligionCommands::set))))
+            .then(Commands.literal("missions").executes(ReligionCommands::missions))
+            .then(Commands.literal("mission").then(Commands.argument("faction", StringArgumentType.word())
+                .then(Commands.argument("settlement", StringArgumentType.word()).executes(ctx -> send(ctx, false)))))
+            .then(Commands.literal("congregation").then(Commands.argument("faction", StringArgumentType.word())
+                .then(Commands.argument("settlement", StringArgumentType.word()).executes(ctx -> send(ctx, true)))));
     }
 
     private static NationsService service(final CommandContext<CommandSourceStack> ctx)
@@ -162,6 +169,23 @@ public final class ReligionCommands
             }
             say(ctx, "colonynations.command.religion.converts", conv);
         }
+        // Phase 4a: missions in this town and congregations standing here (design 18).
+        final ReligionRecord rec = svc.state().religion;
+        for (final ReligionRecord.Mission m : rec.missions)
+        {
+            if (s.id.equals(m.target))
+            {
+                say(ctx, "colonynations.command.religion.mission_here", nationName(svc, m.faction), ReligionService.name(svc, m.tradition),
+                    m.end - svc.state().day);
+            }
+        }
+        for (final ReligionRecord.Congregation g : rec.congregations)
+        {
+            if (s.id.equals(g.settlement))
+            {
+                say(ctx, "colonynations.command.religion.congregation_here", nationName(svc, g.faction), ReligionService.name(svc, g.tradition), g.day);
+            }
+        }
         // Phase 2a: each built temple of a real colony and its clergy with their titles (design 4.2).
         for (final ReligionService.TempleView v : ReligionService.templeViews(svc, s))
         {
@@ -246,6 +270,65 @@ public final class ReligionCommands
         }
         final ReligionDay.Result r = ReligionService.run(svc);
         say(ctx, "colonynations.command.religion.ran", r.towns(), r.citizens(), r.changes().size());
+        return 1;
+    }
+
+    private static Object nationName(final NationsService svc, final String id)
+    {
+        final Nation n = svc.state().nation(id);
+        return n == null ? id : DiplomacyService.name(n);
+    }
+
+    /** Phase 4a: every mission out and every standing congregation (design 18). */
+    private static int missions(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final ReligionRecord rec = svc.state().religion;
+        say(ctx, "colonynations.command.religion.missions", rec.missions.size(), rec.congregations.size());
+        for (final ReligionRecord.Mission m : rec.missions)
+        {
+            final Settlement t = svc.state().settlement(m.target);
+            say(ctx, "colonynations.command.religion.mission_line", m.id, nationName(svc, m.faction), ReligionService.name(svc, m.tradition),
+                t == null ? m.target : t.name, m.from == null ? "-" : m.from, m.end - svc.state().day);
+        }
+        for (final ReligionRecord.Congregation g : rec.congregations)
+        {
+            final Settlement t = svc.state().settlement(g.settlement);
+            say(ctx, "colonynations.command.religion.congregation_line", g.id, nationName(svc, g.faction), ReligionService.name(svc, g.tradition),
+                t == null ? g.settlement : t.name, g.day);
+        }
+        return 1;
+    }
+
+    /** Phase 4a (admin, until the Phase 5b window): a faction sends a mission or founds a congregation now. */
+    private static int send(final CommandContext<CommandSourceStack> ctx, final boolean congregation)
+    {
+        final NationsService svc = service(ctx);
+        final Nation n = svc == null ? null : nation(ctx, svc);
+        if (n == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "settlement");
+        final Settlement target = svc.state().settlement(id);
+        if (target == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+            return 0;
+        }
+        final Missions.Check c = congregation ? ReligionService.congregation(svc, n, target) : ReligionService.mission(svc, n, target);
+        if (!c.ok())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.religion.mission.fail." + c.failure().id(), DiplomacyService.name(n),
+                target.name));
+            return 0;
+        }
+        say(ctx, congregation ? "colonynations.command.religion.founded" : "colonynations.command.religion.sent", DiplomacyService.name(n),
+            ReligionService.name(svc, c.tradition()), target.name);
         return 1;
     }
 

@@ -66,11 +66,17 @@ public final class ReligionDay
     {
     }
 
-    public record Result(boolean ran, List<Change> changes, int towns, int citizens, int converts)
+    /** {@code missions}: Phase 4a (design 18), what the missions step did today (sent, founded, ended, closed). */
+    public record Result(boolean ran, List<Change> changes, int towns, int citizens, int converts, Missions.Day missions)
     {
         public Result(final boolean ran, final List<Change> changes, final int towns, final int citizens)
         {
-            this(ran, changes, towns, citizens, 0);
+            this(ran, changes, towns, citizens, 0, Missions.Day.NONE);
+        }
+
+        public Result(final boolean ran, final List<Change> changes, final int towns, final int citizens, final int converts)
+        {
+            this(ran, changes, towns, citizens, converts, Missions.Day.NONE);
         }
     }
 
@@ -179,6 +185,11 @@ public final class ReligionDay
         // Phase 3 (design 17): the pull across borders comes from the shares of yesterday's run, before any town changes.
         final Spread.Settings spread = Spread.settings;
         final Map<String, Map<String, Double>> pulls = spread.enabled() ? Spread.borderPull(state, content, spread, borders) : Map.of();
+        // Phase 4a (design 18): missions end, congregations close, AI factions send and found; then their channels join
+        // the pull (K = contact + border + K_m + K_g, design 7.1) and missionaries out are missing from their temples.
+        final Missions.Day mday = Missions.day(state, content, temples, day);
+        final Map<String, Map<String, Double>> pull = spread.enabled() ? withChannels(pulls, Missions.channels(rec, day)) : pulls;
+        final Map<String, Integer> away = Missions.away(rec, day);
         for (final Nation n : state.nations.values())
         {
             if (n.ended())
@@ -198,7 +209,7 @@ public final class ReligionDay
             for (final Settlement s : holdings)
             {
                 final List<Temple> built = temples != null && temples.containsKey(s.id) ? temples.get(s.id) : recordedTemples(s);
-                services.put(s.id, Service.of(built));
+                services.put(s.id, Service.of(Missions.lessAway(built, away.getOrDefault(s.id, 0))));
             }
             final boolean keeps = keepsCustoms(set, n, religion);
             if (keeps)
@@ -222,7 +233,7 @@ public final class ReligionDay
                     ? Customs.today(content, religion, town.devotion.getOrDefault(religion, Devotion.START), day, set, st.paid)
                         .getOrDefault("devotion", 0.0)
                     : 0;
-                final Conversion conv = spread.enabled() ? new Conversion(content, spread, s.id, pulls.get(s.id), st.policy, day) : null;
+                final Conversion conv = spread.enabled() ? new Conversion(content, spread, s.id, pull.get(s.id), st.policy, day) : null;
                 if (list != null)
                 {
                     citizens += realTown(rec, set, n, s, town, list, religion, traits, customs, service, conv, day);
@@ -258,7 +269,20 @@ public final class ReligionDay
         rec.faiths.values().removeIf(f -> day - f.seenDay > FORGET_DAYS);
         rec.day = day;
         Religion.publishMinorities(minor);
-        return new Result(true, changes, towns, citizens, converts);
+        return new Result(true, changes, towns, citizens, converts, mday);
+    }
+
+    /** The border pull with the missions' and congregations' channels added (sum per settlement and tradition). */
+    static Map<String, Map<String, Double>> withChannels(final Map<String, Map<String, Double>> pulls, final Map<String, Map<String, Double>> channels)
+    {
+        if (channels.isEmpty())
+        {
+            return pulls;
+        }
+        final Map<String, Map<String, Double>> out = new HashMap<>();
+        pulls.forEach((k, v) -> out.put(k, new LinkedHashMap<>(v)));
+        channels.forEach((k, v) -> v.forEach((t, x) -> out.computeIfAbsent(k, y -> new LinkedHashMap<>()).merge(t, x, Double::sum)));
+        return out;
     }
 
     private static int total(final Map<String, Integer> m)
@@ -765,8 +789,13 @@ public final class ReligionDay
                 moves.add(new String[] {c.uuid(), f.tradition, to});
             }
         }
+        final Spread.Veto veto = Spread.veto;
         for (final String[] m : moves)
         {
+            if (veto != null && veto.cancels(conv.settlement(), m[0], Map.of(m[1], Map.of(m[2], 1))))
+            {
+                continue;
+            }
             final ReligionRecord.Faith f = rec.faiths.get(m[0]);
             f.tradition = m[2];
             f.devotion = Spread.CONVERT_DEVOTION;

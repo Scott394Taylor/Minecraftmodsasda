@@ -1,6 +1,8 @@
 package com.aexm.colonynations.core;
 
 import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.api.event.CongregationFoundedEvent;
+import com.aexm.colonynations.api.event.ConversionEvent;
 import com.aexm.colonynations.api.event.StateReligionChangedEvent;
 import com.aexm.colonynations.clergy.BuildingTemple;
 import com.aexm.colonynations.clergy.ClergyLook;
@@ -13,9 +15,11 @@ import com.aexm.colonynations.diplomacy.LedgerEntry;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.religion.Missions;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
 import com.aexm.colonynations.religion.ReligionRecord;
+import com.aexm.colonynations.religion.Spread;
 import com.aexm.colonynations.religion.Temples;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
@@ -50,10 +54,22 @@ public final class ReligionService
     {
     }
 
-    static void applySettings()
+    private static NationsService vetoFor;
+
+    static void applySettings(final NationsService svc)
     {
         Religion.settings = NationsConfig.religionSettings();
-        com.aexm.colonynations.religion.Spread.settings = NationsConfig.spreadSettings();
+        Spread.settings = NationsConfig.spreadSettings();
+        Missions.settings = NationsConfig.missionSettings();
+        // Phase 4a (design 7.2, 18): conversions ask the bus first (ConversionEvent, cancellable).
+        if (vetoFor != svc || Spread.veto == null)
+        {
+            vetoFor = svc;
+            Spread.veto = (settlement, citizen, moves) -> {
+                final Settlement s = svc.state().settlement(settlement);
+                return NeoForge.EVENT_BUS.post(new ConversionEvent(settlement, s == null ? null : s.nation, citizen, moves)).isCanceled();
+            };
+        }
     }
 
     static void onNewDay(final NationsService svc)
@@ -74,11 +90,80 @@ public final class ReligionService
             NeoForge.EVENT_BUS.post(new StateReligionChangedEvent(c.faction(), c.from(), c.to()));
             news(svc, c);
         }
+        for (final ReligionRecord.Mission m : r.missions().sent())
+        {
+            arrived(svc, m.faction, m.target, m.tradition, "colonynations.news.religion.mission");
+        }
+        for (final ReligionRecord.Congregation g : r.missions().founded())
+        {
+            NeoForge.EVENT_BUS.post(new CongregationFoundedEvent(g.id, g.faction, g.settlement, g.tradition));
+            arrived(svc, g.faction, g.settlement, g.tradition, "colonynations.news.religion.congregation");
+        }
         if (r.ran())
         {
             svc.markDirty();
         }
         return r;
+    }
+
+    /**
+     * Phase 4a (design 6.2, 18; admin command until the Phase 5b window): {@code sender} sends a missionary to
+     * {@code target}. The check's failure says why not; on success the mission is recorded and paid.
+     */
+    public static Missions.Check mission(final NationsService svc, final Nation sender, final Settlement target)
+    {
+        final WorldState state = svc.state();
+        final Map<String, List<ReligionDay.Temple>> temples = temples(state);
+        final Missions.Check c = Missions.mission(state, svc.content(), sender, target, temples, state.day);
+        if (c.ok() && Missions.send(state, svc.content(), sender, target, temples, state.day) != null)
+        {
+            arrived(svc, sender.id, target.id, c.tradition(), "colonynations.news.religion.mission");
+            svc.markDirty();
+        }
+        return c;
+    }
+
+    /** Phase 4a: {@code sender}'s apostle founds a congregation in {@code target}; posts {@link CongregationFoundedEvent}. */
+    public static Missions.Check congregation(final NationsService svc, final Nation sender, final Settlement target)
+    {
+        final WorldState state = svc.state();
+        final Map<String, List<ReligionDay.Temple>> temples = temples(state);
+        final Missions.Check c = Missions.congregation(state, svc.content(), sender, target, temples, state.day);
+        final ReligionRecord.Congregation g = c.ok() ? Missions.found(state, svc.content(), sender, target, temples, state.day) : null;
+        if (g != null)
+        {
+            NeoForge.EVENT_BUS.post(new CongregationFoundedEvent(g.id, g.faction, g.settlement, g.tradition));
+            arrived(svc, g.faction, g.settlement, g.tradition, "colonynations.news.religion.congregation");
+            svc.markDirty();
+        }
+        return c;
+    }
+
+    /** News for the player faction that holds {@code settlement}: another faction's mission or congregation came there. */
+    private static void arrived(final NationsService svc, final String sender, final String settlement, final String tradition, final String key)
+    {
+        final WorldState state = svc.state();
+        final Settlement s = state.settlement(settlement);
+        final Nation host = s == null ? null : state.nation(s.nation);
+        final Nation from = state.nation(sender);
+        if (host == null || from == null || host.isAi() || host.ended() || host.id.equals(from.id))
+        {
+            return;
+        }
+        final TraditionDef t = svc.content().traditions.get(tradition);
+        state.log(new LedgerEntry(state.day, host.id, from.id, key,
+            List.of(Ledger.nation(from.id), t == null ? "-" : Ledger.key(t.name), Ledger.town(s.id))), DiplomacyService.cap());
+        final Component text = Component.translatable(key, DiplomacyService.name(from), name(svc, tradition), s.name)
+            .withStyle(ChatFormatting.AQUA);
+        final Set<String> to = new HashSet<>(host.members.keySet());
+        if (host.ownerUuid != null)
+        {
+            to.add(host.ownerUuid);
+        }
+        for (final String uuid : to)
+        {
+            svc.diplomacy().tell(uuid, text);
+        }
     }
 
     /** Admin: sets a faction's state religion; it no longer follows the government. False for an unknown faction or tradition. */

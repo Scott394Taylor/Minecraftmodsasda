@@ -7,8 +7,8 @@ import java.util.Map;
  * Religion's saved state (spec 07; docs/religion/design.md section 3.1), {@code WorldState.religion}. Record version 1;
  * the save schema stays 2 (an additive field, as {@code WorldState.outposts}). Plain data so it saves as JSON with the
  * rest of the world state; an older save loads it as null and {@code WorldStateJson.repair} puts in an empty one.
- * Missions, congregations and paused citizens come with Phases 2b and 4 as new fields (Phase 2b part 1 added the
- * customs fields of {@link State}; an older save loads them as null and {@link #repair()} fills them).
+ * Phase 2b part 1 added the customs fields of {@link State}, Phase 4a (design 18) the missions and congregations; an
+ * older save loads them as null and {@link #repair()} fills them.
  */
 public final class ReligionRecord
 {
@@ -23,6 +23,14 @@ public final class ReligionRecord
     public Map<String, Town> towns = new LinkedHashMap<>();
     /** Every faction by id: its state religion and policy. */
     public Map<String, State> states = new LinkedHashMap<>();
+    /** Phase 4a (design 18): missions still out; the daily run drops ended ones. */
+    public java.util.List<Mission> missions = new java.util.ArrayList<>();
+    /** Phase 4a: standing congregations abroad (and Ottoman lodges at home). */
+    public java.util.List<Congregation> congregations = new java.util.ArrayList<>();
+    /** Next number for a mission or congregation id ("rm" / "rc" + number). */
+    public long nextId = 1;
+    /** Day the AI factions last reviewed missions (-1: never), so a second run on the same day sends nobody twice. */
+    public long missionsDay = -1;
 
     public static final class Faith
     {
@@ -76,6 +84,30 @@ public final class ReligionRecord
         public Map<String, Double> paid = new LinkedHashMap<>();
     }
 
+    /** Phase 4a (design 6.2, 18): one missionary sent from {@code from} to {@code target} for days start to end - 1. */
+    public static final class Mission
+    {
+        public String id;
+        public String tradition;
+        public String faction;
+        /** Home settlement whose temple gave the missionary slot. */
+        public String from;
+        public String target;
+        public long start;
+        /** First day it no longer counts. */
+        public long end;
+    }
+
+    /** Phase 4a (design 6.2, 18): a congregation an apostle of {@code faction} founded in {@code settlement}. */
+    public static final class Congregation
+    {
+        public String id;
+        public String tradition;
+        public String faction;
+        public String settlement;
+        public long day;
+    }
+
     public State state(final String faction)
     {
         return faction == null ? null : states.get(faction);
@@ -92,6 +124,11 @@ public final class ReligionRecord
         if (faiths == null) faiths = new LinkedHashMap<>();
         if (towns == null) towns = new LinkedHashMap<>();
         if (states == null) states = new LinkedHashMap<>();
+        if (missions == null) missions = new java.util.ArrayList<>();
+        if (congregations == null) congregations = new java.util.ArrayList<>();
+        missions.removeIf(m -> m == null || m.id == null || m.tradition == null || m.faction == null || m.target == null);
+        congregations.removeIf(g -> g == null || g.id == null || g.tradition == null || g.faction == null || g.settlement == null);
+        if (nextId < 1) nextId = 1;
         faiths.values().removeIf(f -> f == null || f.tradition == null);
         towns.values().removeIf(t -> t == null);
         for (final Town t : towns.values())
