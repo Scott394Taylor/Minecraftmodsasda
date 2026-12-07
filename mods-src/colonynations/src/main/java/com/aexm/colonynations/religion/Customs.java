@@ -104,7 +104,7 @@ public final class Customs
         return false;
     }
 
-    /** The customs a tradition keeps, by id. */
+    /** The customs a tradition keeps, by id (a pilgrimage only while its tradition has a centre, {@link Pilgrimages#reachable}). */
     public static List<CustomDef> kept(final Content content, final String tradition)
     {
         final List<CustomDef> out = new ArrayList<>();
@@ -114,7 +114,8 @@ public final class Customs
         }
         for (final CustomDef c : new TreeMap<>(content.customs).values())
         {
-            if (tradition.equals(c.tradition))
+            // Phase 5a part 3 (design 22): a pilgrimage is kept only while its tradition has a centre.
+            if (tradition.equals(c.tradition) && !Pilgrimages.unreachable(c))
             {
                 out.add(c);
             }

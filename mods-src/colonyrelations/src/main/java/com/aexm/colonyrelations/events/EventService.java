@@ -354,7 +354,8 @@ public final class EventService
 
     private static Effects.Context context(final RelationsService svc, final ColonyBook.Pending pending, @Nullable final UUID leader, final long day)
     {
-        return new Effects.Context(svc, pending.event(), Effects.roles(svc.colony().getID(), pending.roles()), leaderFor(pending, leader), day);
+        return new Effects.Context(svc, pending.event(), Effects.roles(svc.colony().getID(), pending.roles()), leaderFor(pending, leader), day,
+            pending.data());
     }
 
     /** Sends the event window to a player who may decide it. */
@@ -516,7 +517,7 @@ public final class EventService
             {
                 // Keep the owner.
             }
-            final Effects.Context ctx = new Effects.Context(svc, eventId, roles, leader, day);
+            final Effects.Context ctx = new Effects.Context(svc, eventId, roles, leader, day, item.data());
             switch (item.kind())
             {
                 case "event" -> fire(svc, eventId, item.roles(), new HashMap<>(), day);

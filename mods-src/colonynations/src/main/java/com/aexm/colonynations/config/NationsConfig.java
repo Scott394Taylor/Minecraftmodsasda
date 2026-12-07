@@ -93,6 +93,13 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue RELIGION_CONQUEST;
     public static final ModConfigSpec.IntValue RELIGION_CONQUEST_DAYS;
     public static final ModConfigSpec.DoubleValue RELIGION_POLICY_INFLUENCE;
+    public static final ModConfigSpec.BooleanValue RELIGION_RELATIONS;
+    public static final ModConfigSpec.BooleanValue RELIGION_HOLY_WAR;
+    public static final ModConfigSpec.BooleanValue RELIGION_REFORM;
+    public static final ModConfigSpec.BooleanValue RELIGION_JARLDOM_CONVERSION;
+    public static final ModConfigSpec.DoubleValue RELIGION_REFORM_INFLUENCE;
+    public static final ModConfigSpec.BooleanValue RELIGION_PILGRIMAGES;
+    public static final ModConfigSpec.BooleanValue RELIGION_RELATIONS_LINK;
     public static final ModConfigSpec.BooleanValue CAPITALS;
     public static final ModConfigSpec.IntValue CAPITAL_SELECTION_DAYS;
     public static final ModConfigSpec.DoubleValue CAPITAL_LOSS_LEGITIMACY;
@@ -853,6 +860,30 @@ public final class NationsConfig
             .defineInRange("conquestDays", 100, 1, 3650);
         RELIGION_POLICY_INFLUENCE = b.comment("Influence a change of the policy toward other religions costs; the leader or council must agree",
                 "(design 6.3 and 19.4).").defineInRange("policyChangeInfluence", 25.0, 0.0, 1000.0);
+        RELIGION_RELATIONS = b.comment("Phase 5a religion in relations (design 8 and 20): shared faith drifts opinion up to +10, friction between",
+                "faiths drifts it down (-8 x friction) and raises threat, religious incidents (-10, fade 60 days) and a religious bloc",
+                "diplomacy input. Off: religion leaves opinion, threat, treaties, goals and power alone.").define("relations", true);
+        RELIGION_HOLY_WAR = b.comment("Phase 5a casus belli holy_war (design 8.3 and 21.1), only where the tradition data documents it for the",
+                "government (Latin monarchy, merchant republic, ecclesiastical principality, military order state; the Sultanate with its",
+                "Spiritual seat filled), against a faction of another state religion, and never by religion alone: it also needs a",
+                "religious incident between them in the last 120 days or co-religionists (30% of a settlement) under the target. Off: no",
+                "faction holds it and any held is removed.").define("holyWar", true);
+        RELIGION_REFORM = b.comment("Phase 5a player state-religion reform (design 9.4 and 21.2): the leader or council must agree; then a 20-day",
+                "transition (Stability target -20), Legitimacy -10 at the end and the policy reset. Off: no reform is heard and a running",
+                "one is dropped.").define("reform", true);
+        RELIGION_REFORM_INFLUENCE = b.comment("Influence a state-religion reform costs; half comes back when it is turned down (design 21.2).")
+            .defineInRange("reformInfluence", 60.0, 0.0, 1000.0);
+        RELIGION_JARLDOM_CONVERSION = b.comment("Phase 5a: an AI Jarldom in contact with a Latin Christian faction may convert on its review day (chance",
+                "0.02, x2 with that faction's mission or congregation in its towns; design 9.4 and 21.2). Off: AI factions keep their",
+                "government's religion.").define("jarldomConversion", true);
+        RELIGION_PILGRIMAGES = b.comment("Phase 5a pilgrimages (design 22): a tradition with a pilgrimage centre (a capital with a level 3 temple of",
+                "its faith, or a Great Temple) keeps its pilgrimage custom (Latin pilgrimage, Ise, Eleusis, Hajj): devotion up, 2% of",
+                "adherents away for the days, the Hajj costs 5 emeralds. Off: no tradition has a centre and no pilgrimage is kept.")
+            .define("pilgrimages", true);
+        RELIGION_RELATIONS_LINK = b.comment("Phase 5a part 4 (design 23): tell Colony Relations each citizen's faith (a mild compatibility factor,",
+                "weighted by its own faithAffinity setting) and which clergy officiate weddings and funerals where the tradition's",
+                "sources say they did. Off: Colony Relations sees no faith and no officiant. Needs Colony Relations 0.6.0 or later.")
+            .define("relationsLink", true);
         b.pop();
 
         b.push("capitals");
@@ -1098,6 +1129,40 @@ public final class NationsConfig
         }
         return new com.aexm.colonynations.religion.Conquests.Settings(RELIGION_CONQUEST.get(), RELIGION_CONQUEST_DAYS.get(),
             RELIGION_POLICY_INFLUENCE.get());
+    }
+
+    /** Religion Phase 5a religion in relations; the defaults while the config is not loaded. */
+    public static com.aexm.colonynations.religion.FaithRelations.Settings faithRelationSettings()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.religion.FaithRelations.Settings.defaults();
+        }
+        return new com.aexm.colonynations.religion.FaithRelations.Settings(RELIGION_RELATIONS.get());
+    }
+
+    public static com.aexm.colonynations.religion.HolyWars.Settings holyWarSettings()
+    {
+        return loaded() ? new com.aexm.colonynations.religion.HolyWars.Settings(RELIGION_HOLY_WAR.get())
+            : com.aexm.colonynations.religion.HolyWars.Settings.defaults();
+    }
+
+    public static com.aexm.colonynations.religion.Rites.Settings riteSettings()
+    {
+        return loaded() ? new com.aexm.colonynations.religion.Rites.Settings(RELIGION_RELATIONS_LINK.get())
+            : com.aexm.colonynations.religion.Rites.Settings.defaults();
+    }
+
+    public static com.aexm.colonynations.religion.Pilgrimages.Settings pilgrimageSettings()
+    {
+        return loaded() ? new com.aexm.colonynations.religion.Pilgrimages.Settings(RELIGION_PILGRIMAGES.get())
+            : com.aexm.colonynations.religion.Pilgrimages.Settings.defaults();
+    }
+
+    public static com.aexm.colonynations.religion.StateReligions.Settings stateReligionSettings()
+    {
+        return loaded() ? new com.aexm.colonynations.religion.StateReligions.Settings(RELIGION_REFORM.get(), RELIGION_JARLDOM_CONVERSION.get(),
+            RELIGION_REFORM_INFLUENCE.get()) : com.aexm.colonynations.religion.StateReligions.Settings.defaults();
     }
 
     /** Capitals (spec 08) settings; the defaults while the config is not loaded. */

@@ -1313,3 +1313,339 @@ day kept, dropped after a war without cession and for a ruin, off); risings (Sta
 window, another policy); policy changes (refusals, decree, vote, refund, cooldown, lang lines); the allowed table; the
 reset on a reform; communal autonomy (37.5 for a 25% community, 20 for 5%, 20 with the institutions off); dervishes in an
 occupied town and missions into a held town at war; the save.
+
+## 20. Phase 5a part 1 as built (0.72.0-religion5a)
+
+Phase 5a part 1 builds section 8's relations except the casus belli: shared faith (8.1), friction (8.2), the religious
+bloc (8.1), incidents (8.4) and Goals' `other_religion` (8.2). Part 2 adds `holy_war` (8.3), the Jarldom's conversion and
+the player's reform (9.4), pilgrimages and the Colony Relations message. Readings are D-R40. Pure `religion/FaithRelations`
+does the work once a day, after composition and conversion (`ReligionDay`); the other modules read it through one-line
+additive hooks.
+
+### 20.1 Shared faith (8.1)
+
+- An opinion modifier "Shared faith" (`colonynations.modifier.shared_faith`, FIXED) moves toward +10 by 0.5 a day on
+  every relation between two standing factions of one state religion, and toward 0 otherwise; it is removed at 0.
+- Treaty value: `Diplomacy.evaluate` (how an AI judges a proposal from another faction) and `AiDiplomacy.value` (AI to
+  AI) add +5 between
+  factions of one state religion (`FaithRelations.treatyValue`), next to Goals, strategy and subordination values.
+
+### 20.2 Friction (8.2)
+
+```
+f = F_type x (1 + 0.5 x [a mission or congregation between them])     for a pair in contact
+target = -8 x f + otherFaithOpinion(leader A) + otherFaithOpinion(leader B)
+```
+
+- `F_type`: 1.0 for two different universalizing religions (Latin Christianity, Islam, Utraquism), 0.4 for a
+  universalizing one and an ethnic or mixed one, 0 for two ethnic ones or when either has none.
+- **Contact:** a shared Territory border (the same adjacency Phase 3 uses for contact across borders) or a mission or
+  congregation of either faction in the other's settlements. Out of contact the target is 0.
+- An opinion modifier "Religious friction" (`colonynations.modifier.religious_friction`, FIXED) moves toward the
+  target by 0.5 a day.
+- **The pious leader:** its data drawback is `otherFaithOpinion -5` (`tools/textgen/government.py`), a number of
+  opinion points, not the multiplier design 8.2's `t_pious` describes, so it adds to the target of a pair in contact
+  (-8 - 5 = -13 for F_type 1 without a mission) and does not change f (D-R40).
+- Today's f of each pair in contact is kept in `ReligionRecord.friction` (relation key). `ThreatDay.facts` passes it as
+  the `religion` fact instead of the literal 0, and `Threat.intent` adds `intent.religion x min(1, f)`;
+  `threat_coefficients` `intent.religion` is 0.10 (from 0.0, `tools/textgen/power.py`).
+- **Worked example (`FrictionTest`).** A Sultanate and a Monarchy share a border and the Monarchy runs a mission in a
+  Sultanate town: f = 1.0 x 1.5 = 1.5; the modifier falls 0.5 a day to -12 (24 days) and the threat intent gets
+  0.10 x min(1, 1.5) = 0.10. When the mission ends, f = 1.0 and the modifier rises back to -8.
+
+### 20.3 The religious bloc (8.1)
+
+`bloc_i = min(3, sum of BoP_j / 100)` over the other standing factions j of i's state religion whose relation with i has
+an opinion of at least 25 (their last computed BoP, `PowerRecord.bop`). `core/ReligionService` registers it once through
+`PowerService.register` as a latent Diplomacy input (key `diplomacy.latent.ext_religious_bloc`), so Balance of Power code
+is unchanged. Spec 04's index takes the mean of a pillar's latent inputs, each normalized over all factions, so the bloc
+weighs as one more latent Diplomacy input; 8.1's "its weight is data (`bop_weights`)" has no per-input weight to fill
+(D-R40). An input that is 0 for every faction is left out of the index.
+
+### 20.4 Incidents (8.4)
+
+| Kind | When | Factions (a, b) |
+|---|---|---|
+| `mission_refused` | A missionary is turned away: the target's holder bans the religion (`registration_ban`) or is Hostile toward the sender. AI: the first refusal of a review; player: the `religion mission` command. At most one a pair in 60 days. | sender, holder |
+| `congregation_closed` | The host's policy no longer allows the congregation's religion (a registration ban). | founder, host |
+| `festival_dispute` | Two bordering factions of two different universalizing religions, one of them keeping a festival today: chance 0.01 a day (stable draw of the pair and the day). | the pair |
+
+Each incident adds an opinion modifier "Religious incident" (-10 both ways, fading to 0 over 60 days, at most 3 at
+once), is kept 120 days in `ReligionRecord.incidents` for the casus belli of part 2 (`FaithRelations.recentIncident`),
+fires `ReligiousIncidentEvent` (kind, factionA, factionB, settlementId) and writes a news line to the ledger of every
+player faction that is one of the two or whose owner met both (`colonynations.news.religion.incident.<kind>`).
+
+### 20.5 Goals' `other_religion`
+
+`Goals.interactions` matches the target `other_religion` (data `faith_other_religion`: faith_propagation toward a
+faction of another state religion, opinion -0.2 a day, treaty value -1) when both state religions are known and differ.
+Before this phase it never matched.
+
+### 20.6 Config, commands, save, API
+
+- Config `religion.relations` (true). Off: no modifier moves up, every Shared faith and Religious friction modifier
+  fades by 0.5 a day, f is 0, and there is no treaty value, bloc or incident. With `religion.enabled` off the same
+  fading happens on the religion day.
+- Command (admin): `/colonynations religion relations [<faction>]` lists the pairs in friction with their modifiers, the
+  incidents remembered, and with a faction its bloc.
+- Save: `ReligionRecord.friction` and `ReligionRecord.incidents`, repaired on load; record version 1, schema 2.
+- Event: `api/event/ReligiousIncidentEvent` (9.2).
+
+### 20.7 Performance (Rule 5)
+
+`FrictionTest#sixtyFactionsInContactCostLittle` (sandbox 2026-12-07): 60 factions, all 1,770 pairs related and
+bordering (the worst case), 75 missions: 0.656, 0.684 and 0.785 ms a day in three runs, under the 1 ms budget (hard limit
+10 ms in CI). The pairs with a mission or congregation are collected once a day; a first version that searched the
+missions for every pair cost about 3 ms.
+
+### 20.8 Tests
+
+`FrictionTest` (14): F_type; the worked example (f, the modifier, threat intent 0.10, the end of the mission); contact
+(none, a mission alone, two ethnic religions, 0.4 for a mixed pair); shared faith up to +10, the treaty value, the fade
+after a conversion, off and religion off; the pious leader (-13, -5 for an ethnic pair, nothing out of contact); the bloc
+(opinion 25, the cap of 3, ended factions, another faith, off); incidents (the stack of 3, the 60-day fade, 120-day
+memory, one refusal a pair in 60 days, off); a congregation closed by a registration ban; an AI missionary turned away by
+the Shogunate who then goes on to the next town; a festival dispute; Goals' `other_religion`; cost; lang lines; save and
+repair. `ThreatTest` now expects intent 0.10 for the religion fact.
+
+## 21. Phase 5a part 2 as built (0.72.0-religion5a)
+
+Phase 5a part 2 builds the religious casus belli (8.3) and the two ways a state religion changes besides the government
+(9.4): the player's reform and the Jarldom's conversion. Pilgrimages and the Colony Relations message are part 3.
+Readings are D-R41. Pure `religion/HolyWars` and `religion/StateReligions` do the work; `ReligionDay` runs the state
+religion changes, `core/ReligionService` runs the holy wars after the day's incidents.
+
+### 21.1 Holy war (8.3, pure `religion/HolyWars`)
+
+The casus belli `holy_war` (`tools/textgen/war.py`: 30 days, justification 0.8, goals humiliation, tribute and
+border_settlement, no source) is granted only by `HolyWars`. The tradition data carries the rows, each with its basis
+(`holyWar` in `tools/textgen/religion.py`, checked by `tools/validate_data.py` against the historical basis):
+
+| Tradition | Government | Needs | Basis |
+|---|---|---|---|
+| latin_christianity | monarchy | - | F25, F26 |
+| latin_christianity | merchant_republic | - | F36, F37 |
+| latin_christianity | ecclesiastical_principality | - | F8, F43 |
+| latin_christianity | military_order_state | - | F59, F61, F62 |
+| islam | sultanate | the Spiritual council seat filled | F237, F242, F243 |
+
+No other tradition or government has a row (design 8.3: the mining free town was a target, F53; Inca, Maya, Norse and
+Tokugawa have none documented). A faction holds `holy_war` against another while all of these hold:
+
+1. its state religion and government have a row;
+2. the two have a relation, and the target's state religion is known and differs from the holder's (D-R41 (1));
+3. a `spiritual_seat` row: the Spiritual seat is filled (AI: a councillor named for it; player: a citizen in the
+   capital's Spiritual seat, read by the server from the council building, D-R41 (2));
+4. a religious incident between the two in the last 120 days (either way, D-R41 (3)), or at least 30% of the people of a
+   settlement the target holds follow the holder's state religion.
+
+The grievance is renewed each day while the grounds hold (`until` = today + 30) and removed the day they lapse; switched
+off (`religion.holyWar`) or with Religion off, every `holy_war` grievance is removed (other casus belli stay). Declaring
+war with it spends it like any other; the next day it comes back while the grounds hold. It raises war desire only like
+any casus belli in `Wars.plan`, and AI war on players stays behind `government.war.againstPlayers` (off by default).
+A new holy war writes a news line to the holder's and the target's players (`colonynations.news.religion.holy_war.*`).
+
+### 21.2 Changing the state religion (9.4, pure `religion/StateReligions`)
+
+**Player reform.** `/colonynations religion reform <faction> <tradition>` (admin until the Phase 5b tab) puts the change
+to the leader or council: the reform approval of Government v2 (`Policies.approval(content, n, null)`: a decree at
+Authority 60 or more, else the council's vote 0.5 + (L - 50)/100 + (S - 50)/200 within 0.2..0.95). It costs
+`religion.reformInfluence` (60). Turned down: half comes back and no reform is heard for 30 days. Passed: a 20-day
+transition with -20 on the Stability target (it joins the religion Stability term in `GovState.religion`), then the
+new state religion, Legitimacy -10, the policy reset to the government's default (D-R41 (4)), and the faction no longer
+follows its government's religion (`chosen`). The people do not convert with the ruler: they convert over time
+(section 7), and the share term of 3.3 falls with the share that follows the new religion. A reform switched off
+(`religion.reform`) or whose tradition left the data is dropped. Checks: off, ended, not a player faction, no
+government, unknown tradition, already held, one running, the cooldown, the Influence.
+
+**The Jarldom's conversion.** An AI Jarldom whose state religion is still Norse (not chosen) and that has a relation
+with a standing Latin Christian faction converts on its review day (the missions review, every 10 days, offset by id)
+with chance 0.02, 0.04 while such a faction has a mission or congregation in its towns (stable draw of the faction and the
+day; D-R41 (5)). The ruler leads it (F74, F87, F88); the policy becomes the Jarldom's default (toleration: private old
+rites stay tolerated, F74). Other AI factions do not change religion. Switch `religion.jarldomConversion`.
+
+Both changes fire `StateReligionChangedEvent` and the news line of section 9, and go into the faction's history
+(`colonynations.faction.history.religion`: proposed, rejected, reformed, converted, abandoned).
+
+### 21.3 Config, commands, save
+
+- Config (section `religion`): `holyWar` (true), `reform` (true), `reformInfluence` (60), `jarldomConversion` (true).
+- Commands (admin): `/colonynations religion holywar [<faction>]` lists the holy wars held (holder, target, until);
+  `/colonynations religion reform <faction>` shows the state religion, the cost, the chance and a running reform;
+  `/colonynations religion reform <faction> <tradition>` puts a reform.
+- Save: `ReligionRecord.State.reformTo`, `reformStart`, `reformEnd`, `reformCooldown`; a reform with broken days is
+  dropped on load. The holy wars are ordinary `WorldState.grievances`.
+
+### 21.4 Performance (Rule 5)
+
+`HolyWarTest#sixtyFactionsCostLittle` (sandbox 2026-12-07): 60 factions (30 Latin monarchies, 30 Sultanates), all 1,770
+pairs related, 300 incidents, every Sultanate town 30% Latin, 960 holy wars held: 0.749, 0.913 and 0.967 ms a day in three
+runs, under the 1 ms budget (hard limit 10 ms in CI). The pass goes once over the relations (not every pair of factions),
+and the holders, state religions, holy wars held, incident pairs and each target's strong faiths are collected once a
+day; the Spiritual seat is read once a holder. A first version that checked every ordered pair of factions cost 1.4 to
+2.1 ms.
+
+### 21.5 Tests
+
+`HolyWarTest` (15): the data rows; never by religion alone; an incident both ways, daily renewal without a new grant, the
+120-day lapse and removal; co-religionists from 30%; the Sultanate's Spiritual seat (AI and player); one faith, no row,
+no relation; off and Religion off (other casus belli stay); a decreed reform (cost, transition term in the religion day,
+the change, Legitimacy -10, the policy, chosen); a rejected reform (half back, 30-day cooldown, then adopted); the
+checks; a reform switched off; the Jarldom's chance (0.02, 0.04 with a mission, 0 without a Latin relation); its
+conversion on a review day and its choice kept; cost; save and repair.
+
+## 22. Phase 5a part 3 as built (0.72.0-religion5a)
+
+Phase 5a part 3 brings pilgrimage centres, the hook spec 08 asked for (its Great Temple is "a pilgrimage destination",
+`docs/capitals/design.md` 13), and the four pilgrimages of 5.3. Readings are D-R42. Pure `religion/Pilgrimages` does the
+work in the religion day, after the state religions are set and before the customs are paid. The Colony Relations
+message (faith as a compatibility factor, clergy officiate weddings) is part 4 (section 23).
+
+### 22.1 Centres (the registry)
+
+```java
+Pilgrimages.registerDestinations(String id, Provider provider)      // null provider removes; same id replaces
+interface Provider { List<Destination> destinations(WorldState state, String tradition); }
+record Destination(String settlementId, String factionId, double weight)
+```
+
+- Religion's own provider `colonynations:capital_temple`: each standing faction of the tradition whose capital's highest
+  built temple is level 3 or more (`ReligionRecord.Town.temple`, written by the religion day), weight 1.
+- Capital Settlements registers `great_temple` (weight 2) in its Phase 5 (agreed with that thread 2026-12-07).
+- A destination counts while its settlement stands (not a ruin), is held by the named faction, and that faction's state
+  religion is the tradition asked for (D-R42 (1)); weight above 0. One per settlement, the highest weight. A provider
+  that throws is skipped.
+- A tradition with at least one centre is **reachable**; the reach is published once a day (static, like
+  `Religion.publishMinorities`).
+
+### 22.2 The pilgrimages (customs of kind `pilgrimage`)
+
+| Custom | Tradition | Game days (year 120) | Benefit | Cost | Basis |
+|---|---|---|---|---|---|
+| `pilgrimage` | latin_christianity | day 39 | devotion +3 | 2% of adherents away for the working day | F22, F32 |
+| `ise_pilgrimage` | shinbutsu | day 59 | devotion +3 | 2% away | F99 |
+| `eleusis` | greek | day 30 | devotion +4 | 2% away | F157, F165 |
+| `hajj` | islam | days 29-30 | devotion +5, Legitimacy +1 (standing) | 2% away, treasury -5 | F223, F226, F227 |
+
+- They are customs like the others (section 15): devotion scales them, money goes through the treasury, the D-R1 Mixin
+  takes the 2% to the temple for the working day (the pilgrims' absence; the game has no travel to a far centre, D-R42
+  (2)). The days are game placement chosen to miss each tradition's festivals and fasts (`PilgrimageTest`).
+- `Customs.kept` lists a pilgrimage only while its tradition is reachable, so without a centre nothing of it applies,
+  benefit or cost. Every faction of a reachable tradition keeps it, wherever the centre is.
+- Each faction's pilgrims go to one centre: the highest weight, then the nearest to its capital (same dimension first),
+  then the settlement id. It is saved as `ReligionRecord.State.pilgrimageTo`; `Pilgrimages.visitors(state, settlement)`
+  lists the factions whose pilgrims go there (for the Great Temple and the Phase 5b tab).
+- On a pilgrimage's first day the pilgrims' player faction gets a news line, and so does the centre's holder when it is
+  another player faction (`colonynations.news.religion.pilgrims_out` / `pilgrims_in`). Religion gives the centre itself
+  no effect of its own (D-R42 (4)).
+- The design's "trade +5%" (Venice's pilgrim port, Ise) is not built: it needs a caravan value hook (R-R50).
+
+### 22.3 Config, commands, save
+
+- Config `religion.pilgrimages` (true). Off, or with customs or Religion off: no tradition is reachable, no pilgrimage
+  is kept and every `pilgrimageTo` is cleared.
+- Command (admin): `/colonynations religion pilgrimages` lists the providers, then each tradition's centres with their
+  holder, weight and the factions whose pilgrims go there.
+- Save: `ReligionRecord.Town.temple` and `ReligionRecord.State.pilgrimageTo` (older saves load 0 and null; the first day
+  fills them, so centres appear from the second day).
+
+### 22.4 Performance (Rule 5)
+
+`PilgrimageTest#sixtyFactionsCostLittle` (sandbox 2026-12-07): 60 factions of four religions, each capital a centre:
+0.095, 0.088 and 0.113 ms a day in three runs (budget 1 ms). Each tradition with a pilgrimage asks the providers once a
+day; each faction then picks among its religion's centres.
+
+### 22.5 Tests
+
+`PilgrimageTest` (9): the four pilgrimages, their days and that none falls on another paused custom of its tradition;
+kept only while reachable; the capital-temple provider (level 3, the capital only, published the next day,
+`pilgrimageTo`, visitors); a registered provider of weight 2 wins, bad entries are dropped, a throwing provider is
+skipped, removal; nearest of equal weight, not a ruin; the Hajj's departures on its first day only, its devotion, work
+lost and standing Legitimacy, and their end when the centre's temple goes; off (switch, customs, Religion); cost; save.
+`CustomsTest` now counts 29 customs.
+
+## 23. Phase 5a part 4 as built (0.72.0-religion5a): the Colony Relations link
+
+Spec 07 asks, under "Relationship to other modules", that "Religion is one factor in compatibility" and "Clergy can
+officiate weddings"; its life-events row asks "Clergy officiate weddings and funerals (Relationship module)" with
+"Tradition-specific rites"; and D-R4 keeps marriage to "a mild compatibility factor only ... No rule forbids interfaith
+marriage". Part 4 does this over NeoForge InterModComms, like Government's captive veto (`integration/RelationsLink`),
+so neither mod needs the other on its classpath. It needs Colony Relations 0.6.0-faith (R-R13: its own release, built
+in the same PR). Readings are D-R43.
+
+### 23.1 The messages (`integration/FaithLink`, sent at `InterModEnqueueEvent` when Colony Relations is loaded)
+
+| Method | Payload | Answer |
+|---|---|---|
+| `citizen_faith` | `Function<UUID, String>` | The citizen's tradition id from `ReligionRecord.faiths`, or null |
+| `faith_affinity` | `BiFunction<String, String, Double>` | `Rites.affinity`: +1 same tradition, -1 / C for two others (C the conversion compatibility of 7.1, so -0.67 between Latin Christianity and Utraquism), 0 when either is unknown |
+| `rite_officiant` | `Function<Map<String, Object>, Map<String, Object>>` | Request `colony`, `rite` (`wedding`, `funeral`), `tradition`; answer `citizen`, `name`, `title` (lang key), `pos` (the temple), or null |
+
+Every answer is null or 0 when Religion is off or config `religion.relationsLink` is off. Colony Relations reads them in
+`integration/Faiths` (one provider per method; a provider that throws is switched off until restart).
+
+### 23.2 Who officiates (pure `religion/Rites`, tradition data `rites`)
+
+The officiant is a clergy worker of a level 1+ temple in the colony (`clergy/BuildingTemple`): the highest temple first,
+then the first hired, then the lowest citizen id. Temple clergy serve their faction's state religion, so they officiate
+only when the couple's shared faith, or the dead citizen's, is that religion; a mixed couple marries at the Town Hall
+as before. Tokugawa shrine priests never officiate (they did not at weddings, F107; death rites were the Buddhist parish
+priest's, F95). The tradition data carries a rite only where a source read says the clergy officiated it
+(`historical-basis.md`, each tradition's "life events" rows):
+
+| Tradition | Wedding | Funeral |
+|---|---|---|
+| Latin Christianity | Yes: banns by the priest, clandestine marriage forbidden (F3 c.51), matrimony a sacrament (F12). Not the Clan Chiefdom: secular marriage (F47; game reading) | Yes: parish burial (F18; a shared Latin reading of the English parish) |
+| Utraquism | Yes: the seven sacraments kept (F248), matrimony among them (F12) | No: `UNVERIFIED` |
+| Norse | No: `UNVERIFIED` (a goði officiating not found) | No: `UNVERIFIED` |
+| Buddhism and Shinto (Tokugawa) | No: **corrected** for shrine priests (F107); Buddhist clergy at Edo weddings `UNVERIFIED` | Yes: Buddhist parish priests performed death rites (F95) |
+| Egyptian (Old Kingdom) | No: `UNVERIFIED` | No: `UNVERIFIED` |
+| Inca | No: `UNVERIFIED` | No: `UNVERIFIED` |
+| Greek (Classical Athens) | No: `UNVERIFIED` | No: **corrected**, relatives ran funerals (F166) |
+| Classic Maya | No: `UNVERIFIED` | No: `UNVERIFIED` |
+| Islam (Ottoman) | Yes: imams concluded the nikâh on a kadı's permission in early Ottoman times (F247); imams handled marriage contracts (F207) | Yes, a **labelled simplification**: imams and burials (F207, F208) is 17th-19th-century evidence |
+
+`tools/validate_data.py` and `TraditionsContentTest` check every rite's and exception's basis like the other rows.
+
+### 23.3 In Colony Relations (0.6.0-faith)
+
+- **Compatibility**: the affinity baseline (the value affinity drifts toward, -50..+50) adds `faithAffinity` x the
+  factor (`Compatibility.withFaith`; default 5, so +5 for a shared faith, -5 or -3.3 for another). Nothing is forbidden:
+  courtship, romance and marriage rules are unchanged.
+- **Weddings**: at the ceremony (`LifePaths.marry`), when both share a faith whose clergy officiate weddings in this
+  colony, the chat says "A and B were married today. Parish priest C officiated." and the blossoms fall at the temple
+  instead of the Town Hall. Otherwise the old line and the Town Hall.
+- **Funerals**: the grief event keeps the dead citizen's faith in its data at the death; "Hold a funeral" gains the
+  effect `rite` (funeral), which names the officiant and shows soul particles at the temple. The choice's benefits and
+  costs are unchanged.
+- Config (`faith` section): `faithAffinity` (5, 0..15; 0 off) and `clergyRites` (true).
+- Colony Relations' romance veto now reads only its own IMC method: FML's IMC stream removes every message it passes
+  (FancyModLoader `InterModComms.QueueFilteringSpliterator#tryAdvance`), so the old unfiltered stream would have
+  swallowed the faith messages (R-R52).
+
+### 23.4 Not built
+
+Tradition-specific rite names in chat (the officiant's title is the tradition's own; the rite itself is called a wedding
+or a funeral); clergy at baptisms or other life events (Colony Relations has no such event); an officiant from another
+colony; a GameTest with a real wedding (Colony Relations' weddings need an engaged couple and the wedding hour; the IMC
+wiring is checked by the logs of both mods' GameTest servers instead, R-R53).
+
+### 23.5 Tests
+
+`RitesTest` (7): the faith factor (same, different, close traditions, unknown); the rites table above, tradition by
+tradition; the Clan Chiefdom's exception; a row without a basis dropped; the shared wedding faith and the state religion
+check; the officiant's order; the settings reset. `TraditionsContentTest` now checks the rites' sources (F1-F248).
+Colony Relations: `CompatibilityTest` (3).
+
+### 23.6 Balance of Power soak, before and after Phase 5a
+
+The roadmap asks for the soak before and after 5a. The GameTest soak (`events` batch: 55 AI settlements, 43 nations,
+100 days) and the Balance of Power panel test, as CI printed them:
+
+| Run | Day cost (mean, median, worst) | AI-to-AI treaties signed / running | Events in 100 days | BoP ranking |
+|---|---|---|---|---|
+| Before: 4b, PR 85 (job 146683708823, 2026-12-07) | 17.39, 13.59, 87.08 ms; 3 days over 55 ms | 123 / 117 | 50 (expected 50.0) | 46 factions in 12.81 ms; largest pillar gap 0.0075 |
+| After: 5a, this PR | Read from this PR's CI and written here by the next Religion PR (5b), so this PR needs no extra CI run for docs | | | |
+
+CI runners differ by up to about 2.5x in speed (`gametest/RunnerSpeed`), so the costs compare only roughly.
+

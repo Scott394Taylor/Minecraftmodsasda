@@ -42,6 +42,33 @@ public final class TraditionDef
     public boolean imposed;
     /** Where its missionaries go: null = anywhere; own_and_conquered = only own or conquered settlements (Ottoman). */
     public String scope;
+    /**
+     * Phase 5a part 2 (design 8.3): government id -> the holy war its model documents. Only for universalizing or mixed
+     * traditions and governments that follow this one; {@link #repair()} drops rows without a basis.
+     */
+    public Map<String, HolyWarRow> holyWar = new LinkedHashMap<>();
+    /**
+     * Phase 5a part 4 (design 23): rite id ({@code wedding}, {@code funeral}) -> the tradition's clergy officiate it, with
+     * the basis. A tradition without a row leaves the rite to the household (no officiant). {@link #repair()} drops rows
+     * without a basis.
+     */
+    public Map<String, RiteRow> rites = new LinkedHashMap<>();
+
+    public static final class RiteRow
+    {
+        /** Historical Basis citation for the clergy officiating. */
+        public String basis;
+        /** Government id -> basis of that model's exception: its clergy do not officiate this rite. */
+        public Map<String, String> except = new LinkedHashMap<>();
+    }
+
+    public static final class HolyWarRow
+    {
+        /** Extra condition: null, or {@code spiritual_seat} (a filled Spiritual council seat gives the ruling). */
+        public String needs;
+        /** Historical Basis citation. */
+        public String basis;
+    }
 
     public static final class Role
     {
@@ -86,7 +113,15 @@ public final class TraditionDef
         if (missionary == null) missionary = new LinkedHashMap<>();
         if (apostle == null) apostle = new LinkedHashMap<>();
         if (compatibility == null) compatibility = new LinkedHashMap<>();
+        if (holyWar == null) holyWar = new LinkedHashMap<>();
+        if (rites == null) rites = new LinkedHashMap<>();
+        rites.values().removeIf(r -> r == null || r.basis == null || r.basis.isBlank());
+        rites.values().forEach(r -> {
+            if (r.except == null) r.except = new LinkedHashMap<>();
+        });
         if (type == null) type = ETHNIC;
+        holyWar.entrySet().removeIf(e -> e.getValue() == null || e.getValue().basis == null || e.getValue().basis.isBlank()
+            || !governments.containsKey(e.getKey()));
         governments.values().removeIf(v -> v == null || v.isBlank());
         clergy.values().removeIf(r -> r == null || r.title == null);
         missionary.values().removeIf(r -> r == null || r.title == null || r.basis == null || r.basis.isBlank());
@@ -95,6 +130,7 @@ public final class TraditionDef
         {
             missionary.clear();
             apostle.clear();
+            holyWar.clear();
         }
         if (name == null && id != null) name = "colonynations.religion." + id;
     }

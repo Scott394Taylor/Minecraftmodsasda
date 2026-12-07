@@ -15,7 +15,7 @@
   },
   "properties": {
     "tradition": {"type": "string", "pattern": "^[a-z_]+$"},
-    "kind": {"enum": ["observance", "festival", "fasting", "temple_economy", "alms", "memorial"]},
+    "kind": {"enum": ["observance", "festival", "fasting", "temple_economy", "alms", "memorial", "pilgrimage"]},
     "schedule": {
       "type": "object",
       "additionalProperties": false,

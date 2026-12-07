@@ -11,7 +11,7 @@ Per-addon detail (next phases, open questions): `handoff.md`.
 | #6 | `chore/repo-scaffold` | Charter repo layout: `pack/` snapshot of configs, issue and PR templates, `checks.yml` (JSON/TOML parse, no JARs/logs/saves/secrets), `docs/` (CHANGELOG, CONTRIBUTING, CREDITS, DECISIONS, KNOWN_ISSUES), `.gitignore` | Open since 2026-12-02. It has no check runs at all: they never started during that day's GitHub Actions outage. Its `build-mods` job only builds folders that have a `gradlew`, and no addon has one. Closes #4. |
 | #8 | `claude/project-thread-wubf2u` | Colony Trade 0.1.0 | Open. Scott tested trading in game: OK. |
 | #18 | `claude/project-thread-7dtlq4` | Colony Freight Dispatcher fix | Open, ready for review, CI green |
-| #91 | `claude/project-thread-y3grm8` | Colony Nations Outposts Phase 3c part 2 (0.72.0-outposts3c2): the Outpost window (an "Outpost" bookmark on an outpost's Town Hall), `OutpostColoniesPayload` | Open, CI pending |
+| #91 | `claude/project-thread-y3grm8` | Colony Nations Outposts Phase 3c part 2 (0.73.0-outposts3c2): the Outpost window (an "Outpost" bookmark on an outpost's Town Hall), `OutpostColoniesPayload` | Open, CI pending |
 
 Merged (all by Scott): #9 Colony Minds Phase 0; #10, #20 Colony Relations Phases 0 to 4; #11, #19 Colony Nations
 Phases 0 to 6 and 6.1; #23 Government v2 Phase 0 and 1 (Factions 01); #26 the issue #24 fix and #27 Factions 02 Phase 1
@@ -35,8 +35,8 @@ bfd3001 (CI green, 36 of 36 GameTests, after fix commit b4154e7 for the dirt-ove
 merged as d98a5c2 (CI green, 41 of 41 GameTests). PR #86 (Outposts Phase 3b, 0.67.0-outposts3b, effects: outposts as
 influence sources, in threat and border proximity, and as war staging) merged as 386e31e (CI green, 43 of 43
 GameTests). PR #88 (Outposts Phase 3c part 1, 0.70.0-outposts3c1: panel type and glyph, walled map marker, payload
-GameTest, staffing of empty jobs) merged as ac7874c (CI green, 43 of 43 GameTests). `main` is 0.71.0-capitals4b (merge
-5773094). PR #91 (Outposts Phase 3c part 2, 0.72.0-outposts3c2: the Outpost window) is open, CI pending. Next in this
+GameTest, staffing of empty jobs) merged as ac7874c (CI green, 43 of 43 GameTests). `main` is 0.72.0-religion5a (merge
+fd88312, Religion PR #89). PR #91 (Outposts Phase 3c part 2, 0.73.0-outposts3c2: the Outpost window) is open, CI pending. Next in this
 thread: Outposts Phase 4 (AI site selection, design 11), then 5a and 5b. Versioning
 (agreed with Capitals and Religion, 2026-12-07): no thread reserves numbers; each PR takes the next free minor on
 `main` when it merges `main` before its final CI. Since 2026-12-07 02:14, 02:16
@@ -76,7 +76,7 @@ them. Ask Scott whether to close or update them.
 | colonytrade | PR #8 build | 2026-12-05 | PR #8 CI | Not on `main` | Trading tested OK |
 | colonyminds | 0.0.1-design | 2026-12-05 | run 47508542570 (be9a265) | No: `main` adds the switch-off when Colony Relations is loaded | No |
 | colonyrelations | 0.4.0-phase4 | 2026-12-05 | run 47614313586 (6b19fe3) | No: `main` is 0.5.0-unfree (0.4.1 keys: Talk on mouse 4, Journal on Shift+Left Alt; 0.5.0 romance veto for Colony Nations captives) | Not on 0.4.0 |
-| colonynations | 0.36.0-power4 | 2026-12-07 ~01:47 UTC (backup `colonynations-update-20261206-1840`: full `saves\TEST`, the 0.6.1 jar, the instance's `config\colonynations-server.toml` and its .bak files) | `main` CI run 47730345096 (jar 1,593,690 bytes, SHA-256 EAB7379903657BC782A615D8B17C1475DBD509BC58A374FFC4E59038DAC1B40C) | No: `main` has 0.71.0-capitals4b (merge 5773094); open PR #91 brings 0.72.0-outposts3c2 (CI pending). The first load converts TEST to save schema 2 (one-way). Server config: the instance's `config\colonynations-server.toml`, not `saves\TEST\serverconfig` | No |
+| colonynations | 0.36.0-power4 | 2026-12-07 ~01:47 UTC (backup `colonynations-update-20261206-1840`: full `saves\TEST`, the 0.6.1 jar, the instance's `config\colonynations-server.toml` and its .bak files) | `main` CI run 47730345096 (jar 1,593,690 bytes, SHA-256 EAB7379903657BC782A615D8B17C1475DBD509BC58A374FFC4E59038DAC1B40C) | No: `main` has 0.71.0-capitals4b (merge 5773094); open PR #91 brings 0.73.0-outposts3c2 (CI pending). The first load converts TEST to save schema 2 (one-way). Server config: the instance's `config\colonynations-server.toml`, not `saves\TEST\serverconfig` | No |
 | colonyfreight | 0.6.0-phase6 | 2026-12-05 | run 47585802392 (59318bb) | Gameplay yes; `main` adds benchmark counters | No |
 
 ## Waiting on Scott

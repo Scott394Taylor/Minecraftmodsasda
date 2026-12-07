@@ -18,6 +18,7 @@ import com.aexm.colonyrelations.content.TraitWeight;
 import com.aexm.colonyrelations.core.life.LifeClock;
 import com.aexm.colonyrelations.core.romance.PlayerMarriage;
 import com.aexm.colonyrelations.data.ColonyRelationsSavedData;
+import com.aexm.colonyrelations.integration.Faiths;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.buildings.IBuilding;
@@ -237,7 +238,14 @@ public final class RelationsService implements IRelationshipManager
             sameWork = wa != null && wb != null && wa.getPosition().equals(wb.getPosition());
         }
         // "Both primary skills > 20" needs the job's primary skill: verified API is not wired yet (Phase 2), so false.
-        return Compatibility.baseline(ownerTraits(from), ownerTraits(to), sameWork, false, rec.memoryNet());
+        final float base = Compatibility.baseline(ownerTraits(from), ownerTraits(to), sameWork, false, rec.memoryNet());
+        // Phase 5: faith as a mild factor (Colony Nations' Religion over IMC; 0 without it or with faithAffinity 0).
+        final int weight = RelationsConfig.FAITH_AFFINITY.get();
+        if (weight <= 0 || a == null || b == null)
+        {
+            return base;
+        }
+        return Compatibility.withFaith(base, Faiths.affinity(Faiths.faith(a.getUUID()), Faiths.faith(b.getUUID())), weight);
     }
 
     /** Catches up drift, re-applies RomanceGate and binds the tier. */

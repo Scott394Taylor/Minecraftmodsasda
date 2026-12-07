@@ -48,7 +48,7 @@
     "distrust": 0.3,
     "hostileOpinion": 0.3,
     "ultimatum": 0.4,
-    "religion": 0.0,
+    "religion": 0.1,
     "predatory": 0.3,
     "predatoryOthers": 0.1,
     "predatoryOthersMax": 0.2

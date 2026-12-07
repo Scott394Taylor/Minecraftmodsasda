@@ -43,7 +43,9 @@ public final class Vetoes
     @SuppressWarnings("unchecked")
     public static void process(final InterModProcessEvent event)
     {
-        event.getIMCStream().filter(msg -> METHOD_ROMANCE_VETO.equals(msg.method())).forEach(msg -> {
+        // Only this method's messages: FML's IMC stream removes every message it passes (FancyModLoader
+        // InterModComms.QueueFilteringSpliterator#tryAdvance), so an unfiltered stream would swallow Faiths' methods.
+        event.getIMCStream(METHOD_ROMANCE_VETO::equals).forEach(msg -> {
             final Object payload;
             try
             {

@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.71.0-capitals4b (merge 5773094, Capitals PR #87; Outposts Phase 3c part 1, 0.70.0-outposts3c1, PR #88, merge ac7874c; Religion Phase 4b, 0.68.0-religion4b, PR #85, merge 81c7f72; Outposts Phase 3b, 0.67.0-outposts3b, PR #86, merge 386e31e; Capitals Phase 4 part 1, 0.65.0-capitals4a, PR #84, merge 9adf627; Outposts Phase 3a, 0.64.0-outposts3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 3c part 2 (0.72.0-outposts3c2, PR #91, CI pending) | Spec 05 Phase 4 (AI site selection, outposts design 11), then 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.72.0-religion5a (merge fd88312, Religion PR #89; Capitals Phase 4 part 2, 0.71.0-capitals4b, PR #87, merge 5773094; Outposts Phase 3c part 1, 0.70.0-outposts3c1, PR #88, merge ac7874c; Religion Phase 4b, 0.68.0-religion4b, PR #85, merge 81c7f72; Outposts Phase 3b, 0.67.0-outposts3b, PR #86, merge 386e31e; Capitals Phase 4 part 1, 0.65.0-capitals4a, PR #84, merge 9adf627; Outposts Phase 3a, 0.64.0-outposts3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 3c part 2 (0.73.0-outposts3c2, PR #91, CI pending) | Spec 05 Phase 4 (AI site selection, outposts design 11), then 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -53,6 +53,12 @@ check every addon still needs.
 - 0.5.0-unfree (PR #43, merged 8c75010 with Colony Nations 0.23.0): other mods may name unfree citizens over IMC
   (`romance_veto`, `integration/Vetoes`); RomanceGate rule 1b refuses them (Colony Nations' war captives). Ground
   truth correction: MineColonies reuses citizen ids (R25).
+- 0.6.0-faith (built with Colony Nations' Religion 5a, same PR): `integration/Faiths` reads Colony Nations' IMC
+  `citizen_faith`, `faith_affinity`, `rite_officiant`; the affinity baseline adds `faithAffinity` (5, config `faith`)
+  x the faith factor (`Compatibility.withFaith`); weddings and the grief event's "Hold a funeral" name the clergy
+  officiant where Colony Nations says that tradition's clergy officiated (`clergyRites`). `Vetoes` now reads only its
+  own IMC method (FML's IMC stream removes every message it passes). Effect type `rite`; `Effects.Context` carries the
+  event's data. `CompatibilityTest` (3).
 - Next: Phase 5 "Content and balance": dialogue library to target, balance pass, complete translations,
   compatibility checks with popular MineColonies addons. Exit: no event fails the balance validator; tick cost
   < 0.5 ms. The spec expects play-testing before balancing (Q9 waits on play).
@@ -379,8 +385,8 @@ check every addon still needs.
   schematic map draws a walled outpost marker (payload GameTest in `TerritoryGameTests`), and an outpost with an empty
   job gets one person a minute from its parent (outposts design 6 and 13). Phase 3c split in two (D-O75); D-O75 to
   D-O77, R-O48, R-O49.
-- Open: PR #91, Outposts Phase 3c part 2 (0.72.0-outposts3c2, CI pending; `main` before it is 0.71.0-capitals4b, merge
-  5773094; Religion PR #89 may take 0.72.0 first: renumber at merge if so). An outpost's Town Hall gets an "Outpost"
+- Open: PR #91, Outposts Phase 3c part 2 (0.73.0-outposts3c2, CI pending; `main` before it is 0.72.0-religion5a, merge
+  fd88312 of Religion PR #89). An outpost's Town Hall gets an "Outpost"
   bookmark below Government that opens the Outpost window (`ui/WindowOutpost`, page built on the server by
   `core/OutpostWindow`): buildings, garrison, wall rows and buttons, Re-plan, supply and influence reach. Which Town
   Halls show it comes from the new `OutpostColoniesPayload` (the player's own faction's real outposts only); the page
@@ -529,6 +535,48 @@ check every addon still needs.
   [<policy>]`. `ConquestTest` (10; worked example 3 corrected to 17 Norse x 0.0036). D-R39, R-R41..R-R43. Next: Phase 5a
   (relations, friction, holy war, incidents, Jarldom conversion event, player state-religion reform, pilgrimages: message
   Capitals first).
+- Religion Phase 5a part 1 (0.72.0-religion5a; religion design section 20): pure `religion/FaithRelations`, run in
+  `ReligionDay` after conversion: FIXED opinion modifiers `colonynations.modifier.shared_faith` (toward +10 by 0.5 a day
+  for one state religion) and `religious_friction` (toward -8 f plus each pious leader's `otherFaithOpinion` -5, only for
+  pairs in contact: Territory border or a mission/congregation between them), f = F_type (1.0 / 0.4 / 0) x (1 + 0.5 x
+  mission) kept in `ReligionRecord.friction` for `ThreatDay.facts` (intent.religion 0.10 in `power.py`); treaty value +5
+  in `Diplomacy.evaluate` and `AiDiplomacy.value`; Goals' `other_religion` case; religious bloc min(3, sum BoP_j / 100)
+  over co-religionists at opinion >= 25, registered by `ReligionService` through `PowerService.register` as
+  `diplomacy.latent.ext_religious_bloc`; incidents (`mission_refused` at most once a pair in 60 days, `congregation_closed`
+  by a registration ban, `festival_dispute` 0.01 a festival day on a border): DECAY -10 for 60 days, at most 3,
+  `ReligionRecord.incidents` kept 120 days, `ReligiousIncidentEvent`, ledger news. Config `religion.relations`; command
+  `religion relations [<faction>]`. `FrictionTest` (14; 60 factions all bordering 0.66-0.79 ms a day); `ThreatTest`
+  expects 0.10. D-R40, R-R44..R-R46. Next: Phase 5a part 2 (`holy_war` in `war.py`, Jarldom conversion event, player
+  state-religion reform, pilgrimages: message Capitals first, Colony Relations IMC, BoP soak).
+- Religion Phase 5a part 2 (0.72.0-religion5a; religion design section 21): pure `religion/HolyWars` grants the casus
+  belli `holy_war` (tools/textgen/war.py, 30 days, no source) from the tradition data's `holyWar` rows (each with its
+  basis; validator checks them) when the target has another state religion, a relation, and an incident in 120 days
+  (either way) or 30% co-religionists in one of its settlements; the Sultanate's row needs the Spiritual seat (AI: a
+  councillor named; player: `GovernmentService.playerContext(n).staffed()`). Renewed daily, removed when the grounds
+  lapse or `religion.holyWar` / Religion is off; news to the holder's and target's players. Pure
+  `religion/StateReligions`: the player's reform (`religion reform <faction> <tradition>`, 60 Influence, reform approval,
+  half back and 30-day cooldown on rejection, 20-day transition adding -20 to `GovState.religion` stability, then
+  Legitimacy -10, policy reset, `chosen`) and the AI Jarldom's conversion (review day, 0.02, x2 with a Latin mission or
+  congregation in its towns). New `ReligionRecord.State` fields reformTo/reformStart/reformEnd/reformCooldown; faction
+  history type `religion`. `HolyWarTest` (15). D-R41, R-R45 closed, R-R47..R-R49. Next: Phase 5a part 3 (pilgrimages via
+  `Pilgrimages.registerDestinations`, agreed with Capitals; Colony Relations IMC), then 5b.
+- Religion Phase 5a part 3 (0.72.0-religion5a; religion design section 22): pure `religion/Pilgrimages` (registry
+  `registerDestinations(id, Provider)`, `Destination(settlementId, factionId, weight)`; Religion's capital-temple centres at
+  temple level 3, weight 1; Capitals registers `great_temple` weight 2 in its Phase 5). Four customs of kind `pilgrimage`
+  (Latin pilgrimage, Ise, Eleusis, Hajj; devotion +3/+3/+4/+5, Hajj Legitimacy +1 and treasury -5, 2% of adherents away
+  for the working day) are listed by `Customs.kept` only while their tradition has a centre. Each faction's centre is
+  `ReligionRecord.State.pilgrimageTo`; `Town.temple` keeps the highest temple level. News when pilgrims set out/arrive.
+  Config `religion.pilgrimages`; admin `religion pilgrimages`. `PilgrimageTest` (9). D-R42, R-R50 (trade +5% not built:
+  no caravan hook), R-R51.
+- Religion Phase 5a part 4 (same PR, 0.72.0-religion5a; design section 23), the Colony Relations link, with Colony
+  Relations 0.6.0-faith: `integration/FaithLink` sends IMC `citizen_faith` (UUID -> tradition), `faith_affinity`
+  (`Rites.affinity`: +1 same, -1/C different, 0 unknown) and `rite_officiant` (colony, rite, tradition -> clergy name,
+  title key, temple pos). Pure `religion/Rites`; tradition data `rites` (wedding/funeral, each with a basis and
+  government exceptions): Latin both (not the Clan Chiefdom's weddings, F47), Utraquism weddings (F248), Tokugawa
+  funerals (F95), Islam both (funerals a labelled simplification); everything else stays the household's. Officiant =
+  first-hired clergy of the colony's highest temple, only for adherents of the faction's state religion; shrine priests
+  never. Config `religion.relationsLink`. `RitesTest` (7). Historical Basis F247-F248. D-R43, R-R13 done, R-R52..R-R53.
+  Next: 5b (UI tab, codex, 200-day soak), then install on the PC with a backup.
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

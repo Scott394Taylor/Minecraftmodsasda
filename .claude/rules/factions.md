@@ -753,9 +753,8 @@ paths:
   `IAssignsCitizen.java:34,46`, `IModuleContainer.java:220`, `IColony.java:56`). Lang keys 4,158 (4 new).
   `OutpostsTest#oneFromTheParentPerEmptyJob`; pure suite 669 of 669 (sandbox 2026-12-07). R-O48 (staffing not exercised
   on a server; in-game check), R-O49 (walled marker and glyph unseen in game; in-game check).
-- Outposts Phase 3c part 2 (0.72.0-outposts3c2, PR #91, CI pending; branch `claude/project-thread-y3grm8`, code commit
-  e660a40, fix 4f1bded, merge of main c01f162; main before it 0.71.0-capitals4b (merge 5773094); Religion PR #89 may
-  take 0.72.0 first: renumber at merge if so): the Outpost window; as-built notes in outposts design 13 and 18.1.
+- Outposts Phase 3c part 2 (0.73.0-outposts3c2, PR #91, CI pending; branch `claude/project-thread-y3grm8`, code commit
+  e660a40, fix 4f1bded, merges of main c01f162 and after Religion PR #89; main before it 0.72.0-religion5a (merge fd88312)): the Outpost window; as-built notes in outposts design 13 and 18.1.
   Bookmark: `ui/TownHallTabs` loads `townhall_outpost_tab.xml` ("Outpost", stock MineColonies textures only) below the
   Nations and Government bookmarks only when `ui/OutpostClient.isOutpost(dimension, colonyId)`; it opens
   `ui/WindowOutpost` (extends `WindowNations`, first request `out`). New server-to-client
@@ -889,6 +888,35 @@ paths:
   a reform). Occupied towns count as the sender's own for missions. Both institutions `mechanic`. Config
   `religion.conquest`, `conquestDays`, `policyChangeInfluence`; admin `religion conquests|policy`. `ConquestTest` (10).
   D-R39, R-R41..R-R43. Next: 5a.
+- Religion Phase 5a part 1 (0.72.0-religion5a; religion design section 20): pure `religion/FaithRelations` (Shared faith
+  +10, Religious friction -8 f for pairs in contact by border or mission, pious leader -5 added, f in
+  `ReligionRecord.friction` for `ThreatDay.facts`, intent.religion 0.10; treaty value +5 in `Diplomacy.evaluate` and
+  `AiDiplomacy.value`; Goals `other_religion`; bloc provider `diplomacy.latent.ext_religious_bloc`; incidents -10 fading
+  60 days, kept 120 days, `ReligiousIncidentEvent`). Config `religion.relations`; admin `religion relations`.
+  `FrictionTest` (14). D-R40, R-R44..R-R46. Next: 5a part 2.
+- Religion Phase 5a part 2 (0.72.0-religion5a; religion design section 21): pure `religion/HolyWars` (casus belli
+  `holy_war` in `war.py`, no source; tradition data `holyWar` rows with basis: Latin monarchy, merchant_republic,
+  ecclesiastical_principality, military_order_state; Islam sultanate needs `spiritual_seat`; needs a relation, a
+  different state religion and an incident in 120 days (both ways) or 30% co-religionists in a target settlement; renewed
+  daily, removed when the grounds lapse or the switch is off; run by `ReligionService` after the incidents) and
+  `religion/StateReligions` (player reform: `Policies.approval(content, n, null)`, 60 Influence, half back and 30-day
+  cooldown when turned down, 20-day transition with -20 in the religion Stability term, Legitimacy -10, policy reset,
+  `chosen`; AI Jarldom conversion on the missions review day 0.02, x2 with a Latin mission or congregation). Faction
+  history type `religion`. Config `religion.holyWar`, `reform`, `reformInfluence`, `jarldomConversion`; admin `religion
+  holywar [<faction>]`, `religion reform <faction> [<tradition>]`. `HolyWarTest` (15; 60 factions 0.75-0.97 ms a day).
+  D-R41, R-R45 closed, R-R47..R-R49. Next: 5a part 3 (pilgrimages: message Capitals first; Colony Relations IMC).
+- Religion Phase 5a part 3 (0.72.0-religion5a; religion design section 22): pure `religion/Pilgrimages`: static registry
+  `registerDestinations(id, Provider)` (`Provider.destinations(WorldState, tradition)` -> `Destination(settlementId,
+  factionId, weight)`; agreed with Capitals, keep stable), own provider `colonynations:capital_temple` (capital's highest
+  temple >= 3 from `ReligionRecord.Town.temple`, weight 1), a centre must be standing, held by the named faction of that
+  state religion; published reach gates `Customs.kept` for customs of kind `pilgrimage` (pilgrimage, ise_pilgrimage,
+  eleusis, hajj in `religion.py`, pause 0.02 hours 10); `State.pilgrimageTo` (highest weight, then nearest);
+  `ReligionDay.Result.departures` -> news. Config `religion.pilgrimages`; admin `religion pilgrimages`. `PilgrimageTest`
+  (9), `CustomsTest` 29 customs. D-R42, R-R50..R-R51.
+- Religion 5a part 4 (design 23; same PR): IMC to Colony Relations 0.6.0-faith from `integration/FaithLink`
+  (`citizen_faith`, `faith_affinity`, `rite_officiant`); pure `religion/Rites`; tradition data `rites` with cited bases
+  (validator + `TraditionsContentTest`, sources F1-F248). Any IMC receiver must use `getIMCStream(Predicate)`: the
+  unfiltered stream removes other mods' messages (R-R52). D-R43, R-R53. Next: 5b.
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

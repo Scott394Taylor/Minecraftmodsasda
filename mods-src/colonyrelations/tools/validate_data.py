@@ -86,7 +86,7 @@ def main(mod_dir):
 EFFECT_TYPES = {"stat", "happiness", "work_speed", "leave_day", "consume", "state", "wedding", "elope", "chance", "schedule",
                 "scale_mood", "reputation", "depart", "rehouse", "name_child", "consume_social_actions",
                 "promise", "pause", "consume_held", "use_action", "memory",
-                "pick", "reassign", "adopt", "court", "grant", "player_state", "fight"}
+                "pick", "reassign", "adopt", "court", "grant", "player_state", "fight", "rite"}
 REQUIREMENT_TYPES = {"stat", "items", "role", "holding", "free_bed", "owner"}
 REPUTATION = {"just", "merciful", "strict", "generous", "romantic", "romantic_minded"}
 MAX_CHOICES = 5  # EventDef.MAX_CHOICES: Love Triangle needs 5 (phase-4 report, D40)

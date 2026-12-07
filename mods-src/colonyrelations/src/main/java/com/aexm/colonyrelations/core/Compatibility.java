@@ -77,4 +77,19 @@ public final class Compatibility
         v += Math.max(-20, Math.min(20, 5 * sharedMemoryNet));
         return Math.max(-50f, Math.min(50f, v));
     }
+
+    /**
+     * Phase 5: the faith factor from Colony Nations (integration/Faiths): {@code weight} x {@code factor}, the factor
+     * clamped to -1..+1 (+1 same faith, below 0 different faiths, 0 unknown), added to the baseline and clamped again to
+     * -50..+50. A mild factor only: it sets where affinity drifts and forbids nothing.
+     */
+    public static float withFaith(final float baseline, final double factor, final int weight)
+    {
+        if (weight <= 0 || Double.isNaN(factor) || factor == 0.0)
+        {
+            return baseline;
+        }
+        final double f = Math.max(-1.0, Math.min(1.0, factor));
+        return (float) Math.max(-50.0, Math.min(50.0, baseline + weight * f));
+    }
 }

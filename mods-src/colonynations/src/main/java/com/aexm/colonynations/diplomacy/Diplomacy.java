@@ -257,7 +257,9 @@ public final class Diplomacy
         return ProposalEvaluator.evaluate(ai, def, v.opinion(), v.trust(), r != null && r.embargo, content, aggressiveness, ctx,
             com.aexm.colonynations.faction.Goals.treatyValue(state, content, ai, self)
                 + com.aexm.colonynations.power.strategy.StrategyEffects.treatyValue(state, content, ai, self, def)
-                + Subordination.value(state, content, ai, self, def));
+                + Subordination.value(state, content, ai, self, def)
+                // Religion Phase 5a (design 8.1): +5 between factions of one state religion.
+                + com.aexm.colonynations.religion.FaithRelations.treatyValue(state, ai, self));
     }
 
     /** The AI answers a renewal request for an active treaty. Accepted: extended by its duration. */
