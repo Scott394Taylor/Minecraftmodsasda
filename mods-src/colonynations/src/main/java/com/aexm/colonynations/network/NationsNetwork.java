@@ -64,6 +64,10 @@ public final class NationsNetwork
         registrar.playToClient(CapitalHutPayload.TYPE, CapitalHutPayload.CODEC, (payload, ctx) ->
             ctx.enqueueWork(() -> com.aexm.colonynations.ui.CapitalHutClient.onCapital(payload)));
 
+        // Outposts Phase 3c part 2 (design 13): the player's own faction's outpost colonies, for the Outpost bookmark.
+        registrar.playToClient(OutpostColoniesPayload.TYPE, OutpostColoniesPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> com.aexm.colonynations.ui.OutpostClient.onColonies(payload)));
+
         // Territory layer (spec 03 Phase 2): server to client only; the server sends nothing an unmet faction owns.
         registrar.playToClient(TerritoryPalettePayload.TYPE, TerritoryPalettePayload.CODEC, (payload, ctx) ->
             ctx.enqueueWork(() -> TerritoryClient.onPalette(payload)));

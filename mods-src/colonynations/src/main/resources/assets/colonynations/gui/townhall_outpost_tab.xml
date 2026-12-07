@@ -1,0 +1,10 @@
+<!-- The Outpost bookmark (Factions module 05, Phase 3c part 2), added only to an outpost's Town Hall pages, below the
+     Government bookmark. Positions are re-laid out in code (ui/TownHallTabs). Stock MineColonies textures only. -->
+<window>
+    <image id="colonynations_outpost0" pos="56 289" size="31 14" source="minecolonies:textures/gui/bookmark_short_ribbon_02.png"/>
+    <button id="colonynations_outpostExt" pos="-17 289" size="104 14" source="minecolonies:textures/gui/bookmark_medium_ribbon_02.png" visible="false"
+            label="$(colonynations.outpost.window.tab)"
+            textalign="MIDDLE_LEFT" textcolor="White" textoffset="8 1"/>
+    <button id="colonynations_outpost" size="17 17" pos="62 287" onHoverId="colonynations_outpostExt"
+            source="minecolonies:textures/gui/red_wax_blank_hollow.png"/>
+</window>

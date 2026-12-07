@@ -148,6 +148,23 @@ public final class TerritoryInputs
         return content.outpostRules().effects.influence * driveStrength;
     }
 
+    /**
+     * Outposts Phase 3c part 2 (design 10.1, 13): how far an outpost's influence reaches, in cost units (chunks over open
+     * land; a road chunk costs half): Dmax = lambda x ln(S / I_min) with S = {@link #outpostStrength} of the faction's
+     * modified drive strength and lambda from its drive reach. -1 for a settlement that is not an outpost or with the
+     * module off.
+     */
+    public static double outpostReach(final Content content, final Nation n, final Settlement s, final Influence.Params p, final DriveParams dp)
+    {
+        if (content == null || n == null || s == null)
+        {
+            return -1;
+        }
+        final ExpansionDriveDef drive = drive(content, n);
+        final double strength = outpostStrength(content, s, drive.strength * driveModifier(content, n, dp));
+        return strength < 0 ? -1 : Influence.maxDistance(strength, Influence.lambda(p, drive.reach), p.minInfluence());
+    }
+
     public static List<Influence.FactionInput> build(final WorldState state, final Content content, final Influence.Params p,
                                                      final String dimension, final long day)
     {

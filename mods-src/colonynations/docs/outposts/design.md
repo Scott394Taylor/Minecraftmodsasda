@@ -46,7 +46,7 @@ As spec 02 did, the spec's package names (deliverable 3) map onto Colony Nations
 | `site` (AI scoring) | `outpost/site/` | `SiteScore` (pure), candidate search |
 | `supply` | `outpost/supply/` | daily supply, morale, readiness and surrender rules (pure) |
 | `ui` | `ui/WindowOutpost`, a bookmark in `ui/TownHallTabs` | the Outpost window |
-| `net` | `network/` | `OutpostViewPayload`, `RequestOutpostPayload` (names proposed) |
+| `net` | `network/` | `OutpostColoniesPayload` (as built, Phase 3c part 2: the player's own faction's outpost colonies; the page reuses `NationsViewPayload`, D-O78) |
 | `data` | `data/OutpostRulesDef`, `OutpostBuildingsDef`, `OutpostFormDef`, `WallStyleDef` (names proposed) | the four datapack folders (section 14) |
 | `config` | `config/NationsConfig`, section `outposts` | section 16 |
 | `command` | `command/OutpostCommands` | section 17 |
@@ -1388,6 +1388,55 @@ rank. The stop texts now say "Wall work stopped: ..." (they cover repairs too), 
 Lang keys 4,158 (4 new). Pure suite 669 of 669 (sandbox 2026-12-07). The walled marker and the glyph are unseen in game
 (R-O49).
 
+**Phase 3c part 2 as built:** the first bullet (the Outpost window), with readings D-O78 to D-O81.
+
+- Bookmark: `ui/TownHallTabs` loads `assets/colonynations/gui/townhall_outpost_tab.xml` (ids `colonynations_outpost0`,
+  `colonynations_outpostExt` with label `$(colonynations.outpost.window.tab)` "Outpost", `colonynations_outpost`; stock
+  MineColonies textures only) on a Town Hall window only when `ui/OutpostClient.isOutpost(dimension, colonyId)`. It is
+  laid out below the Nations and Government bookmarks and opens `ui/WindowOutpost` (extends `WindowNations`, layout
+  `assets/minecolonies/gui/townhall/colonynations_layoutoutpost.xml`, first request `out`, window id
+  `TownHallTabs.OUTPOST_TAB_ID` = "colonynations_outpost").
+- Which Town Halls: new server-to-client `network/OutpostColoniesPayload(List<String> colonies)` (type
+  `colonynations:outpost_colonies`, at most 256 entries of "dimension|colonyId"), registered in `NationsNetwork`.
+  `core/OutpostColonies.syncBookmarks` runs every 200 ticks (next to `levelsAll`) and sends each online player whose list
+  changed (or who logged in again) `Outposts.colonyKeys(state, uuid)`: the REAL outposts of the player's own faction,
+  sorted; empty for no faction, an AI faction, an ended faction or module off. No other faction's outposts are ever
+  sent. The client clears the list on logout (`ClientEvents`). Sent only when the client has the channel
+  (`NetworkRegistry.hasChannel`). There is no `OutpostViewPayload` or `RequestOutpostPayload` (D-O78).
+- Page: built on the server by new `core/OutpostWindow.view(svc, player, colony, self, settlement, request)` and served
+  through `DiplomacyService.view` right after its rank check (colony managers of the colony; the settlement must be a
+  player-owned settlement of the player's faction), like the Government page. It works when diplomacy is off (its own
+  switch `outposts.enabled`). Not an outpost or not the player's faction: one line
+  `colonynations.outpost.window.not_outpost`; module off: `colonynations.outpost.fail.disabled`.
+  - Left "Outpost": "Buildings: n of 3" (`Outposts.huts`, `buildingCap`), one line per counted building "<name>: level x
+    of cap" (`Outposts.levelCap(content, government, type, settings)`, name from MineColonies
+    `BuildingEntry.getTranslationKey()`), "Garrison and people": "g guards; p of 8 people" (`OutpostRecord.guards`,
+    `Settlement.population`, `Outposts.populationCap`).
+  - Right "<outpost name>": "Supplied from <parent>"; "Wall" with the same wall rows and buttons as the Government page
+    (`GovernmentService.wallRows` now takes an action prefix, "gov:" there, "out:" here: Raise wall, Resume, Check wall,
+    all re-checked by `raiseWall` / `checkWall`); a "Re-plan" button (Sovereign or Lord, `Outposts.mayCharter`) while no
+    piece of the wall is built (`OutpostWalls.built`), which calls `OutpostWalls.request` (the same as command
+    `replan`); "Supply": the Government page's supply line, then "Food sent from the parent: up to X days a day (less if
+    the parent is short)" with X = sendCap (3) x C / 100 (0 while cut off) (D-O80), or "Supply is worked out at the next
+    dawn" before the first supply day; "Influence reaches about D chunks over open land, 2D along roads" while
+    territory is on, D = new `TerritoryInputs.outpostReach(content, nation, settlement, Influence.Params, DriveParams)`
+    = 10.1 Dmax = lambda x ln(S / I_min) with S = `outpostStrength` (D-O81).
+  - Requests `out`, `out:outpost_wall:<id>`, `out:outpost_wall_resume:<id>`, `out:outpost_wall_check:<id>`,
+    `out:replan:<id>`; an id other than this outpost's is ignored.
+  - No charter progress and no charter or abandon buttons yet: they come with Phase 5a (section 9, D-O79). "Repair" is
+    the existing "Check wall" button (7.9).
+- Verified against MineColonies 1.1.1420: `BuildingEntry.getTranslationKey()` (api/colony/buildings/registry/
+  BuildingEntry.java:124), `AbstractWindowTownHall` hides `getWindowId()+"0"` and `getWindowId()` and shows
+  `getWindowId()+"1"` (lines 44 to 47), `IColony.getDimension()`.
+- Tests: `OutpostsTest#bookmarkListIsOwnRealOutpostsOnly`, `EffectsTest#outpostPageReach` (Military Order outpost with
+  no goal modifier: 13.86; -1 for a non-outpost, no faction, module off). GameTest `aPlayerFoundsAnOutpost`
+  (`OutpostCharterGameTests`) now also checks the founder's bookmark list, that a random UUID gets none, and the page
+  rows on the outpost and on the parent colony.
+
+Lang keys 4,224 (19 new, `colonynations.outpost.window.*`). Pure suite 686 of 686 after merging main (sandbox
+2026-12-07). The bookmark and the page are unseen in game (R-O50); the bookmark appears up to 10 seconds after founding
+or logging in (R-O51).
+
 ## 14. Data (datapack folders)
 
 Under `data/colonynations/colonynations/`, generated by a new `tools/textgen/outposts.py` and checked by
@@ -1640,6 +1689,9 @@ Prerequisite: this build (0.59.0-outposts2b4) installed with a backup; a player 
 9. Panel and map (Phase 3c part 1, R-O49): the Faction panel's settlements tab shows the outpost as "outpost" with a
    row "<walled-outpost glyph> Outpost of <parent>"; the schematic map shows the walled marker (wall square with the
    faction colour and four corner towers). Check that both look right.
+10. Outpost window (Phase 3c part 2, R-O50): open an outpost's Town Hall: an "Outpost" bookmark below Government opens
+    the page with buildings, garrison, wall, supply and influence. The parent colony's Town Hall has no such bookmark.
+    The bookmark can take up to 10 seconds to appear after founding or logging in (R-O51).
 
 ## 19. Rules check
 

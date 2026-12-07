@@ -110,12 +110,12 @@ Split into parts (D-C37, D-C44).
   goods as items in its racks (D-C57).
 - GameTest 6 extended: Treasury count, keep rule and take; upkeep due once a day; unpaid idles the huts; luxury items.
 
-### Phase 4 part 4 (built, 0.74.0-capitals4d, design 15.10)
+### Phase 4 part 4 (built, 0.75.0-capitals4d, design 15.10)
 
 - Palace (2 x L) and Envoy Hall (L) housing: `CapitalLivingModule` and `BED` before the worker module (D-C51, R-C53).
 - GameTest 6 extended: a pasted Envoy Hall houses a resident, raises the citizen cap and hires a herald.
 
-### Phase 4 part 5 (built, VERSION, design 15.11)
+### Phase 4 part 5 (built, 0.75.0-capitals4d, design 15.11)
 
 - Per-government hut names from HB 21 (D-C52, D-C53) as generated lang keys, shown on Colony Nations' own pages
   (R-C54). The rest of the `capital_huts/` data (effects, jobs, beds as data) stays in code until a datapack needs it.

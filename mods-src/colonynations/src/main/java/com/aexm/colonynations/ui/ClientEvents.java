@@ -52,6 +52,7 @@ public final class ClientEvents
     public static void onLoggingOut(final net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event)
     {
         CapitalHutClient.clear();
+        OutpostClient.clear();
     }
 
     /** LOWEST: runs after other addons (Colony Trade) so our bookmark layout, which includes theirs, is the final one. */
