@@ -10,6 +10,7 @@ import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.CultureDef;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.religion.Temples;
 import com.aexm.colonynations.worldgen.TerrainProbe;
 import com.ldtteam.structurize.api.RotationMirror;
 import com.ldtteam.structurize.blueprints.v1.Blueprint;
@@ -325,7 +326,8 @@ public final class Materializer
             final String base = profile == null || profile.blueprint == null ? b.type : profile.blueprint;
             final int lvl = Math.max(1, Math.min(5, b.level));
             final Entry e = new Entry(i, b.type, lvl);
-            e.future = resolve(packs, 0, base + lvl, level);
+            // Religion (spec 07 Phase 2a): a temple's blueprint comes from the temple packs, not from the style pack by name.
+            e.future = Temples.TYPE.equals(b.type) ? templeBlueprint(content, service.state(), nation, lvl, level) : resolve(packs, 0, base + lvl, level);
             j.entries.add(e);
         }
         s.state = SettlementState.MATERIALIZING;
@@ -389,6 +391,25 @@ public final class Materializer
             return StructurePacks.getBlueprintFuture(pack, path, level.registryAccess())
                 .thenCompose(bp -> bp == null ? resolve(packs, i + 1, name, level) : CompletableFuture.completedFuture(new Resolved(pack, subPath(pack, path), bp)));
         });
+    }
+
+    /**
+     * The temple blueprint of a faction (Religion Phase 2a part 2, docs/religion/design.md section 14): the form of its state
+     * religion ({@code Temples.formFor}) in the pack of its culture's theme ({@code Temples.blueprint}), loaded with
+     * Structurize's {@code StructurePacks#getBlueprintFuture(String, String, boolean, HolderLookup.Provider)}. Completes with
+     * null when the faction has no form or the pack is missing, so the record waits like any other unresolved building.
+     */
+    static CompletableFuture<Resolved> templeBlueprint(final Content content, final WorldState state, final Nation nation, final int lvl,
+                                                       final ServerLevel level)
+    {
+        final String form = nation == null ? null : Temples.formFor(content, state == null ? null : state.religion, nation.id, nation.government);
+        final Temples.Blueprint t = form == null ? null : Temples.blueprint(form, nation.culture, lvl);
+        if (t == null || !StructurePacks.hasPack(t.pack()))
+        {
+            return CompletableFuture.completedFuture(null);
+        }
+        return StructurePacks.getBlueprintFuture(t.pack(), t.path(), true, level.registryAccess())
+            .handle((bp, err) -> err == null && bp != null ? new Resolved(t.pack(), t.path(), bp) : null);
     }
 
     static String subPath(final String pack, final Path path)

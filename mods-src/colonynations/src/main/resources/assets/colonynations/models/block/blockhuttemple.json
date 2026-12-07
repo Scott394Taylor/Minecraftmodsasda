@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhutmysticalsite",
+  "render_type": "minecraft:cutout"
+}

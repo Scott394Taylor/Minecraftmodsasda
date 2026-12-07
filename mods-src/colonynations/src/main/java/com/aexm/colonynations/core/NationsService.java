@@ -106,6 +106,7 @@ public final class NationsService
         OutpostWalls.clear();
         com.aexm.colonynations.religion.Religion.reset();
         com.aexm.colonynations.capital.Capitals.reset();
+        com.aexm.colonynations.clergy.ClergyLook.reset();
         if (s != null)
         {
             s.territory.close();
