@@ -1065,6 +1065,11 @@ paths:
   minute, per-settlement phase), stalls = `BuildingMarket.getContainers` racks in loaded chunks, seller = payroll
   (player town) or purse (AI town); `colonynations_economy` happiness once a minute; tags `colonynations:clothing`,
   `colonynations:luxury` from `tools/textgen/economy.py`. GameTest TradeGameTests stage 6c `citizenTrade`.
+- Emerald Economy (spec 06) Phase 4a part 1 (0.90.0-economy4a1, design 20.8): pure `economy/tax/Taxes.dawn` runs in
+  `EconomyService.onNewDay` after `MarketDay` (and in `FactionSoakTest`); AI factions only, capital neither taxed nor
+  paid; categories TAX, WAGES, MINTED; `price_rules` fields taxCoin, wagePerWorker, unpaidWagesStability,
+  mintPerOreUnit, mintCap, mintBufferDays; institutions `mint` and `mine_wages` are mechanics (audit 68/2);
+  `-Dcolonynations.taxesOff=true` turns the step off. Kind and labour taxes wait for 4b (D-E27).
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,

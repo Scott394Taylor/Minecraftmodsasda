@@ -1063,7 +1063,7 @@ on a real colony (a stall rack, a worker with wages buys one clothing item, an i
 0.5, money conserved, a warm batch timed). Not built from the 3b row: players selling at AI stalls (D-E26), the Colony
 Relations IMC (R-E27).
 
-### 20.8 Phase 4a part 1 (coin taxes, coin wages, the simulated Mint)
+### 20.8 Phase 4a part 1 (0.90.0-economy4a1, coin taxes, coin wages, the simulated Mint)
 
 Phase 4a is split: part 1 (this) is the AI side, pure, at each dawn after the prices; part 2 is the player side (the
 Coin Mint module, players selling at AI stalls, taxes on player colonies through their Market).
@@ -1089,7 +1089,7 @@ are now `mechanic` (institution audit 68 mechanic, 2 waits).
 
 Tests: `TaxesTest` (11.1 Polis worked example 6.0 and its dawn: capital neither taxed nor paid, conservation; 11.2
 Mining Free Town 1.2 unpaid: arrears and Stability -2; 6 worked example 4.0, ore used, Sapa never mints).
-`FactionSoakTest` prints `[econ-soak]` per run (R-E28). Pure suite 767 of 767 (sandbox 2026-12-07). One earlier run
+`FactionSoakTest` prints `[econ-soak]` per run (R-E28). Pure suite 808 of 808 on top of 0.88.0 (sandbox 2026-12-07). One earlier run
 of the same tree reported 766 passed and 1 failed; the failing test was not captured and the next full run passed, so
 the cause is unknown (R-E29).
 
