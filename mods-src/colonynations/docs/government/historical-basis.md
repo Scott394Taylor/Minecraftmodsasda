@@ -1047,3 +1047,157 @@ Departures, labeled:
 - **Tribute treaty and vassal treaty**: G4 names vassal and tributary states as two kinds, and the game splits
   submission along those two words. What distinguished the two kinds of Ottoman state is not in the quotes used here:
   `UNVERIFIED`, and no rule rests on it.
+
+<a id="basis-outposts"></a>
+## 18. Outposts: forms and walls (Outposts module, spec 05)
+
+Spec 05 asks for government-specific outpost forms ("`UNVERIFIED` until sourced", section 2) and for wall materials
+that "follow the culture's documented fortification practice" (section 3.2), each cited here or labeled `UNVERIFIED`
+(deliverable 5). A form is a claim that the government's model kept small fortified posts of that kind; a wall
+material is a claim about what the model's posts or fortifications were built of. Matching a site to the game's
+outpost (a walled post of at most three huts, pushed forward from a parent settlement) is a reading of the source, not
+the source's own words; each row says what the source documents.
+
+The five cultures are invented (Government design section 19 calls their raid types "a look and feel choice for
+invented cultures"), so a culture has no fortification practice of its own. The wall table reads a culture's practice
+as that of the historical models of the governments it hosts (`cultures/<culture>.json` `governments`), led by the
+highest weights. That reading is a design choice, labeled below.
+
+Sources S1-S9 are those of each government's own section above, E1-E4 those of section 15. O1-O32 were opened and read
+for this section (December 2026). Several are abstracts, summaries or publisher's descriptions of works behind a
+paywall; the source list says so. Quotes are copied from the pages read; a quote in another language is given as
+written, with this pass's translation labeled.
+
+**Outpost forms**
+
+| Government | Spec form | Form found | Sources | Fit | What the sources document |
+|---|---|---|---|---|---|
+| military_order_state | Commandery (garrison bonus, chapel) | Convent castle: seat of a commander and a convent, with a chapel; the first posts of timber and earth | S1, O1, O3, O4 | supported (material corrected, see walls) | "The fortresses of Kulm, Thorn, and Marienwerder were erected in 1232"; the conquest began "from the fortress of Nessau on the Vistula" (S1). The first forts "were primarily of a wooden-earthen type" (O1, 2nd-3rd quarter of the 13th century); Unisław was "a timber-and-earth fortress erected on an older Slavic settlement", used to the 1320s "before being replaced by a masonry castle" (O3). A convent castle's main wing "housed the most important convent rooms – a refectory and, most importantly, a chapel" (O1, p. 132); "the residence of a commander and a convent was moved from Zantyr to Malbork" (O1). Commanderies held "anywhere from 10 to 80 members" (O4, the Order as a whole) |
+| sapa_empire | Waystation on a royal road (relay, storehouse) | Tambo: an enclosed waystation; frontier fortresses (pukara) as a second form | S1, O5, O6 | supported | Mit'a built and kept roads, waystations and storehouses (S1). "The tambo is simply a lodging place"; "a rectangular enclosure with a door, where travelers spent the night and the troops could sleep"; "Tambos were supplied and constructed to accommodate individual travelers, groups, or llama caravans"; "There were tambo managers, almost like employees" (O5). Forts "along the northern frontier of the Inka Empire" at Pambamarca: "Sections of the bulky, outer walls are more than 3 meters high and are broken in places by formal entranceways"; they "fell in the early 1500s" (O6) |
+| jarldom | Fortified ship camp (`UNVERIFIED`) | Longphort: a defended base for warships | O7, O8, O9 | partial (labeled) | In Ireland the Vikings "founded their first permanent settlements, called longphorts, at Dublin and Annagassan, Co. Louth"; "These were defended fortresses where the Vikings could protect their warships and, if necessary, overwinter in Ireland" (O7). The Annals of the Four Masters, in the entry after 839, as quoted by O8: "A fortress (longphort) was erected by the foreigners at Linn-Duachaill"; the bases were "probably originally conceived as temporary bases of operations", and the word "did not even necessarily have any Scandinavian connotations" (O8). Partial: Ireland, from the 840s (the model is Norway and Iceland, 900-1050), and neither O7 nor O8 calls the founders Norwegian. Repton's "D-shaped earthwork on the river bank" (O9, 873) was the Danish Great Army's winter camp in England: not used |
+| merchant_republic | Trading post (`UNVERIFIED`) | Corrected: a fortified colonial port of call (Modon, Greek Methoni). The fondaco, a lodging and warehouse in a foreign port, is partial | E4, O10, O11, O12 | corrected; fondaco partial (labeled) | Methoni "flourished as a Venetian possession between the 13th and 15th centuries"; "It was a mandatory stop for products and people travelling between the Eastern Mediterranean and the Black Sea basin"; "described as one of the “main eyes” of Venice (oculi capitales Communis Veneciarum) in the East"; "In 1500, this crucial Venetian colony fell to the Ottomans after a long siege" (O10). "La prima fase veneziana (1207-1500) è il periodo di maggior attività costruttiva" (O11, p. 230; "the first Venetian phase (1207-1500) is the period of greatest building activity", this pass's translation). Fondaco: at Alexandria in 1165 "Each nation has a funduq of its own" (Benjamin of Tudela), and western Christian merchant groups "had colonies and enjoyed rights to funduqs in Alexandria in this period" (O12, chapter summary). Partial: 12th century, before the model, and a right granted by the host city, not a Venetian-built walled post. Stato da Màr possessions served Venice's commerce (E4) |
+| shogunate | Checkpoint barrier on roads (`UNVERIFIED`) | Sekisho (barrier station) on a highway | O13, O14, O15, O16, O17 | supported as a checkpoint; a walled outpost is a departure | "an elaborate system of barriers, or sekisho, and travel permits" (O16). Hakone was "placed on the current location in 1619, during an early period of Edo Era"; "One of the main roles of sekisho was to control 'incoming guns and outgoing women'" (O13); it "regulated the flow of people and weapons into and out of Edo" (O14). "Physically, the barrier consisted of a pair of wooden gates on the highway, separated by a distance of 18 meters"; "For most of its existence, the barrier was operated for the shogunate by Odawara Domain" (O15, citing Isomura and Sakai 2012). Castles were limited: "Existing castles could only be repaired with Tokugawa approval, and there was a ban on building new ones" (O17) |
+| monarchy | (none named) | Earthwork-and-timber castle (motte or ringwork); a siege castle as an attacking force's base | E1, O18, O19 | partial (labeled) | "These seem to have been siegecastles: the base for an attacking force", "especially perhaps during the Anarchy of the mid-12th century" (O18); motte defences "were strengthened by timber palisades and towers", and mottes were built "as late as the 14th century" (O18). In Ireland, where Henry II extended his supremacy in 1171 (E1): "Many mottes still survive in Ireland today—perhaps as many as 400", but "We must not, however, think of mottes as isolated outposts"; most were "seigneurial caputs, the residences and administrative centres" of lords (O19). Partial: the siege-castle reading comes from the Anarchy, just before the model's period |
+| pharaonic_throne | (none named) | Walled colonial settlement at Buhen in Lower Nubia, 4th-5th Dynasty | S3, O20, O21 | supported (form); wall material `UNVERIFIED` | S3 records a settlement at Buhen in the Old Kingdom (section 15). O'Connor's excavation report, as reviewed in O20, places Egyptian settlement from the Fourth Dynasty (about Khephren's reign) into the Fifth; a "colonial settlement" "bounded on one side by a perimeter wall", about 1.24 ha; "Emery's postulated copper factory is not borne out by the evidence" (O20). Material: "This was surrounded by a massive though crude stone wall" (O21, Wikipedia citing B. Yare 2001; labeled, the article warns that its references may be inaccurate) |
+| polis | (none named) | Frontier fortress and watchpost in Attica, 4th century BCE | E3, O23, O24, O25 | supported | After 404 BCE the Athenians "instituted a system of territorial defense, based on massive frontier fortresses" (O23, publisher's description of Ober 1985). "most of the present remains of the forts date from the first half of the fourth century B.C." (O24, a footnote citing Wrede). The frontier works include "isolated towers and watchposts, rubble enclosures, a barrier wall (the Dema wall)" (O25, preface). Cleruchies (E3) were settlements of citizens abroad, not forts |
+| sultanate | (none named) | Palanka: a palisade fort of timber and earth. Derbend: a guard post on a road or pass | O26, O27 | supported; palanka partial in period (labeled) | On the Hungarian frontier, "palisades, earth and wood fortifications, and palankas", with "no major difference between the building techniques used by the Ottomans and the Hungarians (Habsburgs)"; about 150 fortifications in three counties, in use 1541-1690 (O26). "Derbendler yolların ve ulaşımın güvenliğini sağlamak amacıyla küçük bir kale şeklinde düzenlenmiş karakollardır" (O27; "derbends are guard posts set up as a small castle to keep roads and travel safe", this pass's translation); derbend villages guarded passes in Anatolia and Rumelia in return for tax exemption; the records read date c. 1560-1595 (O27). Partial: the Hungarian frontier begins in 1541, late in the model's 15th-16th century |
+| clan_chiefdom | (none named) | None documented as a forward post. The fortified sites found are lords' seats: crannógs and tower houses | O19, O28 | none documented | Crannógs: "Crannogs are artificial islands built in lakes and rivers"; "These artificial islands were then surrounded with wooden palisades, and houses and other outbuildings were located inside"; "This supports the belief that crannogs were the bases of powerful lords"; in use in some areas into the sixteenth century (O28). Tower houses: "many not even built by descendants of the invaders but by Gaelic lords"; "Typically, these are a square tower with a vaulted ground floor and perhaps three upper floors" (O19) |
+| holy_lordship | (none named) | None documented as a forward post. Fortified centres and hilltop villages from about 760 CE, a refuge at home | O29, O30 | none documented | Petexbatun region: beginning "at about a.d. 760", "defensive walls of masonry, usually surmounted by wooden palisades"; "small hilltop villages were located in highly defensible positions"; "all major centers were virtually abandoned by the early ninth century" (O29, abstract). Becán's earthwork "was a fortification built at the end of the Preclassic period", built "sometime between a.d. 100 and 200" (O30); colleagues dispute "the nature of the earthworks (not fortifications)" (O30) |
+| ecclesiastical_principality | (none named) | None documented | S1, O31 | none documented | The prince-bishop's seat was a castle: "from around 1250 to 1720, the Marienberg was the ruling seat of the Würzburg prince-bishops"; "From 1200 an unusually large castle was built" (O31). A capital, not an outpost; S1 describes territories held from grants, with no conquest (section 15) |
+| mining_free_town | (none named) | None documented | O32 | none documented | Only the town's own walls: "Provisional wooden town walls of 1304 were gradually replaced by proper ramparts that had to be extended after some time" (O32, the town's tourism site, labeled). No outlying post at the mines was found |
+
+**Wall materials by culture**
+
+| Culture | Governments (culture weight) | Models read | Documented material | Sources | Fit |
+|---|---|---|---|---|---|
+| valeborn | monarchy 4, ecclesiastical_principality 2, merchant_republic 1 | Angevin England | Earth bank and ditch with timber palisade and towers: "The earthwork defences of mottes and ringworks were strengthened by timber palisades and towers"; ringworks "defined by an outer ditch, the soil from which was used to form a large inner bank"; by the 14th century "increasingly, many castles had been rebuilt in stone" (O18) | O18 | supported: palisade, then stone, matches the spec's upgrade order |
+| northfolk | jarldom 4, clan_chiefdom 2, military_order_state 1, monarchy 1 | Norse Dublin; Gaelic Ireland | Dublin: "a large earthen embankment with a wooden palisade on top, which had encircled the town from the tenth century"; a stone town wall came about 1100 (O7). Gaelic crannógs "surrounded with wooden palisades" (O28) | O7, O28 | partial (labeled): Hiberno-Norse Dublin, not Norway or Iceland; the stone stage is after the model's period |
+| stonehold | military_order_state 3, mining_free_town 3, clan_chiefdom 1, monarchy 1 | Teutonic Prussia; Kutná Hora | Timber and earth first (O1, O3). Then brick: Malbork is "the most complete and elaborate example of a Gothic brick-built castle complex" (O2); outer walls: "A wall was usually made only of stones, reaching the level of the later prepared parcham terrace" and "The walls above were made of brick" (O1); "An exception was the convent house in Papowo Biskupie, which was built of stone up to the height of the sentry porch" (O1). O4 calls the Order's castles "stout stone fortresses" without naming a material (a popular summary; O1 and O2 are preferred). Kutná Hora: wooden walls of 1304, later ramparts (O32) | O1, O2, O3, O4, O32 | corrected: the spec's "stone curtain walls" for the Military Order becomes brick on a stone footing; timber and earth for the first level |
+| sunreach | pharaonic_throne 3, sultanate 2, polis 2, merchant_republic 1 | Old Kingdom Egypt; Classical Athens; Ottoman frontier | Old Kingdom Buhen: a perimeter wall (O20), material not stated there; "massive though crude stone" (O21, labeled). Middle Kingdom Nubian forts were "massive mudbrick constructions" in which "wooden logs were embedded transversely into all outer walls and the main gate" (O22, 12th Dynasty: another period). Attica: "The stone for construction was quarried on the spot from the local gray limestone bedrock"; "Behind this facing, the fill of the wall is rubble mixed with earth and stone chips" (O25, the Dema wall). Ottoman palanka: earth filled between two lines of logs (O26, paraphrased) | O20, O21, O22, O25, O26 | `UNVERIFIED` for the Old Kingdom (no source read names the material reliably); mudbrick is Middle Kingdom, a labeled departure if used |
+| jadecourt | shogunate 3, holy_lordship 3, sapa_empire 2 | Tokugawa Japan; Classic Maya; Inca | Sekisho: "a pair of wooden gates on the highway" (O15). Castle masonry: Azuchi's walls of "huge granite stones fitted carefully together without the use of mortar" (O17; Azuchi was built before 1603, labeled). Maya: "defensive walls of masonry, usually surmounted by wooden palisades" (O29). Inca: Quitoloma's walls of "cut-blocks mined from the nearby mountain slope" (O6) | O6, O15, O17, O29 | partial (labeled): three models with no shared practice; masonry with a timber top fits Maya and Inca, wood fits the sekisho |
+
+Game, not history (no historical claim; spec 00 Rule 1):
+- **The cap of 3 huts**, the hub, the wall, gates and towers that do not count, and the build tool's "n of 3": game rules.
+  No source read gives a number of buildings for any form above.
+- **8 people at most** and the garrison: game balance. O4's "anywhere from 10 to 80 members" for a commandery and O15's
+  staff of 20 at Hakone are not converted into any game number.
+- **The 2-chunk claim** that does not grow, the founding distances (30 chunks from an own settlement, 12 from a foreign
+  one), the per-faction maximum and the charter into a settlement: game rules.
+- **Supply and isolation**: the daily fall of morale and defence when cut off, surrender and abandonment are game
+  rules. No source read describes how any outpost above was supplied or why it fell.
+- **Generic walls**: segment blueprints (straight, corner, gate, tower, slope), the terrain-following planner, gates
+  toward roads, towers at corners, palette substitution, the defence rating and wall hit points are game constructs.
+  Only the material (and, where a row says so, a palisade stage) is a historical claim.
+- **The special buildings and bonuses of spec 05 section 2** (garrison bonus, road connectivity, raid staging, trade
+  income, seclusion bonus): game effects. The table above documents the forms only.
+
+Departures, labeled:
+- **Military Order walls**: spec 05's "stone curtain walls for a high-medieval Military Order" is **corrected** to
+  brick on a stone footing (O1, O2), with timber and earth for the first posts (O1, O3). If the game's "stone wall"
+  level is kept for this culture, it is a simplification.
+- **Military Order, section 12's row "Commanderies (each settlement a fortified house under a commander) | S1"**: the
+  copy of S1 read for this section shows the fortresses (Kulm, Thorn, Marienwerder, Nessau) and land commanders but not
+  the words "commandery" or "fortified house". O1 documents the commander's convent castle. Section 12 is not changed
+  here; the outpost form cites O1 (flagged for a later pass).
+- **Jarldom ship camp**: documented for the Norse in Ireland from the 840s (O7, O8), not for Norway or Iceland in
+  900-1050. Using it for the Jarldom moves a practice across place and half a century: a labeled transplant within the
+  same Norse world. No source read documents a fortified ship camp in Norway or Iceland: `UNVERIFIED` there.
+- **Merchant Republic "trading post"** is **corrected** to a fortified port of call (O10, O11). The fondaco (O12) is
+  12th-century evidence and a right in a host city, so a walled Venetian trading post is a simplification.
+- **Shogunate**: a sekisho was a pair of wooden gates with buildings at a natural chokepoint (O15), run for the
+  shogunate by a domain, while the shogunate banned new castles and limited daimyo to one (O17). An outpost that
+  surrounds itself with a wall is a **departure** for this model; the closest documented form is the gate barrier.
+  The spec's "seclusion bonus" links the sekisho, which controlled travel inside Japan (O13, O14), to the seclusion
+  policy of foreign trade (Shogunate S5): a game link, not a documented one.
+- **Monarchy**: O19 warns that Irish mottes were lords' seats, not "isolated outposts". The siege castle as "the base
+  for an attacking force" (O18) is the closer fit, and it is dated to the Anarchy, just before the model's period.
+- **Pharaonic Throne**: the Old Kingdom wall's material rests on one Wikipedia sentence (O21): `UNVERIFIED`. Mudbrick
+  (O22) is documented for Middle Kingdom forts; using it for an Old Kingdom model is a labeled period departure, as
+  spec 00 Rule 1 asks.
+- **Sultanate**: the palanka evidence is from Ottoman Hungary, 1541-1690 (O26), and the derbend records read from
+  c. 1560-1595 (O27): the late end of the model's 15th-16th century.
+- **Clan Chiefdom, Holy Lordship, Ecclesiastical Principality, Mining Free Town**: no outpost form was found. If the
+  game lets them found outposts, the outpost is a game form with a generic wall, not a historical form; their wall
+  materials (palisades for crannógs, masonry with palisades for the Maya, wooden town walls then ramparts for Kutná
+  Hora) are documented only for home sites.
+- **One wall style per culture**: a culture hosts several governments whose models built differently (sunreach and
+  jadecourt above). Keying the wall style to the culture fits only its leading model; keying it to the government, or
+  to culture and government, would follow Rule 1 more closely. This is a design question for the Outposts design doc,
+  not a historical claim.
+- **Upgrade levels** (palisade, then stone wall, then wall with towers): documented in that order only for valeborn
+  (O18) and, with brick for stone, for stonehold (O1, O3). For the other cultures the order is a game progression.
+
+**Sources**
+- O1 B. Wasik, "Monumental castle architecture in Teutonic Prussia: development and building techniques",
+  *Castellologica Bohemica* 19 (Plzeň, 2020) 119-144. https://otik.uk.zcu.cz/bitstream/11025/50502/1/Wasik.pdf
+- O2 UNESCO World Heritage Centre, "Castle of the Teutonic Order in Malbork" (property 847). https://whc.unesco.org/en/list/847
+- O3 M. Wiewióra, B. Wasik, P. Molewski et al., "The Teutonic crusade in Prussia: reconstruction of a medieval fortified
+  settlement complex at Unisław", *Antiquity* 93(369), 2019, 752-771 (abstract read; full text paywalled). https://www.cambridge.org/core/journals/antiquity/article/abs/teutonic-crusade-in-prussia-reconstruction-of-a-medieval-fortified-settlement-complex-at-unislaw/F8EAF1D30DD1D1333D845C9E0FE9718E
+- O4 M. Cartwright, "Teutonic Knight", *World History Encyclopedia*, 2018 (popular summary). https://www.worldhistory.org/Teutonic_Knight/
+- O5 R. Matos (curator), "Tampus", video transcript, *The Great Inka Road*, Smithsonian National Museum of the American
+  Indian. https://americanindian.si.edu/inkaroad/engineering/video/tampus.html
+- O6 S. V. Connell, C. Gifford, A. L. González and M. Carpenter, "Hard Times in Ecuador: Inka Troubles at Pambamarca",
+  *Antiquity* Project Gallery, issue 295 (the page shows no year). https://antiquity.ac.uk/projgall/connell295
+- O7 T. Barry, "Norse Settlement", *Encyclopedia of Irish History and Culture* (via Encyclopedia.com). https://www.encyclopedia.com/international/encyclopedias-almanacs-transcripts-and-maps/norse-settlement
+- O8 M. Gibbons, "The longphort phenomenon in Early Christian and Viking Ireland", *History Ireland* (quoting the Annals
+  of the Four Masters). https://historyireland.com/?p=5268
+- O9 M. Biddle and B. Kjølbye-Biddle, "Repton and the Vikings", *Antiquity* 66(250), 1992, 36-51 (abstract read). https://www.cambridge.org/core/journals/antiquity/article/repton-and-the-vikings/DC80AB76482F1DB41A071C6A310C8CF0
+- O10 Hellenic Ministry of Culture, Castle Network (castleroute.culture.gov.gr; photographs credited to the Ephorate of
+  Antiquities of Messenia), "Methoni". https://castleroute.culture.gov.gr/en/methoni/
+- O11 A. Nanetti, "Le fortificazioni di Modone", in *Venezia e il Peloponneso, 992-1718*, Studi di storia 16 (Edizioni
+  Ca' Foscari), 227-234 (in Italian; the copy read shows no year). https://edizionicafoscari.it/media/pdf/books/978-88-6969-545-2/978-88-6969-545-2-ch-12.pdf
+- O12 O. R. Constable, "Colonies before colonialism: western Christian trade and the evolution of the *fondaco*",
+  ch. 4 of *Housing the Stranger in the Mediterranean World* (Cambridge UP, 2004), 107-157 (chapter summary read). https://www.cambridge.org/core/product/identifier/CBO9780511496264A012/type/BOOK_PART
+- O13 Hakone Town Board of Education, "Hakone Sekisho" (English page). https://hakonesekisyo.jp/english
+- O14 "Hakone and Old Tokaido Highway Travel", multilingual commentary text hosted by Japan's Ministry of Land,
+  Infrastructure, Transport and Tourism (the page names no author). https://www.mlit.go.jp/tagengo-db/common/001561576.pdf
+- O15 Wikipedia, "Hakone Barrier" (the sentences used cite Isomura and Sakai, *National Historic Site Encyclopedia*,
+  2012). https://en.wikipedia.org/wiki/Hakone_Barrier
+- O16 Reischauer Institute of Japanese Studies, Harvard University, page for C. N. Vaporis, *Breaking Barriers: Travel
+  and the State in Early Modern Japan* (Council on East Asian Studies, Harvard University, 1994; the page lists May
+  1995). https://rijs.fas.harvard.edu/ja/node/911
+- O17 G. Squires, "Japanese Castles", *World History Encyclopedia*, 2022. https://www.worldhistory.org/article/2112/japanese-castles/
+- O18 Historic England, *Earthwork and Timber Castles: Introductions to Heritage Assets* (2018). https://historicengland.org.uk/images-books/publications/iha-earthwork-castles/heag202-earthwork-and-timber-castles
+- O19 L. Simpson and S. Duffy, "Ireland's 'Norman' castles", *History Ireland*. https://historyireland.com/?p=29268
+- O20 C. Knoblauch, review of D. O'Connor, *The Old Kingdom Town at Buhen* (EES Excavation Memoir 106, 2014), *American
+  Journal of Archaeology* 120.4 (October 2016). https://ajaonline.org/?p=4716
+- O21 Wikipedia, "Buhen" (the Old Kingdom wall sentence cites B. Yare 2001; the article carries a warning that its
+  references may be inaccurate). https://en.wikipedia.org/wiki/Buhen
+- O22 C. Näser, "Shalfak: a Middle Kingdom fortress in Lake Nubia", *Egyptian Archaeology* 52 (2018). https://discovery.ucl.ac.uk/10138322/1/N%C3%A4ser_A%20Middle%20Kingdom%20fortress_EA%2052_2018.pdf
+- O23 National Humanities Center, record of J. Ober, *Fortress Attica: Defense of the Athenian Land Frontier, 404-322
+  B.C.* (Brill, 1985), with the publisher's description. https://nationalhumanitiescenter.org/?p=54747
+- O24 J. H. Kent, "A Garrison Inscription from Rhamnous", *Hesperia* (volume and year not shown in the copy read). https://www.ascsa.edu.gr/uploads/media/hesperia/146665.pdf
+- O25 M. H. Munn, *The Defense of Attica: The Dema Wall and the Boiotian War of 378-375 B.C.* (University of California
+  Press, 1993), UC Press e-book. https://publishing.cdlib.org/ucpressebooks/public/book/the-defense-of-attica-the-dema-wall-and-the-boiotian-war-of-378-375-b-c.html
+- O26 A. Vadas and P. Szabó, "Not Seeing the Forest for the Trees? Ottoman-Hungarian Wars and Forest Resources",
+  *Hungarian Historical Review* 7(3), 2018. https://hunghist.org/83-articles/517-2018-3-vadas
+- O27 A. G. Özcan, "XVI. Yüzyılın İkinci Yarısında Osmanlı Devleti'nde Vergi Muâfiyeti: Derbendçilik" ("Tax Exemption
+  in the Ottoman State in the Second Half of the XVI. Century: The Derbend Organization"), *Akademik Bakış* 11(22),
+  2018, 305-322 (in Turkish, English abstract). https://dergipark.org.tr/en/download/article-file/495882
+- O28 J. W. Boyle, "Raths, Crannogs, and Cashels", *Ancient Europe 8000 B.C.-A.D. 1000: Encyclopedia of the Barbarian
+  World* (via Encyclopedia.com). https://encyclopedia.com/humanities/encyclopedias-almanacs-transcripts-and-maps/raths-crannogs-and-cashels
+- O29 A. A. Demarest, M. O'Mansky, C. Wolley et al., "Classic Maya defensive systems and warfare in the Petexbatun
+  region", *Ancient Mesoamerica* 8(2), 1997, 229-253 (abstract read). https://www.cambridge.org/core/journals/ancient-mesoamerica/article/abs/classic-maya-defensive-systems-and-warfare-in-the-petexbatun-region-archaeological-evidence-and-interpretations/40E9CECD7C0850E99C78FACB98E396B1
+- O30 D. Webster and J. W. Ball, "Rehabilitating Becán", *Ancient Mesoamerica* 32(3), 2021, 371-395. https://www.cambridge.org/core/journals/ancient-mesoamerica/article/rehabilitating-becan/3DC9948ECF7AF5244C993E9240D68AE8
+- O31 Bavarian Palace Administration, "Marienberg Fortress – Würzburg". https://schloesser.bayern.de/englisch/palace/objects/wu_fest.htm
+- O32 Destinace Kutná Hora (the town's tourism site), "History of the town". https://destinace.kutnahora.cz/d/historie-mesta?lang=2

@@ -436,8 +436,15 @@ paths:
   apply; player proposals get none. Soak after (design 15.7): merchant republic Balance 0 -> 283 strategy-days, still
   no coalition (its lead fades before the non-aggression then defensive pact ladder); sultanate coalition-days 20 ->
   77, most members 2 -> 3. Historical Basis section 16 subsection "Balancing a runaway leader (D-P40)" (B19 Crowe
-  1907, B20 Lesaffer 2014; thresholds, third faction and relief are game balance). Spec 04 is complete once PR #58
-  merges.
+  1907, B20 Lesaffer 2014; thresholds, third faction and relief are game balance). PR #58 merged 2026-12-07
+  (479fa32); spec 04 is complete.
+- Outposts (spec 05) Phase 0 (docs only, version unchanged): `mods-src/colonynations/docs/outposts/` (ground-truth at
+  MineColonies 1.1.1420 / Structurize 1.0.840, design, roadmap 0-5b, risks R-O1..R-O24 and decisions D-O1..D-O28) and
+  Historical Basis section 18 `basis-outposts` (O1-O32). D-O1 Scott (decision card 2026-12-07 01:19 UTC): outposts keep
+  MineColonies' normal initial claim (9 x 9 chunks by default); the spec's 2 chunks are Colony Nations' own footprint
+  (wall, influence); hub capped at Town Hall 3; no claim trimming. D-O2: a real colony with a FakePlayer owner, cap
+  through `PLACE_HUTS` plus an undo safety net, no Mixin. Open for Scott (defaults kept): D-O8 (Builder's Hut counts
+  toward the 3-hut cap), D-O23 (Shogunate one-castle rule). Next: Phase 1a (pure record and rules).
 - Next: spec 05 Outposts, then 06 to 08 (Phase 0 plans in the cloud project's shared notes folder
   `notes/factions-plans/`, not in the repo).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
