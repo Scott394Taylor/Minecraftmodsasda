@@ -444,8 +444,31 @@ paths:
   MineColonies' normal initial claim (9 x 9 chunks by default); the spec's 2 chunks are Colony Nations' own footprint
   (wall, influence); hub capped at Town Hall 3; no claim trimming. D-O2: a real colony with a FakePlayer owner, cap
   through `PLACE_HUTS` plus an undo safety net, no Mixin. Open for Scott (defaults kept): D-O8 (Builder's Hut counts
-  toward the 3-hut cap), D-O23 (Shogunate one-castle rule). Next: Phase 1a (pure record and rules).
-- Next: spec 05 Outposts, then 06 to 08 (Phase 0 plans in the cloud project's shared notes folder
-  `notes/factions-plans/`, not in the repo).
+  toward the 3-hut cap), D-O23 (Shogunate one-castle rule). Merged as PR #59 (merge c4b405e).
+- Outposts Phase 1a (0.37.0-outposts1a, PR #60, open): pure record and rules; as-built notes in outposts design 2.2,
+  3.4, 14 to 17; 3.2's worked example corrected to 24.5 and 39.5 (`CapitalPath` charges each step the mean of its two
+  chunks). `Settlement.kind` ("outpost" or null); `outpost/OutpostRecord` in `WorldState.outposts` by settlement id
+  (version 1, schema stays 2; no wall plan until Phase 2a). Pure `outpost/Outposts`: `Settings` = config section
+  `outposts` (static volatile, set each server tick by `core/OutpostService.applySettings`, reset in
+  `NationsService.clear`); counting rule `counts` (not townhall, a child, postbox or stash); `allowed`, `levelCap`
+  (townhall -> `hubMaxLevel` 3, else the list's `maxLevel`; tavern and gatehouse never), `populationCap`; `check(...)`
+  with failures DISABLED, ENDED, NO_CAPITAL, PLAYER_FACTION, NO_PARENT, TOO_FAR, TOO_CLOSE, FOREIGN_TERRITORY, LIMIT,
+  CLAIMED, PARENT_REAL, SETTLERS, MATERIALS, FUNDS (lang `colonynations.outpost.fail.<id>`); parent = cheapest own
+  non-outpost standing settlement by cost distance (`CapitalPath`, at most 20,000 chunks; unknown -> straight chunks,
+  R-O25); `found` spends 40 + 1.0 x d + 20 x k through `Treasury`, takes 3 people, 30 wood, 20 stone, 15 food from the
+  parent (which keeps 5), makes a HAMLET ABSTRACT settlement (role `outpost`, townhall 1, radius 40, culture name,
+  purpose `resource`), history `outpost`; `refresh` (load and each dawn) rebuilds kind and record from the role and
+  replaces a lost parent (D-O32). Data `outpost_rules/`, `outpost_buildings/` (by government, `default` fallback) from
+  `tools/textgen/outposts.py`, schemas, validator `outpost_checks`; lang keys 3,792. `BuildPlanner.government` caps an
+  outpost at 3 counted huts of allowed types, `Economy` stops growth at 8, `Factions.nextCapital` takes an outpost only
+  when no full settlement remains (D-O19), `Materializer` skips outposts until 1b. Server `core/OutpostService` (cost
+  from `TerritoryEngine.cost`, claims via `IColonyManager#getClaimData`, radius `initialColonySize`); API `outposts`,
+  `outpost` -> `OutpostInfo`, `isOutpost`, `OutpostFoundedEvent`; `/colonynations outpost list|info|found` (op 2, no
+  `[parent]`). Only AI factions with a simulated parent found (D-O30); no upkeep until Phase 3 (R-O26). D-O29 (module off:
+  outposts keep their caps) is open for Scott, default kept; D-O31 defaults. `OutpostsTest` (14); pure suite 493 tests,
+  492 passed: `FactionSoakTest#twoHundredDaysWithFiveForcedWarsAndCaptives` hit its timing limit (74.2 ms against 50 ms)
+  in the full run and passed alone (worst day 26.69 ms).
+- Next: Outposts Phase 1b (real colonies, the player charter, the fourth hut refused), then 2a to 5b, then specs 06 to
+  08 (Phase 0 plans in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

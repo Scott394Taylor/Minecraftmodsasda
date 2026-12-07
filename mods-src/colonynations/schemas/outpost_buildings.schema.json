@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Huts an outpost may hold (spec 05 section 2; docs/outposts/design.md section 5.4), by government id or default",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["allowed"],
+  "properties": {
+    "allowed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["building", "role"],
+        "properties": {
+          "building": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+          "role": {"enum": ["defense", "supply", "resource", "construction", "influence"]},
+          "maxLevel": {"type": "integer", "minimum": 1, "maximum": 5}
+        }
+      }
+    }
+  }
+}

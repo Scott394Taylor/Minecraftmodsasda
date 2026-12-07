@@ -84,6 +84,11 @@ public final class WorldState
     public List<com.aexm.colonynations.power.strategy.Coalition> coalitions = new ArrayList<>();
     /** Day coalitions were last found (-1: never). */
     public long coalitionsDay = -1;
+    /**
+     * Outposts (spec 05; docs/outposts/design.md section 2.2): each outpost's record, by settlement id. Record version 1;
+     * the schema stays 2 (an additive map, as {@link #power}).
+     */
+    public Map<String, com.aexm.colonynations.outpost.OutpostRecord> outposts = new LinkedHashMap<>();
     /** Day strategy effects last charged upkeep and tribute and stepped the opinion drift (-1: never; design 13.8). */
     public long effectsDay = -1;
 

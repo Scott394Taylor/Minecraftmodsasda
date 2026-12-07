@@ -247,6 +247,10 @@ public final class Materializer
         {
             return "state";
         }
+        if (com.aexm.colonynations.outpost.Outposts.isOutpost(s))
+        {
+            return "outpost"; // Outposts Phase 1b builds their real colonies (docs/outposts/roadmap.md)
+        }
         s.blockedReason = null;
         start(service, s, now);
         return job == null ? (s.blockedReason == null ? "failed" : s.blockedReason) : "started";
@@ -261,7 +265,8 @@ public final class Materializer
             final String dim = player.serverLevel().dimension().location().toString();
             for (final Settlement s : service.state().settlements.values())
             {
-                if (s.state != SettlementState.ABSTRACT || s.playerOwned || !dim.equals(s.dimension)
+                // Outposts stay simulated until Phase 1b builds their real colonies (hub, 3-hut cap, no 500-block check).
+                if (s.state != SettlementState.ABSTRACT || s.playerOwned || !dim.equals(s.dimension) || com.aexm.colonynations.outpost.Outposts.isOutpost(s)
                     || (s.blockedReason != null && service.state().day - s.blockedDay < RETRY_DAYS))
                 {
                     continue;

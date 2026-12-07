@@ -46,6 +46,15 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue POWER_STRATEGIES;
     public static final ModConfigSpec.BooleanValue POWER_STRATEGY_EFFECTS;
     public static final ModConfigSpec.BooleanValue POWER_VASSALS;
+    public static final ModConfigSpec.BooleanValue OUTPOSTS;
+    public static final ModConfigSpec.IntValue OUTPOST_BUILDING_CAP;
+    public static final ModConfigSpec.IntValue OUTPOST_POPULATION_CAP;
+    public static final ModConfigSpec.IntValue OUTPOST_FOOTPRINT;
+    public static final ModConfigSpec.IntValue OUTPOST_HUB_MAX_LEVEL;
+    public static final ModConfigSpec.DoubleValue OUTPOST_MAX_DISTANCE;
+    public static final ModConfigSpec.DoubleValue OUTPOST_MIN_FOREIGN;
+    public static final ModConfigSpec.IntValue OUTPOST_PER_SETTLEMENT;
+    public static final ModConfigSpec.IntValue OUTPOST_EXTRA;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -683,6 +692,28 @@ public final class NationsConfig
                 "the next dawn, and the two war goals are refused.").define("vassals", true);
         b.pop();
 
+        b.push("outposts");
+        OUTPOSTS = b.comment("Factions module 05 (Outposts, docs/outposts/design.md): small forward holdings with at most a few huts, founded",
+                "near a faction's own settlement. Phase 1a: AI factions' simulated outposts (admin command '/colonynations outpost found');",
+                "players' real outposts come in Phase 1b. Off: no new outposts; existing ones are left as they are (they keep their caps).")
+            .define("enabled", true);
+        OUTPOST_BUILDING_CAP = b.comment("Huts an outpost may hold, not counting the Town Hall (its hub), the wall, child buildings, the post box",
+                "and the stash (spec 05 section 2: three).").defineInRange("buildingCap", 3, 0, 16);
+        OUTPOST_POPULATION_CAP = b.comment("People an outpost keeps (spec 05 section 1, default 8).").defineInRange("populationCap", 8, 1, 64);
+        OUTPOST_FOOTPRINT = b.comment("Colony Nations' own footprint radius in chunks: the wall area, the founding territory check and the",
+                "influence centre (spec 05 section 1: 2). MineColonies' own claim stays its normal size (Scott's decision D-O1).")
+            .defineInRange("footprintChunks", 2, 0, 8);
+        OUTPOST_HUB_MAX_LEVEL = b.comment("Highest Town Hall level of an outpost's hub (design 5.5).").defineInRange("hubMaxLevel", 3, 1, 5);
+        OUTPOST_MAX_DISTANCE = b.comment("Founding: largest cost distance, in chunks of plains, from the faction's own nearest settlement (its",
+                "parent; spec 05 section 4.1: 30). Where the terrain on the way was never sampled, the straight distance is used.")
+            .defineInRange("maxDistanceChunks", 30.0, 1.0, 256.0);
+        OUTPOST_MIN_FOREIGN = b.comment("Founding: smallest straight distance in chunks from any other faction's settlement or outpost (spec 05",
+                "section 4.1: 12).").defineInRange("minForeignChunks", 12.0, 0.0, 256.0);
+        OUTPOST_PER_SETTLEMENT = b.comment("Most outposts a faction may hold = perSettlement x its settlements that are not outposts + extra (spec",
+                "05 section 4.1: one per settlement plus one).").defineInRange("perSettlement", 1, 0, 16);
+        OUTPOST_EXTRA = b.comment("See perSettlement.").defineInRange("extra", 1, 0, 64);
+        b.pop();
+
         SPEC = b.build();
     }
 
@@ -837,6 +868,18 @@ public final class NationsConfig
 
     /** Factions module 03: the tunable numbers of the border algorithm ({@code territory.*}). */
     /** Border adjacency settings (territory Phase 4); the defaults while the config is not loaded. */
+    /** Outposts (spec 05) settings; the defaults while the config is not loaded. */
+    public static com.aexm.colonynations.outpost.Outposts.Settings outpostSettings()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.outpost.Outposts.Settings.defaults();
+        }
+        return new com.aexm.colonynations.outpost.Outposts.Settings(ENABLED.get() && OUTPOSTS.get(), OUTPOST_BUILDING_CAP.get(),
+            OUTPOST_POPULATION_CAP.get(), OUTPOST_FOOTPRINT.get(), OUTPOST_HUB_MAX_LEVEL.get(), OUTPOST_MAX_DISTANCE.get(), OUTPOST_MIN_FOREIGN.get(),
+            OUTPOST_PER_SETTLEMENT.get(), OUTPOST_EXTRA.get());
+    }
+
     public static com.aexm.colonynations.territory.BorderEffects.Params adjacencyParams()
     {
         if (!loaded())

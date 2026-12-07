@@ -621,15 +621,25 @@ public final class Factions
 
     /**
      * Spec 08 section 1.3 order: highest tier, then highest population, then (connectivity: spec 02 Phase 3, not yet
-     * computed, so skipped) shortest distance to the old capital, then the oldest settlement, then id.
+     * computed, so skipped) shortest distance to the old capital, then the oldest settlement, then id. Outposts (spec 05)
+     * are passed over while the faction still holds a full settlement (docs/outposts/design.md section 10.5).
      */
     public static Settlement nextCapital(final WorldState state, final Nation n, final Settlement old)
     {
         Settlement best = null;
+        Settlement bestOutpost = null;
         for (final Settlement s : holdings(state, n))
         {
             if (!n.id.equals(s.nation) || (old != null && s.id.equals(old.id)))
             {
+                continue;
+            }
+            if (com.aexm.colonynations.outpost.Outposts.isOutpost(s))
+            {
+                if (bestOutpost == null || CAPITAL_ORDER.compare(s, bestOutpost, old) < 0)
+                {
+                    bestOutpost = s;
+                }
                 continue;
             }
             if (best == null || CAPITAL_ORDER.compare(s, best, old) < 0)
@@ -637,7 +647,7 @@ public final class Factions
                 best = s;
             }
         }
-        return best;
+        return best != null ? best : bestOutpost;
     }
 
     /** Comparison with the old capital as context (negative when {@code a} is the better capital). */

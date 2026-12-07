@@ -121,6 +121,22 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
   configurable" in server config), and `outpost_rules/` keeps the balance coefficients (costs, supply, defense, site
   weights). Design 14, 16.
 
+## Phase 1a readings and defaults (ours, flagged)
+
+- **D-O29 Outposts with the module off.** Design 16 says that with `outposts.enabled` off "existing outposts are left as
+  they are". Reading: they stay outposts and keep their hut and population caps in the simulation; only new foundings
+  stop. Alternative for Scott: let them grow as settlements while the module is off. Design 16.
+- **D-O30 Phase 1a scope.** Only AI factions found outposts, from a simulated parent, through the admin command
+  (`/colonynations outpost found`); a player's faction is refused (`PLAYER_FACTION`) and so is a real parent
+  (`PARENT_REAL`). Player charters, real parents and the materialization of outposts come in Phase 1b; the
+  `Materializer` skips outposts until then. Design 3.4, 3.6, 17.
+- **D-O31 A new simulated outpost (game balance).** A Hamlet with a level-1 Town Hall, the 3 settlers and the materials
+  and food the parent sent (30 wood, 20 stone, 15 food), radius 40 blocks; its name comes from the faction's culture
+  name list. An AI outpost's purpose defaults to `resource` until Phase 4's seats choose. Design 3.4, 11.3.
+- **D-O32 A lost parent.** At load and each dawn, an outpost whose parent is no longer a standing non-outpost settlement
+  of its faction gets the faction's nearest one (straight distance, same dimension), or none. A record rebuilt from the
+  role (design 2.3) has purpose `unknown`. Design 2.2, 2.3.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -198,6 +214,13 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
   use for roads is a guess, and AI roads are abstract (no blocks), so most gates aim at the abstract road or the parent.
 - **R-O24 Shared terms and modules.** `cede_settlement` is shared with spec 08; the Trading Post (06), the missionary
   building (07) and Logistics freight are named but do not exist; their parts stay off until those modules provide them.
+- **R-O25 Cost-distance search limit.** The cost-distance search (`CapitalPath`) stops after 20,000 chunks and then counts
+  as unknown, which falls back to the straight distance, so a site behind a large unsampled or very costly area can be
+  allowed by straight distance (design 3.2 simplification, D-O11).
+- **R-O26 Simulated outposts look like Hamlets until Phase 3.** To other modules a simulated outpost is an ordinary
+  Hamlet: a full-strength territory influence source (not design 10.1's fixed smaller strength), a holding in Balance of
+  Power (people, defense) with no outpost count in threat or proximity, and role `outpost` gives no production bonus.
+  Upkeep (design 3.4) waits for Phase 3 as well.
 
 ## `UNVERIFIED` items
 
@@ -220,5 +243,7 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
 
 1. D-O8 whether a Builder's Hut is exempt from the 3-hut cap.
 2. D-O23 whether Shogunate outposts should be limited because of the one-castle rule.
+3. D-O29 whether existing outposts should keep their caps or grow as settlements while `outposts.enabled` is off
+   (default kept: they stay outposts with their caps).
 
-None blocks Phase 1a.
+None blocks Phase 1b.

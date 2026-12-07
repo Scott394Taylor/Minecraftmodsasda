@@ -1,4 +1,4 @@
-# Project status snapshot (2026-12-07, updated 01:15 UTC)
+# Project status snapshot (2026-12-07, updated 02:12 UTC)
 
 Written at the handoff from Claude cloud sessions to Claude Code on Scott's PC. It goes stale: check the live state
 with `gh pr list`, `gh issue list` and the instance's `mods` folder, and update this file when something changes.
@@ -11,19 +11,20 @@ Per-addon detail (next phases, open questions): `handoff.md`.
 | #6 | `chore/repo-scaffold` | Charter repo layout: `pack/` snapshot of configs, issue and PR templates, `checks.yml` (JSON/TOML parse, no JARs/logs/saves/secrets), `docs/` (CHANGELOG, CONTRIBUTING, CREDITS, DECISIONS, KNOWN_ISSUES), `.gitignore` | Open since 2026-12-02. It has no check runs at all: they never started during that day's GitHub Actions outage. Its `build-mods` job only builds folders that have a `gradlew`, and no addon has one. Closes #4. |
 | #8 | `claude/project-thread-wubf2u` | Colony Trade 0.1.0 | Open. Scott tested trading in game: OK. |
 | #18 | `claude/project-thread-7dtlq4` | Colony Freight Dispatcher fix | Open, ready for review, CI green |
-| (next) | `claude/project-thread-y3grm8` | Colony Nations Outposts (spec 05) Phase 0: docs only (`docs/outposts/` ground-truth, design, roadmap, risks; Historical Basis section 18); D-O1 claim decided by Scott | Opened 2026-12-07 by the Factions thread; merged by it when CI is green (Scott's full permission for specs 00-08) |
+| #60 | `claude/project-thread-y3grm8` | Colony Nations Outposts (spec 05) Phase 1a, 0.37.0-outposts1a: outpost record, founding rules and caps for AI factions' simulated outposts, `/colonynations outpost list\|info\|found`, data `outpost_rules/` and `outpost_buildings/`, config `outposts`, `OutpostFoundedEvent`; D-O29 to D-O32, R-O25, R-O26 | Open (2026-12-07); merged by the Factions thread when CI is green (Scott's full permission for specs 00-08) |
 
 Merged (all by Scott): #9 Colony Minds Phase 0; #10, #20 Colony Relations Phases 0 to 4; #11, #19 Colony Nations
 Phases 0 to 6 and 6.1; #23 Government v2 Phase 0 and 1 (Factions 01); #26 the issue #24 fix and #27 Factions 02 Phase 1
-#28 Factions 02 Phase 2, #29 Phase 3, #30 Phase 4, #31 Phase 5, #32 Government Phase 2, #33 Phase 3 part 1, #34 Phase 3 part 2, #36 Phase 4, #37 Phase 5 part 1, #38 Phase 5 part 2, #39 Phase 6 part 1, #40 Phase 6 part 2, #41 Phase 7 part 1, #42 Phase 7 part 2, #43 Phase 7 part 3a with Colony Relations 0.5.0-unfree, #44 Phase 7 part 3b, #45 Phase 7 part 3c, #46 Territory (Factions 03) Phase 0 and 1, #47 Territory Phase 2, #48 Territory Phase 3, #49 Territory Phase 4, #50 Territory Phase 5, #51 Territory 5.1, #52 Balance of Power (Factions 04) Phase 0 and 1, #53 Phase 2, #54 Phase 3a, #55 Phase 3b, #56 Phase 3b.1 (merge dd8a96c, 2026-12-06 22:55 UTC) and #57 Phase 3c (merge d4b0eaa, 2026-12-07 about 00:05 UTC, CI green), #58 Phase 4 with D-P40 (merge 479fa32, 2026-12-07 01:39 UTC, CI green; spec 04 complete) (all thirty-two merged by the Factions thread under Scott's full permission); #12 to #17 Colony Freight Phases 0 to 6b;
+#28 Factions 02 Phase 2, #29 Phase 3, #30 Phase 4, #31 Phase 5, #32 Government Phase 2, #33 Phase 3 part 1, #34 Phase 3 part 2, #36 Phase 4, #37 Phase 5 part 1, #38 Phase 5 part 2, #39 Phase 6 part 1, #40 Phase 6 part 2, #41 Phase 7 part 1, #42 Phase 7 part 2, #43 Phase 7 part 3a with Colony Relations 0.5.0-unfree, #44 Phase 7 part 3b, #45 Phase 7 part 3c, #46 Territory (Factions 03) Phase 0 and 1, #47 Territory Phase 2, #48 Territory Phase 3, #49 Territory Phase 4, #50 Territory Phase 5, #51 Territory 5.1, #52 Balance of Power (Factions 04) Phase 0 and 1, #53 Phase 2, #54 Phase 3a, #55 Phase 3b, #56 Phase 3b.1 (merge dd8a96c, 2026-12-06 22:55 UTC) and #57 Phase 3c (merge d4b0eaa, 2026-12-07 about 00:05 UTC, CI green), #58 Phase 4 with D-P40 (merge 479fa32, 2026-12-07 01:39 UTC, CI green; spec 04 complete), #59 Outposts (Factions 05) Phase 0 docs (merge c4b405e) (all thirty-three merged by the Factions thread under Scott's full permission); #12 to #17 Colony Freight Phases 0 to 6b;
 #22 the first version of these Claude Code docs. #21 (Government v2) was merged into PR #19's branch
 `claude/project-thread-y09okx` nine seconds after #19 itself, so it never reached `main` directly; #23 carried the
 same work to `main`. Don't reuse `claude/project-thread-y09okx`.
 
 The cloud project thread "Build faction government modules" works on the Factions specs again (branch
 `claude/project-thread-y3grm8`); the local Claude Code migration was reversed at 09:42 UTC. PR #58 (Balance of Power
-Phase 4, the soak, plus D-P40) merged 2026-12-07 and completed spec 04; spec 05 Outposts Phase 0 (docs) is next, then
-its Phases 1a-5b and specs 06 to 08 from their Phase 0 plans in the cloud project's shared notes folder (`notes/factions-plans/`, not in the repo).
+Phase 4, the soak, plus D-P40) merged 2026-12-07 and completed spec 04; PR #59 (spec 05 Outposts Phase 0, docs) merged
+as c4b405e; PR #60 (Outposts Phase 1a) is open. Next: Outposts Phase 1b, then 2a-5b and specs 06 to 08 from their
+Phase 0 plans in the cloud project's shared notes folder (`notes/factions-plans/`, not in the repo).
 
 ## CI on `main`
 
@@ -56,7 +57,7 @@ them. Ask Scott whether to close or update them.
 | colonytrade | PR #8 build | 2026-12-05 | PR #8 CI | Not on `main` | Trading tested OK |
 | colonyminds | 0.0.1-design | 2026-12-05 | run 47508542570 (be9a265) | No: `main` adds the switch-off when Colony Relations is loaded | No |
 | colonyrelations | 0.4.0-phase4 | 2026-12-05 | run 47614313586 (6b19fe3) | No: `main` is 0.5.0-unfree (0.4.1 keys: Talk on mouse 4, Journal on Shift+Left Alt; 0.5.0 romance veto for Colony Nations captives) | Not on 0.4.0 |
-| colonynations | 0.6.1-tools | 2026-12-05 | run 47616098571 (2f67c96) | No: `main` is 0.35.0-power3c (save schema 2, a one-way migration: ask Scott before installing on his world) | No |
+| colonynations | 0.36.0-power4 | 2026-12-07 ~01:47 UTC (backup `colonynations-update-20261206-1840`: full `saves\TEST`, the 0.6.1 jar, the instance's `config\colonynations-server.toml` and its .bak files) | `main` CI run 47730345096 (jar 1,593,690 bytes, SHA-256 EAB7379903657BC782A615D8B17C1475DBD509BC58A374FFC4E59038DAC1B40C) | Yes (0.36.0-power4); PR #60 brings 0.37.0-outposts1a. The first load converts TEST to save schema 2 (one-way). Server config: the instance's `config\colonynations-server.toml`, not `saves\TEST\serverconfig` | No |
 | colonyfreight | 0.6.0-phase6 | 2026-12-05 | run 47585802392 (59318bb) | Gameplay yes; `main` adds benchmark counters | No |
 
 ## Waiting on Scott
@@ -64,7 +65,7 @@ them. Ask Scott whether to close or update them.
 - Review or merge PRs #6, #8, #18.
 - Backups: the charter says keep the last 5; the backups folder had 23 entries at the last count and none were
   pruned, because pruning was raised with Scott and not answered. Don't delete backups without his OK.
-- Whether to install Colony Nations 0.7.x or later (Government, one-way save change to schema 2) and a fresh Colony Minds build.
+- Whether to install a fresh Colony Minds build (Colony Nations 0.36.0-power4 was installed 2026-12-07).
 - Colony Freight: don't seat a Dispatcher until PR #18 lands; whether to accept the missed 30% target.
 - The open questions per addon in `handoff.md` (Nations Q1-Q18, Government D-G1 to D-G9, Relations Q12-Q18,
   Minds Q1-Q10, including Q10's "design only until you say go").
@@ -72,4 +73,6 @@ them. Ask Scott whether to close or update them.
   2026-12-07 ("Add a runaway-leader rule"). The coalition-treaty relief added with it (one standing tier less for a
   defensive pact or alliance between factions balancing the same target) is a reading he may reverse. Nothing is
   blocked on it.
+- Outposts (outposts `risks-and-questions.md`): D-O8 (Builder's Hut counts toward the 3-hut cap), D-O23 (Shogunate
+  one-castle rule) and D-O29 (outposts keep their caps while the module is off), defaults kept. Nothing is blocked.
 - The open P0 issues above.

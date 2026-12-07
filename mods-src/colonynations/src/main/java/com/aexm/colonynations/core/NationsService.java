@@ -98,6 +98,7 @@ public final class NationsService
         com.aexm.colonynations.territory.TerritoryInputs.balanceOfPower = id -> 1.0;
         com.aexm.colonynations.power.strategy.StrategyEffects.enabled = true;
         com.aexm.colonynations.diplomacy.Subordination.enabled = true;
+        com.aexm.colonynations.outpost.Outposts.settings = com.aexm.colonynations.outpost.Outposts.Settings.defaults();
         if (s != null)
         {
             s.territory.close();
@@ -271,6 +272,8 @@ public final class NationsService
             MineColoniesHooks.registerExisting(this);
         }
 
+        // Outposts (spec 05): the config's caps and founding numbers for the pure rules
+        OutpostService.applySettings();
         // Balance of Power: one stage of a pending dawn run, before the clock moves (never on the dawn tick itself)
         power.tick();
         advanceClock(overworld.getDayTime() / 24000L);
@@ -386,6 +389,7 @@ public final class NationsService
         factions.onNewDay(state.day);
         governments.onNewDay(state.day);
         power.onNewDay(state.day);
+        OutpostService.onNewDay(this);
         markDirty();
     }
 

@@ -199,6 +199,8 @@ public final class Economy
         }
         s.lowMoraleDays = s.morale < LOW_MORALE ? s.lowMoraleDays + 1 : 0;
 
+        // Outposts (spec 05 s1, design section 6): an outpost stops growing at its population cap (spec default 8).
+        final int popCap = com.aexm.colonynations.outpost.Outposts.populationCap(s);
         if (s.famineDays > FAMINE_GRACE_DAYS)
         {
             s.population -= Math.max(1, (int) Math.round(s.population * FAMINE_LOSS));
@@ -209,11 +211,11 @@ public final class Economy
             s.population -= Math.max(1, (int) Math.round(s.population * EMIGRATION));
             report.notes.add("emigration");
         }
-        else if (!starving && s.population < housing && s.stock(Resource.FOOD) >= cons.getOrDefault(Resource.FOOD, 0.0) * 3)
+        else if (!starving && s.population < housing && s.population < popCap && s.stock(Resource.FOOD) >= cons.getOrDefault(Resource.FOOD, 0.0) * 3)
         {
             // Government Phase 7 part 3c: metics (resident foreigners) add to growth (mods.growth, design section 27).
             s.growthAccumulator += (Math.max(0.25, s.population) * GROWTH_RATE * (s.morale / 100.0) + 0.05) * Math.max(0, 1 + mods.growth());
-            while (s.growthAccumulator >= 1 && s.population < housing)
+            while (s.growthAccumulator >= 1 && s.population < housing && s.population < popCap)
             {
                 s.growthAccumulator -= 1;
                 s.population++;

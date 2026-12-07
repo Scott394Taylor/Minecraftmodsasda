@@ -1,0 +1,23 @@
+{
+  "cost": {
+    "base": 40,
+    "perChunk": 1.0,
+    "perOutpost": 20
+  },
+  "settlers": {
+    "garrison": 2,
+    "builder": 1,
+    "parentKeeps": 5
+  },
+  "materials": {
+    "wood": 30,
+    "stone": 20
+  },
+  "supply": {
+    "start": 5
+  },
+  "treatiesAllow": [
+    "alliance",
+    "vassal_treaty"
+  ]
+}

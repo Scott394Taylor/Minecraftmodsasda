@@ -9,9 +9,9 @@ paths:
 - Spec: `docs/specs/MineColonies_NPC_Nations_and_Diplomacy_Subagent_Prompt.md` (Scott's upload, 2026-12-05), Phase 0
   plus roadmap phases 1 to 6 (`docs/08-roadmap.md`). Spec 00 renames "nation" to "faction"; the Factions modules
   01 to 08 are built inside this mod (see `.claude/rules/factions.md`).
-- Source: `mods-src/colonynations`, 0.35.0-power3c on `main` (PR #57, merge d4b0eaa, 2026-12-07): Phases 0+1 (PR #11), Phases 2-6
+- Source: `mods-src/colonynations`, 0.36.0-power4 on `main` (PR #58, merge 479fa32, 2026-12-07): Phases 0+1 (PR #11), Phases 2-6
   (`docs/11` to `docs/15`) and 6.1 tools/planting (`docs/16`) (PR #19), Government v2 Phase 0+1 (PR #23), the
-  issue #24 fix (PR #26), Factions 02 Phases 1-5 (PRs #27-#31) Government Phase 2 (PR #32), Phase 3 (PRs #33, #34), Phase 4 (PR #36), Phase 5 (PRs #37, #38) Phase 6 part 1 (PR #39) and part 2 (PR #40), Phase 7 part 1 (war captives, PR #41), part 2 (Sultanate, PR #42); part 3a (captives as real citizens, franchise, PR #43); part 3b (content rules, institution audit, R-G3, PR #44); part 3c (the 33 institutions as mechanics, PR #45); Territory (Factions 03) Phase 0+1 (PR #46), Phase 2 (map layer, PR #47), Phase 3 (Minimap, entering toast, explored-only mode, PR #48), Phase 4 (border adjacency, PR #49), Phase 5 (expansion tuning and performance, PR #50), 5.1 (terrain estimates on a background thread, PR #51); Balance of Power (Factions 04) Phase 0+1 (PR #52), Phase 2 (perception and threat, PR #53), Phase 3a (strategy choice, PR #54), Phase 3b (strategy effects and coalitions, PR #55), 3b.1 (dawn run over three ticks, test time limits by runner speed, PR #56), Phase 3c (tribute and vassal treaties, PR #57); Phase 4 soak plus D-P40 runaway-leader rule and coalition-treaty relief (PR #58, 0.36.0-power4; spec 04 complete); Outposts (Factions 05) Phase 0 docs (open); see
+  issue #24 fix (PR #26), Factions 02 Phases 1-5 (PRs #27-#31) Government Phase 2 (PR #32), Phase 3 (PRs #33, #34), Phase 4 (PR #36), Phase 5 (PRs #37, #38) Phase 6 part 1 (PR #39) and part 2 (PR #40), Phase 7 part 1 (war captives, PR #41), part 2 (Sultanate, PR #42); part 3a (captives as real citizens, franchise, PR #43); part 3b (content rules, institution audit, R-G3, PR #44); part 3c (the 33 institutions as mechanics, PR #45); Territory (Factions 03) Phase 0+1 (PR #46), Phase 2 (map layer, PR #47), Phase 3 (Minimap, entering toast, explored-only mode, PR #48), Phase 4 (border adjacency, PR #49), Phase 5 (expansion tuning and performance, PR #50), 5.1 (terrain estimates on a background thread, PR #51); Balance of Power (Factions 04) Phase 0+1 (PR #52), Phase 2 (perception and threat, PR #53), Phase 3a (strategy choice, PR #54), Phase 3b (strategy effects and coalitions, PR #55), 3b.1 (dawn run over three ticks, test time limits by runner speed, PR #56), Phase 3c (tribute and vassal treaties, PR #57); Phase 4 soak plus D-P40 runaway-leader rule and coalition-treaty relief (PR #58, 0.36.0-power4; spec 04 complete); Outposts (Factions 05) Phase 0 docs (PR #59), Phase 1a (open); see
   `.claude/rules/factions.md`. Phase 6 CI run 47612703179 was green, including a soak of 55 AI settlements over
   100 days (worst day 33.9 ms). Don't reuse branch `claude/project-thread-y09okx` (PR #21 was merged into it by
   mistake after PR #19 closed); start new branches from `main`.
@@ -45,6 +45,9 @@ paths:
 - None of Dynasty, Tensura x MC, Colonies at War, War 'N Taxes, Trade Post or ColonyAutopilot are in the pack. War 'N Taxes
   has a NeoForge 1.21.1 build (CurseForge 1129258, file 8532793); Government Phase 4 detects its mod id (`war/WarAddons`,
   checked against the jar by a CI step).
-- On the PC: 0.6.1-tools (same source as PR #19's merge, no Government) installed 2026-12-05 after Scott said "install" (jar from run 47616098571, 640,049 bytes);
-  backup `colonynations-update-20261205-2310` (0.6.0 jar, server config + .bak files,
-  `saves\TEST\data\colonynations.dat`). Not played yet. Scott was asked to try trading in TEST; no report yet.
+- On the PC: 0.36.0-power4 installed 2026-12-07 ~01:47 UTC (main CI run 47730345096, jar 1,593,690 bytes, SHA-256
+  EAB7379903657BC782A615D8B17C1475DBD509BC58A374FFC4E59038DAC1B40C), replacing 0.6.1-tools; backup
+  `colonynations-update-20261206-1840` (full `saves\TEST`, the 0.6.1 jar, the instance's
+  `config\colonynations-server.toml` and its .bak files). The first load converts TEST to schema 2 (one-way). Not
+  played yet. Scott was asked to try trading in TEST; no report yet.
+  Note: the server config is the instance's `config\colonynations-server.toml`, not `saves\TEST\serverconfig`.
