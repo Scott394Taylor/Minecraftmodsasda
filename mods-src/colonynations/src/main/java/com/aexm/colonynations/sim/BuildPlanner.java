@@ -4,6 +4,7 @@ import com.aexm.colonynations.data.BuildingProfile;
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.PersonalityDef;
 import com.aexm.colonynations.outpost.Outposts;
+import com.aexm.colonynations.religion.Temples;
 import com.aexm.colonynations.settlement.BuildingRecord;
 import com.aexm.colonynations.settlement.Resource;
 import com.aexm.colonynations.settlement.Settlement;
@@ -167,6 +168,11 @@ public final class BuildPlanner
                 continue;
             }
             if (outpost && !Outposts.allowed(content, government, p.type))
+            {
+                continue;
+            }
+            // Religion (spec 07 Phase 2a): a temple only while Religion is on and the government has a state religion.
+            if (Temples.TYPE.equals(p.type) && !Temples.plannable(content, government))
             {
                 continue;
             }
