@@ -12,7 +12,7 @@ Personal, single-player maintenance of the **Arcanus Ex Machina** CurseForge mod
 
 ## Layout
 
-- `pack/` – pack definition: `manifest.json` (CurseForge format, mods by project/file ID), `config/`, `defaultconfigs/`, `kubejs/` (scripts only; pack textures stay in the instance)
+- `pack/` – pack definition: `manifest.json` (CurseForge format, mods by project/file ID). The pack's configs, quests and KubeJS scripts are the pack author's work and stay in the instance.
 - `mods-src/<modid>/` – in-house mods, one MDK project each
 - `assets-src/` – editable sources for textures, models, sounds
 - `docs/` – CONTRIBUTING, CHANGELOG, CREDITS, DECISIONS, KNOWN_ISSUES

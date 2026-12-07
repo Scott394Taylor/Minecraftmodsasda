@@ -22,4 +22,4 @@
 
 ## Updating `pack/`
 
-`pack/manifest.json` is generated from the instance's `minecraftinstance.json`; `pack/config`, `pack/defaultconfigs` and `pack/kubejs` are copies of the instance folders (KubeJS textures excluded). Run `python scripts/check_repo.py` before pushing.
+`pack/manifest.json` is generated from the instance's `minecraftinstance.json`. Don't copy the instance's `config/`, `defaultconfigs/` or `kubejs/` folders into the repo: they are the pack author's work and can hold local tokens. Run `python scripts/check_repo.py` before pushing.

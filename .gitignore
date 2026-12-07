@@ -28,8 +28,10 @@ options.txt
 *.pem
 *.key
 
-# Third-party pack textures (kept in the instance, not redistributed here)
-pack/kubejs/assets/**/*.png
+# The pack author's configs, quests and scripts (kept in the instance, not redistributed here)
+pack/config/
+pack/defaultconfigs/
+pack/kubejs/
 
 # Config noise
 *.bak

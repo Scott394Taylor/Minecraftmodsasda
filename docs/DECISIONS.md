@@ -14,3 +14,6 @@ The jar is tagged for MC 26.x and NeoForge rejects it ("Missing ModLoader"), cra
 
 ## 2026-12-02 – Bump NeoForge 21.1.238 → >= 21.1.265 (approved by Scott)
 About 10 mods (curios, icarus, parcool, createaddition, aeronautics, simulated, offroad, extendedae) were updated past the pack's loader. Bumping the loader within 1.21.1 was chosen over rolling those mods back. Per versioning rules this is a MAJOR change for our build.
+
+## 2026-12-07 – Keep the pack's configs and scripts out of the repo
+Before the repository went public, `pack/config`, `pack/defaultconfigs` and `pack/kubejs` were removed from this branch. They are the Arcanus Ex Machina author's work (all rights reserved) and held two local web-editor tokens. Only `pack/manifest.json` (mods by CurseForge ID) stays. `.gitignore` now blocks those folders.
