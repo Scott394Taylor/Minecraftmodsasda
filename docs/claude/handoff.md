@@ -748,7 +748,7 @@ check every addon still needs.
   trade, price drift and storehouse numbers go into `GovState.capital` for Economy 2b, 4a and 4b. The Luxury Workshop
   makes 0.5 x L x s units a day of the luxury trade goods as items in its racks. GameTest 6 gained three stages. Next:
   Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
-- Capital Settlements (spec 08) Phase 5 part 1, core building rules and the AI side (0.80.0-capitals5a, PR #99; capitals design
+- Capital Settlements (spec 08) Phase 5 part 1, core building rules and the AI side (0.80.0-capitals5a, PR #99, merged de69aea, CI green 45 of 45 GameTests; capitals design
   15.13, D-C58 to D-C63, R-C58 to R-C60): 15 core buildings and 77 unlocks as data (copied from HB 21 and checked
   against it), slots (three, one of each, the fourth refused, a demolished slot shut 20 days), the AI's review every 10
   days (build, raise or replace), upkeep, effects (Legitimacy, Stability, Influence, envoy haste, war strength, council
