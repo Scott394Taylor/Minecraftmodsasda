@@ -440,6 +440,11 @@ public final class TradeGameTests
             // 7. Embargo.
             dip.adminSet(player, self, ai, -100.0, 0.0);
             svc.advanceDays(1);
+            // Phase 2b part 1 (docs/economy/design.md 9.1, 9.2): the dawn priced the town and the market reads that price.
+            check(town.priceFactor.size() == Resource.values().length && state.economy.priceHistory.containsKey(town.id),
+                "the dawn did not price " + town.id + ": " + town.priceFactor);
+            check(com.aexm.colonynations.trade.Prices.marketMultiplier(town, Resource.FOOD, 0.6) == town.priceFactor.get("food"),
+                "the market does not read the dawn's food price");
             check(state.relation(self.id, ai.id).embargo, "no embargo at opinion -100");
             view = dip.view(player, home.getID(), dim, "market:" + town.id + ":1");
             check(actions(view.right()).stream().noneMatch(a -> a.startsWith("buy:")), "the market still sells under embargo");

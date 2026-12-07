@@ -108,3 +108,18 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
   candidate for Phase 5's soak.
 - **R-E19 Barter ignores standing prices.** Swaps are valued by the shared table only (design 8.2), while sales carry
   the standing and agreement multipliers. A player at Cordial gets the same swap as one at Neutral. Left as designed.
+
+## Added in Phase 2b part 1
+
+- **D-E18 Two readings of the price formula (design 9.1).** Demand D has the same 0.1 floor as supply S, so a town
+  that neither uses nor holds a good prices it at its value (factor 1), and one that holds a good it does not use
+  prices it at the floor; without the floor every unused good (ore everywhere) would sit at the floor whatever the
+  stock. "Open orders" count as nothing for now: a simulated town's buildings cost build points, not goods. Game
+  balance, reversible in `economy/market/PriceFormula`.
+- **D-E19 Phase 2b in two parts.** Part 1 is the price engine (pure, testable now); part 2 is the Market hut, its
+  blueprints, the Merchant and the Market window, with `no_internal_market`.
+- **R-E20 Prices use the day before's stock.** The economy dawn runs before the day's town simulation, so a town is
+  priced from the previous day's output and stock. A trade during the day re-prices that resource at once.
+- **R-E21 A spike needs a week of history.** No spike is reported in a town's first 7 priced days. Under the
+  controlled rules food's factor is capped at 1.25, so controlled food spikes only when its 7-day mean factor was at
+  most 1.25 / 1.5 = 0.83 (the famine in `PricesTest`, from 0.96, is not a spike there). Logged, as designed.
