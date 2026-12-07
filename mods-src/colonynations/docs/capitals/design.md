@@ -1458,7 +1458,7 @@ Emerald Economy 2a filled the panel's tab bar (six tabs), so the page has no tab
 1. Creative inventory, Huts tab: 15 new core huts (Grand Market ... Observatory; the Great Temple among them).
 2. In your capital (a Monarchy, say), place the Grand Market hut by hand or with the build tool: it is accepted while
    your government unlocks it and a slot is free; a second Grand Market, a fourth core hut, or any core hut in another of
-   your colonies is refused with the reason in chat. Until Phase 6 the builder has no blueprint for it (R-C61).
+   your colonies is refused with the reason in chat. Since Phase 6 part 1 the builder has blueprints for it (15.17).
 3. Open the Faction panel (comma), your faction, Settlements: the capital's crown row has a "Core" button; the page lists
    three slots, your government's unlocks with fee, upkeep, whether each can be built now and the historical note.
 4. Open the Palace or a core hut: the "Core Buildings" tab shows the same page; its button opens the Faction panel on it.
@@ -1466,3 +1466,167 @@ Emerald Economy 2a filled the panel's tab bar (six tabs), so the page has no tab
    "Demolish" then "Confirm": the hut block comes back as an item, the slot shows "shut until day N", and (Emerald Economy
    on) the Government bookmark's Treasury page lists 30 emeralds owed.
 6. A member who is not the Sovereign sees the page without "Demolish".
+
+### 15.17 Phase 6 part 1: the core buildings' blueprints (0.86.0-capitals6, 2026-12-07)
+
+Phase 6 is split (D-C70): **part 1**, built here, gives each of the 15 core buildings one form, a neutral `default`
+plan that follows from what the building is for (a game choice, with no historical claim about any government);
+**part 2**, built in 15.19, adds government forms only where Historical Basis 21 documents a core building's physical
+form, plus the per-building codex text (which already existed since Phase 5, 15.19). The reason: R-C61 (builders had
+nothing to build) closes now, while documented forms need each quote checked again first (Rule 1).
+
+- **Needs** (`tools/capitalgen/huts.py`): `CORE_WORK` holds the 15 buildings with their jobs in the datapack's order
+  and one work block per job, and is merged into `HUTS`; the tuples `CAPITAL` (the six huts) and `CORE` and the
+  functions `work_block(hut, slot)`, `work_blocks(hut, level)` and `is_core(hut)` are new. Job slots are W(L) =
+  1, 1, 2, 2, 3 (7.3); a two-job building's work blocks come in the order first job, second job, first job (as
+  `capital/CoreHuts` shares slots: the first job takes the odd one). Racks 1, 1, 2, 2, 3; the Royal Storehouse Complex
+  2 x L (2, 4, 6, 8, 10). No beds. Plots and budgets are the "medium" ones of the capital huts (19 x 15 x 18 at level 1
+  to 45 x 33 x 30 at level 5; budget 1,600 to 6,400 blocks); the Monument Complex gets the Palace's (25 x 19 x 22 to
+  59 x 41 x 36; 2,200 to 9,000) because its fee is three times the others' (7.3).
+- **Work blocks** (D-C71): game choices, each a vanilla block that MineColonies 1.1.1420's own blueprints use
+  (`palettes/attested.json`), with no claim about how the work was done: merchant barrel; minter blast furnace;
+  harbourmaster cartography table, sailor barrel; storekeeper barrel; runner lectern, caravaneer cartography table;
+  shipwright crafting table, armourer smithing table; miner stonecutter, smelter blast furnace; farmer composter,
+  herder cauldron; master artisan smithing table; drillmaster target block; clergy (Great Temple) lectern; teacher
+  lectern; keeper lectern; mason stonecutter; astronomer cartography table. `layout.py` chooses a work block per worker
+  slot (`H.work_block`); the six capital huts keep their single block. In `generate.py`, `REQUIRED` (the blocks V6
+  holds in place across levels) gains the eight new work blocks.
+- **The 15 plans** (`archetypes.py`): 15 plan functions `core_*` and `CORE_DEFAULTS`; each building has
+  `FORMS[("default", <building>)]` with `basis` None and a note that starts "Neutral plan from the building's use, no
+  documented form (game choices): ". The parts are listed in level order, 1 to 5:
+
+  | Building | Plan |
+  |---|---|
+  | Grand Market | market hall with a covered walk (arcade), an open square, three more arcaded halls round it |
+  | Treasury and Mint | hall, strongroom behind it, two workshops, a three-storey tower |
+  | Merchant Harbor | office, walled quay, a basin, a warehouse, a second basin; the basins hold their own water, so no shore is needed |
+  | Royal Storehouse Complex | store, court, two side stores, a rear store |
+  | Caravan and Relay Hub | station house, walled yard, well house, two-storey lodging, stable |
+  | Arsenal and Shipyard | armoury, rear shed, two side sheds, a walled yard |
+  | Great Mine and Smelting Works | two-storey head house, works yard, smelting hall, shed, store; the shaft is not modelled |
+  | Agricultural Works | barn, yard, four round granaries (two at level 3) |
+  | Master Craft Quarter | hall, street, four workshops (two at level 3) |
+  | Garrison Fortress | two-storey barracks, walled drill yard, two ranges (level 3), three-storey keep, four-storey tower |
+  | Great Temple | tall hall with an inner colonnade, sanctuary, forecourt, two side halls |
+  | Monastery and School | hall, cloister, two ranges, two-storey library |
+  | Ritual Site | raised platform with broad stairs and a small house (level 1), open ground, two more houses on the platform, a keeper's house |
+  | Monument Complex | broad raised platform with stairs and a tall hall (level 1), four smaller buildings |
+  | Observatory and Academy | hall, round domed tower, study, wing, three-storey tower |
+
+- **Output**: 15 buildings x 1 form x 3 packs x 5 levels = **225 new blueprints**, all passing V1 to V7 and V6 between
+  levels on the first attempt (attempt 0). They are in the same three packs as the capital huts
+  (`src/main/resources/blueprints/colonynations/capitals_<theme>/`; D-C72: same packs, new top folder) as
+  `core/<building without underscores>/default/cn_<building><level>.blueprint`: `path_of` in `generate.py` writes core
+  buildings under `core/`, and the capital huts stay under `capitals/`. Each `pack.json` description now names the core
+  buildings (`gen_capitals.py`). Totals now: 615 blueprints (390 capital huts + 225 core), `digests.json` count 615;
+  the 390 older digests are unchanged (checked entry by entry). `gen_capitals.py . --check` checks 623 files (615
+  blueprints, 3 `pack.json`, 3 `icon.png`, `vectors.json`, `digests.json`). A pack is about 1.1 MB on disk (`capitals/`
+  652 KB + `core/` 424 KB). The largest core blueprint is the Garrison Fortress at level 5 with 2,228 blocks (29 x 21
+  footprint, 19 high); the smallest level 1 has 386 blocks (13 x 9, 8 high), for the Treasury and Mint and for the
+  Observatory. Sizes in Medieval Oak, width x depth x height / blocks:
+
+  | Building | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
+  |---|---|---|---|---|---|
+  | `grand_market` | 13 x 11 x 9 / 514 | 19 x 22 x 9 / 749 | 28 x 22 x 9 / 1250 | 37 x 22 x 9 / 1749 | 37 x 22 x 9 / 2133 |
+  | `treasury_mint` | 13 x 9 x 8 / 386 | 13 x 15 x 8 / 685 | 19 x 15 x 8 / 873 | 25 x 15 x 8 / 1060 | 25 x 15 x 16 / 1434 |
+  | `merchant_harbor` | 15 x 11 x 9 / 563 | 21 x 27 x 9 / 1077 | 21 x 27 x 9 / 1079 | 22 x 27 x 9 / 1281 | 22 x 27 x 9 / 1283 |
+  | `royal_storehouse` | 17 x 11 x 9 / 631 | 17 x 25 x 9 / 959 | 17 x 25 x 9 / 1233 | 17 x 25 x 9 / 1489 | 17 x 31 x 9 / 1870 |
+  | `relay_hub` | 17 x 11 x 9 / 630 | 19 x 25 x 9 / 1040 | 19 x 25 x 9 / 1268 | 26 x 25 x 13 / 1687 | 33 x 25 x 13 / 1992 |
+  | `arsenal` | 17 x 9 x 8 / 495 | 17 x 15 x 8 / 874 | 23 x 15 x 8 / 1063 | 29 x 15 x 8 / 1250 | 29 x 25 x 8 / 1650 |
+  | `great_mine` | 11 x 11 x 13 / 613 | 21 x 23 x 13 / 1038 | 26 x 23 x 13 / 1337 | 26 x 23 x 13 / 1555 | 27 x 23 x 13 / 1803 |
+  | `agricultural_works` | 15 x 11 x 9 / 563 | 17 x 23 x 9 / 893 | 17 x 23 x 9 / 1028 | 23 x 23 x 9 / 1117 | 27 x 23 x 9 / 1208 |
+  | `craft_quarter` | 15 x 9 x 8 / 441 | 17 x 16 x 8 / 580 | 18 x 17 x 8 / 826 | 19 x 17 x 8 / 940 | 25 x 17 x 8 / 1082 |
+  | `garrison` | 19 x 9 x 12 / 806 | 19 x 21 x 12 / 1122 | 19 x 21 x 12 / 1565 | 25 x 21 x 16 / 1942 | 29 x 21 x 19 / 2228 |
+  | `great_temple` | 13 x 15 x 12 / 822 | 13 x 21 x 12 / 1146 | 19 x 31 x 12 / 1476 | 22 x 31 x 12 / 1799 | 25 x 31 x 12 / 2125 |
+  | `monastery_school` | 19 x 9 x 9 / 593 | 19 x 21 x 9 / 910 | 19 x 21 x 9 / 1141 | 19 x 21 x 9 / 1369 | 25 x 21 x 12 / 1642 |
+  | `ritual_site` | 19 x 15 x 10 / 887 | 19 x 19 x 10 / 1023 | 20 x 19 x 10 / 1171 | 21 x 19 x 10 / 1317 | 29 x 20 x 10 / 1735 |
+  | `monument` | 23 x 19 x 14 / 1516 | 24 x 19 x 14 / 1653 | 25 x 19 x 14 / 1793 | 25 x 19 x 14 / 1920 | 25 x 19 x 14 / 2050 |
+  | `observatory` | 13 x 9 x 8 / 386 | 22 x 10 x 11 / 726 | 22 x 16 x 11 / 1027 | 28 x 16 x 11 / 1213 | 28 x 16 x 16 / 1586 |
+
+- **Java**: `capital/CoreHuts` gains `FORMS` (each of the 15 types: `default`) and `path(core, form, level)` =
+  `core/<type without underscores>/<form>/cn_<type><level>.blueprint`. In `command/CapitalCommands`,
+  `/colonynations capital preview <name> <form> <level> <pos> [theme]` now takes the 15 core building ids too (for
+  example `preview garrison default 3 ~ ~ ~10`); the refusal text says "building".
+- **Tests**: `selftest.py` has 14 self-tests (was 13); the new `test_the_core_buildings_match_the_datapack` checks that
+  ids, jobs and slots equal `core_buildings/<id>.json`, and that each building has a default plan with no basis, a work
+  block per slot and its paths. `CapitalHutsTest.formsAndPacksMatchTheGeneratorsDigests` now holds the Java paths to
+  all 615 digests (390 + 225). New GameTest `CoreHutGameTests#theCoreBlueprintsLoadFromTheJar` (batch
+  `colonynations_coreblueprints`): all 225 load through Structurize from the three packs, with the building's own hut
+  block and block-entity data at the primary offset. It has not run in CI yet (CI pending).
+- No new block, item, job, payload, Mixin, config key or save field. No number of any module changes.
+
+### 15.18 In-game check list for Scott (Phase 6 part 1, R-C64 to R-C66)
+
+1. `/colonynations capital preview garrison default 5 ~ ~ ~12` outside any colony (also other buildings, levels 1 to 5
+   and the themes `medievaloak`, `nordic`, `original`): look at each plan; say which look wrong (R-C64, R-C65).
+2. Build tool in survival, in your capital: the three packs "Colony Nations Capitals: ..." list the core buildings
+   under `core/<building>/default`; place one your government unlocks; the builder builds level 1 (R-C66).
+3. After level 1 is built and a worker is hired, the Core Buildings page (Faction panel, the capital's crown row,
+   "Core") shows the building in its slot with its effects after the next dawn, and the fee as a due on the Treasury
+   page (Emerald Economy on).
+4. Upgrade it: each level adds rooms or wings and nothing already built moves.
+
+### 15.19 Phase 6 part 2: the documented forms of the core buildings (0.86.0-capitals6, 2026-12-07)
+
+Part 2 adds government forms of the core buildings under one rule (D-C73): a government gets its own form of a core
+building only where Historical Basis 21 quotes a physical description (plan, size, storeys, roof, material or parts)
+with a source id, and that government unlocks the building (`core_unlocks/<gov>.json`; a self-test checks both).
+Everything else (sizes in blocks, the order of the parts, extra halls) is a game choice, said in each form's note. Every
+quote was read again in historical-basis.md on 2026-12-07 before use. The 21 forms are in
+`tools/capitalgen/archetypes.py` (`CORE_FORMS`, functions named `<gov>_<building>`):
+
+| Government | Building | Source and what it gives | Modelled as | Not modelled |
+|---|---|---|---|---|
+| Jarldom | Arsenal and Shipyard | "Boathouses up to 26 m long" (C69) | long narrow halls, the longest 25 cells | |
+| Shogunate | Observatory and Academy | Asakusa observatory, an armillary sphere on a raised platform (C186, a print's caption; the file's wording, not a quote) | a raised platform with a small house | the sphere |
+| Pharaonic Throne | Royal Storehouse Complex | "ten massive Old Kingdom grain silos at the Royal Administrative Building"; "timbers and mudbricks" (C146) | administrative building, four round domed silos, mud bricks | ten silos (four here) |
+| Pharaonic Throne | Master Craft Quarter | "The town's streets and alleyways were lined with craft workshops" (C146) | a hall and a street with workshops, mud bricks | |
+| Sapa Empire | Royal Storehouse Complex | qollqa "one-room structures ... erected in rows on hillsides" (C200); stone walls, straw roofs, round and rectangular plans (C197) | rows of small round and rectangular stores, cobblestone, hay blocks for thatch | the hillside |
+| Sapa Empire | Caravan and Relay Hub | tambo "a rectangular enclosure with a door" (Outposts basis O5) | walled enclosure with its gate and buildings inside | |
+| Sapa Empire | Great Temple | Coricancha "finely worked stone buildings around a courtyard" (C210) | ranges round a court, framed doors (as the palace form, C204) | |
+| Polis | Arsenal and Shipyard | shipsheds "7-8 metres tall and 50 metres long" (C121) | tall long sheds side by side (walls 7 high, longest 31 cells) | the skeuotheke (C123) |
+| Polis | Great Temple | Parthenon "8 columns on the east and west and 17 on the north and south" (C126) | a hall in the 8:17 proportion (13 x 27 cells over two parts) with columns inside | the outer colonnade, the marble |
+| Merchant Republic | Arsenal and Shipyard | "a row of 18 covered water slipways in two rows" (C98, translated) | two rows of sheds along a walled basin with water | water under the roofs |
+| Merchant Republic | Great Temple | San Marco "The plan is a Greek cross" (C110) | a square crossing with four equal arms | the domes (not in the quote) |
+| Holy Lordship | Ritual Site | ball court "a narrow central playing aisle with an endzone at both extremes" (C237) | two long platforms with the aisle between, an endzone, a keeper's house | |
+| Holy Lordship | Observatory and Academy | E-Group "a pyramid on the west side facing a flat range structure to the east" (C239) | a long flat-roofed range on the east, a plaza, a raised platform with a small building on the west | the pyramid's steps |
+| Holy Lordship | Grand Market | markets "single-room arcade-like buildings" round open plazas (C230) | the same plan as that government's Exchange form | |
+| Mining Free Town | Treasury and Mint | Italian Court (the royal mint) "a two-storey, four-winged building with an elongated inner courtyard", east wing with a tower (C35) | two-storey wings round a court, a tower | (a smaller version of that government's Palace form) |
+| Mining Free Town | Grand Market | merchants' houses "two-storeyed in their original form" with arcades (C34) | two-storey arcaded houses round a square | |
+| Mining Free Town | Monument Complex | St Barbara "a three-aisled basilica plan" (C34) | a tall nave with a lower aisle on each side, a choir, a forecourt | radial chapels, flying buttresses |
+| Military Order State | Garrison Fortress | Marienburg "a fully evolved, quadrilateral Teutonic stronghold", brick, "the Dansker – a latrine tower" (C41) | ranges round a court, a keep, the Dansker tower, bricks | |
+| Sultanate | Great Temple | Suleymaniye "a grand prayer hall in the form of a domed cube and a large open court that precedes the prayer hall" (C158) | a domed hall with an open court before it, two domed side halls | |
+| Sultanate | Grand Market | bedesten "has a brick dome sitting on 8 pedestals." (C154) | the same plan as that government's Exchange form, brick roof | |
+| Sultanate | Garrison Fortress | Janissary barracks rooms "two, three or four storeys" around "a courtyard" (C157, translated) | two- to four-storey ranges round a court | wood on a stone foundation |
+
+- **Found but not built** (no grammar for them, the building is not unlocked, or the quote is weak): Jarldom Ritual
+  Site (the horg, a round cairn c. 15 m, C59: no round platform in the grammar), Jarldom Monument (Gokstad mound, C71:
+  no mound), Pharaonic Monument (pyramid complex, C139: no pyramid), Clan Chiefdom Ritual Site (Tullaghoge round
+  enclosure 90 m, C74: no round enclosure), Clan Monastery and School (church on a lake island, C88: no island), Holy
+  Lordship Great Temple (C236 crestings, not tied to the temple row), Holy Lordship Monument (stelae, no source id
+  beside it), Merchant Republic Grand Market (wooden loggia C101 is marked W, re-check first), Mining Free Town Great
+  Mine (wheel and furnace, C39: machinery, no plan), Sultanate Arsenal (stone stores with lead roofs, C155: lead roof
+  not a plain attested block), Sapa Ritual Site (ushnu platform, no source id beside it), Ecclesiastical Grand Market
+  (stepped market street, C21: terrain). The Merchant Harbor has no documented form in any government. The Shogunate
+  and Monarchy Garrison links (Edo keep, White Tower) were left out: the file gives those forms for the Palace, not the
+  garrison.
+- **Java**: `capital/CoreHuts.FORMS` lists the forms per building (`default` first, then the governments, in the
+  generator's order). The new `CoreHuts.form(core, government)` gives the government's form if it has one, else
+  `default` (for Phase 7's AI builder). The preview command lists the forms by itself. `CapitalHutsTest` holds all 930
+  digests to the Java paths; GameTest `theCoreBlueprintsLoadFromTheJar` now loads 540 core blueprints (CI pending).
+- **Self-test**: `test_the_core_buildings_match_the_datapack` also checks that every government form is for a building
+  that government unlocks; the existing test checks that every source id appears in historical-basis.md (O5 appears
+  as "basis-outposts O5").
+- **Codex text** (roadmap Phase 6): the codex note per government already exists since Phase 5 (each unlock's note,
+  the row's culture name and form, D-C59, shown on the Core Buildings page). Part 2 adds no new codex text; each
+  form's note lives in `archetypes.py` and in the table above.
+- **Output**: 21 forms x 3 packs x 5 levels = **315 more blueprints**, all passing V1 to V7 and V6 on the first
+  attempt. Totals now: 930 blueprints (390 capital huts + 225 core `default` + 315 core documented). The 615 earlier
+  digests are unchanged. Several forms keep a source's shape but not its size (R-C67); R-C64 is reduced, not removed.
+
+**In-game check (add to 15.18)**
+
+1. `/colonynations capital preview great_temple sultanate 5 ~ ~ ~12` (and `arsenal polis`, `observatory
+   holy_lordship`, `royal_storehouse sapa_empire`, `garrison military_order_state`, levels 1 to 5, three themes): say
+   which forms look wrong (R-C64, R-C67).
+2. Build tool: under `core/<building>/` the government forms appear next to `default`; a player may build any of them.

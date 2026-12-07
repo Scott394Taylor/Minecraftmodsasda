@@ -22,7 +22,9 @@ MAX_ATTEMPTS = 5
 PACK_VERSION = "1"
 KEEP = "structurize:blocksubstitution"  # Structurize's placeholder, keeps what is there (blocks/ModBlocks.java:52)
 REQUIRED = ("blockhut", "blockminecoloniesrack", "_bed", "minecraft:lectern", "minecraft:barrel", "minecraft:loom",
-            "minecraft:smoker")
+            "minecraft:smoker", "minecraft:blast_furnace", "minecraft:cartography_table", "minecraft:crafting_table",
+            "minecraft:smithing_table", "minecraft:stonecutter", "minecraft:composter", "minecraft:cauldron",
+            "minecraft:target")
 
 
 def required(st):
@@ -145,7 +147,9 @@ def pack_dir(theme):
 
 
 def path_of(hut, form, level):
-    return f"capitals/{H.folder(hut)}/{form}/{H.schematic(hut)}{level}.blueprint"
+    """Served path in the pack: the six capital huts under capitals/, the 15 core buildings under core/."""
+    top = "core" if H.is_core(hut) else "capitals"
+    return f"{top}/{H.folder(hut)}/{form}/{H.schematic(hut)}{level}.blueprint"
 
 
 def _pos(x, y, z):
