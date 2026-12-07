@@ -3,7 +3,7 @@
 Spec: `docs/specs/factions/08_Capital_Settlements_Prompt.md`, under `00_Shared_Project_Rules.md` (00 wins; Rule 1
 outranks everything). Phase 0, 2026-12-07: this document is the design deliverable (spec deliverable 2). The roadmap
 ([roadmap.md](roadmap.md)) says which phase builds each section; section 15 records what each phase built and where it
-differs from this design (Phase 1 part 1, 0.45.0-capitals1; part 2, 0.46.0-capitals1b).
+differs from this design (Phase 1 part 1, 0.45.0-capitals1; part 2, 0.47.0-capitals1b).
 
 Companion documents:
 - [ground-truth.md](ground-truth.md): MineColonies 1.1.1420, Structurize 1.0.840 and Colony Nations facts, with paths.
@@ -787,7 +787,7 @@ Differences from the design and deferrals:
   town (`sim/Economy`, ruin). No war path moves a settlement yet, so `CAPTURED` arises only from a membership move to
   another faction. `capture_capital` and `cede_settlement` for full settlements are Phase 2.
 
-### 15.2 Phase 1 part 2 (0.46.0-capitals1b, 2026-12-07)
+### 15.2 Phase 1 part 2 (0.47.0-capitals1b, 2026-12-07)
 
 Built (sections 9.1, 9.4 and the selection part of 9.2):
 

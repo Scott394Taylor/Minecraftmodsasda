@@ -26,7 +26,7 @@ capture phase and builds the generator before the blueprints that need it (D-C7)
 
 Split in two PRs. **Part 1** (0.45.0-capitals1, built): records, order, invariant, sync, shock bands, events, commands,
 config, API, GameTests 1-5 (design 15.1). **Part 2**: crown marks, the selection window in the Faction panel, news with a
-click action (0.46.0-capitals1b, built: design 15.2). Deferred from Phase 1: the capital tier floor (R-C22) and growth priority for real AI colonies (design
+click action (0.47.0-capitals1b, built: design 15.2). Deferred from Phase 1: the capital tier floor (R-C22) and growth priority for real AI colonies (design
 15.1).
 
 - `capital/CapitalRecord` (version 1, `WorldState.capitals`, schema stays 2), `capital/Capitals` (pure: order, invariant,
