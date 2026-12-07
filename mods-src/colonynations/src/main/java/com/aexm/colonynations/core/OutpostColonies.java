@@ -396,7 +396,12 @@ public final class OutpostColonies
         return true;
     }
 
-    private static final java.util.Map<String, List<String>> SENT = new java.util.HashMap<>();
+    /** What each online player was last sent; the player object is kept so a player who logs in again is sent the list again. */
+    private record Sent(ServerPlayer player, List<String> keys)
+    {
+    }
+
+    private static final java.util.Map<String, Sent> SENT = new java.util.HashMap<>();
 
     /**
      * Phase 3c part 2 (design 13): sends each online player whose list changed the real outpost colonies of their own
@@ -419,9 +424,10 @@ public final class OutpostColonies
             {
                 keys.subList(com.aexm.colonynations.network.OutpostColoniesPayload.MAX, keys.size()).clear();
             }
-            if (!keys.equals(SENT.get(uuid)))
+            final Sent before = SENT.get(uuid);
+            if (before == null || before.player() != p || !keys.equals(before.keys()))
             {
-                SENT.put(uuid, keys);
+                SENT.put(uuid, new Sent(p, keys));
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new com.aexm.colonynations.network.OutpostColoniesPayload(keys));
             }
         }
