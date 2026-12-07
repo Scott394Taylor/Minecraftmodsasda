@@ -901,6 +901,9 @@ audit waiting on spec 08. It is now a mechanic (`capital/Mitma.java`, institutio
   style (S4, in its review of the genetic evidence) have no town-level rule in the game, so only the moves are
   modelled. The farthest-first order reads "distant regions"; the donor floor is game balance (D-C30).
 - **Config.** `capitals.mitma` (true) and `capitals.mitmaShare` (0.25, 0 to 1).
+- **Government tab.** The institution's row says it acts in play and shows its effect line
+  (`colonynations.institution.effect.mitma`) while `capitals.enabled` and `capitals.mitma` are on, and "switched off in
+  the config" otherwise (`GovernmentService`; the other institutions follow the institutions' own switch).
 - **Tests.** `MitmaTest` (4): the worked example; another climate when none shares it, and a donor's floor; only AI
   factions with the institution and only simulated towns, with each switch off; a cession to the Sapa Empire runs it
   through the listener. Pure suite 632/632 (after merging main with Religion 2b part 2 and Outposts 2b parts 2, 3a and 3b). GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (batch

@@ -1718,14 +1718,20 @@ public final class GovernmentService
             // Phase 7 part 3b (design section 26): say whether the institution acts in play yet.
             // Phase 7 part 3c (design section 27): the institutions' own rules can be switched off in the config.
             // Religion Phase 2b part 2: the temple exemption's rule lives in religion/Temples (Institutions.power calls it).
-            final boolean ruled = Institutions.RULES.contains(i.id) || com.aexm.colonynations.religion.Temples.EXEMPTION.equals(i.id);
+            // Capitals Phase 2 part 2: mitma's rule lives in capital/Mitma, switched by capitals.mitma and capitals.enabled
+            // instead of the institutions' switch.
+            final boolean mitma = com.aexm.colonynations.capital.Mitma.ID.equals(i.id);
+            final boolean ruled = Institutions.RULES.contains(i.id) || com.aexm.colonynations.religion.Temples.EXEMPTION.equals(i.id) || mitma;
+            final boolean on = mitma
+                ? com.aexm.colonynations.capital.Mitma.settings.enabled() && com.aexm.colonynations.capital.Capitals.settings.enabled()
+                : Institutions.active;
             final Component status = "waits".equals(i.status)
                 ? Component.translatable("colonynations.gov.institution_status.waits", Component.translatable("colonynations.factions_module." + i.module))
-                : ruled && !Institutions.active && !Institutions.DIVINE_KINGSHIP.equals(i.id)
+                : ruled && !on && !Institutions.DIVINE_KINGSHIP.equals(i.id)
                     ? Component.translatable("colonynations.gov.institution_status.off")
                 : Component.translatable("colonynations.gov.institution_status." + i.status);
             rows.add(Row.line(Component.translatable("colonynations.gov.institution_status", name, desc, status)));
-            if (ruled && Institutions.active && !"waits".equals(i.status))
+            if (ruled && on && !"waits".equals(i.status))
             {
                 rows.add(Row.line(Component.translatable("colonynations.gov.institution_effect", Component.translatable("colonynations.institution.effect." + i.id))));
             }
