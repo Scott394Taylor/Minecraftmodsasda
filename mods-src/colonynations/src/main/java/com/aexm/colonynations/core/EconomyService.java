@@ -186,6 +186,12 @@ public final class EconomyService
         {
             ColonyNations.LOGGER.info("Colony Nations economy: faction {} changes its exchange mode from day {}", f, state.day);
         }
+        // Phase 2b (design 9.1, 9.2): each town's prices, history and spikes.
+        for (final com.aexm.colonynations.economy.market.MarketDay.Spike sp
+            : com.aexm.colonynations.economy.market.MarketDay.dawn(state, svc.content(), state.day))
+        {
+            NeoForge.EVENT_BUS.post(new com.aexm.colonynations.api.event.PriceSpikeEvent(sp.settlement(), sp.resource(), sp.mean(), sp.price()));
+        }
         deliver(svc, state.day);
         for (final String f : r.writtenOff())
         {

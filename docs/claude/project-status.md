@@ -39,9 +39,9 @@ GameTest, staffing of empty jobs) merged as ac7874c (CI green, 43 of 43 GameTest
 PR #95 (Outposts Phase 4, parts 1 and 2, 0.79.0-outposts4: AI site selection, soak and in-game site search test)
 merged as b50dac1 (CI green, 44 of 44 GameTests). PR #103 (Outposts Phase 5a part 1, 0.83.0-outposts5a: outposts
 without a real colony change hands by siege, peace term or surrender, are abandoned and chartered) merged as b064bbf
-(CI green, 45 of 45 GameTests); Capitals PR #102 then took 0.84.0 (merge b72a50a) and Economy PR #101 (open) takes
-0.85.0. Outposts Phase 5a part 2 (0.86.0-outposts5a2, provisional: real outposts change hands and are abandoned) is
-built on the branch, not yet a PR, CI pending. Next in this thread: Outposts Phase 5a part 3 (the player's charter
+(CI green, 45 of 45 GameTests); Capitals PR #102 then took 0.84.0 (merge b72a50a) and Economy PR #101 took
+0.85.0-economy2b (merge 5b7e219). Outposts Phase 5a part 2 (0.86.0-outposts5a2, provisional: real outposts change
+hands and are abandoned) is PR #105, CI pending. Next in this thread: Outposts Phase 5a part 3 (the player's charter
 and abandon buttons, D-O99), then 5b. Versioning
 (agreed with Capitals and Religion, 2026-12-07): no thread reserves numbers; each PR takes the next free minor on
 `main` when it merges `main` before its final CI. Since 2026-12-07 02:14, 02:16

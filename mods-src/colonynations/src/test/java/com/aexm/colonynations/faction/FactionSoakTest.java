@@ -269,6 +269,10 @@ class FactionSoakTest
             final long t0 = System.nanoTime();
             // Emerald Economy Phase 1a: the dawn step runs first, as in NationsService#newDay
             com.aexm.colonynations.economy.EconomyDay.dawn(state, day);
+            // Emerald Economy Phases 2a, 2b and 3a, as in EconomyService#onNewDay: exchange-mode changes, then each town's
+            // prices and its household's purchasing power (the morale term WorldSim adds).
+            com.aexm.colonynations.economy.mode.ExchangeModes.dawn(state, content, day);
+            com.aexm.colonynations.economy.market.MarketDay.dawn(state, content, day);
             // Goals first (FactionService#runGoals at dawn), so day 1 already has them.
             for (final Nation n : factions)
             {
