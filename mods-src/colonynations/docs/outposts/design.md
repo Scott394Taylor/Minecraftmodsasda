@@ -251,6 +251,8 @@ adults who are not captives, without a job first, then the newest. The new citiz
 gender, name, skills and saturation, and its inventory slot by slot (what does not fit drops at the hub); the old
 citizen is discarded and removed with `removeCivilian`. Not carried: happiness, relationships, family, job, home and
 quest state. Moving a real citizen between colonies remains `UNVERIFIED`. The outpost's population is the settlers moved.
+A player faction has no culture name list, so its outpost is named "<parent> Outpost" (the player can rename the
+colony). In the first CI run of the GameTest it founded for 60 emeralds and moved 3 settlers.
 
 ### 3.6 AI flow
 

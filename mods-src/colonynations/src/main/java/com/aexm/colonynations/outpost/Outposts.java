@@ -645,6 +645,11 @@ public final class Outposts
             return null;
         }
         final Settlement s = newOutpost(state, content, n, c.parent(), site, day);
+        if (n.culture == null || !content.cultures.containsKey(n.culture))
+        {
+            // A player faction has no culture name list (Names would give "Settlement"); the player can rename the colony.
+            s.name = c.parent().name + " Outpost";
+        }
         s.state = SettlementState.REAL;
         s.playerOwned = true;
         s.ownerUuid = charter.founder();

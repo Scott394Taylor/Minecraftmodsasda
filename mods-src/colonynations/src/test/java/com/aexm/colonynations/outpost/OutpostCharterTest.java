@@ -158,6 +158,7 @@ class OutpostCharterTest
         assertTrue(o.playerOwned);
         assertEquals(LORD, o.ownerUuid);
         assertEquals(0, o.levelOf("townhall"), "the player's builder builds level 1");
+        assertEquals("Home Outpost", o.name, "a player faction has no culture: named after its parent");
         assertEquals(-1, o.colonyId, "the server sets it once the colony exists");
         final OutpostRecord r = st.outposts.get(o.id);
         assertEquals("home", r.parent);
