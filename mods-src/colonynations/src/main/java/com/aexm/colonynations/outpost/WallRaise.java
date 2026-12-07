@@ -4,6 +4,7 @@ import com.aexm.colonynations.data.OutpostRulesDef;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.outpost.wall.WallBuild;
 import com.aexm.colonynations.outpost.wall.WallPlace;
+import com.aexm.colonynations.outpost.wall.WallRepair;
 
 /**
  * Outposts Phase 2b part 3 (docs/outposts/design.md 7.6, 7.7): the player's "Raise wall" action on the Government page's
@@ -99,11 +100,44 @@ public final class WallRaise
         return next;
     }
 
-    /** True when a stopped raise may be resumed by this player (no fee). */
+    /** True when a stopped raise or repair may be resumed by this player (no fee). */
     public static boolean mayResume(final Nation n, final String uuid, final OutpostRecord r)
     {
         return n != null && !n.isAi() && Outposts.mayCharter(n, uuid) && r != null && r.wallStop != null && r.wall != null
-            && r.wallTarget > WallBuild.level(r.wall);
+            && (r.wallTarget > WallBuild.level(r.wall) || !WallPlace.toPlace(r.wall).isEmpty());
+    }
+
+    /**
+     * Phase 2b part 3b (design 7.9): whether this player may ask for a wall check of a player outpost (the Sovereign or a
+     * Lord, a buildable plan with at least one piece standing). The check is free: the builder asks for the blocks of
+     * any piece it puts back, as for a raise.
+     */
+    public static boolean mayCheck(final Nation n, final String uuid, final OutpostRecord r)
+    {
+        return n != null && !n.isAi() && Outposts.mayCharter(n, uuid) && r != null && r.wall != null && r.wall.ok()
+            && WallPlace.fits(r.wall) && WallRepair.standing(r.wall) > 0;
+    }
+
+    /**
+     * Phase 2b part 3b: the admin line {@code outpost wall <id> raise} (no fee, no rank, AI outposts too): {@code OK},
+     * else why not ({@code NO_PLAN}, {@code CELL}, {@code BUILDING}, {@code TOP}).
+     */
+    public static Verdict adminCheck(final OutpostRecord r)
+    {
+        if (r == null || r.wall == null || !r.wall.ok() || r.wall.pieces() == 0)
+        {
+            return Verdict.NO_PLAN;
+        }
+        if (!WallPlace.fits(r.wall))
+        {
+            return Verdict.CELL;
+        }
+        if (r.wallTarget > WallBuild.level(r.wall))
+        {
+            return Verdict.BUILDING;
+        }
+        final int next = next(r);
+        return next <= 0 || !WallBuild.canRaise(r.wall, next) ? Verdict.TOP : Verdict.OK;
     }
 
     /** Resumes a stopped raise. */

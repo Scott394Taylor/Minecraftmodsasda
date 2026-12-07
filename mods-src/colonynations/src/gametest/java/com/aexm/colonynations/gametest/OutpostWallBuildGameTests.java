@@ -63,7 +63,10 @@ import java.util.concurrent.CompletableFuture;
  *       its facing; the builder's work is stood in for by pasting the same piece (the paste path of simulated pieces) and
  *       removing the order, after which the piece counts as built and placed, its wall row runs along the facing and the
  *       next piece's order follows; an order removed with nothing built stops the raise, which resumes without a fee;
- *       a piece marked built in the simulation is pasted by itself; and the dawn guard count and rating run.</li>
+ *       a second piece is finished the same way while the gate's wall row is broken and the wall checked (part 3b,
+ *       design 7.9): the gate is found damaged, the builder gets a repair order for it first, and once it stands again it
+ *       counts as placed; a piece marked built in the simulation is pasted by itself (as an AI outpost's, through the
+ *       {@code testPasteFor} hook); and the dawn guard count and rating run.</li>
  * </ol>
  * Everything added is removed again (blocks put back as superflat ground) and the id counter restored. Lines starting
  * with {@code [colonynations-test] outpost wall build} in the log tell what happened. No builder works here: whether a
@@ -191,6 +194,11 @@ public final class OutpostWallBuildGameTests
         NEXT,
         REMOVED,
         RESUMED,
+        SECOND,
+        SURVEY,
+        REPAIR,
+        REPAIR_PASTE,
+        REPAIRED,
         AUTOPASTE,
         DAWN,
         DONE,
@@ -212,6 +220,7 @@ public final class OutpostWallBuildGameTests
         int orderedBefore;
         int finishedBefore;
         int pastedBefore;
+        int repairedBefore;
         int firstCell = -1;
         int secondCell = -1;
         int autoCell = -1;
@@ -273,6 +282,11 @@ public final class OutpostWallBuildGameTests
                     case NEXT -> nextOrder(svc);
                     case REMOVED -> removed(svc);
                     case RESUMED -> resumed(svc);
+                    case SECOND -> second(svc);
+                    case SURVEY -> survey(svc);
+                    case REPAIR -> repairOrder(svc);
+                    case REPAIR_PASTE -> repairPaste(svc);
+                    case REPAIRED -> repaired(svc);
                     case AUTOPASTE -> autopaste(svc);
                     case DAWN -> dawn(svc);
                     default -> {
@@ -468,13 +482,111 @@ public final class OutpostWallBuildGameTests
                 return;
             }
             check(rec.wallOrderCell == secondCell, "resumed order for cell " + rec.wallOrderCell);
+            // Part 3b: the builder is stood in for again on the second piece.
+            check(OutpostWallWorks.pasteForTest(svc, outpost.id, secondCell), "the second paste did not start");
+            pastedCells.add(secondCell);
+            next(Stage.SECOND);
+        }
+
+        private void second(final NationsService svc)
+        {
+            if (OutpostWallWorks.pasting())
+            {
+                waiting("the second paste did not finish");
+                return;
+            }
+            checkPiece(secondCell);
+            final OutpostRecord rec = record(svc);
+            // Design 7.9: a raider or a player breaks the gate's wall row above the ground (9 of its 14 blocks), then the
+            // Sovereign presses "Check wall" while the second piece's order is finished.
+            breakRow(firstCell);
+            check(OutpostWallWorks.requestCheck(svc, outpost.id, Integer.MAX_VALUE), "the wall check was refused");
+            check(!OutpostWallWorks.requestCheck(svc, outpost.id, Integer.MAX_VALUE), "a second check was queued");
+            finishedBefore = OutpostWallWorks.finishedCount();
+            outpostColony.getWorkManager().removeWorkOrder(rec.wallOrder);
+            next(Stage.SURVEY);
+        }
+
+        private void survey(final NationsService svc)
+        {
+            final OutpostRecord rec = record(svc);
+            if (OutpostWallWorks.checking(outpost.id) || OutpostWallWorks.finishedCount() <= finishedBefore)
+            {
+                check(rec.wallStop == null, "work stopped: " + rec.wallStop);
+                waiting("the wall check or the second piece did not finish");
+                return;
+            }
+            final WallPlan.Cell gate = rec.wall.loop.get(firstCell);
+            final WallPlan.Cell two = rec.wall.loop.get(secondCell);
+            check(rec.wallDamaged == 1, "the check found " + rec.wallDamaged + " damaged pieces, not 1");
+            check(gate.built == 1 && gate.placed == 0, "damaged gate built " + gate.built + ", placed " + gate.placed);
+            check(two.built == 1 && two.placed == 1, "second piece built " + two.built + ", placed " + two.placed);
+            note("wall check: the broken gate is damaged, the second piece stands");
+            orderedBefore = OutpostWallWorks.orderedCount();
+            next(Stage.REPAIR);
+        }
+
+        private void repairOrder(final NationsService svc)
+        {
+            final OutpostRecord rec = record(svc);
+            if (OutpostWallWorks.orderedCount() <= orderedBefore || rec.wallOrder == 0)
+            {
+                check(rec.wallStop == null, "work stopped: " + rec.wallStop);
+                waiting("no repair order");
+                return;
+            }
+            check(rec.wallOrderCell == firstCell && rec.wallOrderRepair && rec.wallOrderLevel == 1,
+                "order for cell " + rec.wallOrderCell + " (repair " + rec.wallOrderRepair + ", level " + rec.wallOrderLevel + "), expected the gate first");
+            final IServerWorkOrder o = outpostColony.getWorkManager().getWorkOrder(rec.wallOrder);
+            check(o != null, "repair order " + rec.wallOrder + " is not in the colony");
+            final int[] a = WallPlace.anchor(plan, firstCell);
+            check(o.getLocation().equals(new BlockPos(a[0], a[1], a[2])), "repair order at " + o.getLocation().toShortString());
+            note("repair order " + rec.wallOrder + " for the gate at " + o.getLocation().toShortString());
+            check(OutpostWallWorks.pasteForTest(svc, outpost.id, firstCell), "the repair paste did not start");
+            next(Stage.REPAIR_PASTE);
+        }
+
+        private void repairPaste(final NationsService svc)
+        {
+            if (OutpostWallWorks.pasting())
+            {
+                waiting("the repair paste did not finish");
+                return;
+            }
+            checkPiece(firstCell);
+            repairedBefore = OutpostWallWorks.repairedCount();
+            outpostColony.getWorkManager().removeWorkOrder(record(svc).wallOrder);
+            next(Stage.REPAIRED);
+        }
+
+        private void repaired(final NationsService svc)
+        {
+            final OutpostRecord rec = record(svc);
+            if (OutpostWallWorks.repairedCount() <= repairedBefore)
+            {
+                check(rec.wallStop == null, "the repaired piece was not recognised: work stopped (" + rec.wallStop + ")");
+                waiting("the repaired piece was not counted");
+                return;
+            }
+            check(rec.wall.loop.get(firstCell).placed == 1, "the gate is not placed again");
+            check(WallPlace.toPlace(rec.wall).isEmpty(), "pieces still wait: " + WallPlace.toPlace(rec.wall));
+            note("the gate is put back");
             // A piece the simulation built (as for an AI outpost) is pasted by itself.
             final List<Integer> todo = WallBuild.todo(rec.wall, 1);
-            autoCell = todo.get(todo.size() - 1);
-            check(autoCell != secondCell, "only one piece left");
+            autoCell = -1;
+            for (int k = todo.size() - 1; k >= 0; k--)
+            {
+                if (todo.get(k) != rec.wallOrderCell)
+                {
+                    autoCell = todo.get(k);
+                    break;
+                }
+            }
+            check(autoCell >= 0, "no piece left to simulate");
             WallBuild.markBuilt(rec.wall, autoCell, 1);
             pastedCells.add(autoCell);
             pastedBefore = OutpostWallWorks.pastedCount();
+            OutpostWallWorks.testPasteFor = outpost.id;
             next(Stage.AUTOPASTE);
         }
 
@@ -487,6 +599,7 @@ public final class OutpostWallBuildGameTests
                 return;
             }
             checkPiece(autoCell);
+            OutpostWallWorks.testPasteFor = null;
             note("simulated piece " + autoCell + " (" + rec.wall.loop.get(autoCell).piece + ") pasted");
             next(Stage.DAWN);
         }
@@ -529,6 +642,23 @@ public final class OutpostWallBuildGameTests
             }
         }
 
+        /** Breaks the wall row of cell {@code i} above the ground (posts and lintel of a palisade gate). */
+        private void breakRow(final int i)
+        {
+            final WallPlan.Cell c = plan.loop.get(i);
+            final int[] a = WallPlace.anchor(plan, i);
+            final int nwx = a[0] - WallPlace.OFFSET;
+            final int nwz = a[2] - WallPlace.OFFSET;
+            final boolean ns = c.facing % 2 == 0;
+            for (int k = 0; k < WallPlace.CELL; k++)
+            {
+                for (int y = a[1]; y < a[1] + 6; y++)
+                {
+                    level.setBlock(ns ? new BlockPos(nwx + k, y, nwz + 2) : new BlockPos(nwx + 2, y, nwz + k), Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+
         // ------------------------------------------------------------------------------------------- clean up
 
         private void deleteColony(final IColony colony)
@@ -555,6 +685,7 @@ public final class OutpostWallBuildGameTests
         private void cleanUp(final NationsService svc)
         {
             final WorldState state = svc.state();
+            OutpostWallWorks.testPasteFor = null;
             if (outpostColony != null && outpost != null)
             {
                 final OutpostRecord rec = state.outposts.get(outpost.id);
@@ -648,7 +779,7 @@ public final class OutpostWallBuildGameTests
     }
 
     /** Design 7.6 to 7.8: work orders piece by piece, the stop and resume, the paste of a simulated piece, the dawn count. */
-    @GameTest(template = "empty", timeoutTicks = 4000, batch = "colonynations_outpostbuild")
+    @GameTest(template = "empty", timeoutTicks = 6000, batch = "colonynations_outpostbuild")
     public static void aRaisedWallIsBuiltPieceByPieceThroughWorkOrders(final GameTestHelper helper)
     {
         final Scenario sc = new Scenario(helper.getLevel());

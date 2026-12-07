@@ -173,13 +173,13 @@ LANG = {
     "colonynations.gov.outposts.wall.raising": "Being raised to %1$s by the outpost's builder: %2$s of %3$s pieces built, one work order at a "
                                                "time from the gate.",
     "colonynations.gov.outposts.wall.no_builder": "%1$s has no Builder's Hut, so nobody builds its wall.",
-    "colonynations.gov.outposts.wall.stop.removed": "Raising stopped: the work order for a piece was removed before the piece was built.",
-    "colonynations.gov.outposts.wall.stop.refused": "Raising stopped: MineColonies refused the work order (the piece lies outside the "
+    "colonynations.gov.outposts.wall.stop.removed": "Wall work stopped: the work order for a piece was removed before the piece was built.",
+    "colonynations.gov.outposts.wall.stop.refused": "Wall work stopped: MineColonies refused the work order (the piece lies outside the "
                                                     "outpost's claim).",
-    "colonynations.gov.outposts.wall.stop.blueprint": "Raising stopped: the wall style's blueprint could not be read.",
-    "colonynations.gov.outposts.wall.resume_line": "Resume raising %1$s's wall (the fee is already paid)",
+    "colonynations.gov.outposts.wall.stop.blueprint": "Wall work stopped: the wall style's blueprint could not be read.",
+    "colonynations.gov.outposts.wall.resume_line": "Resume work on %1$s's wall (nothing more to pay)",
     "colonynations.gov.outposts.wall.resume": "Resume",
-    "colonynations.gov.outposts.wall.resumed": "Raising %1$s's wall goes on.",
+    "colonynations.gov.outposts.wall.resumed": "Work on %1$s's wall goes on.",
     "colonynations.gov.outposts.wall.raise_line": "Raise %1$s's wall to %2$s: %3$s emeralds now, and the outpost's builder asks for the "
                                                   "blocks of %4$s pieces; defense rating then %5$s",
     "colonynations.gov.outposts.wall.raise": "Raise wall",
@@ -192,6 +192,21 @@ LANG = {
     "colonynations.gov.outposts.wall.building": "A level is already being built.",
     "colonynations.gov.outposts.wall.top": "The wall is at its highest level.",
     "colonynations.gov.outposts.wall.funds": "The fee is %1$s emeralds; you carry %2$s.",
+    # Phase 2b part 3b (design 7.9): wall checks and repairs.
+    "colonynations.gov.outposts.wall.repairs": "%1$s's builder is putting back %2$s damaged wall pieces, one work order at a time.",
+    "colonynations.gov.outposts.wall.checking": "%1$s's wall is being checked for damage.",
+    "colonynations.gov.outposts.wall.check_line": "Check %1$s's wall for damage (last check: %2$s damaged pieces); damaged pieces are put "
+                                                  "back by the builder, no fee",
+    "colonynations.gov.outposts.wall.check_line_never": "Check %1$s's wall for damage; damaged pieces are put back by the builder, no fee",
+    "colonynations.gov.outposts.wall.check": "Check wall",
+    "colonynations.gov.outposts.wall.check_started": "%1$s's wall is being checked; its builder will put back any damaged piece.",
+    "colonynations.gov.outposts.wall.check_refused": "%1$s's wall cannot be checked now (a check is under way, or no piece stands).",
+    "colonynations.command.outpost.wall.raised": "%1$s's wall is being raised to %2$s (no fee).",
+    "colonynations.command.outpost.wall.refused": "%1$s's wall cannot be raised: %2$s",
+    "colonynations.command.outpost.wall.check_started": "%1$s's wall is being checked; damaged pieces will be put back.",
+    "colonynations.command.outpost.wall.check_refused": "%1$s's wall cannot be checked (not a real colony, a check is under way, or no "
+                                                        "piece stands).",
+    "colonynations.command.outpost.wall.damaged": "Last wall check: %1$s damaged pieces; %2$s pieces waiting to be put back.",
 }
 
 
