@@ -1103,6 +1103,11 @@ public final class GovernmentService
                 status = captiveAction(self, verb.substring("captive_".length()), q.length > 2 ? q[2] : "");
                 page = "captives";
             }
+            case EconomyPages.PAY -> {
+                // Emerald Economy Phase 1b (design 2.5): the player pays a due by action
+                status = EconomyService.payDue(service, player, self, q.length > 2 ? q[2] : "");
+                page = EconomyPages.PAGE;
+            }
             case "outpost_found" -> {
                 status = foundOutpost(player, self);
                 page = "outposts";
@@ -1133,7 +1138,7 @@ public final class GovernmentService
         }
         final boolean chosen = self.government != null && content().governments.containsKey(self.government) && self.gov != null;
         if (!chosen && !page.equals("choose") && !page.equals("confirm") && !page.equals("council") && !page.equals("appoint")
-            && !page.equals("outposts"))
+            && !page.equals("outposts") && !page.equals(EconomyPages.PAGE))
         {
             page = "choose";
         }
@@ -1183,6 +1188,10 @@ public final class GovernmentService
             case "captives" -> {
                 title = Component.translatable("colonynations.gov.title.captives");
                 captivesPage(right, self);
+            }
+            case EconomyPages.PAGE -> {
+                title = Component.translatable("colonynations.economy.title");
+                EconomyPages.page(right, state(), self);
             }
             case "outposts" -> {
                 title = Component.translatable("colonynations.gov.title.outposts");
@@ -1264,6 +1273,11 @@ public final class GovernmentService
             // Outposts (Factions module 05, Phase 1b part 2): the charter, design 3.5.
             left.add(Row.button(Component.translatable("colonynations.gov.menu.outposts", String.valueOf(Outposts.outposts(state(), self).size()),
                 String.valueOf(Outposts.maxOutposts(NationsConfig.outpostSettings(), Outposts.full(state(), self).size()))), "gov:outposts", open));
+        }
+        if (NationsConfig.economySettings().enabled())
+        {
+            // Emerald Economy (Factions module 06, Phase 1b): the Treasury page, design 2.5 and 14.
+            left.add(EconomyPages.menuRow(state(), self));
         }
         if (chosen)
         {

@@ -753,8 +753,8 @@ paths:
   `IAssignsCitizen.java:34,46`, `IModuleContainer.java:220`, `IColony.java:56`). Lang keys 4,158 (4 new).
   `OutpostsTest#oneFromTheParentPerEmptyJob`; pure suite 669 of 669 (sandbox 2026-12-07). R-O48 (staffing not exercised
   on a server; in-game check), R-O49 (walled marker and glyph unseen in game; in-game check).
-- Outposts Phase 3c part 2 (0.73.0-outposts3c2, PR #91, CI pending; branch `claude/project-thread-y3grm8`, code commit
-  e660a40, fix 4f1bded, merges of main c01f162 and after Religion PR #89; main before it 0.72.0-religion5a (merge fd88312)): the Outpost window; as-built notes in outposts design 13 and 18.1.
+- Outposts Phase 3c part 2 (0.74.0-outposts3c2, PR #91, CI pending; branch `claude/project-thread-y3grm8`, code commit
+  e660a40, fix 4f1bded, merges of main c01f162 and after Religion PR #89 and Economy PR #90; main before it 0.73.0-economy1b (merge 3a8f15e)): the Outpost window; as-built notes in outposts design 13 and 18.1.
   Bookmark: `ui/TownHallTabs` loads `townhall_outpost_tab.xml` ("Outpost", stock MineColonies textures only) below the
   Nations and Government bookmarks only when `ui/OutpostClient.isOutpost(dimension, colonyId)`; it opens
   `ui/WindowOutpost` (extends `WindowNations`, first request `out`). New server-to-client
@@ -803,6 +803,13 @@ paths:
   the books (D-P9 retired). Conservation (total = baseline + created - destroyed + pending purse refills) is asserted
   every day of the faction soaks. `/colonynations economy treasury|supply|log|give|take`, config section `economy`,
   API `treasury`, `moneySupply`, `transfer`. Next: Phase 1b (player treasury, dues, Treasury window).
+- Emerald Economy (spec 06) Phase 1b (0.73.0-economy1b, design 20.2): a player's faction keeps no abstract emeralds.
+  Money paid to it is delivered as emerald items (PAY caravan) to the capital; what it owes is a `Due` the player pays
+  from the Government bookmark's Treasury page (inventory, then the capital Warehouse). Its emeralds are counted every
+  100 ticks only where the chunks are loaded (`core/TreasuryStorage`, default `WarehouseTreasury`; spec 08's Treasury
+  hut can replace it with `EconomyService.setTreasuryStorage`). `Treasury.wealth` (count for players) feeds the
+  tribute shares; `Treasury.funds` unchanged. Currency is always the emerald while `economy.enabled`. Faction panel
+  Economy tab and Trade Post coins moved to Phase 2a.
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,
