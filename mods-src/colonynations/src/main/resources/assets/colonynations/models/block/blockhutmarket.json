@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhuttavern",
+  "render_type": "minecraft:cutout"
+}

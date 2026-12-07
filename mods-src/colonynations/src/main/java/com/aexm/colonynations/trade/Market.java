@@ -310,6 +310,7 @@ public final class Market
         final double need = buffer <= 0 ? 0 : MathUtil.clamp((buffer - stock) / buffer, 0, 1);
         s.lastNeed.put(r.id(), MathUtil.round2(need));
         s.lastSurplus.put(r.id(), MathUtil.round2(Math.max(0, stock - c * EconomyRules.SURPLUS_DAYS)));
+        com.aexm.colonynations.economy.market.PriceFormula.refresh(s, r);
     }
 
     // ------------------------------------------------------------------------------------------------ trade opinion

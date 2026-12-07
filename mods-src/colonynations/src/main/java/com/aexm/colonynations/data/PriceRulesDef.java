@@ -24,6 +24,13 @@ public final class PriceRulesDef
     public int coverDays = 7;
     public int historyDays = 30;
     public double spikeRatio = 1.5;
+    /** Purchasing power to happiness: h = clamp(beta x ln(PP), -1, 1) (design 10.3). */
+    public double purchasingBeta = 1.5;
+    /** A simulated town's morale term is moraleWeight x h (design 10.3). */
+    public double moraleWeight = 10;
+    /** Sharing (design 10.4): a giver above PP shareAbove gives shareRate x min(surplus, shortfall). */
+    public double shareRate = 0.5;
+    public double shareAbove = 1.2;
 
     public void repair()
     {
@@ -33,6 +40,10 @@ public final class PriceRulesDef
         ceiling = Math.max(floor, ceiling);
         coverDays = Math.max(1, coverDays);
         historyDays = Math.max(1, historyDays);
+        purchasingBeta = Math.max(0, purchasingBeta);
+        moraleWeight = Math.max(0, moraleWeight);
+        shareRate = clamp(shareRate, 0, 1);
+        shareAbove = Math.max(1, shareAbove);
     }
 
     private static double clamp(final double v, final double lo, final double hi)

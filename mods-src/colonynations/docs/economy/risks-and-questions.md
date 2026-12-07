@@ -108,3 +108,50 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
   candidate for Phase 5's soak.
 - **R-E19 Barter ignores standing prices.** Swaps are valued by the shared table only (design 8.2), while sales carry
   the standing and agreement multipliers. A player at Cordial gets the same swap as one at Neutral. Left as designed.
+
+## Added in Phase 2b part 1
+
+- **D-E18 Two readings of the price formula (design 9.1).** Demand D has the same 0.1 floor as supply S, so a town
+  that neither uses nor holds a good prices it at its value (factor 1), and one that holds a good it does not use
+  prices it at the floor; without the floor every unused good (ore everywhere) would sit at the floor whatever the
+  stock. "Open orders" count as nothing for now: a simulated town's buildings cost build points, not goods. Game
+  balance, reversible in `economy/market/PriceFormula`.
+- **D-E19 Phase 2b in two parts.** Part 1 is the price engine (pure, testable now); part 2 is the Market hut, its
+  blueprints, the Merchant and the Market window, with `no_internal_market`.
+- **R-E20 Prices use the day before's stock.** The economy dawn runs before the day's town simulation, so a town is
+  priced from the previous day's output and stock. A trade during the day re-prices that resource at once.
+- **R-E21 A spike needs a week of history.** No spike is reported in a town's first 7 priced days. Under the
+  controlled rules food's factor is capped at 1.25, so controlled food spikes only when its 7-day mean factor was at
+  most 1.25 / 1.5 = 0.83 (the famine in `PricesTest`, from 0.96, is not a spike there). Logged, as designed.
+
+## Added in Phase 2b part 2
+
+- **D-E20 Closed, not refused.** Design 13 says the Market is refused in redistribution and rations modes. Built:
+  the hut can always be placed and is closed, with the reason on the Markets page, in redistribution, in rations
+  without local barter, under `no_internal_market` (the Sapa Empire) and with the economy off (`MarketHut.closedReason`).
+  Refusing the build would strand a hut after a reform; closing it is reversible. The Town Hall module fallback of
+  design 13 is not needed: the jar's packs load (Religion ground-truth Q4.4, `MarketGameTests`).
+- **D-E21 The Market window is a Government page.** As the Treasury page in 1b: "Markets and prices" on the
+  Government bookmark lists each town's best Market (level, stalls) and today's prices against the week before, spikes
+  marked. MineColonies' own hut window shows the worker module (hire and fire).
+- **D-E22 The Merchant tends, the economy prices.** The Merchant (Intelligence, Adaptability; teacher model) walks to
+  the Market and tends it once a minute. Prices are the dawn step for the whole town (9.1). The request list that stocks
+  the stalls and the last 50 transactions come with citizen trade (Phase 3), which is what reads the stalls.
+- **R-E22 The Market blueprints are unseen in game.** Generated layouts (open hall, back wall, racks), checked only by
+  `gen_markets.py` rules and the load GameTest. In-game check for Scott: build a Market from each pack and upgrade it.
+- **R-E23 Capitals' `priceDrift` is not read.** The Treasury hut's price drift (`GovState.capital`) has no term in the
+  price formula yet; Phase 3 or 4a decides where it applies, with the Capitals thread.
+
+## Added in Phase 3a
+
+- **D-E23 A simulated town's household.** Design 10.1 says the income is the day's output value; read literally (all
+  six resources) almost every AI town sat at PP 1.4 to 2.3 and got +5 to +10 morale in the faction soak, a blanket
+  bonus. Built: income = the value of the day's food, goods and luxury output per person at the town's dawn prices;
+  wood, stone and ore are the town's building stock. Basket = 1.0 food, 0.2 goods, 0.05 luxury per person
+  (`sim/EconomyRules`) at the same prices. A town with no day of output yet is neutral (h 0), not destitute. Soak
+  (`FactionSoakTest#twoHundredDaysWithAndWithoutTerritory`, 2 seeds): median PP 0.79 to 0.97 on days 20 to 100 and 1.10
+  to 1.22 on day 200, spread 0.52 to 1.87, morale term -9.9 to +9.4. Until Phase 4b, rations and redistribution towns
+  also use PP (design says adequacy, 12.2); until 4a no taxes are taken from the income. Game balance, reversible in
+  `economy/citizen/Purchasing`.
+- **R-E24 PP is shown nowhere yet.** `Settlement.purchasing` and `economyMorale` are saved but no page or command line
+  shows them; the Markets page gets them with Phase 3b.
