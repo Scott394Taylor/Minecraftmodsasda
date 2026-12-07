@@ -1,0 +1,19 @@
+{
+  "tradition": "latin_christianity",
+  "kind": "pilgrimage",
+  "schedule": {
+    "times": 1,
+    "days": 2,
+    "offset": 120
+  },
+  "hours": 10,
+  "benefits": {
+    "devotion": 3
+  },
+  "costs": {
+    "pause": 0.02
+  },
+  "basis": "basis-religion-latin_christianity F22 F32",
+  "name": "colonynations.religion.custom.pilgrimage",
+  "desc": "colonynations.religion.custom.pilgrimage.desc"
+}

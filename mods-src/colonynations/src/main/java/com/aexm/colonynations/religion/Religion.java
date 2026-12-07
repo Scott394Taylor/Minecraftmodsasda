@@ -76,6 +76,7 @@ public final class Religion
         FaithRelations.reset();
         HolyWars.reset();
         StateReligions.reset();
+        Pilgrimages.reset();
     }
 
     /**

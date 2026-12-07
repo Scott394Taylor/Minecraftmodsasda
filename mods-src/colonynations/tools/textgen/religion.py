@@ -383,6 +383,11 @@ LANG = {
     "colonynations.religion.change.reformed": "now the state religion",
     "colonynations.religion.change.converted": "the ruler converted",
     "colonynations.religion.change.abandoned": "change abandoned",
+    # Phase 5a part 3 (design 22): pilgrimages.
+    "colonynations.news.religion.pilgrims_out": "Your pilgrims set out (%1$s) for %2$s.",
+    "colonynations.news.religion.pilgrims_in": "Pilgrims of %1$s are coming to %2$s.",
+    "colonynations.command.religion.pilgrimages": "Pilgrimage centres (providers: %1$s):",
+    "colonynations.command.religion.pilgrimage_line": "  %1$s: %2$s (%3$s), weight %4$s; pilgrims from %5$s",
 }
 
 
@@ -391,7 +396,9 @@ LANG = {
 # over the game year (dates are game placement, not historical dates); "days" = length of each occurrence in real days,
 # scaled to the game year (religion.yearDays / 365, at least 1); "offset" = real days from each start (negative: before it,
 # so Lent ends as the first holy day begins and the Inca fasts end as the festivals begin); "daily" = kept every day. "hours" = how long attendance
-# lasts on an active day (10 = the working day). Pilgrimages wait for Phase 5a (a pilgrimage centre).
+# lasts on an active day (10 = the working day). Phase 5a part 3: the four pilgrimages (kind "pilgrimage") are kept only
+# while their tradition has a pilgrimage centre (religion/Pilgrimages); their pilgrims (2% of adherents, "1 in 50") spend
+# the working days of the journey at the temple, as the game has no travel to a far centre (design section 22).
 # Effects: see design section 15 (happiness, devotion, stability, legitimacy, pause, output, capital_output, food, relief,
 # treasury, treasury_per_50, income_share). Kurban, blot and Maya/Inca sacrifice stay codex only (no custom).
 CUSTOMS = {
@@ -470,6 +477,20 @@ CUSTOMS = {
     "grave_visits": ("islam", "memorial", {"times": 2, "days": 1}, 1,
                      {"happiness": 0.05}, {"pause": 0.1}, ("F228",), "Visiting graves",
                      "Visiting graves, approved as a reminder of death."),
+    # Phase 5a part 3 (design 5.3 and 22): pilgrimages, once a year at game placements that miss the festivals. The
+    # design's "trade +5%" for Venice and Ise waits for a caravan hook (R-R50).
+    "pilgrimage": ("latin_christianity", "pilgrimage", {"times": 1, "days": 2, "offset": 120}, 10,
+                   {"devotion": 3}, {"pause": 0.02}, ("F22", "F32"), "Pilgrimage",
+                   "Pilgrimage to a great shrine, as to Becket's at Canterbury; Venice was the main port of departure for Jerusalem."),
+    "ise_pilgrimage": ("shinbutsu", "pilgrimage", {"times": 1, "days": 3, "offset": 180}, 10,
+                       {"devotion": 3}, {"pause": 0.02}, ("F99",), "Ise pilgrimage",
+                       "Pilgrimage to Ise, guided by the oshi; confraternities sent members in turn, and pilgrims lived on alms on the road."),
+    "eleusis": ("greek", "pilgrimage", {"times": 1, "days": 2, "offset": 90}, 10,
+                {"devotion": 4}, {"pause": 0.02}, ("F157", "F165"), "Mysteries at Eleusis",
+                "Initiation into the Mysteries at Eleusis, open to free and enslaved who paid the fee and spoke Greek."),
+    "hajj": ("islam", "pilgrimage", {"times": 1, "days": 5, "offset": 89}, 10,
+             {"devotion": 5, "legitimacy": 1}, {"pause": 0.02, "treasury": -5}, ("F223", "F226", "F227"), "Hajj",
+             "The pilgrimage to the holy cities, once in life for those able; the state sent the yearly surre and guarded the caravans."),
 }
 
 EFFECTS = ("happiness", "devotion", "stability", "legitimacy", "pause", "output", "capital_output", "food", "relief",

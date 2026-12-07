@@ -21,6 +21,7 @@ import com.aexm.colonynations.religion.Conquests;
 import com.aexm.colonynations.religion.FaithRelations;
 import com.aexm.colonynations.religion.HolyWars;
 import com.aexm.colonynations.religion.Missions;
+import com.aexm.colonynations.religion.Pilgrimages;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
 import com.aexm.colonynations.religion.ReligionPolicies;
@@ -109,6 +110,7 @@ public final class ReligionService
         com.aexm.colonynations.religion.FaithRelations.settings = NationsConfig.faithRelationSettings();
         com.aexm.colonynations.religion.HolyWars.settings = NationsConfig.holyWarSettings();
         com.aexm.colonynations.religion.StateReligions.settings = NationsConfig.stateReligionSettings();
+        Pilgrimages.settings = NationsConfig.pilgrimageSettings();
         blocFor = svc;
         if (!blocRegistered)
         {
@@ -165,6 +167,10 @@ public final class ReligionService
         {
             incident(svc, i);
         }
+        for (final Pilgrimages.Departure d : r.departures())
+        {
+            pilgrims(svc, d);
+        }
         // Phase 5a part 2 (design 8.3, 21.1): after today's incidents, the holy wars whose grounds hold (all removed when off).
         final List<HolyWars.Grant> grants = HolyWars.day(state, svc.content(), n -> spiritualSeat(svc, n), state.day, set.enabled());
         for (final HolyWars.Grant g : grants)
@@ -176,6 +182,46 @@ public final class ReligionService
             svc.markDirty();
         }
         return r;
+    }
+
+    /** News for a pilgrimage that sets out today (design 22): the pilgrims' players, and the host's when it is another faction. */
+    private static void pilgrims(final NationsService svc, final Pilgrimages.Departure d)
+    {
+        final WorldState state = svc.state();
+        final Nation from = state.nation(d.faction());
+        final Nation host = state.nation(d.host());
+        final Settlement s = state.settlement(d.settlement());
+        if (from == null || host == null || s == null)
+        {
+            return;
+        }
+        final Component custom = Component.translatable("colonynations.religion.custom." + d.custom());
+        tellPlayers(svc, from, "colonynations.news.religion.pilgrims_out", List.of(Ledger.key("colonynations.religion.custom." + d.custom()),
+            Ledger.town(s.id)), Component.translatable("colonynations.news.religion.pilgrims_out", custom, s.name));
+        if (host != from)
+        {
+            tellPlayers(svc, host, "colonynations.news.religion.pilgrims_in", List.of(Ledger.nation(from.id), Ledger.town(s.id)),
+                Component.translatable("colonynations.news.religion.pilgrims_in", DiplomacyService.name(from), s.name));
+        }
+    }
+
+    /** A ledger line and a chat line to a player faction's owner and members (nothing for an AI faction). */
+    private static void tellPlayers(final NationsService svc, final Nation p, final String key, final List<String> args, final Component text)
+    {
+        if (p.isAi() || p.ended())
+        {
+            return;
+        }
+        svc.state().log(new LedgerEntry(svc.state().day, p.id, null, key, args), DiplomacyService.cap());
+        final Set<String> to = new HashSet<>(p.members.keySet());
+        if (p.ownerUuid != null)
+        {
+            to.add(p.ownerUuid);
+        }
+        for (final String uuid : to)
+        {
+            svc.diplomacy().tell(uuid, text.copy().withStyle(ChatFormatting.AQUA));
+        }
     }
 
     /** Design 8.3: the Spiritual council seat is filled (AI: a councillor named; player: a citizen in the capital's seat). */

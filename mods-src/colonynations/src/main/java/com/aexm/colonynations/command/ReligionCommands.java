@@ -13,6 +13,7 @@ import com.aexm.colonynations.religion.Conquests;
 import com.aexm.colonynations.religion.FaithRelations;
 import com.aexm.colonynations.religion.HolyWars;
 import com.aexm.colonynations.religion.Missions;
+import com.aexm.colonynations.religion.Pilgrimages;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
 import com.aexm.colonynations.religion.ReligionPolicies;
@@ -64,10 +65,38 @@ public final class ReligionCommands
                 .then(Commands.argument("faction", StringArgumentType.word()).executes(ctx -> relations(ctx, true))))
             .then(Commands.literal("policy").then(Commands.argument("faction", StringArgumentType.word()).executes(ReligionCommands::policies)
                 .then(Commands.argument("policy", StringArgumentType.word()).executes(ReligionCommands::policy))))
+            .then(Commands.literal("pilgrimages").executes(ReligionCommands::pilgrimages))
             .then(Commands.literal("holywar").executes(ctx -> holyWars(ctx, false))
                 .then(Commands.argument("faction", StringArgumentType.word()).executes(ctx -> holyWars(ctx, true))))
             .then(Commands.literal("reform").then(Commands.argument("faction", StringArgumentType.word()).executes(ReligionCommands::reformInfo)
                 .then(Commands.argument("tradition", StringArgumentType.word()).executes(ReligionCommands::reform))));
+    }
+
+    /** Phase 5a part 3 (design 22): each tradition's pilgrimage centres (weight, holder) and who goes there. */
+    private static int pilgrimages(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        say(ctx, "colonynations.command.religion.pilgrimages", String.join(", ", Pilgrimages.providers()));
+        for (final String t : new java.util.TreeSet<>(svc.content().traditions.keySet()))
+        {
+            for (final Pilgrimages.Destination d : Pilgrimages.destinations(svc.state(), t))
+            {
+                final Settlement s = svc.state().settlement(d.settlementId());
+                final java.util.List<String> who = Pilgrimages.visitors(svc.state(), d.settlementId());
+                final StringBuilder names = new StringBuilder();
+                for (final String f : who)
+                {
+                    names.append(names.length() == 0 ? "" : ", ").append(svc.state().nation(f) == null ? f : svc.state().nation(f).name);
+                }
+                say(ctx, "colonynations.command.religion.pilgrimage_line", ReligionService.name(svc, t), s == null ? d.settlementId() : s.name,
+                    nationName(svc, d.factionId()), r1(d.weight()), names.length() == 0 ? "-" : names.toString());
+            }
+        }
+        return 1;
     }
 
     /** Phase 5a part 2 (design 8.3, 21.1): the holy wars held today (all, or those a faction holds or faces). */

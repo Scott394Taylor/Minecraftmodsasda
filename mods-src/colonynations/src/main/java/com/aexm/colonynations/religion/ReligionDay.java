@@ -75,11 +75,17 @@ public final class ReligionDay
      * {@code missions}: Phase 4a (design 18), what the missions step did today (sent, founded, ended, closed).
      * {@code risings}: Phase 4b (design 19.3), the risings rolled today in conquered settlements.
      * {@code incidents}: Phase 5a (design 8.4, 20), today's religious incidents (missions refused, congregations closed,
-     * festival disputes).
+     * festival disputes). {@code departures}: Phase 5a part 3 (design 22), the pilgrimages that set out today.
      */
     public record Result(boolean ran, List<Change> changes, int towns, int citizens, int converts, Missions.Day missions,
-                         List<Conquests.Rising> risings, List<ReligionRecord.Incident> incidents)
+                         List<Conquests.Rising> risings, List<ReligionRecord.Incident> incidents, List<Pilgrimages.Departure> departures)
     {
+        public Result(final boolean ran, final List<Change> changes, final int towns, final int citizens, final int converts,
+                      final Missions.Day missions, final List<Conquests.Rising> risings, final List<ReligionRecord.Incident> incidents)
+        {
+            this(ran, changes, towns, citizens, converts, missions, risings, incidents, List.of());
+        }
+
         public Result(final boolean ran, final List<Change> changes, final int towns, final int citizens, final int converts,
                       final Missions.Day missions, final List<Conquests.Rising> risings)
         {
@@ -204,6 +210,7 @@ public final class ReligionDay
                 }
             }
             Religion.publishMinorities(Map.of());
+            Pilgrimages.day(state, content, set, day, false);
             // Phase 5a: with religion off, shared faith and friction fade from every relation (no incident is rolled).
             FaithRelations.day(state, content, borders, day, false);
             return new Result(false, List.of(), 0, 0);
@@ -229,6 +236,8 @@ public final class ReligionDay
         }
         // Phase 5a part 2 (design 21.2): player reforms that end today, and the Jarldom's conversion on its review day.
         changes.addAll(StateReligions.day(state, content, day));
+        // Phase 5a part 3 (design 22): the pilgrimage centres (from yesterday's temples) and who sets out today.
+        final List<Pilgrimages.Departure> departures = Pilgrimages.day(state, content, set, day, true);
         // Phase 4b (design 19.1): today's occupations, and records of settlements no longer held dropped.
         Conquests.observe(state, day);
         // Phase 3 (design 17): the pull across borders comes from the shares of yesterday's run, before any town changes.
@@ -255,10 +264,12 @@ public final class ReligionDay
             final double traits = Devotion.traits(n);
             final List<Settlement> holdings = Factions.holdings(state, n);
             final Map<String, Service> services = new HashMap<>();
+            final Map<String, Integer> levels = new HashMap<>();
             for (final Settlement s : holdings)
             {
                 final List<Temple> built = temples != null && temples.containsKey(s.id) ? temples.get(s.id) : recordedTemples(s);
                 services.put(s.id, Service.of(Missions.lessAway(built, away.getOrDefault(s.id, 0))));
+                levels.put(s.id, built.stream().mapToInt(Temple::level).max().orElse(0));
             }
             final boolean keeps = keepsCustoms(set, n, religion);
             if (keeps)
@@ -276,6 +287,7 @@ public final class ReligionDay
             {
                 standing.add(s.id);
                 final ReligionRecord.Town town = rec.towns.computeIfAbsent(s.id, k -> new ReligionRecord.Town());
+                town.temple = levels.getOrDefault(s.id, 0);
                 final List<Citizen> list = real == null ? null : real.get(s.id);
                 final Service service = services.get(s.id);
                 final double customs = keeps
@@ -332,7 +344,7 @@ public final class ReligionDay
         incidents.addAll(FaithRelations.day(state, content, borders, day, true));
         rec.day = day;
         Religion.publishMinorities(minor);
-        return new Result(true, changes, towns, citizens, converts, mday, risings, incidents);
+        return new Result(true, changes, towns, citizens, converts, mday, risings, incidents, departures);
     }
 
     /** The border pull with the missions' and congregations' channels added (sum per settlement and tradition). */

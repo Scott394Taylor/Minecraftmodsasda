@@ -98,6 +98,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue RELIGION_REFORM;
     public static final ModConfigSpec.BooleanValue RELIGION_JARLDOM_CONVERSION;
     public static final ModConfigSpec.DoubleValue RELIGION_REFORM_INFLUENCE;
+    public static final ModConfigSpec.BooleanValue RELIGION_PILGRIMAGES;
     public static final ModConfigSpec.BooleanValue CAPITALS;
     public static final ModConfigSpec.IntValue CAPITAL_SELECTION_DAYS;
     public static final ModConfigSpec.DoubleValue CAPITAL_LOSS_LEGITIMACY;
@@ -874,6 +875,10 @@ public final class NationsConfig
         RELIGION_JARLDOM_CONVERSION = b.comment("Phase 5a: an AI Jarldom in contact with a Latin Christian faction may convert on its review day (chance",
                 "0.02, x2 with that faction's mission or congregation in its towns; design 9.4 and 21.2). Off: AI factions keep their",
                 "government's religion.").define("jarldomConversion", true);
+        RELIGION_PILGRIMAGES = b.comment("Phase 5a pilgrimages (design 22): a tradition with a pilgrimage centre (a capital with a level 3 temple of",
+                "its faith, or a Great Temple) keeps its pilgrimage custom (Latin pilgrimage, Ise, Eleusis, Hajj): devotion up, 2% of",
+                "adherents away for the days, the Hajj costs 5 emeralds. Off: no tradition has a centre and no pilgrimage is kept.")
+            .define("pilgrimages", true);
         b.pop();
 
         b.push("capitals");
@@ -1135,6 +1140,12 @@ public final class NationsConfig
     {
         return loaded() ? new com.aexm.colonynations.religion.HolyWars.Settings(RELIGION_HOLY_WAR.get())
             : com.aexm.colonynations.religion.HolyWars.Settings.defaults();
+    }
+
+    public static com.aexm.colonynations.religion.Pilgrimages.Settings pilgrimageSettings()
+    {
+        return loaded() ? new com.aexm.colonynations.religion.Pilgrimages.Settings(RELIGION_PILGRIMAGES.get())
+            : com.aexm.colonynations.religion.Pilgrimages.Settings.defaults();
     }
 
     public static com.aexm.colonynations.religion.StateReligions.Settings stateReligionSettings()

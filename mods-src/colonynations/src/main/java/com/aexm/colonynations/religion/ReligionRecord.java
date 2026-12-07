@@ -63,6 +63,8 @@ public final class ReligionRecord
         public boolean real;
         /** Phase 3 (design 17): conversions at the last run, "from>to" -> people. */
         public Map<String, Integer> converts = new LinkedHashMap<>();
+        /** Phase 5a part 3 (design 22): the highest level of the settlement's built temples at the last run (0: none). */
+        public int temple;
     }
 
     public static final class State
@@ -97,6 +99,8 @@ public final class ReligionRecord
         public long reformEnd = -1;
         /** Phase 5a: the leader or council turned a state-religion reform down; none is heard again before this day. */
         public long reformCooldown = -1;
+        /** Phase 5a part 3 (design 22): the settlement this faction's pilgrims go to, or null. */
+        public String pilgrimageTo;
     }
 
     /**

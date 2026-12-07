@@ -1314,7 +1314,7 @@ window, another policy); policy changes (refusals, decree, vote, refund, cooldow
 reset on a reform; communal autonomy (37.5 for a 25% community, 20 for 5%, 20 with the institutions off); dervishes in an
 occupied town and missions into a held town at war; the save.
 
-## 20. Phase 5a part 1 as built (0.65.0-religion5a1)
+## 20. Phase 5a part 1 as built (0.67.0-religion5a)
 
 Phase 5a part 1 builds section 8's relations except the casus belli: shared faith (8.1), friction (8.2), the religious
 bloc (8.1), incidents (8.4) and Goals' `other_religion` (8.2). Part 2 adds `holy_war` (8.3), the Jarldom's conversion and
@@ -1408,7 +1408,7 @@ memory, one refusal a pair in 60 days, off); a congregation closed by a registra
 the Shogunate who then goes on to the next town; a festival dispute; Goals' `other_religion`; cost; lang lines; save and
 repair. `ThreatTest` now expects intent 0.10 for the religion fact.
 
-## 21. Phase 5a part 2 as built (0.66.0-religion5a2)
+## 21. Phase 5a part 2 as built (0.67.0-religion5a)
 
 Phase 5a part 2 builds the religious casus belli (8.3) and the two ways a state religion changes besides the government
 (9.4): the player's reform and the Jarldom's conversion. Pilgrimages and the Colony Relations message are part 3.
@@ -1493,3 +1493,73 @@ no relation; off and Religion off (other casus belli stay); a decreed reform (co
 the change, Legitimacy -10, the policy, chosen); a rejected reform (half back, 30-day cooldown, then adopted); the
 checks; a reform switched off; the Jarldom's chance (0.02, 0.04 with a mission, 0 without a Latin relation); its
 conversion on a review day and its choice kept; cost; save and repair.
+
+## 22. Phase 5a part 3 as built (0.67.0-religion5a)
+
+Phase 5a part 3 brings pilgrimage centres, the hook spec 08 asked for (its Great Temple is "a pilgrimage destination",
+`docs/capitals/design.md` 13), and the four pilgrimages of 5.3. Readings are D-R42. Pure `religion/Pilgrimages` does the
+work in the religion day, after the state religions are set and before the customs are paid. The Colony Relations
+message (faith as a compatibility factor, clergy officiate weddings) is part 4.
+
+### 22.1 Centres (the registry)
+
+```java
+Pilgrimages.registerDestinations(String id, Provider provider)      // null provider removes; same id replaces
+interface Provider { List<Destination> destinations(WorldState state, String tradition); }
+record Destination(String settlementId, String factionId, double weight)
+```
+
+- Religion's own provider `colonynations:capital_temple`: each standing faction of the tradition whose capital's highest
+  built temple is level 3 or more (`ReligionRecord.Town.temple`, written by the religion day), weight 1.
+- Capital Settlements registers `great_temple` (weight 2) in its Phase 5 (agreed with that thread 2026-12-07).
+- A destination counts while its settlement stands (not a ruin), is held by the named faction, and that faction's state
+  religion is the tradition asked for (D-R42 (1)); weight above 0. One per settlement, the highest weight. A provider
+  that throws is skipped.
+- A tradition with at least one centre is **reachable**; the reach is published once a day (static, like
+  `Religion.publishMinorities`).
+
+### 22.2 The pilgrimages (customs of kind `pilgrimage`)
+
+| Custom | Tradition | Game days (year 120) | Benefit | Cost | Basis |
+|---|---|---|---|---|---|
+| `pilgrimage` | latin_christianity | day 39 | devotion +3 | 2% of adherents away for the working day | F22, F32 |
+| `ise_pilgrimage` | shinbutsu | day 59 | devotion +3 | 2% away | F99 |
+| `eleusis` | greek | day 30 | devotion +4 | 2% away | F157, F165 |
+| `hajj` | islam | days 29-30 | devotion +5, Legitimacy +1 (standing) | 2% away, treasury -5 | F223, F226, F227 |
+
+- They are customs like the others (section 15): devotion scales them, money goes through the treasury, the D-R1 Mixin
+  takes the 2% to the temple for the working day (the pilgrims' absence; the game has no travel to a far centre, D-R42
+  (2)). The days are game placement chosen to miss each tradition's festivals and fasts (`PilgrimageTest`).
+- `Customs.kept` lists a pilgrimage only while its tradition is reachable, so without a centre nothing of it applies,
+  benefit or cost. Every faction of a reachable tradition keeps it, wherever the centre is.
+- Each faction's pilgrims go to one centre: the highest weight, then the nearest to its capital (same dimension first),
+  then the settlement id. It is saved as `ReligionRecord.State.pilgrimageTo`; `Pilgrimages.visitors(state, settlement)`
+  lists the factions whose pilgrims go there (for the Great Temple and the Phase 5b tab).
+- On a pilgrimage's first day the pilgrims' player faction gets a news line, and so does the centre's holder when it is
+  another player faction (`colonynations.news.religion.pilgrims_out` / `pilgrims_in`). Religion gives the centre itself
+  no effect of its own (D-R42 (4)).
+- The design's "trade +5%" (Venice's pilgrim port, Ise) is not built: it needs a caravan value hook (R-R50).
+
+### 22.3 Config, commands, save
+
+- Config `religion.pilgrimages` (true). Off, or with customs or Religion off: no tradition is reachable, no pilgrimage
+  is kept and every `pilgrimageTo` is cleared.
+- Command (admin): `/colonynations religion pilgrimages` lists the providers, then each tradition's centres with their
+  holder, weight and the factions whose pilgrims go there.
+- Save: `ReligionRecord.Town.temple` and `ReligionRecord.State.pilgrimageTo` (older saves load 0 and null; the first day
+  fills them, so centres appear from the second day).
+
+### 22.4 Performance (Rule 5)
+
+`PilgrimageTest#sixtyFactionsCostLittle` (sandbox 2026-12-07): 60 factions of four religions, each capital a centre:
+0.095, 0.088 and 0.113 ms a day in three runs (budget 1 ms). Each tradition with a pilgrimage asks the providers once a
+day; each faction then picks among its religion's centres.
+
+### 22.5 Tests
+
+`PilgrimageTest` (9): the four pilgrimages, their days and that none falls on another paused custom of its tradition;
+kept only while reachable; the capital-temple provider (level 3, the capital only, published the next day,
+`pilgrimageTo`, visitors); a registered provider of weight 2 wins, bad entries are dropped, a throwing provider is
+skipped, removal; nearest of equal weight, not a ruin; the Hajj's departures on its first day only, its devotion, work
+lost and standing Legitimacy, and their end when the centre's temple goes; off (switch, customs, Religion); cost; save.
+`CustomsTest` now counts 29 customs.
