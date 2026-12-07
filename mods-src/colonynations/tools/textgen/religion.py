@@ -249,6 +249,30 @@ LANG = {
     "colonynations.command.religion.set": "%1$s now has the state religion %2$s (set by command; it no longer follows its government).",
     "colonynations.command.religion.unknown_tradition": "No tradition with id %1$s.",
     "colonynations.news.religion.changed": "%1$s has a new state religion: %2$s.",
+    # Phase 2a: the temple hut and the clergy job (design 4.1). MineColonies builds these keys from the registry names:
+    # BuildingEntry#getTranslationKey "com.<ns>.building.<path>" (+ ".desc" for the hut tooltip, AbstractBlockHut:180),
+    # JobEntry "com.<ns>.job.<path>" (tag v1.21.1-1.1.1420).
+    "block.colonynations.blockhuttemple": "Temple",
+    "com.colonynations.building.cn_temple": "Temple",
+    "com.colonynations.building.cn_temple.desc": "The house of worship of the colony's state religion. Its clergy raise devotion; its form follows the tradition (Colony Nations Temples packs).",
+    "com.colonynations.job.clergy": "Clergy",
+    # Phase 2a part 2: titles (design 4.2) on the faction panel and in the town command.
+    "colonynations.panel.clergy": "Clergy: %1$s",
+    "colonynations.command.religion.temple": "    Temple level %1$s: %2$s",
+    "colonynations.command.religion.temple_empty": "    Temple level %1$s: no clergy yet",
+}
+
+
+# Phase 2a part 2: how AI towns plan the temple (design section 14; game values, D-R30). Like the library: one per town,
+# prestige 1 per level, 6 build points per level, from village tier on. BuildPlanner skips it while Religion is off or
+# the government has no state religion; outposts never build it (not on any outpost hut list). The Materializer and
+# Construction take its blueprint from Temples.blueprint (the temple packs), not from the style pack by name.
+TEMPLE_PROFILE = {
+    "type": "cn_temple",
+    "blueprint": "cn_temple",
+    "prestigePerLevel": 1,
+    "buildPoints": 6,
+    "minTier": "village",
 }
 
 
@@ -288,4 +312,5 @@ def write(data, lang, write_json):
         lang[f"colonynations.religion.type.{k}"] = v
     for k, v in POLICY_NAMES.items():
         lang[f"colonynations.religion.policy.{k}"] = v
+    write_json(os.path.join(data, "building_profiles", TEMPLE_PROFILE["type"] + ".json"), TEMPLE_PROFILE)
     lang.update(LANG)

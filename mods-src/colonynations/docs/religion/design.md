@@ -702,3 +702,75 @@ What Phase 1 built, and where it differs from sections 2 to 11 (each difference 
   GameTests `ReligionGameTests` (batch `colonynations_religion`, X 280000, Z 50000): spec tests 5 (no deity entity) and 6
   (no scripture in the codex) and the daily run over an AI Mining Free Town with a real colony of six citizens.
 
+## 13. Phase 2a part 1 as built (0.44.0-religion2a)
+
+Phase 2a came in two parts in the same build: part 1 (this section) is the temple and the clergy; part 2 (section 14)
+adds the titles of 4.2 and AI towns that plan, place and staff temples.
+
+- **Hut and job** (section 4.1), package `clergy/`: `ClergyBuildings` registers block `colonynations:blockhuttemple`
+  (`BlockHutTemple`, an `AbstractBlockHut`), its item, its own block-entity type `colonynations:cn_temple`, building
+  `colonynations:cn_temple` (`BuildingTemple`, an `AbstractBuilding`, max level 5, schematic name `cn_temple`) in
+  `minecolonies:buildings`, and job `colonynations:clergy` (`JobClergy`) in `minecolonies:jobs`. The worker module
+  (`ClergyModules.CLERGY_WORK`, key `colonynations_clergy_work`; primary Mana, secondary Knowledge, not in rain,
+  1, 1, 2, 2, 3 workers by level from `religion/Temples.workers`) is built when the building entry is, so its runtime id
+  matches on both sides. Recipe: planks around a golden scepter and a book (like MineColonies' huts); the model is the
+  Mystical Site's. The registries are fixed at start-up, so the hut exists with `religion.enabled = false`.
+- **Clergy AI** `EntityAIClergy` (like the researcher and the councillors): walk to the temple, keep it once a minute
+  (work experience 2, a little food). Services and teaching come with the customs (2b). Model: teacher, noble for a
+  Military Order colony (`ClergyLook`, published by the daily run; D-R28).
+- **Coverage** (section 3.2): `ReligionDay.Temple(level, clergy)` per settlement. Real colonies: `ReligionService.temples`
+  reads each built `BuildingTemple` and `IBuilding#getAllAssignedCitizen()`; simulated towns: building records of type
+  `cn_temple`, fully staffed. The temples serve the state religion's adherents (D-R26): `c = min(1, Σ clergy (8 + 4 L) /
+  A)`, `L` = the highest temple level; other traditions keep `c = L = 0`. An unstaffed temple gives `L` only.
+- **Blueprints** (section 4.3): `tools/blueprints/gen_temples.py` writes five packs, `blueprints/colonynations/
+  temples_<theme>/` ("Colony Nations Temples: Valeborn", ... ), each with `religion/<form>/cn_temple1..5.blueprint` for
+  its forms (11 form-and-theme pairs, 55 blueprints), `pack.json` (mods structurize, minecolonies, colonynations) and an
+  icon of our own pixels. Every level keeps the hut at (1, 1, 1) and contains the level below, so MineColonies' upgrade of
+  the same hut fits; vanilla blocks only; aniconic mosque decoration. Layouts per form: parish church (nave, chancel from
+  level 2, bell tower from 4, aisle columns at 5); hall with a fenced cult house from level 2; Buddhist main hall on a
+  podium, priests' quarters from 2, shrine with torii, worship hall and main hall from 3; mud-brick shrine (levels 1-3)
+  then a walled precinct with a pylon gate, court, columned hall and sanctuary (4-5); courtyard temple (stone buildings
+  round a court, thatch); temple in a precinct with the altar outside before its door (columns in antis, colonnade from
+  4); stepped pyramid with a projecting stairway and a shrine room on a plaza with stelae; prayer hall with mihrab niche
+  and minbar, dome from 2, minaret, portico from 3, medrese cells and a fountain at 5. Sizes and materials: D-R27.
+  `Temples.blueprint(form, culture, level)` names the pack and path for part 2. CI checks the files match the generator
+  (`gen_temples.py . --check`). The `leisure` decoration controller of 4.3 is left for Phase 2b, where the services
+  Mixin (D-R1) decides how citizens reach the temple.
+- **Tests.** `TemplesTest` (4: workers and paths, all 55 files present for every tradition's form, coverage in simulated
+  and real towns with design 3.2's worked example, minorities without coverage). GameTests: `theDailyRunCountsARealColony`
+  now places a temple as the build tool does, hires a clergy worker and checks the next run's devotion step;
+  `templeBlueprintsLoadWithTheHut` loads all 55 blueprints through Structurize and finds the hut at each primary offset.
+
+## 14. Phase 2a part 2 as built (0.44.0-religion2a)
+
+- **AI towns plan a temple.** `building_profiles/cn_temple.json` (written by `tools/textgen/religion.py`): prestige 1 per
+  level, 6 build points per level, from village tier, one per town (like the library; game values, D-R30). The build
+  planner scores it like any other building (docs/02 "Build planner") but skips it while `religion.enabled` is false or
+  the government has no state religion with a building form (`Temples.plannable`). Outposts never plan one: `cn_temple`
+  is on no outpost hut list, so `Outposts.allowed` refuses it. Simulated towns count the record at once (section 13).
+- **AI towns build it.** When a town becomes a real colony (`Materializer`) or catches up (`Construction`), a `cn_temple`
+  record takes its blueprint from the temple packs, not from the culture's style pack by name: `Temples.formFor` gives the
+  form of the faction's recorded state religion (else its government's, design 2.2), `Temples.blueprint` the pack of the
+  culture's theme and the level's path, and Structurize's `getBlueprintFuture(pack, path, true, provider)` loads it.
+  Upgrades reuse the building's own pack and path with the next level, as for every other hut. The pasted hut registers
+  as `BuildingTemple` and MineColonies' own auto-hiring fills its clergy places from jobless citizens
+  (`WorkerBuildingModule#onColonyTick`, `core/colony/buildings/modules/WorkerBuildingModule.java:165-176` at tag
+  `v1.21.1-1.1.1420`). Agreed with the Outposts thread before the change; no signature changed.
+- **Titles** (section 4.2, `Temples.clergyTitle`). MineColonies names a job in the hut window and the citizen window by
+  the job entry's one translation key (`CitizenData.java:1082` sends `getJobRegistryEntry().getTranslationKey()`), so
+  those show "Clergy" for every tradition (D-R29). The titles appear where Colony Nations draws the text: the faction
+  panel row "Clergy: <title>" (an ordinary temple's first worker), and `/colonynations religion town <id>`, which lists
+  each built temple of a real colony with every clergy worker as "Name (Title)". Rules: the Ecclesiastical
+  Principality's Canon serves only in the capital's level-5 temple (F39), elsewhere the Parish priest (F18); a government
+  the tradition lists by id takes its own title (Military Order: Priest-brother, F60); the second worker of a level-3+
+  Tokugawa temple is the shrine priest (negi, F96); the first worker of a level-4+ Egyptian temple is the ḥm-nṯr, senior
+  to the wꜥb priests (F113); the first worker of the Inca capital's level-5 temple is the villac umu (F135, F136); a
+  woman in a Greek polis is hiereia, a man hiereus (F153, F154); "first" means first hired (the worker module's order).
+  The Egyptian and Inca "first worker" placements are game readings (D-R29).
+- **Tests.** `TemplesTest` +2 (the title table, the form from the state religion and `plannable`); `TemplePlanningTest`
+  (4: the profile loads, a monarchy's village plans exactly one temple, none with Religion off or without a state
+  religion, none in a hamlet). GameTest `anAiTownBuildsAndStaffsItsTemple` (X 283000, Z 50000): an AI town founded with a
+  temple in its record pastes it from the expected temple pack and path, hires a clergy worker by auto-hiring, the town
+  command names its title, and the record's growth to level 2 makes `Construction` upgrade the real temple from the
+  level-2 blueprint.
+- The `leisure` controller stays with Phase 2b (section 13).

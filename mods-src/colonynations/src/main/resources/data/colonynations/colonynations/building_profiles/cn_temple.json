@@ -1,0 +1,7 @@
+{
+  "type": "cn_temple",
+  "blueprint": "cn_temple",
+  "prestigePerLevel": 1,
+  "buildPoints": 6,
+  "minTier": "village"
+}

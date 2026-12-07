@@ -348,6 +348,11 @@ public final class FactionPanelService
         }
         rows.add(Row.line(Component.translatable("colonynations.panel.culture", n.isAi() ? DiplomacyService.culture(n) : unknown())));
         rows.add(Row.line(Component.translatable("colonynations.panel.religion", religion(state, n))));
+        final Component clergy = clergy(state, n);
+        if (clergy != null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.panel.clergy", clergy)));
+        }
         goals(rows, own, n, insight);
         // Capitals (spec 08, design 9.1): crown and the capital's own designation day.
         rows.add(Row.line(CapitalService.overviewLine(service, n)));
@@ -1234,6 +1239,22 @@ public final class FactionPanelService
             return unknown();
         }
         return ReligionService.name(service, st.religion);
+    }
+
+    /**
+     * Religion Phase 2a (design 4.2): what the faction's clergy are called in an ordinary temple (first worker, level 1,
+     * outside the capital; {@code Temples.clergyTitle}). Null while Religion is off or the faction has no state religion.
+     */
+    private Component clergy(final WorldState state, final Nation n)
+    {
+        final com.aexm.colonynations.religion.ReligionRecord.State st = state.religion == null ? null : state.religion.state(n.id);
+        if (!com.aexm.colonynations.religion.Religion.settings.enabled() || st == null || st.religion == null)
+        {
+            return null;
+        }
+        final com.aexm.colonynations.data.TraditionDef.Role role = com.aexm.colonynations.religion.Temples.clergyTitle(
+            service.content().traditions.get(st.religion), n.government, 1, false, 0, false);
+        return role == null || role.title == null ? null : Component.translatable(role.title);
     }
 
     private static Component unknown()

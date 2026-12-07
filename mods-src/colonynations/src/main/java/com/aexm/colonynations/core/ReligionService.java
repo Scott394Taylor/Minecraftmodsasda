@@ -2,21 +2,27 @@ package com.aexm.colonynations.core;
 
 import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.api.event.StateReligionChangedEvent;
+import com.aexm.colonynations.clergy.BuildingTemple;
+import com.aexm.colonynations.clergy.ClergyLook;
+import com.aexm.colonynations.clergy.ClergyModules;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.data.TraditionDef;
 import com.aexm.colonynations.diplomacy.Diplomacy;
 import com.aexm.colonynations.diplomacy.Ledger;
 import com.aexm.colonynations.diplomacy.LedgerEntry;
+import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
 import com.aexm.colonynations.religion.ReligionRecord;
+import com.aexm.colonynations.religion.Temples;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.war.CaptiveMark;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.buildings.IBuilding;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import com.minecolonies.api.util.Tuple;
@@ -59,7 +65,9 @@ public final class ReligionService
     {
         final WorldState state = svc.state();
         final Religion.Settings set = Religion.settings;
-        final ReligionDay.Result r = ReligionDay.run(state, svc.content(), set, set.enabled() ? citizens(state) : Map.of(), state.day);
+        final ReligionDay.Result r = ReligionDay.run(state, svc.content(), set, set.enabled() ? citizens(state) : Map.of(),
+            set.enabled() ? temples(state) : Map.of(), state.day);
+        ClergyLook.publish(priestBrothers(state));
         for (final ReligionDay.Change c : r.changes())
         {
             NeoForge.EVENT_BUS.post(new StateReligionChangedEvent(c.faction(), c.from(), c.to()));
@@ -139,6 +147,116 @@ public final class ReligionService
             catch (final RuntimeException e)
             {
                 ColonyNations.LOGGER.warn("[colonynations] religion: citizens of {} not read: {}", s.name, e.toString());
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Built temples of every real colony Colony Nations knows, by settlement id (Phase 2a): each {@link BuildingTemple} of
+     * level 1+ and the citizens assigned to it ({@code IBuilding#getAllAssignedCitizen()}, api/colony/buildings/IBuilding.java:475
+     * at tag v1.21.1-1.1.1420). A colony that cannot be read gets no entry, so its building records count instead.
+     */
+    public static Map<String, List<ReligionDay.Temple>> temples(final WorldState state)
+    {
+        final Map<String, List<ReligionDay.Temple>> out = new LinkedHashMap<>();
+        for (final Settlement s : state.settlements.values())
+        {
+            if (s.state != SettlementState.REAL || s.colonyId < 0)
+            {
+                continue;
+            }
+            try
+            {
+                final IColony colony = RealColonies.colony(s);
+                if (colony == null)
+                {
+                    continue;
+                }
+                final List<ReligionDay.Temple> list = new ArrayList<>();
+                for (final IBuilding b : colony.getServerBuildingManager().getBuildings().values())
+                {
+                    if (b instanceof BuildingTemple && b.getBuildingLevel() > 0)
+                    {
+                        list.add(new ReligionDay.Temple(b.getBuildingLevel(), b.getAllAssignedCitizen().size()));
+                    }
+                }
+                out.put(s.id, list);
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.warn("[colonynations] religion: temples of {} not read: {}", s.name, e.toString());
+            }
+        }
+        return out;
+    }
+
+    /** One built temple of a real colony and its clergy as "Name (Title)" lines (design 4.2), for the town command. */
+    public record TempleView(int level, List<Component> clergy)
+    {
+    }
+
+    /**
+     * The temples of a real colony with each clergy worker's name and title ({@code Temples.clergyTitle}: the faction's
+     * state religion and government, the temple's level, whether the settlement is the faction's capital, the worker's
+     * place in the hut and {@code ICitizen#isFemale()}, api/colony/ICitizen.java:29 at tag v1.21.1-1.1.1420). Empty for a
+     * settlement that is not a real colony.
+     */
+    public static List<TempleView> templeViews(final NationsService svc, final Settlement s)
+    {
+        final List<TempleView> out = new ArrayList<>();
+        if (s == null || s.state != SettlementState.REAL || s.colonyId < 0)
+        {
+            return out;
+        }
+        final IColony colony = RealColonies.colony(s);
+        if (colony == null)
+        {
+            return out;
+        }
+        final WorldState state = svc.state();
+        final Nation n = state.nation(s.nation);
+        final ReligionRecord.State st = n == null || state.religion == null ? null : state.religion.state(n.id);
+        final TraditionDef t = st == null || st.religion == null ? null : svc.content().traditions.get(st.religion);
+        final boolean capital = n != null && s.id.equals(n.capital);
+        for (final IBuilding b : colony.getServerBuildingManager().getBuildings().values())
+        {
+            if (!(b instanceof BuildingTemple) || b.getBuildingLevel() <= 0)
+            {
+                continue;
+            }
+            final List<Component> lines = new ArrayList<>();
+            int i = 0;
+            // The worker module's list keeps the order of hiring (the first hired is the temple's first clergy).
+            final var work = b.getModule(ClergyModules.CLERGY_WORK);
+            for (final ICitizenData c : work != null ? work.getAssignedCitizen() : new ArrayList<>(b.getAllAssignedCitizen()))
+            {
+                final TraditionDef.Role role = Temples.clergyTitle(t, n == null ? null : n.government, b.getBuildingLevel(), capital, i++, c.isFemale());
+                final Component title = role == null || role.title == null ? Component.translatable("com.colonynations.job.clergy")
+                    : Component.translatable(role.title);
+                lines.add(Component.literal(c.getName() + " (").append(title).append(")"));
+            }
+            out.add(new TempleView(b.getBuildingLevel(), lines));
+        }
+        return out;
+    }
+
+    /** Real colonies of Military Order factions: their clergy wear the noble's model (design 4.1, D-R18). */
+    static Set<Integer> priestBrothers(final WorldState state)
+    {
+        final Set<Integer> out = new HashSet<>();
+        for (final Nation n : state.nations.values())
+        {
+            if (n.ended() || !"military_order_state".equals(n.government))
+            {
+                continue;
+            }
+            for (final Settlement s : Factions.holdings(state, n))
+            {
+                if (s.state == SettlementState.REAL && s.colonyId >= 0)
+                {
+                    out.add(s.colonyId);
+                }
             }
         }
         return out;

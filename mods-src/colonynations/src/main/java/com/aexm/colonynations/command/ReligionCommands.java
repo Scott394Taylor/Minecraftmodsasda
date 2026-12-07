@@ -125,6 +125,17 @@ public final class ReligionCommands
             dev.append(r1(t.devotion.getOrDefault(e.getKey(), 0.0)));
         }
         say(ctx, "colonynations.command.religion.town", s.name + " (" + s.id + ")", t.people, make, dev);
+        // Phase 2a: each built temple of a real colony and its clergy with their titles (design 4.2).
+        for (final ReligionService.TempleView v : ReligionService.templeViews(svc, s))
+        {
+            final MutableComponent who = Component.empty();
+            for (int i = 0; i < v.clergy().size(); i++)
+            {
+                who.append(i == 0 ? Component.empty() : Component.literal(", ")).append(v.clergy().get(i));
+            }
+            say(ctx, v.clergy().isEmpty() ? "colonynations.command.religion.temple_empty" : "colonynations.command.religion.temple",
+                v.level(), who);
+        }
     }
 
     private static int town(final CommandContext<CommandSourceStack> ctx)
