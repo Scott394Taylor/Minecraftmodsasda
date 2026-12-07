@@ -518,7 +518,7 @@ paths:
   `OutpostCharterGameTests#aPlayerFoundsAnOutpost` (batch `colonynations_outpost`, X 264000, Z -40000, timeout 400)
   passed. D-O37 (hub spot), D-O38 (settlers chosen and what the move loses), D-O39 (emerald items rounded up, paid
   after the colony exists), D-O40 (real parent only), R-O29 (up to 10 s above the cap).
-- Outposts Phase 2a (0.43.0-outposts2a, PR #67, CI pending; branch `claude/project-thread-y3grm8`, commits 4944c85
+- Outposts Phase 2a (0.43.0-outposts2a, PR #67, merged 2026-12-07 (merge 5b2dbc1), CI green, 24 of 24 GameTests; branch `claude/project-thread-y3grm8`, commits 4944c85
   feature and cfeeb26 merge of main with Emerald Economy 1a PR #65; Economy holds 0.41.0, Religion reserves 0.42.0 PR
   #66): wall planning only, no block placed; as-built notes in outposts design 7.2 to 7.5, 14, 16 and 17. Pure
   `outpost/wall/`: `Piece` (NONE cliff, STRAIGHT, CORNER, INNER_CORNER, GATE, SLOPE1-3; `run()` for STRAIGHT, GATE,
@@ -552,13 +552,32 @@ paths:
   cost 35.15, 0 changes, 36 loop cells, 6 tower slots), `WallSiteTest` (7), `OutpostsTest#aWallPlanSurvivesASaveRoundTrip`;
   a whole scan about 300 us warm, 2-14 ms cold (16 x 16 grid). GameTest
   `OutpostWallGameTests#theWallClosesAroundAllBuildingsAndTheGateAlignsWithTheRoad` (batch `colonynations_outpostwall`,
-  X 272000, Z 40000, timeout 1600), CI pending. Readings D-O41 (step per loop pair; start rectangle includes the
+  X 272000, Z 40000, timeout 1600), green in CI after the D-O47 fix (plan ok, 38 loop cells, cost 51.4, 2 changes; gate at
+  z 40008..40012 facing west, road at z 40007). Readings D-O41 (step per loop pair; start rectangle includes the
   margin), D-O42 (+-7 blocks), D-O43 (forbidden 1000, saved "blocked"), D-O44 (targets from the hub), D-O45
   (estimates), D-O46 (`wall_styles/` to 2b); risks R-O30 (water across the footprint blocks the plan), R-O31 (cliff one
   cell away rarely reached), R-O32 (fences read rough), R-O33 (`getBlockEntitiesPos` checked only by the CI compile).
   D-O47 (after the first CI run: a 2-cell pond and stacked chests trapped the single-cell climb at cost 3041.1): the
   climb also tries taking in a whole 4-connected patch of forbidden cells (plus holes) as one change.
-- Next in this thread: Outposts Phases 2b to 5b
+- Outposts Phase 2b part 1 (0.46.0-outposts2b1, PR pending; branch `claude/project-thread-y3grm8`, commit f36bf0d on
+  main 5b2dbc1; 0.44.0 Religion 2a PR #69 and 0.45.0 Capitals 1 PR #70 are reserved): wall content and pure build rules,
+  no block placed; as-built notes in outposts design 7.6 to 7.8, 12.2, 14, 17, 18. Jar pack "Colony Nations Walls" at
+  `blueprints/colonynations/walls/` (62 files: 4 styles generic/valeborn/northfolk/stonehold x 2 levels palisade/stone x
+  7 pieces + `<style>/towers/tower.blueprint`) from `tools/blueprints/gen_walls.py` (deterministic, `--check|--paths`,
+  NBT writer copied from colonyfreight, Structurize 1.0.840 `BlueprintUtil.writeBlueprintToNBT` format; CI step "Outpost
+  wall blueprints are up to date"). Geometry ours: 5 x 5 cell, wall on row z = 2 facing north, slopeN = 1 + N footing
+  rows (D-O51), palisade logs 3 high on earth, stone 4 high with crenels, tower ring 7 high, non-wall blocks
+  `structurize:blocksubstitution`. Materials per design 12.2 (stonehold level 2 bricks on stone, O1, O2). `wall_styles/`
+  (4) from `tools/textgen/outposts.py`, schema, `data/WallStyleDef`, validator `wall_style_checks`;
+  `Content.wallStyle(culture, government)`: government, else culture, else generic (D-O13); sunreach, jadecourt generic.
+  `outpost_rules` gains `defense` {wall [0,4,8,8], tower 1.5, garrison 0.5}, `wallFees` [10,25,40], `wallPiecesPerDay`
+  2. Pure `outpost/wall/WallBuild`: `need` (level 3 = tower slots only, D-O48), `level`, `canRaise` (one level at a
+  time, D-O49), `order` (gate first, breadth-first, one arc, D-O50), `cost`, `rating`, `simulateDay` (D-O52). `outpost
+  wall <id>` adds level and next-level lines (guards 0, readiness 1, D-O53); lang keys 3,916. `WallBuildTest` 7 of 7
+  (design 7.7, 7.8 exactly); pure suite 563 of 563 (sandbox 2026-12-07); CI pending. R-O34 (outpost-capital keeps role
+  `outpost`, agreed with Capitals), R-O35 (blueprints unseen in game), R-O36 (discovery of `walls/`). Part 2: work
+  orders, rotation, AI building and raising rule, paste, `Settlement.defense`, repair, window rows, GameTest.
+- Next in this thread: Outposts Phase 2b part 2, then Phases 3 to 5b
   (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread "Build
   Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package `com.aexm.colonynations.economy`);
