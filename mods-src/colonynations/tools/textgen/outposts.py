@@ -24,8 +24,11 @@ OUTPOST_RULES = {
     # + per guard; emerald fee to start levels 1 to 3. Game balance.
     "defense": {"wall": [0, 4, 8, 8], "tower": 1.5, "garrison": 0.5},
     "wallFees": [10, 25, 40],
-    # Phase 2b, D-O48: an abstract AI outpost's builder raises this many pieces a day (game balance).
+    # Phase 2b, D-O52: an abstract AI outpost's builder raises this many pieces a day (game balance).
     "wallPiecesPerDay": 2,
+    # Phase 2b part 2, D-O54: an AI faction starts the next wall level when its funds are at least reserve[level - 1] x the
+    # fee, up to maxLevel by the outpost's purpose (spec 3.1 table: the wall is "always" there; game balance).
+    "wallAi": {"reserve": [1, 2, 2], "maxLevel": {"resource": 2, "defense": 3}},
 }
 
 # Design 5.4 default list. Left out on purpose: tavern (recruits break the population cap) and gatehouse (claims chunks).
@@ -134,8 +137,9 @@ LANG = {
     "colonynations.command.outpost.wall.estimate": "territory estimate",
     "colonynations.command.outpost.wall.plan": "%1$s wall plan: %2$s, %3$s, day %4$s; %5$s loop cells, %6$s pieces (%7$s); cost %8$s after %9$s changes",
     "colonynations.command.outpost.wall.gates": "Gates at %1$s (toward %2$s); %3$s tower slots; walled area %4$s x %5$s blocks",
-    "colonynations.command.outpost.wall.level": "%1$s wall level: %2$s (style %3$s); defense rating %4$s without guards; towers built %5$s of %6$s",
-    "colonynations.command.outpost.wall.next": "Next level, %1$s: %2$s emeralds, and for a simulated outpost %3$s; %4$s of %5$s pieces to build, about %6$s days; defense rating then %7$s without guards",
+    "colonynations.command.outpost.wall.level": "%1$s wall level: %2$s (style %3$s); defense rating %4$s with %7$s guards; towers built %5$s of %6$s",
+    "colonynations.command.outpost.wall.raising": "Being raised to %1$s: %2$s of %3$s pieces built",
+    "colonynations.command.outpost.wall.next": "Next level, %1$s: %2$s emeralds, and for a simulated outpost %3$s; %4$s of %5$s pieces to build, about %6$s days; defense rating then %7$s",
     # Phase 1b: real outpost colonies (design 5.2, 5.3, 6)
     "colonynations.outpost.status": "%1$s (outpost): %2$s of %3$s buildings, %4$s of %5$s people.",
     "colonynations.outpost.undo.over_cap": "%1$s is a full outpost (%2$s of %3$s buildings): the %4$s was taken down and its hut given back.",
@@ -162,6 +166,47 @@ LANG = {
     "colonynations.gov.outposts.founded": "Founded %1$s as an outpost of %2$s for %3$s emeralds. Settlers: %4$s. Build its Town Hall with "
                                           "a builder.",
     "colonynations.gov.outposts.refused": "Not founded: %1$s requirements are not met (listed below).",
+    # Phase 2b part 3 (design 7.6, 7.7): the wall on the Outposts page.
+    "colonynations.gov.outposts.wall.unplanned": "%1$s's wall is not planned yet (planned once its footprint's chunks are loaded).",
+    "colonynations.gov.outposts.wall": "%1$s's wall: %2$s, %3$s of %4$s pieces built; defense rating %5$s",
+    "colonynations.gov.outposts.wall.blocked": "The wall cannot be planned here (%1$s), so it cannot be raised.",
+    "colonynations.gov.outposts.wall.raising": "Being raised to %1$s by the outpost's builder: %2$s of %3$s pieces built, one work order at a "
+                                               "time from the gate.",
+    "colonynations.gov.outposts.wall.no_builder": "%1$s has no Builder's Hut, so nobody builds its wall.",
+    "colonynations.gov.outposts.wall.stop.removed": "Wall work stopped: the work order for a piece was removed before the piece was built.",
+    "colonynations.gov.outposts.wall.stop.refused": "Wall work stopped: MineColonies refused the work order (the piece lies outside the "
+                                                    "outpost's claim).",
+    "colonynations.gov.outposts.wall.stop.blueprint": "Wall work stopped: the wall style's blueprint could not be read.",
+    "colonynations.gov.outposts.wall.resume_line": "Resume work on %1$s's wall (nothing more to pay)",
+    "colonynations.gov.outposts.wall.resume": "Resume",
+    "colonynations.gov.outposts.wall.resumed": "Work on %1$s's wall goes on.",
+    "colonynations.gov.outposts.wall.raise_line": "Raise %1$s's wall to %2$s: %3$s emeralds now, and the outpost's builder asks for the "
+                                                  "blocks of %4$s pieces; defense rating then %5$s",
+    "colonynations.gov.outposts.wall.raise": "Raise wall",
+    "colonynations.gov.outposts.wall.raised": "%1$s's wall is being raised to %2$s; %3$s emeralds paid.",
+    "colonynations.gov.outposts.wall.ok": "The wall can be raised.",
+    "colonynations.gov.outposts.wall.rank": "Only the Sovereign or a Lord may do this.",
+    "colonynations.gov.outposts.wall.ai": "AI factions raise their walls themselves.",
+    "colonynations.gov.outposts.wall.no_plan": "The outpost has no wall plan that can be built.",
+    "colonynations.gov.outposts.wall.cell": "The wall plan's cells are not 5 blocks wide (config wallCell), so the blueprints do not fit.",
+    "colonynations.gov.outposts.wall.building": "A level is already being built.",
+    "colonynations.gov.outposts.wall.top": "The wall is at its highest level.",
+    "colonynations.gov.outposts.wall.funds": "The fee is %1$s emeralds; you carry %2$s.",
+    # Phase 2b part 3b (design 7.9): wall checks and repairs.
+    "colonynations.gov.outposts.wall.repairs": "%1$s's builder is putting back %2$s damaged wall pieces, one work order at a time.",
+    "colonynations.gov.outposts.wall.checking": "%1$s's wall is being checked for damage.",
+    "colonynations.gov.outposts.wall.check_line": "Check %1$s's wall for damage (last check: %2$s damaged pieces); damaged pieces are put "
+                                                  "back by the builder, no fee",
+    "colonynations.gov.outposts.wall.check_line_never": "Check %1$s's wall for damage; damaged pieces are put back by the builder, no fee",
+    "colonynations.gov.outposts.wall.check": "Check wall",
+    "colonynations.gov.outposts.wall.check_started": "%1$s's wall is being checked; its builder will put back any damaged piece.",
+    "colonynations.gov.outposts.wall.check_refused": "%1$s's wall cannot be checked now (a check is under way, or no piece stands).",
+    "colonynations.command.outpost.wall.raised": "%1$s's wall is being raised to %2$s (no fee).",
+    "colonynations.command.outpost.wall.refused": "%1$s's wall cannot be raised: %2$s",
+    "colonynations.command.outpost.wall.check_started": "%1$s's wall is being checked; damaged pieces will be put back.",
+    "colonynations.command.outpost.wall.check_refused": "%1$s's wall cannot be checked (not a real colony, a check is under way, or no "
+                                                        "piece stands).",
+    "colonynations.command.outpost.wall.damaged": "Last wall check: %1$s damaged pieces; %2$s pieces waiting to be put back.",
 }
 
 

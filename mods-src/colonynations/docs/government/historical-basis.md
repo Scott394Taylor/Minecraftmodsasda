@@ -280,7 +280,7 @@ remain `UNVERIFIED` as exact titles (descriptive English labels).
 | Quipu-keeper seat (fewer stockouts) | S3 |
 | No Internal Market (state-to-state trade only) | S1 |
 | Inspector (tokoyrikoq) role in the Overseer of Works seat | S2 |
-| Mitma: resettle a conquered settlement's citizens into loyal settlements (waits for settlements that change hands, modules 05 and 08; see institution-audit.md) | S4 |
+| Mitma: resettle part of a settlement gained by treaty into loyal settlements of the same climate and replace them with settlers from the most populous ones (Capital Settlements Phase 2 part 2, docs/capitals/design.md 15.4; see institution-audit.md) | S4 |
 | Heir chosen by the ruler with nobles' and queen's influence | S2 |
 
 **Spec items:** mitma: **confirmed** (S4).

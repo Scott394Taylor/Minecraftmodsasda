@@ -559,8 +559,10 @@ paths:
   cell away rarely reached), R-O32 (fences read rough), R-O33 (`getBlockEntitiesPos` checked only by the CI compile).
   D-O47 (after the first CI run: a 2-cell pond and stacked chests trapped the single-cell climb at cost 3041.1): the
   climb also tries taking in a whole 4-connected patch of forbidden cells (plus holes) as one change.
-- Outposts Phase 2b part 1 (0.48.0-outposts2b1, PR pending; branch `claude/project-thread-y3grm8`, commit f36bf0d on
-  main 5b2dbc1; 0.44.0 to 0.47.0 went to Religion 2a and Capitals 1): wall content and pure build rules,
+- Outposts Phase 2b part 1 (0.48.0-outposts2b1, PR #71, merged 2026-12-07 (merge 44bd3c7), CI green, 32 of 32 GameTests;
+  the events soak timing check failed once on a slow runner and passed on its one re-run; branch
+  `claude/project-thread-y3grm8`, commit f36bf0d on main 5b2dbc1; renumbered from 0.46.0, 0.44.0 to 0.47.0 went to
+  Religion 2a and Capitals 1): wall content and pure build rules,
   no block placed; as-built notes in outposts design 7.6 to 7.8, 12.2, 14, 17, 18. Jar pack "Colony Nations Walls" at
   `blueprints/colonynations/walls/` (62 files: 4 styles generic/valeborn/northfolk/stonehold x 2 levels palisade/stone x
   7 pieces + `<style>/towers/tower.blueprint`) from `tools/blueprints/gen_walls.py` (deterministic, `--check|--paths`,
@@ -574,11 +576,93 @@ paths:
   2. Pure `outpost/wall/WallBuild`: `need` (level 3 = tower slots only, D-O48), `level`, `canRaise` (one level at a
   time, D-O49), `order` (gate first, breadth-first, one arc, D-O50), `cost`, `rating`, `simulateDay` (D-O52). `outpost
   wall <id>` adds level and next-level lines (guards 0, readiness 1, D-O53); lang keys 3,916. `WallBuildTest` 7 of 7
-  (design 7.7, 7.8 exactly); pure suite 563 of 563 (sandbox 2026-12-07); CI pending. R-O34 (outpost-capital keeps role
+  (design 7.7, 7.8 exactly); pure suite 563 of 563 (sandbox 2026-12-07). R-O34 (outpost-capital keeps role
   `outpost`, agreed with Capitals), R-O35 (blueprints unseen in game), R-O36 (discovery of `walls/`). Part 2: work
   orders, rotation, AI building and raising rule, paste, `Settlement.defense`, repair, window rows, GameTest.
-- Next in this thread: Outposts Phase 2b part 2, then Phases 3 to 5b
+- Outposts Phase 2b part 2 (0.55.0-outposts2b2, PR #75, renumbered from 0.51.0 because Religion 2b part 2 took 0.52.0 and 0.53.0, 0.54.0 are reserved; branch `claude/project-thread-y3grm8`, commit 0e97686 on
+  main 44bd3c7; merged, merge d117b50, CI green, 34 of 34 GameTests): simulated AI wall building; as-built notes in
+  outposts design 7.6 to 7.8, 14, 17, 18. Pure `outpost/WallDay`, called by `WorldSim.catchUp` once per simulated day
+  after the economy for outposts: `decide` (D-O54: AI factions only, plan ok, nothing under way (`wallTarget` <= level),
+  next level <= `wallAi.maxLevel[purpose]` (resource 2, defense 3, other 3), `canRaise`, funds >= `wallAi.reserve[next-1]`
+  x fee (1, 2, 2); fee via `Treasury.spend(..., Category.OUTPOST)`, sets `OutpostRecord.wallTarget`), `build` (D-O52,
+  D-O55: `WallBuild.simulateDay` overload with stocks [outpost, parent], parent only if it exists, is not the outpost and
+  not player-owned; 2 pieces a day, each material from the outpost first, then the parent; stocks rounded to 2 places),
+  `rate` (`wallLevel`, `defense` = round2(rating), readiness = `record.readiness` when >= 0 else 1), `guards` (D-O56: 1 per
+  guard tower of level >= 1 + a barracks' level, at most the people; `BuildingModules.java:567-580`, `:548-560`). WorldSim
+  adds the rating to `Settlement.defense`, which `Wars.power` reads. `OutpostRecord.wallTarget` (clamped 0..3; record
+  version 1, schema 2). `outpost_rules` `wallAi` {reserve [1,2,2], maxLevel {resource 2, defense 3}}, `OutpostRulesDef.WallAi`.
+  `outpost wall <id>`: "with N guards" (0 for a real outpost until part 3) and "Being raised to <level>: k of n pieces
+  built"; lang keys 3,981. `WallDayTest` 6 of 6; pure suite all pass (sandbox 2026-12-07). R-O37 (built
+  levels not pasted at materialization until part 3), R-O38 (no soak exercises WallDay until Phase 4). Part 3: work
+  orders (`WorkOrderDecoration`, `RotationMirror.NOT_MIRRORED[facing]`), "raise wall" action, paste, real rating, repair,
+  window rows, GameTest pasting the blueprints.
+- Outposts Phase 2b part 3a (0.56.0-outposts2b3, PR #79, merged 2026-12-07 (merge bfd3001), CI green, 36 of 36 GameTests;
+  the first CI run failed at 9 of 14 blocks on a pasted palisade gate, fix commit b4154e7: a blueprint dirt block over
+  any `#minecraft:dirt` block counts as standing, as Structurize 1.0.840 `util/BlockUtils.java:369` does; branch `claude/project-thread-y3grm8` restarted from
+  main after PR #75): construction in the world; as-built notes in outposts design 2.2, 7.6 to 7.9, 13, 14, 17, 18. Pure
+  `outpost/wall/WallPlace` (`CELL` 5, `OFFSET` 2, `KEPT` "estimate_kept"; `fits` = cell 5, else not built; `anchor` = cell
+  NW block + (2, h + 1, 2), h = median ground top; `rotation` = facing into `RotationMirror.NOT_MIRRORED`, Structurize
+  `api/RotationMirror.java:22-35`; `path` (tower on level 3); `toPlace`, `placed`; `carry(old, fresh)` keeps the whole
+  level, partial pieces rebuilt; `standing` >= 90%). Pure `outpost/WallRaise` (verdicts OK, RANK, AI, NO_PLAN, CELL,
+  BUILDING, TOP, FUNDS; `fee` = `Outposts.emeraldItems(wallFee(next))` 10/25/40; Sovereign or Lord via
+  `Outposts.mayCharter`; `raise` sets `wallTarget`, clears `wallStop`; `mayResume`/`resume`, no new fee). New
+  `core/OutpostWallWorks` (never loads a chunk; ticked after `OutpostWalls.tick`, every 100 ticks): a player's outpost gets
+  one `WorkOrderDecoration` at a time in build order (`StructurePacks.getBlueprintFuture`, `setBlueprint`,
+  `addWorkOrder(order, false)`, as `DecorationBuildRequestMessage.java:145-181`); refused (outside the claim,
+  `WorkManager.java:286-305`) -> `wallStop` "refused"; a vanished order is built when >= 90% of the blueprint's blocks
+  (not air, not `structurize`) stand, else "removed"; unreadable -> "blueprint". Simulated pieces of a REAL outpost on
+  real terrain (built > placed) pasted one at a time with `CreativeStructureHandler` + `StructurePlacer` +
+  `PlaceStructureOperation` on `Manager.addToQueue` (given up after 2400 ticks, tried later). Dawn: guards
+  (`IJob#isGuard`) into `OutpostRecord.guards` for every REAL outpost; player outposts rated. `OutpostWalls`: a
+  simulated wall of a now-REAL outpost is planned again on real terrain and keeps its level (`WallPlace.carry`), else the
+  old plan is kept ("estimate_kept", never pasted). `WallDay.guards` uses the real count; `build` never runs for player
+  settlements; `WallDay.recorded`. `WarService.syncPlayerColonies`: defense = `Economy.defense` + the outpost's rating.
+  Government page "Outposts": wall line, "blocked", "Being raised to X by the outpost's builder: k of n", no Builder's
+  Hut warning (`ModBuildings.BUILDER_ID`), stop reason and "Resume" (`gov:outpost_wall_resume:<id>`), "Raise wall"
+  (`gov:outpost_wall:<id>`: fee in emerald items from the inventory, D-O25; pieces; rating after, Rule 9). `OutpostRecord`
+  gains `wallOrder`, `wallOrderCell`, `wallOrderLevel`, `wallStop`, `guards`; `WallPlan.Cell.placed` (record version 1,
+  schema 2). `outpost wall <id>`: real guards; towers of tower slots at level 3. 22 lang keys
+  `colonynations.gov.outposts.wall.*` (4,060 after merging main 0.52.0). `WallPlaceTest` 5, `WallRaiseTest` 2,
+  `WallDayTest` 6 of 6; pure suite passed with 0 failures (sandbox, rerun after the `KEPT` change). GameTests
+  `OutpostWallBuildGameTests` (batch `colonynations_outpostbuild`, X 320000 Z -60000): `theWallBlueprintsLoadFromTheJar`
+  (R-O36), `aRaisedWallIsBuiltPieceByPieceThroughWorkOrders` (builder stood in for by pasting). D-O57 (player's builder
+  builds, AI pieces pasted), D-O58 (90% rule, stop and resume), D-O59 (fee in emerald items, Sovereign or Lord), D-O60
+  (carry at materialization, "estimate_kept"). R-O37 resolved by D-O60; R-O35, R-O36 partly (GameTest loads and pastes,
+  unseen by Scott in game); R-O39 (no real builder in CI), R-O40 (pastes in view), R-O41 (blocks only, not states). Part
+  3b: repair action, `outpost wall <id> raise|repair`, in-game check list (R-O39).
+- Outposts Phase 2b part 3b (0.59.0-outposts2b4, PR #80, CI pending; 0.57.0 and 0.58.0 left free for Capitals PR #77
+  and Religion PR #78): wall checks and repair; as-built notes in outposts design 2.2, 7.6 to 7.9, 13, 14, 17, 18 (18.1
+  in-game check list for Scott). Pure `outpost/wall/WallRepair` (`toCheck(p, skip)` = cells with placed > 0 in build
+  order except the work order's cell; `standing`; `damage(p, i)` sets placed 0, built kept, true when it stood).
+  `OutpostRecord` gains `wallOrderRepair` (only while `wallOrder` != 0) and `wallDamaged` (-1 never checked); record
+  version 1, schema 2. `WallRaise.mayResume` also when pieces wait (`WallPlace.toPlace`), no fee; `mayCheck` (player
+  faction, Sovereign or Lord via `Outposts.mayCharter`, plan ok, cell 5, a standing piece); `adminCheck` (NO_PLAN, CELL,
+  BUILDING, TOP, OK; no fee, no rank, AI too). `core/OutpostWallWorks`: `requestCheck(svc, id, limit)` (REAL outpost,
+  5-block plan, a standing piece; false if queued or nothing stands), `checking(id)`; one check at a time, one standing
+  piece a tick, blueprint read again (`StructurePacks.getBlueprintFuture`, fresh each time, `StructurePacks.java:149-152`,
+  `430-431`), rotated, 90% rule; below 90% -> `WallRepair.damage`, at most `limit`; skips unloaded cells (never loads),
+  the work order's cell, a blueprint not read in 2400 ticks; a replan ends it; `wallDamaged` and a log line at the end.
+  Player outposts: `orders()` puts back waiting pieces first, one order at a time at the built level ("Wall repair
+  <piece>", `wallOrderRepair`), then raises; gone order -> 90% rule: placed again (log "damaged wall piece N put back"),
+  else `wallStop` "removed"; no emeralds. Pastes for AI outposts only (`!s.playerOwned`). AI outposts (REAL, real
+  terrain): dawn check with limit `wallPiecesPerDay` (2), re-pasted free. Count fix (dirt over `#dirt`) in `count()`.
+  GameTest hooks `repairedCount()`, `testPasteFor` (static volatile String, null in play). Government page: repairs line,
+  "is being checked" line, "Check wall" (`gov:outpost_wall_check:<id>`, last-check part once checked), action
+  `checkWall` (Sovereign or Lord, no limit; check_started / check_refused / rank); stop texts "Wall work stopped: ...",
+  resume "Resume work on <outpost>'s wall (nothing more to pay)". `/colonynations outpost wall <id> raise` (op 2,
+  `adminCheck`, no fee) and `... repair` (check now, no limit); "Last wall check" line in `outpost wall <id>`. 12 lang
+  keys (4,072). `WallRepairTest` (4), 11 of 11 with `WallRaiseTest` and `WallPlaceTest`; pure suite 628 of 628 (sandbox
+  2026-12-07). GameTest `aRaisedWallIsBuiltPieceByPieceThroughWorkOrders` (timeout 6000) gains stages SECOND, SURVEY,
+  REPAIR, REPAIR_PASTE, REPAIRED (gate broken to 9 of 14 blocks, check finds 1 damaged piece, repair order at the gate's
+  anchor level 1, placed again; AUTOPASTE through `testPasteFor`). D-O61 (player repair through checks and builder
+  orders), D-O62 (AI self-repair, materials not charged: simplification), D-O63 (a damaged piece keeps its level; R-O6:
+  damage not read into the rating). R-O42 (repair may rebuild the whole piece, `UNVERIFIED`, on the check list), R-O43
+  (simulated pieces of a player outpost would get builder orders; none expected). R-O39 open (check list); R-O35, R-O36
+  partly. Phase 2b is complete with it. `WorkOrderDecoration` is now listed in `docs/00-ground-truth.md` section 7.
+- Next in this thread: Outposts Phase 3 (supply and isolation, design 8), then Phases 4, 5a and 5b
   (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
+- Versioning (agreed with the Capitals and Religion threads, 2026-12-07): from now on no thread reserves version
+  numbers; each PR takes the next free minor on `main` when it merges `main` before its final CI.
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread "Build
   Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package `com.aexm.colonynations.economy`);
   spec 07 (Religion) in "Build Religion faction module" (branch `claude/project-thread-f56kkx`, package
@@ -667,7 +751,7 @@ paths:
   GameTest `ServiceGameTests` (batch `colonynations_service`, X 286000 Z 50000). R-R30 (MineColonies update risk), R-R31.
   R-R32: a 10-hour festival keeps adherents at the service nearly all day; GameTests that wait on real workers over a day
   pin their colony to no services (`ServiceKeeper.testToday = Map.of(id, Services.Today.NONE)`, null at the end).
-- Religion Phase 3 (0.58.0-religion3; religion design section 17): pure `religion/Spread` (p = min(1, base x K x
+- Religion Phase 3 (0.61.0-religion3; religion design section 17): pure `religion/Spread` (p = min(1, base x K x
   (1 - d/100) x C x H x P); K = share x u + border pull, max over foreign factions of 0.5 u sigma e^(-dist/300) within
   `conversionBorderRadius` 600 or across a shared Territory border; policy table design 17.1; one draw over all targets),
   simulated towns by stochastic rounding (converts join at 30), migrants via one line in `faction/Network.migrate`
@@ -724,6 +808,14 @@ paths:
   `capture_capital` justified by `claim` (no source until Outposts 5a) and, by Scott's D-C28 (card, 2026-12-07), also
   without a casus belli as a war of conquest (`Wars.NO_CB_GOALS`; AI wars come more often). `CessionTest` (7),
   pure 589/589; GameTest 10 `aCapitalIsCapturedAndCededButAPlayerColonyIsNot` (real player colony keeps owner and rank).
-  D-C28, D-C29, R-C42, R-C43. Next: Phase 2 part 2 (mitma, D-C18).
+  D-C28, D-C29, R-C42, R-C43. Merged as PR #74 (merge 33ae865, CI green).
+- Capital Settlements (spec 08) Phase 2 part 2 (0.60.0-capitals2b, renumbered from 0.53.0 after Outposts PRs #75 (0.55.0), #79 (0.56.0) and #80 (0.59.0) merged first; 0.57.0 and 0.58.0 stay unused; capitals design section 15.4): the Sapa Empire's
+  institution `mitma` is a mechanic (`capital/Mitma.java`; institution audit row `mechanic`, 63 mechanic / 7 waits after Religion's temple exemption).
+  A `Cession` listener (`CapitalService` adds it at start, `CapitalService.stop()` removes it): when a treaty gives an
+  AI faction with `mitma` a simulated town, floor(people x `capitals.mitmaShare` 0.25) leave for its other simulated
+  non-outpost towns (same climate first, else any; farthest first, in turn) and as many settlers come from its most
+  populous towns (each keeps 5, `Mitma.DONOR_FLOOR`); history event `INSTITUTION`. Config `capitals.mitma`,
+  `capitals.mitmaShare`. Source S4 of `basis-sapa_empire` (Davidson et al., Genes 12(2):215, 2021, sections 3.1-3.3).
+  `MitmaTest` (4), pure 632/632; GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (war of conquest -> peace -> mitma). D-C18 built, D-C30, R-C44. Next: Phase 3 (generator, `tools/capitalgen/`).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

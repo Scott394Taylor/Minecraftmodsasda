@@ -66,8 +66,7 @@
     {
       "id": "mitma",
       "source": "S4",
-      "status": "waits",
-      "module": "08"
+      "status": "mechanic"
     }
   ],
   "captiveExits": [

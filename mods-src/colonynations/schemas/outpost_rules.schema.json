@@ -57,6 +57,15 @@
     },
     "wallFees": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 3, "maxItems": 3},
     "wallPiecesPerDay": {"type": "number", "minimum": 0},
+    "wallAi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reserve", "maxLevel"],
+      "properties": {
+        "reserve": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 3, "maxItems": 3},
+        "maxLevel": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0, "maximum": 3}}
+      }
+    },
     "roadBlocks": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"}, "uniqueItems": true}
   }
 }

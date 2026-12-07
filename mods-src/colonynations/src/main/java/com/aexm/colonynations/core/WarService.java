@@ -188,7 +188,8 @@ public final class WarService
             if (colony != null)
             {
                 HandOff.sync(s, RealColonies.snapshot(state(), colony, s));
-                s.defense = MathUtil.round2(Economy.defense(s, content()));
+                // Outposts Phase 2b part 3: a player's outpost adds its wall's defense rating (design 7.8).
+                s.defense = MathUtil.round2(Economy.defense(s, content()) + com.aexm.colonynations.outpost.WallDay.recorded(state(), s));
             }
         }
     }

@@ -282,7 +282,7 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   Adherents carry a happiness modifier from the customs (relief for the least happy). Player factions now keep customs
   too; customs paid into town purses wait for the Emerald Economy's player treasury. The Pharaonic temple exemption keeps
   each town's clergy out of its levy. `/colonynations religion town <id>` shows today's service and who is there.
-  Phase 3 (design section 17, version 0.58.0-religion3): people change religion. Each day a person may convert to a
+  Phase 3 (design section 17, version 0.61.0-religion3): people change religion. Each day a person may convert to a
   religion of the people around them (their town, with a spouse counting three times and each coworker once) or of a
   neighbouring faction whose town is within 600 blocks or across a shared border. The daily chance is a base of 1% (a game
   number) x their share, weighted by how readily that religion spreads, x (1 - devotion/100) x compatibility x the

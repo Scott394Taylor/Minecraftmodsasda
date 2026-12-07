@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.41.0-economy1a (Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 2b part 1 (0.48.0-outposts2b1, PR pending) | Spec 05 Phase 2b part 2 to 5b, then 08 in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.56.0-outposts2b3 (Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 2b part 3b (0.59.0-outposts2b4, PR #80, CI pending) | Spec 05 Phase 3 (supply and isolation), then 4, 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -332,14 +332,40 @@ check every addon still needs.
   tower slots, command `/colonynations outpost wall <id> [replan]`. `wall_styles/` moved to Phase 2b (D-O46).
   `WallPlannerTest` (20, design 7.5 exactly), `WallSiteTest` (7); pure suite 541 of 541. D-O41 to D-O46, R-O30 to R-O33.
   GameTest `OutpostWallGameTests`: plan ok, 38 loop cells, cost 51.4, 2 changes; gate at z 40008..40012 facing west.
-- PR pending: Outposts Phase 2b part 1 (0.48.0-outposts2b1; 0.44.0 to 0.47.0 went to Religion 2a and
-  Capitals 1). Wall content and pure build rules, no block placed yet: the jar structure pack "Colony Nations
+- Merged: PR #71, Outposts Phase 2b part 1 (0.48.0-outposts2b1, merge 44bd3c7, 2026-12-07, CI green, 32 of 32 GameTests;
+  the events soak timing check failed once on a slow runner and passed on its one re-run; renumbered from 0.46.0,
+  0.44.0 to 0.47.0 went to Religion 2a and Capitals 1). Wall content and pure build rules, no block placed yet: the jar structure pack "Colony Nations
   Walls" (62 generated segment blueprints, 4 styles), `wall_styles/` data, `outpost_rules` wall fees and defense, pure
   `outpost/wall/WallBuild` (levels, build order, cost, rating, simulated day), two new lines in `outpost wall <id>`.
-  `WallBuildTest` 7 of 7; pure suite 563 of 563; CI pending. D-O48 to D-O53, R-O34 to R-O36. Part 2 (work orders,
-  paste, defense into `Settlement.defense`, repair, GameTest) is not started.
+  `WallBuildTest` 7 of 7; pure suite 563 of 563. D-O48 to D-O53, R-O34 to R-O36.
+- Merged: PR #75, Outposts Phase 2b part 2 (0.55.0-outposts2b2, merge d117b50, CI green, 34 of 34 GameTests; renumbered from 0.51.0: Religion PR 76 holds 0.52.0, Capitals and Religion reserved 0.53.0 and 0.54.0).
+  Simulated AI wall building: pure `outpost/WallDay` (AI raising rule, daily build from the outpost's stock then the
+  parent's, rating) run by `WorldSim` once per simulated day; the rating now enters `Settlement.defense`.
+  `WallDayTest` 6 of 6; pure suite all pass. D-O54 to D-O56, R-O37, R-O38.
+- Merged: PR #79, Outposts Phase 2b part 3a (0.56.0-outposts2b3, merge bfd3001, 2026-12-07, CI green, 36 of 36 GameTests;
+  branch restarted from `main` after PR #75). The first CI run failed at 9 of 14 blocks on a pasted palisade gate; fix
+  commit b4154e7 counts a blueprint dirt block over any `#minecraft:dirt` block as standing, as Structurize does.
+  Construction in the world: a player's outpost raises its wall from the Government page ("Raise wall", fee in emerald
+  items, Sovereign or Lord; "Resume" with no new fee), and its own builder builds it through one decoration work order at
+  a time (`core/OutpostWallWorks`; a vanished order counts as built at 90% of the blueprint's blocks, else raising stops).
+  Simulated pieces of a real outpost are pasted with Structurize; a simulated wall is planned again on real ground at
+  materialization and keeps its level ("estimate_kept" if no real plan holds it). Real guards counted at dawn; a player
+  outpost's rating enters `Settlement.defense` via `WarService.syncPlayerColonies`. `WallPlaceTest` 5, `WallRaiseTest` 2;
+  pure suite passed with 0 failures (sandbox, rerun after the `KEPT` change); GameTests `OutpostWallBuildGameTests` (2).
+  D-O57 to D-O60, R-O39 to R-O41; R-O37 resolved.
+- Open: PR #80, Outposts Phase 2b part 3b (0.59.0-outposts2b4, CI pending; 0.57.0 and 0.58.0 left free for Capitals PR
+  #77 and Religion PR #78). Wall checks and repair (outposts design 7.9): pure `outpost/wall/WallRepair`; a check reads
+  each standing piece's blueprint again with the 90% rule and marks damaged pieces (placed 0, built kept, so level and
+  rating do not drop). A player's outpost: "Check wall" on the Government page (Sovereign or Lord, no fee), then builder
+  "Wall repair" orders before any raise; an AI outpost checks at dawn and re-pastes up to 2 pieces a day for free. Pastes
+  are now for AI outposts only. Admin lines `outpost wall <id> raise` (no fee) and `repair` (check now). 12 lang keys
+  (4,072). `WallRepairTest` 4; pure suite 628 of 628 (sandbox 2026-12-07); the build GameTest gains survey and repair
+  stages. In-game check list for Scott in outposts design 18.1. D-O61 to D-O63, R-O42, R-O43. With it Phase 2b is
+  complete.
+- Versioning (agreed with the Capitals and Religion threads, 2026-12-07): no thread reserves version numbers any more;
+  each PR takes the next free minor on `main` when it merges `main` before its final CI.
 - Next in this thread ("Build faction government modules", branch `claude/project-thread-y3grm8`): spec 05 Outposts
-  Phase 2b part 2, then Phases 3 to 5b. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the
+  Phase 3 (supply and isolation), then Phases 4, 5a and 5b. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the
   repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread
   "Build Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package
@@ -439,7 +465,7 @@ check every addon still needs.
   Tests `ServicesTest` (6), pure suite 603/603; GameTest `ServiceGameTests` (batch `colonynations_service`, X 286000
   Z 50000). New D-R34..D-R36, R-R30, R-R31; R-R32 (a 10-hour festival kept the toolsandplanting farmer at the service all
   day; that test pins its village to no services through `ServiceKeeper.testToday`).
-- Religion Phase 3 (0.58.0-religion3; religion design section 17): pure `religion/Spread`: p = min(1, base 0.01 x K x
+- Religion Phase 3 (0.61.0-religion3; religion design section 17): pure `religion/Spread`: p = min(1, base 0.01 x K x
   (1 - d/100) x C x H x P), K = x_b u_b + border pull max over foreign factions of 0.5 u_b sigma e^(-dist/300) (within 600
   blocks or a shared Territory border), policy P table, one draw over all targets; `simulated` (stochastic rounding per
   pair, converts join at 30), `migrated` (hook in `faction/Network.migrate`, weighted draw). `ReligionDay.convertReal`:
@@ -498,7 +524,15 @@ check every addon still needs.
   `capture_capital` justified by `claim` (no source until Outposts 5a) and, by Scott's D-C28 (card, 2026-12-07), also
   without a casus belli as a war of conquest (`Wars.NO_CB_GOALS`; AI wars come more often). `CessionTest` (7),
   pure 589/589; GameTest 10 `aCapitalIsCapturedAndCededButAPlayerColonyIsNot` (real player colony keeps owner and rank).
-  D-C28, D-C29, R-C42, R-C43. Next: Phase 2 part 2 (mitma, D-C18).
+  D-C28, D-C29, R-C42, R-C43. Merged as PR #74 (merge 33ae865, CI green).
+- Capital Settlements (spec 08) Phase 2 part 2 (0.60.0-capitals2b, renumbered from 0.53.0 after Outposts PRs #75 (0.55.0), #79 (0.56.0) and #80 (0.59.0) merged first; 0.57.0 and 0.58.0 stay unused; capitals design section 15.4): the Sapa Empire's
+  institution `mitma` is a mechanic (`capital/Mitma.java`; institution audit row `mechanic`, 63 mechanic / 7 waits after Religion's temple exemption).
+  A `Cession` listener (`CapitalService` adds it at start, `CapitalService.stop()` removes it): when a treaty gives an
+  AI faction with `mitma` a simulated town, floor(people x `capitals.mitmaShare` 0.25) leave for its other simulated
+  non-outpost towns (same climate first, else any; farthest first, in turn) and as many settlers come from its most
+  populous towns (each keeps 5, `Mitma.DONOR_FLOOR`); history event `INSTITUTION`. Config `capitals.mitma`,
+  `capitals.mitmaShare`. Source S4 of `basis-sapa_empire` (Davidson et al., Genes 12(2):215, 2021, sections 3.1-3.3).
+  `MitmaTest` (4), pure 632/632; GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (war of conquest -> peace -> mitma). D-C18 built, D-C30, R-C44. Next: Phase 3 (generator, `tools/capitalgen/`).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

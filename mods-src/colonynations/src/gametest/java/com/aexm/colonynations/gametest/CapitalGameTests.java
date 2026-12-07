@@ -619,4 +619,68 @@ public final class CapitalGameTests
         }
         helper.succeed();
     }
+
+    // ------------------------------------------------------------------------------------------------ test 11 (Phase 2 part 2)
+
+    /**
+     * Design 15.4: a war of conquest for a capital (no casus belli, Scott's D-C28) ends in a peace that cedes it to the
+     * Sapa Empire, whose institution mitma then runs through the live cession listener: a quarter of the town's people go
+     * to the empire's highland towns, farthest first, and as many settlers come from its most populous town.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "colonynations_capital")
+    public static void theSapaEmpireResettlesATownItGainsByTreaty(final GameTestHelper helper)
+    {
+        listen();
+        final NationsService svc = NationsService.of(helper.getLevel().getServer());
+        final WorldState state = svc.state();
+        final Content content = svc.content();
+        final Added a = new Added(state);
+        final List<com.aexm.colonynations.war.War> wars = new ArrayList<>();
+        try
+        {
+            check(Capitals.settings.enabled() && com.aexm.colonynations.capital.Mitma.settings.enabled(), "capitals or capitals.mitma is off");
+            final Nation inca = faction(a, "cnc_m1", NationKind.AI, "sapa_empire");
+            check(com.aexm.colonynations.government.Institutions.has(content, inca, com.aexm.colonynations.capital.Mitma.ID),
+                "the Sapa Empire's data has no active mitma");
+            final Settlement cuzco = town(a, inca, "cnc_ma", 24000, SettlementTier.CITY, 60, 100);
+            final Settlement far = town(a, inca, "cnc_mb", 27000, SettlementTier.TOWN, 12, 80);
+            final Nation chimu = faction(a, "cnc_m2", NationKind.AI, "monarchy");
+            final Settlement chan = town(a, chimu, "cnc_mc", 25000, SettlementTier.CITY, 40, 100);
+            town(a, chimu, "cnc_md", 25600, SettlementTier.TOWN, 20, 80);
+            cuzco.climate = "highland";
+            far.climate = "highland";
+            chan.climate = "highland";
+            Capitals.ensure(state, inca, state.day);
+            Capitals.ensure(state, chimu, state.day);
+            final com.aexm.colonynations.war.War w = new com.aexm.colonynations.war.War();
+            w.id = "cnc_war3";
+            w.attacker = inca.id;
+            w.defender = chimu.id;
+            w.casusBelli = null;
+            w.goal = com.aexm.colonynations.war.Cession.CAPTURE_CAPITAL;
+            w.startDay = state.day;
+            w.score = 70;
+            state.wars.add(w);
+            wars.add(w);
+            check(com.aexm.colonynations.war.Wars.goalsFor(content, null).contains(com.aexm.colonynations.war.Cession.CAPTURE_CAPITAL),
+                "a capital may be fought for without a casus belli (D-C28)");
+            svc.wars().peace(w, com.aexm.colonynations.war.Cession.TERM, inca);
+            check(inca.id.equals(chan.nation), "the capital was ceded to the Sapa Empire: " + chan.nation);
+            // k = floor(40 x 0.25) = 10: 5 to Far (2,000 blocks away), 5 to Cuzco (1,000); then 10 settlers from Cuzco (65).
+            check(far.population == 17, "Far took 5: " + far.population);
+            check(cuzco.population == 55, "Cuzco took 5 and sent 10: " + cuzco.population);
+            check(chan.population == 40, "the town keeps its number: " + chan.population);
+            check(inca.history.stream().anyMatch(e -> com.aexm.colonynations.faction.FactionEvent.INSTITUTION.equals(e.type)
+                && com.aexm.colonynations.capital.Mitma.ID.equals(e.a) && chan.name.equals(e.b)), "no mitma event in the empire's history");
+            note("test 11: " + chan.id + " ceded to " + inca.id + " in a war of conquest; mitma moved 10 out and 10 in; PASSED");
+        }
+        finally
+        {
+            state.wars.removeAll(wars);
+            a.remove();
+            state.treaties.removeIf(t -> a.nations.contains(t.a) || a.nations.contains(t.b));
+            svc.markDirty();
+        }
+        helper.succeed();
+    }
 }

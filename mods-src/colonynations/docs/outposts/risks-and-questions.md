@@ -210,6 +210,57 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
 
 When an AI outpost raises its wall (its rule) is part 2's decision, under the next free number.
 
+## Phase 2b part 2 readings and defaults (ours, flagged)
+
+- **D-O54 The AI raising rule.** Only AI factions raise a wall. A level starts when the plan is ok, nothing is being
+  built, the next level is at most `wallAi.maxLevel` for the purpose (resource 2, defense 3, any other 3), `canRaise`
+  holds and the funds are at least `wallAi.reserve` x the fee (reserve 1, 2, 2); the fee is then paid. Spec 3.1's table
+  says the wall is "Always" there, so the palisade needs only the fee. Game balance. Design 7.7.
+- **D-O55 Materials from the parent.** A simulated outpost's builder takes materials from its own stock, then its
+  parent's; the parent supplies until Phase 3's supply lines. A reading of design 7.6 "materials from stock". Design 7.6.
+- **D-O56 Guards of a simulated outpost.** 1 per guard tower of level 1 or more (MineColonies: a guard tower hires one
+  guard), plus a barracks' level (barracks towers hire their building level; the simulated list has no barracks towers,
+  so the barracks' own level stands in: a reading), at most the outpost's people. Design 7.8.
+
+The part 1 comment in `tools/textgen/outposts.py` labelled `wallPiecesPerDay` D-O48; corrected to D-O52. R-O35 and
+R-O36 now wait for part 3, which holds the GameTest that pastes the blueprints.
+
+## Phase 2b part 3a readings and defaults (ours, flagged)
+
+- **D-O57 Who builds the wall.** A player's outpost builds its wall through its own builder, one decoration work order
+  at a time in build order (gate first), so the builder requests the blueprint's blocks. An AI outpost's pieces are
+  simulated (paid from stock) and pasted, as `Materializer` pastes AI buildings; no builder is needed. A reading.
+  Design 7.6.
+- **D-O58 When a vanished order counts as built.** A work order that is gone counts as built only when at least 90% of
+  the blueprint's blocks (not air, not Structurize placeholders) stand. Otherwise raising stops ("removed"), and the
+  Sovereign or a Lord can resume without paying again. An order refused (outside the claim) and an unreadable blueprint
+  stop it too. A reading. Design 7.6, 7.7.
+- **D-O59 The raise fee in emerald items.** The fee is paid in emerald items from the player's inventory on the
+  Government page (like the charter, D-O25), by the Sovereign or a Lord only. Default kept; it changes when Emerald
+  Economy ships a player treasury. Design 7.7.
+- **D-O60 A simulated wall at materialization.** A simulated wall of an outpost that becomes a real colony is planned
+  again on real ground and keeps its whole level. Pieces of a level under way are rebuilt. If no real plan holds the
+  level, the simulated plan is kept and never pasted (reason "estimate_kept"). A reading. Design 7.6.
+
+The repair action (design 7.9), the `outpost wall <id> raise|repair` admin lines and the in-game check list move to part
+3b.
+
+PR #79 merged 2026-12-07 (merge bfd3001), CI green, 36 of 36 GameTests, after fix commit b4154e7 (a blueprint dirt block
+over any `#minecraft:dirt` block counts as standing; R-O41).
+
+## Phase 2b part 3b readings and defaults (ours, flagged)
+
+- **D-O61 Repair of a player's outpost.** The Sovereign or a Lord asks for a check on the Government page (no fee);
+  damaged pieces (below the 90% rule) get builder work orders before any raise; the builder asks for the blocks. A
+  reading of design 7.9 ("repair action that re-queues a damaged segment's work order").
+- **D-O62 AI outposts repair themselves.** A check every dawn, at most `wallPiecesPerDay` (2) pieces re-pasted a day,
+  free of stock or treasury cost. Simplification (labelled): the materials of a repair are not charged.
+- **D-O63 A damaged piece keeps its level.** The wall level and defense rating do not drop while it waits (R-O6
+  unchanged: damage is not read into the rating).
+
+R-O39 (no real builder in CI) is still open: it is on the in-game check list (design 18.1). R-O35 and R-O36 stay
+"partly" (GameTests load and paste; Scott has not seen them in game).
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -235,6 +286,9 @@ When an AI outpost raises its wall (its rule) is part 2's decision, under the ne
   break a wall without an open gate path. Wall damage is not read back into the defense rating; a repair action re-queues a
   segment's work order, and whether a decoration order skips blocks already in place is `UNVERIFIED`. Raids need an
   important player online, so outposts are not raided while their members are away.
+  2026-12-07, Phase 2b part 3b: repair exists (design 7.9: "Check wall" and builder repair orders for a player's
+  outpost, dawn checks and free re-pastes for an AI one), but damage is still not read into the rating (D-O63). Whether
+  the builder skips blocks already in place: R-O42.
 - **R-O7 Unloaded simulation.** A real outpost's builders work only while it is loaded, so its wall grows only then; supply
   and morale run on the records every dawn whether loaded or not. Unloaded AI outposts plan their wall on estimated heights
   and are re-planned with real terrain at materialization (nothing was built in the world before that). No chunk is
@@ -327,9 +381,31 @@ When an AI outpost raises its wall (its rule) is part 2's decision, under the ne
   Design 2.2.
 - **R-O35 Wall blueprints not seen in game.** The 62 segment blueprints are generated and not yet seen in game (shape,
   rotation, anchor). Part 2's GameTest pastes them; an in-game look is listed for Scott. Design 7.6.
+  2026-12-07, Phase 2b part 3a: partly. A GameTest now loads and pastes the blueprints; Scott has not seen them in game.
 - **R-O36 Pack discovery.** Whether Structurize discovers a jar pack whose folder is `walls/` under
   `blueprints/colonynations/`, next to Religion's `temples_<theme>/` packs, is checked only when part 2 pastes them (the
   same discovery as Colony Freight's pack). Design 7.6.
+  2026-12-07, Phase 2b part 3a: partly. A GameTest now loads every segment and tower path from its pack and pastes the
+  blueprints; Scott has not seen them in game.
+- **R-O37 Built levels not pasted.** An abstract outpost that materializes keeps its built levels in the plan, but no
+  wall blocks are pasted until part 3. Its rating counts only while it is abstract (a real outpost's rating is part 3).
+  Design 7.6, 7.8.
+  2026-12-07, Phase 2b part 3a: resolved by D-O60. The carried pieces are pasted by `OutpostWallWorks`; a real
+  outpost's guards are counted at dawn, and a player's outpost is rated (design 7.8).
+- **R-O38 WallDay not soaked.** AI outposts are founded only by the admin command until Phase 4 (site selection), so no
+  soak exercises `WallDay` yet. Its cost is a loop over 31 to 50 loop cells per outpost-day. Design 7.6.
+- **R-O39 No real builder in CI.** No GameTest runs a real builder. Whether a MineColonies builder takes, resources and
+  finishes a Colony Nations wall decoration order (and how it handles the footing rows and
+  `structurize:blocksubstitution`) is an in-game check for Scott. Design 7.6.
+- **R-O40 Pastes in view.** A simulated piece is pasted while players may watch (blocks appear), as with `Materializer`.
+  Design 7.6.
+- **R-O41 Blocks only.** The 90% check compares blocks, not block states, so a player who rebuilt a piece by hand with
+  the same blocks passes. Like Structurize's own placement (`BlockUtils.areBlockStatesEqual`, `BlockUtils.java:369`), a
+  blueprint dirt block counts as standing over any `#minecraft:dirt` block (grass under the bank). Design 7.6.
+- **R-O42 Repair may cost the whole piece.** Repair costs the whole piece if a MineColonies builder does not skip blocks
+  already in place (`UNVERIFIED`; the in-game check list asks Scott to watch it, design 18.1 step 5). Design 7.9.
+- **R-O43 Simulated pieces of a player's outpost.** Pieces of a player's outpost made by the simulation before 3b (none
+  expected: player outposts never had simulated pieces) would now get builder orders instead of pastes. Design 7.6.
 
 ## `UNVERIFIED` items
 
@@ -342,7 +418,7 @@ When an AI outpost raises its wall (its rule) is part 2's decision, under the ne
 | In-game effect of trimming claims | not needed: claims are not trimmed (D-O1) | D-O1, R-O2 |
 | Client rendering of a pack generated at runtime | one shipped blueprint set per style | D-O14, R-O12 |
 | Palette Swap's data format | not used | D-O14 |
-| Whether a decoration work order skips blocks already in place (repair) | re-queue the whole segment | R-O6 |
+| Whether a decoration work order skips blocks already in place (repair) | re-queue the whole segment | R-O6, R-O42 (2026-12-07, Phase 2b part 3b: repair built; the in-game check list asks Scott to watch it, design 18.1) |
 | `colonyfreight` API for cross-colony freight | abstract supply | D-O16 |
 | MineColonies removing long-inactive colonies | none needed unless it exists | R-O15 |
 | Whitelist ids for the Trading Post, missionary building, Logistics Depot | entries off until the modules exist | design 5.4 |

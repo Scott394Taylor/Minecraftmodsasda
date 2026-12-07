@@ -27,6 +27,29 @@ public final class OutpostRecord
     public double paid;
     /** 0 none, 1 palisade, 2 stone, 3 towers (design 7.7; Phase 2b). */
     public int wallLevel;
+    /**
+     * Phase 2b part 2 (design 7.7): the level the wall is being raised to; above {@link #wallLevel} while building, the fee
+     * for it paid. 0 = nothing started.
+     */
+    public int wallTarget;
+    /**
+     * Phase 2b part 3 (design 7.6): the MineColonies work order of the wall piece being built by the outpost's builder
+     * (0 = none), the loop cell it builds (-1 = none) and the level it builds it at.
+     */
+    public int wallOrder;
+    public int wallOrderCell = -1;
+    public int wallOrderLevel;
+    /** Phase 2b part 3b (design 7.9): the order puts back a damaged piece (no raise under way needs it). */
+    public boolean wallOrderRepair;
+    /** Phase 2b part 3b (design 7.9): pieces found damaged by the last wall check; -1 = never checked. */
+    public int wallDamaged = -1;
+    /**
+     * Phase 2b part 3: why raising the wall stopped (a lang key suffix: {@code removed}, {@code refused},
+     * {@code blueprint}), or null while it goes on. A stopped raise is resumed without a new fee.
+     */
+    public String wallStop;
+    /** Phase 2b part 3 (design 7.8): guards of a real outpost at the last count ({@code IJob#isGuard}); -1 = not counted. */
+    public int guards = -1;
     /** Defense rating of design 7.8 (Phase 2b). */
     public double defense;
     /** Supply state of design section 8 (Phase 3); -1 = not yet run. */
@@ -72,6 +95,13 @@ public final class OutpostRecord
             purpose = "player";
         }
         wallLevel = Math.max(0, Math.min(3, wallLevel));
+        wallTarget = Math.max(0, Math.min(3, wallTarget));
+        wallOrder = Math.max(0, wallOrder);
+        wallOrderCell = wallOrder == 0 ? -1 : Math.max(-1, wallOrderCell);
+        wallOrderLevel = Math.max(0, Math.min(3, wallOrderLevel));
+        guards = Math.max(-1, guards);
+        wallDamaged = Math.max(-1, wallDamaged);
+        wallOrderRepair = wallOrderRepair && wallOrder != 0;
         if (placeHutsOff == null)
         {
             placeHutsOff = new ArrayList<>();

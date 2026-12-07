@@ -1107,6 +1107,14 @@ public final class GovernmentService
                 status = foundOutpost(player, self);
                 page = "outposts";
             }
+            case "outpost_wall", "outpost_wall_resume" -> {
+                status = raiseWall(player, self, q.length > 2 ? q[2] : "", verb.endsWith("_resume"));
+                page = "outposts";
+            }
+            case "outpost_wall_check" -> {
+                status = checkWall(player, self, q.length > 2 ? q[2] : "");
+                page = "outposts";
+            }
             case "reserve" -> {
                 if (self.gov != null)
                 {
@@ -1300,6 +1308,7 @@ public final class GovernmentService
             rows.add(Row.line(Component.translatable("colonynations.gov.outposts.row", o.name, parent == null ? "-" : parent.name,
                 String.valueOf(Outposts.huts(state(), o)), String.valueOf(set.buildingCap()), String.valueOf(o.population),
                 String.valueOf(Outposts.populationCap(o)))));
+            wallRows(rows, player, self, o, r);
         }
         if (player == null)
         {
@@ -1327,6 +1336,153 @@ public final class GovernmentService
         }
         rows.add(Row.button(Component.translatable("colonynations.gov.outposts.found_line"), "gov:outpost_found",
             Component.translatable("colonynations.gov.outposts.found")));
+    }
+
+    /**
+     * Outposts Phase 2b part 3 (design 7.6, 7.7): the outpost's wall (level, pieces, rating), what is being built, why it
+     * stopped, and the "Raise wall" button with its price (Rule 9: the fee and the pieces the builder will ask blocks for).
+     */
+    private void wallRows(final List<Row> rows, final ServerPlayer player, final Nation self, final Settlement o, final OutpostRecord r)
+    {
+        if (r == null || r.wall == null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.unplanned", o.name)));
+            return;
+        }
+        final com.aexm.colonynations.outpost.wall.WallPlan p = r.wall;
+        final int level = com.aexm.colonynations.outpost.wall.WallBuild.level(p);
+        rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall", o.name, Component.translatable(wallLevelKey(level)),
+            String.valueOf(com.aexm.colonynations.outpost.wall.WallBuild.builtAt(p, Math.max(1, level))), String.valueOf(p.pieces()), fmt2(r.defense))));
+        if (!p.ok())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.blocked", String.valueOf(p.reason)), NationsViewPayload.WARN));
+            return;
+        }
+        final int repairs = com.aexm.colonynations.outpost.wall.WallPlace.toPlace(p).size();
+        final boolean raising = r.wallTarget > level;
+        if (raising)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.raising", Component.translatable(wallLevelKey(r.wallTarget)),
+                String.valueOf(r.wallTarget >= com.aexm.colonynations.outpost.wall.WallBuild.MAX_LEVEL ? com.aexm.colonynations.outpost.wall.WallBuild.towersBuilt(p)
+                    : com.aexm.colonynations.outpost.wall.WallBuild.builtAt(p, r.wallTarget)),
+                String.valueOf(r.wallTarget >= com.aexm.colonynations.outpost.wall.WallBuild.MAX_LEVEL ? p.towers.size() : p.pieces()))));
+        }
+        if (repairs > 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.repairs", o.name, String.valueOf(repairs))));
+        }
+        if (raising || repairs > 0)
+        {
+            final com.minecolonies.api.colony.IColony colony = RealColonies.colony(o);
+            if (colony != null && colony.getServerBuildingManager().getBuildings().values().stream().noneMatch(b -> b.getBuildingType() != null
+                && com.minecolonies.api.colony.buildings.ModBuildings.BUILDER_ID.equals(b.getBuildingType().getRegistryName().getPath())))
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.no_builder", o.name), NationsViewPayload.WARN));
+            }
+            if (r.wallStop != null)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.stop." + r.wallStop), NationsViewPayload.WARN));
+                if (player != null && com.aexm.colonynations.outpost.WallRaise.mayResume(self, player.getUUID().toString(), r))
+                {
+                    rows.add(Row.button(Component.translatable("colonynations.gov.outposts.wall.resume_line", o.name), "gov:outpost_wall_resume:" + o.id,
+                        Component.translatable("colonynations.gov.outposts.wall.resume")));
+                }
+            }
+        }
+        if (OutpostWallWorks.checking(o.id))
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.checking", o.name)));
+        }
+        else if (repairs == 0 && player != null && com.aexm.colonynations.outpost.WallRaise.mayCheck(self, player.getUUID().toString(), r))
+        {
+            rows.add(Row.button(r.wallDamaged < 0 ? Component.translatable("colonynations.gov.outposts.wall.check_line_never", o.name)
+                    : Component.translatable("colonynations.gov.outposts.wall.check_line", o.name, String.valueOf(r.wallDamaged)),
+                "gov:outpost_wall_check:" + o.id, Component.translatable("colonynations.gov.outposts.wall.check")));
+        }
+        if (raising)
+        {
+            return;
+        }
+        final int next = com.aexm.colonynations.outpost.WallRaise.next(r);
+        if (next <= 0 || player == null)
+        {
+            return;
+        }
+        final int fee = com.aexm.colonynations.outpost.WallRaise.fee(content().outpostRules(), r);
+        final int pieces = com.aexm.colonynations.outpost.wall.WallBuild.todo(p, next).size();
+        final double after = com.aexm.colonynations.outpost.wall.WallBuild.rating(content().outpostRules(), next,
+            next >= com.aexm.colonynations.outpost.wall.WallBuild.MAX_LEVEL ? p.towers.size() : com.aexm.colonynations.outpost.wall.WallBuild.towersBuilt(p),
+            com.aexm.colonynations.outpost.WallDay.guards(o, r), o.morale, r.readiness < 0 ? 1 : r.readiness);
+        rows.add(Row.button(Component.translatable("colonynations.gov.outposts.wall.raise_line", o.name, Component.translatable(wallLevelKey(next)),
+            String.valueOf(fee), String.valueOf(pieces), fmt2(after)), "gov:outpost_wall:" + o.id,
+            Component.translatable("colonynations.gov.outposts.wall.raise")));
+    }
+
+    private static String wallLevelKey(final int level)
+    {
+        return "colonynations.wall.level." + (level <= 0 ? "none"
+            : com.aexm.colonynations.data.WallStyleDef.LEVELS.get(Math.min(level, com.aexm.colonynations.data.WallStyleDef.LEVELS.size()) - 1));
+    }
+
+    /** The "Check wall" button (design 7.9): queues a wall check; damaged pieces then wait for the builder. No fee. */
+    private Component checkWall(final ServerPlayer player, final Nation self, final String id)
+    {
+        final Settlement o = state().settlement(id);
+        final OutpostRecord r = Outposts.isOutpost(o) && self.id.equals(o.nation) ? Outposts.record(state(), o) : null;
+        if (player == null || r == null)
+        {
+            return Component.empty();
+        }
+        if (!com.aexm.colonynations.outpost.WallRaise.mayCheck(self, player.getUUID().toString(), r))
+        {
+            return Component.translatable(Outposts.mayCharter(self, player.getUUID().toString()) ? "colonynations.gov.outposts.wall.check_refused"
+                : "colonynations.gov.outposts.wall.rank", o.name);
+        }
+        if (!OutpostWallWorks.requestCheck(service, o.id, Integer.MAX_VALUE))
+        {
+            return Component.translatable("colonynations.gov.outposts.wall.check_refused", o.name);
+        }
+        com.aexm.colonynations.ColonyNations.LOGGER.info("[colonynations] outpost {}: {} asks for a wall check", o.name, player.getGameProfile().getName());
+        return Component.translatable("colonynations.gov.outposts.wall.check_started", o.name);
+    }
+
+    /** The "Raise wall" and "Resume" buttons (design 7.7): checks again, takes the fee in emerald items, starts the level. */
+    private Component raiseWall(final ServerPlayer player, final Nation self, final String id, final boolean resume)
+    {
+        final Settlement o = state().settlement(id);
+        final OutpostRecord r = Outposts.isOutpost(o) && self.id.equals(o.nation) ? Outposts.record(state(), o) : null;
+        if (player == null || r == null)
+        {
+            return Component.empty();
+        }
+        final String uuid = player.getUUID().toString();
+        if (resume)
+        {
+            if (!com.aexm.colonynations.outpost.WallRaise.mayResume(self, uuid, r))
+            {
+                return Component.translatable("colonynations.gov.outposts.wall.rank");
+            }
+            com.aexm.colonynations.outpost.WallRaise.resume(r);
+            service.markDirty();
+            return Component.translatable("colonynations.gov.outposts.wall.resumed", o.name);
+        }
+        final int emeralds = player.getInventory().countItem(net.minecraft.world.item.Items.EMERALD);
+        final com.aexm.colonynations.outpost.WallRaise.Verdict v = com.aexm.colonynations.outpost.WallRaise.check(self, uuid, content().outpostRules(), r, emeralds);
+        final int fee = com.aexm.colonynations.outpost.WallRaise.fee(content().outpostRules(), r);
+        if (v != com.aexm.colonynations.outpost.WallRaise.Verdict.OK)
+        {
+            return Component.translatable("colonynations.gov.outposts.wall." + v.id(), String.valueOf(fee), String.valueOf(emeralds));
+        }
+        if (fee > 0)
+        {
+            player.getInventory().clearOrCountMatchingItems(st -> st.is(net.minecraft.world.item.Items.EMERALD), fee, player.inventoryMenu.getCraftSlots());
+            player.inventoryMenu.broadcastChanges();
+        }
+        final int level = com.aexm.colonynations.outpost.WallRaise.raise(r);
+        service.markDirty();
+        com.aexm.colonynations.ColonyNations.LOGGER.info("[colonynations] outpost {}: {} pays {} emeralds to raise the wall to level {}", o.name,
+            player.getGameProfile().getName(), fee, level);
+        return Component.translatable("colonynations.gov.outposts.wall.raised", o.name, Component.translatable(wallLevelKey(level)), String.valueOf(fee));
     }
 
     private static String distance(final double d)
@@ -1562,14 +1718,20 @@ public final class GovernmentService
             // Phase 7 part 3b (design section 26): say whether the institution acts in play yet.
             // Phase 7 part 3c (design section 27): the institutions' own rules can be switched off in the config.
             // Religion Phase 2b part 2: the temple exemption's rule lives in religion/Temples (Institutions.power calls it).
-            final boolean ruled = Institutions.RULES.contains(i.id) || com.aexm.colonynations.religion.Temples.EXEMPTION.equals(i.id);
+            // Capitals Phase 2 part 2: mitma's rule lives in capital/Mitma, switched by capitals.mitma and capitals.enabled
+            // instead of the institutions' switch.
+            final boolean mitma = com.aexm.colonynations.capital.Mitma.ID.equals(i.id);
+            final boolean ruled = Institutions.RULES.contains(i.id) || com.aexm.colonynations.religion.Temples.EXEMPTION.equals(i.id) || mitma;
+            final boolean on = mitma
+                ? com.aexm.colonynations.capital.Mitma.settings.enabled() && com.aexm.colonynations.capital.Capitals.settings.enabled()
+                : Institutions.active;
             final Component status = "waits".equals(i.status)
                 ? Component.translatable("colonynations.gov.institution_status.waits", Component.translatable("colonynations.factions_module." + i.module))
-                : ruled && !Institutions.active && !Institutions.DIVINE_KINGSHIP.equals(i.id)
+                : ruled && !on && !Institutions.DIVINE_KINGSHIP.equals(i.id)
                     ? Component.translatable("colonynations.gov.institution_status.off")
                 : Component.translatable("colonynations.gov.institution_status." + i.status);
             rows.add(Row.line(Component.translatable("colonynations.gov.institution_status", name, desc, status)));
-            if (ruled && Institutions.active && !"waits".equals(i.status))
+            if (ruled && on && !"waits".equals(i.status))
             {
                 rows.add(Row.line(Component.translatable("colonynations.gov.institution_effect", Component.translatable("colonynations.institution.effect." + i.id))));
             }

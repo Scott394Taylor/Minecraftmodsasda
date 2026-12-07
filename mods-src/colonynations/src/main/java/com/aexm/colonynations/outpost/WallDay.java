@@ -1,0 +1,169 @@
+package com.aexm.colonynations.outpost;
+
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.OutpostRulesDef;
+import com.aexm.colonynations.data.WallStyleDef;
+import com.aexm.colonynations.economy.treasury.Category;
+import com.aexm.colonynations.government.Treasury;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.outpost.wall.WallBuild;
+import com.aexm.colonynations.outpost.wall.WallPlan;
+import com.aexm.colonynations.settlement.BuildingRecord;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.util.MathUtil;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * One simulated day of an abstract AI outpost's wall (docs/outposts/design.md 7.6 to 7.8; Phase 2b part 2; pure). Called
+ * by {@code WorldSim.catchUp} once per simulated day after the economy:
+ * <ol>
+ *     <li>the AI rule (D-O54): with nothing being built and the wall below its purpose's highest level, the faction starts
+ *     the next level when its funds are at least {@code reserve} x the fee, and pays the fee (category OUTPOST);</li>
+ *     <li>building (D-O52, D-O55): up to {@code wallPiecesPerDay} pieces of the target level, paid from the outpost's
+ *     stock, then its parent's;</li>
+ *     <li>the rating (design 7.8): level, towers built, guards (D-O56), morale from the settlement, readiness from the
+ *     record once Phase 3 sets it, else 1. The caller adds it to {@code Settlement.defense}.</li>
+ * </ol>
+ */
+public final class WallDay
+{
+    private WallDay()
+    {
+    }
+
+    /** Guards of a simulated outpost (D-O56): 1 per guard tower (MineColonies: one guard each), barracks level, at most its people. */
+    public static int guards(final Settlement s)
+    {
+        int g = 0;
+        for (final BuildingRecord b : s.buildings)
+        {
+            if (b.level <= 0)
+            {
+                continue;
+            }
+            if ("guardtower".equals(b.type))
+            {
+                g += 1;
+            }
+            else if ("barracks".equals(b.type))
+            {
+                g += b.level;
+            }
+        }
+        return Math.max(0, Math.min(g, s.population));
+    }
+
+    /**
+     * Guards for the rating: a real outpost's counted guards ({@code OutpostRecord.guards}, Phase 2b part 3, from
+     * {@code IJob#isGuard}) when counted, else {@link #guards(Settlement)}.
+     */
+    public static int guards(final Settlement s, final OutpostRecord r)
+    {
+        if (r != null && r.guards >= 0 && s.state == com.aexm.colonynations.settlement.SettlementState.REAL)
+        {
+            return r.guards;
+        }
+        return guards(s);
+    }
+
+    /** The wall style of the outpost's faction (design 12.2, D-O13). */
+    public static WallStyleDef style(final Content content, final Nation n)
+    {
+        return content.wallStyle(n == null ? null : n.culture, n == null ? null : n.government);
+    }
+
+    /**
+     * The AI rule (D-O54): starts the next level when nothing is being built, the plan is ok, the level is below the
+     * purpose's highest and funds cover reserve x fee. Returns true when a level was started (fee paid).
+     */
+    public static boolean decide(final WorldState state, final Content content, final Nation n, final OutpostRecord r, final long day)
+    {
+        if (n == null || !n.isAi() || r == null || r.wall == null || !r.wall.ok())
+        {
+            return false;
+        }
+        final OutpostRulesDef rules = content.outpostRules();
+        final int level = WallBuild.level(r.wall);
+        final int next = level + 1;
+        if (r.wallTarget > level || next > rules.wallAi.maxLevel(r.purpose) || !WallBuild.canRaise(r.wall, next))
+        {
+            return false;
+        }
+        final double fee = rules.wallFee(next);
+        if (Treasury.funds(state, n, day) + 1e-9 < fee * rules.wallAi.reserve(next))
+        {
+            return false;
+        }
+        final double paid = fee <= 0 ? 0 : Treasury.spend(state, n, fee, day, Category.OUTPOST);
+        if (paid + 1e-9 < fee)
+        {
+            return false;
+        }
+        r.wallTarget = next;
+        return true;
+    }
+
+    /**
+     * Builds today's pieces towards {@code r.wallTarget}; returns how many. A player's outpost is never built here: its
+     * builder builds the pieces through work orders (Phase 2b part 3). An AI outpost's simulated pieces are pasted in the
+     * world once it is a real colony with loaded chunks ({@code WallPlan.Cell.placed}).
+     */
+    public static int build(final WorldState state, final Content content, final Nation n, final Settlement s, final OutpostRecord r)
+    {
+        if (s.playerOwned || r.wall == null || r.wallTarget <= WallBuild.level(r.wall))
+        {
+            return 0;
+        }
+        final List<Map<String, Double>> stocks = new ArrayList<>();
+        stocks.add(s.stock);
+        final Settlement parent = r.parent == null ? null : state.settlement(r.parent);
+        if (parent != null && parent != s && !parent.playerOwned)
+        {
+            stocks.add(parent.stock);
+        }
+        final int built = WallBuild.simulateDay(r.wall, r.wallTarget, content.outpostRules(), style(content, n), stocks);
+        if (built > 0)
+        {
+            for (final Map<String, Double> st : stocks)
+            {
+                st.replaceAll((k, v) -> MathUtil.round2(v));
+            }
+        }
+        return built;
+    }
+
+    /** Sets {@code r.wallLevel} and {@code r.defense} (design 7.8) and returns the rating. */
+    public static double rate(final Content content, final Settlement s, final OutpostRecord r)
+    {
+        final WallPlan p = r.wall;
+        final int level = WallBuild.level(p);
+        r.wallLevel = level;
+        final double readiness = r.readiness < 0 ? 1 : r.readiness;
+        r.defense = MathUtil.round2(WallBuild.rating(content.outpostRules(), level, WallBuild.towersBuilt(p), guards(s, r), s.morale, readiness));
+        return r.defense;
+    }
+
+    /** The rating last recorded for an outpost ({@code OutpostRecord.defense}); 0 for any other settlement. */
+    public static double recorded(final WorldState state, final Settlement s)
+    {
+        final OutpostRecord r = Outposts.isOutpost(s) ? state.outposts.get(s.id) : null;
+        return r == null ? 0 : r.defense;
+    }
+
+    /** The whole day: decide, build, rate. Returns the rating to add to {@code Settlement.defense}; 0 for a non-outpost. */
+    public static double day(final WorldState state, final Content content, final Nation n, final Settlement s, final long day)
+    {
+        final OutpostRecord r = Outposts.isOutpost(s) ? state.outposts.get(s.id) : null;
+        if (r == null)
+        {
+            return 0;
+        }
+        decide(state, content, n, r, day);
+        build(state, content, n, s, r);
+        return rate(content, s, r);
+    }
+}
