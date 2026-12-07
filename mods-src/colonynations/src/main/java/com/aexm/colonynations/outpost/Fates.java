@@ -14,6 +14,7 @@ import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.util.MathUtil;
 import com.aexm.colonynations.war.Cession;
+import com.aexm.colonynations.war.War;
 import com.aexm.colonynations.war.Wars;
 
 import java.util.ArrayDeque;
@@ -28,9 +29,12 @@ import java.util.Set;
  * 1): capture (9.1), surrender (9.2), abandonment (9.3) and the charter into a full settlement (9.4). Pure: the server
  * ({@code core/OutpostService}) and the war code call it and post the events it leaves in {@link #drain()}.
  * <p>
- * Part 1 covers outposts without a real colony (simulated, never materialized). An outpost with a real MineColonies colony
- * (state REAL or MATERIALIZING) needs its colony's owner, ranks and citizens changed and waits for part 2: the checks
- * here refuse it ({@code real}).
+ * Part 1 covers outposts without a real colony (simulated, never materialized). Part 2 adds outposts with a real
+ * MineColonies colony (state REAL): the records move here, and the server ({@code core/OutpostFates}) hands the colony
+ * over (owner, ranks) or empties it (citizens home, ruins or removal) when it drains the {@link Change}s. Real colonies
+ * pass only while {@link Settings#realColonies} is on (the server turns it on); a colony being pasted (MATERIALIZING)
+ * never changes hands. A player's faction takes only real outposts; an AI takes a player's outpost only with
+ * {@link Settings#aiTakesPlayers} (D-O97). The charter of a real outpost waits for part 3 ({@code charterBlock} "real").
  */
 public final class Fates
 {
@@ -38,12 +42,22 @@ public final class Fates
     {
     }
 
-    /** Server config section {@code outposts} (design 16): {@code capture}, {@code charter}, {@code charterDays}, {@code charterEmeralds}. */
-    public record Settings(boolean capture, boolean charter, int charterDays, double charterEmeralds)
+    /**
+     * Server config section {@code outposts} (design 16): {@code capture}, {@code charter}, {@code charterDays},
+     * {@code charterEmeralds}, {@code aiCapturesPlayerOutposts} ({@code aiTakesPlayers}), {@code playerSurrender}; and
+     * {@code realColonies}, true only where a server can hand a real colony over (not a config key).
+     */
+    public record Settings(boolean capture, boolean charter, int charterDays, double charterEmeralds, boolean aiTakesPlayers,
+                           boolean playerSurrender, boolean realColonies)
     {
         public static Settings defaults()
         {
-            return new Settings(true, true, 10, 100);
+            return new Settings(true, true, 10, 100, true, false, false);
+        }
+
+        public Settings withRealColonies(final boolean on)
+        {
+            return new Settings(capture, charter, charterDays, charterEmeralds, aiTakesPlayers, playerSurrender, on);
         }
     }
 
@@ -75,7 +89,20 @@ public final class Fates
         }
     }
 
-    /** True when the outpost has a real colony (part 2 handles those). */
+    private static final List<Factions.Change> FACTION_PENDING = new ArrayList<>();
+
+    /** Faction changes of transfers made inside the war rules (part 2), for the server to post (events, capitals). */
+    public static List<Factions.Change> drainFactions()
+    {
+        synchronized (FACTION_PENDING)
+        {
+            final List<Factions.Change> out = new ArrayList<>(FACTION_PENDING);
+            FACTION_PENDING.clear();
+            return out;
+        }
+    }
+
+    /** True when the outpost has a real colony (or one being pasted). */
     public static boolean real(final Settlement s)
     {
         return s != null && (s.state == SettlementState.REAL || s.state == SettlementState.MATERIALIZING || s.colonyId >= 0);
@@ -86,12 +113,23 @@ public final class Fates
     /**
      * "If the captor's government allows outposts" (9.1): every government may hold outposts until the forms of Phase 5b
      * give a datapack {@code allowsOutposts: false} (D-O22), so this is the module and the {@code capture} switch, a
-     * standing captor, and part 1's limit to outposts without a real colony.
+     * standing captor and a standing outpost; a real colony only while {@code realColonies} is on and never while it is
+     * being pasted; a player's faction only a real one (it holds no simulated settlements); an AI a player's outpost only
+     * with {@code aiTakesPlayers} (D-O97).
      */
     public static boolean mayTake(final Settlement outpost, final Nation captor)
     {
-        return Outposts.settings.enabled() && settings.capture() && captor != null && !captor.ended() && Outposts.isOutpost(outpost)
-            && outpost.state != SettlementState.RUIN && !real(outpost);
+        if (!Outposts.settings.enabled() || !settings.capture() || captor == null || captor.ended() || !Outposts.isOutpost(outpost)
+            || outpost.state == SettlementState.RUIN || outpost.state == SettlementState.MATERIALIZING)
+        {
+            return false;
+        }
+        final boolean real = real(outpost);
+        if (real && !settings.realColonies() || !captor.isAi() && !real)
+        {
+            return false;
+        }
+        return !(outpost.playerOwned && captor.isAi() && !settings.aiTakesPlayers());
     }
 
     /**
@@ -146,12 +184,44 @@ public final class Fates
         };
     }
 
+    /** {@link #transfer} whose faction changes wait in {@link #drainFactions()} (for callers inside the war rules). */
+    public static void transfer(final WorldState state, final Content content, final Settlement outpost, final Nation from, final Nation to,
+                                final String how, final long day)
+    {
+        final List<Factions.Change> changes = new ArrayList<>();
+        transfer(state, content, outpost, from, to, how, day, changes);
+        synchronized (FACTION_PENDING)
+        {
+            FACTION_PENDING.addAll(changes);
+        }
+    }
+
+    /**
+     * 9.1, a player's faction against an AI outpost: after {@code captor} held the Town Hall area of {@code s} and the war
+     * counted the capture ({@code Sieges.captured}: +15 for its side), the outpost changes hands instead of staying
+     * occupied. False (it stays occupied) when {@link #mayTake} refuses or it is the loser's last settlement.
+     */
+    public static boolean capturedInWar(final WorldState state, final Content content, final War w, final Nation captor, final Nation loser,
+                                        final Settlement s, final long day)
+    {
+        if (w == null || !mayTake(s, captor) || loser == null || !loser.id.equals(s.nation) || Factions.holdings(state, loser).size() <= 1)
+        {
+            return false;
+        }
+        w.heldBy(captor.id).remove(s.id);
+        transfer(state, content, s, loser, captor, "captured", day);
+        return true;
+    }
+
     // ------------------------------------------------------------------------------------------------ 9.2 surrender
 
-    /** 9.2: an AI outpost whose garrison morale was below the supply rule's {@code lowMorale} on {@code surrenderDays} days in a row. */
+    /**
+     * 9.2: an outpost whose garrison morale was below the supply rule's {@code lowMorale} on {@code surrenderDays} days in a
+     * row; a player's faction's outpost only with {@code playerSurrender} (D-O16).
+     */
     public static boolean givesUp(final OutpostRulesDef rules, final Nation owner, final OutpostRecord r)
     {
-        return owner != null && owner.isAi() && r != null && r.lowMoraleDays >= Math.max(1, rules.fate.surrenderDays);
+        return owner != null && (owner.isAi() || settings.playerSurrender()) && r != null && r.lowMoraleDays >= Math.max(1, rules.fate.surrenderDays);
     }
 
     /**
@@ -180,16 +250,32 @@ public final class Fates
         return best;
     }
 
-    /**
-     * 9.2 surrender to {@code captor}: the faction record moves (the loser keeps the outpost's ruin of nothing: the
-     * settlement itself changes hands), {@link #taken}, and the loser gets the {@code settlement_lost} casus belli.
-     */
+    /** 9.2 surrender to {@code captor}: a {@link #transfer} with how "surrendered". */
     public static void surrender(final WorldState state, final Content content, final Settlement outpost, final Nation owner, final Nation captor,
                                  final long day, final List<Factions.Change> changes)
     {
-        Factions.moveSettlement(state, owner, captor, outpost.id, day, changes);
-        lost(state, content, owner.id, captor.id, day);
-        taken(state, outpost, owner.id, "surrendered", day);
+        transfer(state, content, outpost, owner, captor, "surrendered", day, changes);
+    }
+
+    /**
+     * 9.1 "Transfer" outside a peace (a surrender, a player's capture of an AI outpost, an AI's won siege of a player's
+     * outpost): the faction record moves with {@code Factions.moveSettlement}, the loser gets the {@code settlement_lost}
+     * casus belli, the settlement is a player's colony exactly when its new faction is a player's (owner: that faction's
+     * Sovereign), and the record is
+     * {@link #taken}. An outpost that was its faction's capital passes the capital on as a cession does
+     * ({@code Factions.checkCapitals}, agreed with the Capitals thread). A real colony is handed over by the server when it
+     * drains the change. The caller checks {@link #mayTake} and posts {@code changes}.
+     */
+    public static void transfer(final WorldState state, final Content content, final Settlement outpost, final Nation from, final Nation to,
+                                final String how, final long day, final List<Factions.Change> changes)
+    {
+        Factions.moveSettlement(state, from, to, outpost.id, day, changes);
+        changes.addAll(Factions.checkCapitals(state, day));
+        lost(state, content, from.id, to.id, day);
+        outpost.playerOwned = !to.isAi();
+        // A player's faction holds it through its Sovereign (as Factions.ensureDefaults sets for its colonies).
+        outpost.ownerUuid = to.isAi() ? null : to.ownerUuid;
+        taken(state, outpost, from.id, how, day);
     }
 
     /** Casus belli {@code claim} gets its source (10.4): the faction that lost an outpost holds {@code settlement_lost} against the holder. */
@@ -207,23 +293,35 @@ public final class Fates
     }
 
     /**
-     * 9.3 for an outpost without a real colony: its people and stores go home to the parent (the owner's nearest standing
-     * non-outpost settlement when the parent is gone; with none they stay in the ruin), the settlement becomes a RUIN and
-     * leaves the per-faction count; the record stays (state RUIN). {@code reason}: abandoned, surrendered (nobody to take
-     * it), unpaid. Returns false when the outpost has a real colony (part 2) or is already a ruin.
+     * Where an abandoned outpost's people go (9.3): its parent while that is a standing non-outpost settlement of the same
+     * faction, else the owner's nearest standing non-outpost settlement; null when there is none.
+     */
+    public static Settlement home(final WorldState state, final Settlement outpost)
+    {
+        final OutpostRecord r = Outposts.record(state, outpost);
+        final Settlement home = r == null || r.parent == null ? null : state.settlement(r.parent);
+        if (home == null || home.state == SettlementState.RUIN || Outposts.isOutpost(home) || outpost.nation == null || !outpost.nation.equals(home.nation))
+        {
+            return Outposts.nearestParent(state, outpost);
+        }
+        return home;
+    }
+
+    /**
+     * 9.3: the settlement becomes a RUIN and leaves the per-faction count; the record stays (state RUIN) and a wall level
+     * being raised is dropped. Without a real colony its people and stores go home ({@link #home}; with none they stay in
+     * the ruin). A real colony's citizens are moved by the server when it drains the change ({@code abandonMode} RUINS or
+     * REMOVE, part 2). {@code reason}: abandoned, surrendered (nobody to take it), unpaid. Returns false when it is no
+     * outpost, already a ruin, or a colony being pasted.
      */
     public static boolean abandon(final WorldState state, final Settlement outpost, final String reason, final long day)
     {
-        if (!Outposts.isOutpost(outpost) || outpost.state == SettlementState.RUIN || real(outpost))
+        if (!Outposts.isOutpost(outpost) || outpost.state == SettlementState.RUIN || outpost.state == SettlementState.MATERIALIZING)
         {
             return false;
         }
         final OutpostRecord r = Outposts.record(state, outpost);
-        Settlement home = r == null || r.parent == null ? null : state.settlement(r.parent);
-        if (home == null || home.state == SettlementState.RUIN || Outposts.isOutpost(home) || outpost.nation == null || !outpost.nation.equals(home.nation))
-        {
-            home = Outposts.nearestParent(state, outpost);
-        }
+        final Settlement home = real(outpost) ? null : home(state, outpost);
         if (home != null)
         {
             home.population += Math.max(0, outpost.population);

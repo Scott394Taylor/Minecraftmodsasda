@@ -567,7 +567,10 @@ public final class WarService
                 }
                 case CAPTURED -> {
                     captures.remove(c.town);
-                    announce(Sieges.captured(state, w, own, ai, t, state.day), state.day);
+                    final Wars.News news = Sieges.captured(state, w, own, ai, t, state.day);
+                    // Outposts Phase 5a part 2 (docs/outposts/design.md 9.1): an outpost changes hands instead of staying occupied.
+                    com.aexm.colonynations.outpost.Fates.capturedInWar(state, content(), w, own, ai, t, state.day);
+                    announce(news, state.day);
                     service.markDirty();
                 }
                 case CONTESTED -> {
@@ -909,6 +912,8 @@ public final class WarService
         // Capitals Phase 2 (docs/capitals/design.md 15.3): a ceded settlement and a capital an enemy now holds change
         // factions and capitals at once, not at the next dawn.
         service.factions().post(com.aexm.colonynations.war.Cession.drain());
+        // Outposts Phase 5a part 2: outposts that changed hands in the war rules (a player's capture, an AI's siege).
+        service.factions().post(com.aexm.colonynations.outpost.Fates.drainFactions());
         if (NationsConfig.factions() && switch (n.kind())
         {
             case SIEGE_WON, CAPTURED, LIBERATED, PEACE, ULTIMATUM_ACCEPTED -> true;
