@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.aexm.colonynations.mixin.citizen",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CitizenAIServiceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1561,7 +1561,8 @@ public final class GovernmentService
             }
             // Phase 7 part 3b (design section 26): say whether the institution acts in play yet.
             // Phase 7 part 3c (design section 27): the institutions' own rules can be switched off in the config.
-            final boolean ruled = Institutions.RULES.contains(i.id);
+            // Religion Phase 2b part 2: the temple exemption's rule lives in religion/Temples (Institutions.power calls it).
+            final boolean ruled = Institutions.RULES.contains(i.id) || com.aexm.colonynations.religion.Temples.EXEMPTION.equals(i.id);
             final Component status = "waits".equals(i.status)
                 ? Component.translatable("colonynations.gov.institution_status.waits", Component.translatable("colonynations.factions_module." + i.module))
                 : ruled && !Institutions.active && !Institutions.DIVINE_KINGSHIP.equals(i.id)

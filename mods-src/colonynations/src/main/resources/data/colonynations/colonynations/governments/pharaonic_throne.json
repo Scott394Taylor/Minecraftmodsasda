@@ -63,8 +63,7 @@
     {
       "id": "temple_exemption",
       "source": "S5",
-      "status": "waits",
-      "module": "07"
+      "status": "mechanic"
     },
     {
       "id": "crown_estate_captives",

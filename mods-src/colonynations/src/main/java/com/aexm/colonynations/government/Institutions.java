@@ -359,7 +359,7 @@ public final class Institutions
         return MathUtil.clamp(0.5 + 0.5 * Math.max(0, produced) / need, LEVY_MIN, LEVY_MAX);
     }
 
-    /** What the institutions do to one settlement's power in war (rice assessment, timar). */
+    /** What the institutions do to one settlement's power in war (rice assessment, timar, temple exemption). */
     public static double power(final Content content, final Nation n, final Settlement s)
     {
         double f = 1;
@@ -371,6 +371,8 @@ public final class Institutions
         {
             f *= TIMAR_POWER;
         }
+        // Religion Phase 2b part 2 (spec 07, docs/religion/design.md 16.5): the temple exemption keeps the clergy out of the levy.
+        f *= com.aexm.colonynations.religion.Temples.levyFactor(content, n, s);
         return f;
     }
 
