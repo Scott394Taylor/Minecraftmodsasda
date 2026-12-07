@@ -1231,7 +1231,7 @@ paths:
   (`gui/core_info.xml`; "Open in the Faction panel" -> `WindowFactions.openOn(faction, "capital")`), producer
   `CapitalHutModules.CORE_INFO` (key `colonynations_core_info`, after the housing modules) on the Palace and every core
   hut. `CoreViewTest` (3); GameTest 7 stages PAGE and DEMOLISHED. Phase 5 complete; next Phase 6 (blueprints).
-- Capital Settlements (spec 08) Phase 6 part 1, the core buildings' blueprints (0.85.0-capitals6, PR pending, CI
+- Capital Settlements (spec 08) Phase 6 part 1, the core buildings' blueprints (0.86.0-capitals6, PR pending, CI
   pending; capitals design 15.17, D-C70 to D-C72, R-C64 to R-C66): one neutral `default` plan per core building (game
   choice, no historical claim; documented forms wait for part 2, D-C70). `tools/capitalgen`: `huts.py` `CORE_WORK`
   (jobs in the datapack's order, a work block per job, D-C71; `CAPITAL`, `CORE`, `work_block`, `work_blocks`,
@@ -1241,7 +1241,7 @@ paths:
   (D-C72); 615 digests, the 390 older ones unchanged. Java: `capital/CoreHuts.FORMS` and `path(core, form, level)`,
   `capital preview` takes the core ids, `CapitalHutsTest` (615 paths), GameTest `theCoreBlueprintsLoadFromTheJar`
   (batch `colonynations_coreblueprints`). R-C61 resolved.
-- Capital Settlements (spec 08) Phase 6 part 2, documented forms of the core buildings (0.85.0-capitals6, same PR as
+- Capital Settlements (spec 08) Phase 6 part 2, documented forms of the core buildings (0.86.0-capitals6, same PR as
   part 1, PR pending, CI pending; capitals design 15.19, D-C73, R-C67): a government form only where HB 21 quotes a
   physical description with a source id AND the government unlocks the building (`core_unlocks/<gov>.json`); sizes and
   part order are game choices. `archetypes.py` `CORE_FORMS` (functions `<gov>_<building>`): 21 forms, 315 blueprints (V1

@@ -775,7 +775,7 @@ check every addon still needs.
   two-press "Demolish" (the hut is taken down, the cooldown and the replacement cost follow), and a read-only "Core
   Buildings" tab on the Palace and every core hut that opens the page. Phase 5 is complete. Next: Phase 6 (the 15 core
   buildings' blueprints through `tools/capitalgen`).
-- Capital Settlements (spec 08) Phase 6 part 1, the core buildings' blueprints (0.85.0-capitals6, PR pending, CI
+- Capital Settlements (spec 08) Phase 6 part 1, the core buildings' blueprints (0.86.0-capitals6, PR pending, CI
   pending; capitals design 15.17, D-C70 to D-C72, R-C64 to R-C66): the generator `tools/capitalgen` gained the 15 core
   buildings (a work block per job, job slots 1, 1, 2, 2, 3, racks, no beds) and one neutral `default` plan for each,
   drawn from what the building is for with no historical claim. 15 buildings x 3 packs x 5 levels = 225 new
@@ -785,7 +785,7 @@ check every addon still needs.
   unchanged. Java: `CoreHuts.FORMS` and `path`, `/colonynations capital preview` takes the core building ids,
   `CapitalHutsTest` holds all 615 paths, new GameTest `CoreHutGameTests#theCoreBlueprintsLoadFromTheJar` loads the 225.
   R-C61 is resolved. Check list: design 15.18.
-- Capital Settlements (spec 08) Phase 6 part 2, documented forms of the core buildings (0.85.0-capitals6, same PR as
+- Capital Settlements (spec 08) Phase 6 part 2, documented forms of the core buildings (0.86.0-capitals6, same PR as
   part 1, PR pending, CI pending; capitals design 15.19, D-C73, R-C67): 21 government forms, each only where Historical
   Basis 21 quotes a physical description with a source id and the government unlocks the building (for example the Polis
   shipsheds, Marienburg, the Suleymaniye). 315 more blueprints (21 x 3 packs x 5 levels), all passing V1 to V7 on the
