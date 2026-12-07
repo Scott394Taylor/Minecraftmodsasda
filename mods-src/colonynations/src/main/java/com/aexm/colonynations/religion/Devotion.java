@@ -10,8 +10,8 @@ import com.aexm.colonynations.util.MathUtil;
  * d = d + clamp(rate (T - d), -2, +2)
  * c = min(1, clergy (8 + 4 L) / A)
  * </pre>
- * Game numbers, not historical claims. Phase 1 has no clergy hut yet (Phase 2a) and no customs (Phase 2b), so c = L =
- * B_customs = 0 and devotion settles at 20 plus the faction's traits.
+ * Game numbers, not historical claims. Since Phase 2a the clergy of a settlement's temples give c and L to its state
+ * religion's adherents ({@link #capacity}); customs (Phase 2b) are still 0.
  */
 public final class Devotion
 {
@@ -29,6 +29,26 @@ public final class Devotion
 
     private Devotion()
     {
+    }
+
+    /** Adherents one temple's clergy serve: each worker {@code 8 + 4 L} (design 3.2). */
+    public static double capacity(final int clergy, final int level)
+    {
+        return clergy <= 0 ? 0 : clergy * (8.0 + 4.0 * Math.max(0, level));
+    }
+
+    /** {@code c = min(1, capacity / A)}: 0 without clergy, 1 for a settlement with clergy and no adherents. */
+    public static double coverage(final double capacity, final int adherents)
+    {
+        if (capacity <= 0)
+        {
+            return 0;
+        }
+        if (adherents <= 0)
+        {
+            return 1;
+        }
+        return Math.min(1.0, capacity / adherents);
     }
 
     public static double coverage(final int clergy, final int level, final int adherents)

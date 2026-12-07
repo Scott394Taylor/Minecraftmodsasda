@@ -4,11 +4,11 @@ Rule 11: every `UNVERIFIED` item and every open design question is listed here; 
 and are flagged. D-R = decisions (Scott's, the spec's defaults, or ours), R-R = risks. Sections: [design.md](design.md),
 history: [historical-basis.md](historical-basis.md) (F sources), code: [ground-truth.md](ground-truth.md) (GT).
 
-## Question for Scott
+## Scott's decisions
 
-| Id | Question | Default kept until he answers |
+| Id | Question | Scott's answer |
 |---|---|---|
-| D-R1 | MineColonies has no API for a new citizen activity (GT Q2.7). Should citizens walk to services and festivals through a new Mixin into `CitizenAI#calculateNextState`? (decision card, 2026-12-07) | No Mixin: the clergy hold services through their own AI, other citizens lose work time through MineColonies' own pause (`ICitizen#setPaused`) and visit the temple through its `leisure` controller (design 5.4). D-T1's limit of two Mixins stays. |
+| D-R1 | MineColonies has no API for a new citizen activity (GT Q2.7). Should citizens walk to services and festivals through a new Mixin into `CitizenAI#calculateNextState`? (decision card, 2026-12-07) | **Decided 2026-12-07 03:41 UTC: "Add one Mixin for services".** One Mixin into MineColonies' citizen AI makes citizens walk to the temple at service and festival times (the card said: looks stronger, more risk on updates). It is the only Mixin besides D-T1's two Xaero map Mixins; built in Phase 2b, listed in `docs/01-architecture.md` section 6 and `CLAUDE.md` when it lands. The fallback of design 5.4 (pause and leisure) stays as the path when the Mixin cannot apply. |
 
 ## The spec's open decisions (defaults kept, flagged)
 
@@ -43,6 +43,9 @@ history: [historical-basis.md](historical-basis.md) (F sources), code: [ground-t
 | D-R23 | (Phase 1) Default policies: Monarchy starts with `toleration`, the Ecclesiastical Principality with `conversion_pressure` (the first of their two rows in section 6.3); the others with their one row, or `toleration` (D-R15). | Section 6.3 allows two policies for both and names no starting one; the first row is a game choice, and Phase 1 reads a policy only for `k`. |
 | D-R24 | (Phase 1) The Sultanate's non-Muslim subjects are one group, `other` ("Other faiths"), starting at `government.sultanate.protectedShare` (0.3), and everyone outside the state religion counts as protected for the jizya and the levy. | Jews and Christians paid jizya for protection and freedom of worship (F229); neither Orthodox Christianity nor Judaism is one of this module's traditions, so they are not modelled by name. The 0.3 start is the existing game number (Government Phase 7). Treating every non-Muslim as protected is a simplification. |
 | D-R25 | (Phase 1) The "pious personality" of design 3.2 is the government trait `pious` (+3); the leader trait is `pious_leader` (+5). | No personality with that id exists in the data; the government trait does. |
+| D-R26 | (Phase 2a) A temple serves the settlement's state religion: its clergy give `c` and `L` to that tradition's adherents only, whatever form the player built. Minority temples come with congregations (Phase 3). | Design 3.2 counts clergy "of the tradition"; until congregations exist, a settlement's only clergy are the state religion's. |
+| D-R27 | (Phase 2a) The 55 blueprints follow the documented layouts of design 4.3, but sizes, materials and decoration are game choices (for example thatch as hay blocks on the Inca courtyard buildings, stone bricks for the Maya pyramid, sandstone for Venice's churches). The packs' descriptions say so. | Rule 1: label simplifications; vanilla blocks only (GT unverified 5). |
+| D-R28 | (Phase 2a) The clergy job uses the teacher's model, the Military Order's priest-brothers the noble's (design 4.1, D-R18); the look follows the colony's faction at the last daily run and shows from the citizen's next job change or reload. | MineColonies reads the model when the job is set (`CitizenJobHandler`); no texture or Mixin needed. |
 
 ## Risks
 
@@ -50,7 +53,7 @@ history: [historical-basis.md](historical-basis.md) (F sources), code: [ground-t
 |---|---|---|
 | R-R1 | `UNVERIFIED` history rows: Latin Christianity 27 (for example Friday and Advent fasts, monastic brewing, Venetian parish clergy, coarbs after 1250, Christburg's ban on pagan rites), Utraquism 3, Norse 3, Tokugawa 2, Egyptian 3 (including whether it proselytized and its policy toward others), Inca 4 (villac umu as title or name), Greek 1, Maya 3, Islam 3 (Ottoman missions abroad, founding abroad) | No mechanic is built on an `UNVERIFIED` row; data cites F ids and the validator checks them. Listed per tradition in section 20. |
 | R-R2 | How often idle citizens visit a `leisure` controller (5% chance, then a 1-in-4 branch, GT Q2.5) | Measured in Phase 2b; the visible crowd is decoration, the effects do not depend on it. |
-| R-R3 | A real "attend service" state needs a Mixin (D-R1) | Asked Scott; default none. |
+| R-R3 | A real "attend service" state needs a Mixin (D-R1) | Scott chose the Mixin (D-R1); built in Phase 2b with the pause-and-leisure fallback. |
 | R-R4 | A style pack inside the jar being listed and placed in game is `UNVERIFIED` (Colony Freight's docs say the same) | Phase 2a checks it in a GameTest or lists it for Scott; fallback: Colony Freight's scan-tool plan. |
 | R-R5 | Pauses can clash with a player's own pause or Colony Relations' leave days | Religion records whom it paused and never unpauses anyone else; it skips citizens already paused. |
 | R-R6 | Removing the mod: the hut blocks vanish, MineColonies skips the unknown building and loads the clergy without a job (GT Q1.12) | Documented in the PR and the README; no items are deleted except the hut block itself (as Colony Freight's R19). |
@@ -71,6 +74,8 @@ history: [historical-basis.md](historical-basis.md) (F sources), code: [ground-t
 | R-R21 | Children's parents in MineColonies citizen data are `UNVERIFIED` for the tradition of newborns | Resolved in Phase 1: MineColonies keeps the parents' names (`ICitizenData#getParents()`, `api/colony/ICitizenData.java:304`); the child takes the tradition of a parent found by name in the same colony, else the state religion (design 12). Two citizens with one name in a colony can mix up a parent. |
 | R-R22 | A reform or revolution to a government of another religion moves the state religion at once while the people keep theirs (conversion is Phase 3), so the faction's share drops to the old minority and Stability loses up to 10 x k (7.5 under toleration). | Design 9.4 asks for this cost; Phase 3's conversion lets the share recover. Watch it in the Phase 5b soak. |
 | R-R23 | A simulated town's groups grow and shrink in proportion, so deaths, births, the Sultanate's levy and migration take from every group alike. | Phase 3 (migration, conversion) moves people between groups on purpose; until then a levy does not single out the protected group (D-R24). |
+| R-R24 | (Phase 2a) The temple blueprints are generated and checked only by rules (hut at (1, 1, 1), each level contains the one below, vanilla blocks) and by loading in the GameTest; nobody has looked at them in game yet. A builder may also find a level costly: level 5 is up to 29 blocks wide (Tokugawa temple and shrine) or 25 long (Egyptian precinct, Greek temenos). | Listed for Scott to look at in game; the generator can change sizes without touching code. |
+| R-R25 | (Phase 2a) Two clergy look lookups use the colony id only, so a Military Order colony in another dimension with the same id as an overworld colony would give that colony's clergy the noble's look. | Cosmetic; Scott plays one dimension. |
 
 ## `UNVERIFIED` code items (from GT, with fallbacks)
 

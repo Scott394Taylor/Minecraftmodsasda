@@ -1,4 +1,5 @@
 {
+  "block.colonynations.blockhuttemple": "Temple",
   "colonynations.captives.history.exchanged": "%1$s captives exchanged at the peace",
   "colonynations.captives.history.fled": "%1$s captives fled",
   "colonynations.captives.history.freed": "%1$s captives freed",
@@ -3887,6 +3888,9 @@
   "colonynations.war_room.sovereign_only": "Only your faction's Sovereign declares war, answers ultimatums and makes peace.",
   "colonynations.war_room.strength": "Strength: your side %1$s; their side %2$s (an estimate).",
   "colonynations.war_room.war": "At war with %1$s: goal %2$s (casus belli: %3$s), since day %4$s; war score %5$s from your side (%6$s).",
+  "com.colonynations.building.cn_temple": "Temple",
+  "com.colonynations.building.cn_temple.desc": "The house of worship of the colony's state religion. Its clergy raise devotion; its form follows the tradition (Colony Nations Temples packs).",
+  "com.colonynations.job.clergy": "Clergy",
   "com.colonynations.job.council_envoy": "Councillor of Envoys",
   "com.colonynations.job.council_leader": "Regent",
   "com.colonynations.job.council_marshal": "Councillor of War",

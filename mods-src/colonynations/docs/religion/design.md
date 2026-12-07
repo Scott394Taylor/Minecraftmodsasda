@@ -702,3 +702,42 @@ What Phase 1 built, and where it differs from sections 2 to 11 (each difference 
   GameTests `ReligionGameTests` (batch `colonynations_religion`, X 280000, Z 50000): spec tests 5 (no deity entity) and 6
   (no scripture in the codex) and the daily run over an AI Mining Free Town with a real colony of six citizens.
 
+## 13. Phase 2a part 1 as built (0.44.0-religion2a)
+
+Phase 2a is split: part 1 (this) is the temple and the clergy; part 2 adds the titles of 4.2 in the hut window and AI
+towns that plan and place temples (`building_profiles/cn_temple.json`, `BuildPlanner`, `Materializer`, agreed with the
+Outposts thread).
+
+- **Hut and job** (section 4.1), package `clergy/`: `ClergyBuildings` registers block `colonynations:blockhuttemple`
+  (`BlockHutTemple`, an `AbstractBlockHut`), its item, its own block-entity type `colonynations:cn_temple`, building
+  `colonynations:cn_temple` (`BuildingTemple`, an `AbstractBuilding`, max level 5, schematic name `cn_temple`) in
+  `minecolonies:buildings`, and job `colonynations:clergy` (`JobClergy`) in `minecolonies:jobs`. The worker module
+  (`ClergyModules.CLERGY_WORK`, key `colonynations_clergy_work`; primary Mana, secondary Knowledge, not in rain,
+  1, 1, 2, 2, 3 workers by level from `religion/Temples.workers`) is built when the building entry is, so its runtime id
+  matches on both sides. Recipe: planks around a golden scepter and a book (like MineColonies' huts); the model is the
+  Mystical Site's. The registries are fixed at start-up, so the hut exists with `religion.enabled = false`.
+- **Clergy AI** `EntityAIClergy` (like the researcher and the councillors): walk to the temple, keep it once a minute
+  (work experience 2, a little food). Services and teaching come with the customs (2b). Model: teacher, noble for a
+  Military Order colony (`ClergyLook`, published by the daily run; D-R28).
+- **Coverage** (section 3.2): `ReligionDay.Temple(level, clergy)` per settlement. Real colonies: `ReligionService.temples`
+  reads each built `BuildingTemple` and `IBuilding#getAllAssignedCitizen()`; simulated towns: building records of type
+  `cn_temple`, fully staffed. The temples serve the state religion's adherents (D-R26): `c = min(1, Σ clergy (8 + 4 L) /
+  A)`, `L` = the highest temple level; other traditions keep `c = L = 0`. An unstaffed temple gives `L` only.
+- **Blueprints** (section 4.3): `tools/blueprints/gen_temples.py` writes five packs, `blueprints/colonynations/
+  temples_<theme>/` ("Colony Nations Temples: Valeborn", ... ), each with `religion/<form>/cn_temple1..5.blueprint` for
+  its forms (11 form-and-theme pairs, 55 blueprints), `pack.json` (mods structurize, minecolonies, colonynations) and an
+  icon of our own pixels. Every level keeps the hut at (1, 1, 1) and contains the level below, so MineColonies' upgrade of
+  the same hut fits; vanilla blocks only; aniconic mosque decoration. Layouts per form: parish church (nave, chancel from
+  level 2, bell tower from 4, aisle columns at 5); hall with a fenced cult house from level 2; Buddhist main hall on a
+  podium, priests' quarters from 2, shrine with torii, worship hall and main hall from 3; mud-brick shrine (levels 1-3)
+  then a walled precinct with a pylon gate, court, columned hall and sanctuary (4-5); courtyard temple (stone buildings
+  round a court, thatch); temple in a precinct with the altar outside before its door (columns in antis, colonnade from
+  4); stepped pyramid with a projecting stairway and a shrine room on a plaza with stelae; prayer hall with mihrab niche
+  and minbar, dome from 2, minaret, portico from 3, medrese cells and a fountain at 5. Sizes and materials: D-R27.
+  `Temples.blueprint(form, culture, level)` names the pack and path for part 2. CI checks the files match the generator
+  (`gen_temples.py . --check`). The `leisure` decoration controller of 4.3 is left for Phase 2b, where the services
+  Mixin (D-R1) decides how citizens reach the temple.
+- **Tests.** `TemplesTest` (4: workers and paths, all 55 files present for every tradition's form, coverage in simulated
+  and real towns with design 3.2's worked example, minorities without coverage). GameTests: `theDailyRunCountsARealColony`
+  now places a temple as the build tool does, hires a clergy worker and checks the next run's devotion step;
+  `templeBlueprintsLoadWithTheHut` loads all 55 blueprints through Structurize and finds the hut at each primary offset.

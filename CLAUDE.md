@@ -63,7 +63,9 @@ Always:
   2026-12-06 (Territory D-T1): Colony Nations may carry exactly two client Mixins, one per Xaero map at
   `HighlighterRegistry.end()` HEAD, so faction borders can be drawn there (Xaero has no registration call). The World
   Map one exists since 0.27.0-territory2, the Minimap one since 0.28.0-territory3 (both listed in
-  `mods-src/colonynations/docs/01-architecture.md` section 6). No further Mixin without asking Scott.
+  `mods-src/colonynations/docs/01-architecture.md` section 6). Religion D-R1, decided by Scott on 2026-12-07: one more
+  Mixin, into MineColonies' citizen AI, so citizens walk to the temple at service and festival times (Religion Phase 2b;
+  not built yet). No further Mixin without asking Scott.
 - Never invent MineColonies, Structurize, BlockUI, Domum Ornamentum or NeoForge names. Verify against source
   at the pinned tag (cite the file path) or label the item `UNVERIFIED`.
 - Generated content: several addons generate their JSON data and `en_us.json` from Python in

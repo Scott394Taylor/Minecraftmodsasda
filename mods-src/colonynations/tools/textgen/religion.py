@@ -249,6 +249,13 @@ LANG = {
     "colonynations.command.religion.set": "%1$s now has the state religion %2$s (set by command; it no longer follows its government).",
     "colonynations.command.religion.unknown_tradition": "No tradition with id %1$s.",
     "colonynations.news.religion.changed": "%1$s has a new state religion: %2$s.",
+    # Phase 2a: the temple hut and the clergy job (design 4.1). MineColonies builds these keys from the registry names:
+    # BuildingEntry#getTranslationKey "com.<ns>.building.<path>" (+ ".desc" for the hut tooltip, AbstractBlockHut:180),
+    # JobEntry "com.<ns>.job.<path>" (tag v1.21.1-1.1.1420).
+    "block.colonynations.blockhuttemple": "Temple",
+    "com.colonynations.building.cn_temple": "Temple",
+    "com.colonynations.building.cn_temple.desc": "The house of worship of the colony's state religion. Its clergy raise devotion; its form follows the tradition (Colony Nations Temples packs).",
+    "com.colonynations.job.clergy": "Clergy",
 }
 
 

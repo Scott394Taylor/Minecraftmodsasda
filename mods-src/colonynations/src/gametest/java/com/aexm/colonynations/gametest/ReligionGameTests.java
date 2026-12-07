@@ -3,6 +3,10 @@ package com.aexm.colonynations.gametest;
 import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.api.INationsApi;
 import com.aexm.colonynations.api.NationsApi;
+import com.aexm.colonynations.clergy.BuildingTemple;
+import com.aexm.colonynations.clergy.ClergyBuildings;
+import com.aexm.colonynations.clergy.ClergyModules;
+import com.aexm.colonynations.clergy.JobClergy;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.FakeOwners;
 import com.aexm.colonynations.core.NationsService;
@@ -12,18 +16,26 @@ import com.aexm.colonynations.data.CultureDef;
 import com.aexm.colonynations.government.Governments;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.religion.Devotion;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
 import com.aexm.colonynations.religion.ReligionRecord;
+import com.aexm.colonynations.religion.Temples;
 import com.aexm.colonynations.settlement.BuildingRecord;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.worldgen.TerrainProbe;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.ldtteam.structurize.api.RotationMirror;
+import com.ldtteam.structurize.blueprints.v1.Blueprint;
+import com.ldtteam.structurize.storage.StructurePacks;
+import com.ldtteam.structurize.util.BlockInfo;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
+import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.core.colony.buildings.modules.WorkerBuildingModule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -32,6 +44,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -39,10 +53,12 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -56,7 +72,11 @@ import java.util.regex.Pattern;
  *       the validator's {@code religion_checks}).</li>
  *   <li>The daily run on the real server: an AI Mining Free Town with a simulated capital and a real colony of six
  *       citizens gets Latin Christianity, a Utraquist share in both towns, faiths for the real citizens, the Stability term
- *       and the API answers.</li>
+ *       and the API answers. Phase 2a: a temple hut placed in that colony as the build tool places it registers as
+ *       {@link BuildingTemple}, a citizen is hired as clergy ({@link JobClergy}), and the next run counts the temple and
+ *       moves the state religion's devotion towards the higher target (design 3.2).</li>
+ *   <li>Phase 2a: all 55 temple blueprints (11 form-and-theme pairs x 5 levels) load from the jar's five packs through
+ *       Structurize, each with the temple hut and its block entity data at the primary offset.</li>
  * </ol>
  * Everything added is removed again. Lines starting with {@code [colonynations-test] religion} in the log tell what happened.
  */
@@ -238,6 +258,61 @@ public final class ReligionGameTests
             check(api.factionReligiousComposition(AI).values().stream().mapToInt(Integer::intValue).sum() == 26, "API faction composition");
             note("Mining Free Town: capital " + rec.town(CAPITAL).counts + ", real colony " + town.counts + " (" + counted + " citizens), share "
                 + String.format(Locale.ROOT, "%.3f", st.share) + ", Stability term " + ai.gov.religion.get(ReligionDay.STABILITY) + "; PASSED");
+
+            // Phase 2a: a temple, placed as MineColonies' build tool places a hut, hires one clergy worker at level 1.
+            final int tx = X + 6;
+            final int tz = Z + 6;
+            final BlockPos hutPos = new BlockPos(tx, TerrainProbe.baseHeight(level, tx, tz), tz);
+            final var block = ClergyBuildings.TEMPLE_BLOCK.get();
+            final BlockState bs = block.defaultBlockState();
+            level.setBlock(hutPos, bs, 3);
+            block.onBlockPlacedByBuildTool(level, hutPos, bs, FakeOwners.get(level, ai), new ItemStack(block), RotationMirror.NONE,
+                Temples.PACK_NAMES.get("valeborn"), Temples.path("parish_church", 1));
+            final IBuilding temple = colony.getServerBuildingManager().getBuilding(hutPos);
+            check(temple instanceof BuildingTemple, "the temple hut registered as " + (temple == null ? null : temple.getClass().getName()));
+            check(Temples.TYPE.equals(temple.getBuildingType().getRegistryName().getPath()), "building type " + temple.getBuildingType().getRegistryName());
+            temple.setBuildingLevel(1);
+            final WorkerBuildingModule work = temple.getModule(ClergyModules.CLERGY_WORK);
+            check(work != null && work.getModuleMax() == 1, "clergy slots at level 1: " + (work == null ? null : work.getModuleMax()));
+            ICitizenData priest = null;
+            for (final ICitizenData d : colony.getCitizenManager().getCitizens())
+            {
+                if (d.getJob() == null && !d.isChild())
+                {
+                    priest = d;
+                    break;
+                }
+            }
+            check(priest != null, "no unemployed adult to hire");
+            check(work.assignCitizen(priest), "the temple did not hire " + priest.getName());
+            check(priest.getJob() instanceof JobClergy, "the hired citizen's job is " + priest.getJob());
+            final List<ReligionDay.Temple> built = ReligionService.temples(state).get(TOWN);
+            check(built != null && built.equals(List.of(new ReligionDay.Temple(1, 1))), "temples read from the colony: " + built);
+
+            // Next run: the state religion's adherents move towards T = 20 + 35 c + 3 L with c = min(1, 12 / A), L = 1.
+            int adherents = 0;
+            final Map<String, Double> before = new LinkedHashMap<>();
+            for (final String u : uuids)
+            {
+                final ReligionRecord.Faith f = rec.faiths.get(u);
+                before.put(u, f.devotion);
+                if ("latin_christianity".equals(f.tradition) && !f.captive)
+                {
+                    adherents++;
+                }
+            }
+            check(ReligionService.run(svc).ran(), "the second daily run did not run");
+            final double target = Devotion.target(Devotion.coverage(Devotion.capacity(1, 1), adherents), 1, 0, Devotion.traits(ai));
+            for (final String u : uuids)
+            {
+                final ReligionRecord.Faith f = rec.faiths.get(u);
+                final double want = "latin_christianity".equals(f.tradition)
+                    ? Devotion.step(before.get(u), target, Religion.settings.devotionRate())
+                    : Devotion.step(before.get(u), Devotion.target(0, 0, 0, 0), Religion.settings.devotionRate());
+                check(Math.abs(f.devotion - want) < 1e-9, "devotion of " + f.tradition + " citizen " + f.devotion + " vs " + want);
+            }
+            note("temple level 1 with " + priest.getName() + " as clergy: " + adherents + " Latin adherents, target "
+                + String.format(Locale.ROOT, "%.2f", target) + "; PASSED");
         }
         finally
         {
@@ -273,6 +348,73 @@ public final class ReligionGameTests
             svc.markDirty();
         }
         helper.succeed();
+    }
+
+    /** Phase 2a: every temple blueprint loads from the jar's packs with the temple hut at its primary offset. */
+    @GameTest(template = "empty", timeoutTicks = 1200, batch = "colonynations_religion")
+    public static void templeBlueprintsLoadWithTheHut(final GameTestHelper helper)
+    {
+        final ServerLevel level = helper.getLevel();
+        final Map<String, CompletableFuture<Blueprint>> futures = new LinkedHashMap<>();
+        final String[] failure = {null};
+        helper.succeedWhen(() -> {
+            if (failure[0] != null)
+            {
+                throw new GameTestAssertException(failure[0]);
+            }
+            if (futures.isEmpty())
+            {
+                for (final String theme : Temples.PACK_NAMES.keySet())
+                {
+                    if (!StructurePacks.hasPack(Temples.PACK_NAMES.get(theme)))
+                    {
+                        throw new GameTestAssertException("waiting for pack " + Temples.PACK_NAMES.get(theme));
+                    }
+                }
+                for (final Map.Entry<String, List<String>> e : Temples.FORM_THEMES.entrySet())
+                {
+                    for (final String theme : e.getValue())
+                    {
+                        for (int l = 1; l <= Temples.MAX_LEVEL; l++)
+                        {
+                            final Temples.Blueprint b = Temples.blueprint(e.getKey(), theme, l);
+                            futures.put(b.pack() + " | " + b.path(), StructurePacks.getBlueprintFuture(b.pack(), b.path(), level.registryAccess()));
+                        }
+                    }
+                }
+            }
+            for (final CompletableFuture<Blueprint> f : futures.values())
+            {
+                if (!f.isDone())
+                {
+                    throw new GameTestAssertException("waiting for blueprints");
+                }
+            }
+            for (final Map.Entry<String, CompletableFuture<Blueprint>> e : futures.entrySet())
+            {
+                final Blueprint bp = e.getValue().getNow(null);
+                if (bp == null)
+                {
+                    failure[0] = e.getKey() + " did not load";
+                    note("FAILED " + failure[0]);
+                    throw new GameTestAssertException(failure[0]);
+                }
+                final BlockInfo info = bp.getBlockInfoAsMap().get(bp.getPrimaryBlockOffset());
+                if (info == null || info.getState().getBlock() != ClergyBuildings.TEMPLE_BLOCK.get() || !info.hasTileEntityData())
+                {
+                    failure[0] = e.getKey() + ": primary block " + (info == null ? null : info.getState()) + ", block entity data "
+                        + (info != null && info.hasTileEntityData());
+                    note("FAILED " + failure[0]);
+                    throw new GameTestAssertException(failure[0]);
+                }
+            }
+            if (futures.size() != 55)
+            {
+                failure[0] = futures.size() + " temple blueprints, 55 expected";
+                throw new GameTestAssertException(failure[0]);
+            }
+            note(futures.size() + " temple blueprints loaded from " + Temples.PACK_NAMES.size() + " packs, hut at each primary offset; PASSED");
+        });
     }
 
     private static Settlement settlement(final ServerLevel level, final Nation n, final String id, final int x, final int population,

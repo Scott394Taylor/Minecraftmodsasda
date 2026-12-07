@@ -571,6 +571,18 @@ paths:
   `religiousComposition`, `factionReligiousComposition`, `devotion`, `citizenFaith`; `StateReligionChangedEvent`; panel
   row "State religion"; `/colonynations religion faction|town|citizens|now|set`. Tests `TraditionsContentTest` (4),
   `ReligionTest` (10), pure suite 520/520; GameTests `ReligionGameTests` (batch `colonynations_religion`, X 280000).
-  New D-R23..D-R25, R-R22, R-R23; R-R21 resolved. Next: Phase 2a (temple hut and clergy job).
+  New D-R23..D-R25, R-R22, R-R23; R-R21 resolved. Merged as PR #66 (merge 6005b85, CI green, 23/23 GameTests).
+- Religion D-R1 (Scott, decision card 2026-12-07 03:41 UTC, "Add one Mixin for services"): one Mixin into MineColonies'
+  citizen AI so citizens walk to the temple at service and festival times; built in Phase 2b; with D-T1's two Xaero
+  Mixins it is the third and last allowed without asking again.
+- Religion Phase 2a part 1 (0.44.0-religion2a; religion design section 13): temple hut `colonynations:blockhuttemple`,
+  building `colonynations:cn_temple` (`clergy/BuildingTemple`, max level 5, own block-entity type), job
+  `colonynations:clergy` (`JobClergy`, `EntityAIClergy`), worker module `ClergyModules.CLERGY_WORK` (key
+  `colonynations_clergy_work`, built inside the building entry supplier so runtime ids match), workers 1,1,2,2,3.
+  Pure `religion/Temples`; `ReligionDay.Temple` coverage (real: `ReligionService.temples`; simulated: building records
+  `cn_temple`), state religion only (D-R26). 55 generated blueprints in five jar packs "Colony Nations Temples: <Theme>"
+  (`tools/blueprints/gen_temples.py`, CI `--check`); D-R27 sizes/materials are game choices; R-R24 not seen in game.
+  `TemplesTest` (4); GameTests temple hires clergy, 55 blueprints load. Spec 08's Great Temple extends `BuildingTemple`
+  and reuses the clergy job. Next: 2a part 2 (titles, hut window, AI towns build temples), then 2b.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

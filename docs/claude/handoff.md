@@ -359,8 +359,9 @@ check every addon still needs.
   (nine traditions, F1-F246; stub `basis-religion` in the government file). Sources corrected the spec: Clan Chiefdom is
   Latin Christianity (Gaelic Irish church), Jarldom's period spans the conversion (c. 995-1000), Inca is an ethnic core
   with an imposed state cult, Shogunate sent no missionaries, Ottoman Islam had no missionary office (dervishes as a
-  reading), Mining Free Town had two confessions (Catholic, Utraquist). Open for Scott: D-R1 (a Mixin so citizens walk
-  to services; default no Mixin: clergy AI, MineColonies' pause, leisure controller).
+  reading), Mining Free Town had two confessions (Catholic, Utraquist). D-R1 decided by Scott 2026-12-07 03:41 UTC:
+  "Add one Mixin for services" (one Mixin into MineColonies' citizen AI so citizens walk to the temple at service and
+  festival times; built in Phase 2b; the only Mixin besides D-T1's two).
 - Religion Phase 1 (0.42.0-religion1; religion design section 12): data `traditions/` (nine) from
   `tools/textgen/religion.py`, schema `tradition.schema.json`, `data/TraditionDef` in `Content.traditions`, validator
   `religion_checks` (anchors and F ids of section 20, one state religion per government, missionary/apostle only for
@@ -375,7 +376,20 @@ check every addon still needs.
   `religiousComposition`, `factionReligiousComposition`, `devotion`, `citizenFaith`; `StateReligionChangedEvent`; panel
   row "State religion"; `/colonynations religion faction|town|citizens|now|set`. Tests `TraditionsContentTest` (4),
   `ReligionTest` (10), pure suite 520/520; GameTests `ReligionGameTests` (batch `colonynations_religion`, X 280000).
-  New D-R23..D-R25, R-R22, R-R23; R-R21 resolved. Next: Phase 2a (temple hut and clergy job).
+  New D-R23..D-R25, R-R22, R-R23; R-R21 resolved. Merged as PR #66 (merge 6005b85, CI green, 23/23 GameTests).
+- Religion Phase 2a part 1 (0.44.0-religion2a; religion design section 13): package `clergy/` (`ClergyBuildings`:
+  block `colonynations:blockhuttemple`, own block-entity type and building `colonynations:cn_temple`, job
+  `colonynations:clergy`; `ClergyModules.CLERGY_WORK` worker module built lazily inside the building entry so runtime ids
+  match; `BuildingTemple` max level 5; `JobClergy` teacher model, noble for Military Order colonies via `ClergyLook`;
+  `EntityAIClergy` walks to the temple and keeps it once a minute). Pure `religion/Temples` (workers 1,1,2,2,3; form ->
+  theme packs; `blueprint(form, culture, level)` -> pack + path). `ReligionDay.Temple(level, clergy)`: real temples from
+  `ReligionService.temples` (`IBuilding#getAllAssignedCitizen()`), simulated from building records `cn_temple`; they
+  serve the state religion only (D-R26). Blueprints: `tools/blueprints/gen_temples.py` -> five packs
+  `blueprints/colonynations/temples_<theme>/`, 55 blueprints `religion/<form>/cn_temple1..5`, CI step `--check`.
+  Tests `TemplesTest` (4); GameTests: temple placed in a real colony hires clergy; all 55 blueprints load with the hut.
+  New D-R26..D-R28, R-R24 (blueprints not seen in game yet), R-R25. Spec 08 will reuse the clergy job: its Great Temple
+  extends `BuildingTemple`. Next: Phase 2a part 2 (titles, hut window, AI towns build temples via
+  `building_profiles/cn_temple.json`, `BuildPlanner`, `Materializer`), then 2b (customs and the D-R1 Mixin).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability
