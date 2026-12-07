@@ -675,7 +675,9 @@ D-O58, D-O60). The repair action moves to part 3b.
   `core/colony/workorders/WorkManager.java:286-305`): `wallStop` "refused".
 - Check (the 90% rule, D-O58): when `getWorkOrder(id)` returns null and the cell's chunks are loaded, the blueprint is
   read again and rotated (`Blueprint#setRotationMirror`). It counts the blueprint's blocks that are not air and not in
-  namespace "structurize" (placeholders) whose block stands at anchor - primary offset + pos. At 90% or more
+  namespace "structurize" (placeholders) whose block stands at anchor - primary offset + pos (a dirt block also counts
+  over any `#minecraft:dirt` block, as Structurize's fancy placement leaves grass there: `BlockUtils.java:369`; the first
+  CI run of PR #79 found 9 of 14 blocks on a pasted gate because of it). At 90% or more
   (`WallPlace.standing`, `MATCH_PERCENT` 90) the piece is marked built and placed; else `wallStop` "removed" (a player
   removed the order). A blueprint that cannot be read gives `wallStop` "blueprint".
 - Stop and resume: raising stops on "removed", "refused" or "blueprint"; the Sovereign or a Lord resumes without a new

@@ -381,7 +381,8 @@ The repair action (design 7.9), the `outpost wall <id> raise|repair` admin lines
 - **R-O40 Pastes in view.** A simulated piece is pasted while players may watch (blocks appear), as with `Materializer`.
   Design 7.6.
 - **R-O41 Blocks only.** The 90% check compares blocks, not block states, so a player who rebuilt a piece by hand with
-  the same blocks passes. Design 7.6.
+  the same blocks passes. Like Structurize's own placement (`BlockUtils.areBlockStatesEqual`, `BlockUtils.java:369`), a
+  blueprint dirt block counts as standing over any `#minecraft:dirt` block (grass under the bank). Design 7.6.
 
 ## `UNVERIFIED` items
 

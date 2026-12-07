@@ -31,6 +31,8 @@ import com.minecolonies.core.colony.workorders.WorkOrderDecoration;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
@@ -354,7 +356,10 @@ public final class OutpostWallWorks
                 continue;
             }
             solid++;
-            if (level.getBlockState(origin.offset(info.getPos())).getBlock() == want.getBlock())
+            final BlockState have = level.getBlockState(origin.offset(info.getPos()));
+            // Structurize's fancy placement keeps any #minecraft:dirt block where the blueprint has dirt
+            // (BlockUtils.areBlockStatesEqual, Structurize 1.0.840 BlockUtils.java:369), so grass under a bank counts.
+            if (have.getBlock() == want.getBlock() || (want.is(Blocks.DIRT) && have.is(BlockTags.DIRT)))
             {
                 matched++;
             }
