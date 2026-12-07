@@ -225,6 +225,26 @@ When an AI outpost raises its wall (its rule) is part 2's decision, under the ne
 The part 1 comment in `tools/textgen/outposts.py` labelled `wallPiecesPerDay` D-O48; corrected to D-O52. R-O35 and
 R-O36 now wait for part 3, which holds the GameTest that pastes the blueprints.
 
+## Phase 2b part 3a readings and defaults (ours, flagged)
+
+- **D-O57 Who builds the wall.** A player's outpost builds its wall through its own builder, one decoration work order
+  at a time in build order (gate first), so the builder requests the blueprint's blocks. An AI outpost's pieces are
+  simulated (paid from stock) and pasted, as `Materializer` pastes AI buildings; no builder is needed. A reading.
+  Design 7.6.
+- **D-O58 When a vanished order counts as built.** A work order that is gone counts as built only when at least 90% of
+  the blueprint's blocks (not air, not Structurize placeholders) stand. Otherwise raising stops ("removed"), and the
+  Sovereign or a Lord can resume without paying again. An order refused (outside the claim) and an unreadable blueprint
+  stop it too. A reading. Design 7.6, 7.7.
+- **D-O59 The raise fee in emerald items.** The fee is paid in emerald items from the player's inventory on the
+  Government page (like the charter, D-O25), by the Sovereign or a Lord only. Default kept; it changes when Emerald
+  Economy ships a player treasury. Design 7.7.
+- **D-O60 A simulated wall at materialization.** A simulated wall of an outpost that becomes a real colony is planned
+  again on real ground and keeps its whole level. Pieces of a level under way are rebuilt. If no real plan holds the
+  level, the simulated plan is kept and never pasted (reason "estimate_kept"). A reading. Design 7.6.
+
+The repair action (design 7.9), the `outpost wall <id> raise|repair` admin lines and the in-game check list move to part
+3b.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -342,14 +362,27 @@ R-O36 now wait for part 3, which holds the GameTest that pastes the blueprints.
   Design 2.2.
 - **R-O35 Wall blueprints not seen in game.** The 62 segment blueprints are generated and not yet seen in game (shape,
   rotation, anchor). Part 2's GameTest pastes them; an in-game look is listed for Scott. Design 7.6.
+  2026-12-07, Phase 2b part 3a: partly. A GameTest now loads and pastes the blueprints; Scott has not seen them in game.
 - **R-O36 Pack discovery.** Whether Structurize discovers a jar pack whose folder is `walls/` under
   `blueprints/colonynations/`, next to Religion's `temples_<theme>/` packs, is checked only when part 2 pastes them (the
   same discovery as Colony Freight's pack). Design 7.6.
+  2026-12-07, Phase 2b part 3a: partly. A GameTest now loads every segment and tower path from its pack and pastes the
+  blueprints; Scott has not seen them in game.
 - **R-O37 Built levels not pasted.** An abstract outpost that materializes keeps its built levels in the plan, but no
   wall blocks are pasted until part 3. Its rating counts only while it is abstract (a real outpost's rating is part 3).
   Design 7.6, 7.8.
+  2026-12-07, Phase 2b part 3a: resolved by D-O60. The carried pieces are pasted by `OutpostWallWorks`; a real
+  outpost's guards are counted at dawn, and a player's outpost is rated (design 7.8).
 - **R-O38 WallDay not soaked.** AI outposts are founded only by the admin command until Phase 4 (site selection), so no
   soak exercises `WallDay` yet. Its cost is a loop over 31 to 50 loop cells per outpost-day. Design 7.6.
+- **R-O39 No real builder in CI.** No GameTest runs a real builder. Whether a MineColonies builder takes, resources and
+  finishes a Colony Nations wall decoration order (and how it handles the footing rows and
+  `structurize:blocksubstitution`) is an in-game check for Scott. Design 7.6.
+- **R-O40 Pastes in view.** A simulated piece is pasted while players may watch (blocks appear), as with `Materializer`.
+  Design 7.6.
+- **R-O41 Blocks only.** The 90% check compares blocks, not block states, so a player who rebuilt a piece by hand with
+  the same blocks passes. Like Structurize's own placement (`BlockUtils.areBlockStatesEqual`, `BlockUtils.java:369`), a
+  blueprint dirt block counts as standing over any `#minecraft:dirt` block (grass under the bank). Design 7.6.
 
 ## `UNVERIFIED` items
 

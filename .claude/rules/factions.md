@@ -580,7 +580,7 @@ paths:
   `outpost`, agreed with Capitals), R-O35 (blueprints unseen in game), R-O36 (discovery of `walls/`). Part 2: work
   orders, rotation, AI building and raising rule, paste, `Settlement.defense`, repair, window rows, GameTest.
 - Outposts Phase 2b part 2 (0.55.0-outposts2b2, PR #75, renumbered from 0.51.0 because Religion 2b part 2 took 0.52.0 and 0.53.0, 0.54.0 are reserved; branch `claude/project-thread-y3grm8`, commit 0e97686 on
-  main 44bd3c7; Religion PR 73 holds 0.49.0, Capitals PR 74 holds 0.50.0): simulated AI wall building; as-built notes in
+  main 44bd3c7; merged, merge d117b50, CI green, 34 of 34 GameTests): simulated AI wall building; as-built notes in
   outposts design 7.6 to 7.8, 14, 17, 18. Pure `outpost/WallDay`, called by `WorldSim.catchUp` once per simulated day
   after the economy for outposts: `decide` (D-O54: AI factions only, plan ok, nothing under way (`wallTarget` <= level),
   next level <= `wallAi.maxLevel[purpose]` (resource 2, defense 3, other 3), `canRaise`, funds >= `wallAi.reserve[next-1]`
@@ -592,11 +592,43 @@ paths:
   adds the rating to `Settlement.defense`, which `Wars.power` reads. `OutpostRecord.wallTarget` (clamped 0..3; record
   version 1, schema 2). `outpost_rules` `wallAi` {reserve [1,2,2], maxLevel {resource 2, defense 3}}, `OutpostRulesDef.WallAi`.
   `outpost wall <id>`: "with N guards" (0 for a real outpost until part 3) and "Being raised to <level>: k of n pieces
-  built"; lang keys 3,981. `WallDayTest` 6 of 6; pure suite all pass (sandbox 2026-12-07); CI pending. R-O37 (built
+  built"; lang keys 3,981. `WallDayTest` 6 of 6; pure suite all pass (sandbox 2026-12-07). R-O37 (built
   levels not pasted at materialization until part 3), R-O38 (no soak exercises WallDay until Phase 4). Part 3: work
   orders (`WorkOrderDecoration`, `RotationMirror.NOT_MIRRORED[facing]`), "raise wall" action, paste, real rating, repair,
   window rows, GameTest pasting the blueprints.
-- Next in this thread: Outposts Phase 2b part 3, then Phases 3 to 5b
+- Outposts Phase 2b part 3a (0.56.0-outposts2b3, PR #79, CI pending; branch `claude/project-thread-y3grm8` restarted from
+  main after PR #75): construction in the world; as-built notes in outposts design 2.2, 7.6 to 7.9, 13, 14, 17, 18. Pure
+  `outpost/wall/WallPlace` (`CELL` 5, `OFFSET` 2, `KEPT` "estimate_kept"; `fits` = cell 5, else not built; `anchor` = cell
+  NW block + (2, h + 1, 2), h = median ground top; `rotation` = facing into `RotationMirror.NOT_MIRRORED`, Structurize
+  `api/RotationMirror.java:22-35`; `path` (tower on level 3); `toPlace`, `placed`; `carry(old, fresh)` keeps the whole
+  level, partial pieces rebuilt; `standing` >= 90%). Pure `outpost/WallRaise` (verdicts OK, RANK, AI, NO_PLAN, CELL,
+  BUILDING, TOP, FUNDS; `fee` = `Outposts.emeraldItems(wallFee(next))` 10/25/40; Sovereign or Lord via
+  `Outposts.mayCharter`; `raise` sets `wallTarget`, clears `wallStop`; `mayResume`/`resume`, no new fee). New
+  `core/OutpostWallWorks` (never loads a chunk; ticked after `OutpostWalls.tick`, every 100 ticks): a player's outpost gets
+  one `WorkOrderDecoration` at a time in build order (`StructurePacks.getBlueprintFuture`, `setBlueprint`,
+  `addWorkOrder(order, false)`, as `DecorationBuildRequestMessage.java:145-181`); refused (outside the claim,
+  `WorkManager.java:286-305`) -> `wallStop` "refused"; a vanished order is built when >= 90% of the blueprint's blocks
+  (not air, not `structurize`) stand, else "removed"; unreadable -> "blueprint". Simulated pieces of a REAL outpost on
+  real terrain (built > placed) pasted one at a time with `CreativeStructureHandler` + `StructurePlacer` +
+  `PlaceStructureOperation` on `Manager.addToQueue` (given up after 2400 ticks, tried later). Dawn: guards
+  (`IJob#isGuard`) into `OutpostRecord.guards` for every REAL outpost; player outposts rated. `OutpostWalls`: a
+  simulated wall of a now-REAL outpost is planned again on real terrain and keeps its level (`WallPlace.carry`), else the
+  old plan is kept ("estimate_kept", never pasted). `WallDay.guards` uses the real count; `build` never runs for player
+  settlements; `WallDay.recorded`. `WarService.syncPlayerColonies`: defense = `Economy.defense` + the outpost's rating.
+  Government page "Outposts": wall line, "blocked", "Being raised to X by the outpost's builder: k of n", no Builder's
+  Hut warning (`ModBuildings.BUILDER_ID`), stop reason and "Resume" (`gov:outpost_wall_resume:<id>`), "Raise wall"
+  (`gov:outpost_wall:<id>`: fee in emerald items from the inventory, D-O25; pieces; rating after, Rule 9). `OutpostRecord`
+  gains `wallOrder`, `wallOrderCell`, `wallOrderLevel`, `wallStop`, `guards`; `WallPlan.Cell.placed` (record version 1,
+  schema 2). `outpost wall <id>`: real guards; towers of tower slots at level 3. 22 lang keys
+  `colonynations.gov.outposts.wall.*` (4,060 after merging main 0.52.0). `WallPlaceTest` 5, `WallRaiseTest` 2,
+  `WallDayTest` 6 of 6; pure suite passed with 0 failures (sandbox, rerun after the `KEPT` change). GameTests
+  `OutpostWallBuildGameTests` (batch `colonynations_outpostbuild`, X 320000 Z -60000): `theWallBlueprintsLoadFromTheJar`
+  (R-O36), `aRaisedWallIsBuiltPieceByPieceThroughWorkOrders` (builder stood in for by pasting). D-O57 (player's builder
+  builds, AI pieces pasted), D-O58 (90% rule, stop and resume), D-O59 (fee in emerald items, Sovereign or Lord), D-O60
+  (carry at materialization, "estimate_kept"). R-O37 resolved by D-O60; R-O35, R-O36 partly (GameTest loads and pastes,
+  unseen by Scott in game); R-O39 (no real builder in CI), R-O40 (pastes in view), R-O41 (blocks only, not states). Part
+  3b: repair action, `outpost wall <id> raise|repair`, in-game check list (R-O39).
+- Next in this thread: Outposts Phase 2b part 3b, then Phases 3 to 5b
   (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread "Build
   Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package `com.aexm.colonynations.economy`);
@@ -734,13 +766,13 @@ paths:
   without a casus belli as a war of conquest (`Wars.NO_CB_GOALS`; AI wars come more often). `CessionTest` (7),
   pure 589/589; GameTest 10 `aCapitalIsCapturedAndCededButAPlayerColonyIsNot` (real player colony keeps owner and rank).
   D-C28, D-C29, R-C42, R-C43. Merged as PR #74 (merge 33ae865, CI green).
-- Capital Settlements (spec 08) Phase 2 part 2 (0.56.0-capitals2b, renumbered from 0.53.0 after Outposts PR #75 merged 0.55.0 first; capitals design section 15.4): the Sapa Empire's
+- Capital Settlements (spec 08) Phase 2 part 2 (0.57.0-capitals2b, renumbered from 0.53.0 after Outposts PRs #75 (0.55.0) and #79 (0.56.0) merged first; capitals design section 15.4): the Sapa Empire's
   institution `mitma` is a mechanic (`capital/Mitma.java`; institution audit row `mechanic`, 63 mechanic / 7 waits after Religion's temple exemption).
   A `Cession` listener (`CapitalService` adds it at start, `CapitalService.stop()` removes it): when a treaty gives an
   AI faction with `mitma` a simulated town, floor(people x `capitals.mitmaShare` 0.25) leave for its other simulated
   non-outpost towns (same climate first, else any; farthest first, in turn) and as many settlers come from its most
   populous towns (each keeps 5, `Mitma.DONOR_FLOOR`); history event `INSTITUTION`. Config `capitals.mitma`,
   `capitals.mitmaShare`. Source S4 of `basis-sapa_empire` (Davidson et al., Genes 12(2):215, 2021, sections 3.1-3.3).
-  `MitmaTest` (4), pure 621/621; GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (war of conquest -> peace -> mitma). D-C18 built, D-C30, R-C44. Next: Phase 3 (generator, `tools/capitalgen/`).
+  `MitmaTest` (4), pure 628/628; GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (war of conquest -> peace -> mitma). D-C18 built, D-C30, R-C44. Next: Phase 3 (generator, `tools/capitalgen/`).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

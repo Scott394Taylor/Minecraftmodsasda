@@ -166,6 +166,32 @@ LANG = {
     "colonynations.gov.outposts.founded": "Founded %1$s as an outpost of %2$s for %3$s emeralds. Settlers: %4$s. Build its Town Hall with "
                                           "a builder.",
     "colonynations.gov.outposts.refused": "Not founded: %1$s requirements are not met (listed below).",
+    # Phase 2b part 3 (design 7.6, 7.7): the wall on the Outposts page.
+    "colonynations.gov.outposts.wall.unplanned": "%1$s's wall is not planned yet (planned once its footprint's chunks are loaded).",
+    "colonynations.gov.outposts.wall": "%1$s's wall: %2$s, %3$s of %4$s pieces built; defense rating %5$s",
+    "colonynations.gov.outposts.wall.blocked": "The wall cannot be planned here (%1$s), so it cannot be raised.",
+    "colonynations.gov.outposts.wall.raising": "Being raised to %1$s by the outpost's builder: %2$s of %3$s pieces built, one work order at a "
+                                               "time from the gate.",
+    "colonynations.gov.outposts.wall.no_builder": "%1$s has no Builder's Hut, so nobody builds its wall.",
+    "colonynations.gov.outposts.wall.stop.removed": "Raising stopped: the work order for a piece was removed before the piece was built.",
+    "colonynations.gov.outposts.wall.stop.refused": "Raising stopped: MineColonies refused the work order (the piece lies outside the "
+                                                    "outpost's claim).",
+    "colonynations.gov.outposts.wall.stop.blueprint": "Raising stopped: the wall style's blueprint could not be read.",
+    "colonynations.gov.outposts.wall.resume_line": "Resume raising %1$s's wall (the fee is already paid)",
+    "colonynations.gov.outposts.wall.resume": "Resume",
+    "colonynations.gov.outposts.wall.resumed": "Raising %1$s's wall goes on.",
+    "colonynations.gov.outposts.wall.raise_line": "Raise %1$s's wall to %2$s: %3$s emeralds now, and the outpost's builder asks for the "
+                                                  "blocks of %4$s pieces; defense rating then %5$s",
+    "colonynations.gov.outposts.wall.raise": "Raise wall",
+    "colonynations.gov.outposts.wall.raised": "%1$s's wall is being raised to %2$s; %3$s emeralds paid.",
+    "colonynations.gov.outposts.wall.ok": "The wall can be raised.",
+    "colonynations.gov.outposts.wall.rank": "Only the Sovereign or a Lord may do this.",
+    "colonynations.gov.outposts.wall.ai": "AI factions raise their walls themselves.",
+    "colonynations.gov.outposts.wall.no_plan": "The outpost has no wall plan that can be built.",
+    "colonynations.gov.outposts.wall.cell": "The wall plan's cells are not 5 blocks wide (config wallCell), so the blueprints do not fit.",
+    "colonynations.gov.outposts.wall.building": "A level is already being built.",
+    "colonynations.gov.outposts.wall.top": "The wall is at its highest level.",
+    "colonynations.gov.outposts.wall.funds": "The fee is %1$s emeralds; you carry %2$s.",
 }
 
 

@@ -49,6 +49,11 @@ public final class WallPlan
         public int facing;
         public int h;
         public int built;
+        /**
+         * Phase 2b part 3 (design 7.6): the level whose blueprint stands in the world at this cell; below {@link #built}
+         * while the paste of a simulated piece waits for a loaded chunk. 0 = nothing placed.
+         */
+        public int placed;
 
         public Cell()
         {
@@ -188,6 +193,7 @@ public final class WallPlan
             }
             c.facing = Math.floorMod(c.facing, 4);
             c.built = Math.max(0, c.built);
+            c.placed = Math.max(0, Math.min(c.placed, c.built));
         }
         if (gates == null)
         {

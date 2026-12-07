@@ -8,6 +8,8 @@ import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.outpost.OutpostRecord;
 import com.aexm.colonynations.outpost.Outposts;
 import com.aexm.colonynations.outpost.wall.Piece;
+import com.aexm.colonynations.outpost.wall.WallBuild;
+import com.aexm.colonynations.outpost.wall.WallPlace;
 import com.aexm.colonynations.outpost.wall.WallPlan;
 import com.aexm.colonynations.outpost.wall.WallPlanner;
 import com.aexm.colonynations.outpost.wall.WallSite;
@@ -188,18 +190,25 @@ public final class OutpostWalls
         {
             return true;
         }
-        if (built(r.wall))
+        final boolean built = built(r.wall);
+        if (built && (r.wall.real || s.state != SettlementState.REAL || WallPlace.KEPT.equals(r.wall.reason)))
         {
             return false;
         }
         final OutpostRulesDef rules = svc.content().outpostRules();
-        if (r.wall.cell != rules.wallCell)
+        if (!built && r.wall.cell != rules.wallCell)
         {
             return true;
         }
         final IColony colony = s.state == SettlementState.REAL ? RealColonies.colony(s) : null;
         final ServerLevel level = svc.server().getLevel(RealColonies.dimension(s.dimension));
         final boolean readable = colony != null && level != null && loaded(level, site(svc, s, colony, rules));
+        if (built)
+        {
+            // Phase 2b part 3: a wall the simulation built on estimated heights is planned again on the real ground of
+            // the colony it became, keeping its level (WallPlace.carry).
+            return readable;
+        }
         if (readable && !r.wall.real)
         {
             return true;
@@ -272,7 +281,8 @@ public final class OutpostWalls
         {
             return null;
         }
-        if (built(r.wall))
+        final boolean carry = built(r.wall);
+        if (carry && (r.wall.real || s.state != SettlementState.REAL || WallPlace.KEPT.equals(r.wall.reason)))
         {
             return null;
         }
@@ -290,6 +300,10 @@ public final class OutpostWalls
             {
                 return new Job(id, site, level, colony, rules);
             }
+        }
+        if (carry)
+        {
+            return null; // a built wall is planned again on real terrain only
         }
         // Estimate: the territory's per-chunk heights (design 7.1), only once every footprint chunk was sampled.
         final WallSite site = site(svc, s, null, rules);
@@ -440,7 +454,9 @@ public final class OutpostWalls
     {
         final Settlement s = svc.state().settlement(j.id);
         final OutpostRecord r = Outposts.record(svc.state(), s);
-        if (s == null || r == null || built(r.wall))
+        final WallPlan old = r == null ? null : r.wall;
+        final boolean carry = built(old);
+        if (s == null || r == null || (carry && (old.real || !j.real())))
         {
             return;
         }
@@ -471,6 +487,21 @@ public final class OutpostWalls
         p.buildingsHash = j.site.buildingsHash();
         p.real = j.real();
         p.gateTarget = !j.roads.isEmpty() ? "road" : !ends.isEmpty() ? "faction_road" : toParent != null ? "parent" : "none";
+        if (carry)
+        {
+            final int was = WallBuild.level(old);
+            if (WallPlace.carry(old, p) < was)
+            {
+                // The real ground gives no plan that holds the wall: keep the simulated one, never planned again or pasted.
+                old.reason = WallPlace.KEPT;
+                svc.markDirty();
+                ColonyNations.LOGGER.info("[colonynations] outpost {}: no plan on real terrain keeps its level-{} wall ({} {}); the simulated plan is kept",
+                    s.name, was, p.status, p.reason);
+                return;
+            }
+            ColonyNations.LOGGER.info("[colonynations] outpost {}: wall planned again on real terrain at level {}; {} pieces to paste", s.name, was,
+                WallPlace.toPlace(p).size());
+        }
         r.wall = p;
         planned++;
         svc.markDirty();
