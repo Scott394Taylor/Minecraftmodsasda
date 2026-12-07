@@ -328,6 +328,14 @@ check every addon still needs.
   Capital Settlements faction module". Historical Basis sections: 18 Outposts,
   19 Emerald Economy, 20 Religion, 21 Capitals. For code PRs whoever merges second rebases on `main` and takes the
   next free minor; each thread edits only its own rows in shared docs. Rules: `.claude/rules/factions.md`.
+- Emerald Economy (spec 06) Phase 0 (docs only, version unchanged; this thread "Build Emerald Economy faction module"):
+  `mods-src/colonynations/docs/economy/` (ground-truth: MineColonies has no currency, wage, market or upkeep code;
+  vanilla 1.21.1 emerald ore in 10 biomes, y -16 to 480; Colony Nations' 32 money flows; design with the six formulas
+  and worked examples; roadmap 0, 1a, 1b, 2a, 2b, 3, 4a, 4b, 5; risks R-E1..R-E15, readings D-E1..D-E14) and Historical
+  Basis section 19 `basis-economy` (X1-X79). Spec defaults kept and flagged: D-E1 player emeralds physical (capital
+  Warehouse stand-in until spec 08), D-E2 Trade Post coins at a fixed rate, D-E3 players sell to AI Market stalls at
+  Friendly+. Sources corrected the spec's section 3 table (D-E8): Sultanate mixed, Pharaonic rations plus barter,
+  Holy Lordship marketplaces without coin. Next: Phase 1a (ledger, logged `Treasury` facade, bankruptcy).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

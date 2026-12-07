@@ -1,0 +1,81 @@
+# Emerald Economy (spec 06): risks, readings and open decisions
+
+Design: [design.md](design.md). Ground truth: [ground-truth.md](ground-truth.md). Roadmap: [roadmap.md](roadmap.md).
+Spec 00 Rule 11: every open decision uses the stated default and is flagged here; where the spec states none, the
+default chosen is said to be ours. Numbers are game balance unless marked as the spec's or cited.
+
+## The spec's open decisions (defaults kept, flagged)
+
+- **D-E1 Physical or abstract emeralds for player factions.** Spec default: "physical, in the capital Treasury". Kept.
+  Reading (ours): until spec 08 builds the Treasury building, the capital colony's MineColonies Warehouse racks stand
+  in; they are counted only while their chunks are loaded; nothing leaves a player's storage without a player action
+  (dues are paid with a button); money to a player arrives as a delivery. Design 2.5.
+- **D-E2 Trade Post coins.** Spec default: "if installed, offer a fixed exchange rate to emeralds rather than
+  replacing them". Kept: the currency is always `minecraft:emerald`; the old `trade.useTradePostCoins` (default true,
+  which let the coin replace emeralds) is ignored and logged as deprecated; Trade Post coins are accepted at
+  `economy.tradePost.coinsPerEmerald` (1.0) and never paid out. Trade Post is not in the pack. Design 3.2.
+- **D-E3 Players selling to AI markets.** Spec default: "yes at Friendly standing or better, at the AI market's prices".
+  Kept for the Market hut's stalls (design 7.3). Reading (ours): the state-to-state spot trade at the Town Hall that
+  exists today keeps its rule (any standing but Hostile), because it is the faction trading, not its market. Scott may
+  prefer the Friendly rule everywhere.
+
+## Readings and defaults with no spec default (ours, flagged)
+
+- **D-E4 AI emeralds "physical when loaded".** Reading: always the ledger; physical only at a hand-over with a player,
+  debited before items are created (design 2.6). Why: `HandOff` keeps AI stockpiles abstract, and MineColonies workers
+  dump and couriers move anything in racks (ground truth 1, 3), so a physical AI treasury could be moved, lost or
+  counted twice.
+- **D-E5 Market hut or module.** Default: a real hut with original blueprints in three styles shipped in the jar;
+  fallback a Town Hall worker module if the jar's blueprints do not load (ground truth `UNVERIFIED` 1). Decided in
+  Phase 2b from an in-game check.
+- **D-E6 "Generous-trait citizens share more".** Colony Relations has no Generous trait (ground truth 9, E). Warm
+  (x1.5) and Gentle (x1.25) stand in (design 10.4).
+- **D-E7 War 'N Taxes.** Not in the pack. If installed, this module does not tax player colonies (design 19).
+- **D-E8 Exchange modes differ from the spec's section 3 table where the sources say so** (Rule 1 outranks the spec):
+  Sultanate mixed (not coin market), Pharaonic rations with local barter (barter confirmed), Holy Lordship marketplace
+  exchange without coin (played as barter), Monarchy high coin share (labour dues small by 1300), Clan Chiefdom no cattle
+  unit of account. Historical Basis section 19.
+- **D-E9 Mint eligibility.** The eight governments whose model struck coin (design 6); Jarldom no by default (Norway's
+  coins c. 995 were rare, Iceland struck none). A config switch could allow it; not built unless Scott asks.
+- **D-E10 Money attrition.** delta = 0.002 a day of household money is lost or hoarded (design 4.1). It is what keeps
+  the supply bounded; game balance, not history.
+- **D-E11 The purse refill.** Kept, logged, run at dawn in Phase 1a; replaced in Phase 4a by wages, sales and mining
+  (`legacyPurseIncome` false). Treasuries and BoP funds will shift then; Phase 5 retunes.
+- **D-E12 Shogunate and Sapa citizens never trade abroad.** Sapa: a game rule (no source describes state-to-state trade
+  as such; the sources document no markets in the core). Shogunate: from the 1635 ban on subjects going abroad and trade
+  through Nagasaki (Historical Basis section 19). Players are refused at their stalls; state trade is unchanged.
+- **D-E13 The player Mint.** A Town Hall module of the capital, named "Coin Mint" because `minecolonies:mint` is a crop
+  (ground truth 8), stand-in until spec 08's Mint building.
+- **D-E14 Faction panel Economy tab.** A sixth tab button (the five are used; ground truth 9). The Statistics tab's
+  "not measured yet" treasury line goes.
+
+## Risks
+
+| Id | Risk | Mitigation | Phase |
+|---|---|---|---|
+| R-E1 | Duplication at a hand-over (items created and ledger not debited, or twice) | Debit first, create second, one server step; GameTest 18.1 (1) over transfers, logout and unload | 1a, 1b |
+| R-E2 | Taking a player's items without an action | Dues by button only; signed contracts and project upkeep stay as before (the player signed them); GameTest | 1b |
+| R-E3 | Chunk loads from counting or paying (Rule 5); `WarehouseStore.of` loads chunks today (ground truth 9 surprise) | Counts only when `hasChunkAt`; payments by players happen where the player is, so the chunks are loaded; daily contract deliveries skip unloaded warehouses (wait a day) from 1b | 1b |
+| R-E4 | Balance shift when the purse refill goes (Outposts' founding fees, BoP funds, ransoms, tribute shares all read `funds`) | Phase 4a compares `legacyPurseIncome` on and off in the soak; Phase 5 retunes; Outposts told before 4a | 4a, 5 |
+| R-E5 | Inflation from player inflow (villager trading creates emeralds the AI world never made) | Attrition; prices respond to supply; soak with a player-inflow parameter of 0, 2 and 10 a day | 5 |
+| R-E6 | Emerald biome detection depends on unverified NeoForge accessors and on Terralith's data | Fallback tag `colonynations:emerald_biomes` + config list; the start log lists the set | 4b |
+| R-E7 | Market blueprints from an addon jar may not load | Town Hall module fallback (D-E5) | 2b |
+| R-E8 | Per-citizen happiness modifier dropped on load (MineColonies whitelist) | Re-applied every minute, as today's diplomacy modifier | 3 |
+| R-E9 | Colony Freight may report Colony Nations' rack extractions as stock discrepancies | Note in compatibility; check in game with both mods | 1b |
+| R-E10 | Citizen trade cost on big colonies | 8 citizens and 2 ms a tick; batch interval configurable; measured in the GameTest | 3 |
+| R-E11 | Two goods valuations (Market units vs Projects prices) disagree until Phase 2a | Report both in 1a; one table from 2a | 2a |
+| R-E12 | The economy morale term moves simulated towns' growth and Stability, so wars and successions shift | Soak before and after each phase; tolerance in the exit criteria | 1a to 5 |
+| R-E13 | Historical claims still `UNVERIFIED` (section 19 list) | No mechanic rests on them; each stays labeled until checked | all |
+| R-E14 | A player removing the addon loses abstract balances (dues owed to them, citizen purses) | Phase 1b pays dues as deliveries promptly; citizen purses are small; README uninstall note | 1b, 3 |
+| R-E15 | Concurrent work in the same mod (Outposts, Religion, Capitals threads) | Own package; additive edits to shared files; versions taken at merge; signatures of `Treasury` kept | all |
+
+## `UNVERIFIED` items carried from the ground truth
+
+The 16 items in [ground-truth.md](ground-truth.md) "UNVERIFIED and fallbacks", each with its fallback. The ones a
+phase depends on: 1 and 2 (Phase 2b blueprints), 3 (Phase 3 citizen purses: kept in our save anyway), 6 (Phase 3
+leisure: batches poll the daytime instead), 9 to 11 (Phase 4b emerald biomes), 14 (compatibility), 15 (R-E9), 16
+(Phase 1a tribute).
+
+## Historical `UNVERIFIED` items
+
+Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a mechanic.

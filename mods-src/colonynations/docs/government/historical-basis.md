@@ -1201,3 +1201,248 @@ Departures, labeled:
 - O30 D. Webster and J. W. Ball, "Rehabilitating Becán", *Ancient Mesoamerica* 32(3), 2021, 371-395. https://www.cambridge.org/core/journals/ancient-mesoamerica/article/rehabilitating-becan/3DC9948ECF7AF5244C993E9240D68AE8
 - O31 Bavarian Palace Administration, "Marienberg Fortress – Würzburg". https://schloesser.bayern.de/englisch/palace/objects/wu_fest.htm
 - O32 Destinace Kutná Hora (the town's tourism site), "History of the town". https://destinace.kutnahora.cz/d/historie-mesta?lang=2
+
+<a id="basis-economy"></a>
+## 19. Exchange modes (Emerald Economy, spec 06)
+
+Spec 06 section 3 says each government's internal economy "follows its historical model" (Rule 1). A row below claims
+that the model, in its period, worked that way: whether it struck coin, how it paid workers, in what form it took
+taxes, whether it kept state storehouses, whether it regulated prices, and whether its people traded abroad. Matching
+a documented practice to a game rule is a reading of the source, not the source's own words.
+
+Sources X1-X79 were opened and read for this section (December 2026); only those cited are listed. Several are
+abstracts, museum pages or a database record; the source list says so. Quotes are copied from the pages read; a quote
+in another language is given as written, with this pass's translation in brackets. Sources of the governments' own
+sections above are cited as "<Gov> S<n>" (for example "Sapa S1").
+
+Game, not history (no historical claim; spec 00 Rule 1):
+- **Emeralds** stand in for silver, gold and copper coin, rice, grain, linen, cattle, cloth, cacao and weighed silver:
+  a labeled departure (spec 06 section 2.4: "Minecraft has no silver").
+- **Every number** is game balance: wages, tax rates, rations, reserves, valuation tables, price floors and ceilings.
+  No historical figure quoted below is converted into a game number.
+- **The price formula** (demand over supply, spec 06 section 4) is game balance. Where a model had a documented rule
+  (bread priced to grain, a fixed bread price, a price ceiling), the game may model its shape, not its numbers.
+- **The coin share by settlement tier** in mixed modes is a game weight. The sources show town and country differing;
+  none gives a share.
+- **The Mint converts ore into emeralds**: a game rule. Historical mints struck coin under a ruler's or state's
+  control; none turned ore into coin by itself.
+- **Storehouse adequacy as happiness**, issue by need and rank, and the reform transition: game rules.
+
+People are never units of value (Rule 1). In the early Irish law tracts, "Cumal is the word for a female slave in Old
+Irish, but it came to mean a unit of currency" (X62). It must never be a game unit, price or label. Classic Maya
+scenes show captives presented beside tribute bundles (X68); in game, captives never appear as tribute or goods.
+Thralls (Jarldom S7) are never priced.
+
+**Modes by government**
+
+| Government | Game mode | Spec 06 proposed (spec status) | Status | Sources |
+|---|---|---|---|---|
+| sapa_empire | Redistribution | State redistribution (Verified) | **Confirmed**: "Incan society had no common form of currency and no markets" (Sapa S1). **Corrected**: the spec's source academia.edu 885136 is La Lone, 1982 (X1), not Earle. **Labeled simplification**: "market trade and full-time traders were characteristic on the northern periphery of Tawantinsuyu" (X1); left out | Sapa S1; X1, X3, X5 |
+| pharaonic_throne | Rations, plus local barter of surplus | Rations (rations verified; barter `UNVERIFIED`) | **Corrected**: barter now **Confirmed** for the Old Kingdom. 5th Dynasty Saqqara scenes, where "slippers are traded for grain" (X7); "Even if a 'market economy' did not exist as such in Old Kingdom Egypt, the marketplace surely did." (X7). Memphite area only | Pharaonic S1, S3, S4; X6-X9 |
+| polis | Coin market | Coin market (mine funding verified; details `UNVERIFIED`) | **Confirmed**: own coin, coin wages, agora markets, price rules (tables below) | Polis S4, S6, S7; X13, X15, X16 |
+| mining_free_town | Coin market | Coin market (mint verified; wages `UNVERIFIED`) | **Confirmed**: central mint and compulsory groschen from 1300; wage labour. Wages *in coin* is an inference (labeled) | Mining Free Town S1, S2, S5; X17-X19, X21 |
+| merchant_republic | Coin market, plus a state grain office | Coin market (`UNVERIFIED`) | **Confirmed**; **extended** with the Rialto granary and its price policy (X36) | Merchant Republic S4, S5; X34, X36, X38, X39 |
+| monarchy | Mixed: towns coin; countryside money rents plus some dues in kind | Mixed (`UNVERIFIED`): labour and in-kind dues on estates | **Confirmed**: penny, royal mints, licensed markets, assize, farm wages in kind and cash. **Corrected**: labour dues small by 1300 (X45). Rural dues *in kind* are not quoted in the sources read: `UNVERIFIED` | Monarchy S4, S5, S6; X40-X46 |
+| jarldom | Barter with weighed silver; emeralds count by value, not as coin | Barter and weighed silver (`UNVERIFIED`) | **Confirmed**: "During the Viking Age there was a weight economy; all payments were made with weighed silver." (X47); "cattle and clothing could be used as payment" (X47). **Extended**: commodity money (X52, X53) | Jarldom S7, S8; X47-X50, X52-X55 |
+| clan_chiefdom | Barter (cattle wealth; no cattle unit of account) | Barter and cattle wealth, "cattle as the unit of value" (`UNVERIFIED`) | **Confirmed**: "In most other Gaelic areas trading in cattle was still the norm for economic transactions." (X60); no Gaelic coinage (X56, X57). **Corrected**: a cattle unit is early-law evidence (X61). **Debated**: coin in war finance (X58 against X56) | Clan Chiefdom S4; X56-X62 |
+| holy_lordship | Barter at marketplaces without coin, plus tribute in kind | Barter and tribute (`UNVERIFIED`) | **Corrected**: "we have established the presence of a marketplace at Chunchucmil" (X65). The Calakmul murals show goods changing hands (X63); a market reading is disputed (X64). Tribute **Confirmed** (X67, X68) | Holy Lordship S4; X63-X68 |
+| shogunate | Mixed: rice in the countryside, coin in towns | Mixed (`UNVERIFIED`) | **Confirmed**: nengu rice "換金されて" [converted to cash] at Osaka and other hubs; "都市で生活する人々にとって、貨幣は必要不可欠なものであった" [for city dwellers money was indispensable] (X29) | Shogunate S2, S5; X28-X30, X32, X33 |
+| ecclesiastical_principality | Mixed: towns coin, tithes in kind | Mixed (`UNVERIFIED`) | **Confirmed**: minting right, tithes in money or produce, pay in coin and grain, granaries, price caps | Ecclesiastical S1, S3; X69-X73 |
+| military_order_state | Mixed: coin plus estate dues in coin and kind | Mixed (`UNVERIFIED`) | **Confirmed**; **extended**: the Order fixed wage rates (X77) and traded abroad itself (X76) | Military Order S1; X69, X74, X76-X79 |
+| sultanate | Mixed: towns coin, countryside in kind | Coin market (jizya verified; coin market `UNVERIFIED`) | **Corrected** to mixed: agricultural taxes were "collected locally and mostly in kind within the prebendal timar system" (X25). Jizya *in coin* not checked: `UNVERIFIED` | Sultanate S2, S4, S5, S6; X23, X25, X26 |
+
+**Mint: who may strike coin**
+
+Spec 06 section 2.4 allows a Mint for "any government whose model minted coin". Mint is yes only where a source shows
+the model's own authority striking coin in the model's period.
+
+| Government | Mint | Coin and evidence | Period | Sources |
+|---|---|---|---|---|
+| sapa_empire | no | no currency (Sapa S1) | - | Sapa S1 |
+| pharaonic_throne | no | "Coins were imported and produced in the Late Period" | none in the Old Kingdom | X6 |
+| polis | yes | silver "owl" tetradrachm of Laurion silver; "Athenian silver coins played the role of an international currency" | 5th and part of 4th c. BCE | X16; Polis S7 |
+| mining_free_town | yes | Prague groschen, Italian Court: "Als neue, zentrale Münzstätte des Landes wurde Kuttenberg (Kutna Hora) eingerichtet." [Kutná Hora became the land's new central mint.] | from 1300 | X17, X19; Mining Free Town S1, S2 |
+| merchant_republic | yes | silver grosso (end of 12th c.); "il ducato d'oro, introdotto nel 1284 su modello del fiorino di Firenze" [the gold ducat, introduced in 1284 on the Florentine florin's model] | 1284 on for the ducat | X34 |
+| monarchy | yes | "The silver penny was the only coin minted in the recoinages before 1279"; kings held "an enforceable monopoly over mint activity" | before 1279 | X41, X42 |
+| jarldom | no (default) | Olav Tryggvason "started issuing silver pennies in his own name" after 995; such coins before about 1050 are "extremely rare". Iceland paid in silver, then commodities (X53) | Norway c. 995; breakthrough in the 1050s-1060s, after the period | X48, X49, X53 |
+| clan_chiefdom | no | "virtually no coins minted during the century and a half 1310 to 1460"; "'O'Reilly's Money'" was forgery | 1250-1600 | X56, X57 |
+| holy_lordship | no | no coinage; cacao and cloth "took on monetary functions" (argued) | 250-900 CE | X66 |
+| shogunate | yes | gold (kobanza, later kinza), silver (ginza), copper Kan'ei tsūhō (zeniza), which "was minted in 1636 to ensure a stable supply". The mints were licensed guilds; one Mint in game (labeled) | from Ieyasu; copper 1636 | X28 |
+| ecclesiastical_principality | yes | bishops' pfennigs: almost all sees "in den Besitz des Münzrechts gelangt, das die meisten auch ausgeübt haben" [gained the minting right, which most exercised]. Gold gulden only for the archbishop-electors of Cologne, Mainz and Trier | 13th-16th c.; gulden union from 1386 | X69; Ecclesiastical S1 |
+| military_order_state | yes | Kulm pfennig: "the currency, specifically that of Kulm should be valid all over the country"; schilling, which "galt 12 Pfennige" [was worth 12 pfennigs] | 1233; schilling from 1380 | X74, X69 |
+| sultanate | yes | silver akçe, "the almost exclusive means of exchange" in the Balkans and Asia Minor; gold sultani first minted in Constantinople "in 1478" | 15th-16th c. | X23 |
+
+**Wages, taxes, storehouses, price rules and trade abroad**
+
+Each cell gives the game's choice, then its status. "None found" means the sources read show none: `UNVERIFIED`, not
+a documented absence.
+
+| Government | Wages | Tax form | Storehouse | Price rules | Citizens trade abroad | Sources |
+|---|---|---|---|---|---|---|
+| sapa_empire | None, fed during mit'a. **Confirmed**: "by feeding all workers on corvée and by providing maize beer" (X5) | Labour. **Confirmed**: "people owed only labor time to the state, nothing in kind" (X5) | Yes, qollqa. **Confirmed** (Sapa S1, X5) | None. **Confirmed** (no market) | No, state to state only. **Labeled departure**: "Inca economic development downplayed interregional trade" (X3); no source read describes trade with foreign states | Sapa S1; X3, X5 |
+| pharaonic_throne | Rations. **Confirmed**: "a staple diet of bread and beer were disbursed as rations in royal labor projects" (X8) | Kind and labour. **Confirmed**: "rents and taxes were paid in produce and by labour" (Pharaonic S4) | Yes, granaries. **Confirmed**: "Massive royal silos stood in a large compound" (X9) | None. None found | No: royal expeditions. **Confirmed**: Lebanon timber, Punt from Sahure (Pharaonic S3). Private foreign trade `UNVERIFIED` | Pharaonic S1, S3, S4; X8, X9 |
+| polis | Coin. **Confirmed**: "Pericles was also the first to institute pay for service in the law-courts." (X13) | Coin, indirect. **Confirmed**: "Most taxes were indirect: market taxes, port taxes, import-export taxes, and taxes on foreigners" (X15) | No. None found | Yes. **Confirmed**: bread and meal sold "at a price proportionate to that of wheat" (X13) | Yes. **Confirmed**: "Trade was carried out by private individuals and not organized by the state." (X15) | X13, X15 |
+| mining_free_town | Coin. **Confirmed** as wages: "většinou jako námezdní dělníci" [mostly as wage labourers] (Mining Free Town S5); coin as medium is inference | Royalty share of ore plus coin. **Confirmed** for the royal urbura share (Mining Free Town S5). A tax in coin: not in the sources read, `UNVERIFIED` | No. None found | No. **Partial**: miners pressed the council "to maintain fair prices" (X21, 1530s-40s) | Yes. **Partial**: the code "zakazovala jeho vývoz za hranice státu" [banned silver's export] (X18); who traded abroad `UNVERIFIED` | Mining Free Town S5; X18, X21 |
+| merchant_republic | Coin. **Confirmed**: "Every Saturday was payday, and workers received their cash payments at the front gate." (Merchant Republic S4, undated); monthly lire in 1430 (X39) | Coin, indirect. **Confirmed**: "The Venetian state drew its financial resources first of all from indirect taxes" (X38) | Yes, state grain. **Confirmed**: "celle de grenier ducal à l'usage du petit peuple et celle de place de marché" [a ducal granary for the poor, and a marketplace] (X36) | Yes. **Confirmed**: "logique anticyclique destinée à atténuer les fluctuations des prix" [counter-cyclical logic to damp price swings]; "le prix du pain étant fixe" [bread price fixed] (X36) | Yes. **Confirmed**: state convoys leased by auction to merchants (Merchant Republic S5) | Merchant Republic S4, S5; X36, X38, X39 |
+| monarchy | Coin plus grain liveries. **Confirmed**: accounts "tracked wages in kind and cash paid to each of the famuli workers" (X44) | Coin plus kind. **Confirmed** in coin: scutage (Monarchy S4), wool custom (X46). Week-work: "less than a third of villein households" (X45). In kind: `UNVERIFIED` | No. A royal storehouse feeding subjects: `UNVERIFIED` | Yes. **Confirmed**: the assizes "regulated the price, weight, and quality of the bread and beer" (X40) | Yes. **Confirmed**: wool exported by English and foreign merchants (X46) | Monarchy S4; X40, X44-X46 |
+| jarldom | None. `UNVERIFIED` (no source read mentions wages) | Kind. **Confirmed** for Norway: veitsla, "fritt underhold for kongen og hans følge" [free maintenance for the king and his following] (X54). **Partial** for Iceland: dues "Initially ... paid in silver" (X53) | No. **Debated**: huseby farms as "collection and storage points for the taxes" (X55), 10th or more likely 11th c. | No. **Confirmed** for the period: Icelandic price controls are in sources after 1050 (X53) | Yes. **Confirmed**: trading town of Kaupang, c. 800-930 (X50); raiding-trading crews (Jarldom S8, labeled popular retelling) | Jarldom S8; X50, X53-X55 |
+| clan_chiefdom | None. **Labeled simplification**: soldiers "exacted their provisions and wages (often in kind)" (X58) | Kind. **Confirmed**: tenants "provided food rents to support the lord's household" (X59); billeting as "coyne and livery" (X59) | No. None found | No. None found | Yes. **Confirmed**: hides "came to dominate Ireland's exports" (X58) | X58, X59 |
+| holy_lordship | None. None found | Kind and labour. **Confirmed**: *patan*, "the most common term for tribute in the form of goods or labor" (X67) | No. None found | No. None found | Yes: a generic game default, no claim. Who traded `UNVERIFIED` | X67 |
+| shogunate | Rice stipends. **Confirmed**: "members of the military received their salaries in rice, which they subsequently sold for cash to brokers" (X30) | Kind (rice). **Confirmed**: nengu under kokudaka (Shogunate S2; X29) | Yes, reserve rice. **Confirmed**: kakoimai, first ordered in 1683 (X33) | Yes. **Confirmed**: 1730, "The purpose of this authorization is to raise rice prices" (X30); raw silk "at the price set in Nagasaki" (X32) | No. **Confirmed**: "No Japanese is permitted to go abroad." (X32, 1635) | Shogunate S2; X29, X30, X32, X33 |
+| ecclesiastical_principality | Coin plus kind. **Confirmed**: "wöchentlich 5 Würzburger Schillinge, 2 Malter Korn vom Zehnten" [5 Würzburg shillings a week, 2 malter of tithe grain] (X71, 1539) | Kind (tithe) plus coin (tolls). **Confirmed**: tithe in money or produce (Ecclesiastical S3); a gulden per Fuder of wine, from 1468 (X72) | Yes. **Confirmed**: tithe grain "in die Speicher des Stifts" [into the chapter's granaries] (X71); town grain reserves ordered 1531 (X70) | Yes. **Confirmed**: grain no dearer than "für sieben Pfund" [for seven pounds] (X70, 1483); market rules (X73) | Yes. **Confirmed** for town merchants and Rhine tolls (X69, X72) | Ecclesiastical S3; X69-X73 |
+| military_order_state | Coin. **Confirmed**: Marienburg sold by mercenaries "in payment of outstanding wages" (X78, 1457); wage rates set for harvest workers (X77, 1408) | Coin plus kind. **Confirmed**: "1 Cologne Denar or 5 Kulmian Denars. as well as 2 marks' weight of bee-wax" (X74) | Yes, castle granaries. **Confirmed**: kept "um für Notzeiten Rückhalte zu schaffen" [to build reserves for hard times] (X79) | Yes. **Confirmed**: "ein fester Verkaufspreis für das Bier" [a fixed selling price for beer] (X77) | Yes. **Confirmed**: "about 90% of the trade turnover of the Teutonic Order derived from the Prussian towns" (X76) | X74, X76-X79 |
+| sultanate | Coin. **Confirmed** for soldiers and officials (Sultanate S4, S6); farm labour mostly "unpaid family labourers" (X25) | Kind (rural) plus coin (urban), jizya. **Confirmed** (X25; Sultanate S2, S5). Jizya in coin `UNVERIFIED` | No. State granaries `UNVERIFIED`; merchants owed "deliveries at fixed prices" for the capital (X25) | Yes, narh. **Confirmed**: "maximum price setting becomes a regular duty of the Ottoman muhtesib" (X26) | Yes. **Partial**: "Foreign merchants were especially welcome" (X25); ordinary subjects abroad `UNVERIFIED` | Sultanate S2, S4, S5, S6; X25, X26 |
+
+**Period notes**
+
+- **Pharaonic Throne**: the deben weighed "approximately 90 grams in the Ramesside Period and later", and X6's Deir
+  el-Medina evidence is Ramesside: both New Kingdom, both unused. Barter values use grain, bread and linen (X6, X7).
+  The market scenes are from Saqqara and Abusir: "Nearby Memphis is thus the most likely location" (X7).
+- **Clan Chiefdom**: the law tracts date "from the seventh century onwards"; "In the Crith Gablach the sét equalled
+  four-fifths of a milk cow" (X61). That is 7th-8th-century evidence, centuries before the model (1250-1600).
+- **Holy Lordship**: firm cacao-money evidence is Postclassic; X68 says such items "may have had similar roles in
+  earlier times". Classic cacao money stays argued (X66). "there is no Classic Maya textual reference to cacao offered
+  as tribute" (X67).
+- **Jarldom**: Icelandic price controls and assembly exchange rates come from Grágás and 13th-century sagas (X53),
+  after 1050; cloth money "dominates all assemblages after c. 1100" (X52). A cattle or cloth valuation table drawn
+  from them is a labeled departure. X47 is Scandinavia-wide; western Norway lacked "market sites and a silver
+  currency" (X50).
+- **Ecclesiastical Principality**: Würzburg and Bamberg stand for all prince-bishoprics (a simplification). A
+  prince-bishop who is not an archbishop-elector mints silver only.
+- **Mining Free Town**: wage and price evidence is from 1494 (X19) and the 16th century (X21); the compulsory groschen
+  is 1300 (X19).
+- **Sultanate**: X25 covers 1500-1800; its farm-labour line is early modern.
+- **Merchant Republic**: the Arsenal payday (Merchant Republic S4) is undated; X39 gives 1430.
+
+**`UNVERIFIED` left** (no mechanic rests on these until checked)
+
+- Sapa Empire: Inca trade with outside polities; Chincha merchants and *mindalaes* (seen only on an unattributed page);
+  the editors of X1's volume.
+- Pharaonic Throne: an Old Kingdom unit of value; price regulation; private foreign trade; markets outside Memphis.
+- Polis: state grain stocks or distributions; how the Athenian mint was run.
+- Mining Free Town: council price regulation; storehouses; who traded silver and goods abroad; a tax in coin.
+- Merchant Republic: the Arsenal payday date; non-citizens in galley auctions; private shipping rules.
+- Monarchy: a royal storehouse that fed subjects; the share of rents in coin and in kind.
+- Jarldom: wages; Norwegian price rules; veitsla as a fixed tax before 1050.
+- Clan Chiefdom: price regulation; storehouses; a late-medieval cattle unit of account.
+- Holy Lordship: wages; storehouses; price regulation; who carried long-distance trade.
+- Shogunate: villagers' use of coin before the late 18th century (X28).
+- Ecclesiastical Principality: peasants paying tithe in coin in a given see; prince-bishops' foreign-trade rules.
+- Military Order State: dues of Prussian-law peasants against Kulm-law settlers.
+- Sultanate: state granaries; ordinary subjects trading abroad; jizya paid in coin.
+
+**Corrections to spec 06 section 3**
+
+- **Sultanate**: "Coin market" becomes **mixed** (X25); "jizya in coin" is `UNVERIFIED`.
+- **Pharaonic Throne**: "Rations" becomes **rations plus local barter**, barter **confirmed** (X7).
+- **Holy Lordship**: "Barter" becomes **marketplace exchange without coin**, plus tribute in kind (X65, X67).
+- **Sapa Empire**: the source "Earle, The Inca as a Nonmarket Economy" (academia.edu 885136) is **La Lone, 1982** (X1).
+  Earle co-edited an earlier volume that La Lone cites.
+- **Monarchy**: labour dues "may have been as little as 8 per cent" of seigniorial production by 1300 (X45).
+- **Clan Chiefdom**: "cattle as the unit of value" is early law only (X61); the role of coin is **debated** (X56,
+  X58), so coin stays marginal and tied to trade and war.
+- The other spec statuses (`UNVERIFIED`) become **Confirmed** for the mode, with the gaps listed above.
+
+**Sources**
+
+- X1 D. E. La Lone, "The Inca as a Nonmarket Economy: Supply on Command versus Supply and Demand", in *Contexts for
+  Prehistoric Exchange* (Academic Press, 1982), ch. 13. https://www.academia.edu/885136 (book chapter, academia.edu page)
+- X3 R. A. Covey and J. A. Dalton, *Economies of the Inca World* (Cambridge UP, 2025). https://www.cambridge.org/core/elements/abs/economies-of-the-inca-world/5F1007353487E9EAB579AB0E381150BB (abstract only)
+- X5 H. Lechtman and F. Y. Wolf, introduction to J. V. Murra, *Reciprocity and Redistribution in Andean
+  Civilizations* (HAU Books, 2020). https://haubooks.org/wp-content/uploads/2019/12/Murra-Reciprocity-and-Redistribution-in-Andean-Civilizations.pdf (book, open access)
+- X6 B. Haring, "Economy", *UCLA Encyclopedia of Egyptology*, 2009. https://escholarship.org/content/qt2t01s4qj/qt2t01s4qj.pdf (peer-reviewed encyclopedia)
+- X7 N. van de Beek, "Saqqara scenes: Women in the marketplace", n.d. https://nickyvandebeek.com/wp/wp-content/uploads/Beek_N_van_de_Saqqara_scenes_Women_in_the_marketplace.pdf (short scholarly article, author's site)
+- X8 Ancient Egypt Research Associates (AERA), "Feeding Pyramid Workers", n.d. https://aeraweb.org/feeding-pyramid-workers/ ;
+  R. Redding, B. V. Hunt, "Pyramids and Protein". https://aeraweb.org/pyramids-and-protein/ (excavation team pages)
+- X9 AERA, "The Lost City of the Pyramid Builders (Heit el-Ghurab)", n.d. https://aeraweb.org/projects/lost-city/ (excavation team page)
+- X13 Aristotle, *The Athenian Constitution*, tr., Avalon Project, Yale Law School. https://avalon.law.yale.edu/ancient/athe3.asp ;
+  https://avalon.law.yale.edu/ancient/athe6.asp ; https://avalon.law.yale.edu/ancient/athe7.asp (primary source)
+- X15 D. T. Engen, "The Economy of Ancient Greece", EH.Net Encyclopedia (Economic History Association), 2004. https://eh.net/encyclopedia/the-economy-of-ancient-greece/ (scholarly encyclopedia)
+- X16 H. Preston (ed.), "Tetradrachmon of Athens - 2014.02", ANU Classics Museum. https://slll.cass.anu.edu.au/classics-museum/catalogue/objects/tetradrachmon-athens-201402 (university museum page)
+- X17 Münzkabinett, Staatliche Museen zu Berlin, "Böhmen: Wenzel II., Prager Groschen 1300-1305", object 18214104. https://ikmk.smb.museum/object?id=18214104&lang=en (museum catalogue, German)
+- X18 P. Hampl, "Pražské groše, aneb jak to vše začalo", Česká numismatická společnost, 2009. https://www.cnspg.cz/article/s12-2-prazske-grose-aneb-jak-to-vse-zacalo?action=showFull (numismatic society article, Czech)
+- X19 O. Puche Riart and L. F. Mazadiego Martínez, "Kutná Hora (República Checa): ciudad minera patrimonio mundial",
+  *De Re Metallica* 18, 2012. https://dialnet.unirioja.es/descarga/articulo/4076935.pdf (journal article, Spanish)
+- X21 V. Pohanka, *The Representation of the Kutná Hora Mining Community (1443-1547)*, dissertation, University of
+  Pardubice, 2025. https://hdl.handle.net/10195/86425 (doctoral dissertation)
+- X23 Numismatic Museum of Athens, "Akche Muhammad II. NM SB 620", 2024-25. https://www.nummus.gr/en/project/akche-muhammad-ii-nm-sb-620/ (museum page)
+- X25 Ş. Pamuk, "The Evolution of Factor Markets in the Ottoman Empire, 1500-1800", GEHN conference paper, LSE, n.d. https://www.lse.ac.uk/Economic-History/Assets/Documents/Research/GEHN/GEHNConferences/conf6/Conf6-SPamuk.pdf (conference paper)
+- X26 İ. Selçuk, "Ottoman Market Regulation and Inspection in the Early Modern Period", *Adalya*, 2021. https://doi.org/10.47589/adalya.1036731 (peer-reviewed article)
+- X28 Bank of Japan Currency Museum (IMES), "Historical events and currencies in use: Early Modern Times". https://www.imes.boj.or.jp/cm/english/history/content/ (central bank museum page)
+- X29 Bank of Japan Currency Museum, permanent exhibition catalogue, p. 39. https://www.imes.boj.or.jp/cm/collection/tenjizuroku/mod/book/pageindices/index39.html (museum catalogue, Japanese)
+- X30 M. D. West, "Private Ordering at the World's First Futures Exchange", *Michigan Law Review* 98(8), 2000. https://repository.law.umich.edu/cgi/viewcontent.cgi?article=2780&context=mlr (law review article)
+- X32 "The Edict of 1635 Ordering the Closing of Japan", in D. J. Lu (ed.), *Japan: A Documentary History* (1997), Asia
+  for Educators, Columbia University. https://afe.easia.columbia.edu/main_pop/ps/ps_japan-tokugawa-edicts-foreigners.htm ;
+  http://users.wfu.edu/watts/w03_Japancl.html (primary source in translation)
+- X33 S. Iwao et al., "Kakoimai", *Dictionnaire historique du Japon* 11, 1985. https://www.persee.fr/doc/dhjap_0000-0000_1985_dic_11_1_909_t1_0057_0000_5 (scholarly dictionary, French)
+- X34 Museo Archeologico Nazionale di Venezia, "La zecca di Venezia: una prestigiosa storia più che millenaria", 2022. https://archeologicovenezia.cultura.gov.it/en/blog/stories-of-piazza-san-marco/la-zecca-di-venezia-una-prestigiosa-storia-piu-che-millenaria/ (state museum page, Italian)
+- X36 F. Faugeron, "L'alimentation du petit peuple urbain à Venise à la fin du Moyen Âge", seminar text, École normale
+  supérieure, 2011. https://www.histoire.ens.fr/IMG/file/Menant/Faugeron,%20Alimentation%20petit%20peuple%20%C3%A0%20Venise.pdf (unpublished scholarly paper, French)
+- X38 L. Pezzolo, "The Venetian economy, 1400-1797", in a Brill companion to Venetian history, 2013. https://www.academia.edu/4536629/The_Venetian_economy_1400_1797 (book chapter, academia.edu)
+- X39 G. Caniato, "L'Arsenale: maestranze e organizzazione del lavoro", *Storia di Venezia* (Treccani, 1996). https://www.treccani.it/enciclopedia/l-arsenale-maestranze-e-organizzazione-del-lavoro_%28Storia-di-Venezia%29/ (scholarly history, Italian)
+- X40 J. S. Arkenberg (intro), "Medieval Sourcebook: The Assizes of Bread, Beer, & Lucrum Pistoris", Fordham
+  University (Statutes of the Realm I, 1810). https://sourcebooks.fordham.edu/source/breadbeer.asp (primary text with scholarly intro)
+- X41 M. Allen, "The volume of the English currency, 1158-1470", *Economic History Review* 54(4), 2001. https://www.academia.edu/28616184/The_volume_of_the_English_currency_1158_1470 (journal article, excerpt read)
+- X42 G. M. Stack, "English mint administration, moneyers and monetary reform in the reign of Henry II, 1154-1189",
+  PhD dissertation, Fordham University (year not shown). https://research.library.fordham.edu/dissertations/AAI3125026/ (abstract only)
+- X43 S. Letters, *Gazetteer of Markets and Fairs in England and Wales to 1516* (List and Index Society, 2003; IHR web
+  edition). https://archives.history.ac.uk/gazetteer/fullintro.html (university research resource)
+- X44 J. Claridge and J. Langdon, "The composition of famuli labour on English demesnes, c.1300", *Agricultural History
+  Review* 63(2), 2015. https://www.bahs.org.uk/AGHR/PDFS/ARTICLES/63_2_ClaridgeLangdon.pdf (journal article)
+- X45 B. M. S. Campbell, "Factor markets in England before the Black Death", GEHN conference paper, LSE, n.d. https://www.lse.ac.uk/Economic-History/Assets/Documents/Research/GEHN/GEHNConferences/conf6/Conf6-BCampbell.pdf (conference paper)
+- X46 The National Archives (UK), "Medieval customs accounts". https://www.nationalarchives.gov.uk/help-with-your-research/research-guides/medieval-customs-accounts (archive research guide)
+- X47 Swedish History Museum, The Viking World, "Lost silver speaks of trade". https://vikingar.historiska.se/objects.php?e=&l=en&showcase=f3383a38-e405-4653-9483-6e3d8ebe6f82 (museum page, Scandinavia-wide)
+- X48 University of Oslo Coin Cabinet, "Year 995: Norway's first coin". https://dokpro.uio.no/umk_eng/tidsreise/995.html (university museum page)
+- X49 B. Malmer, review of K. Skaare, *Coins and Coinage in Viking-Age Norway*, *Scandinavian Economic History Review*
+  24(2), 1976. https://www.tandfonline.com/doi/pdf/10.1080/03585522.1976.10407850 (scholarly review)
+- X50 D. Skre (ed.), *Things from the Town: Artefacts and Inhabitants in Viking-age Kaupang* (University of Oslo, 2011),
+  NVA record. https://nva.sikt.no/registration/0198cc79c4af-78ef9b95-5b6a-452b-a3d1-faa3d0bb1afa (abstract only)
+- X52 M. Hayeur Smith, "Thorir's bargain: gender, vaðmál and the law", *World Archaeology* 45(5), 2013. https://par.nsf.gov/servlets/purl/10077867 (journal article, author copy)
+- X53 W. Gogłoza, "Anarchist Visions of the Medieval Icelandic Non-State Socio-Political Order", *Krakowskie Studia z
+  Historii Państwa i Prawa*, 2018. https://ejournals.eu/en/journal_article_files/full_text/018ecec1-053a-7163-b90b-38b05018674e/download (journal article)
+- X54 Store norske leksikon, "veitsle". https://snl.no/veitsle (encyclopedia, Norwegian)
+- X55 F. Iversen, chapter on huseby farms and royal dues, in L. E. Christensen, T. Lemm, A. Pedersen (eds), *Husebyer*
+  (National Museum of Denmark, 2016). https://www.khm.uio.no/om/organisasjon/arkeologisk-seksjon/ansatte/frodeiv/frodes-artikler/iversen-2016-huseby-and-taxation.pdf (book chapter)
+- X56 D. W. Dykes, "The Anglo-Irish coinage of Henry VI", *British Numismatic Journal* 84, 2014. https://www.britnumsoc.org/publications/Digital%20BNJ/pdfs/2014_BNJ_84_8.pdf (journal article)
+- X57 National Museum of Ireland, "950-1450: Vikings, Normans and Medieval Mints". https://www.museum.ie/en-IE/collections-research/art-and-industry-collections/art-industry-collections-list/numismatics/airgead-a-thousand-years-of-irish-coins-currency/950-1450-vikings,-normans-and-medieval-mints (museum page)
+- X58 T. Farrell, "The Sinews of War: Financing Irish Resistance on the Fringes of the 'First English Empire'",
+  *Journal of British Studies* 65, 2026. https://www.cambridge.org/core/services/aop-cambridge-core/content/view/772F215AEF0AF113D367B0CF6A06E137/S0021937126103025a.pdf/the-sinews-of-war-financing-irish-resistance-on-the-fringes-of-the-first-english-empire.pdf (journal article)
+- X59 L. McInerney, "The West Clann Chuiléin Lordship in 1586: Evidence from a Forgotten Inquisition", Clare County
+  Library. https://clarelibrary.ie/eolas/coclare/history/the_west_clann_chuilein/the_west_clann_political_economy.htm (scholarly article, public-library site)
+- X60 J. Cherry, "Colonial appropriation of Gaelic urban space: creating the first Ulster plantation town", DCU DORAS.
+  https://doras.dcu.ie/21473/1/14_SCAN.pdf (journal article; journal not stated)
+- X61 F. McCormick, "Exchange of livestock in Early Christian Ireland, AD 450-1150", *Anthropozoologica* 16, 1992. https://sciencepress.mnhn.fr/sites/default/files/articles/pdf/az1992n16a3.pdf (journal article)
+- X62 G. Márkus, *Adomnán's 'Law of the Innocents'* (Kilmartin House Trust, 2008). https://eprints.gla.ac.uk/253896/1/253896.pdf (translation with notes)
+- X63 R. Carrasco Vargas, V. A. Vázquez López, S. Martin, "Daily life of the ancient Maya recorded on murals at
+  Calakmul, Mexico", *PNAS* 106(46), 2009. https://pmc.ncbi.nlm.nih.gov/articles/PMC2780771/ (journal article)
+- X64 S. Boucher and L. J. Estupiñán Quiñones, "Entre mercados, ferias y festines: los murales de la Estructura Sub I-4
+  de Chiik Nahb, Calakmul", 2007. https://dialnet.unirioja.es/descarga/articulo/2916369.pdf (journal article, Spanish)
+- X65 S. R. Hutson, R. E. Terry, B. H. Dahlin, "Marketing within Chunchucmil", in E. King (ed.), *The Ancient Maya
+  Marketplace* (2015). https://uknowledge.uky.edu/cgi/viewcontent.cgi?article=1015&context=anthro_facpub (book chapter)
+- X66 J. P. Baron, "Making money in Mesoamerica", *Economic Anthropology* 5(2), 2018. https://anthrosource.onlinelibrary.wiley.com/doi/10.1002/sea2.12118 (abstract only)
+- X67 A. Tokovinine and D. Beliaev, "People of the Road: Traders and Travelers in Ancient Maya Words and Images", in
+  K. Hirth, J. Pillsbury (eds), *Merchants, Markets, and Exchange in the Pre-Columbian World* (Dumbarton Oaks, 2013). https://www.researchgate.net/publication/283018237_People_of_the_Road_Traders_and_Travelers_in_Ancient_Maya_Words_and_Images (book chapter)
+- X68 A. E. Foias, "Tribute Lists and Bureaucrats? Understanding Classic Maya Politics", in *Regimes of the Ancient
+  Maya* (Oxford UP, 2026), ch. 6. https://academic.oup.com/book/63701/chapter/590655120 (book chapter, text as served)
+- X69 Münzkabinett der Staatlichen Museen zu Berlin, objects 18206180 (Mainz gulden) and 18206611 (Teutonic Order
+  schilling). https://ikmk.smb.museum/object?id=18206180 ; https://ikmk.smb.museum/object?id=18206611 (museum catalogue, German)
+- X70 Universität Würzburg, database of Lorenz Fries' *Hohe Registratur*, entries 2237 (1483) and 2248 (1531). https://www.historisches-unterfranken.uni-wuerzburg.de/fries/fries-results.php?eintrag=2237 ;
+  https://www.historisches-unterfranken.uni-wuerzburg.de/fries/fries-results.php?eintrag=2248 (university source database)
+- X71 Generaldirektion der Staatlichen Archive Bayerns, Findmitteldatenbank, StAWü Stift Neumünster Würzburg Urkunden
+  1439 (1 June 1539). https://www.gda.bayern.de/service/findmitteldatenbank/Archivalie/b8150a8b-dc61-4a3a-9de0-13c2891c3153 (archive calendar entry)
+- X72 Historisches Lexikon Bayerns, "Weinbau in Franken". https://www.historisches-lexikon-bayerns.de/Lexikon/Weinbau_in_Franken (encyclopedia, German)
+- X73 C. Esch, "Topographie und Wirtschaft: ... Bamberg im Spiegel der Markt- und Handelsrechte", in *Handel, Händler
+  und Märkte in Bamberg* (Ergon, 2015). https://fis.uni-bamberg.de/server/api/core/bitstreams/a876cd8a-4b04-44e9-a118-2da70698b41e/content (book chapter)
+- X74 L. Pósán, "The Kulmian letters patent of the Teutonic Order of 1233", *Acta Classica Univ. Scient. Debrecen.* 46,
+  2010. https://dea.lib.unideb.hu/server/api/core/bitstreams/3ab34a2a-3d62-475d-bf85-70d7b75d93d6/content (journal article)
+- X76 R. Czaja, "Economic, social and political aspects of the trade of the Teutonic Order in Prussia" (Routledge,
+  2018). https://www.taylorfrancis.com/chapters/edit/10.4324/9781315158211-6/economic-social-political-aspects-trade-teutonic-order-prussia-roman-czaja (abstract only)
+- X77 K. Neitmann, "Die Landesordnungen des Deutschen Ordens in Preußen im Spannungsfeld zwischen Landesherrschaft und
+  Ständen" (Oldenbourg/De Gruyter, 1992). https://doi.org/10.1524/9783486595628-008 (book chapter, text as served)
+- X78 OME-Lexikon, University of Oldenburg, "Marienburg/Malbork". https://ome-lexikon.uni-oldenburg.de/en/places/marienburg-malbork (university encyclopedia)
+- X79 G. Vercamer, "Die Hausämter auf der Marienburg. Wirtschaftsführung und Wirtschaftsräume (1309-1457)", *Vestigia
+  Prussica* (V&R unipress, 2019). https://doi.org/10.14220/9783737008839.265 (book chapter, text as served)
+
+Source notes: X7, X18 and X19 are lighter sources (short article, society article, heritage-society journal); each
+claim resting on them is also supported by another source or labeled. X58 (2026) argues against the older view in
+X56; no hard rule rests on either.

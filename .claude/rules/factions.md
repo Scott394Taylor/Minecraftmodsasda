@@ -514,5 +514,13 @@ paths:
   second rebases on main and takes the next free minor; shared files are edited additively only; each thread edits
   only its own rows in shared docs; ask the owning thread before changing a signature (Outposts calls
   `Treasury.funds(state, n, day)` and `Treasury.spend(state, n, cost, day)`; spec 06 keeps both).
+- Emerald Economy (spec 06) Phase 0 (docs only, version unchanged; this thread "Build Emerald Economy faction module"):
+  `mods-src/colonynations/docs/economy/` (ground-truth: MineColonies has no currency, wage, market or upkeep code;
+  vanilla 1.21.1 emerald ore in 10 biomes, y -16 to 480; Colony Nations' 32 money flows; design with the six formulas
+  and worked examples; roadmap 0, 1a, 1b, 2a, 2b, 3, 4a, 4b, 5; risks R-E1..R-E15, readings D-E1..D-E14) and Historical
+  Basis section 19 `basis-economy` (X1-X79). Spec defaults kept and flagged: D-E1 player emeralds physical (capital
+  Warehouse stand-in until spec 08), D-E2 Trade Post coins at a fixed rate, D-E3 players sell to AI Market stalls at
+  Friendly+. Sources corrected the spec's section 3 table (D-E8): Sultanate mixed, Pharaonic rations plus barter,
+  Holy Lordship marketplaces without coin. Next: Phase 1a (ledger, logged `Treasury` facade, bankruptcy).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
