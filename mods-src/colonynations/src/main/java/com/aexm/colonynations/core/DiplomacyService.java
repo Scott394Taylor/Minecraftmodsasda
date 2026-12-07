@@ -1051,8 +1051,8 @@ public final class DiplomacyService
         }
         final NationsViews views = new NationsViews(service, this);
         // The Government page (Factions module 01) has its own switch (config government.enabled), so it also works
-        // when diplomacy is off.
-        if (!enabled() && !(request != null && GovernmentService.isAction(request)))
+        // when diplomacy is off; so does the hub's Outpost page (Factions module 05, config outposts.enabled).
+        if (!enabled() && !(request != null && (GovernmentService.isAction(request) || OutpostWindow.isAction(request))))
         {
             return views.message(colonyId, Component.translatable("colonynations.gui.disabled"));
         }
@@ -1083,6 +1083,11 @@ public final class DiplomacyService
         {
             // The Town Hall's Government page (Factions module 01); same checks as above, own pages.
             return service.governments().view(player, colony, self, action);
+        }
+        if (OutpostWindow.isAction(action))
+        {
+            // The Outpost page on an outpost's Town Hall (Factions module 05 Phase 3c); same checks as above.
+            return OutpostWindow.view(service, player, colony, self, s, action);
         }
         Component status = Component.empty();
         String page = action;

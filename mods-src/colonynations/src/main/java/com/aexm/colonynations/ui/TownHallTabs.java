@@ -24,10 +24,14 @@ public final class TownHallTabs
     public static final String TAB_ID = "colonynations";
     /** The Government bookmark (Factions module 01), below the Nations one. */
     public static final String GOV_TAB_ID = "colonynations_gov";
+    /** The Outpost bookmark (Factions module 05, Phase 3c part 2), only on an outpost's Town Hall. */
+    public static final String OUTPOST_TAB_ID = "colonynations_outpost";
 
     private static final ResourceLocation TAB_LAYOUT = ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, "gui/townhall_nations_tab.xml");
     private static final ResourceLocation GOV_TAB_LAYOUT =
         ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, "gui/townhall_government_tab.xml");
+    private static final ResourceLocation OUTPOST_TAB_LAYOUT =
+        ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, "gui/townhall_outpost_tab.xml");
 
     /** Bookmarks top to bottom: {button, ribbon image, hover label}. Missing ones are skipped. */
     private static final String[][] OTHER_TABS = {
@@ -67,11 +71,19 @@ public final class TownHallTabs
             Loader.createFromXMLFile(GOV_TAB_LAYOUT, window);
         }
 
+        // Outposts Phase 3c part 2 (design 13): the Outpost bookmark, only on a Town Hall of the player's own faction's
+        // outposts (the server sends that list); the page itself is built and checked on the server.
+        if (window.findPaneByID(OUTPOST_TAB_ID) == null && outpost(townHall))
+        {
+            Loader.createFromXMLFile(OUTPOST_TAB_LAYOUT, window);
+        }
+
         layout(window);
 
         // The page that is open hides its own bookmark (AbstractWindowTownHall), so only the other ones get a click.
         final boolean governmentPage = window instanceof WindowGovernment;
-        final boolean nationsPage = window instanceof WindowNations && !governmentPage;
+        final boolean outpostPage = window instanceof WindowOutpost;
+        final boolean nationsPage = window instanceof WindowNations && !governmentPage && !outpostPage;
         if (!nationsPage)
         {
             wire(window, townHall, TAB_ID, () -> new WindowNations(townHall).open());
@@ -80,6 +92,16 @@ public final class TownHallTabs
         {
             wire(window, townHall, GOV_TAB_ID, () -> new WindowGovernment(townHall).open());
         }
+        if (!outpostPage)
+        {
+            wire(window, townHall, OUTPOST_TAB_ID, () -> new WindowOutpost(townHall).open());
+        }
+    }
+
+    private static boolean outpost(final BuildingTownHall.View townHall)
+    {
+        return townHall != null && townHall.getColony() != null
+            && OutpostClient.isOutpost(townHall.getColony().getDimension().location().toString(), townHall.getColony().getID());
     }
 
     private static void wire(final BOWindow window, final BuildingTownHall.View townHall, final String id, final Runnable open)
@@ -112,6 +134,10 @@ public final class TownHallTabs
         if (window.findPaneByID(GOV_TAB_ID) != null)
         {
             tabs.add(new String[] {GOV_TAB_ID, GOV_TAB_ID + "0", GOV_TAB_ID + "Ext"});
+        }
+        if (window.findPaneByID(OUTPOST_TAB_ID) != null)
+        {
+            tabs.add(new String[] {OUTPOST_TAB_ID, OUTPOST_TAB_ID + "0", OUTPOST_TAB_ID + "Ext"});
         }
 
         final int spacing = tabs.size() <= 1 ? DEFAULT_SPACING : Math.min(DEFAULT_SPACING, (LAST_Y_MAX - FIRST_Y) / (tabs.size() - 1));

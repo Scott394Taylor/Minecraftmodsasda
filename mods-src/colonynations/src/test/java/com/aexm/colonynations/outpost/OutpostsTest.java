@@ -626,4 +626,37 @@ class OutpostsTest
         assertTrue(Outposts.parentCanSend(content(), 6));
         assertFalse(Outposts.parentCanSend(content(), 5), "the parent keeps 5");
     }
+
+    /**
+     * Phase 3c part 2 (design 13): the Outpost bookmark list holds only the player's own faction's real outposts, as
+     * "dimension|colonyId", sorted; nothing for a stranger, an AI faction's outposts, simulated outposts or the module off.
+     */
+    @Test
+    void bookmarkListIsOwnRealOutpostsOnly()
+    {
+        final WorldState st = new WorldState();
+        final Nation mine = faction(st, "pf", NationKind.PLAYER);
+        mine.members.put("u1", com.aexm.colonynations.faction.FactionRank.SOVEREIGN);
+        mine.members.put("u2", com.aexm.colonynations.faction.FactionRank.MEMBER);
+        final Nation ai = faction(st, "ai", NationKind.AI);
+        town(st, mine, "home", 0, 0, 20);
+        town(st, ai, "aihome", 100, 0, 20);
+        final Settlement real2 = outpost(st, mine, "o2", 10, 0, "home");
+        real2.state = SettlementState.REAL;
+        real2.colonyId = 7;
+        final Settlement real1 = outpost(st, mine, "o1", 0, 10, "home");
+        real1.state = SettlementState.REAL;
+        real1.colonyId = 12;
+        outpost(st, mine, "o3", -10, 0, "home"); // simulated: no colony to open
+        final Settlement aiReal = outpost(st, ai, "o4", 110, 0, "aihome");
+        aiReal.state = SettlementState.REAL;
+        aiReal.colonyId = 9;
+
+        assertEquals(List.of(DIM + "|12", DIM + "|7"), Outposts.colonyKeys(st, "u1"));
+        assertEquals(List.of(DIM + "|12", DIM + "|7"), Outposts.colonyKeys(st, "u2"), "every member sees the bookmark");
+        assertTrue(Outposts.colonyKeys(st, "stranger").isEmpty());
+        assertTrue(Outposts.colonyKeys(st, null).isEmpty());
+        Outposts.settings = Outposts.Settings.defaults().withEnabled(false);
+        assertTrue(Outposts.colonyKeys(st, "u1").isEmpty(), "module off");
+    }
 }

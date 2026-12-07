@@ -237,6 +237,30 @@ public final class Outposts
         return parentPeople - 1 >= keeps;
     }
 
+    /**
+     * Phase 3c part 2 (design 13): "dimension|colonyId" of every real outpost colony of {@code uuid}'s own faction, sorted;
+     * empty for no faction, an AI faction, an ended one or the module off. The client shows the Outpost bookmark only
+     * there; no other faction's outposts are ever listed.
+     */
+    public static List<String> colonyKeys(final WorldState state, final String uuid)
+    {
+        final List<String> out = new ArrayList<>();
+        final Nation n = uuid == null ? null : Factions.factionOf(state, uuid);
+        if (!settings.enabled() || n == null || n.isAi() || n.ended())
+        {
+            return out;
+        }
+        for (final Settlement s : outposts(state, n))
+        {
+            if (s.state == SettlementState.REAL && s.colonyId >= 0 && s.dimension != null)
+            {
+                out.add(s.dimension + "|" + s.colonyId);
+            }
+        }
+        out.sort(null);
+        return out;
+    }
+
     /** Population an outpost keeps (design section 6; spec default 8); unlimited for other settlements. */
     public static int populationCap(final Settlement s)
     {
