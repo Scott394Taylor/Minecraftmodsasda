@@ -87,6 +87,37 @@
         "maxLevel": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0, "maximum": 3}}
       }
     },
-    "roadBlocks": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"}, "uniqueItems": true}
+    "roadBlocks": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"}, "uniqueItems": true},
+    "sites": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ringMin": {"type": "integer", "minimum": 0},
+        "ringMax": {"type": "integer", "minimum": 0},
+        "window": {"type": "integer", "minimum": 0},
+        "roadChunks": {"type": "integer", "minimum": 0},
+        "ringOut": {"type": "integer", "minimum": 0},
+        "tries": {"type": "integer", "minimum": 0},
+        "grid": {"type": "integer", "minimum": 1},
+        "minSampled": {"type": "number", "minimum": 0},
+        "hillSlope": {"type": "number", "minimum": 0},
+        "borderChunks": {"type": "number", "minimum": 0},
+        "linkBlocks": {"type": "number", "minimum": 0},
+        "roadFactor": {"type": "number", "minimum": 0},
+        "riseBlocks": {"type": "number", "minimum": 0},
+        "cliffBlocks": {"type": "number", "minimum": 0},
+        "slopeBlocks": {"type": "number", "minimum": 0},
+        "resource": {"type": "number", "minimum": 0},
+        "link": {"type": "number", "minimum": 0},
+        "border": {"type": "number", "minimum": 0},
+        "defense": {"type": "number", "minimum": 0},
+        "minScore": {"type": "number", "minimum": 0},
+        "chance": {"type": "number", "minimum": 0},
+        "chanceMax": {"type": "number", "minimum": 0},
+        "fundsFactor": {"type": "number", "minimum": 0},
+        "resources": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "enum": ["food", "wood", "stone", "ore"]}}},
+        "firstHut": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    }
   }
 }

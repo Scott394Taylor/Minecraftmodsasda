@@ -261,6 +261,23 @@ public final class Outposts
         return out;
     }
 
+    /**
+     * Design 5.6 (Phase 4): the first hut a simulated AI outpost builds: the defense outpost's hut, or the hut of the
+     * resource that chose a resource outpost (data {@code sites.firstHut}); null for other outposts, once a counted hut
+     * stands, or when the government's list does not allow it.
+     */
+    public static String firstHut(final WorldState state, final Content content, final Settlement s, final String government)
+    {
+        final OutpostRecord r = state == null || s == null || !isOutpost(s) ? null : state.outposts.get(s.id);
+        if (r == null || r.purpose == null || countedHuts(s) > 0 || content.outpostRules().sites.firstHut == null)
+        {
+            return null;
+        }
+        final String key = "defense".equals(r.purpose) ? "defense" : "resource".equals(r.purpose) ? r.resource : null;
+        final String type = key == null ? null : content.outpostRules().sites.firstHut.get(key);
+        return type != null && allowed(content, government, type) ? type : null;
+    }
+
     /** Population an outpost keeps (design section 6; spec default 8); unlimited for other settlements. */
     public static int populationCap(final Settlement s)
     {
