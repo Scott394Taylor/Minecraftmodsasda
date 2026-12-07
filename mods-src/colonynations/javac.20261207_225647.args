@@ -1,0 +1,11 @@
+-XDshould-stop.ifError=FLOW
+-Xmaxerrs
+3000
+-d
+/tmp/cc
+-sourcepath
+src/main/java:src/gametest/java
+src/main/java/com/aexm/colonynations/core/CitizenTradeService.java
+src/main/java/com/aexm/colonynations/command/EconomyCommands.java
+src/main/java/com/aexm/colonynations/core/MarketPages.java
+src/gametest/java/com/aexm/colonynations/gametest/TradeGameTests.java

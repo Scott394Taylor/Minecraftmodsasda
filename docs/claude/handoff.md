@@ -481,6 +481,12 @@ check every addon still needs.
 - Emerald Economy (spec 06) Phase 3a (0.85.0-economy2b, same PR, design 20.6): purchasing power of a simulated town's
   household and its morale term (`economy/citizen/Purchasing`, set by `MarketDay`, read by `WorldSim`), D-E23, R-E24.
   Next: Phase 3b, citizen trade in real colonies.
+- Emerald Economy (spec 06) Phase 3b (0.87.0-economy3b, PR pending, design 20.7): citizen trade in real colonies with an
+  open Market (`core/CitizenTradeService`, pure `economy/citizen/CitizenTrade`): daily wages from the settlement payroll
+  (player fills it with "Pay 10" on the Markets page), batches of 8 adults (L a minute for a level L Market) buying from
+  the Market's racks, family sharing, happiness modifier `colonynations_economy`, `TradeCompletedEvent`,
+  `/colonynations economy citizens`. D-E24..26, R-E25..27; R-E25 (unpaid or jobless citizens priced out once a Market
+  exists) is an in-game check for Scott. Next: Phase 4a part 1 (AI taxes, wages, Mint; built locally).
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,

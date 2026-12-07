@@ -1020,7 +1020,7 @@ Tests: `PurchasingTest` (10.3 worked example: PP 1 -> h 0; prices +30% -> h -0.3
 10.4 worked example 0.045 and its edges; a town's household at dawn prices; the dawn sets and the economy off clears
 the term); pure suite 759 of 759 (sandbox 2026-12-07).
 
-### 20.7 Phase 3b (citizen trade in real colonies)
+### 20.7 Phase 3b (0.87.0-economy3b, citizen trade in real colonies)
 
 Code: pure `economy/citizen/CitizenTrade` (needs, item prices, the needs basket C, wages, batches, sharing, the
 happiness factor, purses of citizens who left, the batch schedule); ledger accounts `HOUSEHOLD` (one purse per
