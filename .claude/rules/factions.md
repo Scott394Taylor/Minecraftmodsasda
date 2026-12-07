@@ -970,7 +970,7 @@ paths:
   `GovStats.target`/`influencePerDay`, `Policies.slots(Nation, int)`, an `Envoys.send` overload, `WarehouseStore`
   count/extract by predicate. Tests `HutEffectsTest` (5); GameTest 6 gained a stage (dawn run reads a staffed Feast
   Hall; festival refusals). Next: Phase 4 part 3 with the Economy thread's player treasury, or Phase 5 (core buildings).
-- Capital Settlements (spec 08) Phase 4 part 4, housing (0.72.0-capitals4d, PR #PRNUM; capitals design 15.10, D-C51, R-C53):
+- Capital Settlements (spec 08) Phase 4 part 4, housing (0.72.0-capitals4d, PR #92; capitals design 15.10, D-C51, R-C53):
   the Palace houses 2 x L and the Envoy Hall L residents through `capitalhut/CapitalLivingModule` (MineColonies'
   living module, `getModuleMax` = `CapitalHuts.beds`) and `BED`, listed before the worker module so the sleep AI finds
   residents' beds. GameTest 6 pastes an Envoy Hall that houses, raises the citizen cap and hires a herald. Part 3 (player
