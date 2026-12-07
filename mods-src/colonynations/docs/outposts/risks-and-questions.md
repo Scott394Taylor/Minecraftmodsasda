@@ -137,6 +137,23 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
   of its faction gets the faction's nearest one (straight distance, same dimension), or none. A record rebuilt from the
   role (design 2.3) has purpose `unknown`. Design 2.2, 2.3.
 
+## Phase 1b part 1 readings and defaults (ours, flagged)
+
+- **D-O33 Homeless staff.** The allowed list (spec 05 section 2, design 5.4) has no residence, so staff (builder, miner,
+  lumberjack and others) live in an outpost without a bed and get MineColonies' `homelessness` happiness modifier.
+  Guards sleep in their Guard Tower or Barracks Tower. The spec's text for population is "Garrison and staff only
+  (default max 8 citizens)". Alternative for Scott: allow one residence per outpost (it would count toward the 3-hut
+  cap). Design 5.4, 6.
+- **D-O34 Which ranks get `PLACE_HUTS` back.** Exactly the ones Colony Nations switched off (remembered in
+  `OutpostRecord.placeHutsOff`), plus Officer below the cap (design 5.2: "back on for Officer (MineColonies'
+  default)"). With `capEnforcement` off, only the remembered ones, so an admin's own Officer setting stays. Design 5.2.
+- **D-O35 Real centre of an AI outpost.** At most 48 blocks per axis from the founded site (ordinary AI towns: up to
+  144, then 288 after two failed days). The founding distances (design 3.1 rules 2 and 3) were checked at the founded
+  site, so the real centre can be up to 3 chunks off them. The claim square is checked again at the real centre.
+  Design 3.6.
+- **D-O36 Extra people.** The newest citizen above the population cap is removed. A simulated parent gets +1
+  population; a real parent gets nobody (the citizen-move fallback comes with Phase 1b part 2). Design 6.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -183,7 +200,7 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
   installed style packs, read at runtime (Rule 4); a style without a Town Hall blueprint cannot host an outpost hub.
   Packs generated at runtime may not reach clients (`UNVERIFIED`), so they are not used by default.
 - **R-O13 Placing a player's hub.** How the Town Hall gets into a colony created in code for a player is `UNVERIFIED`
-  (design 3.5: paste a level-0 hut, or the player's build tool inside the new claim). Phase 1b's GameTest decides.
+  (design 3.5: paste a level-0 hut, or the player's build tool inside the new claim). Phase 1b part 2's GameTest decides.
 - **R-O14 No `ColonyCreatedModEvent`.** Colonies created in code do not post it, so other addons do not hear of outposts, and
   a player faction's FakePlayer-owned outpost needs its settlement record at founding or the next start registers it as a
   player colony (ground-truth section 8.3). The record is written before the colony is created.
@@ -221,15 +238,27 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
   Hamlet: a full-strength territory influence source (not design 10.1's fixed smaller strength), a holding in Balance of
   Power (people, defense) with no outpost count in threat or proximity, and role `outpost` gives no production bonus.
   Upkeep (design 3.4) waits for Phase 3 as well.
+- **R-O27 The build tool's refusal is not tested in game.** The GameTest `OutpostGameTests#aFourthHutIsRefused`
+  checks that `hasPermission(player, PLACE_HUTS)` is false in a full outpost. That the build tool then refuses before
+  placement comes from source reading (ground-truth section 2, `core/event/EventHandler.java:630`). In-game check for
+  Scott: as an Officer of a full outpost, try to place a 4th hut with the build tool; expect MineColonies' "no
+  permission" message and the hut item still in the inventory. Design 5.2, 18.
+- **R-O28 Uninstall.** `PLACE_HUTS` stays off in full outposts unless `capEnforcement` is switched off and the world
+  loaded once before the addon is removed. "Move in" stays off in outposts in any case: the colony still works, but it
+  gets no new citizens from MineColonies itself. The owner is the faction's FakePlayer, so a player cannot switch these
+  back in the UI; an admin can use MineColonies' change-owner command (ground-truth section 2). The undo is
+  event-driven: it happens only one tick after a `BuildingAddedModEvent`. The minute recount and the server-start
+  count only set the count and the permissions and never take a hut down, so a hut over the cap that got in while
+  Colony Nations was not installed stays, and `PLACE_HUTS` stays off until the count falls below the cap. Design 5.3, 16.
 
 ## `UNVERIFIED` items
 
 | Item | Fallback | Where |
 |---|---|---|
 | English text of MineColonies' "no permission" message | show "n of 3" in Colony Nations' own UI | design 5.2 |
-| How a player's hub Town Hall gets into a colony created in code | paste a level-0 hut, or the player's build tool; Phase 1b GameTest | design 3.5, R-O13 |
+| How a player's hub Town Hall gets into a colony created in code | paste a level-0 hut, or the player's build tool; Phase 1b part 2 GameTest | design 3.5, R-O13 |
 | Stopping an upgrade past a level cap; reading a work order's target level | remove the work order; else advice only | design 5.5, R-O11 |
-| Moving a citizen between colonies | remove, re-create with the same name, move the inventory | design 3.5, 6, 9.3 |
+| Moving a citizen between colonies | remove, re-create with the same name, move the inventory | design 3.5, 6, 9.3, D-O36 |
 | In-game effect of trimming claims | not needed: claims are not trimmed (D-O1) | D-O1, R-O2 |
 | Client rendering of a pack generated at runtime | one shipped blueprint set per style | D-O14, R-O12 |
 | Palette Swap's data format | not used | D-O14 |
@@ -245,5 +274,7 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
 2. D-O23 whether Shogunate outposts should be limited because of the one-castle rule.
 3. D-O29 whether existing outposts should keep their caps or grow as settlements while `outposts.enabled` is off
    (default kept: they stay outposts with their caps).
+4. D-O33 whether to allow one residence per outpost, counting toward the 3-hut cap (default kept: no residence, staff
+   live without a bed).
 
-None blocks Phase 1b.
+None blocks Phase 1b part 2.

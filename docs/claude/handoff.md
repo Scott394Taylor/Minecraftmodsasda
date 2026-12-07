@@ -1,4 +1,4 @@
-# Handoff: where each addon stands (2026-12-07, updated 02:12 UTC)
+# Handoff: where each addon stands (2026-12-07, updated 02:45 UTC)
 
 Written at 09:40 UTC for a move to local Claude Code; that move was reversed and the cloud project thread for the
 Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 PR opened). A local session can pick up at any time. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.36.0-power4 (BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | #60 Spec 05 Outposts Phase 1a (0.37.0-outposts1a) | Spec 05 Phase 1b, then 2a-5b, then 06-08, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.37.0-outposts1a (Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | #61 Spec 05 Outposts Phase 1b part 1 (0.39.0-outposts1b) | Spec 05 Phase 1b part 2, then 2a-5b, then 08 in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -292,7 +292,8 @@ check every addon still needs.
   (wall, influence); hub capped at Town Hall 3; no claim trimming. D-O2: a real colony with a FakePlayer owner, cap
   through `PLACE_HUTS` plus an undo safety net, no Mixin. Open for Scott (defaults kept): D-O8 (Builder's Hut counts
   toward the 3-hut cap), D-O23 (Shogunate one-castle rule). Merged as PR #59 (merge c4b405e).
-- Open: PR #60, Outposts Phase 1a (0.37.0-outposts1a), pure record and rules (outposts design 2.2, 3.4, 14 to 17 have
+- Outposts Phase 1a, PR #60 (0.37.0-outposts1a), merged 2026-12-07 ~02:25 UTC (merge 0993bcc); `main` is
+  0.37.0-outposts1a until PR #61 merges. Pure record and rules (outposts design 2.2, 3.4, 14 to 17 have
   as-built notes; 3.2's worked example corrected to 24.5 and 39.5). `OutpostRecord` in `WorldState.outposts` (version
   1, schema stays 2), `Settlement.kind`, pure `outpost/Outposts` (founding requirements with a named failure each,
   parent by cost distance, cost 40 + 1.0 x d + 20 x k, counting rule, allowed buildings and level caps), data
@@ -302,9 +303,31 @@ check every addon still needs.
   API `outposts`, `outpost`, `isOutpost`, `OutpostFoundedEvent`; config section `outposts`. `OutpostsTest` (14); pure
   suite 493 tests, one soak timing failure in the full run that passed alone. New D-O29 to D-O32 (D-O29 open for
   Scott, default kept: outposts keep their caps while the module is off), R-O25, R-O26.
-- Next: spec 05 Outposts Phase 1b (real colonies, the player charter, the fourth hut refused), then 2a to 5b, then 06
-  to 08, from the Phase 0 plans in the cloud project's shared notes folder (`notes/factions-plans/`: 05 outposts, 06
-  emerald economy, 07 religion, 08 capitals; not in the repo).
+- Open: PR #61, Outposts Phase 1b part 1 (0.39.0-outposts1b, commit dd52a81; 0.38.0 is reserved for the Emerald
+  Economy thread's first code PR). AI outposts become real colonies: the `Materializer` tries only centres within 48
+  blocks per axis of the founded site and needs the whole claim square free instead of the 500-block check (D-O35).
+  New `core/OutpostColonies` (MineColonies public API only, no Mixin) counts huts on every building event, at server
+  start and once a minute; at 3 counted huts it switches `PLACE_HUTS` off for every rank that has it and remembers
+  them, below 3 it gives them back plus Officer (D-O34). One tick after a hut enters, a hut over the cap or off the
+  allowed list is taken down and a fresh hut item goes to the nearest member within 64 blocks, or drops at the hut.
+  "Move in" is off; free citizens above 8 are removed, newest first, and a simulated parent gets +1 (D-O36); staff
+  live without a bed (D-O33). The "n of 3" status line goes to members. Config `outposts.capEnforcement` and
+  `outposts.undoExtraHuts` (both true); uninstall: set `capEnforcement = false`, load the world once, then remove the
+  addon (R-O28). `HutCapTest` (8); pure suite 501 tests, 501 passed. GameTest `OutpostGameTests#aFourthHutIsRefused`
+  (CI pending at the time of writing). The build tool's own refusal is not exercised (R-O27); in-game check for
+  Scott: as an Officer of a full outpost, try a 4th hut with the build tool and expect MineColonies' "no permission"
+  message with the item kept. New question for Scott: D-O33 (one residence per outpost, counting toward the cap).
+- Next in this thread ("Build faction government modules", branch `claude/project-thread-y3grm8`): spec 05 Outposts
+  Phase 1b part 2 (player charter, real-parent settlers, the player's hub placement, the hub level cap), then 2a to
+  5b. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the
+  repo).
+- Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread
+  "Build Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package
+  `com.aexm.colonynations.economy`); spec 07 (Religion) in "Build Religion faction module" (branch
+  `claude/project-thread-f56kkx`, package `com.aexm.colonynations.religion`); spec 08 (Capital Settlements) in "Build
+  Capital Settlements faction module". Historical Basis sections: 18 Outposts,
+  19 Emerald Economy, 20 Religion, 21 Capitals. For code PRs whoever merges second rebases on `main` and takes the
+  next free minor; each thread edits only its own rows in shared docs. Rules: `.claude/rules/factions.md`.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

@@ -232,6 +232,15 @@ Section 11: the Works and Marshal seats score candidate sites on the council day
 how often. A founded AI outpost is simulated (state ABSTRACT) until a player comes near, then materialized like any AI
 settlement, with the 500-block check skipped (3.1), the hub, at most three huts and the wall pasted.
 
+**Phase 1b part 1 as built:** `settlement/Materializer` no longer skips outposts (`forceStart` no longer returns
+"outpost", `candidate()` no longer skips them). For an outpost, `chooseCentre` tries only the `ALTERNATIVES` offsets
+within 48 blocks per axis (`OUTPOST_SHIFT`), never the far ring (`FAR`). Instead of the `minColonyDistance` check (500
+blocks by default), the whole MineColonies claim square around the candidate centre chunk must be free:
+`Outposts.claimFree(OutpostService.claims(), dim, x >> 4, z >> 4)`, radius `initialColonySize` (default 4), read from
+the in-memory `IColonyManager#getClaimData`, so no chunk is loaded. `claimFree` is shared with 3.1 rule 6. The founding
+distances (3.1 rules 2 and 3) were checked at the founded site, so the real centre can be up to 3 chunks off them
+(D-O35). After `settle`, `OutpostColonies.afterSettle` runs (5.2, 6).
+
 ## 4. The claim (D-O1, Scott's decision)
 
 The spec asks for a "small fixed radius (default 2 chunks); does not grow with buildings". MineColonies has no
@@ -294,6 +303,24 @@ changes (ground-truth section 2: build tool, right-click with a hut item, creati
 Builders and Colony Nations' own pastes are not affected: Structurize posts no block event and the hut placement handler
 registers a pasted hut without a permission check (ground-truth section 2). The AI never pastes more than 3 huts (5.6).
 
+**Phase 1b part 1 as built:** new `core/OutpostColonies` (server side, MineColonies public API only, no Mixin).
+`MineColoniesHooks.register` subscribes it, each through `guarded`, to `BuildingAddedModEvent`,
+`BuildingRemovedModEvent`, `CitizenAddedModEvent` and `PlayerEnteringModEvent`. `NationsService.tick` calls
+`OutpostColonies.tick` right after `OutpostService.applySettings()`, and `NationsService.clear()` calls
+`OutpostColonies.clear()`. `countedHuts(colony)` counts over `getServerBuildingManager().getBuildings()` (level-0 huts
+included) with `Outposts.counts` (5.1) and writes the count into `OutpostRecord.realHuts`. It counts after every
+BuildingAdded (through the one-tick queue) and on the tick after every BuildingRemoved of an outpost colony. It also
+counts at server start (first tick) and every 1,200 ticks (once a minute) for every REAL outpost whose colony
+MineColonies knows. The pure plan
+`HutCap.permissions` decides. At the cap (`counted >= buildingCap`, default 3) every rank whose `PLACE_HUTS` is on is
+switched off with `IPermissions#setPermission(rank, Action.PLACE_HUTS, false)` and its id remembered in
+`OutpostRecord.placeHutsOff`. Below the cap the remembered ranks and Officer are switched back on and the memory is
+cleared (D-O34). With `outposts.capEnforcement` off, only the remembered ranks are switched back on, at any count;
+nothing is switched off and Officer is not forced on. The status line `colonynations.outpost.status` ("%1$s (outpost):
+%2$s of %3$s buildings, %4$s of %5$s people.") goes to online members when the count of a REAL outpost changes, and to
+a member entering the outpost. The GameTest checks that `hasPermission(player, PLACE_HUTS)` is false; the build tool's
+own refusal is not exercised in game (R-O27).
+
 ### 5.3 Safety net: undo a hut that got through
 
 Reactivating an old hut block checks `MANAGE_HUTS`, not `PLACE_HUTS`; an op in creative mode bypasses permissions; another
@@ -305,6 +332,18 @@ inside the event loses the item, ground-truth section 2), then:
 
 `IBuilding#pickUp` is not used: it writes the colony id onto the item, and it does nothing when the inventory is full
 (ground-truth section 2). The newest hut is the one undone.
+
+**Phase 1b part 1 as built:** a hut that entered waits in a pending queue and is handled one tick later, newest first.
+The undo runs only if the outpost is REAL and `capEnforcement` and `undoExtraHuts` are both on. The pure
+`HutCap.verdict` decides: KEEP for the hub, the helpers (postbox, stash), children, or an allowed hut within the cap;
+NOT_ALLOWED for a hut that is not on the government's `outpost_buildings` list (5.4); OVER_CAP when the count with the
+new hut is above `buildingCap`. The undo is `IBuilding#destroy()`, then `Level#removeBlock` on the hut block, then a
+fresh `new ItemStack(hutBlock)` (no colony id) to the nearest colony member (`IPermissions#isColonyMember`) within 64
+blocks. It goes into that player's inventory, or drops at their feet if the inventory is full. With no member near, it
+drops at the hut as an item entity. The player who gets it is told why (lang `colonynations.outpost.undo.over_cap` or
+`.undo.not_allowed`). Huts that enter while the outpost is MATERIALIZING (Colony Nations' own paste) are never undone.
+The undo is event-driven: the minute recount and the server-start count only set the count and the permissions, and
+never take a hut down (R-O28).
 
 ### 5.4 Allowed buildings and level caps
 
@@ -322,6 +361,10 @@ default list, with MineColonies ids from `api/colony/buildings/ModBuildings.java
 Left out on purpose: `tavern` (recruits would break the population cap, section 6) and `gatehouse` (a claiming building;
 the outpost's gates are wall segments, ground-truth section 8.5). A hut that is not on the list is refused by the same
 undo as 5.3. How a level cap is enforced is `UNVERIFIED` (5.5).
+
+**Phase 1b part 1 as built:** a hut that is not on the government's list is undone as NOT_ALLOWED by the safety net of
+5.3. Tavern and gatehouse are never allowed, and the residence is not on the default list, so outpost staff have no
+bed (D-O33). The hub level cap comes in Phase 1b part 2 (R-O11).
 
 ### 5.5 The hub
 
@@ -357,6 +400,19 @@ section 5). The cap of 8 (spec default, D-O4) is enforced indirectly:
 Worked example: three huts with 4 jobs in all (two guard places, the builder, the miner). The 3 settlers fill the two
 guard places and the builder; the empty miner's job pulls one person from the parent: 4 people, room for 4 more under the
 cap. Nothing else adds people; a fifth comes only for a new job (a hut upgrade that adds a worker place).
+
+**Phase 1b part 1 as built:** step 1: "move in" (`BuildingTownHall.MOVE_IN`) is switched off after the paste and at
+every count while `capEnforcement` is on, with the same call `settlement/Removal` uses. It is never switched back on.
+Step 3 (one person from the parent per empty job) comes in Phase 1b part 2. Step 4: one tick after a
+`CitizenAddedModEvent` in a REAL outpost (queued, newest first), if free citizens (citizens minus captives) are above
+the population cap (default 8), the newest of them is removed (entity discarded, `removeCivilian`). If the parent is a
+simulated (ABSTRACT) settlement, its population gets +1 (the person went back). A real parent's people are its real
+citizens, so there the person is only removed, because moving a citizen between colonies is `UNVERIFIED` (D-O36).
+Members are told (`colonynations.outpost.people_sent` or `.people_left`). MineColonies posts `CitizenAddedModEvent`
+for `INITIAL`, `BORN`, `HIRED`, `RESURRECTED` and `COMMANDS`; Colony Nations' own `TownKeeper` spawn path does not post
+it. For an outpost, `core/TownKeeper` moves in min(population, `populationCap`) without the beds limit, because the
+allowed list (5.4) has no residence. Staff without a bed are "homeless" in MineColonies' terms (happiness modifier
+`homelessness`, D-O33). Guards sleep in their Guard Tower or Barracks Tower, which have the BED module.
 
 ## 7. The wall (spec s3)
 
@@ -914,6 +970,11 @@ NeoForge events in `api/event`, posted on the NeoForge bus like the existing `Na
 `isOutpost(settlementId)`. Founding posts `OutpostFoundedEvent` (settlementId, factionId, parentId). Not yet:
 `outpostsNear` (Phase 3), the register methods (Phase 5b) and the other four events.
 
+**Phase 1b part 1 as built:** `outpost(id).countedHuts` is now `Outposts.huts(state, s)`: the record's `realHuts` for a
+REAL outpost that was counted (the real count), else the simulated building list. `OutpostRecord` gains `realHuts` (-1
+= not counted) and `placeHutsOff` (a list of rank ids); `repair()` fixes null or negative values. The record's VERSION
+stays 1 and the save schema stays 2.
+
 ## 16. Config (server, section `outposts`)
 
 | Key | Default | Meaning |
@@ -942,6 +1003,11 @@ NeoForge events in `api/event`, posted on the NeoForge bus like the existing `Na
 are on. With it off, existing outposts stay outposts and keep their hut and population caps; only new foundings stop
 (D-O29). The other keys come with their phases.
 
+**Phase 1b part 1 as built:** `capEnforcement` (true) and `undoExtraHuts` (true). The `enabled` comment no longer says
+"players' real outposts come in Phase 1b". Uninstall path: set `capEnforcement = false`, load the world once (every
+`PLACE_HUTS` Colony Nations took is given back), then remove the addon. "Move in" stays off in outposts either way
+(R-O28).
+
 ## 17. Commands
 
 `/colonynations outpost` (`command/OutpostCommands`, op level as the existing admin commands): `list <faction>`,
@@ -953,11 +1019,14 @@ n of cap, people), `info <id>` and `found <faction> <x> <z>`, op level 2. `found
 generator (`TerrainProbe.baseHeight`, no chunk loaded) and sends each failed requirement as its own line. The `[parent]`
 argument was left out: the parent follows rule 2 (3.1).
 
+**Phase 1b part 1 as built:** `list` and `info` show `Outposts.huts`, the real count of counted huts for a REAL outpost
+(15).
+
 ## 18. Tests by phase
 
 | Spec GameTest (deliverable 6) | Phase | Also |
 |---|---|---|
-| A fourth hut is refused | 1b | the refusal leaves the item in the inventory; the undo safety net returns an item |
+| A fourth hut is refused | 1b part 1 | the refusal leaves the item in the inventory; the undo safety net returns an item. Built in 1b part 1 as `OutpostGameTests#aFourthHutIsRefused` (permissions plus the undo safety net); the build tool's own refusal is not exercised (R-O27) |
 | The wall closes around all buildings on rough terrain | 2a | unit tests of the planner (cliff used, water avoided, no building cut) |
 | The gate aligns with the road | 2a | |
 | The supply cut-off triggers decline | 3 | unit test of 8.3 |
