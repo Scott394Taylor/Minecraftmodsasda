@@ -1137,7 +1137,8 @@ follow. Treasury and Exchange have no effect and no upkeep yet.
 
 - **Reading the huts** (pure `capital/HutEffects`, server `core/CapitalHutDay`). At dawn, before the faction and
   government days (`CapitalService.beforeFactionDay`), every faction's `GovState.capital` is cleared; for each player
-  faction (not AI, not ended, huts switched on) whose capital is a real colony and not an outpost, every
+  faction (not AI, not ended, huts switched on) that has a government (chosen on the Government page; before that
+  there is nothing for the huts to act on) whose capital is a real colony and not an outpost, every
   `BuildingCapital` in that colony gives its hut, level (0 = placed, not built) and assigned workers (its worker module's
   `getAssignedCitizen()`, `AbstractAssignedCitizenModule.java:91`). Staffing share s = workers / slots at that level
   (6.2, D-C45); level 0 gives nothing. A second hut of a kind is ignored (the net takes it down anyway).

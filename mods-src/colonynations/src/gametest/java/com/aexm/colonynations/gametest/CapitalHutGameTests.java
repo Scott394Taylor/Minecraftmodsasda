@@ -13,6 +13,7 @@ import com.aexm.colonynations.core.CapitalHutDay;
 import com.aexm.colonynations.core.CapitalHutKeeper;
 import com.aexm.colonynations.core.MineColoniesHooks;
 import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.government.Governments;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.PlayerNations;
 import com.aexm.colonynations.persist.WorldState;
@@ -506,6 +507,14 @@ public final class CapitalHutGameTests
         private void effects(final NationsService svc)
         {
             final Nation n = faction(svc);
+            // A new player faction has no government state until it chooses one on the Government page, and the huts act
+            // on that state, so choose one the way GovernmentService#adopt does.
+            if (n.gov == null)
+            {
+                n.government = "monarchy";
+                Governments.setUp(n, svc.content(), null, "temperate", null, 7L, svc.state().day, false);
+                n.gov.chosen = true;
+            }
             CapitalHutDay.run(svc);
             final HutEffects.Effects e = CapitalHutDay.last(nation);
             check(e != null, "the dawn run read no capital huts");
