@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.64.0-outposts3a (Outposts Phase 3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 3b (0.67.0-outposts3b, PR #86, CI pending) | Spec 05 Phase 3c (Outpost window, panel type and icon, map marker, payload GameTest), then 4, 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.65.0-capitals4a (Capitals Phase 4 part 1, PR #84, merge 9adf627; Outposts Phase 3a, 0.64.0-outposts3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 3b (0.67.0-outposts3b, PR #86, CI pending) | Spec 05 Phase 3c (Outpost window, panel type and icon, map marker, payload GameTest), then 4, 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -574,7 +574,23 @@ check every addon still needs.
   export). `gen_capitals.py . --check` (CI step "Capital generator self-tests, shared vectors and blueprint digests")
   runs 13 self-tests and generates all 390 blueprints (6 huts, 26 forms, 3 packs, 5 levels), each passing V1-V7,
   against `digests.json` (same bytes every run). Shipping the packs, the preview command and the paste GameTest moved
-  to Phase 4 (D-C36). Next: Phase 4 (register the six huts, ship the packs, GameTest 6, Scott's review Q-C8).
+  to Phase 4 (D-C36). Phase 4 continues below.
+- Capital Settlements (spec 08) Phase 4 part 1, the six capital huts (0.65.0-capitals4a; capitals design 15.7, check
+  list for Scott 15.8; Phase 4 split D-C37: part 2 effects, housing, per-government names, upkeep; part 3 the player
+  Treasury with spec 06). `capitalhut/` registers Palace, Envoy Hall, Treasury, Exchange, Luxury Workshop and Feast
+  Hall (blocks `colonynations:blockhut<hut>`, block entities and buildings `colonynations:cn_<hut>`, max level 5, one
+  worker module each, jobs steward, herald, treasurer, factor, artisan, host sharing `JobCapital` and a minimal AI;
+  game choices D-C40). Pure `capital/CapitalHuts` (names, paths, forms, packs, workers, `check`/`standing`). Placement
+  only in the placing member's player-faction capital, never in an outpost (D-C43), one of each, through `AbstractBlockHut#canPlaceAt` (build tool,
+  hand placement, reactivation; D-C38, D-C41); `requestUpgrade` refused outside the capital; take-down net on
+  `BuildingAddedModEvent` (`core/CapitalHutKeeper`, D-C39); build tool greying from a small optional payload
+  (`network/CapitalHutPayload`, `ui/CapitalHutClient`, D-C42); config `capitals.capitalHuts`. `gen_capitals.py` now
+  ships the 390 blueprints as packs "Colony Nations Capitals: Medieval Oak / Nordic Spruce / Minecolonies Original" in
+  `src/main/resources/blueprints/colonynations/capitals_<theme>/` (`--check` covers them). `/colonynations capital
+  preview <hut> <form> <level> <pos> [theme]` (op 2). Tests `CapitalHutsTest` (4); GameTests `CapitalHutGameTests`
+  (batch `colonynations_capitalhut`, X 380000 Z -20000: all 390 blueprints load from the jar; GameTest 6 refusals,
+  net, paste of a Feast Hall that registers and hires). Risks R-C47 (no effect yet), R-C48, R-C49, R-C50. Next: Phase
+  4 part 2.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

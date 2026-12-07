@@ -79,15 +79,30 @@ passes V1-V7, and the same bytes on every run, which are GameTests 8 and 9's che
 
 ## Phase 4: capital-only huts
 
-- Six huts registered (blocks, `BuildingEntry`, buildings, jobs with minimal AIs, module producers, recipes), effects
-  of design 6.1, `canPlaceAt`, greying, `requestUpgrade` refusal, the take-down safety net, Palace and Envoy Hall
-  housing with `BED`; `capital_huts/` data with per-government names (HB 21).
+Split into three parts (D-C37).
+
+### Phase 4 part 1 (built, 0.65.0-capitals4a, design 15.7)
+
+- Six huts registered: blocks, items, block entities, `BuildingEntry`, buildings (`BuildingCapital`, max level 5), jobs
+  with a minimal AI (walk to the hut, work in the office), worker module producers, recipes, loot tables, models
+  (D-C40).
+- Capital-only placement through `AbstractBlockHut#canPlaceAt` (build tool, hand placement, reactivation; D-C38,
+  D-C41), greying of the build tool cost line from the last synced capital (D-C42), `requestUpgrade` refusal outside
+  the capital, the take-down safety net on `BuildingAddedModEvent` (D-C39), config `capitals.capitalHuts`.
+- The 3 packs of Q-C4 from the generator (design 15.6) shipped as "Colony Nations Capitals: <Theme>" (390
+  blueprints, `--check` in CI); `/colonynations capital preview` (op 2).
+- GameTest 6 (`CapitalHutGameTests`): every shipped blueprint loads, huts refused outside the capital (build tool path
+  and the take-down net), a pasted Feast Hall becomes a `BuildingCapital` whose worker gets a `JobCapital` (R-C12).
+
+### Phase 4 part 2
+
+- Effects of design 6.1, Palace and Envoy Hall housing with `BED` (needs a verified worker plus living module
+  combination, D-C37), `capital_huts/` data with per-government names (HB 21), upkeep.
+
+### Phase 4 part 3
+
 - The player Treasury takes over spec 06's stand-in (design 6.4; tell the Economy thread first).
-- Blueprints for the 3 packs of Q-C4 from the generator (design 15.6), shipped as packs "Colony Nations Capitals:
-  <Theme>"; `/colonynations capital preview` (op 2); a paste GameTest places one generated blueprint through
-  Structurize (R-C12) (moved from Phase 3, D-C36).
-- GameTest 6: capital-only huts refused outside the capital (build tool path and the take-down net).
-- Scott reviews the huts in a test world (Q-C8).
+- Scott reviews the huts in a test world (Q-C8, design 15.8).
 
 ## Phase 5: core building system
 

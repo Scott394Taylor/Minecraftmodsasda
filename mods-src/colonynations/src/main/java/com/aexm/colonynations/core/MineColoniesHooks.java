@@ -60,6 +60,8 @@ public final class MineColoniesHooks
         }));
         // Outposts Phase 1b (docs/outposts/design.md 5.2, 5.3, 6): caps of real outpost colonies.
         bus.subscribe(BuildingAddedModEvent.class, e -> guarded("building added", () -> OutpostColonies.onBuildingAdded(e.getColony(), e.getBuilding())));
+        // Capitals Phase 4 (docs/capitals/design.md 6.3): the take-down net for capital huts outside the capital.
+        bus.subscribe(BuildingAddedModEvent.class, e -> guarded("capital hut added", () -> CapitalHutKeeper.onBuildingAdded(e.getColony(), e.getBuilding())));
         bus.subscribe(BuildingRemovedModEvent.class, e -> guarded("building removed", () -> OutpostColonies.onBuildingRemoved(e.getColony())));
         bus.subscribe(CitizenAddedModEvent.class, e -> guarded("citizen added", () -> OutpostColonies.onCitizenAdded(e.getColony(), e.getCitizen())));
         bus.subscribe(PlayerEnteringModEvent.class, e -> guarded("player entering", () -> OutpostColonies.onPlayerEntering(e.getColony(), e.getPlayer())));

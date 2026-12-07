@@ -1,6 +1,12 @@
 {
   "replace": false,
   "values": [
-    "colonynations:blockhuttemple"
+    "colonynations:blockhuttemple",
+    "colonynations:blockhutpalace",
+    "colonynations:blockhutenvoyhall",
+    "colonynations:blockhuttreasury",
+    "colonynations:blockhutexchange",
+    "colonynations:blockhutluxuryworkshop",
+    "colonynations:blockhutfeasthall"
   ]
 }
