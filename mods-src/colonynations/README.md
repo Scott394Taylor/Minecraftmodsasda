@@ -311,7 +311,7 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   keep their own worship (communal autonomy), and its dervishes also preach in towns it occupies. Config
   `religion.conquest`, `conquestDays`, `policyChangeInfluence`; admin commands `/colonynations religion conquests`,
   `religion policy <faction> [<policy>]`.
-  Phase 5a part 1 (design section 20, version 0.69.0-religion5a): religion between factions. Factions of one state
+  Phase 5a part 1 (design section 20, version 0.71.0-religion5a): religion between factions. Factions of one state
   religion grow a "Shared faith" opinion bonus (up to +10) and value treaties with each other 5 higher; co-religionists at
   opinion 25 or more add to a faction's Diplomacy power (the religious bloc, at most 3 x 100 BoP). Two different
   religions in contact (a shared border, or a mission or congregation between them) get "Religious friction" (-8, x 1.5
@@ -320,7 +320,7 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   border are religious incidents (opinion -10 both ways, fading over 60 days; news for those who met both;
   `ReligiousIncidentEvent`). Goals' faith friction now applies between factions of different religions. Config
   `religion.relations`; admin command `/colonynations religion relations [<faction>]`.
-  Phase 5a part 2 (design section 21, version 0.69.0-religion5a): holy war and changing the state religion. Governments
+  Phase 5a part 2 (design section 21, version 0.71.0-religion5a): holy war and changing the state religion. Governments
   whose model documents religiously sanctioned war (Latin Christian monarchy, merchant republic, ecclesiastical
   principality and military order state; the Islamic Sultanate with its Spiritual council seat filled) hold the casus
   belli "Holy war" against a faction of another religion, never by religion alone: it also needs a religious incident
@@ -330,7 +330,7 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   faction may convert (chance 0.02 on its review days, doubled by that faction's mission). Config `religion.holyWar`,
   `reform`, `reformInfluence`, `jarldomConversion`; admin commands `/colonynations religion holywar [<faction>]`,
   `religion reform <faction> [<tradition>]`.
-  Phase 5a part 3 (design section 22, version 0.69.0-religion5a): pilgrimages. A capital with a temple of level 3 or more
+  Phase 5a part 3 (design section 22, version 0.71.0-religion5a): pilgrimages. A capital with a temple of level 3 or more
   is a pilgrimage centre of its faith (Capital Settlements' Great Temples will count double). While a faith has a centre
   somewhere, its factions keep their pilgrimage once a year: the Latin pilgrimage, the Ise pilgrimage, the Mysteries at
   Eleusis and the Hajj raise devotion (the Hajj also Legitimacy), and 2% of the adherents are away for the days (the Hajj

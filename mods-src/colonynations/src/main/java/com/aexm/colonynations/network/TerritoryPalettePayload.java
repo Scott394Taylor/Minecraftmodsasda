@@ -40,8 +40,11 @@ public record TerritoryPalettePayload(String dimension, List<Entry> factions, Li
             Entry::new);
     }
 
-    /** One settlement: palette index of its faction, name, block position, capital, rounded position, tier ordinal. */
-    public record Marker(int faction, String name, int x, int z, boolean capital, boolean approx, int tier)
+    /**
+     * One settlement: palette index of its faction, name, block position, capital, rounded position, tier ordinal, and
+     * (Outposts Phase 3c, design 13) whether it is an outpost, drawn as a walled-outpost marker.
+     */
+    public record Marker(int faction, String name, int x, int z, boolean capital, boolean approx, int tier, boolean outpost)
     {
         /** Written by hand: {@code StreamCodec.composite} takes at most six fields in 1.21.1. */
         public static final StreamCodec<RegistryFriendlyByteBuf, Marker> CODEC = StreamCodec.of(Marker::write, Marker::read);
@@ -55,12 +58,13 @@ public record TerritoryPalettePayload(String dimension, List<Entry> factions, Li
             buf.writeBoolean(m.capital);
             buf.writeBoolean(m.approx);
             buf.writeVarInt(m.tier);
+            buf.writeBoolean(m.outpost);
         }
 
         private static Marker read(final RegistryFriendlyByteBuf buf)
         {
             return new Marker(buf.readVarInt(), buf.readUtf(128), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean(),
-                buf.readVarInt());
+                buf.readVarInt(), buf.readBoolean());
         }
     }
 

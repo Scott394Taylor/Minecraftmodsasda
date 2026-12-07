@@ -392,13 +392,15 @@ public final class FactionPanelService
             final Component pop = mine ? Component.literal(String.valueOf(s.population))
                 : Component.translatable("colonynations.panel.about", String.valueOf(FactionDirectory.shownPopulation(s.population, false)));
             final Component text = Component.translatable("colonynations.panel.settlement_row", Component.literal(s.name).withStyle(ChatFormatting.BOLD),
-                Component.translatable(capital ? "colonynations.panel.kind.capital" : "colonynations.panel.kind.settlement"),
+                Component.translatable(capital ? "colonynations.panel.kind.capital"
+                    : com.aexm.colonynations.outpost.Outposts.isOutpost(s) ? "colonynations.panel.kind.outpost" : "colonynations.panel.kind.settlement"),
                 Component.translatable("colonynations.tier." + s.tier.name().toLowerCase(Locale.ROOT)), pop,
                 Component.translatable("colonynations.strength." + Strength.rank(Strength.of(s)).name().toLowerCase(Locale.ROOT)),
                 location(uuid, s));
             rows.add(new Row(text, "map:" + s.id, Component.translatable("colonynations.panel.map"), capital ? NationsViewPayload.GOOD
                 : NationsViewPayload.PLAIN));
             CapitalService.settlementRows(service, rows, n, s);
+            OutpostService.settlementRows(service, rows, s);
             if (seen)
             {
                 rows.add(Row.line(Component.translatable("colonynations.panel.buildings", String.valueOf(s.buildings.size()),
