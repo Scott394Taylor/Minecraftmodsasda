@@ -94,9 +94,24 @@ public final class Outposts
         return s != null && KIND.equals(s.kind);
     }
 
+    /** The record of an outpost; null for any other settlement (also a chartered one, see {@link #chartered}). */
     public static OutpostRecord record(final WorldState state, final Settlement s)
     {
-        return s == null ? null : state.outposts.get(s.id);
+        return isOutpost(s) ? state.outposts.get(s.id) : null;
+    }
+
+    /**
+     * Phase 5a (design 9.4): the record a settlement keeps after it was chartered from an outpost (the charter day, its
+     * wall), or null for an outpost and for a settlement that never was one.
+     */
+    public static OutpostRecord chartered(final WorldState state, final Settlement s)
+    {
+        if (s == null || isOutpost(s))
+        {
+            return null;
+        }
+        final OutpostRecord r = state.outposts.get(s.id);
+        return r != null && r.charteredDay >= 0 ? r : null;
     }
 
     /** The faction's standing outposts (not ruins). */
@@ -785,7 +800,8 @@ public final class Outposts
     /**
      * Keeps kind, role and records in step (design 2.3), at load and each dawn: a settlement with role {@code outpost} but
      * no kind (saved by an older build, which drops the kind and the record map) becomes an outpost again with a fresh
-     * record; an outpost without a record gets one; a record whose settlement is gone or no longer an outpost is dropped;
+     * record; an outpost without a record gets one; a record whose settlement is gone or no longer an outpost is dropped
+     * (a chartered settlement keeps its record, design 9.4);
      * a parent that is no longer one of the faction's standing settlements is replaced by the nearest one (or null).
      * Returns how many records it created.
      */
@@ -823,7 +839,10 @@ public final class Outposts
                 r.parent = p == null ? null : p.id;
             }
         }
-        state.outposts.keySet().removeIf(id -> !isOutpost(state.settlement(id)));
+        state.outposts.entrySet().removeIf(e -> {
+            final Settlement s = state.settlement(e.getKey());
+            return !isOutpost(s) && (s == null || e.getValue() == null || e.getValue().charteredDay < 0);
+        });
         return created;
     }
 

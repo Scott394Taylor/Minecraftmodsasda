@@ -139,7 +139,7 @@ Split into parts (D-C37, D-C44).
   slot, the take-down net, levels and fees as dues, removal (replace cost and cooldown), the Great Temple on Religion's
   `BuildingTemple` and clergy job, GameTest 7 (a fourth core building is refused). Tests `CoreHutsTest`.
 
-### Phase 5 part 3 (built, 0.82.0-capitals5b, design 15.15)
+### Phase 5 part 3 (built, 0.84.0-capitals5b, design 15.15)
 
 - The Core Buildings page of the Faction panel (from the capital's crown row) and the "Core Buildings" tab of the Palace
   and the core huts (D-C66), the Sovereign's two-press "Demolish" (D-C67 to D-C69), `CoreViewTest`, GameTest 7 stages,
@@ -161,14 +161,14 @@ Split into parts (D-C37, D-C44).
 - The 15 core buildings, levels 1-5, in the 3 packs, through the generator; per-building codex text.
 - Exit: every blueprint passes V1-V7 in CI; levels 1-5 present (R-C6); Scott's review.
 
-### Phase 6 part 1 (built, 0.84.0-capitals6, design 15.17)
+### Phase 6 part 1 (built, 0.85.0-capitals6, design 15.17)
 
 - Phase 6 is split (D-C70). Part 1: one neutral `default` plan per core building through `tools/capitalgen`, with a
   work block per job (D-C71): 15 buildings x 3 packs x 5 levels = 225 blueprints, all passing V1 to V7, in the capital
   huts' three packs under `core/` (D-C72; 615 in all). `CoreHuts.FORMS` and `path`, the preview command for core
   buildings, GameTest `theCoreBlueprintsLoadFromTheJar` (CI pending), the check list (design 15.18). R-C61 is resolved.
 
-### Phase 6 part 2 (built, 0.84.0-capitals6, design 15.19)
+### Phase 6 part 2 (built, 0.85.0-capitals6, design 15.19)
 
 - 21 documented government forms (D-C73: only where HB 21 quotes a physical description with a source id and the
   government unlocks the building) x 3 packs x 5 levels = 315 more blueprints, all passing V1 to V7 (930 in all).

@@ -122,5 +122,11 @@
       "wood": "lumberjack",
       "food": "fisherman"
     }
+  },
+  "fate": {
+    "surrenderDays": 3,
+    "surrenderChunks": 16,
+    "abandonUnpaidDays": 30,
+    "charterFunds": 2
   }
 }

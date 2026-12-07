@@ -400,10 +400,11 @@ check every addon still needs.
   Halls show it comes from the new `OutpostColoniesPayload` (the player's own faction's real outposts only); the page
   reuses `NationsViewPayload` (outposts design 13 and 18.1). Lang keys 4,224 (19 new); pure suite 686 of 686.
   D-O78 to D-O81, R-O50, R-O51.
-- Open: PR #95, Outposts Phase 4 (parts 1 and 2; 0.79.0-outposts4, one version for all of Phase 4; `main` before it
-  is 0.75.0-capitals4d, merge 1fb3206 (Capitals PR #92), merged into the branch as 37c4cb5; the number may change at
-  merge, because Religion PR #93 and Economy PR #94 are also open). CI pending (GitHub Actions was blocked by a billing
-  problem from 2026-12-07 ~17:35 UTC until the repository went public at ~18:03 UTC). Part 1, AI site selection: pure `SiteScore` (outposts design 11.2, 11.3), `SiteSearch` (ring 12 to 30 chunks, 4-chunk
+- Merged: PR #95, Outposts Phase 4 (parts 1 and 2; 0.79.0-outposts4, one version for all of Phase 4, merge b50dac1,
+  CI green, 44 of 44 GameTests; the site search GameTest failed once at a worst tick of 3.086 ms against 2.272 ms,
+  was fixed by slicing the search's context build (commit eb3f353, R-O57) and then ran at 1.611 ms; `main`
+  0.75.0-capitals4d, merge 1fb3206 (Capitals PR #92), was merged into the branch as 37c4cb5).
+  Part 1, AI site selection: pure `SiteScore` (outposts design 11.2, 11.3), `SiteSearch` (ring 12 to 30 chunks, 4-chunk
   grid, time-sliced) and `AiSites` (gate); server `core/OutpostSites` searches on each AI faction's council day within
   `outposts.siteSearchMicros` (200) microseconds per tick, never loading a chunk, and founds at the best of up to 3
   sites with score >= 0.40. A simulated outpost's first hut follows its purpose and resource. Config
@@ -414,12 +415,20 @@ check every addon still needs.
   checks the clock after every point (worst slice 1.97 ms before, 1.08 ms after, 0.245 ms warm, against 200 us).
   `OutpostAiSoakTest` (3; 24 AI factions, 120 days): with equal means (D-O89) expansionist governments 24 outposts and
   1,854 outpost-days against secluded 19 and 1,333; with their own economies 18 and 693 against 17 and 1,054 (R-O55).
-  GameTest `OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite`, not yet run. Pure suite 746 of 746. D-O88,
-  D-O89, R-O55, R-O56; R-O53 updated (outposts design 11 and 18).
+  GameTest `OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite`, passed in CI. Pure suite 746 of 746. D-O88,
+  D-O89, R-O55 to R-O57; R-O53 updated (outposts design 11 and 18).
+- Open: Outposts Phase 5a part 1 (0.83.0-outposts5a, PR #103, CI pending): outposts without a real colony, on
+  faction records only (pure `outpost/Fates`; Phase 5a is split in two, D-O90). Between AI factions a won siege takes
+  such an outpost instead of occupying it, the war goal `border_settlement` cedes the loser's outpost nearest the
+  winner, and the loser gets the casus belli `claim`. An AI outpost whose garrison gives up surrenders to an enemy
+  that owns chunks within 16 chunks, else it is abandoned; one unpaid for 30 days is abandoned (people and stocks go
+  to the parent). An AI faction charters an outpost with a road link after 10 days when its funds are 2 x the cost of
+  100. Three API events; `OutpostFatesTest` (6); no GameTest (R-O59). D-O90 to D-O96, R-O58 to R-O60. Part 2 will do
+  real colonies, the player's charter and abandon buttons and the GameTests for capture and abandonment.
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): no thread reserves version numbers any more;
   each PR takes the next free minor on `main` when it merges `main` before its final CI.
 - Next in this thread ("Build faction government modules", branch `claude/project-thread-y3grm8`): spec 05 Outposts
-  Phase 5a, then 5b. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the
+  Phase 5a part 2, then 5b. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the
   repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread
   "Build Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package
@@ -759,14 +768,14 @@ check every addon still needs.
   with its clergy), placed only in the capital when unlocked and a slot is free (the fourth refused, GameTest 7
   `CoreHutGameTests`), fees per level and the replacement cost as dues, an unbuilt hut free to remove. No blueprints
   until Phase 6, so a player's core hut cannot be built yet (R-C61).
-- Capital Settlements (spec 08) Phase 5 part 3, the Core Buildings page and "Demolish" (0.82.0-capitals5b; capitals
+- Capital Settlements (spec 08) Phase 5 part 3, the Core Buildings page and "Demolish" (0.84.0-capitals5b; capitals
   design 15.15, check list 15.16, D-C66 to D-C69, R-C63): the own faction's capital page of the Faction panel (the
   capital's crown row has a "Core" button; slots, staff, strength, upkeep, effects now, cooling days, buildings outside
   the slots, the government's unlocks with fee, upkeep, today's check and the historical note), the Sovereign's
   two-press "Demolish" (the hut is taken down, the cooldown and the replacement cost follow), and a read-only "Core
   Buildings" tab on the Palace and every core hut that opens the page. Phase 5 is complete. Next: Phase 6 (the 15 core
   buildings' blueprints through `tools/capitalgen`).
-- Capital Settlements (spec 08) Phase 6 part 1, the core buildings' blueprints (0.84.0-capitals6, PR pending, CI
+- Capital Settlements (spec 08) Phase 6 part 1, the core buildings' blueprints (0.85.0-capitals6, PR pending, CI
   pending; capitals design 15.17, D-C70 to D-C72, R-C64 to R-C66): the generator `tools/capitalgen` gained the 15 core
   buildings (a work block per job, job slots 1, 1, 2, 2, 3, racks, no beds) and one neutral `default` plan for each,
   drawn from what the building is for with no historical claim. 15 buildings x 3 packs x 5 levels = 225 new
@@ -776,7 +785,7 @@ check every addon still needs.
   unchanged. Java: `CoreHuts.FORMS` and `path`, `/colonynations capital preview` takes the core building ids,
   `CapitalHutsTest` holds all 615 paths, new GameTest `CoreHutGameTests#theCoreBlueprintsLoadFromTheJar` loads the 225.
   R-C61 is resolved. Check list: design 15.18.
-- Capital Settlements (spec 08) Phase 6 part 2, documented forms of the core buildings (0.84.0-capitals6, same PR as
+- Capital Settlements (spec 08) Phase 6 part 2, documented forms of the core buildings (0.85.0-capitals6, same PR as
   part 1, PR pending, CI pending; capitals design 15.19, D-C73, R-C67): 21 government forms, each only where Historical
   Basis 21 quotes a physical description with a source id and the government unlocks the building (for example the Polis
   shipsheds, Marienburg, the Suleymaniye). 315 more blueprints (21 x 3 packs x 5 levels), all passing V1 to V7 on the

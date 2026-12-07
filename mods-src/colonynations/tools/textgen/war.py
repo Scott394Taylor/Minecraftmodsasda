@@ -32,8 +32,9 @@ WAR_GOALS = {
     "tribute": ("Tribute", "They pay a share of their treasury.", 40, 25, "tribute", True, None),
     "resource_concession": ("Resource concession", "They hand over goods from their stores.", 35, 20, "reparations", True, None),
     "humiliation": ("Humiliation", "They lose Legitimacy and Influence before the world.", 30, 15, "humiliation", True, None),
-    "border_settlement": ("Border settlement", "A disputed border or outpost changes hands.", 50, 40, "cede_settlement", False,
-                          "Territory borders (03) and Outposts (05)"),
+    # Outposts Phase 5a (docs/outposts/design.md 10.4): the loser's outpost nearest the winner changes faction
+    # (war/Cession); between AI factions only, outposts without a real colony only until 5a part 2.
+    "border_settlement": ("Border settlement", "A disputed border or outpost changes hands.", 50, 40, "cede_settlement", True, None),
     # Capitals Phase 2 (docs/capitals/design.md 15.3): the loser's capital, or the capital the winner captured in the
     # war, changes faction (war/Cession); between AI factions only, never the loser's last settlement.
     "capture_capital": ("Capture of the capital", "Their capital falls to us.", 80, 60, "cede_settlement", True, None),

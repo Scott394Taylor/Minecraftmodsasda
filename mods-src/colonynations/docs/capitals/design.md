@@ -1414,7 +1414,7 @@ hut can be placed and holds a slot at level 0 but the builder has nothing to bui
   fourth (a Great Temple, whose building is a `BuildingTemple`) is refused `NO_SLOT` by `canPlaceAt` and a creative
   placement of it is taken down; removing an unbuilt hut frees its slot at once and the fourth then fits.
 
-### 15.15 Phase 5 part 3: the Core Buildings page and "Demolish" (0.82.0-capitals5b, 2026-12-07)
+### 15.15 Phase 5 part 3: the Core Buildings page and "Demolish" (0.84.0-capitals5b, 2026-12-07)
 
 The Core Buildings window of 9.2 is built as a page of the Faction panel and a tab on the huts, not as a new BlockUI
 window or payload (D-C66): the panel already carries server-built rows with buttons (`FactionDetailViewPayload`), and
@@ -1467,7 +1467,7 @@ Emerald Economy 2a filled the panel's tab bar (six tabs), so the page has no tab
    on) the Government bookmark's Treasury page lists 30 emeralds owed.
 6. A member who is not the Sovereign sees the page without "Demolish".
 
-### 15.17 Phase 6 part 1: the core buildings' blueprints (0.84.0-capitals6, 2026-12-07)
+### 15.17 Phase 6 part 1: the core buildings' blueprints (0.85.0-capitals6, 2026-12-07)
 
 Phase 6 is split (D-C70): **part 1**, built here, gives each of the 15 core buildings one form, a neutral `default`
 plan that follows from what the building is for (a game choice, with no historical claim about any government);
@@ -1566,7 +1566,7 @@ nothing to build) closes now, while documented forms need each quote checked aga
    page (Emerald Economy on).
 4. Upgrade it: each level adds rooms or wings and nothing already built moves.
 
-### 15.19 Phase 6 part 2: the documented forms of the core buildings (0.84.0-capitals6, 2026-12-07)
+### 15.19 Phase 6 part 2: the documented forms of the core buildings (0.85.0-capitals6, 2026-12-07)
 
 Part 2 adds government forms of the core buildings under one rule (D-C73): a government gets its own form of a core
 building only where Historical Basis 21 quotes a physical description (plan, size, storeys, roof, material or parts)
