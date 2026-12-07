@@ -1035,7 +1035,7 @@ paths:
   text leaves the historical basis; the rest keep the generic names. `CapitalHuts.nameKey`; shown on the Government page
   only (MineColonies' windows name a building by its type). Next: Phase 4 part 3 with Economy 1b's `TreasuryStorage`
   and dues (on main since PR #90), then Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
-- Capital Settlements (spec 08) Phase 4 part 3, the player Treasury (0.76.0-capitals4c, PR #PRNUM; capitals design 15.12, D-C54 to
+- Capital Settlements (spec 08) Phase 4 part 3, the player Treasury (0.76.0-capitals4c, PR #96; capitals design 15.12, D-C54 to
   D-C57, R-C55 to R-C57): `core/TreasuryHutStorage` (Economy's `TreasuryStorage`, id `treasury_hut`) counts a player
   faction's emeralds in its capital Treasury's racks once the Treasury is built (never the hut block; the warehouse
   before that), and the Treasury keeps emeralds against courier pickups. Hut upkeep is a due (`Treasury.upkeep`,
