@@ -513,6 +513,39 @@ class OutpostsTest
     }
 
     @Test
+    void aWallPlanSurvivesASaveRoundTrip()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "f1", NationKind.AI);
+        town(st, n, "s1", 0, 0, 20);
+        outpost(st, n, "o1", 20, 0, "s1");
+        final OutpostRecord r = st.outposts.get("o1");
+        r.purpose = "defense";
+        final com.aexm.colonynations.outpost.wall.WallPlan p = new com.aexm.colonynations.outpost.wall.WallPlanner(
+            com.aexm.colonynations.outpost.wall.WallPlannerTest.example()).run().plan(-40, 80, 5,
+            com.aexm.colonynations.outpost.wall.WallPlannerTest.bearing(200), 8);
+        p.day = 7;
+        p.buildingsHash = 1234;
+        p.real = true;
+        p.gateTarget = "road";
+        r.wall = p;
+        final String json = WorldStateJson.write(st);
+        final WorldState back = WorldStateJson.read(json, w -> { });
+        final com.aexm.colonynations.outpost.wall.WallPlan b = back.outposts.get("o1").wall;
+        assertNotNull(b);
+        assertEquals(36, b.loop.size());
+        assertEquals(5, b.count(com.aexm.colonynations.outpost.wall.Piece.NONE));
+        assertEquals(1, b.gates.size());
+        assertEquals(6, b.towers.size());
+        assertEquals("road", b.gateTarget);
+        assertEquals(1234, b.buildingsHash);
+        assertEquals(json, WorldStateJson.write(back), "nothing changes on a reload");
+        final OutpostRecord old = new OutpostRecord();
+        old.repair();
+        assertNull(old.wall, "an older record loads without a plan");
+    }
+
+    @Test
     void aSaveFromAnOlderBuildRebuildsTheRecordFromTheRole()
     {
         // An older build drops Settlement.kind and WorldState.outposts but keeps the role (design 2.3 "Downgrade").

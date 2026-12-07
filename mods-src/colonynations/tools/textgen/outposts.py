@@ -16,6 +16,10 @@ OUTPOST_RULES = {
     "supply": {"start": 5},
     # Design 3.1 rule 4, D-O11: an alliance, or the founder is the lord of a vassal treaty with the territory's owner.
     "treatiesAllow": ["alliance", "vassal_treaty"],
+    # Phase 2a, design 7.1, 7.3, 7.4: wall cell in blocks, tower spacing in cells, blocks read as road for the gate.
+    "wallCell": 5,
+    "towerSpacing": 8,
+    "roadBlocks": ["minecraft:dirt_path"],
 }
 
 # Design 5.4 default list. Left out on purpose: tavern (recruits break the population cap) and gatehouse (claims chunks).
@@ -77,6 +81,15 @@ LANG = {
                                              "outposts %8$s of %9$s",
     "colonynations.command.outpost.straight": "straight line: the terrain on the way was never sampled",
     "colonynations.command.outpost.path": "over the terrain",
+    # Phase 2a (design 7.1 to 7.4): /colonynations outpost wall <id> [replan]
+    "colonynations.command.outpost.wall.none": "%1$s has no wall plan yet (planned once its footprint's terrain is known).",
+    "colonynations.command.outpost.wall.planning": "%1$s's wall is being planned.",
+    "colonynations.command.outpost.wall.queued": "%1$s's wall will be planned again.",
+    "colonynations.command.outpost.wall.built": "%1$s's wall is partly built; its plan is kept.",
+    "colonynations.command.outpost.wall.real": "real terrain",
+    "colonynations.command.outpost.wall.estimate": "territory estimate",
+    "colonynations.command.outpost.wall.plan": "%1$s wall plan: %2$s, %3$s, day %4$s; %5$s loop cells, %6$s pieces (%7$s); cost %8$s after %9$s changes",
+    "colonynations.command.outpost.wall.gates": "Gates at %1$s (toward %2$s); %3$s tower slots; walled area %4$s x %5$s blocks",
     # Phase 1b: real outpost colonies (design 5.2, 5.3, 6)
     "colonynations.outpost.status": "%1$s (outpost): %2$s of %3$s buildings, %4$s of %5$s people.",
     "colonynations.outpost.undo.over_cap": "%1$s is a full outpost (%2$s of %3$s buildings): the %4$s was taken down and its hut given back.",

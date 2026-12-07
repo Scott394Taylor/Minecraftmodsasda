@@ -500,7 +500,7 @@ paths:
   outpost, counting toward the cap), D-O34 (which ranks get `PLACE_HUTS` back), D-O35 (real centre at most 48 blocks
   off), D-O36 (extra people), R-O27 (the build tool's own refusal not exercised; in-game check for Scott), R-O28
   (uninstall; "move in" stays off).
-- Outposts Phase 1b part 2 (0.40.0-outposts1b2, PR #62, open, commit a49f2d9, CI pending): player charter; as-built
+- Outposts Phase 1b part 2 (0.40.0-outposts1b2, PR #62, merged 9d88cee, CI green, 20 of 20 GameTests): player charter; as-built
   notes in outposts design 3.4, 3.5, 5.5 and 6. Government bookmark row "Outposts (n of N)" (page `gov:outposts`, not
   for AI factions; `GovernmentService.outpostsPage`, button `gov:outpost_found`; `GovernmentService.view` overload with
   the `ServerPlayer`, the 3-argument view passes null). `Outposts.mayCharter`: SOVEREIGN or a LORD (no members: owner;
@@ -515,10 +515,50 @@ paths:
   Lang: `colonynations.outpost.fail.rank`/`parent_simulated`/`hub_item`, `outpost.level_refused`,
   `outpost.charter.*`, `gov.menu.outposts`, `gov.outposts.*`. `OutpostCharterTest` (5), 5 of 5 after a fix; pure suite
   506 tests ran with 2 failures in the new test, both fixed (full suite not re-run). GameTest
-  `OutpostCharterGameTests#aPlayerFoundsAnOutpost` (batch `colonynations_outpost`, X 264000, Z -40000, timeout 400),
-  CI pending. D-O37 (hub spot), D-O38 (settlers chosen and what the move loses), D-O39 (emerald items rounded up, paid
+  `OutpostCharterGameTests#aPlayerFoundsAnOutpost` (batch `colonynations_outpost`, X 264000, Z -40000, timeout 400)
+  passed. D-O37 (hub spot), D-O38 (settlers chosen and what the move loses), D-O39 (emerald items rounded up, paid
   after the colony exists), D-O40 (real parent only), R-O29 (up to 10 s above the cap).
-- Next in this thread: Outposts Phases 2a to 5b
+- Outposts Phase 2a (0.43.0-outposts2a, PR #67, CI pending; branch `claude/project-thread-y3grm8`, commits 4944c85
+  feature and cfeeb26 merge of main with Emerald Economy 1a PR #65; Economy holds 0.41.0, Religion reserves 0.42.0 PR
+  #66): wall planning only, no block placed; as-built notes in outposts design 7.2 to 7.5, 14, 16 and 17. Pure
+  `outpost/wall/`: `Piece` (NONE cliff, STRAIGHT, CORNER, INNER_CORNER, GATE, SLOPE1-3; `run()` for STRAIGHT, GATE,
+  slopes), `WallTerrain` (per cell height, roughness, water, blocked, building), `WallPlanner` (PENALTY 1000,
+  MAX_CHANGES 200, CLIFF_DROP 4, MAX_STEP 4; cost = loop cells (cliff 0, forbidden 1000, else 1 + 0.5 x roughness) +
+  0.5 x |dh| per 4-adjacent non-cliff loop pair (1000 at |dh| >= 4) + 0.05 x |R| + 0.5 x inner corners; need cells =
+  buildings + 1-cell margin, margin on the grid edge -> blocked "building_edge"; start = bounding rectangle of need
+  cells, no buildings 3 x 3 centre; add a 4-adjacent cell inside [1..n-2] or remove a non-need cell, 4-connected, no
+  holes, best change; `work(deadlineNanos)` resumes the scan in fixed grid order, so any budget gives the same plan;
+  `plan(...)`: pieces and facings, "blocked"/"forbidden" when a forbidden cell or step >= 4 remains, gate score =
+  dot(outward, R centre -> target) - 0.2 x largest step, ties nearest the ray, no target south, second gate past 90
+  degrees, towers every CORNER + floor(L/spacing) per run longer than spacing at round((k+1) L/(count+1)) - 1, nearest
+  STRAIGHT), `WallPlan` (Gson, VERSION 1: status, reason, origin, cell, size, day, buildingsHash, real, gateTarget
+  road/faction_road/parent/none, cost, changes, region, bounds, loop, gates, towers; `inside()` by flood fill,
+  `repair()`), `WallSite` (footprint (2 x `footprintChunks` + 1) chunks, 80 x 80 blocks, 16 cells of 5; median ground,
+  roughness max - min, deepest fluid; building +-7 blocks with no corners, D-O42; order-free `buildingsHash`;
+  `targets` nearest road block to the centre, then one more than 90 degrees away, else open faction road ends, else
+  parent). `OutpostRecord.wall` (null before the first plan, repaired on load; record version 1, schema 2). Data
+  `outpost_rules`: `wallCell` 5 (4..8), `towerSpacing` 8, `roadBlocks` ["minecraft:dirt_path"]. Config `outposts`:
+  `wallPlanning` (true), `wallPlannerMicros` (300, 50..5000). Server `core/OutpostWalls` (after `OutpostColonies.tick`
+  in `NationsService` tick, cleared in `clear()`): every 1,200 ticks and at start queues missing or stale plans, one
+  job at a time; real job when a REAL outpost's colony exists and all footprint chunks are loaded (`getChunkNow`, never
+  loads), one chunk a tick, `TerrainProbe.groundTop` through trees, fluid depth from OCEAN_FLOOR, outside the claim
+  (`IColony#isCoordInColony`) or a non-hut block entity (`LevelChunk#getBlockEntitiesPos`, R-O33) -> blocked, road
+  blocks within ROAD_RING_CHUNKS 3; buildings from `IBuilding#getCorners()` (equal -> +-7); estimate job from
+  `TerrainCache.height`, roughness 0, ocean deep, rivers dry (D-O45); gate targets from the hub (D-O44); log
+  "[colonynations] outpost <name>: wall ..."; `request` refused once part of the wall is built. Command
+  `/colonynations outpost wall <id> [replan]`; lang keys 3,837. `Outposts.found` spends as `Category.OUTPOST` (Emerald
+  Economy's request). Not built (2b): `wall_styles/` (D-O46), segment blueprints, construction, levels, defense rating.
+  Tests: pure suite 541 of 541 (sandbox 2026-12-07, after merging main); `WallPlannerTest` (20; design 7.5 exactly:
+  cost 35.15, 0 changes, 36 loop cells, 6 tower slots), `WallSiteTest` (7), `OutpostsTest#aWallPlanSurvivesASaveRoundTrip`;
+  a whole scan about 300 us warm, 2-14 ms cold (16 x 16 grid). GameTest
+  `OutpostWallGameTests#theWallClosesAroundAllBuildingsAndTheGateAlignsWithTheRoad` (batch `colonynations_outpostwall`,
+  X 272000, Z 40000, timeout 1600), CI pending. Readings D-O41 (step per loop pair; start rectangle includes the
+  margin), D-O42 (+-7 blocks), D-O43 (forbidden 1000, saved "blocked"), D-O44 (targets from the hub), D-O45
+  (estimates), D-O46 (`wall_styles/` to 2b); risks R-O30 (water across the footprint blocks the plan), R-O31 (cliff one
+  cell away rarely reached), R-O32 (fences read rough), R-O33 (`getBlockEntitiesPos` checked only by the CI compile).
+  D-O47 (after the first CI run: a 2-cell pond and stacked chests trapped the single-cell climb at cost 3041.1): the
+  climb also tries taking in a whole 4-connected patch of forbidden cells (plus holes) as one change.
+- Next in this thread: Outposts Phases 2b to 5b
   (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread "Build
   Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package `com.aexm.colonynations.economy`);
@@ -596,7 +636,7 @@ paths:
   with Outposts). Field `capitalLoss {band, basis, fit}` in every government (`tools/textgen/capitals.py`), validator
   `capital_checks` (anchor `basis-capitals-shock` HB 21.14). Config section `capitals` (also `syncPlayerSettlements`).
   `/colonynations capital info|set|select|confirm`; API `capital`, `capitalInfo`; events `CapitalDesignatedEvent`,
-  `CapitalLostEvent`, `CapitalTransferredEvent`. Tests `CapitalsTest` (15), pure suite 541/541; GameTests
+  `CapitalLostEvent`, `CapitalTransferredEvent`. Tests `CapitalsTest` (15), pure suite 571/571 after merging main (Outposts 2a); GameTests
   `CapitalGameTests` (batch `colonynations_capital`, X 296000 Z 60000). New D-C25, D-C26; R-C18 and R-C24 resolved.
   Next: Phase 1 part 2 (crown marks, selection in the Faction panel, clickable news).
 - The cloud project thread "Build faction government modules" works on Factions again (branch

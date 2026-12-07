@@ -167,6 +167,32 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
 - **D-O40 A real parent for players.** The player path needs a REAL parent with a colony; a simulated parent of a player
   faction (for example a captured AI town) cannot send settlers yet (failure PARENT_SIMULATED). Design 3.5.
 
+## Phase 2a readings and defaults (ours, flagged)
+
+- **D-O41 Step cost and start rectangle.** The design charges each loop cell's step to "the previous loop cell";
+  counting every 4-adjacent pair of non-cliff loop cells once is the same for a simple loop and needs no loop order.
+  The start rectangle is the bounding box of the building cells including their 1-cell margin (7.1 says the margin is
+  part of a building cell), which is how the 7.5 example reads; so margin cells are never removed and 7.5's "removing a
+  corner cell" case cannot arise. Design 7.2, 7.5.
+- **D-O42 Buildings without corners.** A building with no known corners (no blueprint yet, corners equal) reserves 7
+  blocks each way; abstract outposts use the hub and their simulated building offsets the same way. Design 7.2.
+- **D-O43 Forbidden cells cost 1000.** Forbidden cells cost 1000 instead of infinity so the climb can move off them; a
+  plan that still holds a forbidden cell or a step of 4+ is saved with status "blocked" (reason "forbidden" or
+  "building_edge") rather than dropped. Design 7.2.
+- **D-O44 Gate targets from the hub.** Gate targets are chosen relative to the hub, not R's centre (R is not known
+  before planning); road blocks only in loaded chunks within 3 chunks (48 blocks) of the footprint, every column; the
+  second gate target is the nearest road block more than 90 degrees from the first. Design 7.3.
+- **D-O45 Territory estimates.** One height per chunk with roughness 0; ocean chunks count as deep water, river chunks
+  as dry (a river can be one block wide); an outpost is planned on estimates only once all its footprint chunks are
+  sampled, and re-planned on real terrain when its colony's footprint is loaded and nothing is built. Design 7.2.
+- **D-O46 `wall_styles/` moves to Phase 2b.** The roadmap's 2a deliverable `wall_styles/` moves to Phase 2b with the
+  segment blueprints it points to; 2a stores only the plan. Design 14, roadmap.
+- **D-O47 A whole forbidden patch in one change.** One cell at a time cannot cross a pond two cells wide or two chests one
+  behind the other: each added cell puts the loop on the next forbidden cell, so no single change lowers the cost. The
+  first CI run of the Phase 2a GameTest stopped in exactly that state (cost 3041.1, 0 changes, blocked). So besides the
+  design's single-cell changes, the climb also tries, for each forbidden loop cell, taking in the whole patch of forbidden
+  cells 4-connected to it (and any hole that leaves) as one change. This is an addition to design 7.2, not in the spec.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -270,6 +296,15 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
   Colony Nations was not installed stays, and `PLACE_HUTS` stays off until the count falls below the cap. Design 5.3, 16.
 - **R-O29 Level-cap window.** A work order above a level cap can live up to 10 seconds before it is removed (the check
   runs every 200 ticks), and a builder could start it in that window. Risk low. Design 5.5.
+- **R-O30 Water across the footprint.** A river or lake crossing the whole footprint makes every loop cross deep water,
+  so the plan is "blocked"; Phase 2b needs an answer (water gate or bridge piece, or allow a palisade over shallow
+  parts). Seen in a sandbox trial: a 1-cell-wide river along x = 3 gave cost 2040, blocked. Design 7.2.
+- **R-O31 Cliffs one cell away.** One-cell growth adds two inner corners (+1.0), so the climb rarely grows R toward a
+  cliff one cell away (local minimum; design 7.2 already labels hill climbing "good, not always the cheapest").
+- **R-O32 Roughness reading.** Roughness = highest minus lowest ground; `groundTop` looks through trees but treats
+  fences, walls and other motion-blocking blocks as ground, so a fenced field reads rough. Not tuned. Design 7.2.
+- **R-O33 `LevelChunk#getBlockEntitiesPos`.** A vanilla name not verifiable from source in the sandbox; the CI compile
+  checks it. Design 7.2.
 
 ## `UNVERIFIED` items
 

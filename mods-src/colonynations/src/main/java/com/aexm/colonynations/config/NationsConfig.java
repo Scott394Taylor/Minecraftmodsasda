@@ -57,6 +57,8 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue OUTPOST_EXTRA;
     public static final ModConfigSpec.BooleanValue OUTPOST_CAP_ENFORCEMENT;
     public static final ModConfigSpec.BooleanValue OUTPOST_UNDO_EXTRA_HUTS;
+    public static final ModConfigSpec.BooleanValue OUTPOST_WALL_PLANNING;
+    public static final ModConfigSpec.IntValue OUTPOST_WALL_MICROS;
     // Emerald Economy (Factions module 06; docs/economy/design.md section 17)
     public static final ModConfigSpec.BooleanValue ECONOMY;
     public static final ModConfigSpec.IntValue ECONOMY_LOG_SIZE;
@@ -749,6 +751,11 @@ public final class NationsConfig
                 "reactivated old hut block, another mod), or one not on the government's outpost list, is taken down one tick later and",
                 "its hut item given to the nearest member (or dropped at the hut). Needs capEnforcement.")
             .define("undoExtraHuts", true);
+        OUTPOST_WALL_PLANNING = b.comment("Phase 2a (design 7.1 to 7.4): plan each outpost's wall loop, gates and tower slots inside its footprint,",
+                "on real heightmaps while the footprint's chunks are loaded (never loading one), else on the territory's height estimates.",
+                "Planning places no block; building the wall comes in Phase 2b.").define("wallPlanning", true);
+        OUTPOST_WALL_MICROS = b.comment("Server time the wall planner may use per tick, in microseconds (reading one chunk of terrain also",
+                "counts once per tick).").defineInRange("wallPlannerMicros", 300, 50, 5000);
         b.pop();
 
         b.push("economy");
