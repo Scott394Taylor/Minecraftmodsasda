@@ -33,5 +33,13 @@
       "needs": "spiritual_seat",
       "basis": "basis-religion-islam F237 F242 F243"
     }
+  },
+  "rites": {
+    "wedding": {
+      "basis": "basis-religion-islam F247 F207"
+    },
+    "funeral": {
+      "basis": "basis-religion-islam F207 F208"
+    }
   }
 }

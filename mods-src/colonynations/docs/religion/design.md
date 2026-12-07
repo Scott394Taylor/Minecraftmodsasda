@@ -1314,7 +1314,7 @@ window, another policy); policy changes (refusals, decree, vote, refund, cooldow
 reset on a reform; communal autonomy (37.5 for a 25% community, 20 for 5%, 20 with the institutions off); dervishes in an
 occupied town and missions into a held town at war; the save.
 
-## 20. Phase 5a part 1 as built (0.67.0-religion5a)
+## 20. Phase 5a part 1 as built (0.69.0-religion5a)
 
 Phase 5a part 1 builds section 8's relations except the casus belli: shared faith (8.1), friction (8.2), the religious
 bloc (8.1), incidents (8.4) and Goals' `other_religion` (8.2). Part 2 adds `holy_war` (8.3), the Jarldom's conversion and
@@ -1408,7 +1408,7 @@ memory, one refusal a pair in 60 days, off); a congregation closed by a registra
 the Shogunate who then goes on to the next town; a festival dispute; Goals' `other_religion`; cost; lang lines; save and
 repair. `ThreatTest` now expects intent 0.10 for the religion fact.
 
-## 21. Phase 5a part 2 as built (0.67.0-religion5a)
+## 21. Phase 5a part 2 as built (0.69.0-religion5a)
 
 Phase 5a part 2 builds the religious casus belli (8.3) and the two ways a state religion changes besides the government
 (9.4): the player's reform and the Jarldom's conversion. Pilgrimages and the Colony Relations message are part 3.
@@ -1494,12 +1494,12 @@ the change, Legitimacy -10, the policy, chosen); a rejected reform (half back, 3
 checks; a reform switched off; the Jarldom's chance (0.02, 0.04 with a mission, 0 without a Latin relation); its
 conversion on a review day and its choice kept; cost; save and repair.
 
-## 22. Phase 5a part 3 as built (0.67.0-religion5a)
+## 22. Phase 5a part 3 as built (0.69.0-religion5a)
 
 Phase 5a part 3 brings pilgrimage centres, the hook spec 08 asked for (its Great Temple is "a pilgrimage destination",
 `docs/capitals/design.md` 13), and the four pilgrimages of 5.3. Readings are D-R42. Pure `religion/Pilgrimages` does the
 work in the religion day, after the state religions are set and before the customs are paid. The Colony Relations
-message (faith as a compatibility factor, clergy officiate weddings) is part 4.
+message (faith as a compatibility factor, clergy officiate weddings) is part 4 (section 23).
 
 ### 22.1 Centres (the registry)
 
@@ -1563,3 +1563,89 @@ kept only while reachable; the capital-temple provider (level 3, the capital onl
 skipped, removal; nearest of equal weight, not a ruin; the Hajj's departures on its first day only, its devotion, work
 lost and standing Legitimacy, and their end when the centre's temple goes; off (switch, customs, Religion); cost; save.
 `CustomsTest` now counts 29 customs.
+
+## 23. Phase 5a part 4 as built (0.69.0-religion5a): the Colony Relations link
+
+Spec 07 asks, under "Relationship to other modules", that "Religion is one factor in compatibility" and "Clergy can
+officiate weddings"; its life-events row asks "Clergy officiate weddings and funerals (Relationship module)" with
+"Tradition-specific rites"; and D-R4 keeps marriage to "a mild compatibility factor only ... No rule forbids interfaith
+marriage". Part 4 does this over NeoForge InterModComms, like Government's captive veto (`integration/RelationsLink`),
+so neither mod needs the other on its classpath. It needs Colony Relations 0.6.0-faith (R-R13: its own release, built
+in the same PR). Readings are D-R43.
+
+### 23.1 The messages (`integration/FaithLink`, sent at `InterModEnqueueEvent` when Colony Relations is loaded)
+
+| Method | Payload | Answer |
+|---|---|---|
+| `citizen_faith` | `Function<UUID, String>` | The citizen's tradition id from `ReligionRecord.faiths`, or null |
+| `faith_affinity` | `BiFunction<String, String, Double>` | `Rites.affinity`: +1 same tradition, -1 / C for two others (C the conversion compatibility of 7.1, so -0.67 between Latin Christianity and Utraquism), 0 when either is unknown |
+| `rite_officiant` | `Function<Map<String, Object>, Map<String, Object>>` | Request `colony`, `rite` (`wedding`, `funeral`), `tradition`; answer `citizen`, `name`, `title` (lang key), `pos` (the temple), or null |
+
+Every answer is null or 0 when Religion is off or config `religion.relationsLink` is off. Colony Relations reads them in
+`integration/Faiths` (one provider per method; a provider that throws is switched off until restart).
+
+### 23.2 Who officiates (pure `religion/Rites`, tradition data `rites`)
+
+The officiant is a clergy worker of a level 1+ temple in the colony (`clergy/BuildingTemple`): the highest temple first,
+then the first hired, then the lowest citizen id. Temple clergy serve their faction's state religion, so they officiate
+only when the couple's shared faith, or the dead citizen's, is that religion; a mixed couple marries at the Town Hall
+as before. Tokugawa shrine priests never officiate (they did not at weddings, F107; death rites were the Buddhist parish
+priest's, F95). The tradition data carries a rite only where a source read says the clergy officiated it
+(`historical-basis.md`, each tradition's "life events" rows):
+
+| Tradition | Wedding | Funeral |
+|---|---|---|
+| Latin Christianity | Yes: banns by the priest, clandestine marriage forbidden (F3 c.51), matrimony a sacrament (F12). Not the Clan Chiefdom: secular marriage (F47; game reading) | Yes: parish burial (F18; a shared Latin reading of the English parish) |
+| Utraquism | Yes: the seven sacraments kept (F248), matrimony among them (F12) | No: `UNVERIFIED` |
+| Norse | No: `UNVERIFIED` (a goði officiating not found) | No: `UNVERIFIED` |
+| Buddhism and Shinto (Tokugawa) | No: **corrected** for shrine priests (F107); Buddhist clergy at Edo weddings `UNVERIFIED` | Yes: Buddhist parish priests performed death rites (F95) |
+| Egyptian (Old Kingdom) | No: `UNVERIFIED` | No: `UNVERIFIED` |
+| Inca | No: `UNVERIFIED` | No: `UNVERIFIED` |
+| Greek (Classical Athens) | No: `UNVERIFIED` | No: **corrected**, relatives ran funerals (F166) |
+| Classic Maya | No: `UNVERIFIED` | No: `UNVERIFIED` |
+| Islam (Ottoman) | Yes: imams concluded the nikâh on a kadı's permission in early Ottoman times (F247); imams handled marriage contracts (F207) | Yes, a **labelled simplification**: imams and burials (F207, F208) is 17th-19th-century evidence |
+
+`tools/validate_data.py` and `TraditionsContentTest` check every rite's and exception's basis like the other rows.
+
+### 23.3 In Colony Relations (0.6.0-faith)
+
+- **Compatibility**: the affinity baseline (the value affinity drifts toward, -50..+50) adds `faithAffinity` x the
+  factor (`Compatibility.withFaith`; default 5, so +5 for a shared faith, -5 or -3.3 for another). Nothing is forbidden:
+  courtship, romance and marriage rules are unchanged.
+- **Weddings**: at the ceremony (`LifePaths.marry`), when both share a faith whose clergy officiate weddings in this
+  colony, the chat says "A and B were married today. Parish priest C officiated." and the blossoms fall at the temple
+  instead of the Town Hall. Otherwise the old line and the Town Hall.
+- **Funerals**: the grief event keeps the dead citizen's faith in its data at the death; "Hold a funeral" gains the
+  effect `rite` (funeral), which names the officiant and shows soul particles at the temple. The choice's benefits and
+  costs are unchanged.
+- Config (`faith` section): `faithAffinity` (5, 0..15; 0 off) and `clergyRites` (true).
+- Colony Relations' romance veto now reads only its own IMC method: FML's IMC stream removes every message it passes
+  (FancyModLoader `InterModComms.QueueFilteringSpliterator#tryAdvance`), so the old unfiltered stream would have
+  swallowed the faith messages (R-R52).
+
+### 23.4 Not built
+
+Tradition-specific rite names in chat (the officiant's title is the tradition's own; the rite itself is called a wedding
+or a funeral); clergy at baptisms or other life events (Colony Relations has no such event); an officiant from another
+colony; a GameTest with a real wedding (Colony Relations' weddings need an engaged couple and the wedding hour; the IMC
+wiring is checked by the logs of both mods' GameTest servers instead, R-R53).
+
+### 23.5 Tests
+
+`RitesTest` (7): the faith factor (same, different, close traditions, unknown); the rites table above, tradition by
+tradition; the Clan Chiefdom's exception; a row without a basis dropped; the shared wedding faith and the state religion
+check; the officiant's order; the settings reset. `TraditionsContentTest` now checks the rites' sources (F1-F248).
+Colony Relations: `CompatibilityTest` (3).
+
+### 23.6 Balance of Power soak, before and after Phase 5a
+
+The roadmap asks for the soak before and after 5a. The GameTest soak (`events` batch: 55 AI settlements, 43 nations,
+100 days) and the Balance of Power panel test, as CI printed them:
+
+| Run | Day cost (mean, median, worst) | AI-to-AI treaties signed / running | Events in 100 days | BoP ranking |
+|---|---|---|---|---|
+| Before: 4b, PR 85 (job 146683708823, 2026-12-07) | 17.39, 13.59, 87.08 ms; 3 days over 55 ms | 123 / 117 | 50 (expected 50.0) | 46 factions in 12.81 ms; largest pillar gap 0.0075 |
+| After: 5a, this PR | Read from this PR's CI and written here by the next Religion PR (5b), so this PR needs no extra CI run for docs | | | |
+
+CI runners differ by up to about 2.5x in speed (`gametest/RunnerSpeed`), so the costs compare only roughly.
+

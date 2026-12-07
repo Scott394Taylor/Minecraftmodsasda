@@ -55,6 +55,8 @@ public final class RelationsConfig
     public static final ModConfigSpec.IntValue WEDDING_HOUR;
     public static final ModConfigSpec.BooleanValue AUTO_HOUSING;
     public static final ModConfigSpec.BooleanValue ANNOUNCE_LIFE;
+    public static final ModConfigSpec.IntValue FAITH_AFFINITY;
+    public static final ModConfigSpec.BooleanValue CLERGY_RITES;
 
     static
     {
@@ -109,6 +111,16 @@ public final class RelationsConfig
         AUTO_HOUSING = b.comment("Married couples move into one home by themselves when a home has room.").define("autoHousing", true);
         ANNOUNCE_LIFE = b.comment("Tell the colony's players about courtships, engagements, weddings and separations in chat.")
             .define("announceLifeEvents", true);
+        b.pop();
+
+        b.push("faith");
+        FAITH_AFFINITY = b.comment("Phase 5 (needs Colony Nations with Religion Phase 5a): how far a shared faith raises the affinity baseline",
+                "between two citizens, and a different faith lowers it (scaled by how close the two traditions are). A mild factor only:",
+                "it never forbids friendship, romance or marriage. 0 turns it off. The baseline itself runs from -50 to +50.")
+            .defineInRange("faithAffinity", 5, 0, 15);
+        CLERGY_RITES = b.comment("Phase 5: where Colony Nations says a colony's clergy officiate a rite (only traditions whose sources say so),",
+                "weddings and funerals are led by them and the chat names the officiant. Off: ceremonies stay as before.")
+            .define("clergyRites", true);
         b.pop();
 
         b.push("player_romance");

@@ -35,3 +35,10 @@ paths:
   `colonyrelations-1.21.1-0.4.0-phase4.jar`, 501,357 bytes). Backup `colonyrelations-0.4.0-install-20261205-2247`
   holds the 0.2.0 jar, the server config and the TEST world. Not played on 0.4.0 yet. Never downgrade after a newer
   version has saved the world.
+- 0.6.0-faith (2026-12-07, with Colony Nations Religion 5a): `integration/Faiths` reads Colony Nations' IMC
+  `citizen_faith`, `faith_affinity`, `rite_officiant` (one provider each, switched off on a throw). Config section
+  `faith`: `faithAffinity` (5, 0..15) on the affinity baseline, `clergyRites` (weddings and the grief event's funeral
+  name the officiant). IMC receivers must call `event.getIMCStream(Predicate)`: FML's stream removes every message it
+  passes (FancyModLoader `InterModComms.QueueFilteringSpliterator#tryAdvance`), so `Vetoes` now filters by method.
+  `Effects.Context` has `data` (5-arg constructor kept). Pure tests run locally with a copy of the Colony Nations
+  harness that keeps `com.aexm.colonyrelations` imports and puts `src/main/resources` on the classpath (53 tests).

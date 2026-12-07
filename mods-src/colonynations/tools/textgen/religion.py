@@ -55,6 +55,13 @@ TRADITIONS = {
             "ecclesiastical_principality": (None, _b("latin_christianity", "F8", "F43")),
             "military_order_state": (None, _b("latin_christianity", "F59", "F61", "F62")),
         },
+        # Phase 5a part 4 (design 23): rites the clergy officiate in Colony Relations, only where a source read says so.
+        # Weddings: banns by the priest, clandestine marriage forbidden (F3 c.51), matrimony a sacrament (F12); the Gaelic
+        # clan chiefdom kept secular marriage (F47), so its weddings stay the household's. Funerals: parish burial (F18).
+        "rites": {
+            "wedding": (_b("latin_christianity", "F3", "F12"), {"clan_chiefdom": _b("latin_christianity", "F47")}),
+            "funeral": (_b("latin_christianity", "F18"), {}),
+        },
         "buildingForm": "parish_church",
         "compatibility": {"utraquism": 1.5},
         "codex": (
@@ -76,6 +83,9 @@ TRADITIONS = {
         "generic": "the Chalice Church",
         "governments": {},
         "clergy": {"default": ("utraquist_priest", "Utraquist priest", _b("utraquism", "F53"))},
+        # Phase 5a part 4 (design 23): the Utraquists kept the seven sacraments (F248), matrimony among them (F12).
+        # Utraquist funerals: no source read, so none.
+        "rites": {"wedding": (_b("utraquism", "F248", "F12"), {})},
         "missionary": {},
         "apostle": {},
         "buildingForm": "parish_church",
@@ -114,6 +124,9 @@ TRADITIONS = {
         "governments": {"shogunate": _b("shinbutsu", "F90", "F91", "F92")},
         "clergy": {"default": ("buddhist_parish_priest", "Buddhist parish priest", _b("shinbutsu", "F95")),
                    "shrine": ("negi", "Shrine priest (negi)", _b("shinbutsu", "F96"))},
+        # Phase 5a part 4 (design 23): Buddhist parish priests performed death rites (F95); Edo shrine priests did not
+        # officiate weddings (F107) and Buddhist clergy at Edo weddings are UNVERIFIED, so weddings stay the household's.
+        "rites": {"funeral": (_b("shinbutsu", "F95"), {})},
         "missionary": {},
         "apostle": {},
         "buildingForm": "temple_and_shrine",
@@ -220,6 +233,10 @@ TRADITIONS = {
         # council seat must be filled. The Safavid case (a heterodox Muslim rival) cannot be told apart here, as the game
         # has one Islamic tradition, so the target's state religion must differ (D-R41).
         "holyWar": {"sultanate": ("spiritual_seat", _b("islam", "F237", "F242", "F243"))},
+        # Phase 5a part 4 (design 23): imams concluded the nikah on the kadi's permission in early Ottoman times (F247) and
+        # handled marriage contracts and burials (F207, F208: evidence of the 17th-19th century, a labelled simplification
+        # for funerals in the 15th-16th).
+        "rites": {"wedding": (_b("islam", "F247", "F207"), {}), "funeral": (_b("islam", "F207", "F208"), {})},
         "scope": "own_and_conquered",
         "buildingForm": "mosque",
         "compatibility": {},
@@ -536,6 +553,8 @@ def write(data, lang, write_json):
             body["scope"] = t["scope"]
         if t.get("holyWar"):
             body["holyWar"] = {g: ({"needs": needs, "basis": b} if needs else {"basis": b}) for g, (needs, b) in t["holyWar"].items()}
+        if t.get("rites"):
+            body["rites"] = {r: ({"basis": b, "except": ex} if ex else {"basis": b}) for r, (b, ex) in t["rites"].items()}
         write_json(os.path.join(data, "traditions", tid + ".json"), body)
         lang[f"colonynations.religion.{tid}"] = t["name"]
         lang[f"colonynations.religion.{tid}.generic"] = t["generic"][0].upper() + t["generic"][1:]

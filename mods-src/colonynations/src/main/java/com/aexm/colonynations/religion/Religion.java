@@ -77,6 +77,7 @@ public final class Religion
         HolyWars.reset();
         StateReligions.reset();
         Pilgrimages.reset();
+        Rites.settings = Rites.Settings.defaults();
     }
 
     /**

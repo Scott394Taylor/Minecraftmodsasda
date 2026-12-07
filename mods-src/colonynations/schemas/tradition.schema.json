@@ -36,6 +36,19 @@
         }
       }
     },
+    "rites": {
+      "type": "object",
+      "propertyNames": {"enum": ["wedding", "funeral"]},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["basis"],
+        "properties": {
+          "basis": {"$ref": "#/definitions/basis"},
+          "except": {"type": "object", "additionalProperties": {"$ref": "#/definitions/basis"}}
+        }
+      }
+    },
     "buildingForm": {"type": "string", "pattern": "^[a-z_]+$"},
     "compatibility": {"type": "object", "additionalProperties": {"type": "number", "exclusiveMinimum": 0}},
     "name": {"type": "string"},

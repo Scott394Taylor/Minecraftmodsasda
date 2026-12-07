@@ -111,6 +111,7 @@ public final class ReligionService
         com.aexm.colonynations.religion.HolyWars.settings = NationsConfig.holyWarSettings();
         com.aexm.colonynations.religion.StateReligions.settings = NationsConfig.stateReligionSettings();
         Pilgrimages.settings = NationsConfig.pilgrimageSettings();
+        com.aexm.colonynations.religion.Rites.settings = NationsConfig.riteSettings();
         blocFor = svc;
         if (!blocRegistered)
         {

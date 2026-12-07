@@ -36,7 +36,7 @@ public record EventDef(String id, int windowDays, String title, String text, Lis
     public static final List<String> EFFECT_TYPES = List.of("stat", "happiness", "work_speed", "leave_day", "consume", "state", "wedding",
         "elope", "chance", "schedule", "scale_mood", "reputation", "depart", "rehouse", "name_child", "consume_social_actions",
         "promise", "pause", "consume_held", "use_action", "memory",
-        "pick", "reassign", "adopt", "court", "grant", "player_state", "fight");
+        "pick", "reassign", "adopt", "court", "grant", "player_state", "fight", "rite");
     public static final List<String> REQUIREMENT_TYPES = List.of("stat", "items", "role", "holding", "free_bed", "owner");
 
     public record Choice(String id, String label, String hint, boolean isDefault, List<JsonObject> requires, List<JsonObject> effects,

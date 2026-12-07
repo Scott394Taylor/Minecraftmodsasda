@@ -99,6 +99,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue RELIGION_JARLDOM_CONVERSION;
     public static final ModConfigSpec.DoubleValue RELIGION_REFORM_INFLUENCE;
     public static final ModConfigSpec.BooleanValue RELIGION_PILGRIMAGES;
+    public static final ModConfigSpec.BooleanValue RELIGION_RELATIONS_LINK;
     public static final ModConfigSpec.BooleanValue CAPITALS;
     public static final ModConfigSpec.IntValue CAPITAL_SELECTION_DAYS;
     public static final ModConfigSpec.DoubleValue CAPITAL_LOSS_LEGITIMACY;
@@ -879,6 +880,10 @@ public final class NationsConfig
                 "its faith, or a Great Temple) keeps its pilgrimage custom (Latin pilgrimage, Ise, Eleusis, Hajj): devotion up, 2% of",
                 "adherents away for the days, the Hajj costs 5 emeralds. Off: no tradition has a centre and no pilgrimage is kept.")
             .define("pilgrimages", true);
+        RELIGION_RELATIONS_LINK = b.comment("Phase 5a part 4 (design 23): tell Colony Relations each citizen's faith (a mild compatibility factor,",
+                "weighted by its own faithAffinity setting) and which clergy officiate weddings and funerals where the tradition's",
+                "sources say they did. Off: Colony Relations sees no faith and no officiant. Needs Colony Relations 0.6.0 or later.")
+            .define("relationsLink", true);
         b.pop();
 
         b.push("capitals");
@@ -1140,6 +1145,12 @@ public final class NationsConfig
     {
         return loaded() ? new com.aexm.colonynations.religion.HolyWars.Settings(RELIGION_HOLY_WAR.get())
             : com.aexm.colonynations.religion.HolyWars.Settings.defaults();
+    }
+
+    public static com.aexm.colonynations.religion.Rites.Settings riteSettings()
+    {
+        return loaded() ? new com.aexm.colonynations.religion.Rites.Settings(RELIGION_RELATIONS_LINK.get())
+            : com.aexm.colonynations.religion.Rites.Settings.defaults();
     }
 
     public static com.aexm.colonynations.religion.Pilgrimages.Settings pilgrimageSettings()
