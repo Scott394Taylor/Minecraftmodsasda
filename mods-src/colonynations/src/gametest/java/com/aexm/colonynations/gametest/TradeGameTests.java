@@ -512,6 +512,55 @@ public final class TradeGameTests
             advance(svc, 2);
             check(store.count(emerald) == racks1 + 7, "a delivery arrived twice: " + store.count(emerald));
             note("economy: 7 emeralds paid to the faction arrived once in the warehouse");
+            // e. Phase 4a part 2 (design 6, 20.9): a minting government's Coin Mint strikes raw ore from the inventory up
+            //    to the day's cap, from the Treasury page; the emeralds are owed to the faction until the dawn delivery.
+            mint(svc, state, content, player, self, home);
+        }
+
+        private void mint(final NationsService svc, final WorldState state, final Content content, final ServerPlayer player, final Nation self,
+                          final IColony home)
+        {
+            final String gov = self.government;
+            try
+            {
+                self.government = "monarchy";
+                check(EconomyService.mintRefusal(content, self) == null, "a Monarchy cannot mint: " + EconomyService.mintRefusal(content, self));
+                check(player.getInventory().add(new ItemStack(Items.RAW_IRON, 20)), "the raw iron did not fit");
+                check(player.getInventory().add(new ItemStack(Items.RAW_COPPER, 10)), "the raw copper did not fit");
+                final double owed0 = state.economy.payouts.getOrDefault(self.id, 0.0);
+                final double cap = EconomyService.mintCap(content, self);
+                final NationsViewPayload page = svc.governments().view(player, home, self, "gov:" + com.aexm.colonynations.core.EconomyPages.MINT);
+                final int iron = player.getInventory().countItem(Items.RAW_IRON);
+                final int copper = player.getInventory().countItem(Items.RAW_COPPER);
+                final double struck = com.aexm.colonynations.economy.mint.CoinMint.struck(state.economy, self.id, state.day);
+                final double owed = state.economy.payouts.getOrDefault(self.id, 0.0) - owed0;
+                check(iron < 20 && struck > 0 && struck <= cap + 1e-9, "minted " + struck + " of cap " + cap + ", raw iron left " + iron + ": "
+                    + page.status().getString());
+                check(Math.abs(owed - struck) < 0.011, "the faction is owed " + owed + " for " + struck + " struck");
+                check(page.right().stream().anyMatch(r -> r.action() != null && r.action().equals("gov:" + com.aexm.colonynations.core.EconomyPages.MINT)),
+                    "the Treasury page has no Mint button");
+                check(struck > cap - 0.23, "the mint stopped at " + struck + " of " + cap + " with raw iron left");
+                final NationsViewPayload again = svc.governments().view(player, home, self, "gov:" + com.aexm.colonynations.core.EconomyPages.MINT);
+                check(Math.abs(com.aexm.colonynations.economy.mint.CoinMint.struck(state.economy, self.id, state.day) - struck) < 1e-9
+                    && player.getInventory().countItem(Items.RAW_IRON) == iron && player.getInventory().countItem(Items.RAW_COPPER) == copper,
+                    "a second press passed the cap: " + again.status().getString());
+                self.government = "sapa_empire";
+                check("no_mint".equals(EconomyService.mintRefusal(content, self)), "the Sapa Empire may mint");
+                note("Coin Mint: struck " + struck + " of " + cap + " (raw iron " + (20 - iron) + ", raw copper " + (10 - copper) + "): "
+                    + page.status().getString() + "; again: " + again.status().getString());
+            }
+            finally
+            {
+                self.government = gov;
+                for (int i = 0; i < player.getInventory().getContainerSize(); i++)
+                {
+                    final ItemStack st = player.getInventory().getItem(i);
+                    if (st.is(Items.RAW_IRON) || st.is(Items.RAW_COPPER))
+                    {
+                        player.getInventory().setItem(i, ItemStack.EMPTY);
+                    }
+                }
+            }
         }
 
         /**

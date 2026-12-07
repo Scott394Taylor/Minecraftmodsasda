@@ -125,7 +125,7 @@ LANG = {
     "colonynations.capital.huts.upkeep": "Upkeep: %1$s emeralds a day, owed on the Treasury page.",
     "colonynations.capital.huts.upkeep_off": "Upkeep: %1$s emeralds a day, not charged while the Emerald Economy is off.",
     "colonynations.capital.huts.unpaid": "Upkeep has been owed since day %1$s, more than %2$s days: the capital huts give nothing until it is paid on the Treasury page.",
-    "colonynations.capital.huts.tax": "Treasury: tax collection +%1$s%%, used once the Emerald Economy collects taxes.",
+    "colonynations.capital.huts.tax": "Treasury: tax collection +%1$s%% on your colonies' taxes (Emerald Economy).",
     "colonynations.capital.huts.trade": "Exchange: trade income +%1$s%% and price drift %2$s%% smaller, used once the Emerald Economy sets market prices.",
     "colonynations.capital.huts.storehouse": "Storehouse administration: storehouse adequacy +%1$s, used once the Emerald Economy runs storehouses.",
     "colonynations.capital.huts.treasury_racks": "Your faction's emeralds are the ones in the Treasury's %1$s racks.",

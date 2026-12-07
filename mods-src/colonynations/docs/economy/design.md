@@ -1093,3 +1093,42 @@ Mining Free Town 1.2 unpaid: arrears and Stability -2; 6 worked example 4.0, ore
 of the same tree reported 766 passed and 1 failed; the failing test was not captured and the next full run passed, so
 the cause is unknown (R-E29).
 
+
+### 20.9 Phase 4a part 2 (player colony taxes, the Coin Mint, the capital's Treasury)
+
+The player side of 11.1 and 6, and the two Capitals keys this phase reads (`GovState.capital`, spec 08, read only).
+
+Code: `economy/tax/Taxes` (`playerColonies`, `playerRate`, `mintCap`, `capital`, `playerTaxes`), new pure
+`economy/mint/CoinMint` (`perItem`, `plan`, `lots`, `struck`, `left`, `record`), `CitizenTrade.State.wage`,
+`EconomyRecord.minted` / `mintDay`, `core/EconomyService` (`mint`, `mintRefusal`, `mintCap`, `warNTaxes`, tag
+`colonynations:mint_ore`), `core/EconomyPages` (tax line, Mint row and button), `GovernmentService` action
+`gov:treasury_mint`. Data from `tools/textgen/economy.py`: item tag `colonynations:mint_ore` (raw iron, raw copper) and
+their values in `valuations/default.json`.
+
+- **Player colony taxes** (11.1, D-E28): each dawn, every citizen of a player colony who earned wages the day before
+  pays `taxCoin x pi x (1 + tax) x c x wages` from the citizen's purse to the player's treasury (TAX), delivered as
+  emerald items like every payment to a player (2.5). `tax` is the capital Treasury hut's `GovState.capital` value
+  (0.02 x L x s). Only citizens paid through a Market earn wages, so a colony without a Market pays nothing. The tax also
+  comes off yesterday's income, so the citizen's purchasing power and happiness (10.3) fall with it. Gifts between
+  citizens are not taxed. Nothing is taxed while War 'N Taxes is installed (D-E7; mod id `minecolonytax`,
+  `war/WarAddons`). *Worked example (`TaxesTest`):* a Polis colony with Heavy Taxes and a Treasury giving 4%:
+  0.10 x 1.5 x 1.04 x 1 = 15.6%; a citizen paid 2.0 pays 0.31.
+- **The Coin Mint** (6, D-E29): a player faction whose government strikes coin (`exchange_modes` `mint`) has a Mint
+  row and button on the Treasury page. The button takes raw ore from the player's inventory (item tag
+  `colonynations:mint_ore`) and books the emeralds to the faction (MINTED). They reach the treasury with the dawn
+  delivery. One item gives the AI Mint's share of the ore's value, `mintPerOreUnit x item value / (16 x the reference ore
+  item's value)`: 0.25 x 1.0 / 1.12 = 0.22 for raw iron and 0.06 for raw copper. Raw ores are valued as the ingot they
+  smelt into one to one (vanilla 1.21.1 recipes `iron_ingot_from_smelting_raw_iron` and
+  `copper_ingot_from_smelting_raw_copper`, misode/mcmeta branch 1.21.1-data). Raw gold has no value in the table, so it
+  is not taken. The Mint takes whole items while the next one still fits under the day's cap, and none for nothing.
+- **The cap** for both the AI Mint and the Coin Mint: `(mintCap + the Treasury and Mint's mintCap) x 2 with the mint
+  institution`. The Treasury and Mint core building's `mintCap` (0.4 x k, Capitals design 7.3, "added to spec 06's
+  capPerDay") is added before the institution doubles it.
+- The Capitals lang line for the Treasury's tax bonus now says what it does (agreed with the Capitals thread).
+
+Tests: `TaxesTest` (mint cap with the core building and the institution, and an AI capital minting to it; a player
+colony taxed on yesterday's wages with Heavy Taxes and a Treasury, money conserved, wages two days old untaxed; no tax
+under War 'N Taxes and none through this step for AI colonies). New `CoinMintTest` covers per-item values, the plan
+under the cap and the daily reset. TradeGameTests stage 8e has the player press Mint as a Monarchy with 20 raw iron and
+10 raw copper: struck up to the cap and owed to the faction, a second press takes nothing, and the Sapa Empire is
+refused. Pure suite 814 of 814 (sandbox 2026-12-07).

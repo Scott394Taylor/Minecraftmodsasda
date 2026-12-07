@@ -204,3 +204,25 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
   run, which passed 767 of 767. Not identified, so not known to be a timing test or a real defect. If it recurs, run
   with the full log kept (`TAIL=3000`) and read the `Failures` block.
 
+
+## Added in Phase 4a part 2
+
+- **D-E28 Player colonies are taxed on wages, through the Market.** Design 11.1 says taxes move citizen purses to the
+  player's treasury "only while a Market exists". Built: the tax base is each citizen's wages of the day before, at the
+  same rate formula as AI towns (with the Treasury hut's bonus), so only Market colonies pay, and gifts are not taxed
+  twice. A player colony's wages come from the player's own payroll deposit, so the tax hands back part of what the
+  player paid. In effect the player pays lower wages, and the citizens see lower purchasing power and happiness. The
+  money returns as emerald items in the treasury, where dues and fees can use it.
+- **D-E29 The Coin Mint is a Treasury page button using the player's inventory.** Design 6 planned a Town Hall worker
+  module. Built: a button, because the faction's capital stands in for the Mint as it does for AI capitals, and a module
+  inventory would need new MineColonies UI. The rate generalises design 6's `r / 16` per reference ore item to the same
+  share of value for any ore in the tag. Raw ores are valued as their ingots, and raw gold is left out (no value). The
+  minted emeralds are booked and delivered at dawn, not handed over at once, so the player's treasury stays the
+  capital's storage (2.5).
+- **R-E30 The Coin Mint pays less than a market.** At 0.22 emeralds a raw iron (valued 1.0) and a cap of 2 a day
+  (Treasury and Mint and the `mint` institution raise it), selling ore at an AI market pays more where one will buy.
+  The Mint is the path when none will: war, embargo, or a closed mode. The rates are `price_rules` balance, tuned in the
+  Phase 5 soak. In-game check for Scott: is the Mint worth pressing?
+- **R-E31 Taxing a player colony moves money out of its circulation.** Wages flow from the payroll to purses, and
+  purchases flow back to the payroll. The tax takes a share out to the treasury as items, so the payroll needs more
+  deposits to keep wages flowing. This is the intended cost, but it is unseen in game.

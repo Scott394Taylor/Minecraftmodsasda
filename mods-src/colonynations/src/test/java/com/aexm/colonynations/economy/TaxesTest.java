@@ -28,7 +28,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Emerald Economy Phase 4a part 1: coin taxes, coin wages and the Mint (docs/economy/design.md 11.1, 11.2, 6). */
+/**
+ * Emerald Economy Phase 4a: coin taxes, coin wages and the Mint (docs/economy/design.md 11.1, 11.2, 6); part 2 adds
+ * player colonies' taxes on wages and the capital's Treasury and Treasury and Mint (design 20.9).
+ */
 class TaxesTest
 {
     private Content content;
@@ -44,6 +47,7 @@ class TaxesTest
     @AfterEach
     void reset()
     {
+        Taxes.playerTaxes = true;
         EconomySettings.reset();
         Valuation.setCurrent(Valuation.BUILT_IN);
         PriceFormula.setCurrent(null);
@@ -152,5 +156,87 @@ class TaxesTest
         sc.setStock(Resource.ORE, 30);
         assertEquals(0, Taxes.dawn(state, content, 2).stream().filter(x -> x.faction().equals("s")).findFirst().orElseThrow().minted(), 1e-9,
             "the Sapa Empire has no coinage (section 19)");
+    }
+
+    @Test
+    void mintCapTakesTheTreasuryAndMintBeforeTheInstitution()
+    {
+        final PriceRulesDef rules = PriceFormula.rules(content, ExchangeModes.of(content, "mining_free_town"));
+        assertEquals(2.0, Taxes.mintCap(rules, false, 0), 1e-9);
+        assertEquals(5.6, Taxes.mintCap(rules, true, 0.8), 1e-9, "(2 + 0.4 x 2) x 2");
+        assertEquals(5.6, Taxes.mint(rules, 100, 0, true, 0.8), 1e-9, "plenty of ore: the cap");
+
+        final WorldState state = new WorldState();
+        final Nation n = faction(state, "m", "mining_free_town");
+        final Settlement cap = town(state, n, "cap", 10, 0);
+        n.capital = cap.id;
+        cap.setStock(Resource.ORE, 100);
+        n.gov.capital.put(Taxes.CAPITAL_MINT_CAP, 0.8);
+        assertEquals(5.6, Taxes.dawn(state, content, 1).get(0).minted(), 1e-9, "the AI capital's Treasury and Mint raises its cap");
+    }
+
+    /** A player faction with one colony whose citizen "w" earned {@code wage} yesterday (day 1). */
+    private static Settlement playerColony(final WorldState state, final Nation p, final double wage, final double purse)
+    {
+        final Settlement s = new Settlement();
+        s.id = "pc";
+        s.name = "pc";
+        s.nation = p.id;
+        s.playerOwned = true;
+        s.state = SettlementState.REAL;
+        state.settlements.put(s.id, s);
+        p.settlements.add(s.id);
+        p.capital = s.id;
+        MoneyLedger.credit(state, Account.household(s.id, "w"), purse, Category.WAGES, 1, null);
+        final com.aexm.colonynations.economy.citizen.CitizenTrade.State st =
+            com.aexm.colonynations.economy.citizen.CitizenTrade.state(state, s.id, "w");
+        st.incomeDay = 1;
+        st.income = wage + 0.5;
+        st.wage = wage;
+        return s;
+    }
+
+    @Test
+    void playerColoniesPayTaxOnYesterdaysWages()
+    {
+        final WorldState state = new WorldState();
+        final Nation p = faction(state, "pl", "polis");
+        p.kind = NationKind.PLAYER;
+        final Settlement s = playerColony(state, p, 2.0, 5.0);
+        p.gov.policies.add(Taxes.HEAVY);
+        p.gov.capital.put(Taxes.CAPITAL_TAX, 0.04);
+        final PriceRulesDef rules = PriceFormula.rules(content, ExchangeModes.of(content, p));
+        final double c = ExchangeModes.coinShare(state, content, s, 2);
+        assertEquals(1, c, 1e-9, "Polis is a coin market");
+        assertEquals(0.156, Taxes.playerRate(rules, 1.5, 0.04, c), 1e-9, "0.10 x 1.5 x 1.04 x 1");
+
+        final double drift = MoneySupply.drift(state);
+        final List<Taxes.Day> days = Taxes.dawn(state, content, 2);
+        final Taxes.Day d = days.stream().filter(x -> x.faction().equals(p.id)).findFirst().orElseThrow();
+        assertEquals(0.31, d.taxed(), 1e-9, "0.156 x 2.0 wages, gifts untaxed");
+        assertEquals(4.69, MoneyLedger.balance(state, Account.household(s.id, "w"), 2), 1e-9, "from the citizen's purse");
+        assertEquals(0.31, state.economy.payouts.getOrDefault(p.id, 0.0), 1e-9, "to the player's treasury, delivered as items");
+        assertEquals(2.19, com.aexm.colonynations.economy.citizen.CitizenTrade.state(state, s.id, "w").income, 1e-9,
+            "yesterday's income falls by the tax, so purchasing power does");
+        assertEquals(drift, MoneySupply.drift(state), 1e-9, "a tax only moves money");
+
+        assertTrue(Taxes.dawn(state, content, 3).stream().noneMatch(x -> x.faction().equals(p.id)), "wages from two days ago are not taxed");
+    }
+
+    @Test
+    void noPlayerTaxesUnderWarNTaxesOrForAiColonies()
+    {
+        final WorldState state = new WorldState();
+        final Nation p = faction(state, "pl", "polis");
+        p.kind = NationKind.PLAYER;
+        final Settlement s = playerColony(state, p, 2.0, 5.0);
+        Taxes.playerTaxes = false;
+        assertTrue(Taxes.dawn(state, content, 2).stream().noneMatch(x -> x.faction().equals(p.id)), "War 'N Taxes taxes player colonies (D-E7)");
+        assertEquals(5.0, MoneyLedger.balance(state, Account.household(s.id, "w"), 2), 1e-9);
+
+        Taxes.playerTaxes = true;
+        s.playerOwned = false;
+        p.kind = NationKind.AI;
+        assertEquals(0, Taxes.playerColonies(state, content, 2).size(), "an AI town's citizens are taxed through its purse, not here");
     }
 }

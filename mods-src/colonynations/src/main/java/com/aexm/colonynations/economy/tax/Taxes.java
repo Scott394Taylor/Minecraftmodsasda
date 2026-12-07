@@ -35,6 +35,11 @@ import java.util.List;
  * pi = 1.5 with heavy taxes, 0.5 with light taxes, else 1. The capital is neither taxed nor paid (its purse is already
  * the faction's funds). Unpaid wages are arrears (design 2.7); with {@code mine_wages} they also cost Stability.
  * Taxes in kind and labour wait for the storehouses (Phase 4b, D-E27). All numbers are game balance (price_rules/).
+ * <p>
+ * Part 2 (design 20.9): player colonies pay {@code taxCoin x pi x (1 + tax) x c} of each citizen's wages of the day
+ * before, from the citizen's purse to the player's treasury (a delivery, design 2.5); {@code tax} is the capital's
+ * Treasury hut (spec 08, {@code GovState.capital}). The mint cap is {@code (mintCap + the Treasury and Mint's mintCap)}
+ * doubled by the {@code mint} institution.
  */
 public final class Taxes
 {
@@ -44,6 +49,11 @@ public final class Taxes
     public static final String MINT = "mint";
     /** Off = no taxes, wages or minting (the soak compares; set from config by the server in later parts). */
     public static volatile boolean active = !Boolean.getBoolean("colonynations.taxesOff");
+    /** Off while War 'N Taxes is installed: it taxes player colonies itself (design 19, D-E7). Set by the server. */
+    public static volatile boolean playerTaxes = true;
+    /** {@code GovState.capital} keys written by the Capitals module (spec 08): the Treasury hut and the Treasury and Mint. */
+    public static final String CAPITAL_TAX = "tax";
+    public static final String CAPITAL_MINT_CAP = "mintCap";
 
     /** What one faction's dawn did (tests and the soak report). */
     public record Day(String faction, double taxed, double wagesDue, double wagesPaid, double minted)
@@ -98,9 +108,37 @@ public final class Taxes
     /** What a capital mints today: min(r x O, cap), the cap doubled by the {@code mint} institution. */
     public static double mint(final PriceRulesDef rules, final double oreStock, final double oreNeed, final boolean institution)
     {
+        return mint(rules, oreStock, oreNeed, institution, 0);
+    }
+
+    /** As above with the Treasury and Mint core building's {@code mintCap} added to the cap before the institution doubles it. */
+    public static double mint(final PriceRulesDef rules, final double oreStock, final double oreNeed, final boolean institution, final double coreCap)
+    {
         final double spare = Math.max(0, oreStock - rules.mintBufferDays * Math.max(0, oreNeed));
-        final double cap = rules.mintCap * (institution ? 2 : 1);
-        return Math.min(rules.mintPerOreUnit * spare, cap);
+        return Math.min(rules.mintPerOreUnit * spare, mintCap(rules, institution, coreCap));
+    }
+
+    /** The day's mint cap: (mintCap + the core building's mintCap) x 2 with the {@code mint} institution. */
+    public static double mintCap(final PriceRulesDef rules, final boolean institution, final double coreCap)
+    {
+        return (rules.mintCap + Math.max(0, coreCap)) * (institution ? 2 : 1);
+    }
+
+    /** A {@code GovState.capital} value of the faction (0 when there is none or it is negative). */
+    public static double capital(final Nation n, final String key)
+    {
+        if (n == null || n.gov == null || n.gov.capital == null)
+        {
+            return 0;
+        }
+        final Double v = n.gov.capital.get(key);
+        return v == null || v.isNaN() ? 0 : Math.max(0, v);
+    }
+
+    /** A player colony's tax rate on its citizens' wages: taxCoin x pi x (1 + the Treasury hut's tax) x c. */
+    public static double playerRate(final PriceRulesDef rules, final double pi, final double treasuryTax, final double coinShare)
+    {
+        return Math.max(0, rules.taxCoin * pi * (1 + Math.max(0, treasuryTax)) * Math.max(0, coinShare));
     }
 
     /** The dawn step for every standing AI faction. Returns what each did. */
@@ -120,6 +158,59 @@ public final class Taxes
             }
             out.add(faction(state, content, n, table, day));
         }
+        if (playerTaxes)
+        {
+            out.addAll(playerColonies(state, content, day));
+        }
+        return out;
+    }
+
+    /**
+     * Part 2 (design 11.1, 20.9): each player colony's citizens pay tax on yesterday's wages, from their purses to the
+     * player's treasury (delivered as emerald items, design 2.5). Only citizens paid through a Market have wages, so a
+     * colony without one pays nothing. The tax also comes off yesterday's income, so the citizen's purchasing power and
+     * happiness fall with it ("higher taxes lower happiness", spec 06 section 4). Returns one row per faction taxed.
+     */
+    public static List<Day> playerColonies(final WorldState state, final Content content, final long day)
+    {
+        final java.util.Map<String, Double> taxed = new java.util.LinkedHashMap<>();
+        final com.aexm.colonynations.economy.EconomyRecord rec = MoneyLedger.record(state);
+        final java.util.Map<String, Double> rates = new java.util.HashMap<>();
+        for (final java.util.Map.Entry<String, com.aexm.colonynations.economy.citizen.CitizenTrade.State> e
+            : new ArrayList<>(rec.citizens.entrySet()))
+        {
+            final com.aexm.colonynations.economy.citizen.CitizenTrade.State st = e.getValue();
+            final int bar = e.getKey().indexOf('|');
+            if (st == null || bar <= 0 || st.incomeDay != day - 1 || !(st.wage > 0))
+            {
+                continue;
+            }
+            final String sid = e.getKey().substring(0, bar);
+            final Settlement s = state.settlement(sid);
+            final Nation n = s == null || !s.playerOwned ? null : state.nation(s.nation);
+            if (n == null || n.isAi() || n.ended())
+            {
+                continue;
+            }
+            final double rate = rates.computeIfAbsent(sid, k -> {
+                final PriceRulesDef rules = PriceFormula.rules(content, ExchangeModes.of(content, n));
+                return playerRate(rules, policy(n), capital(n, CAPITAL_TAX), ExchangeModes.coinShare(state, content, s, day));
+            });
+            final double t = MathUtil.round2(rate * st.wage);
+            if (t <= 0)
+            {
+                continue;
+            }
+            final double got = MoneyLedger.transferUpTo(state, Account.household(sid, e.getKey().substring(bar + 1)), Account.faction(n.id), t,
+                Category.TAX, day, sid);
+            if (got > 0)
+            {
+                st.income = Math.max(0, MathUtil.round2(st.income - got));
+                taxed.merge(n.id, got, Double::sum);
+            }
+        }
+        final List<Day> out = new ArrayList<>();
+        taxed.forEach((f, t) -> out.add(new Day(f, MathUtil.round2(t), 0, 0, 0)));
         return out;
     }
 
@@ -127,7 +218,7 @@ public final class Taxes
     {
         final ExchangeModeDef mode = ExchangeModes.of(content, n);
         final PriceRulesDef rules = PriceFormula.rules(content, mode);
-        final double pi = policy(n);
+        final double pi = policy(n) * (1 + capital(n, CAPITAL_TAX));
         final Account treasury = Account.faction(n.id);
         double taxed = 0;
         double due = 0;
@@ -167,7 +258,8 @@ public final class Taxes
         final Settlement cap = state.settlement(n.capital);
         if (mode.mint && cap != null && !cap.playerOwned && cap.state != SettlementState.RUIN)
         {
-            minted = MathUtil.round2(mint(rules, cap.stock(Resource.ORE), cap.need(Resource.ORE), Institutions.has(content, n, MINT)));
+            minted = MathUtil.round2(mint(rules, cap.stock(Resource.ORE), cap.need(Resource.ORE), Institutions.has(content, n, MINT),
+                capital(n, CAPITAL_MINT_CAP)));
             if (minted > 0 && MoneyLedger.credit(state, treasury, minted, Category.MINTED, day, cap.id) == MoneyLedger.Result.OK)
             {
                 cap.setStock(Resource.ORE, MathUtil.round2(cap.stock(Resource.ORE) - minted / rules.mintPerOreUnit));
