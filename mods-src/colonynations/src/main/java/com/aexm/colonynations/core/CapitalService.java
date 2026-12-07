@@ -63,6 +63,7 @@ public final class CapitalService
     {
         Capitals.settings = NationsConfig.capitalSettings();
         com.aexm.colonynations.capital.Mitma.settings = NationsConfig.mitmaSettings();
+        CapitalHutKeeper.applySettings();
     }
 
     /** First tick of a world: the cost hook, the mitma listener and the records (silently: no event for existing factions). */

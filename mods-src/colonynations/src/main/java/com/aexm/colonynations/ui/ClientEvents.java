@@ -47,6 +47,13 @@ public final class ClientEvents
         }
     }
 
+    /** Capitals Phase 4 (design 9.3): forget the capital colony when leaving a world. */
+    @SubscribeEvent
+    public static void onLoggingOut(final net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event)
+    {
+        CapitalHutClient.clear();
+    }
+
     /** LOWEST: runs after other addons (Colony Trade) so our bookmark layout, which includes theirs, is the final one. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onScreenInit(final ScreenEvent.Init.Post event)
