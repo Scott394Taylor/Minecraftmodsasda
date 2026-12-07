@@ -336,6 +336,16 @@ check every addon still needs.
   Warehouse stand-in until spec 08), D-E2 Trade Post coins at a fixed rate, D-E3 players sell to AI Market stalls at
   Friendly+. Sources corrected the spec's section 3 table (D-E8): Sultanate mixed, Pharaonic rations plus barter,
   Holy Lordship marketplaces without coin. Next: Phase 1a (ledger, logged `Treasury` facade, bankruptcy).
+- Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
+  `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
+  hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,
+  devotion, Stability, custom, friction formulas and worked examples; roadmap 0, 1, 2a, 2b, 3, 4, 5a, 5b; risks
+  R-R1..R-R21, decisions D-R1..D-R22) and Historical Basis section 20 in its own file `docs/religion/historical-basis.md`
+  (nine traditions, F1-F246; stub `basis-religion` in the government file). Sources corrected the spec: Clan Chiefdom is
+  Latin Christianity (Gaelic Irish church), Jarldom's period spans the conversion (c. 995-1000), Inca is an ethnic core
+  with an imposed state cult, Shogunate sent no missionaries, Ottoman Islam had no missionary office (dervishes as a
+  reading), Mining Free Town had two confessions (Catholic, Utraquist). Open for Scott: D-R1 (a Mixin so citizens walk
+  to services; default no Mixin: clergy AI, MineColonies' pause, leisure controller). Next: Phase 1.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability
