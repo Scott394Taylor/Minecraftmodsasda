@@ -572,5 +572,19 @@ paths:
   row "State religion"; `/colonynations religion faction|town|citizens|now|set`. Tests `TraditionsContentTest` (4),
   `ReligionTest` (10), pure suite 520/520; GameTests `ReligionGameTests` (batch `colonynations_religion`, X 280000).
   New D-R23..D-R25, R-R22, R-R23; R-R21 resolved. Next: Phase 2a (temple hut and clergy job).
+- Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
+  module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
+  1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through
+  the hut block's own `canPlaceAt` (MineColonies' one-Town-Hall mechanism), no Mixin needed for any question, no
+  world-generation step (sites are founded as players explore, about 27% of joiners out-tier their capital today);
+  design with designation, transfer order, shock bands, six capital huts, 15 core buildings with formulas and worked
+  examples, the generation pipeline (offline Python first, runtime Java last); roadmap 0-7; decisions D-C1..D-C24,
+  questions Q-C1..Q-C8, risks R-C1..R-C39) and Historical Basis section 21 in its own file
+  `docs/capitals/historical-basis.md` (13 governments, C1-C247; stub `basis-capitals` in the government file). Sources
+  corrected the spec: Embassy becomes the Envoy Hall (no model kept resident embassies), Old Kingdom Egypt and Classical
+  Athens lose the Observatory (no evidence in period), Mining Free Town's Master Craft Quarter becomes a Monument
+  Complex, Jarldom's and the Military Order's Arsenal has no shipyard, 12 sourced unlocks added (5-7 per government).
+  Agreed with Religion: the Great Temple extends its temple building and clergy job. Next: Phase 1 (designation and
+  transfer).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
