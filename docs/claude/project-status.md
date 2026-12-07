@@ -10,6 +10,7 @@ Per-addon detail (next phases, open questions): `handoff.md`.
 |---|---|---|---|
 | #6 | `chore/repo-scaffold` | Charter repo layout: `pack/` snapshot of configs, issue and PR templates, `checks.yml` (JSON/TOML parse, no JARs/logs/saves/secrets), `docs/` (CHANGELOG, CONTRIBUTING, CREDITS, DECISIONS, KNOWN_ISSUES), `.gitignore` | Open since 2026-12-02. It has no check runs at all: they never started during that day's GitHub Actions outage. Its `build-mods` job only builds folders that have a `gradlew`, and no addon has one. Closes #4. |
 | #8 | `claude/project-thread-wubf2u` | Colony Trade 0.1.0 | Open. Scott tested trading in game: OK. |
+| #100 | `claude/project-thread-7dtlq4` | Colony Freight 0.6.1-tickbudget: a Dispatcher pass spread over ticks within the 1 ms budget | Open, ready for review |
 | #91 | `claude/project-thread-y3grm8` | Colony Nations Outposts Phase 3c part 2 (0.74.0-outposts3c2): the Outpost window (an "Outpost" bookmark on an outpost's Town Hall), `OutpostColoniesPayload` | Open, CI pending |
 
 Merged (all by Scott): #9 Colony Minds Phase 0; #10, #20 Colony Relations Phases 0 to 4; #11, #19 Colony Nations
@@ -80,7 +81,7 @@ them. Ask Scott whether to close or update them.
 
 ## Waiting on Scott
 
-- Review or merge PRs #6 and #8.
+- Review or merge PRs #6, #8 and #100.
 - Backups: the charter says keep the last 5; the backups folder had 23 entries at the last count and none were
   pruned, because pruning was raised with Scott and not answered. Don't delete backups without his OK.
 - Whether to install a fresh Colony Minds build (Colony Nations 0.36.0-power4 was installed 2026-12-07).

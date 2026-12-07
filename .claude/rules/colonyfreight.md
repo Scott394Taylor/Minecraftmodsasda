@@ -10,7 +10,8 @@ paths:
 - Spec: `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (Scott's upload, 2026-12-05), Phase 0 plus
   roadmap phases 1 to 6. The spec has no Phase 7.
 - Source: `mods-src/colonyfreight`, 0.6.0-phase6 on `main` (PRs #12 to #18 merged; #18, the Dispatcher fix, merged
-  by Scott 2026-12-07 as 57b79d6). Next work (R4, tick budget) on branch `claude/project-thread-7dtlq4`. Researched
+  by Scott 2026-12-07 as 57b79d6). PR #100 (branch `claude/project-thread-7dtlq4`, 0.6.1-tickbudget) spreads a
+  Dispatcher pass over ticks within the 1 ms budget (R4, D33). Researched
   against MineColonies 1.1.1420. Zero Mixins.
 - Scott's answers (`docs/09`): Q1 the Dispatcher is a seat; Q2 the Dispatch Center is a tab inside the Warehouse
   window; Q4 player rules may override Critical; Q5 Claude decides blueprints (generator script); Q6 keep the name;
