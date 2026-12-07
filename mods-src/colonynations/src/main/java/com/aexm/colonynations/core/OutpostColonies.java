@@ -693,6 +693,57 @@ public final class OutpostColonies
         }
     }
 
+    /**
+     * Phase 5a part 3 (design 9.4, D-O99): a chartered outpost's colony leaves the outpost rules. Every {@code PLACE_HUTS}
+     * Colony Nations took is given back ({@link HutCap#permissions} with enforcement off, the uninstall path's rule, so
+     * the ranks are back to what they were before the cap: MineColonies' defaults unless someone changed them) and the
+     * record forgets them; "move in" is switched back on (MineColonies' default, {@code BuildingModules} at tag
+     * v1.21.1-1.1.1420 line 525: {@code new BoolSetting(true)}). The hub cap, the list of allowed huts, the level caps of
+     * work orders and the population cap already stop applying, because the settlement is no longer an outpost
+     * ({@link #outpostOf}, {@link Outposts#outposts}). Returns the number of ranks given {@code PLACE_HUTS} back, or -1
+     * when the settlement has no kept record.
+     */
+    public static int lift(final NationsService svc, final Settlement s, final IColony colony)
+    {
+        final OutpostRecord r = Outposts.chartered(svc.state(), s);
+        if (r == null || colony == null)
+        {
+            return -1;
+        }
+        final IPermissions p = colony.getPermissions();
+        final List<HutCap.RankState> ranks = new ArrayList<>();
+        for (final Rank rank : p.getRanks().values())
+        {
+            ranks.add(new HutCap.RankState(rank.getId(), p.hasPermission(rank, Action.PLACE_HUTS)));
+        }
+        final HutCap.Plan plan = HutCap.permissions(false, false, ranks, r.placeHutsOff, -1);
+        for (final int id : plan.switchOn())
+        {
+            final Rank rank = p.getRanks().get(id);
+            if (rank != null)
+            {
+                p.setPermission(rank, Action.PLACE_HUTS, true);
+            }
+        }
+        r.placeHutsOff = new ArrayList<>();
+        moveInOn(colony);
+        colony.markDirty();
+        svc.markDirty();
+        return plan.switchOn().size();
+    }
+
+    /** "Move in" back on (a chartered outpost, {@link #lift}). */
+    static void moveInOn(final IColony colony)
+    {
+        final ICommonSettingsModule settings = colony.getSettings();
+        final BoolSetting moveIn = settings == null ? null : settings.getSetting(BuildingTownHall.MOVE_IN);
+        if (moveIn != null && !moveIn.getValue())
+        {
+            settings.updateSetting(BuildingTownHall.MOVE_IN, new BoolSetting(true, true), null);
+            colony.markDirty();
+        }
+    }
+
     /** True when "move in" is off in the colony (GameTest). */
     public static boolean moveInIsOff(final IColony colony)
     {

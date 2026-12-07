@@ -16,6 +16,7 @@ LANG = {
     "colonynations.command.economy.none": "nothing",
     "colonynations.command.economy.yes": "yes",
     "colonynations.command.economy.no": "no",
+    "colonynations.command.economy.citizens": "Citizen trade: %1$s citizens with a purse; %2$s batches since start; last %3$s us, worst batch %4$s us, worst tick %5$s us (budget 2000 us)",
     "colonynations.command.economy.supply": "Money supply on day %1$s: %2$s emeralds = baseline %3$s + created %4$s - destroyed %5$s + not yet booked %6$s (unexplained: %7$s)",
     "colonynations.command.economy.by": "Created: %1$s. Destroyed: %2$s",
     "colonynations.command.economy.log": "Last %1$s of %2$s transfers:",
@@ -73,6 +74,13 @@ LANG = {
     "colonynations.market.price": "  %1$s: %2$s emeralds a unit (week %3$s)",
     "colonynations.market.price_spike": "  %1$s: %2$s emeralds a unit, up from %3$s this week",
     "colonynations.market.price_new": "  %1$s: %2$s emeralds a unit (value %3$s)",
+    "colonynations.market.citizens": "  Citizens can afford %1$s of their needs on average; %2$s of %3$s are priced out.",
+    "colonynations.market.citizens_none": "  No citizen has traded a full day yet.",
+    "colonynations.market.payroll": "  Wages fund: %1$s emeralds",
+    "colonynations.market.payroll.button": "Pay %1$s",
+    "colonynations.market.payroll.paid": "Paid %1$s emeralds into %2$s's wages fund.",
+    "colonynations.market.payroll.none": "You carry no emeralds to pay wages with.",
+    "colonynations.market.payroll.refused": "You can only pay wages in your own faction's towns.",
     "colonynations.economy.fact.unverified": "%1$s (not confirmed in the sources)",
     "colonynations.economy.fact.mint_yes": "Strikes its own coin (a Mint is allowed)",
     "colonynations.economy.fact.mint_no": "Strikes no coin of its own",
@@ -208,7 +216,18 @@ def valuation():
     return {"items": items, "resources": REFERENCE_ITEMS}
 
 
+# Phase 3b (design 10.2, D-E24): what a citizen buys at a Market stall as clothing and as luxury. Game choices: the
+# spec names "leather and wool items" for clothing and "luxury goods"; MineColonies has no such tags.
+CLOTHING_TAG = ["#minecraft:wool", "minecraft:leather_helmet", "minecraft:leather_chestplate", "minecraft:leather_leggings",
+                "minecraft:leather_boots", "minecraft:leather"]
+LUXURY_TAG = ["minecraft:cake", "minecraft:cookie", "minecraft:pumpkin_pie", "minecraft:honey_bottle", "#minecraft:candles",
+              "minecraft:painting", "minecraft:flower_pot", "minecraft:book"]
+
+
 def write(data, lang, write_json):
+    tags = os.path.join(os.path.dirname(data), "tags", "item")
+    write_json(os.path.join(tags, "clothing.json"), {"replace": False, "values": CLOTHING_TAG})
+    write_json(os.path.join(tags, "luxury.json"), {"replace": False, "values": LUXURY_TAG})
     for gov, d in EXCHANGE_MODES.items():
         write_json(os.path.join(data, "exchange_modes", gov + ".json"), d)
     write_json(os.path.join(data, "valuations", "default.json"), valuation())

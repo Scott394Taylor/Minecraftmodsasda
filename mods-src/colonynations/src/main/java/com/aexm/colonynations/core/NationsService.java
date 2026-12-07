@@ -117,6 +117,7 @@ public final class NationsService
         com.aexm.colonynations.capital.CapitalHuts.enabled = true;
         com.aexm.colonynations.clergy.ClergyLook.reset();
         ServiceKeeper.clear();
+        CitizenTradeService.clear();
         if (s != null)
         {
             s.territory.close();
@@ -342,6 +343,8 @@ public final class NationsService
         territory.tick(ticks);
         // Emerald Economy: TreasuryChangedEvent and BankruptcyEvent for what the ledger recorded this tick
         EconomyService.tick(this, ticks);
+        // Emerald Economy Phase 3b: citizen trade at Market huts in real colonies (economy design 10.2)
+        CitizenTradeService.tick(this, ticks);
         EconomyService.postEvents(this);
         if (NationsConfig.SPAWNING.get())
         {

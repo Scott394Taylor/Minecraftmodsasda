@@ -34,7 +34,9 @@ import java.util.Set;
  * over (owner, ranks) or empties it (citizens home, ruins or removal) when it drains the {@link Change}s. Real colonies
  * pass only while {@link Settings#realColonies} is on (the server turns it on); a colony being pasted (MATERIALIZING)
  * never changes hands. A player's faction takes only real outposts; an AI takes a player's outpost only with
- * {@link Settings#aiTakesPlayers} (D-O97). The charter of a real outpost waits for part 3 ({@code charterBlock} "real").
+ * {@link Settings#aiTakesPlayers} (D-O97). Part 3 (D-O99) charters real outposts too (the server lifts the colony's cap
+ * when it drains the change) and gives a player's faction its own charter and abandon buttons
+ * ({@link #playerCharterBlock}, {@link #completeCharter}, {@link #playerAbandonBlock}).
  */
 public final class Fates
 {
@@ -399,7 +401,9 @@ public final class Fates
 
     /**
      * Why the outpost cannot be chartered today, or null when it can (the funds are checked by the caller: an AI wants
-     * {@code charterFunds} x the cost, 11.4): off, ruin, real (part 2), road, days.
+     * {@code charterFunds} x the cost, 11.4; a player pays in emerald items, {@link #playerCharterBlock}): off, ruin,
+     * materializing (its colony is being pasted), real (a real colony while {@code realColonies} is off: pure tests and
+     * soaks), road, days.
      */
     public static String charterBlock(final WorldState state, final Nation n, final Settlement outpost, final long day)
     {
@@ -412,7 +416,11 @@ public final class Fates
         {
             return "ruin";
         }
-        if (real(outpost))
+        if (outpost.state == SettlementState.MATERIALIZING)
+        {
+            return "materializing";
+        }
+        if (real(outpost) && !settings.realColonies())
         {
             return "real";
         }
@@ -429,11 +437,16 @@ public final class Fates
         return Math.max(0, settings.charterEmeralds());
     }
 
+    /** 9.4 cost in emerald items for a player's faction (players hold no abstract emeralds; as the founding fee, D-O25). */
+    public static int charterItems()
+    {
+        return Outposts.emeraldItems(charterCost());
+    }
+
     /**
-     * 9.4 for an outpost without a real colony: pays the cost from the faction's treasury (Category.OUTPOST) and makes it
-     * a settlement: kind and role cleared (the ministries give it a role), tier Hamlet; the record is kept with the
-     * charter day ({@link Outposts#chartered}) and the day is in the faction's history. Returns false (nothing paid) when {@link #charterBlock} refuses or the treasury
-     * holds less than the cost.
+     * 9.4 for an AI faction (or a pure test): pays the cost from the faction's treasury (Category.OUTPOST) and makes the
+     * outpost a settlement ({@link #completeCharter}). Returns false (nothing paid) when {@link #charterBlock} refuses or the
+     * treasury holds less than the cost.
      */
     public static boolean charter(final WorldState state, final Nation n, final Settlement outpost, final long day)
     {
@@ -447,6 +460,47 @@ public final class Fates
             return false;
         }
         final double paid = cost > 0 ? Treasury.spend(state, n, cost, day, Category.OUTPOST) : 0;
+        return completeCharter(state, n, outpost, day, paid);
+    }
+
+    /**
+     * Part 3 (D-O99): why this player cannot charter the outpost now, or null when they can: off (module or charter off,
+     * an AI faction, not the faction's outpost), rank (only the Sovereign or a Lord, as for the founding, 3.5), then
+     * {@link #charterBlock} (ruin, materializing, real, road, days), then emeralds (fewer than {@link #charterItems} in
+     * {@code emeraldItems}, what the player carries).
+     */
+    public static String playerCharterBlock(final WorldState state, final Nation n, final String uuid, final Settlement outpost, final long day,
+                                            final int emeraldItems)
+    {
+        if (n == null || n.isAi() || outpost == null || !n.id.equals(outpost.nation))
+        {
+            return "off";
+        }
+        if (!Outposts.mayCharter(n, uuid))
+        {
+            return "rank";
+        }
+        final String block = charterBlock(state, n, outpost, day);
+        if (block != null)
+        {
+            return block;
+        }
+        return emeraldItems >= charterItems() ? null : "emeralds";
+    }
+
+    /**
+     * 9.4 once the cost is paid ({@code paid}: abstract emeralds from an AI treasury, or a player's emerald items taken by
+     * the server): kind and role cleared (the ministries give an AI settlement a role), tier Hamlet; the record is kept with
+     * the charter day ({@link Outposts#chartered}) and the day is in the faction's history. A real colony's cap is lifted
+     * by the server when it drains the change ({@code core/OutpostFates}). Returns false (nothing changed) when
+     * {@link #charterBlock} refuses.
+     */
+    public static boolean completeCharter(final WorldState state, final Nation n, final Settlement outpost, final long day, final double paid)
+    {
+        if (charterBlock(state, n, outpost, day) != null)
+        {
+            return false;
+        }
         // The record stays for history and the wall (9.4): the wall keeps its level and its term in the settlement's
         // defense, rated from now on with the settlement's own morale, readiness 1 and the guards of its buildings; a
         // level being raised is dropped.
@@ -462,8 +516,35 @@ public final class Fates
         outpost.role = null;
         Pressure.invalidate();
         Factions.record(n, day, FactionEvent.OUTPOST_CHARTERED, outpost.name, null);
-        post(new Change("chartered", outpost.id, n.id, n.id, null, MathUtil.round2(paid), day));
+        post(new Change("chartered", outpost.id, n.id, n.id, null, MathUtil.round2(Math.max(0, paid)), day));
         return true;
+    }
+
+    /**
+     * Part 3 (D-O99, 9.3 "the owner can abandon an outpost (Government page)"): why this player cannot abandon the outpost
+     * now, or null when they can: off (module off, an AI faction, not the faction's outpost), rank (only the Sovereign or
+     * a Lord), ruin, materializing (its colony is being pasted), no_home (no standing non-outpost settlement of the
+     * faction to take its people in, {@link #home}; nobody is left behind).
+     */
+    public static String playerAbandonBlock(final WorldState state, final Nation n, final String uuid, final Settlement outpost)
+    {
+        if (!Outposts.settings.enabled() || n == null || n.isAi() || n.ended() || !Outposts.isOutpost(outpost) || !n.id.equals(outpost.nation))
+        {
+            return "off";
+        }
+        if (!Outposts.mayCharter(n, uuid))
+        {
+            return "rank";
+        }
+        if (outpost.state == SettlementState.RUIN)
+        {
+            return "ruin";
+        }
+        if (outpost.state == SettlementState.MATERIALIZING)
+        {
+            return "materializing";
+        }
+        return home(state, outpost) == null ? "no_home" : null;
     }
 
     /**

@@ -550,6 +550,10 @@ public final class TradeGameTests
                 check(c != null && work.assignCitizen(c), "the " + pack.getKey() + " Market did not hire");
                 check(c.getJob() instanceof com.aexm.colonynations.markethut.JobMerchant, "the citizen's job is " + c.getJob());
                 check(com.aexm.colonynations.core.MarketPages.marketLevel(probe) == 1, "the Markets page does not see the level-1 Market");
+                if (i == 1)
+                {
+                    citizenTrade(svc, state, self, home, b, c, pos);
+                }
                 c.getEntity().ifPresent(e -> e.remove(net.minecraft.world.entity.Entity.RemovalReason.DISCARDED));
                 home.getCitizenManager().removeCivilian(c);
                 b.destroy();
@@ -574,6 +578,99 @@ public final class TradeGameTests
                 self.government = gov;
             }
             note("Markets page " + rows.size() + " rows; the Sapa Empire never runs an internal market; PASSED");
+        }
+
+        /**
+         * Emerald Economy Phase 3b (design 10.2, 10.3): a citizen with wages buys clothing from the Market's rack, which
+         * loses the item; a citizen with no income is priced out and its happiness factor falls to 0.5; money is conserved.
+         */
+        private void citizenTrade(final NationsService svc, final WorldState state, final Nation self, final IColony home,
+                                  final com.minecolonies.api.colony.buildings.IBuilding market, final com.minecolonies.api.colony.ICitizenData worker,
+                                  final BlockPos pos)
+        {
+            final String dim = level.dimension().location().toString();
+            com.aexm.colonynations.settlement.Settlement s = state.settlements.values().stream()
+                .filter(x -> x.colonyId == home.getID() && dim.equals(x.dimension)).findFirst().orElse(null);
+            final boolean temp = s == null;
+            if (temp)
+            {
+                s = new com.aexm.colonynations.settlement.Settlement();
+                s.id = "cnt_market_town";
+                s.name = "Market Town";
+                s.nation = self.id;
+                s.playerOwned = true;
+                s.colonyId = home.getID();
+                s.dimension = dim;
+                state.settlements.put(s.id, s);
+            }
+            final BlockPos rackPos = pos.offset(0, 0, 4);
+            level.setBlock(rackPos, com.minecolonies.api.blocks.ModBlocks.blockRack.defaultBlockState(), 3);
+            market.addContainerPosition(rackPos);
+            final com.minecolonies.api.colony.ICitizenData idle = home.getCitizenManager()
+                .spawnOrCreateCivilian((com.minecolonies.api.colony.ICitizenData) null, level, new ArrayList<>(List.of(pos.above())), true);
+            final long d0 = state.day;
+            final com.aexm.colonynations.economy.EconomyRecord rec = com.aexm.colonynations.economy.treasury.MoneyLedger.record(state);
+            final String gov = self.government;
+            try
+            {
+                self.government = "monarchy";
+                check(level.getBlockEntity(rackPos) instanceof com.minecolonies.api.tileentities.AbstractTileEntityRack, "no rack at " + rackPos);
+                final net.neoforged.neoforge.items.IItemHandlerModifiable inv =
+                    ((com.minecolonies.api.tileentities.AbstractTileEntityRack) level.getBlockEntity(rackPos)).getInventory();
+                inv.insertItem(0, new ItemStack(Items.LEATHER_CHESTPLATE), false);
+                inv.insertItem(1, new ItemStack(Items.LEATHER_BOOTS), false);
+                check(com.aexm.colonynations.core.CitizenTradeService.need(new ItemStack(Items.LEATHER_BOOTS))
+                    == com.aexm.colonynations.economy.citizen.CitizenTrade.Need.CLOTHING, "leather boots are not clothing (tag colonynations:clothing)");
+                check(com.aexm.colonynations.core.CitizenTradeService.need(new ItemStack(Items.COOKIE))
+                    == com.aexm.colonynations.economy.citizen.CitizenTrade.Need.LUXURY, "a cookie is not luxury (tag colonynations:luxury)");
+                final double drift0 = com.aexm.colonynations.economy.treasury.MoneySupply.drift(state);
+                com.aexm.colonynations.economy.treasury.MoneyLedger.credit(state,
+                    com.aexm.colonynations.economy.treasury.Account.payroll(s.id), 10, com.aexm.colonynations.economy.treasury.Category.WAGES, d0, "test");
+                com.aexm.colonynations.core.CitizenTradeService.runNow(svc, s);
+                state.day = d0 + 1;
+                com.aexm.colonynations.economy.treasury.MoneyLedger.credit(state, com.aexm.colonynations.economy.treasury.Account.household(s.id,
+                    worker.getUUID().toString()), 5, com.aexm.colonynations.economy.treasury.Category.WAGES, d0 + 1, "test");
+                com.aexm.colonynations.core.CitizenTradeService.runNow(svc, s);
+                final int left = inv.getStackInSlot(0).getCount() + inv.getStackInSlot(1).getCount();
+                check(left == 1, "the worker bought " + (2 - left) + " clothing items, expected 1");
+                final var ws = rec.citizens.get(s.id + "|" + worker.getUUID());
+                final var is = rec.citizens.get(s.id + "|" + idle.getUUID());
+                check(ws != null && Math.abs(ws.pp - 1) < 0.05, "the worker's purchasing power is " + (ws == null ? null : ws.pp));
+                check(is != null && is.pp == 0, "the idle citizen's purchasing power is " + (is == null ? null : is.pp));
+                final double fw = com.aexm.colonynations.core.CitizenTradeService.factorOf(worker);
+                final double fi = com.aexm.colonynations.core.CitizenTradeService.factorOf(idle);
+                check(Math.abs(fw - 1) < 0.05 && Math.abs(fi - 0.5) < 1e-6, "happiness factors worker " + fw + ", idle " + fi);
+                check(Math.abs(com.aexm.colonynations.economy.treasury.MoneySupply.drift(state) - drift0) < 1e-6, "money drift moved from " + drift0
+                    + " to " + com.aexm.colonynations.economy.treasury.MoneySupply.drift(state));
+                note("Citizen trade: the worker (PP " + ws.pp + ", factor " + fw + ") bought clothing from the stall; the idle citizen is priced out"
+                    + " (factor " + fi + "); money conserved");
+                // design 18.3: a batch (at most 8 citizens) stays within 2 ms on the reference runner; one warm batch measured.
+                com.aexm.colonynations.core.CitizenTradeService.runNow(svc, s);
+                final long[] cost = com.aexm.colonynations.core.CitizenTradeService.cost();
+                final double speed = RunnerSpeed.micros();
+                final double limit = 2_000 * RunnerSpeed.factor(speed);
+                note(String.format(java.util.Locale.ROOT, "Citizen trade cost: %d batches, last %d us, worst %d us (limit %.0f us; %s)", cost[0], cost[1],
+                    cost[2], limit, RunnerSpeed.describe(speed)));
+                check(cost[1] < limit, "a warm citizen batch took " + cost[1] + " us, over " + limit + " us");
+            }
+            finally
+            {
+                self.government = gov;
+                state.day = d0;
+                idle.getEntity().ifPresent(e -> e.remove(net.minecraft.world.entity.Entity.RemovalReason.DISCARDED));
+                home.getCitizenManager().removeCivilian(idle);
+                com.aexm.colonynations.economy.citizen.CitizenTrade.forget(state, s, java.util.Set.of(), d0);
+                final var payroll = com.aexm.colonynations.economy.treasury.Account.payroll(s.id);
+                com.aexm.colonynations.economy.treasury.MoneyLedger.transferUpTo(state, payroll, com.aexm.colonynations.economy.treasury.Account.WORLD,
+                    com.aexm.colonynations.economy.treasury.MoneyLedger.balance(state, payroll, d0), com.aexm.colonynations.economy.treasury.Category.OTHER,
+                    d0, "test");
+                rec.paydays.remove(s.id);
+                level.removeBlock(rackPos, false);
+                if (temp)
+                {
+                    state.settlements.remove(s.id);
+                }
+            }
         }
 
         private void barter(final NationsService svc, final WorldState state, final Content content, final ServerPlayer player, final Nation self,

@@ -9,7 +9,7 @@ import com.aexm.colonynations.util.MathUtil;
 /**
  * The abstract money supply and the conservation identity (docs/economy/design.md 2.2 and 4.1). Pure.
  * <pre>
- *   total     = sum of faction treasuries + sum of town purses
+ *   total     = sum of faction treasuries + town purses + citizen purses + payrolls (Phase 3b)
  *   pending   = purse refills not yet booked (Settlement.purseAccrued - EconomyRecord.purseLogged)
  *   identity  : total = baseline + created - destroyed + pending
  * </pre>
@@ -32,6 +32,15 @@ public final class MoneySupply
         for (final Settlement s : state.settlements.values())
         {
             t += Math.max(0, s.purse);
+        }
+        final EconomyRecord rec = MoneyLedger.record(state);
+        for (final double v : rec.households.values())
+        {
+            t += Math.max(0, v);
+        }
+        for (final double v : rec.payroll.values())
+        {
+            t += Math.max(0, v);
         }
         return MathUtil.round2(t);
     }

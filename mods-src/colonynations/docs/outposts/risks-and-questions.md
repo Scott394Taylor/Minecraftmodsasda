@@ -413,7 +413,7 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   added by hand lose their rank: a reading, since the spec says only that holding the hub "transfers the outpost to the
   captor". Design 9.1, 9.6.
 - **D-O99 Phase 5a part 3.** Phase 5a is now three parts: part 1 is outposts without a real colony (PR #103, merged);
-  part 2 is outposts with a real colony; part 3 is the player's charter and abandon buttons (Outpost window and
+  part 2 is outposts with a real colony (PR #105, merged); part 3 is the player's charter and abandon buttons (Outpost window and
   Government page) and the charter of a real outpost (lifting the cap: `PLACE_HUTS` back to MineColonies' defaults,
   "move in" restored). Then 5b. Reason: part 2 already changes the war rules and the colony side, and the buttons need
   their own window rows and lang. Roadmap; design 9.6.
@@ -422,6 +422,15 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   won siege gives +15 (+25 for the player's capital) and the player's colony loses no people; a lost one gives -8, AI
   casualties and captives for the player. A player's faction takes an AI outpost only by holding its Town Hall area
   (`captureStep`, `captureSeconds` 300), never by an abstract siege. Design 9.1, 9.6.
+
+## Phase 5a part 3 readings and defaults (ours, flagged)
+
+- **D-O101 A chartered player outpost keeps its FakePlayer owner.** When a player's faction charters a real outpost,
+  its colony stays owned by the faction's FakePlayer, and the Sovereign and Lords stay Officers through the rank sync.
+  Reason: MineColonies looks a player's colony up by its owner and expects one (`ColonyManager#getIColonyByOwner`;
+  `CreateColonyMessage` founds a colony only for a player who owns none, tag v1.21.1-1.1.1420,
+  `CreateColonyMessage.java:157`), so handing the colony to the Sovereign would give them two owned colonies. A
+  default, flagged for Scott (R-O67). Design 9.7.
 
 ## Risks
 
@@ -629,7 +638,8 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   listener and the events are not exercised by a GameTest in part 1 (the GameTests of design 9 need real colonies,
   part 2); the pure rules are unit-tested (`OutpostFatesTest`). Design 9.5.
   2026-12-07, Phase 5a part 2: resolved by the two GameTests `OutpostFateGameTests#captureTransfersOwnership` and
-  `#abandonmentReturnsCitizensAndLosesNoItems` (not run yet, CI pending). Design 9.6, 18.
+  `#abandonmentReturnsCitizensAndLosesNoItems`, both passed in CI (PR #105 merged as 5e01593, run 47940814590, 49 of
+  49 GameTests). Design 9.6, 18.
 - **R-O60 The history line of an abandoned outpost does not say why.** The reason (abandoned, surrendered, unpaid) is in
   the event and the server log only. Design 9.5.
 - **R-O61 The founding was counted in the site search's worst tick (fixed).** After PR #103 merged, main's push run
@@ -639,7 +649,8 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   Phase 5a part 2: `core/OutpostSites.tick` founds on the next tick, measured apart (`OutpostSites.worstFoundNanos()`),
   and the GameTest holds search ticks below 2 ms x `RunnerSpeed.factor` and the founding tick below 10 ms x factor.
   Earlier measurements with the founding counted in: 1.611 ms (PR #95, run 47896103969) and 1.493 ms (PR #103, run
-  47903234232). Design 11.6.
+  47903234232). With the fix, PR #105's run 47940814590 (green, 49 of 49 GameTests) measured a worst search tick of
+  0.215 ms and a founding tick of 1.095 ms. Design 11.6.
 - **R-O62 A moved citizen is a new citizen.** The citizen-move fallback of ground-truth section 7 makes a new citizen in
   the home colony: name, gender, skills, saturation, inventory, child flag and captive mark go with it; job, home,
   happiness history and Colony Relations' relationships (kept by citizen) do not. What else MineColonies would carry
@@ -652,6 +663,15 @@ against its 2184 us limit and passed on the one rerun at 661 us).
 - **R-O65 An AI faction runs a former player outpost.** An AI faction that holds a former player outpost runs it as one
   of its real towns (TownKeeper, Provisioner, build planner over huts a player built); behaviour beyond the hand-over is
   not tested in game. Design 9.6.
+- **R-O66 The player's charter is paid in emerald items.** The "Charter" button takes 100 emerald items from the
+  player's inventory, not from Economy's player treasury. When Economy offers player payments by treasury this may
+  move, as the founding and wall fees may (D-O25). Design 9.7.
+- **R-O67 MineColonies still shows the FakePlayer as owner.** MineColonies' own Town Hall still names the faction's
+  FakePlayer as owner of a chartered player settlement (D-O101); the Sovereign manages it as an Officer. An in-game
+  check (design 18.1). Design 9.7.
+- **R-O68 A pending "Abandon" is forgotten at a restart.** The waits for "Confirm" are held in memory per player
+  (`GovernmentService.pendingAbandon`), with no save data, so a server restart forgets a pending "Abandon" and the
+  player presses it again. Design 9.7.
 
 ## `UNVERIFIED` items
 
@@ -678,5 +698,7 @@ against its 2184 us limit and passed on the one rerun at 661 us).
    (default kept: they stay outposts with their caps).
 4. D-O33 whether to allow one residence per outpost, counting toward the 3-hut cap (default kept: no residence, staff
    live without a bed).
+5. D-O101 whether a chartered player outpost's colony should stay owned by the faction's FakePlayer (default kept) or
+   go to the Sovereign, who would then own two colonies.
 
 None blocks Phase 1b part 2.
