@@ -44,7 +44,9 @@ public final class CapitalCommands
             .then(Commands.literal("select").requires(CommandSourceStack::isPlayer)
                 .then(Commands.argument("settlement", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(own(c.getSource()), b))
                     .executes(CapitalCommands::select)))
-            .then(Commands.literal("confirm").requires(CommandSourceStack::isPlayer).executes(CapitalCommands::confirm));
+            .then(Commands.literal("confirm").requires(CommandSourceStack::isPlayer).executes(CapitalCommands::confirm))
+            .then(Commands.literal("show").requires(CommandSourceStack::isPlayer).executes(c -> show(c, null))
+                .then(Commands.argument("faction", StringArgumentType.word()).executes(c -> show(c, StringArgumentType.getString(c, "faction")))));
     }
 
     private static NationsService service(final CommandContext<CommandSourceStack> ctx)
@@ -191,6 +193,24 @@ public final class CapitalCommands
         final Settlement s = svc.state().settlement(n.capital);
         ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.capital.select.confirmed", s == null ? n.capital : s.name,
             DiplomacyService.name(n)), false);
+        return 1;
+    }
+
+    /** Design 9.4: opens the Faction panel on a faction's settlements (own faction by default); run by the news line. */
+    private static int show(final CommandContext<CommandSourceStack> ctx, final String factionId)
+    {
+        final NationsService svc = service(ctx);
+        final ServerPlayer p = ctx.getSource().getPlayer();
+        if (svc == null || p == null)
+        {
+            return 0;
+        }
+        final Nation n = factionId == null ? Factions.factionOf(svc.state(), p.getStringUUID()) : svc.state().nation(factionId);
+        if (!CapitalService.show(svc, p, n))
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.capital.show.none"));
+            return 0;
+        }
         return 1;
     }
 }

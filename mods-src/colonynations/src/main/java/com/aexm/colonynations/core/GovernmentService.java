@@ -1365,6 +1365,12 @@ public final class GovernmentService
         }
         rows.add(Row.line(Component.translatable("colonynations.gov.model", text(g.id, "model"), text(g.id, "period"))));
         rows.add(Row.line(Component.translatable("colonynations.gov.sovereign", text(g.id, "ruler"))));
+        // Capitals (spec 08, design 9.1): the crown on the capital's own Government page.
+        final Component capitalRow = CapitalService.townHallRow(service, colony, self);
+        if (capitalRow != null)
+        {
+            rows.add(Row.line(capitalRow, NationsViewPayload.GOOD));
+        }
         rows.add(Row.line(Component.translatable("colonynations.gov.stats", fmt(st.stability), fmt(st.legitimacy), fmt(st.authority)), NationsViewPayload.HEADER));
         rows.add(Row.line(Component.translatable("colonynations.gov.stats2", fmt(st.influence), fmt(st.warSupport))));
         if (NationsConfig.governmentDay().stats())

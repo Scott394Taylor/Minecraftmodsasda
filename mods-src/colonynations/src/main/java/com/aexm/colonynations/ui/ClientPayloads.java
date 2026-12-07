@@ -31,4 +31,10 @@ public final class ClientPayloads
     {
         WindowFactions.onDetail(payload);
     }
+
+    /** Capitals (spec 08, design 9.4): open the Faction panel on a faction's tab. */
+    public static void onOpenFactionPanel(final com.aexm.colonynations.network.OpenFactionPanelPayload payload)
+    {
+        WindowFactions.openOn(payload.factionId(), payload.tab());
+    }
 }
