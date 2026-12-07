@@ -489,6 +489,39 @@ and their margin keeps the loop off them). The area term keeps R compact; the in
 Hill climbing finds a good loop, not always the cheapest (a labelled simplification); the result is deterministic for the
 same terrain.
 
+**Phase 2a as built:** pure package `outpost/wall/` (`WallPlanner`, `WallTerrain`, `WallSite`, `WallPlan`, `Piece`).
+The plan is saved in `OutpostRecord.wall` (null before the first plan; record version stays 1, save schema stays 2).
+Planning places no block.
+
+- Cost: a cliff cell costs 0; a forbidden cell (water deeper than 1 block, a blocked column, or a building cell) costs
+  1000 instead of infinity (D-O43); any other loop cell costs 1 + 0.5 x roughness. Steps are charged once for each
+  4-adjacent pair of non-cliff loop cells: 0.5 x |dh|, or 1000 for a step of 4 or more (D-O41). Then + 0.05 x |R| +
+  0.5 x inner corners (2 x 2 windows with exactly 3 cells in R).
+- A cliff cell is a loop cell with a 4-neighbour outside R and outside the loop at least 4 blocks lower.
+- Need cells are the building cells plus their 1-cell margin (8-neighbourhood). A margin cell on the grid's outer edge
+  blocks the plan with reason "building_edge". R starts as the bounding rectangle of the need cells (D-O41); with no
+  buildings, a 3 x 3 square at the centre.
+- Each change adds a cell 4-adjacent to R (not on the grid's outer edge) or removes a cell that is not a need cell. R
+  stays 4-connected without holes. The change that lowers the cost most is applied; at most 200 changes.
+- `work(deadline)` resumes the candidate scan across ticks in a fixed grid order, so any time budget gives the same
+  plan. A plan that still holds a forbidden cell or a step of 4 or more is saved with status "blocked" and reason
+  "forbidden" (D-O43).
+- Pieces: a cliff cell gets none (`NONE`). A cell with no 4-neighbour in R is a `CORNER` facing its outer diagonal
+  (0 NE, 1 SE, 2 SW, 3 NW). A cell with two perpendicular neighbours in R is an `INNER_CORNER`. Any other cell is
+  `STRAIGHT` facing away from R (0 N, 1 E, 2 S, 3 W), or `SLOPE1` to `SLOPE3` when it rises 1 to 3 blocks above a
+  non-cliff loop neighbour.
+- Site (`WallSite`): the footprint is (2 x `footprintChunks` + 1) chunks a side around the hub's chunk (default 80 x 80
+  blocks, 16 cells of 5). Per cell: median ground, roughness = highest minus lowest ground, deepest fluid, blocked if
+  any column is blocked. A building with no known corners reserves 7 blocks each way (D-O42).
+- Real terrain (server `core/OutpostWalls`): a REAL outpost whose colony exists and whose footprint chunks are all
+  loaded (never loads a chunk). One chunk is read per tick. A chunk outside the colony's claim is blocked, and so is a
+  column with a block entity that is not a hut.
+- Estimates: for any other outpost, once all its footprint chunks are sampled in the territory cache. One height per
+  chunk, roughness 0, ocean chunks deep water, river chunks dry (D-O45).
+- When: every 1,200 ticks and at server start, outposts with a missing or stale plan are queued, one job at a time.
+  Stale means no plan, or nothing built and the cell size changed, real terrain became readable for an estimated plan,
+  or the buildings changed. The planner then runs inside `wallPlannerMicros` each tick.
+
 ### 7.3 Gates
 
 At least one gate. Its target is, in order: the nearest road block within 48 blocks of R in loaded chunks (block list
@@ -500,12 +533,25 @@ else the direction of the faction's abstract road from this outpost (`FactionRoa
 over `straight` loop cells; the best scoring cell becomes the gate (ties: the cell nearest the ray from the centre of R to
 the target). A second gate is placed when a second target (another road) lies more than 90 degrees away.
 
+**Phase 2a as built:** targets are measured from the hub (colony centre or settlement x, z), not R's centre, since R is
+not known before planning (D-O44). In order: the nearest road block to the hub, then the nearest road block more than
+90 degrees from it; else the far ends of the faction's open roads; else the parent. Road blocks are read only in loaded
+chunks up to 3 chunks (48 blocks) around the footprint, every column, top block in `roadBlocks`. The plan records
+`gateTarget` ("road", "faction_road", "parent" or "none"). Over `STRAIGHT` cells, score = dot(outward direction,
+direction from R's centre to the target) - 0.2 x the largest step to a loop neighbour; ties go to the cell nearest the
+ray; with no target the gate faces south. A second gate is placed when another target is more than 90 degrees from the
+first.
+
 ### 7.4 Towers
 
 Tower slots are every outer corner and one cell in every 8 along a straight run longer than 8 cells (8 cells = 40 blocks).
 Towers are built only at wall level 3 ("wall with towers", spec 3.2); at levels 1 and 2 a slot holds the corner or
 straight piece. Reading: the spec's planner places towers and its upgrade levels add them; both hold if the slots are
 planned from the start and filled at level 3 (D-O17).
+
+**Phase 2a as built:** tower slots are every `CORNER`, plus floor(L / spacing) slots on each run of length L longer
+than the spacing (`towerSpacing`, default 8). Slot k sits at round((k + 1) x L / (count + 1)) - 1 along the run, moved
+to the nearest `STRAIGHT` cell. Only the slots are planned; no tower is built (Phase 2b).
 
 ### 7.5 Worked example
 
@@ -525,6 +571,12 @@ flat and smooth.
 - Tower slots: 4 corners plus 1 in each 9-cell run (north and south; the 7-cell runs are not longer than 8): **6**.
 - Size: 36 cells x 5 = 180 blocks of loop; the walled area is 45 x 35 blocks; the loop spans 55 x 45 blocks, inside the
   80 x 80 footprint.
+
+**Phase 2a as built:** `WallPlannerTest` reproduces this example exactly: start cost 35.15, 0 changes, 36 loop cells,
+5 without a piece on the east side, 4 corners, 2 slope1 at x 7 and 10 on the north run facing north, 24 straight, 1 gate
+in the south run at column 6 facing south for a 200-degree target, and 6 tower slots (4 corners, north column 6 because
+column 7 is a slope, south column 7). 180 blocks of loop; the walled area is 45 x 35 blocks. Since the start rectangle
+already holds the margin (D-O41), margin cells are never removed, so the "removing a corner cell" case cannot arise.
 
 ### 7.6 Construction
 
@@ -981,6 +1033,10 @@ fisherman (resource), and builder (construction), each `maxLevel` 3. Schemas `sc
 building ids come only from ground-truth 8.4's list, tavern, gatehouse, townhall, barrackstower, postbox and stash are
 refused, there are no duplicates, every failure and purpose has lang, and role `outpost` exists and is not assignable.
 
+**Phase 2a as built:** `outpost_rules/default.json` (with its schema and `tools/textgen/outposts.py`) now carries
+`wallCell` 5 (clamped 4 to 8), `towerSpacing` 8 and `roadBlocks` ["minecraft:dirt_path"]. `wall_styles/` moves to Phase
+2b with the segment blueprints it points to; 2a stores only the plan (D-O46).
+
 ## 15. API and events
 
 Query (on `INationsApi`, names proposed): `outposts(String factionId)` (ids), `outpost(String settlementId)`
@@ -1032,6 +1088,7 @@ stays 1 and the save schema stays 2.
 | `charter`, `charterDays`, `charterEmeralds` | true, 10, 100 | section 9.4 |
 | `pressureChunks` | 16 | "near" for threat and proximity (10.2) |
 | `wallPlannerMicros`, `siteMicros` | 300, 200 | time slices per tick (Rule 5) |
+| `wallPlanning` | true | wall planning (7.2 to 7.4) |
 
 **Phase 1a as built:** `enabled`, `buildingCap` (0 to 16), `populationCap` (1 to 64), `footprintChunks` (0 to 8),
 `hubMaxLevel` (1 to 5), `maxDistanceChunks` (1 to 256), `minForeignChunks` (0 to 256), `perSettlement` (0 to 16) and
@@ -1043,6 +1100,8 @@ are on. With it off, existing outposts stay outposts and keep their hut and popu
 "players' real outposts come in Phase 1b". Uninstall path: set `capEnforcement = false`, load the world once (every
 `PLACE_HUTS` Colony Nations took is given back), then remove the addon. "Move in" stays off in outposts either way
 (R-O28).
+
+**Phase 2a as built:** `wallPlanning` (true) and `wallPlannerMicros` (300, 50 to 5000).
 
 ## 17. Commands
 
@@ -1057,6 +1116,9 @@ argument was left out: the parent follows rule 2 (3.1).
 
 **Phase 1b part 1 as built:** `list` and `info` show `Outposts.huts`, the real count of counted huts for a REAL outpost
 (15).
+
+**Phase 2a as built:** `/colonynations outpost wall <id> [replan]` (lang keys `colonynations.command.outpost.wall.*`).
+A re-plan is refused when part of the wall is built, and it restarts a running job. Lang keys now 3,837.
 
 ## 18. Tests by phase
 
