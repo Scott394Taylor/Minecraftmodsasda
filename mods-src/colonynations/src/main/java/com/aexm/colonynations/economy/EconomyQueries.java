@@ -49,24 +49,7 @@ public final class EconomyQueries
     /** {@code f:<id>}, {@code t:<id>} or {@code w}; null if malformed. */
     public static Account parse(final String key)
     {
-        if (key == null)
-        {
-            return null;
-        }
-        if (key.equals("w"))
-        {
-            return Account.WORLD;
-        }
-        if (key.length() > 2 && key.charAt(1) == ':')
-        {
-            return switch (key.charAt(0))
-            {
-                case 'f' -> Account.faction(key.substring(2));
-                case 't' -> Account.town(key.substring(2));
-                default -> null;
-            };
-        }
-        return null;
+        return Account.parse(key);
     }
 
     /** The API's transfer: never debits a player's faction or colony (design 2.5). */

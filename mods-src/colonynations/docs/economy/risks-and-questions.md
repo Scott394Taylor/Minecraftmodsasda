@@ -79,3 +79,11 @@ leisure: batches poll the daytime instead), 9 to 11 (Phase 4b emerald biomes), 1
 ## Historical `UNVERIFIED` items
 
 Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a mechanic.
+
+## Added in Phase 1b
+
+- **R-E16 Unpaid dues have no consequence yet.** A player's faction that never pays a due (a lost war's tribute, a
+  treaty's tribute, hut upkeep) loses nothing beyond the debt shown on the Treasury page. A reading for Phase 2a:
+  after 30 days the creditor gains a grievance (casus belli "broken_treaty") and opinion -10. Not built until checked
+  against the spec's war and diplomacy rules.
+

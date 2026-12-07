@@ -805,3 +805,46 @@ write-off after 60 days, the save round trip and an old save), the conservation 
 `FactionSoakTest` runs (100 and 200 days, wars, captives, Balance of Power), and the GameTest
 `bankruptcytriggersitsevents` (batch `colonynations_economy`). Existing tests that pinned the old peace `tribute` (a fifth
 of the treasury only) now expect a fifth of the funds.
+
+### 20.2 Phase 1b (0.73.0-economy1b)
+
+Code: `economy/treasury/Due`, `Dues`, `EconomyRecord` (dues, payouts, counts), `core/TreasuryStorage`,
+`core/WarehouseTreasury`, `core/EconomyPages` (the Government bookmark's Treasury page), additions to
+`core/EconomyService`, `government/Treasury` and `economy/treasury/MoneyLedger`.
+
+- **A player's faction keeps no abstract emeralds.** Any transfer to a player faction's account leaves the abstract
+  world (logged under its category, with the world as receiver; the player's own books show it as income) and waits in
+  `EconomyRecord.payouts`. Each dawn the whole emeralds leave as one PAY caravan to the capital colony, the same
+  delivery as ransom and contract payments. The old hidden treasury (peace tribute, admin) is paid out the same way at
+  the first dawn. This replaces `GovState.ransomDue` and `tributeDue` for new payments (old values still deliver).
+- **What a player's faction owes is a due.** `Treasury.pay` from a player faction to another account and
+  `Treasury.upkeep` of a player faction pay nothing now: the amount is added to a `Due` (one per creditor and
+  category). The player pays it from the Treasury page: whole emeralds, from the inventory first and then from the
+  treasury storage, which may load its chunks because it is a player action. The creditor is credited from the world
+  (the items are used up). A player's upkeep never becomes arrears or bankruptcy. `Treasury.spend` (to the world) from
+  a player faction still pays only from its abstract treasury, so callers that spend for AI factions are unchanged.
+  Unpaid dues have no further effect yet (open: R-E16 below).
+- **Counting.** `EconomyService` counts each player faction's emeralds every 100 ticks through a `TreasuryStorage`
+  (default `WarehouseTreasury`: the capital colony's Warehouse hut and racks). A count first checks every position is
+  in a loaded chunk (`Level#isLoaded`) and otherwise keeps the last count, so it never loads a chunk.
+  `EconomyService.setTreasuryStorage` lets spec 08's Treasury hut take over.
+- **`Treasury.wealth(state, n, day)`** is what share-of-funds demands use: `funds` for an AI faction; for a player's
+  faction the last count plus any abstract leftover. The peace term `tribute` and a treaty's tribute use it, so a
+  player's faction now owes a fifth of the emeralds it really keeps. `Treasury.funds` is unchanged (what can be paid now,
+  0 for a player's faction), so Balance of Power's funds input and other modules' affordability checks do not change.
+- **Currency.** With `economy.enabled` the currency is always `minecraft:emerald`; `trade.useTradePostCoins` and
+  `trade.currencyItem` are ignored (logged once). Accepting Trade Post coins at a fixed rate (D-E2) is **not built**:
+  Trade Post is not in the pack and its coin's behaviour is unverified, so it waits until it is needed.
+- **Fixed from 1a's list:** ransom to a player's faction without a government and tribute to a player lord are now
+  delivered. Still open: goods-tribute quests credit nobody, a player interceptor gets nothing from a caravan (both
+  need goods deliveries, Phase 2a).
+- **Faction panel Economy tab: not built in 1b.** The panel's five tab buttons are fixed in `factions.xml`; a sixth needs
+  a client layout change best made together with what the tab shows for other factions (exchange mode, prices), so it
+  moves to Phase 2a. The Treasury page covers the player's own faction.
+
+Tests: `PlayerTreasuryTest` (deliveries, dues, partial payment, the old treasury paid out once, the save); updated
+`CaptivesTest`, `SubordinationTest` and `PlayerWarsTest` for the new player payments; GameTest stage 8 of
+`TradeGameTests` (a real player colony: the count equals the warehouse racks, a count at an unloaded position returns
+-1 and loads nothing, a lost war's tribute becomes a due and nothing leaves the warehouse over 3 days, the Pay button
+takes exactly the due's emeralds and credits the winner, 7 emeralds paid to the faction arrive exactly once). Not
+covered by a test: logging out (no real client on the test server).

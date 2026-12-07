@@ -3,6 +3,16 @@ package com.aexm.colonynations.gametest;
 import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.DiplomacyService;
+import com.aexm.colonynations.core.EconomyService;
+import com.aexm.colonynations.core.WarehouseTreasury;
+import com.aexm.colonynations.economy.EconomyRecord;
+import com.aexm.colonynations.economy.treasury.Account;
+import com.aexm.colonynations.economy.treasury.Category;
+import com.aexm.colonynations.economy.treasury.Due;
+import com.aexm.colonynations.economy.treasury.Dues;
+import com.aexm.colonynations.economy.treasury.MoneyLedger;
+import com.aexm.colonynations.government.Treasury;
+import com.aexm.colonynations.war.Wars;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.RealColonies;
 import com.aexm.colonynations.core.TradeService;
@@ -37,6 +47,7 @@ import com.aexm.colonynations.worldgen.TerrainProbe;
 import com.minecolonies.api.IMinecoloniesAPI;
 import com.minecolonies.api.colony.IColony;
 import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -432,6 +443,62 @@ public final class TradeGameTests
             final String refused = dip.view(player, home.getID(), dim, "buy:" + town.id + ":bread:1").status().getString();
             check(trade.personTrade(player, town, true, "bread", 1).getString().equals(refused), "in person trade is not refused the same way");
             note("embargo: " + refused);
+
+            // 8. Emerald Economy Phase 1b (docs/economy/design.md 2.5): the player's emeralds are items in the warehouse.
+            economy(svc, state, content, player, self, ai, home);
+        }
+
+        private void economy(final NationsService svc, final WorldState state, final Content content, final ServerPlayer player, final Nation self,
+                             final Nation ai, final IColony home)
+        {
+            final ItemStack emerald = new ItemStack(Items.EMERALD);
+            final WarehouseStore store = svc.trade().warehouse(home);
+            store.insert(new ItemStack(Items.EMERALD, 30));
+            // a. The count reads the warehouse while it is loaded and never loads a chunk.
+            check(EconomyService.countNow(svc) >= 1, "no player faction was counted");
+            final int racks0 = store.count(emerald);
+            final EconomyRecord.PlayerCount counted = state.economy.counts.get(self.id);
+            check(counted != null && counted.emeralds == racks0, "counted " + (counted == null ? "nothing" : counted.emeralds) + ", the racks hold " + racks0);
+            final BlockPos far = new BlockPos(HX + 1_000_000, 64, HZ + 1_000_000);
+            check(!level.hasChunk(far.getX() >> 4, far.getZ() >> 4), "the far chunk is already loaded");
+            check(WarehouseTreasury.countAt(level, java.util.Set.of(far)) == -1, "a rack in an unloaded chunk was counted");
+            check(!level.hasChunk(far.getX() >> 4, far.getZ() >> 4), "counting loaded a chunk");
+            // b. Losing a war's tribute term: the player owes a fifth of the emeralds counted, and nothing leaves on its own.
+            final double share = content.peaceTerms.get("tribute").effect("treasuryShare");
+            final double wealth = Treasury.wealth(state, self, state.day);
+            Wars.applyTerm(state, content, "tribute", ai, self, state.day, NationsConfig.LEDGER_SIZE.get());
+            final Due due = Dues.of(state, self.id).stream().filter(d -> d.creditor.equals("f:" + ai.id) && d.category.equals("reparations"))
+                .findFirst().orElse(null);
+            check(due != null && Math.abs(due.amount - Math.round(wealth * share * 100) / 100.0) < 0.011, "the tribute due is " + (due == null ? "missing"
+                : due.amount) + ", expected a fifth of " + wealth);
+            final int inv0 = player.getInventory().countItem(Items.EMERALD);
+            advance(svc, 3);
+            check(store.count(emerald) == racks0 && player.getInventory().countItem(Items.EMERALD) == inv0,
+                "emeralds left the player without an action: racks " + racks0 + " -> " + store.count(emerald));
+            // c. The player pays it from the Treasury page: inventory first, then the warehouse; the winner is credited.
+            final double aiMoney = ai.treasury.getOrDefault(Treasury.CURRENCY, 0.0);
+            final int payable = Dues.payable(due);
+            final double owed = due.amount;
+            final NationsViewPayload page = svc.governments().view(player, home, self, "gov:treasury_pay:" + due.id);
+            final int taken = inv0 + racks0 - player.getInventory().countItem(Items.EMERALD) - store.count(emerald);
+            check(taken == payable, "paying took " + taken + " emeralds for a due of " + payable + ": " + page.status().getString());
+            check(Math.abs(ai.treasury.getOrDefault(Treasury.CURRENCY, 0.0) - aiMoney - Math.min(payable, owed)) < 0.011, "the winner got "
+                + (ai.treasury.getOrDefault(Treasury.CURRENCY, 0.0) - aiMoney) + " of " + Math.min(payable, owed));
+            check(Dues.find(state, due.id) == null || Dues.find(state, due.id).amount < 1, "the due is still open: " + due.amount);
+            note("economy: counted " + racks0 + " emeralds; tribute due " + payable + " paid from the page (" + page.status().getString() + ")");
+            // d. Money paid to the player's faction arrives as exactly that many emerald items, once.
+            final int racks1 = store.count(emerald);
+            MoneyLedger.credit(state, Account.faction(self.id), 7, Category.ADMIN, state.day, "test");
+            check(self.treasury.getOrDefault(Treasury.CURRENCY, 0.0) < 0.01, "a player's faction kept abstract emeralds");
+            for (int i = 0; i < 10 && (state.economy.payouts.getOrDefault(self.id, 0.0) >= 1
+                || caravans(state, self).stream().anyMatch(c -> c.kind == Caravan.Kind.PAY)); i++)
+            {
+                svc.advanceDays(1);
+            }
+            check(store.count(emerald) == racks1 + 7, "7 emeralds paid, the warehouse went from " + racks1 + " to " + store.count(emerald));
+            advance(svc, 2);
+            check(store.count(emerald) == racks1 + 7, "a delivery arrived twice: " + store.count(emerald));
+            note("economy: 7 emeralds paid to the faction arrived once in the warehouse");
         }
 
         private static List<Caravan> caravans(final WorldState state, final Nation self)

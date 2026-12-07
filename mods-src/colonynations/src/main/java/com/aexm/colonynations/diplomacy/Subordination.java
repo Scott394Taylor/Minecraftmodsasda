@@ -307,7 +307,7 @@ public final class Subordination
             if (def.tributeShare > 0 && day - since >= Math.max(1, def.tributeDays))
             {
                 t.paidDay = day;
-                final double due = MathUtil.round2(Math.min(def.tributeMax, Treasury.funds(state, payer, day) * def.tributeShare));
+                final double due = MathUtil.round2(Math.min(def.tributeMax, Treasury.wealth(state, payer, day) * def.tributeShare));
                 final double paid = receive(state, payer, lord, due, day);
                 payments.add(new Payment(payer.id, lord.id, t.type, due, paid));
                 state.log(new LedgerEntry(day, payer.id, lord.id, "colonynations.ledger.tribute_paid",
@@ -318,17 +318,11 @@ public final class Subordination
     }
 
     /**
-     * Pays tribute (Emerald Economy design 3): an AI lord's goes to its treasury as a logged transfer; a player's is owed
-     * and leaves the abstract world, then arrives by caravan (abstract treasury without a government). Returns what was paid.
+     * Pays tribute (Emerald Economy design 3 and 2.5) as a logged transfer to the lord: an AI lord's treasury, or for a
+     * player lord emerald items delivered to its capital. A player payer owes it as a due. Returns what was paid now.
      */
     static double receive(final WorldState state, final Nation payer, final Nation lord, final double amount, final long day)
     {
-        if (!lord.isAi() && lord.gov != null)
-        {
-            final double paid = Treasury.spend(state, payer, amount, day, Category.TRIBUTE);
-            lord.gov.tributeDue = MathUtil.round2(lord.gov.tributeDue + paid);
-            return paid;
-        }
         return Treasury.pay(state, payer, Account.faction(lord.id), amount, day, Category.TRIBUTE);
     }
 }
