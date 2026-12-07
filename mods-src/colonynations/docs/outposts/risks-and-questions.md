@@ -334,6 +334,27 @@ PR #88 merged (merge ac7874c), CI green, 43 of 43 GameTests.
 - **D-O81 Influence line in cost units.** The influence line is Dmax in cost units (chunks over open land, twice that
   along roads), not a measured radius of the drawn territory. A reading. Design 10.1, 13.
 
+PR #91 merged (merge 6316c5a), CI green, 43 of 43 GameTests (the territory timing GameTest failed once at p95 2302 us
+against its 2184 us limit and passed on the one rerun at 661 us).
+
+## Phase 4 part 1 readings and defaults (ours, flagged)
+
+- **D-O82 Phase 4 split in two.** Part 1: score, search, AI founding and the first hut. Part 2: the soak (expansionist
+  against secluded governments) and the tick cost measured on a real server (GameTest). AI charters (design 11.4 last
+  line, 9.4) move to Phase 5a with the player charter work. A default. Roadmap.
+- **D-O83 Founding roll before the search.** The founding roll (chance) is drawn before the search, not after a site
+  of 0.40 or more is found. The odds of founding per council day are the same, but a faction that fails the roll costs
+  no search time. The roll is seeded per faction and day (deterministic). A default. Design 11.4.
+- **D-O84 Steep chunks count as hills.** A chunk whose terrain rule gives no resource but whose slope is 0.3 blocks per
+  block or more gives ore and stone (the design lists only the mountain and hills rules). A default. Design 11.2.
+- **D-O85 Slope and border sampling.** Slope = height difference in blocks between neighbouring chunk centres / 16 (the
+  cache holds one height per chunk). Foreign territory is sampled every 2 chunks, so B can be under by up to about 1
+  chunk. A default. Design 11.2.
+- **D-O86 Stone gives a miner.** A stone site's first hut is a miner, not a quarry: simulated towns have no quarry
+  building profile. A default. Design 5.6, 11.2.
+- **D-O87 AI outposts need the Territory module.** With territory (03) off there is no terrain cache, so no AI site
+  search and no AI outposts. Player outposts are unaffected. A default. Design 11.6.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -501,6 +522,13 @@ PR #88 merged (merge ac7874c), CI green, 43 of 43 GameTests.
   10). Design 13.
 - **R-O51 Bookmark delay and limit.** The bookmark appears up to 10 seconds (200 ticks) after founding an outpost or
   after logging in, and the list holds at most 256 outposts. Design 13.
+- **R-O52 Flat featureless land scores low.** With no resource terrain, no foreign faction within 24 chunks and no
+  relief, the score is about 0.30 x 0 + 0.20 x 0.8 + 0.25 x 0 + 0.25 x 0.3 = 0.24, below 0.40, so AI factions in empty
+  flat country found no outposts. Intended (nothing worth holding), but watch it in the Phase 4 part 2 soak. Design 11.3.
+- **R-O53 Server path untested in game.** The server path (`core/OutpostSites`) has no in-game test yet; it is covered
+  in Phase 4 part 2. Kill switch: `outposts.aiFounding = false`. Design 11.6.
+- **R-O54 Site reports in memory only.** The last 64 reports are not saved, so after a restart
+  `/colonynations outpost sites <faction>` shows nothing until the faction's next council day. Design 11.6.
 
 ## `UNVERIFIED` items
 
