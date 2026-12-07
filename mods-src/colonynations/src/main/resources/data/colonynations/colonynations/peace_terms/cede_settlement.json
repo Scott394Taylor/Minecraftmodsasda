@@ -1,6 +1,5 @@
 {
   "cost": 40,
   "effects": {},
-  "available": false,
-  "needs": "Outposts (05) and Capital Settlements (08)"
+  "available": true
 }
