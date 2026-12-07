@@ -753,7 +753,8 @@ paths:
   `IAssignsCitizen.java:34,46`, `IModuleContainer.java:220`, `IColony.java:56`). Lang keys 4,158 (4 new).
   `OutpostsTest#oneFromTheParentPerEmptyJob`; pure suite 669 of 669 (sandbox 2026-12-07). R-O48 (staffing not exercised
   on a server; in-game check), R-O49 (walled marker and glyph unseen in game; in-game check).
-- Outposts Phase 3c part 2 (0.74.0-outposts3c2, PR #91, CI pending; branch `claude/project-thread-y3grm8`, code commit
+- Outposts Phase 3c part 2 (0.74.0-outposts3c2, PR #91, merged (merge 6316c5a), CI green, 43 of 43 GameTests (the territory timing
+  GameTest failed once at p95 2302 us against its 2184 us limit and passed on the one rerun at 661 us); branch `claude/project-thread-y3grm8`, code commit
   e660a40, fix 4f1bded, merges of main c01f162 and after Religion PR #89 and Economy PR #90; main before it 0.73.0-economy1b (merge 3a8f15e)): the Outpost window; as-built notes in outposts design 13 and 18.1.
   Bookmark: `ui/TownHallTabs` loads `townhall_outpost_tab.xml` ("Outpost", stock MineColonies textures only) below the
   Nations and Government bookmarks only when `ui/OutpostClient.isOutpost(dimension, colonyId)`; it opens
@@ -772,7 +773,67 @@ paths:
   merging main (sandbox 2026-12-07). D-O78 (no `OutpostViewPayload`; the page reuses `NationsViewPayload`), D-O79 (no
   charter or abandon buttons until 5a), D-O80 (food sent is an upper bound), D-O81 (influence line in cost units);
   R-O50 (window unseen in game; in-game check design 18.1 step 10), R-O51 (bookmark up to 10 s late; at most 256).
-- Next in this thread: Outposts Phase 4 (AI site selection, design 11), then 5a and 5b
+- Outposts Phase 4 part 1 (0.79.0-outposts4, one version for all of Phase 4, PR #95, open, CI pending (GitHub Actions
+  was blocked by a billing problem from 2026-12-07 ~17:35 UTC until the repository went public at ~18:03 UTC); branch
+  `claude/project-thread-y3grm8`, commits 9689c2b feature and 67db326 (a `start()` failure is logged, not thrown), docs
+  48ba2d8, merge 37c4cb5 of main 0.75.0 (Capitals PR #92, merge 1fb3206); the number may change at merge, because
+  Religion PR #93 and Economy PR #94 are also open): AI site selection; as-built notes in outposts design 11 and 18. Roadmap row 4 split (D-O82): part 1 score,
+  search, AI founding, first hut; part 2 soak (expansionist against secluded governments) and tick cost measured on a
+  real server (GameTest); AI charters (design 11.4 last line, 9.4) move to 5a. Pure `outpost/SiteScore`: R, B, L, D per
+  design 11.2, score per 11.3 = (wR E_w R + wL E_w L + wB E_m B + wD E_m D) / ((wR + wL) E_w + (wB + wD) E_m), weights
+  0.30/0.20/0.25/0.25; purpose "resource" when the Works half of the numerator is larger, else "defense"; rel war 1,
+  HOSTILE 1, UNFRIENDLY 0.8, COLD 0.6, NEUTRAL 0.4, CORDIAL 0.2, FRIENDLY/ALLIED 0, any tie (alliance,
+  marriage_alliance, defensive_pact, vassal_treaty) 0, unmet faction 0.4; chance = clamp(0.3 x foundingReach, 0, 0.6)
+  from `nation/Founding.foundingReach`. Pure `outpost/SiteSearch`: ring points on absolute 4-chunk grid multiples at
+  Euclidean distance 12 to 30 chunks from each own settlement (152 per settlement, deduplicated), points within 12
+  chunks of any own settlement skipped, spec 3.1 rules 3 and 4; R over the 7 x 7 chunks, a site skipped when its own
+  chunk is unsampled or fewer than half (minSampled 0.5) of the 49 are sampled; `Job.step(deadline)` checks the time
+  every 8 points; ranked by score, then x, then z; identical results for any slice size (tested). Pure
+  `outpost/AiSites`: gate (Skip OFF, NOT_AI, ENDED, NO_CAPITAL, LIMIT, FUNDS, NO_HOME): funds >= 1.5 x `Outposts.cost`
+  at 12 chunks; homes = ABSTRACT non-player settlements with population - 3 >= 5 in the capital's dimension; need = mean
+  `Settlement.need(resource)` over ABSTRACT full settlements, 0.5 if none; seat E = stored `n.gov.effectiveness` for
+  `Council.WORKS` / `Council.MARSHAL` (0.5 to 1.5, vacant 0.5), 1 with no government record. Server
+  `core/OutpostSites`: queued on each AI faction's council day (`Ministries.councilDay`); founding roll before the
+  search, seeded per faction and day (D-O83); search within `outposts.siteSearchMicros` (200, 50 to 5000) microseconds
+  per tick, reads only `TerrainCache`/`TerrainRules` and the save, never loads or generates a chunk; foreign territory
+  read every 2 chunks within ringMax + 24 of each settlement; tries up to 3 best sites with score >= 0.40 through
+  `OutpostService.found`; site block = chunk centre, y = cached terrain height + 1; last 64 reports in memory only (not
+  saved); a RuntimeException in a search is logged and the job dropped. First hut (`Outposts.firstHut`,
+  `BuildPlanner.firstHut`, `WorldSim`): defense -> guard tower; ore or stone -> miner (D-O86); wood -> lumberjack; food
+  -> fisherman; `OutpostRecord.resource` (new optional field). Data `outpost_rules/default.json` "sites" block from
+  `tools/textgen/outposts.py`, `schemas/outpost_rules.schema.json` updated. Config `outposts.aiFounding` (true),
+  `outposts.siteSearchMicros` (200). Command `/colonynations outpost sites <faction> [found]` (op): last report or a
+  synchronous search, head line, up to 5 rows (chunk, score, R L B D, purpose), outcome reason. Lang keys 4,345 (data
+  validated). `SiteSearchTest` (6); pure suite 742 of 742 (sandbox 2026-12-07). D-O84 (steep chunks count as hills),
+  D-O85 (slope per chunk centre / 16; border sampled every 2 chunks), D-O87 (AI outposts need the Territory module);
+  R-O52 (flat featureless land scores about 0.24, no AI outposts there), R-O53 (server path not tested in game until
+  part 2; kill switch `outposts.aiFounding = false`), R-O54 (reports memory only).
+- Outposts Phase 4 part 2 (same PR #95, 0.79.0-outposts4, CI pending; commit c52c69e): soak and in-game
+  site search test; as-built notes in outposts design 11 and 18. Pure `outpost/AiSites` gains `terrain(TerritoryEngine)`
+  and `context(state, content, n, dimension, engine, settings, day)` (both moved from `core/OutpostSites`) and
+  `attempt(state, sites, ranked, dimension, terrain, Founder)` with records `Tried(check, outpost)`, `Attempt(outpost,
+  site, outcome)` and interface `Founder` (server `OutpostService.found`, soak `Outposts.check` + `Outposts.found`);
+  behaviour unchanged. D-O88 (a default): `AiSites.homes` requires the parent to hold the materials (30 wood, 20 stone)
+  and the food of a founding (`Outposts.food`) besides the settlers, so a faction without them is skipped
+  (`skip_no_home`) instead of searching and being refused (`refused_materials`; 22 of 67 searches in the first soak
+  run). `SiteSearch.Job.step` checks the clock after every point (was every 8): worst slice 1.97 ms before, 1.08 ms
+  after (first, cold run), 0.245 ms warm, against a 200 us budget. `OutpostAiSoakTest` (pure, 3): 24 AI factions (4
+  each of military_order_state, sapa_empire, sultanate: tier high, founding 1.25; shogunate, clan_chiefdom,
+  pharaonic_throne: low_consolidating, 0.75), valeborn culture, capitals 3,000 blocks apart, no goals, 120 days,
+  synthetic terrain through a real `TerritoryEngine`; each day `EconomyDay.dawn`, `WorldSim.catchUp`,
+  `Ministries.updateAi`, territory evaluation, `Outposts.refresh`, then on council days gate, roll, `SiteSearch.Job` in
+  200 us slices, `AiSites.attempt`. Equal means (D-O89, a soak choice: capital topped up each dawn to settlers,
+  materials, food and 3 x the founding cost): expansionist 24 outposts, 1,854 outpost-days, first on mean day 26.1;
+  secluded 19, 1,333, day 56.7 (asserted high > low and first day high < low); 47 searches, 2,774 sites scored, mean
+  search 0.62 ms, worst search 5.9 ms; purposes resource:food 42, resource:wood 1 (R-O56). Own economies (reported, only
+  sanity asserted): expansionist 18, 693, day 77.2; secluded 17, 1,054, day 65.8; skip_no_home 65 against 40 (R-O55:
+  the economies outweigh the founding drive; spec 05's "expansionist found more" holds only with equal means). Same
+  seed twice, same results. GameTest `OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite` (batch
+  `colonynations_outpostsite`, X 360000 Z 100000, timeout 400; AI faction "cns_sites", forest terrain cache within 36
+  chunks; `OutpostSites.searchNow(act false)`, then new public hook `OutpostSites.queueForTest`; founded, purpose
+  resource / wood, first hut lumberjack, worst tick < 2 ms x `RunnerSpeed.factor`), not yet run (CI blocked). Pure
+  suite 746 of 746 (sandbox 2026-12-07). R-O53 updated (GameTest exists, not yet run).
+- Next in this thread: Outposts Phase 5a, then 5b
   (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): from now on no thread reserves version
   numbers; each PR takes the next free minor on `main` when it merges `main` before its final CI.
@@ -1074,5 +1135,24 @@ paths:
   trade, price drift and storehouse numbers go into `GovState.capital` for Economy 2b, 4a and 4b. The Luxury Workshop
   makes 0.5 x L x s units a day of the luxury trade goods as items in its racks. GameTest 6 gained three stages. Next:
   Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
+- Capital Settlements (spec 08) Phase 5 part 1, core building rules and the AI side (0.80.0-capitals5a, PR #99; capitals design
+  15.13, D-C58 to D-C63, R-C58 to R-C60): data `core_buildings/` (15) and `core_unlocks/` (13 governments, 77 unlocks)
+  from `tools/textgen/capitals_core.py`, which copies HB 21's unlock tables row by row and fails if they drift; validator
+  `core_checks`. Pure `capital/CoreBuildings` (frame, slots, fourth refused, cooldown, discount, AI score and 1.5x
+  replacement) and `capital/CoreDay` (use: slot / idle / held / disabled; AI review every 10 days, one action; upkeep
+  through `Treasury.upkeep`; effects into `GovState.capital` after the huts, town effects read by `WorldSim`; Balance of
+  Power `capital_<type>`; Great Temple pilgrimage destination weight 2). Shared, additive: `Wars.factor` x (1 +
+  warStrength), `Ministries.e` + council, `WorldSim.coreDay`, `Content` folders. `core/CoreBuildingKeeper` runs it from
+  `CapitalHutDay.run`, posts `CoreBuildingEvent`; `/colonynations capital core <faction> [review]`; config `capitals.
+  coreBuildings`, `slots`, `citySlots`, `replaceCost`, `replaceCooldownDays`, `coreReviewDays`. Tests `CoreBuildingsTest`
+  (4), `CoreDayTest` (4); pure 748/748. Phase 5 part 2 in the same PR (design 15.14, D-C64, D-C65, R-C61, R-C62): the 15 core buildings as players' huts
+  (`capitalhut/CoreHutBuildings`, `BlockHutCore`, `BuildingCore`, 19 jobs `colonynations:core_<job>` with `JobCore`
+  and an office AI; the Great Temple is `BuildingGreatTemple extends clergy.BuildingTemple` with Religion's clergy
+  module), pure `capital/CoreHuts` (names, jobs checked against the data, job slots, `place`/`admit`/`standing`/`bind`/
+  `sync`/`removed`), `core/CoreHutKeeper` (`canPlaceAt`, take-down net one tick after `BuildingAddedModEvent`, removal
+  on `BuildingRemovedModEvent`, dawn sync of level and workers; fees per level and the replacement cost are dues; an
+  unbuilt hut is free to remove). Assets, recipes and names from `capitals_core.py` `write_huts`. `CoreHutsTest` (4),
+  GameTest 7 `CoreHutGameTests` (batch `colonynations_corehut`, X 400000 Z -20000). No blueprints until Phase 6
+  (R-C61). Next: part 3 (Core Buildings window, payload, Demolish button), then Phase 6.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

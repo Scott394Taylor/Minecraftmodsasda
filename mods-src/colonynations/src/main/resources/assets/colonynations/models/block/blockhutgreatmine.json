@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhutsmeltery",
+  "render_type": "minecraft:cutout"
+}

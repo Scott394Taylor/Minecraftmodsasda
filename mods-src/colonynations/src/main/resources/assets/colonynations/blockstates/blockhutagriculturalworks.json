@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "colonynations:block/blockhutagriculturalworks",
+      "y": 0
+    },
+    "facing=south": {
+      "model": "colonynations:block/blockhutagriculturalworks",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "colonynations:block/blockhutagriculturalworks",
+      "y": 180
+    },
+    "facing=north": {
+      "model": "colonynations:block/blockhutagriculturalworks",
+      "y": 270
+    }
+  }
+}

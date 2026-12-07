@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "colonynations:block/blockhutritualsite",
+      "y": 0
+    },
+    "facing=south": {
+      "model": "colonynations:block/blockhutritualsite",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "colonynations:block/blockhutritualsite",
+      "y": 180
+    },
+    "facing=north": {
+      "model": "colonynations:block/blockhutritualsite",
+      "y": 270
+    }
+  }
+}

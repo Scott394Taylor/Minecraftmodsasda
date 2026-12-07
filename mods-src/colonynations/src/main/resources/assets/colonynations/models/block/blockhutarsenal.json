@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhutsawmill",
+  "render_type": "minecraft:cutout"
+}

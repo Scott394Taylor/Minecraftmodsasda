@@ -43,7 +43,8 @@ public final class WorldSim
         final java.util.Map<String, Double> needs = com.aexm.colonynations.faction.Goals.needWeights(content, nation);
         // Balance of Power Phase 3b (docs/power/design.md section 13.4): armament raises the defence need.
         needs.computeIfPresent("defense", (k, v) -> v * com.aexm.colonynations.power.strategy.StrategyEffects.needFactor(content, nation));
-        final BuildPlanner planner = new BuildPlanner(content, traits, needs).government(nation == null ? null : nation.government);
+        final BuildPlanner planner = new BuildPlanner(content, traits, needs).government(nation == null ? null : nation.government)
+            .firstHut(com.aexm.colonynations.outpost.Outposts.firstHut(state, content, s, nation == null ? null : nation.government));
         final java.util.ArrayList<DayReport> reports = new java.util.ArrayList<>();
         if (s.lastSimDay < 0)
         {
@@ -85,6 +86,8 @@ public final class WorldSim
         // Government Phase 7 (design section 23.3): captives at documented work add to the capital's output of one resource.
         final com.aexm.colonynations.settlement.Resource work = com.aexm.colonynations.war.Captives.work(content, nation);
         final double labour = com.aexm.colonynations.war.Captives.labourShare(state, content, nation, s);
+        // Capitals Phase 5 (docs/capitals/design.md 7.3): the core buildings standing here (mine, farms, craft, garrison, calendar).
+        final java.util.Map<String, Double> core = com.aexm.colonynations.capital.CoreDay.town(state, content, s.id);
         for (long i = 0; i < days && s.state != SettlementState.RUIN; i++)
         {
             reports.add(Economy.simulateDay(s, content, culture, planner, morale, mods));
@@ -96,6 +99,10 @@ public final class WorldSim
                 s.defense = com.aexm.colonynations.util.MathUtil.round2(s.defense
                     + com.aexm.colonynations.outpost.WallDay.day(state, content, nation, s, state.day - days + i + 1));
             }
+            if (!core.isEmpty())
+            {
+                coreDay(s, content, culture, core);
+            }
             if (work != null && labour > 0)
             {
                 final double add = Economy.production(s, content, culture).getOrDefault(work, 0.0) * Economy.moraleFactor(s.morale) * labour;
@@ -104,5 +111,32 @@ public final class WorldSim
         }
         s.lastSimDay = state.day;
         return reports;
+    }
+
+    /**
+     * Capitals Phase 5 (docs/capitals/design.md 7.3): one day of the core buildings in a simulated town: the capital's
+     * defence + k (Garrison Fortress), {@code out.<resource>} units into its stock (mine, agricultural works, craft
+     * quarter) and the calendar's share of its food output (Observatory), within the storage cap.
+     */
+    public static void coreDay(final Settlement s, final Content content, final CultureDef culture, final java.util.Map<String, Double> core)
+    {
+        s.defense = com.aexm.colonynations.util.MathUtil.round2(s.defense + core.getOrDefault("defense", 0.0));
+        final double cap = Economy.storageCap(s);
+        for (final java.util.Map.Entry<String, Double> e : core.entrySet())
+        {
+            final com.aexm.colonynations.settlement.Resource r = e.getKey().startsWith("out.")
+                ? com.aexm.colonynations.settlement.Resource.byId(e.getKey().substring(4)) : null;
+            if (r != null)
+            {
+                s.setStock(r, com.aexm.colonynations.util.MathUtil.round2(Math.min(Math.max(cap, s.stock(r)), s.stock(r) + e.getValue())));
+            }
+        }
+        final double calendar = core.getOrDefault("farmOut", 0.0);
+        if (calendar > 0)
+        {
+            final com.aexm.colonynations.settlement.Resource food = com.aexm.colonynations.settlement.Resource.FOOD;
+            final double add = Economy.production(s, content, culture).getOrDefault(food, 0.0) * Economy.moraleFactor(s.morale) * calendar;
+            s.setStock(food, com.aexm.colonynations.util.MathUtil.round2(Math.min(Math.max(cap, s.stock(food)), s.stock(food) + add)));
+        }
     }
 }

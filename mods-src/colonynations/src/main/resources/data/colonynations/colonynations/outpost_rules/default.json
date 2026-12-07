@@ -68,5 +68,59 @@
       "resource": 2,
       "defense": 3
     }
+  },
+  "sites": {
+    "ringMin": 12,
+    "ringMax": 30,
+    "grid": 4,
+    "window": 3,
+    "minSampled": 0.5,
+    "hillSlope": 0.3,
+    "borderChunks": 24,
+    "linkBlocks": 1000,
+    "roadFactor": 0.5,
+    "roadChunks": 2,
+    "ringOut": 3,
+    "riseBlocks": 16,
+    "cliffBlocks": 4,
+    "slopeBlocks": 8,
+    "resource": 0.3,
+    "link": 0.2,
+    "border": 0.25,
+    "defense": 0.25,
+    "minScore": 0.4,
+    "chance": 0.3,
+    "chanceMax": 0.6,
+    "fundsFactor": 1.5,
+    "tries": 3,
+    "resources": {
+      "mountain": [
+        "ore",
+        "stone"
+      ],
+      "hills": [
+        "ore",
+        "stone"
+      ],
+      "forest": [
+        "wood"
+      ],
+      "river": [
+        "food"
+      ],
+      "lake": [
+        "food"
+      ],
+      "ocean": [
+        "food"
+      ]
+    },
+    "firstHut": {
+      "defense": "guardtower",
+      "ore": "miner",
+      "stone": "miner",
+      "wood": "lumberjack",
+      "food": "fisherman"
+    }
   }
 }

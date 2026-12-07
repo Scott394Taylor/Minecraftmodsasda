@@ -61,6 +61,8 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue OUTPOST_WALL_MICROS;
     public static final ModConfigSpec.BooleanValue OUTPOST_SUPPLY;
     public static final ModConfigSpec.IntValue OUTPOST_PRESSURE_CHUNKS;
+    public static final ModConfigSpec.BooleanValue OUTPOST_AI_FOUNDING;
+    public static final ModConfigSpec.IntValue OUTPOST_SITE_MICROS;
     // Emerald Economy (Factions module 06; docs/economy/design.md section 17)
     public static final ModConfigSpec.BooleanValue ECONOMY;
     public static final ModConfigSpec.IntValue ECONOMY_LOG_SIZE;
@@ -116,6 +118,12 @@ public final class NationsConfig
     public static final ModConfigSpec.DoubleValue CAPITAL_MITMA_SHARE;
     public static final ModConfigSpec.BooleanValue CAPITAL_HUTS;
     public static final ModConfigSpec.IntValue CAPITAL_HUT_GRACE;
+    public static final ModConfigSpec.BooleanValue CAPITAL_CORE;
+    public static final ModConfigSpec.IntValue CAPITAL_SLOTS;
+    public static final ModConfigSpec.IntValue CAPITAL_CITY_SLOTS;
+    public static final ModConfigSpec.DoubleValue CAPITAL_REPLACE_COST;
+    public static final ModConfigSpec.IntValue CAPITAL_REPLACE_COOLDOWN;
+    public static final ModConfigSpec.IntValue CAPITAL_CORE_REVIEW;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -792,6 +800,12 @@ public final class NationsConfig
                 "outposts' upkeep. Off: no outpost's supply, morale or readiness changes.").define("supply", true);
         OUTPOST_PRESSURE_CHUNKS = b.comment("Phase 3b (design 10.2): an outpost within this many chunks of a chunk another faction owns counts",
                 "toward that faction's threat and border proximity from the outpost's owner.").defineInRange("pressureChunks", 16, 1, 64);
+        OUTPOST_AI_FOUNDING = b.comment("Phase 4 (design 11): AI factions look for outpost sites on their council day (every 10 days) and found",
+                "one when a site scores at least 0.40 and the day's roll (0.3 x founding reach) succeeds. Reads only sampled terrain of",
+                "the territory module (needs territory.enabled); never loads a chunk. Off: AI factions found no outposts by themselves.")
+            .define("aiFounding", true);
+        OUTPOST_SITE_MICROS = b.comment("Server time the AI site search may use per tick, in microseconds (design 11.6).")
+            .defineInRange("siteSearchMicros", 200, 50, 5000);
         b.pop();
 
         b.push("economy");
@@ -929,6 +943,19 @@ public final class NationsConfig
                 "as a due on the Treasury page; once the faction's upkeep due has been owed for more than this many days, its capital huts",
                 "work at a staffed share of 0 until it is paid (game balance).")
             .defineInRange("hutUpkeepGraceDays", 7, 0, 365);
+        CAPITAL_CORE = b.comment("Phase 5 (design 7): core buildings (the 15 of spec 08 section 3) in faction capitals: AI factions choose, build,",
+                "raise and replace them; their effects, upkeep and Balance of Power inputs apply. Off: nothing is built and none acts;",
+                "records stay.").define("coreBuildings", true);
+        CAPITAL_SLOTS = b.comment("Core building slots of a capital (spec 08 section 3: three); one of each type, the next one refused.")
+            .defineInRange("slots", 3, 0, 15);
+        CAPITAL_CITY_SLOTS = b.comment("Core building slots of a City-tier settlement that is not the capital (D-C1: 0; the spec's alternative is 1, Q-C1).",
+                "Not used yet: no city builds core buildings in Phase 5.").defineInRange("citySlots", 0, 0, 3);
+        CAPITAL_REPLACE_COST = b.comment("Emeralds to demolish a core building and free its slot (design 7.5, game balance).")
+            .defineInRange("replaceCost", 30.0, 0.0, 10000.0);
+        CAPITAL_REPLACE_COOLDOWN = b.comment("Days a freed slot stays shut after a demolition (design 7.5, game balance).")
+            .defineInRange("replaceCooldownDays", 20, 0, 3650);
+        CAPITAL_CORE_REVIEW = b.comment("Days between an AI faction's core building reviews (design 7.4: the council review day, 10).")
+            .defineInRange("coreReviewDays", 10, 1, 365);
         b.pop();
 
         SPEC = b.build();

@@ -33,6 +33,18 @@ OUTPOST_RULES = {
     # Phase 2b part 2, D-O54: an AI faction starts the next wall level when its funds are at least reserve[level - 1] x the
     # fee, up to maxLevel by the outpost's purpose (spec 3.1 table: the wall is "always" there; game balance).
     "wallAi": {"reserve": [1, 2, 2], "maxLevel": {"resource": 2, "defense": 3}},
+    # Phase 4 (design 11): AI site selection. Ring, grid, border reach, H, weights, threshold and chance are the design's
+    # numbers (game balance); resources follow design 11.2's terrain list; first huts design 5.6 (stone: the miner, because
+    # simulated towns have no quarry profile, D-O86).
+    "sites": {"ringMin": 12, "ringMax": 30, "grid": 4, "window": 3, "minSampled": 0.5, "hillSlope": 0.3,
+              "borderChunks": 24, "linkBlocks": 1000, "roadFactor": 0.5, "roadChunks": 2,
+              "ringOut": 3, "riseBlocks": 16, "cliffBlocks": 4, "slopeBlocks": 8,
+              "resource": 0.30, "link": 0.20, "border": 0.25, "defense": 0.25,
+              "minScore": 0.40, "chance": 0.3, "chanceMax": 0.6, "fundsFactor": 1.5, "tries": 3,
+              "resources": {"mountain": ["ore", "stone"], "hills": ["ore", "stone"], "forest": ["wood"],
+                            "river": ["food"], "lake": ["food"], "ocean": ["food"]},
+              "firstHut": {"defense": "guardtower", "ore": "miner", "stone": "miner", "wood": "lumberjack",
+                           "food": "fisherman"}},
 }
 
 # Design 5.4 default list. Left out on purpose: tavern (recruits break the population cap) and gatehouse (claims chunks).
@@ -244,6 +256,27 @@ LANG = {
     "colonynations.command.outpost.wall.check_started": "%1$s's wall is being checked; damaged pieces will be put back.",
     "colonynations.command.outpost.wall.check_refused": "%1$s's wall cannot be checked (not a real colony, a check is under way, or no "
                                                         "piece stands).",
+    # Phase 4 (design 11): the AI site search, admin command `outpost sites <faction> [found]`.
+    "colonynations.command.outpost.sites.head": "%1$s: %2$s sites in the rings, %3$s scored (%4$s ms). Best first:",
+    "colonynations.command.outpost.sites.row": "chunk %1$s %2$s: score %3$s (resource %4$s %5$s, road link %6$s, border %7$s, "
+                                               "defensibility %8$s), %9$s outpost",
+    "colonynations.command.outpost.sites.founded": "Founded %1$s (%2$s).",
+    "colonynations.command.outpost.sites.not_founded": "No outpost founded: %1$s",
+    "colonynations.command.outpost.sites.none": "%1$s does not look for an outpost site: %2$s",
+    "colonynations.command.outpost.sites.why.skip_off": "outposts are switched off",
+    "colonynations.command.outpost.sites.why.skip_not_ai": "only AI factions choose sites themselves",
+    "colonynations.command.outpost.sites.why.skip_ended": "the faction has ended",
+    "colonynations.command.outpost.sites.why.skip_no_capital": "it has no capital",
+    "colonynations.command.outpost.sites.why.skip_limit": "it holds as many outposts as it may",
+    "colonynations.command.outpost.sites.why.skip_funds": "its funds are below 1.5 x the cost of an outpost",
+    "colonynations.command.outpost.sites.why.skip_no_home": "none of its simulated settlements can spare 3 settlers",
+    "colonynations.command.outpost.sites.why.roll": "the day's roll failed",
+    "colonynations.command.outpost.sites.why.no_territory": "the territory module has no terrain for its capital's dimension",
+    "colonynations.command.outpost.sites.why.no_site": "no site in the rings had enough sampled terrain or passed the filter",
+    "colonynations.command.outpost.sites.why.below_threshold": "no site scored 0.40 or more",
+    "colonynations.command.outpost.sites.why.refused": "the best sites failed the founding checks (see /colonynations outpost found)",
+    "colonynations.command.outpost.sites.why.founded": "an outpost was founded",
+    "colonynations.command.outpost.sites.why.unknown": "no search has run",
     "colonynations.command.outpost.wall.damaged": "Last wall check: %1$s damaged pieces; %2$s pieces waiting to be put back.",
 }
 

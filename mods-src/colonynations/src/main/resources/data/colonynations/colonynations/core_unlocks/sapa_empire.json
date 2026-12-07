@@ -1,0 +1,85 @@
+{
+  "unlocks": [
+    {
+      "building": "royal_storehouse",
+      "status": "supported",
+      "basis": [
+        "basis-sapa_empire S1",
+        "basis-capitals C197",
+        "basis-capitals C198",
+        "basis-capitals C199",
+        "basis-capitals C200"
+      ],
+      "name": "colonynations.core.royal_storehouse",
+      "note": "colonynations.core.royal_storehouse.sapa_empire.note"
+    },
+    {
+      "building": "relay_hub",
+      "status": "supported",
+      "basis": [
+        "basis-sapa_empire S1",
+        "basis-capitals C201",
+        "basis-capitals C202",
+        "basis-capitals C203"
+      ],
+      "name": "colonynations.core.relay_hub",
+      "note": "colonynations.core.relay_hub.sapa_empire.note"
+    },
+    {
+      "building": "agricultural_works",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C204",
+        "basis-capitals C205",
+        "basis-capitals C207"
+      ],
+      "name": "colonynations.core.agricultural_works",
+      "note": "colonynations.core.agricultural_works.sapa_empire.note"
+    },
+    {
+      "building": "great_temple",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C210",
+        "basis-capitals C211",
+        "basis-capitals C212"
+      ],
+      "name": "colonynations.core.great_temple",
+      "note": "colonynations.core.great_temple.sapa_empire.note"
+    },
+    {
+      "building": "great_mine",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C206",
+        "basis-capitals C207",
+        "basis-capitals C208",
+        "basis-capitals C209"
+      ],
+      "name": "colonynations.core.great_mine",
+      "note": "colonynations.core.great_mine.sapa_empire.note"
+    },
+    {
+      "building": "ritual_site",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C221",
+        "basis-capitals C199"
+      ],
+      "name": "colonynations.core.ritual_site",
+      "note": "colonynations.core.ritual_site.sapa_empire.note"
+    },
+    {
+      "building": "craft_quarter",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C219",
+        "basis-capitals C216",
+        "basis-capitals C199",
+        "basis-capitals C218"
+      ],
+      "name": "colonynations.core.craft_quarter",
+      "note": "colonynations.core.craft_quarter.sapa_empire.note"
+    }
+  ]
+}

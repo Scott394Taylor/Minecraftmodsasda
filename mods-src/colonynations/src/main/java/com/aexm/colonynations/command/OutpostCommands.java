@@ -45,6 +45,8 @@ public final class OutpostCommands
                 .then(Commands.literal("replan").executes(ctx -> wall(ctx, true)))
                 .then(Commands.literal("raise").executes(OutpostCommands::wallRaise))
                 .then(Commands.literal("repair").executes(OutpostCommands::wallRepair))))
+            .then(Commands.literal("sites").then(Commands.argument("faction", StringArgumentType.word()).executes(ctx -> sites(ctx, false))
+                .then(Commands.literal("found").executes(ctx -> sites(ctx, true)))))
             .then(Commands.literal("found").then(Commands.argument("faction", StringArgumentType.word())
                 .then(Commands.argument("x", IntegerArgumentType.integer()).then(Commands.argument("z", IntegerArgumentType.integer())
                     .executes(OutpostCommands::found)))));
@@ -280,6 +282,48 @@ public final class OutpostCommands
     }
 
     private static final String[] FACING = {"north", "east", "south", "west"};
+
+    /**
+     * Phase 4 (design 11): {@code sites <faction> [found]} runs the AI site search for one faction now, without the day's
+     * roll, and lists its best five sites with the four terms; {@code found} also founds the best one that passes 3.1.
+     */
+    private static int sites(final CommandContext<CommandSourceStack> ctx, final boolean act)
+    {
+        final NationsService svc = service(ctx);
+        final Nation n = svc == null ? null : faction(ctx, svc);
+        if (n == null)
+        {
+            return 0;
+        }
+        final com.aexm.colonynations.core.OutpostSites.Report r = com.aexm.colonynations.core.OutpostSites.searchNow(svc, n.id, act);
+        if (r == null)
+        {
+            final com.aexm.colonynations.core.OutpostSites.Report why = com.aexm.colonynations.core.OutpostSites.last(n.id);
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.outpost.sites.none", n.name,
+                Component.translatable("colonynations.command.outpost.sites.why." + (why == null ? "unknown" : why.outcome()))));
+            return 0;
+        }
+        say(ctx, "colonynations.command.outpost.sites.head", n.name, r.points(), r.scored(), String.format(Locale.ROOT, "%.2f", r.nanos() / 1e6));
+        for (final com.aexm.colonynations.outpost.SiteSearch.Candidate c : r.best())
+        {
+            say(ctx, "colonynations.command.outpost.sites.row", c.chunkX(), c.chunkZ(), r2(c.result().score()), r2(c.terms().r()),
+                c.terms().resource() == null ? "-" : c.terms().resource(), r2(c.terms().l()), r2(c.terms().b()), r2(c.terms().d()), c.result().purpose());
+        }
+        if (act)
+        {
+            final Settlement s = r.founded() == null ? null : svc.state().settlement(r.founded());
+            if (s != null)
+            {
+                say(ctx, "colonynations.command.outpost.sites.founded", s.name, s.id);
+            }
+            else
+            {
+                ctx.getSource().sendFailure(Component.translatable("colonynations.command.outpost.sites.not_founded",
+                    Component.translatable("colonynations.command.outpost.sites.why." + r.outcome().replaceFirst("^refused_.*", "refused"))));
+            }
+        }
+        return 1;
+    }
 
     private static int found(final CommandContext<CommandSourceStack> ctx)
     {

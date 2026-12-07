@@ -55,6 +55,8 @@ public final class ColonyNations
         com.aexm.colonynations.markethut.MarketBuildings.register(modBus);
         // Capitals (spec 08) Phase 4: the six capital-only huts and their jobs (docs/capitals/design.md section 6).
         com.aexm.colonynations.capitalhut.CapitalHutBuildings.register(modBus);
+        // Capitals (spec 08) Phase 5 part 2: the 15 core buildings as huts for players (docs/capitals/design.md section 7).
+        com.aexm.colonynations.capitalhut.CoreHutBuildings.register(modBus);
 
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, NationsService::onServerTick);
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, NationsDataLoader::register);

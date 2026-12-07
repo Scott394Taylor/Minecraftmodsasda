@@ -1,0 +1,34 @@
+{
+  "category": "economics",
+  "jobs": [
+    "minter"
+  ],
+  "slots": [
+    1,
+    1,
+    2,
+    2,
+    3
+  ],
+  "fee": 15,
+  "upkeep": 0.2,
+  "pillar": "economics",
+  "latent": false,
+  "power": 2,
+  "ministry": "steward",
+  "fits": {
+    "mineral_wealth": 1,
+    "civic_prestige": 0.5
+  },
+  "effects": [
+    {
+      "key": "mintCap",
+      "rate": 0.4
+    },
+    {
+      "key": "upkeepCut",
+      "rate": 0.02
+    }
+  ],
+  "module": "economy"
+}
