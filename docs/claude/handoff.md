@@ -425,8 +425,19 @@ check every addon still needs.
   term + customs) and "legitimacy". `ReligionRecord.State` + `devotion`, `customs`, `today`, `paid` (repaired on load).
   Config `religion.customs`, `religion.yearDays`; `religion faction` prints the day's customs. Tests `CustomsTest` (9,
   conservation checked); Phase 1/2a tests run with customs off; GameTest `theDailyRunCountsARealColony` expects the
-  customs' Stability and `B_customs`. New D-R31..D-R33, R-R27..R-R29. Next: part 2 (the D-R1 Mixin, happiness modifier,
-  relief, `leisure` controller, `temple_exemption`, player factions, deadlock GameTest).
+  customs' Stability and `B_customs`. New D-R31..D-R33, R-R27..R-R29.
+- Religion Phase 2b part 2 (0.52.0-religion2b2; religion design section 16): the D-R1 Mixin
+  `mixin/citizen/CitizenAIServiceMixin` (config `colonynations.citizen.mixins.json`, not required; marker
+  `ServiceKeeper.Hooked` tells whether it applied) adds `clergy/EntityAIService` (states `GO_TO_SERVICE`, `AT_SERVICE`;
+  nearest temple level 1+, else Town Hall) and replaces MineColonies' WORK or IDLE choice when `core/ServiceKeeper.decide`
+  says so. Pure `religion/Services`: window from tick 1000 for the custom's hours, share min(1, pause x m) x paid,
+  eligibility (adult adherent, not captive, guard, builder, courier or clergy, interruptible job), stable draw per
+  citizen and day, factor clamp(1 + 4 h + 0.25 relief when below happiness 4 until 5, 0, 2) as modifier
+  `colonynations_religion` weight 2, re-applied every minute. Player factions keep customs (D-R32 ended); purse
+  customs unpaid for them (D-R35). `temple_exemption` = levy x (1 - clergy/population) in `Institutions.power` (audit 62
+  mechanic, 8 waits). Without the Mixin no service benefit (D-R36). `religion town` shows the service and attendance.
+  Tests `ServicesTest` (6), pure suite 603/603; GameTest `ServiceGameTests` (batch `colonynations_service`, X 286000
+  Z 50000). New D-R34..D-R36, R-R30, R-R31. Next: Phase 3 (spread).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through
@@ -477,14 +488,14 @@ check every addon still needs.
   without a casus belli as a war of conquest (`Wars.NO_CB_GOALS`; AI wars come more often). `CessionTest` (7),
   pure 589/589; GameTest 10 `aCapitalIsCapturedAndCededButAPlayerColonyIsNot` (real player colony keeps owner and rank).
   D-C28, D-C29, R-C42, R-C43. Merged as PR #74 (merge 33ae865, CI green).
-- Capital Settlements (spec 08) Phase 2 part 2 (0.52.0-capitals2b; capitals design section 15.4): the Sapa Empire's
-  institution `mitma` is a mechanic (`capital/Mitma.java`; institution audit row `mechanic`, 62 mechanic / 8 waits).
+- Capital Settlements (spec 08) Phase 2 part 2 (0.53.0-capitals2b; capitals design section 15.4): the Sapa Empire's
+  institution `mitma` is a mechanic (`capital/Mitma.java`; institution audit row `mechanic`, 63 mechanic / 7 waits after Religion's temple exemption).
   A `Cession` listener (`CapitalService` adds it at start, `CapitalService.stop()` removes it): when a treaty gives an
   AI faction with `mitma` a simulated town, floor(people x `capitals.mitmaShare` 0.25) leave for its other simulated
   non-outpost towns (same climate first, else any; farthest first, in turn) and as many settlers come from its most
   populous towns (each keeps 5, `Mitma.DONOR_FLOOR`); history event `INSTITUTION`. Config `capitals.mitma`,
   `capitals.mitmaShare`. Source S4 of `basis-sapa_empire` (Davidson et al., Genes 12(2):215, 2021, sections 3.1-3.3).
-  `MitmaTest` (4), pure 609/609; GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (war of conquest -> peace -> mitma). D-C18 built, D-C30, R-C44. Next: Phase 3 (generator, `tools/capitalgen/`).
+  `MitmaTest` (4), pure 615/615; GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (war of conquest -> peace -> mitma). D-C18 built, D-C30, R-C44. Next: Phase 3 (generator, `tools/capitalgen/`).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

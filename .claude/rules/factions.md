@@ -656,6 +656,15 @@ paths:
   `treasury`; `treasury_per_50` and `income_share` paid to town purses), `B_customs`, `GovState.religion` stability
   (share term + customs) and legitimacy. `CustomsTest` (9, money conserved). D-R31..D-R33, R-R27..R-R29. Next: part 2
   (D-R1 Mixin, happiness modifier, relief, leisure, `temple_exemption`, player factions, deadlock GameTest).
+- Religion Phase 2b part 2 (0.52.0-religion2b2; religion design section 16): the D-R1 Mixin is built
+  (`mixin/citizen/CitizenAIServiceMixin` on MineColonies' `CitizenAI` constructor and `calculateNextState()` RETURN;
+  config `colonynations.citizen.mixins.json`, not required, marker `ServiceKeeper.Hooked`). Citizens chosen by
+  `religion/Services` (pure) walk to the nearest temple or the Town Hall (`clergy/EntityAIService`) instead of work or
+  idle during a custom's hours; `core/ServiceKeeper` (minute tick from `NationsService`) puts happiness modifier
+  `colonynations_religion` (weight 2, factor 1 + 4 h, relief below 4 until 5, D-R34) on adherents. Player factions keep
+  customs (D-R32 ended), purse customs unpaid for them (D-R35); no pause or leisure fallback, no benefit without the
+  Mixin (D-R36). `temple_exemption` multiplies a Pharaonic town's levy by 1 - clergy/population. `ServicesTest` (6),
+  GameTest `ServiceGameTests` (batch `colonynations_service`, X 286000 Z 50000). R-R30 (MineColonies update risk), R-R31.
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through
@@ -706,13 +715,13 @@ paths:
   without a casus belli as a war of conquest (`Wars.NO_CB_GOALS`; AI wars come more often). `CessionTest` (7),
   pure 589/589; GameTest 10 `aCapitalIsCapturedAndCededButAPlayerColonyIsNot` (real player colony keeps owner and rank).
   D-C28, D-C29, R-C42, R-C43. Merged as PR #74 (merge 33ae865, CI green).
-- Capital Settlements (spec 08) Phase 2 part 2 (0.52.0-capitals2b; capitals design section 15.4): the Sapa Empire's
-  institution `mitma` is a mechanic (`capital/Mitma.java`; institution audit row `mechanic`, 62 mechanic / 8 waits).
+- Capital Settlements (spec 08) Phase 2 part 2 (0.53.0-capitals2b; capitals design section 15.4): the Sapa Empire's
+  institution `mitma` is a mechanic (`capital/Mitma.java`; institution audit row `mechanic`, 63 mechanic / 7 waits after Religion's temple exemption).
   A `Cession` listener (`CapitalService` adds it at start, `CapitalService.stop()` removes it): when a treaty gives an
   AI faction with `mitma` a simulated town, floor(people x `capitals.mitmaShare` 0.25) leave for its other simulated
   non-outpost towns (same climate first, else any; farthest first, in turn) and as many settlers come from its most
   populous towns (each keeps 5, `Mitma.DONOR_FLOOR`); history event `INSTITUTION`. Config `capitals.mitma`,
   `capitals.mitmaShare`. Source S4 of `basis-sapa_empire` (Davidson et al., Genes 12(2):215, 2021, sections 3.1-3.3).
-  `MitmaTest` (4), pure 609/609; GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (war of conquest -> peace -> mitma). D-C18 built, D-C30, R-C44. Next: Phase 3 (generator, `tools/capitalgen/`).
+  `MitmaTest` (4), pure 615/615; GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (war of conquest -> peace -> mitma). D-C18 built, D-C30, R-C44. Next: Phase 3 (generator, `tools/capitalgen/`).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

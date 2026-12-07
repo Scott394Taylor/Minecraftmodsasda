@@ -532,7 +532,7 @@ INSTITUTION_STATUS = {
     "shogunate": {"alternate_attendance": M, "elder_council": "office", "magistrates": "office",
                   "rice_assessment": M, "closed_ports": M, "status_order": M},
     "pharaonic_throne": {"inundation_corvee": M, "crown_estate_captives": M, "vizier": "office",
-                         "ration_economy": ("waits", "06"), "temple_exemption": ("waits", "07"),
+                         "ration_economy": ("waits", "06"), "temple_exemption": M,
                          "nome_governors": M, "flood_measure": M},
     "sapa_empire": {"labour_tribute": M, "no_internal_market": ("waits", "06"), "mitma": M,
                     "storehouse_network": M, "relay_runners": M, "quipu_keeper": M, "inspectors": M},

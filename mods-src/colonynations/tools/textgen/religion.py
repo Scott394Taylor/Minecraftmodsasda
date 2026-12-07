@@ -263,6 +263,12 @@ LANG = {
     # Phase 2b part 1: the customs kept today (design section 15).
     "colonynations.command.religion.customs": "  Customs today: %1$s; standing Stability %2$s, Legitimacy %3$s; devotion %4$s",
     "colonynations.command.religion.customs_quiet": "  No custom kept today%1$s; standing Stability %2$s, Legitimacy %3$s; devotion %4$s",
+    # Phase 2b part 2: services in real colonies (design section 16).
+    "colonynations.command.religion.services": "    Service today from %1$s to %2$s: %3$s%% of adherents attend; happiness factor %4$s, %5$s with relief",
+    "colonynations.command.religion.services_none": "    No service today; happiness factor %1$s, %2$s with relief",
+    "colonynations.command.religion.attending": "    Now at the service or on the way: %1$s of %2$s adherents",
+    "colonynations.command.religion.services_unhooked": "    No services and no service happiness: MineColonies' citizen AI hook did not load (see the server log)",
+    "colonynations.institution.effect.temple_exemption": "The clergy of each town's temples are not levied: the town's war strength counts its people less its clergy.",
 }
 
 

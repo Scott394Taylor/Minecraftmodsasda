@@ -71,12 +71,13 @@ flowchart LR
 
 ## 6. Mixins
 
-None into MineColonies. A Mixin must be listed here with target, reason and the upstream API request.
+One into MineColonies, allowed by Scott (Religion D-R1, 2026-12-07). A Mixin must be listed here with target, reason and the upstream API request.
 
 | Mixin | Target | Why | Since |
 |---|---|---|---|
 | `mixin/worldmap/WorldMapHighlighterRegistryMixin` (config `colonynations.worldmap.mixins.json`, client only, `requiredMods = ["xaeroworldmap"]`, not required) | Xaero's World Map `xaero.map.highlight.HighlighterRegistry#end`, HEAD: registers `integration/xaero/WorldMapTerritoryHighlighter` | Xaero has no API or event for third-party map layers; `end()` makes the highlighter list unmodifiable (docs/territory/ground-truth.md section 1). Scott allowed exactly this and one for the Minimap (decision D-T1, 2026-12-06). Upstream request: none filed yet | 0.27.0-territory2 |
 | `mixin/minimap/MinimapHighlighterRegistryMixin` (config `colonynations.minimap.mixins.json`, client only, `requiredMods = ["xaerominimap"]`, not required) | Xaero's Minimap `xaero.common.minimap.highlight.HighlighterRegistry#end`, HEAD: registers `integration/xaero/MinimapTerritoryHighlighter` | Same reason as above for the Minimap's own registry, which `MinimapSession` keeps in a private field (ground-truth.md section 1). The second and last Mixin D-T1 allows. Upstream request: none filed yet | 0.28.0-territory3 |
+| `mixin/citizen/CitizenAIServiceMixin` (config `colonynations.citizen.mixins.json`, `requiredMods = ["minecolonies"]`, not required) | MineColonies' `com.minecolonies.core.entity.ai.workers.CitizenAI`: constructor RETURN adds `clergy/EntityAIService` (states GO_TO_SERVICE, AT_SERVICE as `TickingTransition`s, as MineColonies' own minimal AIs); private `calculateNextState()` RETURN, cancellable: when MineColonies chose WORK or IDLE and `core/ServiceKeeper.decide` says the citizen attends a service now, returns GO_TO_SERVICE | MineColonies has no API for a new citizen activity (docs/religion/ground-truth.md Q2.7) and its citizen AI decides in a private method. Scott allowed exactly one Mixin into MineColonies' citizen AI for services and festivals (Religion decision D-R1, 2026-12-07; his card warned of more risk on MineColonies updates, R-R30). Upstream request: none filed yet | 0.52.0-religion2b2 |
 
 ## 7. Colony Trade overlap
 
@@ -84,4 +85,4 @@ Colony Trade (PR #8) does trade routes and caravans between a player's own colon
 
 ## 8. Packages
 
-`api` (query API, events), `nation`, `settlement` (records, hand-off, materializer), `worldgen` (site planner, watcher, terrain probe), `sim`, `diplomacy`, `trade`, `project`, `event` (Phase 6 runtime), `ui` and `network` (Phase 3), `data` (datapack loader), `mixin` (one client Mixin into Xaero's World Map and one into Xaero's Minimap, section 6), `config`, `command`, plus `core` (service, hooks) and `persist` (save).
+`api` (query API, events), `nation`, `settlement` (records, hand-off, materializer), `worldgen` (site planner, watcher, terrain probe), `sim`, `diplomacy`, `trade`, `project`, `event` (Phase 6 runtime), `ui` and `network` (Phase 3), `data` (datapack loader), `mixin` (one client Mixin into Xaero's World Map, one into Xaero's Minimap and one into MineColonies' citizen AI, section 6), `config`, `command`, plus `core` (service, hooks) and `persist` (save).

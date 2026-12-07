@@ -10,8 +10,9 @@ displayName = "Colony Nations"
 authors = "Scott (Arcanus Ex Machina personal build)"
 description = '''
 AI nations of MineColonies settlements on unexplored land, with diplomacy, trade and joint projects.
-Built on MineColonies' public API, Structurize, NeoForge events and datapacks (no mixins into MineColonies;
-two client-only mixins register the territory layer in Xaero's World Map and Xaero's Minimap when they are installed).
+Built on MineColonies' public API, Structurize, NeoForge events and datapacks; one mixin into MineColonies' citizen AI
+sends citizens to religious services, and two client-only mixins register the territory layer in Xaero's World Map and
+Xaero's Minimap when they are installed.
 '''
 
 # Factions module 03 Phase 2 (Scott's decision D-T1): the territory layer registers itself in Xaero's World Map.
@@ -24,6 +25,12 @@ requiredMods = ["xaeroworldmap"]
 [[mixins]]
 config = "colonynations.minimap.mixins.json"
 requiredMods = ["xaerominimap"]
+
+# Religion Phase 2b part 2 (Scott's decision D-R1): citizens walk to the temple at service and festival times. The one
+# Mixin into MineColonies (its citizen AI); not required, so a changed MineColonies logs an error instead of stopping.
+[[mixins]]
+config = "colonynations.citizen.mixins.json"
+requiredMods = ["minecolonies"]
 
 [[dependencies.colonynations]]
 modId = "neoforge"

@@ -51,7 +51,7 @@ click action (0.47.0-capitals1b, built: design 15.2). Deferred from Phase 1: the
 Split in two PRs. **Part 1** (0.50.0-capitals2a, built: design 15.3): a held capital passes on (`CAPTURED`), the shared
 peace term `cede_settlement` (`war/Cession`) with `capture_capital`, GameTest 10. `capture_capital` is fought for on a
 `claim` (no source until Outposts Phase 5a) or, by Scott's D-C28, as a war of conquest without a casus belli. **Part 2**
-(0.52.0-capitals2b, built: design 15.4): mitma (D-C18, D-C30). Captured core buildings (D-C5) come with the core
+(0.53.0-capitals2b, built: design 15.4): mitma (D-C18, D-C30). Captured core buildings (D-C5) come with the core
 buildings.
 
 - `capture_capital` war goal available; `cede_settlement` extended to full AI settlements (shared with Outposts Phase
