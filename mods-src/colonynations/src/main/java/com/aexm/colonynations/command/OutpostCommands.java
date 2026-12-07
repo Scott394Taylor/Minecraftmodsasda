@@ -42,7 +42,9 @@ public final class OutpostCommands
             .then(Commands.literal("list").then(Commands.argument("faction", StringArgumentType.word()).executes(OutpostCommands::list)))
             .then(Commands.literal("info").then(Commands.argument("id", StringArgumentType.word()).executes(OutpostCommands::info)))
             .then(Commands.literal("wall").then(Commands.argument("id", StringArgumentType.word()).executes(ctx -> wall(ctx, false))
-                .then(Commands.literal("replan").executes(ctx -> wall(ctx, true)))))
+                .then(Commands.literal("replan").executes(ctx -> wall(ctx, true)))
+                .then(Commands.literal("raise").executes(OutpostCommands::wallRaise))
+                .then(Commands.literal("repair").executes(OutpostCommands::wallRepair))))
             .then(Commands.literal("found").then(Commands.argument("faction", StringArgumentType.word())
                 .then(Commands.argument("x", IntegerArgumentType.integer()).then(Commands.argument("z", IntegerArgumentType.integer())
                     .executes(OutpostCommands::found)))));
@@ -186,6 +188,10 @@ public final class OutpostCommands
         final double readiness = r.readiness < 0 ? 1 : r.readiness;
         say(ctx, "colonynations.command.outpost.wall.level", s.name, Component.translatable(levelKey(level)), style == null ? "-" : style.id,
             r2(WallBuild.rating(rules, level, WallBuild.towersBuilt(p), guards, s.morale, readiness)), WallBuild.towersBuilt(p), p.towers.size(), guards);
+        if (r.wallDamaged >= 0 || !com.aexm.colonynations.outpost.wall.WallPlace.toPlace(p).isEmpty())
+        {
+            say(ctx, "colonynations.command.outpost.wall.damaged", Math.max(0, r.wallDamaged), com.aexm.colonynations.outpost.wall.WallPlace.toPlace(p).size());
+        }
         if (r.wallTarget > level)
         {
             say(ctx, "colonynations.command.outpost.wall.raising", Component.translatable(levelKey(r.wallTarget)),
@@ -203,6 +209,62 @@ public final class OutpostCommands
         say(ctx, "colonynations.command.outpost.wall.next", Component.translatable(levelKey(level + 1)), r2(c.fee),
             materials.length() == 0 ? "-" : materials.toString(), c.pieces, level + 1 >= WallBuild.MAX_LEVEL ? p.towers.size() : p.pieces(),
             c.days, r2(c.ratingAfter));
+        return 1;
+    }
+
+    /**
+     * Phase 2b part 3b: {@code outpost wall <id> raise} starts the next level without a fee or rank (a player's outpost: its
+     * builder gets the orders; an AI one: the simulation builds it at {@code wallPiecesPerDay} from its own stocks).
+     */
+    private static int wallRaise(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "id");
+        final Settlement s = svc.state().settlement(id);
+        final OutpostRecord r = Outposts.record(svc.state(), s);
+        if (!Outposts.isOutpost(s) || r == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.outpost.not", id));
+            return 0;
+        }
+        final com.aexm.colonynations.outpost.WallRaise.Verdict v = com.aexm.colonynations.outpost.WallRaise.adminCheck(r);
+        if (v != com.aexm.colonynations.outpost.WallRaise.Verdict.OK)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.outpost.wall.refused", s.name,
+                Component.translatable("colonynations.gov.outposts.wall." + v.id(), "-", "-")));
+            return 0;
+        }
+        final int level = com.aexm.colonynations.outpost.WallRaise.raise(r);
+        svc.markDirty();
+        say(ctx, "colonynations.command.outpost.wall.raised", s.name, Component.translatable(levelKey(level)));
+        return 1;
+    }
+
+    /** Phase 2b part 3b (design 7.9): {@code outpost wall <id> repair} checks the wall now and puts back every damaged piece. */
+    private static int wallRepair(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "id");
+        final Settlement s = svc.state().settlement(id);
+        if (!Outposts.isOutpost(s))
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.outpost.not", id));
+            return 0;
+        }
+        if (!com.aexm.colonynations.core.OutpostWallWorks.requestCheck(svc, id, Integer.MAX_VALUE))
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.outpost.wall.check_refused", s.name));
+            return 0;
+        }
+        say(ctx, "colonynations.command.outpost.wall.check_started", s.name);
         return 1;
     }
 

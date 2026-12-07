@@ -10,6 +10,7 @@ import com.aexm.colonynations.outpost.WallDay;
 import com.aexm.colonynations.outpost.wall.WallBuild;
 import com.aexm.colonynations.outpost.wall.WallPlace;
 import com.aexm.colonynations.outpost.wall.WallPlan;
+import com.aexm.colonynations.outpost.wall.WallRepair;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.ldtteam.structurize.api.RotationMirror;
@@ -36,11 +37,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Outposts Phase 2b part 3 (docs/outposts/design.md 7.6 to 7.8): the wall in the world.
+ * Outposts Phase 2b part 3 (docs/outposts/design.md 7.6 to 7.9): the wall in the world.
  * <ul>
  *   <li><b>Builder work orders</b> for a player's outpost whose wall is being raised ({@code OutpostRecord.wallTarget}
  *       above its level, the fee paid through the Government page): one piece at a time in build order (gate first), as
@@ -59,6 +62,11 @@ import java.util.concurrent.CompletableFuture;
  *   <li><b>Guards</b> at dawn: citizens of a real outpost with a guard job ({@code IJob#isGuard}, as
  *       {@code WarService.captureStep} counts them) into {@code OutpostRecord.guards}; a player's outpost is rated then
  *       ({@code WallDay.rate}), an AI one by its simulated day.</li>
+ *   <li><b>Wall checks</b> (part 3b, design 7.9): each standing piece's blueprint is read again and counted by the same
+ *       90% rule, one piece a tick, loaded cells only. A damaged piece no longer counts as placed ({@link WallRepair}), so a
+ *       player's outpost gets a builder order for it first ("Wall repair ...", no fee: the builder asks for the blocks),
+ *       and an AI outpost (checked each dawn, at most {@code wallPiecesPerDay} pieces) gets it pasted again. Only AI
+ *       outposts are pasted; a player's pieces are always built by its builder.</li>
  * </ul>
  * Never loads a chunk.
  */
@@ -74,6 +82,14 @@ public final class OutpostWallWorks
     private static int ordered;
     private static int finished;
     private static int pasted;
+    private static int repaired;
+    /**
+     * GameTest hook: this player outpost's waiting pieces are pasted as an AI outpost's are (null in play), so the paste
+     * of a simulated piece can be tested without turning the outpost into an AI settlement.
+     */
+    public static volatile String testPasteFor;
+    /** Wall checks waiting (design 7.9); the first runs, one piece a tick. */
+    private static final ArrayDeque<Survey> surveys = new ArrayDeque<>();
 
     private OutpostWallWorks()
     {
@@ -86,6 +102,15 @@ public final class OutpostWallWorks
         ordered = 0;
         finished = 0;
         pasted = 0;
+        repaired = 0;
+        surveys.clear();
+        testPasteFor = null;
+    }
+
+    /** Damaged pieces a builder put back since the server started (GameTests). */
+    public static int repairedCount()
+    {
+        return repaired;
     }
 
     /** Work orders queued since the server started (GameTests). */
@@ -144,6 +169,18 @@ public final class OutpostWallWorks
                 paste = null;
             }
         }
+        if (!surveys.isEmpty())
+        {
+            try
+            {
+                survey(svc);
+            }
+            catch (final RuntimeException e)
+            {
+                final Survey sv = surveys.poll();
+                ColonyNations.LOGGER.warn("[colonynations] outpost wall check for {} failed: {}", sv == null ? "-" : sv.id, e.toString());
+            }
+        }
         if (svc.ticks() % CHECK_TICKS != 0)
         {
             return;
@@ -169,7 +206,7 @@ public final class OutpostWallWorks
             {
                 orders(svc, s, r, colony, level);
             }
-            if (paste == null && r.wall.real)
+            if ((!s.playerOwned || s.id.equals(testPasteFor)) && paste == null && r.wall.real)
             {
                 startPaste(svc, s, r, level);
             }
@@ -213,7 +250,7 @@ public final class OutpostWallWorks
     // ------------------------------------------------------------------------------------------- work orders
 
     /** A blueprint being read for a new order ({@code verify} false) or to check a finished one ({@code verify} true). */
-    private record Load(String id, int cell, int level, String pack, String path, boolean verify, CompletableFuture<Blueprint> future)
+    private record Load(String id, int cell, int level, String pack, String path, boolean verify, boolean repair, CompletableFuture<Blueprint> future)
     {
     }
 
@@ -244,12 +281,32 @@ public final class OutpostWallWorks
                 stop(svc, s, r, "blueprint");
                 return;
             }
-            load = new Load(s.id, r.wallOrderCell, r.wallOrderLevel, style.pack, path, true,
+            load = new Load(s.id, r.wallOrderCell, r.wallOrderLevel, style.pack, path, true, r.wallOrderRepair,
                 StructurePacks.getBlueprintFuture(style.pack, path, level.registryAccess()));
             return;
         }
+        if (r.wallStop != null || load != null)
+        {
+            return;
+        }
+        // Part 3b (design 7.9): a damaged piece is put back first, by the builder, at the level it was built.
+        final List<Integer> fix = WallPlace.toPlace(p);
+        if (!fix.isEmpty())
+        {
+            final int i = fix.get(0);
+            final int built = p.loop.get(i).built;
+            final WallStyleDef style = style(svc, s);
+            final String path = WallPlace.path(style, p, i, built);
+            if (style == null || path == null || style.pack == null)
+            {
+                stop(svc, s, r, "blueprint");
+                return;
+            }
+            load = new Load(s.id, i, built, style.pack, path, false, true, StructurePacks.getBlueprintFuture(style.pack, path, level.registryAccess()));
+            return;
+        }
         final int lvl = WallBuild.level(p);
-        if (r.wallStop != null || r.wallTarget <= lvl || load != null)
+        if (r.wallTarget <= lvl)
         {
             return;
         }
@@ -266,7 +323,7 @@ public final class OutpostWallWorks
             stop(svc, s, r, "blueprint");
             return;
         }
-        load = new Load(s.id, i, need, style.pack, path, false, StructurePacks.getBlueprintFuture(style.pack, path, level.registryAccess()));
+        load = new Load(s.id, i, need, style.pack, path, false, false, StructurePacks.getBlueprintFuture(style.pack, path, level.registryAccess()));
     }
 
     private static void loaded(final NationsService svc, final Load l)
@@ -302,6 +359,13 @@ public final class OutpostWallWorks
                 WallPlace.placed(p, l.cell, l.level);
                 finished++;
                 svc.markDirty();
+                if (l.repair)
+                {
+                    repaired++;
+                    ColonyNations.LOGGER.info("[colonynations] outpost {}: damaged wall piece {} put back at level {} ({} of {} blocks); {} still to put back",
+                        s.name, l.cell, l.level, counts[0], counts[1], WallPlace.toPlace(p).size());
+                    return;
+                }
                 ColonyNations.LOGGER.info("[colonynations] outpost {}: wall piece {} built at level {} ({} of {} blocks); wall {}/{} pieces at level {}",
                     s.name, l.cell, l.level, counts[0], counts[1], WallBuild.builtAt(p, r.wallTarget), p.pieces(), r.wallTarget);
                 if (WallBuild.level(p) >= r.wallTarget)
@@ -318,12 +382,13 @@ public final class OutpostWallWorks
             }
             return;
         }
-        if (r.wallOrder != 0 || r.wallStop != null || r.wallTarget <= WallBuild.level(p))
+        final WallPlan.Cell cell = p.loop.get(l.cell);
+        if (r.wallOrder != 0 || r.wallStop != null || (l.repair ? cell.placed >= cell.built : r.wallTarget <= WallBuild.level(p)))
         {
             return;
         }
         final WorkOrderDecoration order = WorkOrderDecoration.create(WorkOrderType.BUILD, l.pack, l.path,
-            "Wall " + WallBuild.segment(p, l.cell, l.level).replace('_', ' '), anchor(p, l.cell), rotation(p, l.cell), 0);
+            (l.repair ? "Wall repair " : "Wall ") + WallBuild.segment(p, l.cell, l.level).replace('_', ' '), anchor(p, l.cell), rotation(p, l.cell), 0);
         order.setBlueprint(bp, level);
         colony.getWorkManager().addWorkOrder(order, false);
         if (order.getID() == 0 || colony.getWorkManager().getWorkOrder(order.getID()) == null)
@@ -336,6 +401,7 @@ public final class OutpostWallWorks
         r.wallOrder = order.getID();
         r.wallOrderCell = l.cell;
         r.wallOrderLevel = l.level;
+        r.wallOrderRepair = l.repair;
         ordered++;
         svc.markDirty();
         ColonyNations.LOGGER.info("[colonynations] outpost {}: work order {} for wall piece {} ({}) at {}, {}", s.name, order.getID(), l.cell, l.path,
@@ -372,6 +438,7 @@ public final class OutpostWallWorks
         r.wallOrder = 0;
         r.wallOrderCell = -1;
         r.wallOrderLevel = 0;
+        r.wallOrderRepair = false;
     }
 
     private static void stop(final NationsService svc, final Settlement s, final OutpostRecord r, final String why)
@@ -534,6 +601,141 @@ public final class OutpostWallWorks
         return paste != null;
     }
 
+    // ------------------------------------------------------------------------------------------------ checks
+
+    /** One wall check (design 7.9): reads each standing piece's blueprint again and counts its blocks. */
+    private static final class Survey
+    {
+        final String id;
+        final int limit;
+        final List<Integer> cells = new ArrayList<>();
+        WallPlan plan;
+        int at;
+        int checked;
+        int skipped;
+        int damaged;
+        int cell = -1;
+        CompletableFuture<Blueprint> future;
+        long started;
+
+        Survey(final String id, final int limit)
+        {
+            this.id = id;
+            this.limit = limit;
+        }
+    }
+
+    /**
+     * Queues a wall check of the REAL outpost {@code settlementId} (the Government page's "Check the wall", the admin
+     * line, an AI outpost at dawn): pieces below the 90% rule are marked damaged, at most {@code limit} of them, and wait
+     * again for their order (player) or paste (AI). Returns false when one is already queued or the outpost has no
+     * standing piece.
+     */
+    public static boolean requestCheck(final NationsService svc, final String settlementId, final int limit)
+    {
+        final Settlement s = svc.state().settlement(settlementId);
+        final OutpostRecord r = Outposts.record(svc.state(), s);
+        if (!enabled() || s == null || s.state != SettlementState.REAL || r == null || r.wall == null || !WallPlace.fits(r.wall)
+            || WallRepair.standing(r.wall) == 0 || checking(settlementId))
+        {
+            return false;
+        }
+        surveys.add(new Survey(settlementId, Math.max(0, limit)));
+        return true;
+    }
+
+    /** True while a wall check of this settlement waits or runs. */
+    public static boolean checking(final String settlementId)
+    {
+        for (final Survey sv : surveys)
+        {
+            if (sv.id.equals(settlementId))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void survey(final NationsService svc)
+    {
+        final Survey sv = surveys.peek();
+        final Settlement s = svc.state().settlement(sv.id);
+        final OutpostRecord r = Outposts.record(svc.state(), s);
+        final ServerLevel level = s == null ? null : svc.server().getLevel(RealColonies.dimension(s.dimension));
+        if (r == null || r.wall == null || level == null || s.state != SettlementState.REAL || (sv.plan != null && sv.plan != r.wall))
+        {
+            surveys.poll(); // gone, or planned again meanwhile
+            return;
+        }
+        final WallPlan p = r.wall;
+        if (sv.plan == null)
+        {
+            sv.plan = p;
+            sv.cells.addAll(WallRepair.toCheck(p, r.wallOrder != 0 ? r.wallOrderCell : -1));
+        }
+        if (sv.future == null)
+        {
+            final WallStyleDef style = style(svc, s);
+            while (sv.at < sv.cells.size())
+            {
+                final int i = sv.cells.get(sv.at);
+                final WallPlan.Cell c = p.loop.get(i);
+                final String path = WallPlace.path(style, p, i, c.placed);
+                if (c.placed <= 0 || (r.wallOrder != 0 && r.wallOrderCell == i) || path == null || style.pack == null)
+                {
+                    sv.at++;
+                    continue;
+                }
+                if (!cellLoaded(level, p, i))
+                {
+                    sv.skipped++;
+                    sv.at++;
+                    continue;
+                }
+                sv.cell = i;
+                sv.started = svc.ticks();
+                sv.future = StructurePacks.getBlueprintFuture(style.pack, path, level.registryAccess());
+                return;
+            }
+            surveys.poll();
+            r.wallDamaged = sv.damaged;
+            svc.markDirty();
+            ColonyNations.LOGGER.info("[colonynations] outpost {}: wall check: {} pieces read, {} damaged, {} not loaded", s.name, sv.checked,
+                sv.damaged, sv.skipped);
+            return;
+        }
+        if (!sv.future.isDone())
+        {
+            if (svc.ticks() - sv.started > PASTE_TIMEOUT)
+            {
+                sv.future = null;
+                sv.skipped++;
+                sv.at++;
+            }
+            return;
+        }
+        final Blueprint bp = sv.future.getNow(null);
+        sv.future = null;
+        sv.at++;
+        final WallPlan.Cell c = p.loop.get(sv.cell);
+        if (bp == null || c.placed <= 0 || !cellLoaded(level, p, sv.cell))
+        {
+            sv.skipped++;
+            return;
+        }
+        bp.setRotationMirror(rotation(p, sv.cell), level);
+        final int[] counts = count(level, bp, anchor(p, sv.cell));
+        sv.checked++;
+        if (!WallPlace.standing(counts[0], counts[1]) && sv.damaged < sv.limit && WallRepair.damage(p, sv.cell))
+        {
+            sv.damaged++;
+            svc.markDirty();
+            ColonyNations.LOGGER.info("[colonynations] outpost {}: wall piece {} is damaged ({} of {} blocks stand); it waits to be put back", s.name,
+                sv.cell, counts[0], counts[1]);
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------- dawn
 
     /** Each dawn: guards of real outposts ({@code IJob#isGuard}); a player's outpost is rated (design 7.8). */
@@ -559,6 +761,11 @@ public final class OutpostWallWorks
             if (s.playerOwned && r.wall != null)
             {
                 WallDay.rate(svc.content(), s, r);
+            }
+            else if (r.wall != null && r.wall.real)
+            {
+                // D-O62: an AI outpost checks its wall each dawn and puts back up to wallPiecesPerDay damaged pieces.
+                requestCheck(svc, s.id, svc.content().outpostRules().wallPiecesPerDay);
             }
             svc.markDirty();
         }

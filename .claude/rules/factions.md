@@ -596,7 +596,9 @@ paths:
   levels not pasted at materialization until part 3), R-O38 (no soak exercises WallDay until Phase 4). Part 3: work
   orders (`WorkOrderDecoration`, `RotationMirror.NOT_MIRRORED[facing]`), "raise wall" action, paste, real rating, repair,
   window rows, GameTest pasting the blueprints.
-- Outposts Phase 2b part 3a (0.56.0-outposts2b3, PR #79, CI pending; branch `claude/project-thread-y3grm8` restarted from
+- Outposts Phase 2b part 3a (0.56.0-outposts2b3, PR #79, merged 2026-12-07 (merge bfd3001), CI green, 36 of 36 GameTests;
+  the first CI run failed at 9 of 14 blocks on a pasted palisade gate, fix commit b4154e7: a blueprint dirt block over
+  any `#minecraft:dirt` block counts as standing, as Structurize 1.0.840 `util/BlockUtils.java:369` does; branch `claude/project-thread-y3grm8` restarted from
   main after PR #75): construction in the world; as-built notes in outposts design 2.2, 7.6 to 7.9, 13, 14, 17, 18. Pure
   `outpost/wall/WallPlace` (`CELL` 5, `OFFSET` 2, `KEPT` "estimate_kept"; `fits` = cell 5, else not built; `anchor` = cell
   NW block + (2, h + 1, 2), h = median ground top; `rotation` = facing into `RotationMirror.NOT_MIRRORED`, Structurize
@@ -628,8 +630,39 @@ paths:
   (carry at materialization, "estimate_kept"). R-O37 resolved by D-O60; R-O35, R-O36 partly (GameTest loads and pastes,
   unseen by Scott in game); R-O39 (no real builder in CI), R-O40 (pastes in view), R-O41 (blocks only, not states). Part
   3b: repair action, `outpost wall <id> raise|repair`, in-game check list (R-O39).
-- Next in this thread: Outposts Phase 2b part 3b, then Phases 3 to 5b
+- Outposts Phase 2b part 3b (0.59.0-outposts2b4, PR #80, CI pending; 0.57.0 and 0.58.0 left free for Capitals PR #77
+  and Religion PR #78): wall checks and repair; as-built notes in outposts design 2.2, 7.6 to 7.9, 13, 14, 17, 18 (18.1
+  in-game check list for Scott). Pure `outpost/wall/WallRepair` (`toCheck(p, skip)` = cells with placed > 0 in build
+  order except the work order's cell; `standing`; `damage(p, i)` sets placed 0, built kept, true when it stood).
+  `OutpostRecord` gains `wallOrderRepair` (only while `wallOrder` != 0) and `wallDamaged` (-1 never checked); record
+  version 1, schema 2. `WallRaise.mayResume` also when pieces wait (`WallPlace.toPlace`), no fee; `mayCheck` (player
+  faction, Sovereign or Lord via `Outposts.mayCharter`, plan ok, cell 5, a standing piece); `adminCheck` (NO_PLAN, CELL,
+  BUILDING, TOP, OK; no fee, no rank, AI too). `core/OutpostWallWorks`: `requestCheck(svc, id, limit)` (REAL outpost,
+  5-block plan, a standing piece; false if queued or nothing stands), `checking(id)`; one check at a time, one standing
+  piece a tick, blueprint read again (`StructurePacks.getBlueprintFuture`, fresh each time, `StructurePacks.java:149-152`,
+  `430-431`), rotated, 90% rule; below 90% -> `WallRepair.damage`, at most `limit`; skips unloaded cells (never loads),
+  the work order's cell, a blueprint not read in 2400 ticks; a replan ends it; `wallDamaged` and a log line at the end.
+  Player outposts: `orders()` puts back waiting pieces first, one order at a time at the built level ("Wall repair
+  <piece>", `wallOrderRepair`), then raises; gone order -> 90% rule: placed again (log "damaged wall piece N put back"),
+  else `wallStop` "removed"; no emeralds. Pastes for AI outposts only (`!s.playerOwned`). AI outposts (REAL, real
+  terrain): dawn check with limit `wallPiecesPerDay` (2), re-pasted free. Count fix (dirt over `#dirt`) in `count()`.
+  GameTest hooks `repairedCount()`, `testPasteFor` (static volatile String, null in play). Government page: repairs line,
+  "is being checked" line, "Check wall" (`gov:outpost_wall_check:<id>`, last-check part once checked), action
+  `checkWall` (Sovereign or Lord, no limit; check_started / check_refused / rank); stop texts "Wall work stopped: ...",
+  resume "Resume work on <outpost>'s wall (nothing more to pay)". `/colonynations outpost wall <id> raise` (op 2,
+  `adminCheck`, no fee) and `... repair` (check now, no limit); "Last wall check" line in `outpost wall <id>`. 12 lang
+  keys (4,072). `WallRepairTest` (4), 11 of 11 with `WallRaiseTest` and `WallPlaceTest`; pure suite 628 of 628 (sandbox
+  2026-12-07). GameTest `aRaisedWallIsBuiltPieceByPieceThroughWorkOrders` (timeout 6000) gains stages SECOND, SURVEY,
+  REPAIR, REPAIR_PASTE, REPAIRED (gate broken to 9 of 14 blocks, check finds 1 damaged piece, repair order at the gate's
+  anchor level 1, placed again; AUTOPASTE through `testPasteFor`). D-O61 (player repair through checks and builder
+  orders), D-O62 (AI self-repair, materials not charged: simplification), D-O63 (a damaged piece keeps its level; R-O6:
+  damage not read into the rating). R-O42 (repair may rebuild the whole piece, `UNVERIFIED`, on the check list), R-O43
+  (simulated pieces of a player outpost would get builder orders; none expected). R-O39 open (check list); R-O35, R-O36
+  partly. Phase 2b is complete with it. `WorkOrderDecoration` is now listed in `docs/00-ground-truth.md` section 7.
+- Next in this thread: Outposts Phase 3 (supply and isolation, design 8), then Phases 4, 5a and 5b
   (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
+- Versioning (agreed with the Capitals and Religion threads, 2026-12-07): from now on no thread reserves version
+  numbers; each PR takes the next free minor on `main` when it merges `main` before its final CI.
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread "Build
   Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package `com.aexm.colonynations.economy`);
   spec 07 (Religion) in "Build Religion faction module" (branch `claude/project-thread-f56kkx`, package
