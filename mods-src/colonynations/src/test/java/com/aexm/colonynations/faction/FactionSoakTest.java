@@ -67,13 +67,18 @@ class FactionSoakTest
     private static final int SPACING = 3000;
     private static final int CAP = 200;
     private static final int FORCED_WAR_DAY = 31;
+    /** Balance of Power Phase 4: factions that may get the economic head start (the merchant republic, the sultanate) and the gift. */
+    private static final int MERCHANTS = 5;
+    private static final int SULTANATE = 4;
+    private static final double HEAD_START_FUNDS = 2000;
+    private static final int HEAD_START_PEOPLE = 60;
 
     record Report(Map<String, Integer> foundedByGoal, Map<String, Integer> goalDays, int expansionJoins, int seclusionJoins, int unclaimed, Map<String, Integer> signedByClass,
                   Map<String, Long> pairDaysByClass, int conflicts, int cooperative, int raids, int embargoes, int hostilePairs, double firstMs, double worstMs, double totalMs, String goals,
                   Map<String, Integer> successions, Map<String, Integer> policyEvents, Map<String, Integer> policiesHeld, double[] statMeans, double[] statRange, Map<String, Integer> councils, double[] eRange, Map<Integer, Integer> townHalls,
                   Map<String, Integer> wars, double[] warScore, Map<String, Integer> reforms, Map<String, Integer> events, double lowestStability,
                   int unrestDays, Map<String, Integer> captives, int maxHeld, double maxRatio, Map<String, Double> sultanate,
-                  Map<String, Integer> institutions, Map<String, Double> borders)
+                  Map<String, Integer> institutions, Map<String, Double> borders, Map<String, Double> power)
     {
         double rate(final String cls)
         {
@@ -156,6 +161,34 @@ class FactionSoakTest
      */
     static Report run(final long seed, final int days, final boolean events, final boolean forcedWars, final boolean territory)
     {
+        return run(seed, days, events, forcedWars, territory, false, -1);
+    }
+
+    /**
+     * Balance of Power Phase 4 (docs/power/design.md section 15): {@code power} runs the whole spec 04 pipeline at the end
+     * of each day as the server does after the government day (index, threats, strategies, effects, coalitions) and
+     * the treaties of submission after AI diplomacy; {@code headStart} (a faction index, -1 for none) gives that faction a
+     * large economic head start on day 0 and makes it the "leader" the report follows.
+     */
+    static Report run(final long seed, final int days, final boolean events, final boolean forcedWars, final boolean territory, final boolean power,
+                      final int headStart)
+    {
+        try
+        {
+            return runOnce(seed, days, events, forcedWars, territory, power, headStart);
+        }
+        finally
+        {
+            // static hooks the power pipeline sets, back to their defaults for the other tests
+            com.aexm.colonynations.power.strategy.StrategyEffects.enabled = true;
+            com.aexm.colonynations.diplomacy.Subordination.enabled = true;
+            TerritoryInputs.balanceOfPower = id -> 1.0;
+        }
+    }
+
+    private static Report runOnce(final long seed, final int days, final boolean events, final boolean forcedWars, final boolean territory,
+                                  final boolean power, final int headStart)
+    {
         final Content content = content();
         final WorldState state = new WorldState();
         final List<Nation> factions = new ArrayList<>();
@@ -169,6 +202,15 @@ class FactionSoakTest
         factions.forEach(n -> ids.add(n.id));
         assertEquals(10, state.nations.size());
         assertEquals(45, state.relations.size(), "every pair knows each other");
+        final Nation leader = factions.get(Math.max(0, headStart));
+        if (headStart >= 0)
+        {
+            com.aexm.colonynations.government.Treasury.income(leader, HEAD_START_FUNDS);
+            state.settlement(leader.capital).population += HEAD_START_PEOPLE;
+        }
+        // Balance of Power Phase 4: what the pipeline did (only when on)
+        final Map<String, Double> powerStats = new TreeMap<>();
+        final Set<String> coalitionIds = new java.util.HashSet<>();
 
         final Goals.Settings goalCfg = Goals.Settings.defaults();
         final Network.Settings netCfg = Network.Settings.defaults();
@@ -220,6 +262,7 @@ class FactionSoakTest
         long first = 0;
         long worst = 0;
         long total = 0;
+        Map<String, Adjacency.Counts> touching = Map.of();
         for (long day = 1; day <= days; day++)
         {
             state.day = day;
@@ -291,6 +334,7 @@ class FactionSoakTest
                 }
                 final List<BorderDay.Dispute> disputes = BorderDay.run(state, content, day, BorderEffects.Params.defaults(), counts, (k, a, b) -> true,
                     new SplittableRandom(seed * 104_729 + day), CAP);
+                touching = counts;
                 borders.merge("disputes", (double) disputes.size(), Double::sum);
                 borders.merge("touching pairs (most)", (double) counts.size(), Math::max);
                 borders.merge("touching pair-days", (double) counts.size(), Double::sum);
@@ -314,6 +358,21 @@ class FactionSoakTest
                     cooperative += "complementary".equals(cls) ? 1 : 0;
                 }
                 embargoes += news.kind() == AiDiplomacy.Kind.EMBARGO ? 1 : 0;
+                if (power && news.kind() == AiDiplomacy.Kind.SIGNED && com.aexm.colonynations.diplomacy.Subordination.subordinate(content, news.treaty()))
+                {
+                    powerStats.merge("signed:" + news.treaty(), 1.0, Double::sum);
+                }
+            }
+            if (power)
+            {
+                // DiplomacyService.onNewDay: treaties of submission after the AI's decisions (design 14.3)
+                com.aexm.colonynations.diplomacy.Subordination.enabled = true;
+                final com.aexm.colonynations.diplomacy.Subordination.Day sd = com.aexm.colonynations.diplomacy.Subordination.day(state, content, day, CAP);
+                for (final com.aexm.colonynations.diplomacy.Subordination.Payment pay : sd.payments())
+                {
+                    powerStats.merge("tribute paid", pay.paid(), Double::sum);
+                }
+                powerStats.merge("revolts", (double) sd.revolts().size(), Double::sum);
             }
             // Government Phase 4: wars (own random stream, so the rest of the soak rolls as before).
             final int heldBefore = heldCaptives(state);
@@ -410,6 +469,10 @@ class FactionSoakTest
             {
                 Network.day(state, content, n, netCfg, day, t -> true);
             }
+            if (power)
+            {
+                powerDay(state, content, engine, rules, touching, day, leader, powerStats, coalitionIds);
+            }
             final long dt = System.nanoTime() - t0;
             // Day 1 includes class loading and JIT warm-up of this code; it is reported apart from the later days.
             if (day == 1)
@@ -492,7 +555,146 @@ class FactionSoakTest
         sultanate.replaceAll((k, v) -> Math.round(v * 100) / 100.0);
         return new Report(foundedByGoal, goalDays, expansion, seclusion, unclaimed, signedByClass, pairDays, conflicts, cooperative, raids, embargoes, hostile, first / 1e6, worst / 1e6,
             total / 1e6, goals.toString(), successions, policyEvents, held, means, range, councils, eRange, townHalls, wars, warScore, reforms, fired, lowest,
-            unrestDays, captives, maxHeld, maxRatio, sultanate, institutions, borders);
+            unrestDays, captives, maxHeld, maxRatio, sultanate, institutions, borders, powerStats);
+    }
+
+    /**
+     * Balance of Power Phase 4: one dawn of spec 04 as {@code PowerService} runs it after the government day (index,
+     * threats, strategies, effects, coalitions). Territory sizes and proximity come from the soak's territory engine when
+     * it runs; the capital term uses the straight distance between capitals in chunks x the least chunk cost, within 80
+     * chunks, as a stand-in for the server's capital path search (design section 15). Records what happened.
+     */
+    private static void powerDay(final WorldState state, final Content content, final TerritoryEngine engine, final TerrainRules rules,
+                                 final Map<String, Adjacency.Counts> touching, final long day, final Nation leader, final Map<String, Double> out,
+                                 final Set<String> coalitionIds)
+    {
+        final long t0 = System.nanoTime();
+        final Map<String, Double> land = new HashMap<>();
+        if (engine != null)
+        {
+            final int[] counts = engine.map.counts();
+            for (int i = 0; i < counts.length; i++)
+            {
+                final String f = counts[i] > 0 ? engine.map.faction(i) : null;
+                if (f != null)
+                {
+                    land.merge(f, (double) counts[i], Double::sum);
+                }
+            }
+        }
+        com.aexm.colonynations.power.PowerDay.run(state, content, new com.aexm.colonynations.power.PowerSources.Extras(Map.of(), land, List.of(),
+            (id, e) -> { }), day);
+        final com.aexm.colonynations.power.threat.ThreatDay.Proximity proximity = engine == null ? null : (a, b) -> {
+            final Settlement ca = state.settlement(state.nation(a).capital);
+            final Settlement cb = state.settlement(state.nation(b).capital);
+            final double d = ca == null || cb == null ? Double.POSITIVE_INFINITY : Math.hypot((ca.x - cb.x) / 16.0, (ca.z - cb.z) / 16.0);
+            final double cost = d <= 80 ? d * rules.minCost() : Double.POSITIVE_INFINITY;
+            return BorderEffects.proximity(BorderEffects.Params.defaults(), touching.getOrDefault(BorderDay.key(a, b), Adjacency.Counts.NONE), cost, 0);
+        };
+        final com.aexm.colonynations.power.threat.ThreatDay.Result threats = com.aexm.colonynations.power.threat.ThreatDay.runFull(state, content,
+            proximity, null, day);
+        com.aexm.colonynations.power.strategy.StrategyDay.run(state, content, threats, day);
+        com.aexm.colonynations.power.strategy.StrategyEffects.enabled = true;
+        final com.aexm.colonynations.power.strategy.StrategyEffects.Day effects = com.aexm.colonynations.power.strategy.StrategyEffects.day(state, content,
+            day);
+        for (final com.aexm.colonynations.power.strategy.StrategyEffects.Tribute t : effects.tributes())
+        {
+            out.merge("standing tribute paid", t.amount(), Double::sum);
+        }
+        final Map<String, Double> drives = Map.copyOf(com.aexm.colonynations.power.strategy.StrategyEffects.drives(state, content));
+        TerritoryInputs.balanceOfPower = drives.isEmpty() ? id -> 1.0 : id -> drives.getOrDefault(id, 1.0);
+        for (final com.aexm.colonynations.power.strategy.Coalitions.Change c : com.aexm.colonynations.power.strategy.Coalitions.run(state, content, day))
+        {
+            if (c.kind() == com.aexm.colonynations.power.strategy.Coalitions.Kind.FORMED && coalitionIds.add(c.coalition().id))
+            {
+                out.merge("coalitions formed", 1.0, Double::sum);
+                out.merge(leader.id.equals(c.coalition().target) ? "coalitions formed against the leader" : "coalitions formed against others", 1.0,
+                    Double::sum);
+            }
+        }
+        final double ms = (System.nanoTime() - t0) / 1e6;
+        out.merge("power ms (total)", ms, Double::sum);
+        if (day > 1)
+        {
+            out.merge("power ms (worst day after day 1)", ms, Math::max);
+        }
+        // the state of the day
+        for (final com.aexm.colonynations.power.strategy.StrategyRecord r : state.strategies.values())
+        {
+            out.merge("strategy-days:" + r.strategy, 1.0, Double::sum);
+            if (leader.id.equals(r.target))
+            {
+                out.merge("strategy-days toward the leader:" + r.strategy, 1.0, Double::sum);
+            }
+        }
+        for (final com.aexm.colonynations.power.strategy.Coalition c : state.coalitions)
+        {
+            out.merge(leader.id.equals(c.target) ? "coalition-days against the leader" : "coalition-days against others", 1.0, Double::sum);
+            if (leader.id.equals(c.target))
+            {
+                out.merge("most members against the leader", (double) c.members.size(), Math::max);
+            }
+        }
+        // how threatening the leader looks to the others (why they balance against it or not)
+        int significant = 0;
+        for (final com.aexm.colonynations.power.threat.ThreatRecord r : state.threats.values())
+        {
+            if (leader.id.equals(r.source))
+            {
+                out.merge("highest threat from the leader", r.threat, Math::max);
+                out.merge("highest power term from the leader", r.power, Math::max);
+                out.merge("highest proximity to the leader", r.proximity, Math::max);
+                out.merge("highest intent of the leader", r.intent, Math::max);
+                significant += r.level >= 1 ? 1 : 0;
+            }
+            if (r.level >= 1)
+            {
+                out.merge("highest threat (any pair)", r.threat, Math::max);
+            }
+            out.merge("highest proximity (any pair)", r.proximity, Math::max);
+            out.merge(r.proximity > 0 ? "threat records with proximity (record-days)" : "threat records without proximity (record-days)", 1.0, Double::sum);
+        }
+        out.merge("observers threatened by the leader (most at once)", (double) significant, Math::max);
+        if (day == 1)
+        {
+            final com.aexm.colonynations.power.PowerRecord l1 = state.power.get(leader.id);
+            out.put("leader BoP (day 1)", l1 == null ? -1.0 : Math.round(l1.bop * 100) / 100.0);
+            double other1 = 0;
+            for (final Map.Entry<String, com.aexm.colonynations.power.PowerRecord> e : state.power.entrySet())
+            {
+                other1 = e.getKey().equals(leader.id) ? other1 : Math.max(other1, e.getValue().bop);
+            }
+            out.put("strongest other BoP (day 1)", Math.round(other1 * 100) / 100.0);
+        }
+        final com.aexm.colonynations.power.PowerRecord lp = state.power.get(leader.id);
+        if (lp != null && lp.rank == 1)
+        {
+            out.merge("days the leader ranks first", 1.0, Double::sum);
+        }
+        for (final com.aexm.colonynations.power.PowerRecord p : state.power.values())
+        {
+            assertFalse(Double.isNaN(p.bop) || p.bop < 0 || p.bop > 100, "BoP out of range: " + p.bop);
+        }
+        int vassals = 0;
+        int tributes = 0;
+        for (final com.aexm.colonynations.diplomacy.Treaty t : state.treaties)
+        {
+            vassals += com.aexm.colonynations.diplomacy.Subordination.VASSAL.equals(t.type) ? 1 : 0;
+            tributes += com.aexm.colonynations.diplomacy.Subordination.TRIBUTE.equals(t.type) ? 1 : 0;
+        }
+        out.merge("vassal treaties (most at once)", (double) vassals, Math::max);
+        out.merge("tribute treaties (most at once)", (double) tributes, Math::max);
+        out.put("leader rank (last day)", lp == null ? -1.0 : lp.rank);
+        out.put("leader BoP (last day)", lp == null ? -1.0 : Math.round(lp.bop * 100) / 100.0);
+        double second = 0;
+        for (final Map.Entry<String, com.aexm.colonynations.power.PowerRecord> e : state.power.entrySet())
+        {
+            if (!e.getKey().equals(leader.id))
+            {
+                second = Math.max(second, e.getValue().bop);
+            }
+        }
+        out.put("strongest other BoP (last day)", Math.round(second * 100) / 100.0);
     }
 
     private static int heldCaptives(final WorldState state)
@@ -720,6 +922,65 @@ class FactionSoakTest
         // disputes are rolled at most 0.025 a day per touching pair (D-T12), so they cannot outnumber 0.025 x touching pair-days by much
         final double cap = 0.025 * borders.getOrDefault("touching pair-days", 0.0);
         assertTrue(borders.getOrDefault("disputes", 0.0) <= cap + 4 * Math.sqrt(Math.max(1, cap)), "disputes " + borders + " against a cap of " + cap);
+    }
+
+    /**
+     * Balance of Power Phase 4 (spec 04 roadmap; docs/power/design.md section 15): 200 days, 10 AI factions, one with a
+     * large economic head start (2,000 emeralds and 60 more people in its capital on day 0), territory on, three seeds.
+     * The merchant republic gets it first, each seed once without and once with the Balance of Power pipeline; then the
+     * sultanate, its neighbour with a land-hungry expansion tier, with the pipeline. Reports whether a balancing
+     * coalition forms against the leader, the strategies chosen, wars, treaties and the pipeline's cost.
+     */
+    @Test
+    void twoHundredDaysBalanceOfPowerWithAHeadStart()
+    {
+        final Map<String, Integer> warsOff = new TreeMap<>();
+        final Map<String, Integer> warsOn = new TreeMap<>();
+        final int[] treaties = new int[3];
+        final int[] hostile = new int[3];
+        final Map<String, Double> merchants = new TreeMap<>();
+        final Map<String, Double> sultanate = new TreeMap<>();
+        for (final long seed : new long[] {1, 2, 3})
+        {
+            final Report off = run(seed, 200, true, false, true, false, MERCHANTS);
+            final Report on = run(seed, 200, true, false, true, true, MERCHANTS);
+            final Report sul = run(seed, 200, true, false, true, true, SULTANATE);
+            off.wars().forEach((k, v) -> warsOff.merge(k, v, Integer::sum));
+            on.wars().forEach((k, v) -> warsOn.merge(k, v, Integer::sum));
+            int i = 0;
+            for (final Report r : List.of(off, on, sul))
+            {
+                treaties[i] += r.signedByClass().values().stream().mapToInt(Integer::intValue).sum();
+                hostile[i++] += r.hostilePairs();
+            }
+            System.out.printf("[power-soak] seed %d, head start for the merchant republic: without the pipeline wars %s, treaties %d, hostile pairs %d; "
+                + "with it wars %s, treaties %d, hostile pairs %d, day cost worst %.2f ms; power %s%n", seed, off.wars(), off.signedByClass().values()
+                .stream().mapToInt(Integer::intValue).sum(), off.hostilePairs(), on.wars(), on.signedByClass().values().stream().mapToInt(Integer::intValue)
+                .sum(), on.hostilePairs(), on.worstMs(), on.power());
+            System.out.printf("[power-soak] seed %d, head start for the sultanate (pipeline on): wars %s, treaties %d, hostile pairs %d; power %s%n", seed,
+                sul.wars(), sul.signedByClass().values().stream().mapToInt(Integer::intValue).sum(), sul.hostilePairs(), sul.power());
+            merge(merchants, on.power());
+            merge(sultanate, sul.power());
+            assertTrue(off.power().isEmpty(), "the pipeline ran while off: " + off.power());
+            for (final Report r : List.of(on, sul))
+            {
+                assertTrue(r.power().containsKey("power ms (total)"), "the pipeline did not run: " + r.power());
+                assertTrue(r.power().getOrDefault("power ms (worst day after day 1)", 0.0) < 50, "a Balance of Power day took "
+                    + r.power().get("power ms (worst day after day 1)") + " ms for 10 factions");
+            }
+        }
+        System.out.printf("[power-soak] 3 seeds x 200 days x 10 factions: wars without the pipeline %s, with it %s; treaties %d / %d (sultanate %d); "
+            + "hostile pairs at day 200 %d / %d (sultanate %d)%n", warsOff, warsOn, treaties[0], treaties[1], treaties[2], hostile[0], hostile[1],
+            hostile[2]);
+        System.out.printf("[power-soak] merchant republic ahead: %s%n", merchants);
+        System.out.printf("[power-soak] sultanate ahead: %s%n", sultanate);
+    }
+
+    /** Sums the soak's power counters over seeds; worst, most and highest keep the maximum, last-day and day-1 values the last seed's. */
+    private static void merge(final Map<String, Double> into, final Map<String, Double> from)
+    {
+        from.forEach((k, v) -> into.merge(k, v, k.contains("(worst") || k.contains("(most") || k.startsWith("most ") || k.startsWith("highest ")
+            ? Math::max : k.contains("(last day)") || k.contains("(day 1)") ? (x, y) -> y : Double::sum));
     }
 
     /**
