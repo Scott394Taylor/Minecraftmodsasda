@@ -31,6 +31,8 @@ import java.util.UUID;
  *       {@code abandonMode} RUINS keeps the colony with its buildings and containers in place and protected, "move in"
  *       off, and the members keep their ranks to empty it; REMOVE deletes the colony with
  *       {@code deleteColonyByDimension(id, false, dim)} (buildings stay as plain blocks, hut inventories drop as items).</li>
+ *   <li>chartered (part 3, D-O99): {@link #lift}: the colony leaves the outpost rules ({@code PLACE_HUTS} given back,
+ *       "move in" on); its owner stays the faction's FakePlayer (D-O101).</li>
  * </ul>
  */
 public final class OutpostFates
@@ -53,6 +55,7 @@ public final class OutpostFates
             {
                 case "captured", "ceded", "surrendered" -> handOver(svc, s, svc.state().nation(s.nation));
                 case "abandoned" -> leave(svc, s, NationsConfig.OUTPOST_ABANDON_MODE.get());
+                case "chartered" -> lift(svc, s);
                 default -> {
                 }
             }
@@ -100,6 +103,26 @@ public final class OutpostFates
         svc.markDirty();
         ColonyNations.LOGGER.info("[colonynations] outpost {}: colony {} handed to {} ({} rank(s) taken away)", s.name, colony.getID(), to.id, removed);
         return true;
+    }
+
+    /**
+     * 9.4 for a real colony (part 3): the cap is lifted ({@link OutpostColonies#lift}). The owner stays the faction's
+     * FakePlayer and the members keep their ranks (D-O101: MineColonies looks a player's colony up by owner and expects
+     * one, {@code ColonyManager#getIColonyByOwner}, and {@code CreateColonyMessage} founds a colony only for a player who
+     * owns none, tag v1.21.1-1.1.1420; so the colony is not handed to the Sovereign). Returns false when the colony is
+     * not there.
+     */
+    public static boolean lift(final NationsService svc, final Settlement s)
+    {
+        final IColony colony = RealColonies.colony(s);
+        if (colony == null)
+        {
+            return false;
+        }
+        final int given = OutpostColonies.lift(svc, s, colony);
+        ColonyNations.LOGGER.info("[colonynations] settlement {}: colony {} chartered, the outpost cap lifted ({} rank(s) may place huts again, move in on)",
+            s.name, colony.getID(), Math.max(0, given));
+        return given >= 0;
     }
 
     /**
