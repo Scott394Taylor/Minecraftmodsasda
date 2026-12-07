@@ -972,7 +972,7 @@ paths:
   dawn `MarketDay` sets a simulated town's purchasing power (food, goods and luxury output per person over the needs
   basket at its dawn prices, D-E23) and morale term 10 x h, which `WorldSim` adds; sharing formula ready for 3b.
   `FactionSoakTest` runs the economy dawn (exchange modes, prices) as the server does. R-E24. Next: 3b, citizen trade.
-- Emerald Economy (spec 06) Phase 3b (0.87.0-economy3b, design 20.7): ledger accounts HOUSEHOLD (`h:<sid>|<citizen>`) and
+- Emerald Economy (spec 06) Phase 3b (0.88.0-economy3b, design 20.7): ledger accounts HOUSEHOLD (`h:<sid>|<citizen>`) and
   PAYROLL (`p:<sid>`) in `MoneySupply.total`; `EconomyRecord.households/payroll/citizens/paydays`;
   `core/CitizenTradeService.tick` (after `EconomyService.tick`) runs `CitizenTrade.due` batches (8 adults, L slots a
   minute, per-settlement phase), stalls = `BuildingMarket.getContainers` racks in loaded chunks, seller = payroll
@@ -1239,7 +1239,7 @@ paths:
   unbuilt hut is free to remove). Assets, recipes and names from `capitals_core.py` `write_huts`. `CoreHutsTest` (4),
   GameTest 7 `CoreHutGameTests` (batch `colonynations_corehut`, X 400000 Z -20000). No blueprints until Phase 6
   (R-C61).
-- Capital Settlements (spec 08) Phase 5 part 3 (0.84.0-capitals5b; capitals design 15.15, check list 15.16, D-C66 to
+- Capital Settlements (spec 08) Phase 5 part 3 (0.84.0-capitals5b, PR #102, merged b72a50a, CI green 45 of 45 GameTests; capitals design 15.15, check list 15.16, D-C66 to
   D-C69, R-C63): no new window or payload (D-C66). Pure `capital/CoreView` (slots, elsewhere, unlocks with
   `CoreBuildings.check`, `demolish` rules, `value` format, `PERCENT` keys) and `core/CoreViews` (rows; page `capital` =
   `CoreViews.TAB`, own faction only, not a tab button: `FactionPanelService.detail` accepts it and routes
@@ -1252,5 +1252,23 @@ paths:
   (`gui/core_info.xml`; "Open in the Faction panel" -> `WindowFactions.openOn(faction, "capital")`), producer
   `CapitalHutModules.CORE_INFO` (key `colonynations_core_info`, after the housing modules) on the Palace and every core
   hut. `CoreViewTest` (3); GameTest 7 stages PAGE and DEMOLISHED. Phase 5 complete; next Phase 6 (blueprints).
+- Capital Settlements (spec 08) Phase 6 part 1, the core buildings' blueprints (0.86.0-capitals6, PR pending, CI
+  pending; capitals design 15.17, D-C70 to D-C72, R-C64 to R-C66): one neutral `default` plan per core building (game
+  choice, no historical claim; documented forms wait for part 2, D-C70). `tools/capitalgen`: `huts.py` `CORE_WORK`
+  (jobs in the datapack's order, a work block per job, D-C71; `CAPITAL`, `CORE`, `work_block`, `work_blocks`,
+  `is_core`), `layout.py` picks a work block per worker slot, `archetypes.py` `core_*` and `CORE_DEFAULTS`,
+  `generate.py` `path_of` writes `core/`, `selftest.py` 14 self-tests. 225 blueprints (15 x 3 packs x 5 levels, V1 to
+  V7 on attempt 0) in the capital huts' packs under `capitals_<theme>/core/<building without underscores>/default/`
+  (D-C72); 615 digests, the 390 older ones unchanged. Java: `capital/CoreHuts.FORMS` and `path(core, form, level)`,
+  `capital preview` takes the core ids, `CapitalHutsTest` (615 paths), GameTest `theCoreBlueprintsLoadFromTheJar`
+  (batch `colonynations_coreblueprints`). R-C61 resolved.
+- Capital Settlements (spec 08) Phase 6 part 2, documented forms of the core buildings (0.86.0-capitals6, same PR as
+  part 1, PR pending, CI pending; capitals design 15.19, D-C73, R-C67): a government form only where HB 21 quotes a
+  physical description with a source id AND the government unlocks the building (`core_unlocks/<gov>.json`); sizes and
+  part order are game choices. `archetypes.py` `CORE_FORMS` (functions `<gov>_<building>`): 21 forms, 315 blueprints (V1
+  to V7 on attempt 0), 930 digests, the 615 older unchanged; not built: design 15.19. Self-test checks each form's
+  building is unlocked (O5 as "basis-outposts O5"). `CoreHuts.FORMS` = default first, then governments; new
+  `CoreHuts.form(core, government)` (else default; for Phase 7's AI builder); `CapitalHutsTest` 930 paths; GameTest
+  `theCoreBlueprintsLoadFromTheJar` loads 540. No new codex text (D-C59). Phase 6 complete; next Phase 7.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

@@ -268,7 +268,7 @@
   "colonynations.command.capital.preview_loading": "Loading %1$s from %2$s...",
   "colonynations.command.capital.preview_missing": "The blueprint %2$s could not be read from %1$s.",
   "colonynations.command.capital.preview_pasted": "Pasting %1$s from %2$s at %3$s (%4$s blocks).",
-  "colonynations.command.capital.preview_unknown": "No capital blueprint for hut %1$s, form %2$s, theme %3$s. Huts: %4$s. Themes: %5$s.",
+  "colonynations.command.capital.preview_unknown": "No capital blueprint for building %1$s, form %2$s, theme %3$s. Buildings: %4$s. Themes: %5$s.",
   "colonynations.command.capital.set": "%1$s is now the capital of %2$s.",
   "colonynations.command.capital.set_failed": "%1$s cannot become the capital of %2$s: it must be one of its standing settlements and not already its capital.",
   "colonynations.command.diplomacy.answer": "%1$s on %2$s: %3$s Score %4$s = terms %5$s + relation %6$s + needs %7$s - risk %8$s - bar %9$s",
