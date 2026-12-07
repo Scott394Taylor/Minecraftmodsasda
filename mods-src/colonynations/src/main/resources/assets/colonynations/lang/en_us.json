@@ -105,6 +105,7 @@
   "colonynations.command.power.now": "Balance of Power worked out for %1$s factions in %2$s ms.",
   "colonynations.command.power.off": "Balance of Power is switched off (config power.enabled).",
   "colonynations.command.power.pair_opportunity": "an opportunity",
+  "colonynations.command.power.pair_runaway": "a runaway leader",
   "colonynations.command.power.pair_threat": "a threat",
   "colonynations.command.power.perceive": "%1$s sees %2$s at about %3$s (%4$s to %5$s): %6$s, error up to %7$s, bias %8$s; true value %9$s.",
   "colonynations.command.power.perceive_none": "No estimate: %1$s has no Balance of Power yet.",

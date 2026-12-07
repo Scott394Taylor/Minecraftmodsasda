@@ -23,8 +23,8 @@ import java.util.Set;
 
 /**
  * Each dawn, right after the threats (docs/power/design.md section 12.5): every AI faction picks a strategy toward each
- * faction it feels as a significant or severe threat, and Opportunist or Hegemonic toward a weaker or distracted
- * neighbour (reading D-P21). Saves the choices in {@code WorldState.strategies} and reports changes, which the server
+ * faction it feels as a significant or severe threat, Opportunist or Hegemonic toward a weaker or distracted
+ * neighbour (reading D-P21), and Balance toward a runaway leader however distant and peaceful (D-P40, section 12.6). Saves the choices in {@code WorldState.strategies} and reports changes, which the server
  * posts as {@code StrategyChangedEvent}. Pure.
  */
 public final class StrategyDay
@@ -105,11 +105,12 @@ public final class StrategyDay
         final Strategies.Situation x = situation(s, w, ix, a, b, r);
         final boolean opportunity = !x.threatPair() && x.proximity() >= s.neighbour
             && (Strategies.superiority(s, x.ownBop(), x.perceivedBop()) > 0 || x.distraction() > 0);
-        if (!x.threatPair() && !opportunity)
+        final boolean runaway = !x.threatPair() && x.runaway() > 0;
+        if (!x.threatPair() && !opportunity && !runaway)
         {
             return null;
         }
-        final EnumSet<Strategy> candidates = Strategies.candidates(x.threatPair());
+        final EnumSet<Strategy> candidates = Strategies.candidates(x.threatPair(), opportunity, runaway);
         final List<String> blocked = new ArrayList<>();
         final boolean keepsWord = Wars.keepsWord(w.content, a);
         if (keepsWord)
@@ -140,7 +141,8 @@ public final class StrategyDay
         final Strategy current = old == null ? null : old.strategy();
         final Strategy chosen = Strategies.keepOrSwitch(s, current, old == null ? day : old.sinceDay, old == null ? r.threat : old.threatAtChoice,
             scores, r.threat, day);
-        if (chosen == null || (opportunity && scores.getOrDefault(chosen, 0.0) < s.opportunityMin))
+        // a faction that is no threat (an opportunity or a runaway leader) needs the score to be worth acting on
+        if (chosen == null || (!x.threatPair() && scores.getOrDefault(chosen, 0.0) < s.opportunityMin))
         {
             return null;
         }
@@ -155,6 +157,7 @@ public final class StrategyDay
         rec.threat = r.threat;
         rec.score = round(scores.get(chosen));
         rec.threatPair = x.threatPair();
+        rec.runaway = round(x.runaway());
         rec.protector = chosen == Strategy.BALANCE && Strategies.weakness(s, x.power()) > 0;
         for (final Map.Entry<Strategy, Double> e : scores.entrySet())
         {
@@ -193,7 +196,7 @@ public final class StrategyDay
             }
         }
         return new Strategies.Situation(r.threat, r.level >= 1, r.power, r.proximity, r.intent, ownBop, r.perceivedBop, distraction,
-            partners(w, ix, a.id, b.id), othersExposed(ix, a.id, b.id, r.proximity));
+            partners(w, ix, a.id, b.id), othersExposed(ix, a.id, b.id, r.proximity), ix.runaway(a.id, b.id));
     }
 
     /** The trend shows from traders' reports up (design 10.4, D-P15). */
@@ -202,7 +205,10 @@ public final class StrategyDay
         return Intel.TRADE.id().equals(intel) || Intel.ALLIANCE.id().equals(intel);
     }
 
-    /** A has an ally or defensive-pact partner (other than B), or a contact that also feels B as a significant threat. */
+    /**
+     * A has an ally or defensive-pact partner (other than B), or a contact that also feels B as a significant threat or
+     * sees it as a runaway leader (D-P40).
+     */
     static boolean partners(final ThreatDay.World w, final Index ix, final String a, final String b)
     {
         for (final String p : ix.bound.getOrDefault(a, Set.of()))
@@ -215,6 +221,13 @@ public final class StrategyDay
         for (final Index.Felt f : ix.feltBy.getOrDefault(b, List.of()))
         {
             if (!f.observer().equals(a) && w.state.relation(a, f.observer()) != null)
+            {
+                return true;
+            }
+        }
+        for (final String o : ix.runawayFor.getOrDefault(b, Set.of()))
+        {
+            if (!o.equals(a) && w.state.relation(a, o) != null)
             {
                 return true;
             }
@@ -259,11 +272,16 @@ public final class StrategyDay
         final Map<String, List<Felt>> feltBy = new HashMap<>();
         /** Alliance and defensive-pact partners per faction. */
         final Map<String, Set<String>> bound = new HashMap<>();
+        /** Runaway factor per pair (key {@link StrategyRecord#key}; only pairs above 0) and who sees each target so (D-P40). */
+        final Map<String, Double> runaway = new HashMap<>();
+        final Map<String, Set<String>> runawayFor = new HashMap<>();
 
         public Index(final WorldState state, final ThreatDay.Result threats)
         {
-            for (final List<ThreatRecord> list : threats.all().values())
+            final ThreatDef.StrategySettings s = threats.world().content.threat().strategy;
+            for (final Map.Entry<String, List<ThreatRecord>> e : threats.all().entrySet())
             {
+                final List<ThreatRecord> list = e.getValue();
                 for (final ThreatRecord r : list)
                 {
                     if (r.level >= 1)
@@ -271,6 +289,7 @@ public final class StrategyDay
                         feltBy.computeIfAbsent(r.source, k -> new ArrayList<>()).add(new Felt(r.observer, r.proximity));
                     }
                 }
+                runaways(state, s, e.getKey(), list);
             }
             final long day = threats.world().day;
             for (final Treaty t : state.treaties)
@@ -280,6 +299,49 @@ public final class StrategyDay
                     bound.computeIfAbsent(t.a, k -> new HashSet<>()).add(t.b);
                     bound.computeIfAbsent(t.b, k -> new HashSet<>()).add(t.a);
                 }
+            }
+        }
+
+        /** The runaway factor of {@code target} in {@code observer}'s eyes (0 when it is not a runaway leader). */
+        public double runaway(final String observer, final String target)
+        {
+            return runaway.getOrDefault(StrategyRecord.key(observer, target), 0.0);
+        }
+
+        /**
+         * D-P40: the faction the observer estimates strongest is a runaway leader when it is at least runawayFrom times the
+         * next strongest the observer knows, the observer's own exact BoP included. It needs a third faction: with only
+         * the target known, that is a stronger neighbour, not a leader of a field.
+         */
+        private void runaways(final WorldState state, final ThreatDef.StrategySettings s, final String observer, final List<ThreatRecord> list)
+        {
+            if (s.runawayFrom <= 0 || list.size() < 2)
+            {
+                return;
+            }
+            ThreatRecord top = null;
+            double second = 0;
+            for (final ThreatRecord r : list)
+            {
+                if (top == null || r.perceivedBop > top.perceivedBop)
+                {
+                    if (top != null)
+                    {
+                        second = Math.max(second, top.perceivedBop);
+                    }
+                    top = r;
+                }
+                else
+                {
+                    second = Math.max(second, r.perceivedBop);
+                }
+            }
+            final PowerRecord own = state.power.get(observer);
+            final double v = Strategies.runaway(s, top.perceivedBop, Math.max(second, own == null ? 0 : own.bop));
+            if (v > 0)
+            {
+                runaway.put(StrategyRecord.key(observer, top.source), v);
+                runawayFor.computeIfAbsent(top.source, k -> new HashSet<>()).add(observer);
             }
         }
     }

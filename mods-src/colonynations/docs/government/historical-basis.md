@@ -969,6 +969,37 @@ this section (December 2026). Every event below falls within the model's period 
 - B17 Wikipedia, "Second Peace of Thorn (1466)" (cites Friedrich 2011, pp. 19-20; Magocsi 2018, p. 31; Górski 1949). https://en.wikipedia.org/wiki/Second_Peace_of_Thorn_(1466)
 - B18 *The Columbia Encyclopedia*, 6th ed., "Kutná Hora" (via Encyclopedia.com). https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/kutna-hora
 
+### Balancing a runaway leader (D-P40)
+
+Scott decided on 2026-12-07 that a faction far ahead of all others draws Balance from the factions that know it, even
+when it is distant and peaceful (D-P40; docs/power/design.md section 12.6). The rule carries no government weight and
+claims nothing about any one model. B19 and B20 were opened and read for this subsection (2026-12-07). Matching a
+source to a rule is a reading of the source, not the source's own words.
+
+| Game rule (design 12.6, 13.3) | Sources | Fit | What the sources document |
+|---|---|---|---|
+| Balance against the strongest faction as such, also by a faction far from it, through defensive treaties among the balancers | B19 | partial (labeled) | Crowe's memorandum on British relations with France and Germany: "The only check on the abuse of political predominance derived from such a position" ... "combination of several countries forming leagues of defence." ... "The equilibrium established by such a grouping of forces is technically known as the balance of power" ... "it has become almost an historical truism to identify England's secular policy with the maintenance of this balance" ... "opposed to the political dictatorship of the strongest single, State or group at a given time." (B19). It supports balancing against the strongest power as such, by a distant (insular) power, through leagues of defence. Partial: one memorandum, about one state's policy, 1907 |
+| Keeping a balance of power as an explicit aim | B20 | partial (labeled) | Article 2 of the Hispano-British peace of 13 July 1713 "literally stipulated that peace in Europe could only be sustained if the balance of power were preserved." (B20). It supports the balance of power as an explicit aim in treaty practice. Partial: one treaty clause, read through a blog article, not the treaty text |
+
+Contrast: the module's threat rule follows Walt's balance of threat (docs/power/ground-truth.md section 3): states
+balance against threats (power, geographic proximity, offensive capability and perceived intentions), not against
+power alone. The runaway-leader rule departs from that on purpose. It is a simplification chosen for game play (Scott's
+decision), not a claim that states balanced by power alone.
+
+Game balance, not history (`UNVERIFIED` as history; spec 00 Rule 1):
+- **The thresholds**: a leader counts from 1.5 times the next strongest faction the observer knows, with the full pull
+  from 2.5 times. Neither source gives a ratio.
+- **A third faction**: the observer must know a faction besides the leader. A game rule.
+- **The one-tier relief**: a defensive pact or alliance between two factions balancing the same target needs one
+  standing tier less (design 13.3). A reading of spec 04 section 4 and game balance; the fragments quoted from B19 say
+  nothing about how readily such leagues were made.
+
+**Sources**
+- B19 Eyre Crowe, "Memorandum on the Present State of British Relations with France and Germany", 1 January 1907
+  (Wikisource; date from GHDI). https://en.wikisource.org/wiki/Memorandum_on_the_Present_State_of_British_Relations_with_France_and_Germany ;
+  https://germanhistorydocs.org/en/wilhelmine-germany-and-the-first-world-war-1890-1918/perceptions-of-german-foreign-policy-in-england-january-1-1907
+- B20 Randall Lesaffer, "The peace of Utrecht and the balance of power", OUP blog, 10 November 2014. https://blog.oup.com/2014/11/utrecht-peace-treaty-balance-power-europe/
+
 <a id="basis-submission"></a>
 ## 17. Tribute and vassal treaties (Balance of Power, spec 04 Phase 3c)
 

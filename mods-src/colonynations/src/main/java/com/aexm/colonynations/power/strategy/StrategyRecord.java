@@ -26,10 +26,15 @@ public final class StrategyRecord
     public long day = -1;
     public double threat;
     public double score;
-    /** True when the target is a threat (significant or severe); false for an opportunity (a weaker or distracted neighbour). */
+    /**
+     * True when the target is a threat (significant or severe); false for an opportunity (a weaker or distracted
+     * neighbour) or a runaway leader that is no threat ({@link #runaway} above 0).
+     */
     public boolean threatPair = true;
     /** Balance chosen by a very weak faction: it seeks a protector rather than arming against the threat itself. */
     public boolean protector;
+    /** How far the target runs ahead of every other faction the observer knows, 0..1 (D-P40); above 0 for a runaway leader. */
+    public double runaway;
     /** Every candidate strategy's score that day (design 12.3), for the command and the panel. */
     public Map<String, Double> scores = new LinkedHashMap<>();
     /** Every strategy's fit to the situation that day, 0..1 (design 12.2). */

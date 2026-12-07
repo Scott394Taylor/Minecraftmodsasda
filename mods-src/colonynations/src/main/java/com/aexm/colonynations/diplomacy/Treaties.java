@@ -134,6 +134,12 @@ public final class Treaties
             {
                 return neediest;
             }
+
+            @Override
+            public boolean commonBalance()
+            {
+                return com.aexm.colonynations.power.strategy.StrategyEffects.commonBalance(state, x, y);
+            }
         };
     }
 

@@ -94,6 +94,8 @@
         "lowBop": {"type": "number", "minimum": 0, "maximum": 100},
         "hegemonyFrom": {"type": "number", "minimum": 1, "maximum": 20},
         "hegemonyFull": {"type": "number", "minimum": 1, "maximum": 50},
+        "runawayFrom": {"type": "number", "minimum": 0, "maximum": 20, "description": "D-P40: a faction at least this many times the strongest other one the observer knows is a runaway leader; 0 switches the rule off"},
+        "runawayFull": {"type": "number", "minimum": 1, "maximum": 50, "description": "D-P40: the runaway pull is full from this many times"},
         "neighbour": {"type": "number", "minimum": 0, "maximum": 1},
         "opportunityMin": {"type": "number", "minimum": 0, "maximum": 10},
         "partnerShare": {"type": "number", "minimum": 0, "maximum": 1},
@@ -178,7 +180,8 @@
         "coalition": {
           "type": "object",
           "properties": {
-            "minMembers": {"type": "integer", "minimum": 2, "maximum": 100}
+            "minMembers": {"type": "integer", "minimum": 2, "maximum": 100},
+            "relief": {"type": "array", "items": {"type": "string"}, "description": "D-P40: treaty ids that need one standing tier less between factions balancing the same target"}
           },
           "additionalProperties": false
         }

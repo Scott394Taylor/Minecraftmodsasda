@@ -99,7 +99,9 @@ public final class PowerCommands
         {
             say(ctx, "colonynations.command.power.strategy_row", name(svc, r.target) + " (" + r.target + ")", strategyName(r),
                 String.format(Locale.ROOT, "%.3f", r.score), r.sinceDay, pct(r.threat),
-                Component.translatable(r.threatPair ? "colonynations.command.power.pair_threat" : "colonynations.command.power.pair_opportunity"));
+                Component.translatable(r.threatPair ? "colonynations.command.power.pair_threat"
+                    : r.runaway > 0 && r.strategy() == com.aexm.colonynations.power.strategy.Strategy.BALANCE
+                    ? "colonynations.command.power.pair_runaway" : "colonynations.command.power.pair_opportunity"));
         }
         // Phase 3b (design section 13): what the strategies do to the faction today
         final com.aexm.colonynations.nation.Nation n = svc.state().nation(id);
