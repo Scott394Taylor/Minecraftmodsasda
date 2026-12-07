@@ -221,6 +221,22 @@ public final class Outposts
         return e == null ? 0 : e.maxLevel;
     }
 
+    /**
+     * Design 6 step 3 (Phase 3c): one more person comes from the parent when a counted hut has an empty job that no idle
+     * person in the outpost can take, and the outpost is below its population cap.
+     */
+    public static boolean wantsPerson(final int people, final int cap, final int emptyJobs, final int idle)
+    {
+        return people < cap && emptyJobs > Math.max(0, idle);
+    }
+
+    /** Design 6 step 3: the parent sends one person only while it keeps {@code settlers.parentKeeps} (5) after it. */
+    public static boolean parentCanSend(final Content content, final int parentPeople)
+    {
+        final int keeps = content == null ? 5 : content.outpostRules().settlers.parentKeeps;
+        return parentPeople - 1 >= keeps;
+    }
+
     /** Population an outpost keeps (design section 6; spec default 8); unlimited for other settlements. */
     public static int populationCap(final Settlement s)
     {

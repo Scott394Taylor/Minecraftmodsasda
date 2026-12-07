@@ -6,6 +6,13 @@
       "ascent": 7,
       "height": 8,
       "chars": [""]
+    },
+    {
+      "type": "bitmap",
+      "file": "colonynations:font/outpost.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [""]
     }
   ]
 }

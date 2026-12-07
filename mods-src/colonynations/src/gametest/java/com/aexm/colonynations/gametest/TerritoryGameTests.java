@@ -714,8 +714,21 @@ public final class TerritoryGameTests
             {
                 Diplomacy.learn(na, viewer, Diplomacy.MET);
                 Diplomacy.learn(nb, viewer, Diplomacy.HEARD);
+                // Outposts Phase 3c (design 13, roadmap 3c): one outpost each for the met and the unmet faction; only the met
+                // faction's reaches the viewer, as a walled-outpost marker.
+                outpostA = testOutpost(na, "cnt_outpost_a", 64);
+                outpostB = testOutpost(nb, "cnt_outpost_b", -64);
                 final TerritorySync.Simulation one = svc.territory().sync().simulate(viewer, dim, ax, cz, 600);
                 check(one.palette().equals(List.of(fa)), "a viewer who met only " + fa + " (and heard of " + fb + ") got palette " + one.palette());
+                if (outpostA != null && outpostB != null)
+                {
+                    check(one.markers().stream().anyMatch(m -> m.outpost() && m.faction() == 1 && outpostA.name.equals(m.name())),
+                        "the met faction's outpost has no outpost marker: " + one.markers());
+                    check(one.markers().stream().noneMatch(m -> outpostB.name.equals(m.name()) || m.faction() != 1),
+                        "the payload names the unmet faction's outpost or another faction: " + one.markers());
+                    note("sync: outpost markers for a viewer who met 1 of 3 factions: " + one.markers().stream().filter(m -> m.outpost()).count()
+                        + " (own outpost of the met faction), none of the unmet faction's");
+                }
                 final Map<Long, int[]> held = regions(one);
                 int shownA = 0;
                 for (int x = ax - 40; x <= tx + 40; x++)
@@ -746,6 +759,12 @@ public final class TerritoryGameTests
                 Diplomacy.learn(nb, viewer, Diplomacy.MET);
                 final TerritorySync.Simulation two = svc.territory().sync().simulate(viewer, dim, ax, cz, 600);
                 check(two.palette().size() == 2 && two.palette().containsAll(List.of(fa, fb)), "palette after meeting both: " + two.palette());
+                if (outpostB != null)
+                {
+                    final int b2 = two.palette().indexOf(fb) + 1;
+                    check(two.markers().stream().anyMatch(m -> m.outpost() && m.faction() == b2 && outpostB.name.equals(m.name()) && m.approx()),
+                        "after meeting " + fb + " its outpost is not an approximate outpost marker: " + two.markers());
+                }
                 final Map<Long, int[]> held2 = regions(two);
                 final int ib = two.palette().indexOf(fb) + 1;
                 final int bx = (X + GAP) >> 4;
@@ -770,7 +789,51 @@ public final class TerritoryGameTests
                         n.insight.remove(viewer);
                     }
                 }
+                for (final Settlement o : new Settlement[] {outpostA, outpostB})
+                {
+                    if (o != null)
+                    {
+                        state.settlements.remove(o.id);
+                        state.outposts.remove(o.id);
+                        final Nation n = state.nation(o.nation);
+                        if (n != null)
+                        {
+                            n.settlements.remove(o.id);
+                        }
+                    }
+                }
             }
+        }
+
+        private Settlement outpostA;
+        private Settlement outpostB;
+
+        /** A simulated outpost of {@code n}, {@code dx} blocks east of its capital (Outposts Phase 3c marker check). */
+        private Settlement testOutpost(final Nation n, final String id, final int dx)
+        {
+            final Settlement cap = n == null ? null : state.settlement(n.capital);
+            if (cap == null)
+            {
+                return null;
+            }
+            final Settlement o = new Settlement();
+            o.id = id;
+            o.name = n.name + " Test Outpost";
+            o.nation = n.id;
+            o.dimension = cap.dimension;
+            o.x = cap.x + dx;
+            o.z = cap.z + 32;
+            o.kind = com.aexm.colonynations.outpost.Outposts.KIND;
+            o.role = com.aexm.colonynations.outpost.Outposts.ROLE;
+            o.tier = com.aexm.colonynations.settlement.SettlementTier.HAMLET;
+            o.state = SettlementState.ABSTRACT;
+            o.population = 3;
+            final com.aexm.colonynations.outpost.OutpostRecord r = new com.aexm.colonynations.outpost.OutpostRecord();
+            r.parent = cap.id;
+            state.settlements.put(id, o);
+            state.outposts.put(id, r);
+            n.settlements.add(id);
+            return o;
         }
 
         /**
