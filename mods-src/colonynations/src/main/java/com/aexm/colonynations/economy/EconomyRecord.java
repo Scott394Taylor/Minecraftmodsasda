@@ -53,6 +53,13 @@ public final class EconomyRecord
     /** Per faction id: the government its mode was last read for, and a reform transition while one runs. */
     public Map<String, ModeState> modes = new LinkedHashMap<>();
 
+    // Phase 2b (design 9.2): prices
+    /** Per settlement id, per resource: the price each dawn, oldest first, at most {@code historyDays}. */
+    public Map<String, Map<String, List<Double>>> priceHistory = new LinkedHashMap<>();
+    /** "settlement|resource" keys whose spike was reported and has not yet fallen back below the mean. */
+    public java.util.Set<String> spiking = new java.util.LinkedHashSet<>();
+    public long lastPriceDay = -1;
+
     /** A faction's exchange-mode state: the government seen at the last dawn and the transition it started. */
     public static final class ModeState
     {
@@ -135,5 +142,9 @@ public final class EconomyRecord
         counts.values().removeIf(java.util.Objects::isNull);
         if (modes == null) modes = new LinkedHashMap<>();
         modes.values().removeIf(m -> m == null || m.government == null);
+        if (priceHistory == null) priceHistory = new LinkedHashMap<>();
+        priceHistory.values().removeIf(java.util.Objects::isNull);
+        priceHistory.values().forEach(h -> h.values().removeIf(java.util.Objects::isNull));
+        if (spiking == null) spiking = new java.util.LinkedHashSet<>();
     }
 }

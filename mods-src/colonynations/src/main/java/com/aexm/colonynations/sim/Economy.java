@@ -168,6 +168,7 @@ public final class Economy
             final double surplus = Math.max(0, stock - c * SURPLUS_DAYS);
             s.lastNeed.put(r.id(), MathUtil.round2(need));
             s.lastSurplus.put(r.id(), MathUtil.round2(surplus));
+            s.lastOutput.put(r.id(), MathUtil.round2(p));
         }
 
         // Morale target (docs/02): 60 base, +20 food secure, -40 starving, housing +-, luxury +5, outside effects.

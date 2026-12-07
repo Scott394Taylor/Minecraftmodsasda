@@ -41,8 +41,17 @@ public final class Prices
         };
     }
 
+    /**
+     * The market factor. With the Emerald Economy on, today's factor from its price formula (design 9.3, set each dawn
+     * in {@link Settlement#priceFactor}); otherwise, or before the first dawn, the need/surplus formula above.
+     */
     public static double marketMultiplier(final Settlement s, final Resource r, final double elasticity)
     {
+        final Double f = s.priceFactor == null ? null : s.priceFactor.get(r.id());
+        if (f != null && !f.isNaN())
+        {
+            return f;
+        }
         final double use = consumption(s, r);
         final double surplusShare = Math.min(1, s.surplus(r) / (EconomyRules.SURPLUS_DAYS * use + 1));
         return MathUtil.clamp(1 + elasticity * s.need(r) - elasticity * surplusShare, 0.5, 2.0);
