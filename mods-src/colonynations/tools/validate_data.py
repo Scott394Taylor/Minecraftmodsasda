@@ -29,6 +29,7 @@ FOLDERS = {
     "bop_weights": "bop_weights", "threat_coefficients": "threat_coefficients", "trait_modifiers": "trait_modifiers",
     "strategy_weights": "strategy_weights",
     "outpost_rules": "outpost_rules", "outpost_buildings": "outpost_buildings",
+    "traditions": "tradition",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -614,8 +615,84 @@ def content_rule_selftest():
         assert person_item(i) is None, f"self-test: item wrongly caught: {i}"
 
 
+QUOTE = re.compile(r'["\u201c\u2018]([^"\u201c\u201d\u2018\u2019]+)["\u201d\u2019]')
+VERSE = re.compile(r"\b\d{1,3}:\d{1,3}\b")
+
+
+def scripture_like(text):
+    """Religion (design 11.3): a chapter-and-verse reference, or a quotation of more than 12 words. A heuristic: it cannot
+    prove that a text quotes no scripture (R-R18); the codex is written as description, never as quotation."""
+    if VERSE.search(text):
+        return "a chapter-and-verse reference"
+    for q in QUOTE.findall(text):
+        if len(q.split()) > 12:
+            return "a quotation of more than 12 words"
+    return None
+
+
+def religion_checks(mod_dir, data, lang, need):
+    """Religion (spec 07; docs/religion/design.md sections 2.3 and 11.3): every basis names an anchor of Historical Basis
+    section 20 and F ids that its own subsection cites and the source list holds; each government has exactly one state
+    religion; missionary and apostle rows only for universalizing or mixed traditions and only for their own governments;
+    lang names; no scripture-like text in the religion lang values."""
+    path = os.path.join(mod_dir, "docs", "religion", "historical-basis.md")
+    basis = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+    need(basis, "religion: docs/religion/historical-basis.md missing")
+    sources = set(re.findall(r"^- (F\d+) ", basis, re.M))
+
+    def cites(where, one):
+        parts = one.split(" ")
+        anchor, ids = parts[0], parts[1:]
+        mark = f'<a id="{anchor}"></a>'
+        need(mark in basis, f"{where}: Historical Basis anchor {anchor} not found")
+        section = basis.split(mark, 1)[1].split('<a id="basis-', 1)[0] if mark in basis else ""
+        for f in ids:
+            need(f in sources, f"{where}: {f} is not in section 20's source list")
+            need(re.search(rf"\b{f}\b", section), f"{where}: {anchor} does not cite {f}")
+
+    owner = {}
+    for tid, t in data["traditions"].items():
+        where = f"tradition {tid}"
+        need(t["basis"] == f"basis-religion-{tid}", f"{where}: basis must be basis-religion-{tid}")
+        need(f'<a id="basis-religion-{tid}"></a>' in basis, f"{where}: no subsection in Historical Basis section 20")
+        for gov, b in t["governments"].items():
+            need(gov in data["governments"], f"{where}: unknown government {gov}")
+            need(gov not in owner, f"{where}: government {gov} already has the state religion {owner.get(gov)}")
+            owner[gov] = tid
+            cites(f"{where} government {gov}", b)
+        spreads = t["type"] in ("universalizing", "mixed")
+        for group in ("missionary", "apostle"):
+            for gov, role in t[group].items():
+                need(spreads, f"{where}: {group} row for an ethnic tradition (design 2.3 rule 2)")
+                need(gov in t["governments"], f"{where}: {group} row for {gov}, which does not follow it")
+        for group in ("clergy", "missionary", "apostle"):
+            for gov, role in t[group].items():
+                # Clergy may also carry variants that are not government ids (senior, female, shrine: design 4.2).
+                ok = gov == "default" or gov in t["governments"] or (group == "clergy" and gov not in data["governments"])
+                need(ok, f"{where}: {group} row for {gov}, which does not follow it")
+                need(role["title"] in lang, f"{where}: no lang text for {role['title']}")
+                cites(f"{where} {group} {gov}", role["basis"])
+        for other in t["compatibility"]:
+            need(other in data["traditions"] and other != tid, f"{where}: compatibility with unknown tradition {other}")
+        for key in (t["name"], t["generic"], t["codex"], f"colonynations.religion.type.{t['type']}"):
+            need(key in lang, f"{where}: no lang text for {key}")
+    for gov in data["governments"]:
+        need(gov in owner, f"government {gov}: no state religion (design 2.2)")
+    for key, text in lang.items():
+        if key.startswith(("colonynations.religion.", "colonynations.codex.religion.")):
+            bad = scripture_like(text)
+            need(not bad, f"lang {key}: {bad} (design 11.3: describe, never quote scripture)")
+
+
+def scripture_selftest():
+    assert scripture_like("see John 3:16") is not None
+    assert scripture_like('he said "one two three four five six seven eight nine ten eleven twelve thirteen"') is not None
+    assert scripture_like('the "Opet festival" at Thebes, 1215 and 1419-21') is None
+
+
 def main(mod_dir):
     content_rule_selftest()
+    scripture_selftest()
     res = os.path.join(mod_dir, "src", "main", "resources")
     data_dir = os.path.join(res, "data", "colonynations", "colonynations")
     lang = load(os.path.join(res, "assets", "colonynations", "lang", "en_us.json"))
@@ -660,6 +737,7 @@ def main(mod_dir):
     power_checks(data, lang, need)
     strategy_checks(mod_dir, data, lang, need)
     outpost_checks(data, lang, need)
+    religion_checks(mod_dir, data, lang, need)
     content_rule_checks(data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):

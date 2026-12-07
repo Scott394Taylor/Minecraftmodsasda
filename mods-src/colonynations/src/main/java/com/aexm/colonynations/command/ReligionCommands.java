@@ -1,0 +1,188 @@
+package com.aexm.colonynations.command;
+
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.core.DiplomacyService;
+import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.core.ReligionService;
+import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.religion.Religion;
+import com.aexm.colonynations.religion.ReligionDay;
+import com.aexm.colonynations.religion.ReligionRecord;
+import com.aexm.colonynations.settlement.Settlement;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * {@code /colonynations religion ...} (Religion, spec 07, Phase 1; admin, docs/religion/design.md section 9.3): a
+ * faction's state religion, policy, share and Stability term with its settlements' make-up; one settlement; the number
+ * of citizens with a record; run today's religion day now; set a faction's state religion.
+ */
+public final class ReligionCommands
+{
+    private ReligionCommands()
+    {
+    }
+
+    static LiteralArgumentBuilder<CommandSourceStack> node()
+    {
+        return Commands.literal("religion").requires(s -> s.hasPermission(2))
+            .then(Commands.literal("faction").then(Commands.argument("faction", StringArgumentType.word()).executes(ReligionCommands::faction)))
+            .then(Commands.literal("town").then(Commands.argument("id", StringArgumentType.word()).executes(ReligionCommands::town)))
+            .then(Commands.literal("citizens").executes(ReligionCommands::citizens))
+            .then(Commands.literal("now").executes(ReligionCommands::now))
+            .then(Commands.literal("set").then(Commands.argument("faction", StringArgumentType.word())
+                .then(Commands.argument("tradition", StringArgumentType.word()).executes(ReligionCommands::set))));
+    }
+
+    private static NationsService service(final CommandContext<CommandSourceStack> ctx)
+    {
+        if (!NationsConfig.loaded() || !NationsConfig.ENABLED.get() || !Religion.settings.enabled())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.religion.off"));
+            return null;
+        }
+        return NationsService.of(ctx.getSource().getServer());
+    }
+
+    private static void say(final CommandContext<CommandSourceStack> ctx, final String key, final Object... args)
+    {
+        final Object[] text = new Object[args.length];
+        for (int i = 0; i < args.length; i++)
+        {
+            text[i] = args[i] instanceof Component ? args[i] : String.valueOf(args[i]);
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable(key, text), false);
+    }
+
+    private static String r1(final double v)
+    {
+        return String.format(Locale.ROOT, "%.1f", v);
+    }
+
+    private static Nation nation(final CommandContext<CommandSourceStack> ctx, final NationsService svc)
+    {
+        final String id = StringArgumentType.getString(ctx, "faction");
+        final Nation n = svc.state().nation(id);
+        if (n == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+        }
+        return n;
+    }
+
+    private static int faction(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final Nation n = svc == null ? null : nation(ctx, svc);
+        if (n == null)
+        {
+            return 0;
+        }
+        final ReligionRecord.State st = svc.state().religion.state(n.id);
+        if (st == null || st.religion == null)
+        {
+            say(ctx, "colonynations.command.religion.none", DiplomacyService.name(n));
+            return 1;
+        }
+        say(ctx, "colonynations.command.religion.faction", DiplomacyService.name(n), ReligionService.name(svc, st.religion),
+            ReligionService.type(svc, st.religion), Component.translatable("colonynations.religion.policy." + st.policy),
+            r1(100 * st.share), r1(st.stability));
+        for (final Settlement s : Factions.holdings(svc.state(), n))
+        {
+            townLine(ctx, svc, s);
+        }
+        return 1;
+    }
+
+    private static void townLine(final CommandContext<CommandSourceStack> ctx, final NationsService svc, final Settlement s)
+    {
+        final ReligionRecord.Town t = svc.state().religion.town(s.id);
+        if (t == null)
+        {
+            return;
+        }
+        final MutableComponent make = Component.empty();
+        final MutableComponent dev = Component.empty();
+        boolean first = true;
+        for (final Map.Entry<String, Integer> e : t.counts.entrySet())
+        {
+            if (!first)
+            {
+                make.append(", ");
+                dev.append(", ");
+            }
+            first = false;
+            make.append(ReligionService.name(svc, e.getKey())).append(" " + e.getValue());
+            dev.append(r1(t.devotion.getOrDefault(e.getKey(), 0.0)));
+        }
+        say(ctx, "colonynations.command.religion.town", s.name + " (" + s.id + ")", t.people, make, dev);
+    }
+
+    private static int town(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "id");
+        final Settlement s = svc.state().settlement(id);
+        if (s == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+            return 0;
+        }
+        townLine(ctx, svc, s);
+        return 1;
+    }
+
+    private static int citizens(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        say(ctx, "colonynations.command.religion.citizens", svc.state().religion.faiths.size());
+        return 1;
+    }
+
+    private static int now(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final ReligionDay.Result r = ReligionService.run(svc);
+        say(ctx, "colonynations.command.religion.ran", r.towns(), r.citizens(), r.changes().size());
+        return 1;
+    }
+
+    private static int set(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final Nation n = svc == null ? null : nation(ctx, svc);
+        if (n == null)
+        {
+            return 0;
+        }
+        final String tradition = StringArgumentType.getString(ctx, "tradition");
+        if (!ReligionService.set(svc, n.id, tradition))
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.religion.unknown_tradition", tradition));
+            return 0;
+        }
+        say(ctx, "colonynations.command.religion.set", DiplomacyService.name(n), ReligionService.name(svc, tradition));
+        return 1;
+    }
+}

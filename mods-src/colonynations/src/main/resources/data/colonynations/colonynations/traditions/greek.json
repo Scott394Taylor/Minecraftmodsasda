@@ -1,0 +1,24 @@
+{
+  "type": "ethnic",
+  "basis": "basis-religion-greek",
+  "governments": {
+    "polis": "basis-religion-greek F151 F153"
+  },
+  "clergy": {
+    "default": {
+      "title": "colonynations.religion.title.hiereus",
+      "basis": "basis-religion-greek F153 F154"
+    },
+    "female": {
+      "title": "colonynations.religion.title.hiereia",
+      "basis": "basis-religion-greek F153 F154"
+    }
+  },
+  "missionary": {},
+  "apostle": {},
+  "buildingForm": "temenos",
+  "compatibility": {},
+  "name": "colonynations.religion.greek",
+  "generic": "colonynations.religion.greek.generic",
+  "codex": "colonynations.codex.religion.greek.note"
+}

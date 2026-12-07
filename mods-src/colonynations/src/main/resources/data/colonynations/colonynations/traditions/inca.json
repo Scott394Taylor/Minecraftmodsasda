@@ -1,0 +1,25 @@
+{
+  "type": "ethnic",
+  "basis": "basis-religion-inca",
+  "governments": {
+    "sapa_empire": "basis-religion-inca F133 F134"
+  },
+  "clergy": {
+    "default": {
+      "title": "colonynations.religion.title.priest_of_the_sun",
+      "basis": "basis-religion-inca F135"
+    },
+    "high": {
+      "title": "colonynations.religion.title.villac_umu",
+      "basis": "basis-religion-inca F135 F136"
+    }
+  },
+  "missionary": {},
+  "apostle": {},
+  "buildingForm": "sun_temple",
+  "compatibility": {},
+  "name": "colonynations.religion.inca",
+  "generic": "colonynations.religion.inca.generic",
+  "codex": "colonynations.codex.religion.inca.note",
+  "imposed": true
+}

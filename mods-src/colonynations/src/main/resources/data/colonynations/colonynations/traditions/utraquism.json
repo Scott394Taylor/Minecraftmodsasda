@@ -1,0 +1,21 @@
+{
+  "type": "universalizing",
+  "basis": "basis-religion-utraquism",
+  "governments": {},
+  "clergy": {
+    "default": {
+      "title": "colonynations.religion.title.utraquist_priest",
+      "basis": "basis-religion-utraquism F53"
+    }
+  },
+  "missionary": {},
+  "apostle": {},
+  "buildingForm": "parish_church",
+  "compatibility": {
+    "latin_christianity": 1.5
+  },
+  "name": "colonynations.religion.utraquism",
+  "generic": "colonynations.religion.utraquism.generic",
+  "codex": "colonynations.codex.religion.utraquism.note",
+  "family": "latin_christianity"
+}

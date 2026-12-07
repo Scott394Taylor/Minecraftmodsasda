@@ -341,7 +341,7 @@ public final class FactionPanelService
             rows.add(Row.line(Component.translatable("colonynations.panel.government", government(n))));
         }
         rows.add(Row.line(Component.translatable("colonynations.panel.culture", n.isAi() ? DiplomacyService.culture(n) : unknown())));
-        rows.add(Row.line(Component.translatable("colonynations.panel.religion", unknown())));
+        rows.add(Row.line(Component.translatable("colonynations.panel.religion", religion(state, n))));
         goals(rows, own, n, insight);
         rows.add(Row.line(Component.translatable("colonynations.panel.capital", cap == null ? Component.literal("-") : Component.literal(cap.name),
             String.valueOf(n.foundedDay))));
@@ -1215,6 +1215,17 @@ public final class FactionPanelService
         final Component band = Component.translatable("colonynations.strength." + Strength.rank(strength).name().toLowerCase(Locale.ROOT));
         return exact ? Component.translatable("colonynations.panel.strength_exact", band, String.valueOf(strength))
             : Component.translatable("colonynations.panel.strength_estimate", band);
+    }
+
+    /** Religion (spec 07, docs/religion/design.md section 10.2): the state religion's name, or unknown while Religion is off. */
+    private Component religion(final WorldState state, final Nation n)
+    {
+        final com.aexm.colonynations.religion.ReligionRecord.State st = state.religion == null ? null : state.religion.state(n.id);
+        if (!com.aexm.colonynations.religion.Religion.settings.enabled() || st == null)
+        {
+            return unknown();
+        }
+        return ReligionService.name(service, st.religion);
     }
 
     private static Component unknown()

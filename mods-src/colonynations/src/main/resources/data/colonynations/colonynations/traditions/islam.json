@@ -1,0 +1,31 @@
+{
+  "type": "universalizing",
+  "basis": "basis-religion-islam",
+  "governments": {
+    "sultanate": "basis-religion-islam F192 F229"
+  },
+  "clergy": {
+    "default": {
+      "title": "colonynations.religion.title.imam",
+      "basis": "basis-religion-islam F204 F207"
+    }
+  },
+  "missionary": {
+    "sultanate": {
+      "title": "colonynations.religion.title.dervish",
+      "basis": "basis-religion-islam F194"
+    }
+  },
+  "apostle": {
+    "sultanate": {
+      "title": "colonynations.religion.title.lodge_founder",
+      "basis": "basis-religion-islam F212 F214"
+    }
+  },
+  "buildingForm": "mosque",
+  "compatibility": {},
+  "name": "colonynations.religion.islam",
+  "generic": "colonynations.religion.islam.generic",
+  "codex": "colonynations.codex.religion.islam.note",
+  "scope": "own_and_conquered"
+}
