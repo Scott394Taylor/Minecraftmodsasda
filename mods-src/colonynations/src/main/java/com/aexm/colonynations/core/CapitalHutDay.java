@@ -65,8 +65,8 @@ public final class CapitalHutDay
     {
     }
 
-    /** Dawn, before the government day. */
-    static void run(final NationsService svc)
+    /** Dawn, before the government day ({@code CapitalService.beforeFactionDay}; GameTests call it directly). */
+    public static void run(final NationsService svc)
     {
         final WorldState state = svc.state();
         HAPPINESS.replaceAll((k, v) -> 1.0);
@@ -114,6 +114,12 @@ public final class CapitalHutDay
         }
         lastHappiness = now;
         applyHappiness();
+    }
+
+    /** What a faction's capital huts gave at the last dawn, or null when they gave nothing. */
+    public static HutEffects.Effects last(final String factionId)
+    {
+        return LAST.get(factionId);
     }
 
     static void clear()

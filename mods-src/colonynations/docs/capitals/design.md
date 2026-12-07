@@ -1113,7 +1113,7 @@ thread is told first). Part 1 changes no number of any other module.
   `CreativeBuildingStructureHandler`, registers at level 1 with its pack and path, is kept, and its worker module gives
   a new citizen the host job).
 
-### 15.8 In-game check list for Scott (Phase 4 part 1, Q-C8)
+### 15.8 In-game check list for Scott (Phase 4, Q-C8)
 
 1. Creative inventory, Huts tab: six new huts (Palace, Envoy Hall, Treasury, Exchange, Luxury Workshop, Feast Hall).
 2. Build tool in survival, in your capital: the three packs "Colony Nations Capitals: Medieval Oak / Nordic Spruce /
@@ -1123,4 +1123,55 @@ thread is told first). Part 1 changes no number of any other module.
 4. A second Palace in the capital is refused.
 5. `/colonynations capital preview palace monarchy 3 ~ ~ ~10` (and other forms and themes) outside any colony to look
    at a level; say which forms look wrong (R-C46).
-6. Hire a worker in a placed hut (it walks there and stays at the hut; no effect yet until part 2).
+6. Hire a worker in a placed hut (it walks there and stays at the hut).
+7. Part 2 (15.9): with a built and staffed Palace, Envoy Hall, Luxury Workshop or Feast Hall in the capital, the
+   capital's Government page lists what each gives after the next dawn; the Authority and Legitimacy targets and
+   Influence per day rise; with food in a warehouse, "Hold a festival" takes it and raises Legitimacy and Stability.
+
+### 15.9 Phase 4 part 2: the huts' government effects (0.69.0-capitals4b, 2026-12-07)
+
+Part 2 is split again (D-C44): this part builds the effects of 6.1 that act on the faction's government. The Treasury's
+and Exchange's economic effects (tax, trade income, price drift, storehouse adequacy), the Luxury Workshop's goods and
+the player Treasury (6.4) wait for part 3 with spec 06; housing (beds), per-government names and the review (Q-C8)
+follow. Treasury and Exchange have no effect and no upkeep yet.
+
+- **Reading the huts** (pure `capital/HutEffects`, server `core/CapitalHutDay`). At dawn, before the faction and
+  government days (`CapitalService.beforeFactionDay`), every faction's `GovState.capital` is cleared; for each player
+  faction (not AI, not ended, huts switched on) whose capital is a real colony and not an outpost, every
+  `BuildingCapital` in that colony gives its hut, level (0 = placed, not built) and assigned workers (its worker module's
+  `getAssignedCitizen()`, `AbstractAssignedCitizenModule.java:91`). Staffing share s = workers / slots at that level
+  (6.2, D-C45); level 0 gives nothing. A second hut of a kind is ignored (the net takes it down anyway).
+- **Effects** (6.1; L = level, s = share):
+  - Palace: Authority target + L x s, Legitimacy target + 0.5 x L x s (`GovStats.target` reads `GovState.capital`
+    as it reads `stance` and `religion`); at L5 one more policy slot, whatever the staffing (D-C50;
+    `Policies.slots(Nation, townHallLevel)`, used by adopting, pruning, the Government page and the command).
+  - Envoy Hall: Influence per day + 0.1 x L x s (`GovStats.influencePerDay`); an envoy sent from the capital
+    arrives sooner: travel days x (1 - min(0.5, 0.1 x L x s)), rounded up, at least 1 day (D-C49;
+    `Envoys.send` overload with `haste`, from `DiplomacyService.sendEnvoy`).
+  - Luxury Workshop: the capital's citizens carry a MineColonies happiness modifier `colonynations_capital`, weight 1,
+    factor 1 + 0.1 x L x s, renewed once a minute as the Religion services' modifier is (D-C47).
+  - Feast Hall: a festival (below).
+- **Festival** (D-C48). The Government page of the capital shows "Hold a festival" to a Sovereign or Lord when the
+  Feast Hall is built and staffed and 30 days have passed since the last one (`CapitalRecord.lastFeastDay`; never held
+  = due). It takes 10 x L food items (MineColonies' `ItemStackUtils.ISFOOD`, `api/util/ItemStackUtils.java:145`) from the
+  capital's warehouses, refuses with the count when they hold fewer, then moves Legitimacy by + 0.5 x L x s and
+  Stability by + 1 at once (`GovStats.shock`) and adds Influence L x s (to the cap). The other members are told.
+- **Upkeep** (D-C46). The page shows each hut's daily upkeep (6.1: 0.10 x L Palace, Envoy Hall, Luxury Workshop;
+  0.05 x L Feast Hall; none for Treasury and Exchange yet) marked "not charged": player factions have no emerald
+  treasury until spec 06 builds one, so nothing is taken and no day counts as unpaid. `HutEffects.effects` already
+  takes the paid map (an unpaid hut counts s = 0, 6.2) for part 3.
+- **Government page.** Below the capital line: one row per hut (level, workers of slots, share, what it gives today),
+  a total, the happiness factor, the upkeep line, and the festival button or the days until the next.
+- **AI factions** get no hut effects (R-C51): their capitals are simulated towns without real buildings.
+- **Rule 1.** The numbers are spec 6.1's game numbers and the festival's trigger is a game choice; this part makes no
+  new historical claim (the huts' historical names and corrections stay in 6.1 and HB 21).
+- **Config.** `capitals.capitalHuts` off (or `capitals.enabled` off) clears every effect at the next dawn; a level-5
+  Palace's slot goes with it, so the government day's prune drops the newest policy over the limit (Rule 6).
+- **Shared files** (additive; Outposts and Economy told): `GovState.capital` (saved with the world state, repaired when
+  missing), `GovStats.target` and `influencePerDay` one term each, `Policies.slots(Nation, int)`, an `Envoys.send`
+  overload (the old signature unchanged), `WarehouseStore.count/extract` by predicate.
+- **Tests.** `HutEffectsTest` (5): the 6.2 worked example, each hut's numbers, festival timing and cost, envoy haste,
+  and a player monarchy's targets, influence, policy slots and envoy arrival through the real government code.
+  GameTest `capitalHutsStandOnlyInTheCapital` gained a stage: the dawn run reads the pasted, staffed Feast Hall
+  (level 1, share 1) and gives nothing for the unbuilt Palace; the festival is refused without warehouse food, inside
+  its 30 days and for a member of another faction.
