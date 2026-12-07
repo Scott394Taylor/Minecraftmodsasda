@@ -828,6 +828,10 @@ paths:
   (CI `--check`), the Markets page on the Government bookmark (prices against last week, spikes), closed rule
   `MarketHut.closedReason` (economy off, Sapa `no_internal_market`, modes without an internal market). D-E20..D-E22,
   R-E22, R-E23. GameTests `MarketGameTests`, TradeGameTests stage 6c. Next: Phase 3, citizen trade.
+- Emerald Economy (spec 06) Phase 3a (0.77.0-economy2b, same PR as 2b, design 20.6): `economy/citizen/Purchasing`; each
+  dawn `MarketDay` sets a simulated town's purchasing power (food, goods and luxury output per person over the needs
+  basket at its dawn prices, D-E23) and morale term 10 x h, which `WorldSim` adds; sharing formula ready for 3b.
+  `FactionSoakTest` runs the economy dawn (exchange modes, prices) as the server does. R-E24. Next: 3b, citizen trade.
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,

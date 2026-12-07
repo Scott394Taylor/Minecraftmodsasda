@@ -192,9 +192,11 @@ REFERENCE_ITEMS = {
 # Price and barter rules (design 8.2, 9.1, 9.2): game balance.
 PRICE_RULES = {
     "default": {"barterFriction": 0.10, "weighedFriction": 0.02, "epsilon": 0.6, "floor": 0.5, "ceiling": 2.0,
-                "coverDays": 7, "historyDays": 30, "spikeRatio": 1.5},
+                "coverDays": 7, "historyDays": 30, "spikeRatio": 1.5,
+                "purchasingBeta": 1.5, "moraleWeight": 10, "shareRate": 0.5, "shareAbove": 1.2},
     "controlled": {"barterFriction": 0.10, "weighedFriction": 0.02, "epsilon": 0.6, "floor": 0.5, "ceiling": 2.0,
-                   "foodCeiling": 1.25, "coverDays": 7, "historyDays": 30, "spikeRatio": 1.5},
+                   "foodCeiling": 1.25, "coverDays": 7, "historyDays": 30, "spikeRatio": 1.5,
+                   "purchasingBeta": 1.5, "moraleWeight": 10, "shareRate": 0.5, "shareAbove": 1.2},
 }
 
 

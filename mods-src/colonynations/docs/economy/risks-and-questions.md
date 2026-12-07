@@ -141,3 +141,17 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
   `gen_markets.py` rules and the load GameTest. In-game check for Scott: build a Market from each pack and upgrade it.
 - **R-E23 Capitals' `priceDrift` is not read.** The Treasury hut's price drift (`GovState.capital`) has no term in the
   price formula yet; Phase 3 or 4a decides where it applies, with the Capitals thread.
+
+## Added in Phase 3a
+
+- **D-E23 A simulated town's household.** Design 10.1 says the income is the day's output value; read literally (all
+  six resources) almost every AI town sat at PP 1.4 to 2.3 and got +5 to +10 morale in the faction soak, a blanket
+  bonus. Built: income = the value of the day's food, goods and luxury output per person at the town's dawn prices;
+  wood, stone and ore are the town's building stock. Basket = 1.0 food, 0.2 goods, 0.05 luxury per person
+  (`sim/EconomyRules`) at the same prices. A town with no day of output yet is neutral (h 0), not destitute. Soak
+  (`FactionSoakTest#twoHundredDaysWithAndWithoutTerritory`, 2 seeds): median PP 0.79 to 0.97 on days 20 to 100 and 1.10
+  to 1.22 on day 200, spread 0.52 to 1.87, morale term -9.9 to +9.4. Until Phase 4b, rations and redistribution towns
+  also use PP (design says adequacy, 12.2); until 4a no taxes are taken from the income. Game balance, reversible in
+  `economy/citizen/Purchasing`.
+- **R-E24 PP is shown nowhere yet.** `Settlement.purchasing` and `economyMorale` are saved but no page or command line
+  shows them; the Markets page gets them with Phase 3b.

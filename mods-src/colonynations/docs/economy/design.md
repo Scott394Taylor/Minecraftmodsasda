@@ -994,3 +994,26 @@ and block entity data at the primary offset, 2 x level racks); TradeGameTests st
 the build tool places one registers as `BuildingMarket` with that pack, has one Merchant slot at level 1 and hires a
 new citizen as `JobMerchant`; the Markets page sees it and builds its rows; a Sapa Empire's Markets are closed by
 `no_internal_market` and a Monarchy's are open; huts and citizens removed after).
+
+### 20.6 Phase 3a (0.77.0-economy2b)
+
+Phase 3 is split (roadmap 3a, 3b): 3a is purchasing power for simulated towns, in the same PR as 2b; 3b is citizen
+trade in real colonies.
+
+Code: `economy/citizen/Purchasing` (pure: `h`, `happinessFactor`, `moraleTerm`, `price`, `basket`, `income`, `town`,
+`gift`); `MarketDay.dawn` sets `Settlement.purchasing` (PP, 3 places) and `Settlement.economyMorale` (10 x h, 2
+places) after pricing each town, and clears both with the economy off; `WorldSim` adds `economyMorale` to a simulated
+town's morale while the economy is on. `price_rules/` (both rule sets) gain `purchasingBeta` 1.5, `moraleWeight` 10,
+`shareRate` 0.5, `shareAbove` 1.2 (game balance, from 10.3 and 10.4; `PriceRulesDef.repair` clamps them).
+
+- **The household** (D-E23): income = (sum over food, goods, luxury of output x price) / population, basket =
+  1.0 x p_food + 0.2 x p_goods + 0.05 x p_luxury, PP = income / basket. A dearer good raises both sides for a town that
+  makes it and only the basket for one that buys it.
+- **Sharing** (10.4) is the pure `Purchasing.gift`; it is used by citizen trade in 3b (family and Colony Relations
+  friends).
+- `FactionSoakTest` now runs `ExchangeModes.dawn` and `MarketDay.dawn` after `EconomyDay.dawn`, as
+  `EconomyService.onNewDay` does, so every faction soak prices towns and applies the morale term.
+
+Tests: `PurchasingTest` (10.3 worked example: PP 1 -> h 0; prices +30% -> h -0.394, factor 0.80, morale -3.94; clamps;
+10.4 worked example 0.045 and its edges; a town's household at dawn prices; the dawn sets and the economy off clears
+the term); pure suite 759 of 759 (sandbox 2026-12-07).

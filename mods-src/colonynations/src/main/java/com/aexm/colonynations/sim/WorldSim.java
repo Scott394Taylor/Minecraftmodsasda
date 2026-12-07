@@ -62,7 +62,9 @@ public final class WorldSim
         final com.aexm.colonynations.religion.Customs.TownMods rites = com.aexm.colonynations.religion.Customs.townMods(state, content, nation, s, state.day);
         final double morale = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "morale") + Policies.effect(content, gov, "morale")
             + Ministries.effect(gov, "morale") + com.aexm.colonynations.government.GovEvents.effect(gov, "morale")
-            + Institutions.town(content, nation, s, "morale", state.day) + rites.morale();
+            + Institutions.town(content, nation, s, "morale", state.day) + rites.morale()
+            // Emerald Economy Phase 3a (docs/economy/design.md 10.3): purchasing power at the dawn's prices.
+            + (com.aexm.colonynations.economy.EconomySettings.get().enabled() ? s.economyMorale : 0);
         // Government Phase 6 (design section 21): a revolution's disorder lowers output for 30 days.
         // Government Phase 7 part 3c (design section 27): the faction's institutions (estates, flood, mines, arsenal, ...).
         // Capitals (spec 08 section 2.1, docs/capitals/design.md 5.1): the capital grows faster (x capitalGrowthBonus);

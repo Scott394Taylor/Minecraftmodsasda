@@ -45,7 +45,11 @@ public final class MarketDay
         final List<Spike> spikes = new ArrayList<>();
         if (!EconomySettings.get().enabled())
         {
-            state.settlements.values().forEach(s -> s.priceFactor.clear());
+            state.settlements.values().forEach(s -> {
+                s.priceFactor.clear();
+                s.purchasing = 0;
+                s.economyMorale = 0;
+            });
             rec.priceHistory.clear();
             rec.spiking.clear();
             return spikes;
@@ -81,6 +85,11 @@ public final class MarketDay
                     h.remove(0);
                 }
             }
+            // Phase 3a (design 10.3): the household's purchasing power at today's prices, and its morale term.
+            final double pp = com.aexm.colonynations.economy.citizen.Purchasing.town(s, table);
+            final double hh = com.aexm.colonynations.economy.citizen.Purchasing.h(pp, rules);
+            s.purchasing = Double.isNaN(pp) ? 0 : round(pp, 3);
+            s.economyMorale = Double.isNaN(pp) ? 0 : round(com.aexm.colonynations.economy.citizen.Purchasing.moraleTerm(hh, rules), 2);
         }
         return spikes;
     }

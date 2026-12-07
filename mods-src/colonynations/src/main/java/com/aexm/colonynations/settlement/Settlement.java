@@ -125,6 +125,9 @@ public final class Settlement
     public Map<String, Double> priceFactor = new LinkedHashMap<>();
     /** The {@code price_rules/} id the town was priced by at dawn. */
     public String priceRules;
+    /** Emerald Economy (design 10.3): the household's purchasing power at dawn (0 = unknown) and its morale term. */
+    public double purchasing;
+    public double economyMorale;
 
     public double stock(final Resource r)
     {

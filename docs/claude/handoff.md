@@ -453,6 +453,9 @@ check every addon still needs.
   (CI `--check`), the Markets page on the Government bookmark (prices against last week, spikes), closed rule
   `MarketHut.closedReason` (economy off, Sapa `no_internal_market`, modes without an internal market). D-E20..D-E22,
   R-E22, R-E23. GameTests `MarketGameTests`, TradeGameTests stage 6c. Next: Phase 3, citizen trade.
+- Emerald Economy (spec 06) Phase 3a (0.77.0-economy2b, same PR, design 20.6): purchasing power of a simulated town's
+  household and its morale term (`economy/citizen/Purchasing`, set by `MarketDay`, read by `WorldSim`), D-E23, R-E24.
+  Next: Phase 3b, citizen trade in real colonies.
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,
