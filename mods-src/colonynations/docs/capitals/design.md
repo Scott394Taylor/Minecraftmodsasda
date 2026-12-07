@@ -1,0 +1,717 @@
+# Capitals (spec 08): Design
+
+Spec: `docs/specs/factions/08_Capital_Settlements_Prompt.md`, under `00_Shared_Project_Rules.md` (00 wins; Rule 1
+outranks everything). Phase 0, 2026-12-07: this document is the design deliverable (spec deliverable 2). Nothing here is
+built yet; the roadmap ([roadmap.md](roadmap.md)) says which phase builds each section.
+
+Companion documents:
+- [ground-truth.md](ground-truth.md): MineColonies 1.1.1420, Structurize 1.0.840 and Colony Nations facts, with paths.
+  "GT n" below means its section n.
+- [historical-basis.md](historical-basis.md): Historical Basis section 21 (sources C1-C247). "HB 21.n" below.
+- [risks-and-questions.md](risks-and-questions.md): decisions D-C1..D-C24, risks R-C1.., questions for Scott Q-C1...
+
+Conventions: `CN:` paths are relative to `mods-src/colonynations/src/main/java/com/aexm/colonynations/`; `DATA:` to
+`mods-src/colonynations/src/main/resources/data/colonynations/colonynations/`; `TG:` to `mods-src/colonynations/tools/textgen/`.
+Every number marked "game balance" is a configurable default (Rule 8), not a historical claim. Every historical claim
+cites HB 21 or a government's own section (`basis-<gov> S<n>`).
+
+---
+
+## 1. What Capitals is
+
+A faction's capital is the settlement that hosts its leader. This module:
+1. designates the capital (AI: first settlement; player: chosen once) and transfers it when it is lost (section 3-4);
+2. keeps the capital the faction's most advanced and most populous settlement (section 5);
+3. adds six capital-only huts (section 6) and three core-building slots filled from a pool of 15, unlocked by government
+   (section 7);
+4. generates the huts' blueprints from each style pack's own materials and a sourced historical archetype (section 8).
+
+### 1.1 Spec sections and where this design answers them
+
+| Spec | Topic | Here |
+|---|---|---|
+| Phase 0 items 1-6 | Ground truth | ground-truth.md |
+| 1.1 | Designation at generation and founding | 3 |
+| 1.2, 1.3 | Fixed until lost; transfer | 4 |
+| 2.1 | Most advanced and most populous | 5 |
+| 2.2 | Capital-only huts | 6 |
+| 3.1-3.3 | Core buildings, pool, unlocks | 7 |
+| 4.1, 4.2 | Generation pipeline, best practices | 8 |
+| 5 | UI | 9 |
+| Data, persistence, networking | | 2, 10 |
+| Public API | | 11 |
+| Deliverable 3 (packages) | | 1.2 |
+| Deliverable 6 (GameTests) | | 14 |
+| Open decisions | | risks-and-questions.md D-C1..D-C6 |
+
+### 1.2 Packages (spec deliverable 3)
+
+The spec's package names collide with existing ones (`core` is Colony Nations' server-side package), so (D-C14):
+
+| Spec package | Here | Contents |
+|---|---|---|
+| `api` | `CN: api/`, `CN: api/event/` | query methods on `INationsApi`, `CapitalInfo`, `CoreBuildingInfo`, five events (11) |
+| `capital` | `CN: capital/` (pure) | `CapitalRecord`, `Capitals` (designation, order, shock, selection), `CoreSlots`, `CoreFormulas`, `CoreChoice` |
+| `core` (buildings and jobs) | `CN: capital/building/` | hut blocks, building classes, jobs, minimal AIs, module producers, registration |
+| `gen` | `CN: capital/gen/` (pure) + `tools/capitalgen/` (offline Python) | palette, archetype, grammar, layout, materialize, validate, export |
+| `ui` | `CN: ui/WindowCoreBuildings`, crown marks in existing windows | |
+| `net` | `CN: network/` | `CapitalStatusPayload`, `CoreBuildingsPayload`; actions through the Faction panel's action channel |
+| `data` | `CN: data/` | `CoreBuildingDef`, `CoreUnlockDef`, `ArchetypeDef`, `CapitalHutDef` |
+| `config` | `CN: config/NationsConfig` section `capitals` | 10.3 |
+| `command` | `/colonynations capital ...` | 10.4 |
+| (server) | `CN: core/CapitalService` | daily run, hooks, placement checks, payloads |
+
+### 1.3 Existing code it builds on
+
+GT 10-13 list it with paths. In short: `Nation.capital` (the settlement id) stays the single source of truth;
+`faction/Factions` already has `checkCapitals`, `nextCapital` (outposts last since Outposts D-O19) and `CAPITAL_ORDER`
+(tier, population, straight distance, founding day, id); `core/FactionService#post` fires `CapitalChangedEvent`;
+territory, Balance of Power, government (Treasury, Sultanate, Reforms, Town Hall level), war (capture) and captives
+all read the capital. Capitals changes none of those readers; it changes how the capital is chosen, what it holds,
+and what happens when it changes.
+
+---
+
+## 2. Capital record and save
+
+`capital/CapitalRecord` (version 1), one per faction, in a new `WorldState.capitals` map keyed by faction id. Schema
+stays 2: the record is additive, like `PowerRecord` and `OutpostRecord` (GT 13). A missing record is rebuilt from
+`Nation.capital` at load and at each dawn (`refresh`), so old saves load unchanged.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `version` | int | 1 |
+| `settlement` | String | mirror of `Nation.capital` at the last refresh; `Nation.capital` wins on conflict |
+| `selection` | `OPEN` / `CONFIRMED` | player factions only; AI records are `CONFIRMED` (3.2) |
+| `selectionOpenedDay`, `changesLeft` | long, int | the selection window (3.2) |
+| `history` | list of `{day, settlement, cause, by}` | causes `FOUNDED`, `SELECTED`, `CAPTURED`, `DESTROYED`, `ABANDONED`, `LEFT`, `TRANSFERRED`, `ADMIN`; `by` = captor faction or "" |
+| `slots` | 3 x `{type, settlement, pos, level, builtDay}` or empty | core buildings (7.1) |
+| `cooldownUntil` | long | replacement cooldown (7.5) |
+| `discountUntil`, `discountLeft` | long, int | rebuild discount after a transfer (4.5) |
+| `heldCore` | list of `{faction, settlement, pos, type, usable}` | core buildings this faction holds in captured settlements (7.7) |
+
+The generated-blueprint cache index (spec "Data, persistence") is **not** in the world save: it lives next to the cache
+on disk (8.6), because it depends on installed packs, not on the world.
+
+Rule 6 (removal): the record is Colony Nations data only. Removing the addon leaves MineColonies colonies intact
+(GT 8: unknown building types are logged and skipped; racks keep their items; the huts' own inventories are lost).
+Capital huts therefore keep everything of value in racks, never in the hut block's own inventory (R-C13).
+
+---
+
+## 3. Designation (spec 1.1)
+
+### 3.1 AI factions
+
+The first settlement of a faction is its capital and hosts its leader. This is already true:
+`nation/Founding.newNation` makes the first site the capital (GT 10). There is **no world-generation step** in Colony
+Nations: sites are founded one region at a time as players explore (`SiteWatcher`), and later sites join an existing
+faction (GT 10). The spec's "at world generation" is read as "when the faction is founded" (labeled reading, D-C9).
+
+**Founding invariant** (spec 2.1: "at generation, no other settlement of the faction may exceed the capital's tier or
+population"). Today a joiner's tier is rolled before its faction is known, and about 27% of joiners out-tier their
+capital (GT 10). Fix (D-C9), in `Founding.found`, once the joining faction n and its capital c are known:
+
+    tier_j      = min(tier_rolled, tier_c)
+    template_j  = template(tier_j)
+    pop_j       = min(pop(template_j), pop_c)
+    buildings_j = min(count(template_j), buildings_c)
+
+No new random draw is made, so the generated map is unchanged. The fix works when the capital is already a real
+colony (its tier and population are read from the record, which Phase 1 keeps current for real colonies, 4.3).
+Ties are allowed: "exceed" means strictly greater.
+
+*Worked example.* A faction's capital is a Village (population 8, 9 buildings). A new site rolls Town (template:
+population 18, 19 buildings) and joins: tier_j = min(Town, Village) = Village; pop_j = min(8, 8) = 8; buildings_j =
+min(9, 9) = 9. The joiner starts as a Village equal to its capital. A joiner that rolls Hamlet stays a Hamlet (3, 6).
+
+Existing worlds: `refresh` never demotes an existing settlement; the rule applies to new joiners only (Q-C5).
+
+### 3.2 Player factions: the selection window
+
+Default: the first colony the player founds is the capital (already `Factions.newPlayerFaction`, GT 11.4).
+The spec gives one change "while founding their faction or before confirming the capital". Design:
+
+- A player faction's record starts `OPEN` with `changesLeft = 1`.
+- While `OPEN`, the faction's Sovereign may make one of their own full settlements the capital (not an outpost, not a
+  settlement of another member): `/colonynations capital select <settlement>` or the Core Buildings window (9.2).
+  Using the change confirms the capital.
+- The window also closes (`CONFIRMED`) on the first of: the Sovereign presses Confirm; `capitals.selectionDays` (30,
+  game balance) days pass; the first capital-only hut or core building is placed in the capital.
+- After confirmation the capital is fixed until lost (4).
+
+Rule 9: choosing has a benefit (capital-only huts, core slots, the higher population cap and the leader's seat go
+there) and a cost. The cost is real in the current code: a player faction's government reads the **capital colony's**
+Town Hall level and council seats (GT 11.4), so moving the capital moves the government's footing. The window says so
+before the player confirms.
+
+### 3.3 The leader
+
+The leader "lives and works in the capital's Town Hall" (spec, 01). In Colony Nations the leader is a record (the
+council's leader seat is a worker module on the Town Hall, Government design section 4), not a wandering citizen. The
+capital is therefore "the settlement whose Town Hall hosts the leader seat". Capitals adds no leader entity.
+
+---
+
+## 4. Loss and transfer (spec 1.2, 1.3)
+
+### 4.1 Fixed until lost
+
+No voluntary relocation (spec default, D-C2). Labeled simplification: several models moved their seat without losing
+it (Ottoman Bursa, Edirne, Istanbul, HB 21.13; the Teutonic Order's Venice, Marienburg 1309, Königsberg, HB 21.12; the
+Kaanul move from Dzibanche to Calakmul, HB 21.9). A later, costly reform could allow a move; flagged for Scott (Q-C2).
+Where the model had no fixed capital (Angevin itinerant court, Viking-Age Norway, Iceland, Gaelic Ireland), the game's
+capital is read as "the chief seat", a labeled departure (D-C20, HB 21.1, 21.2, 21.8).
+
+### 4.2 Ways a capital is lost
+
+| Cause | Trigger in code | Leader |
+|---|---|---|
+| `CAPTURED` | the capital's Town Hall area is taken in war: `WarService.captureStep` completes (spec: "holding the Town Hall area for the set time, per 01"), or a peace term cedes it (Phase 2) | captured: succession runs (4.4) |
+| `DESTROYED` | the colony is deleted (MineColonies removal hook) or a simulated capital is removed | moves if the faction survives (labeled simplification: no leader death model) |
+| `ABANDONED` | the settlement is removed from the faction by its owner, or an AI capital collapses to ruins (`Removal` RUINS mode) | moves |
+| `LEFT` | the capital's owner leaves the faction (multiplayer membership) | moves (the leaving owner was not the leader) or succession (they were) |
+| `ADMIN` | `/colonynations capital set` (op) | moves |
+
+All of these already end in `Factions.loseSettlement` / `checkCapitals` (GT 11.2), which calls `nextCapital`.
+Capitals adds the cause, the order of 4.3, and the effects of 4.4-4.6. A capital that is liberated later does **not**
+get its status back by itself (spec: status transfers "immediately"; Q-C6 asks whether it should within the same war).
+
+Today capture is abstract and never moves the capital (GT 11.3): Phase 1 adds the `CAPTURED` loss; Phase 2 adds
+cession. A player colony never changes MineColonies ownership (D-C6): capture moves capital status and the faction
+record only.
+
+### 4.3 Transfer order
+
+Spec 1.3: highest tier, then highest population, then highest connectivity, then shortest cost distance to the old
+capital; outposts only if no full settlement remains. Candidates are the faction's standing settlements other than the
+lost one. Comparator (D-C8), applied in order, each step only among candidates tied on the steps before:
+
+1. tier, descending (`SettlementTier`);
+2. population, descending;
+3. connectivity, descending: `Settlement.connectivity` (0-100, spec 02's network, measured at dawn from the old capital;
+   the last measured value is used);
+4. cost distance to the old capital, ascending: `CapitalPath` cost, computed only for candidates still tied, capped at
+   20,000 chunks per path like the Outposts parent choice; when unknown, straight distance in chunks x
+   `TerrainRules.minCost()` (the `ThreatDay` fallback);
+5. founding day, ascending; then id (existing tie-breaks, so the order is total and deterministic).
+
+Outposts go last (the existing two-candidate rule, Outposts D-O19). The code change is in `Factions.nextCapital`; the
+Outposts thread owns that method's outpost rule and is messaged before it changes (agreed rule).
+
+Player settlements: today they are recorded as Hamlets and their population is synced only when war against players is
+on (GT 11.4), so this order would rank them by distance alone. Phase 1 syncs tier and population for every player
+settlement at dawn from `IColony` (citizen count, building count, Town Hall level, `SettlementTier` minimums).
+
+Because populations are integers and rarely tie, step 3 rarely decides (R-C21). This follows the spec's strict order.
+
+*Worked example.* The capital A is captured. Candidates: B (Town, 30 people, connectivity 62), C (Town, 30, 71), D (City,
+12, 40), E (outpost). D wins at step 1 (City beats Town) despite its small population. Without D: B and C tie on tier and
+population; C wins at step 3 (71 > 62). E is considered only if B, C and D are all gone.
+
+### 4.4 Effects on the faction: leader and shock
+
+- **Leader.** Moves to the new capital if "alive and free". Captured (cause `CAPTURED`, or `LEFT` by the leader): the
+  government's succession runs through `Succession.succeed(...)` (GT 11.5). A player faction's leader is the player and
+  is never captured; the leader seat simply moves.
+- **Shock** (D-C10). Through `GovStats.shock(GovState, stat, delta)` (clamped 0-100, GT 11.5):
+
+      dL = - capitals.lossLegitimacy x band(gov)        (default 15)
+      dS = - capitals.lossStability  x band(gov)        (default 10)
+      band: low 0.5, normal 1.0, high 1.5, severe 2.0   (capitals.shockBands, game balance)
+
+  Each government's band and its basis are in HB 21.14: severe = sapa_empire, merchant_republic, mining_free_town;
+  high = monarchy, holy_lordship, military_order_state, sultanate; normal = shogunate, pharaonic_throne, polis,
+  ecclesiastical_principality; low = jarldom, clan_chiefdom. The Sapa "severe" is a labeled partial reading (the sources
+  tie the collapse to the ruler's capture, civil war and epidemic); so for sapa_empire the severe band also applies when
+  the leader is captured outside a capital loss, if such an event is added later.
+  The band is a field `capitalLoss` in each government's data (`TG: government.py`), citing `basis-capitals C<n>` or
+  labeled `game_rule`; the validator checks it.
+
+  *Worked example.* A Sapa Empire faction at Legitimacy 70, Stability 60 loses Cuzco's in-game counterpart in war:
+  dL = -15 x 2.0 = -30 -> 40; dS = -10 x 2.0 = -20 -> 40; the leader was captured, so succession runs. A Jarldom
+  faction at the same values: dL = -7.5 -> 62.5; dS = -5 -> 55.
+
+- **News.** Every player who has met the faction gets a line (`colonynations.news.capital.<cause>`), clickable to the new
+  capital (9.4). No depiction of sack or violence (Rule 1).
+
+### 4.5 What stays and what the new capital gets
+
+- Capital-only huts and core buildings stay where they are (spec). They stop working for the old owner (7.7) and the
+  slots they filled become free in the record.
+- The new capital must build its own. Core buildings there get the rebuild discount: the emerald fee is multiplied by
+  `1 - capitals.rebuildDiscount` (0.5) for the first `discountLeft = 3` core buildings started within
+  `capitals.rebuildDiscountDays` (120) of the transfer (game balance).
+
+### 4.6 No settlements left
+
+The faction is destroyed (spec default, D-C4): `Factions.end` already does this. The alternative (a government in
+exile) is Q-C3.
+
+---
+
+## 5. Capital properties (spec 2.1)
+
+### 5.1 AI capitals
+
+- At founding: the invariant of 3.1.
+- Growth priority (spec "they grow fastest through priority in the government's build queue"): nothing gives the
+  capital priority today, and `Settlement.buildQueue` is never read (GT 11). New rule:
+  - simulated towns: the capital's daily growth is multiplied by `capitals.capitalGrowthBonus` (1.25, game balance);
+  - real AI colonies (materialized): `BuildPlanner` serves the capital's build request first each planning pass.
+  Rule 9 cost: the capital's buildings carry upkeep (6.3, 7.3), paid from the treasury.
+- *Worked example.* A simulated capital that would grow by 0.4 people today grows by 0.5.
+
+### 5.2 Player capitals
+
+- **Higher population cap** (D-C16). MineColonies has no per-colony cap number; the cap is the sum of housing (GT 7).
+  The Palace and the Envoy Hall carry a `LivingBuildingModule` with the `BED` module (required, GT 5): Palace 2 x L beds,
+  Envoy Hall 1 x L beds (L = hut level, game balance). At level 5 the capital houses 15 more citizens than an equal
+  colony without them. MineColonies' global `maxcitizenpercolony` (250) still caps every colony. An optional datapack
+  research that requires the Palace can add more later.
+- Exclusive access to the capital-only huts (6) and the three core slots (7).
+
+---
+
+## 6. Capital-only huts (spec 2.2)
+
+### 6.1 The six huts
+
+Each is a MineColonies hut registered by the addon (GT 1): own `AbstractBlockHut` block, `BuildingEntry`, building
+class, one or two jobs with a minimal AI (a job with no AI logs errors, GT 1; the council seats' `EntityAICouncillor` is
+the model), levels 1-5. Job names are game names; the hut's display name is the government's culture name from HB 21
+(lang key `colonynations.capital_hut.<hut>.<gov>`), or the generic name where HB marks it `UNVERIFIED`.
+
+| Hut (id) | Jobs (game) | Effect per level L, staffed share s (6.2) | Upkeep (emeralds/day) |
+|---|---|---|---|
+| Palace or Court (`palace`) | steward (1; 2 from L3) | Authority resting value + L x s; Legitimacy target + 0.5 x L x s; at L5 one extra policy slot; beds 2 x L | 0.10 x L |
+| Envoy Hall (`envoy_hall`) | herald (1) | Influence per day + 0.1 x L x s; envoys sent from the capital arrive 10% x L x s sooner; beds 1 x L | 0.10 x L |
+| Treasury (`treasury`) | treasurer (1) | holds the player faction's emeralds (6.4); hosts spec 06's capital mint stand-in for governments with `mint`; tax collection + 2% x L x s | 0.05 x L |
+| Exchange or storehouse administration (`exchange`) | factor or storekeeper (1) | coin/barter/mixed economies: trade income + 4% x L x s, price drift x (1 - 0.08 x L x s); redistribution and rations (sapa_empire, pharaonic_throne): storehouse adequacy + 0.04 x L x s (spec 06) | 0.05 x L |
+| Luxury Workshop (`luxury_workshop`) | artisan (1; 2 from L3) | luxury goods 0.5 x L x s units/day (the existing `luxury` trade good); capital happiness + 0.1 x L x s | 0.10 x L |
+| Feast Hall or Gardens (`feast_hall`) | host (1) | a festival every 30 days: Legitimacy + 0.5 x L x s, Stability + 1, food cost 10 x L; leader prestige: Influence + L x s once per festival | 0.05 x L |
+
+Corrections from the research (D-C11, D-C12):
+- **Embassy -> Envoy Hall.** No model kept resident foreign embassies at its seat (the Venice/Milan 1450s case is the
+  partial exception, HB 21.7). Each model received envoys its own way: the Prytaneion's public meals (HB 21.6), a session
+  of the Ottoman Imperial Council (HB 21.13), audiences in Edo Castle (HB 21.3), gift diplomacy (HB 21.5). The hut keeps
+  the spec's function (receiving envoys, treaty ceremonies) under a corrected name; labeled simplification.
+- **Exchange.** Redistribution and ration economies (sapa_empire, pharaonic_throne) get storehouse administration, as the
+  spec already says for the Sapa; HB 21.4 extends it to Old Kingdom Egypt (no coin). Holy Lordship keeps a market
+  Exchange (Classic Maya marketplaces, HB 21.9); Clan Chiefdom's is partial (HB 21.8).
+- **Treasury.** No-coin models' Treasury is a treasure house or storehouse; it makes no coin claim (D-C12).
+- Polis has no palace and no ruler: its Palace hut is the council's seat (Bouleuterion/Tholos, HB 21.6), corrected name.
+
+### 6.2 Staffing share
+
+    s = assigned workers / job slots at this level        (0..1)
+
+An unstaffed hut gives nothing; an unpaid day (upkeep not covered by `Treasury.spend`) counts as s = 0 for that day.
+*Worked example:* a level-3 Palace has 2 steward slots, 1 filled: s = 0.5; Authority + 3 x 0.5 = +1.5, Legitimacy target
++ 0.75.
+
+### 6.3 Placement and the build tool
+
+- **Refused outside the capital** (GT 6, D-C15): each capital hut block overrides `AbstractBlockHut#canPlaceAt(BlockPos,
+  Player)`, MineColonies' own mechanism for the one-Town-Hall rule. It refuses when the colony at the position is not
+  its faction's capital, when the faction is not the player's, or when the hut type already exists in the capital
+  (one of each). The message names the reason (`colonynations.capital.place.<reason>`).
+- **Safety net.** Paths that skip `canPlaceAt` (creative paths, huts nested in a blueprint, GT 6) are caught one tick
+  after `BuildingAddedModEvent`: the building is taken down the way Outposts takes down a fourth hut (Outposts design
+  5.3), and the player is told. Hand placement is refused (`getStateForPlacement`; GT 6 `UNVERIFIED`) because a
+  hand-placed hut has an empty blueprint path and could throw on upgrade (GT risk list).
+- **Upgrades** are refused outside the capital (`requestUpgrade` override).
+- **Build tool.** The spec wants capital-only huts to "appear in the build tool only inside the capital". MineColonies'
+  build tool lists huts per pack, not per colony; hiding them per colony is not supported (GT 6). Instead the hut's
+  requirements (`getRequirements` / `areRequirementsMet`, the research-gated hut mechanism) grey it out with the reason
+  "Only in your capital" outside the capital. Labeled departure from spec 5 (R-C14).
+- **Upkeep and cost** (Rule 9): blueprint materials (the builder's normal request) plus the upkeep above.
+
+### 6.4 The player Treasury and spec 06
+
+Spec 06 keeps a player faction's emeralds as items in the capital's Treasury building (08) and stands in with the
+capital's warehouse until 08 builds it (Economy design, stand-in). When a player's capital has a Treasury hut, the count
+moves to the emerald items in the Treasury's racks (never the hut block's own inventory, R-C13). Spec 06's numbers are
+not changed here; the Economy thread is told before Phase 4 lands (shared touch point).
+
+---
+
+## 7. Core buildings (spec 3)
+
+### 7.1 Slots and rules
+
+- Each capital has `capitals.slots` = 3 slots (spec). City-tier settlements get `capitals.citySlots` = 0 (D-C1 default;
+  the spec's alternative of 1 is Q-C1).
+- Government unlocks decide which of the 15 may be built (7.2). One of each type at most.
+- Each core building is a hut with its own job(s) and 5 levels, refused outside the capital and when all slots are full
+  (the fourth one is refused, `canPlaceAt`, as 6.3). The Great Temple's building class extends the Religion module's
+  temple building so its clergy count for devotion (agreed with the Religion thread, 13).
+- Choosing: AI by goals and ministry needs (7.4); players freely among their unlocks.
+- Replacing: 7.5.
+
+### 7.2 Unlocks by government (D-C13)
+
+The spec's table, corrected against HB 21 (each row's verdicts and quotes are in the government's HB subsection).
+Data: `core_unlocks/<gov>.json`, one entry per building with `basis` (`basis-capitals C<n>` or `basis-<gov> S<n>`),
+`status` (supported / partial / corrected), the culture name key and a `.note` (codex) saying what the source documents.
+A building is unlocked only if its row is supported or partial; nothing `UNVERIFIED` is unlocked (spec exit criterion).
+
+| Government | Unlocks (count) | Changes from the spec |
+|---|---|---|
+| monarchy | Grand Market, Treasury and Mint, Master Craft Quarter, Garrison Fortress, Great Temple, Monastery and School (6) | none |
+| jarldom | Merchant Harbor, Arsenal and Shipyard, Garrison Fortress, Ritual Site, Grand Market, Monument Complex (6) | Arsenal corrected (leidang ship levy and boathouses, no state yard); Garrison and Market partial; Monument Complex added (Gokstad mound) |
+| shogunate | Master Craft Quarter, Agricultural Works, Garrison Fortress, Great Temple, Monastery and School, Treasury and Mint, Observatory and Academy (7) | Treasury and Mint (kinza, ginza) and Observatory (Tenmonkata, 1684) added; Garrison partial |
+| pharaonic_throne | Royal Storehouse Complex, Agricultural Works, Monument Complex, Great Temple, Master Craft Quarter, Ritual Site (6) | Observatory and Academy dropped (no Old Kingdom evidence; a transplant); Master Craft Quarter and Ritual Site (Sed court, partial) added |
+| sapa_empire | Royal Storehouse Complex, Caravan and Relay Hub, Agricultural Works, Great Temple, Great Mine and Smelting Works, Ritual Site, Master Craft Quarter (7) | Ritual Site (ushnu) and Master Craft Quarter (aqllawasi) added |
+| polis | Grand Market, Treasury and Mint, Great Mine and Smelting Works, Arsenal and Shipyard, Great Temple, Merchant Harbor (6) | Observatory and Academy dropped (private schools, no observatory); Merchant Harbor added (Piraeus) |
+| merchant_republic | Grand Market, Merchant Harbor, Arsenal and Shipyard, Treasury and Mint, Great Temple, Royal Storehouse Complex, Master Craft Quarter (7) | Great Temple's name corrected (San Marco, the doge's chapel); storehouse (Rialto grain) and craft (Murano glass) added |
+| clan_chiefdom | Agricultural Works (herds), Garrison Fortress, Master Craft Quarter, Monastery and School, Ritual Site (5) | Garrison and Craft partial |
+| holy_lordship | Monument Complex, Great Temple, Ritual Site, Agricultural Works, Grand Market, Observatory and Academy (6) | Grand Market added; Observatory partial (scribal room, early 9th c.); Chichén Itzá's Caracol not used |
+| ecclesiastical_principality | Great Temple, Monastery and School, Royal Storehouse Complex, Grand Market, Treasury and Mint (5) | storehouse corrected to a granary office (Kasten), not an almonry |
+| mining_free_town | Great Mine and Smelting Works, Treasury and Mint, Grand Market, Great Temple, Monument Complex (5) | Master Craft Quarter replaced (not documented) by Monument Complex (St Barbara's) |
+| military_order_state | Garrison Fortress, Arsenal and Shipyard, Great Temple, Master Craft Quarter, Royal Storehouse Complex (5) | Arsenal corrected (armoury and cannon casting; no shipyard); Craft partial |
+| sultanate | Garrison Fortress, Grand Market, Treasury and Mint, Great Temple, Arsenal and Shipyard, Observatory and Academy (6) | Observatory partial (1579-1580, brief) |
+
+Every government keeps 5 to 7 unlocks (spec: "normally 5-7"). A corrected form changes the building's name, look and,
+where the source requires, its effect: a Jarldom or Military Order "Arsenal and Shipyard" gives war strength but no
+naval capacity (no state shipyard was found).
+
+### 7.3 The pool of 15: shared formulas
+
+Every core building follows one frame (game balance, configurable per building in `core_buildings/<id>.json`):
+
+    slots W(L) = 1, 1, 2, 2, 3 workers at L = 1..5
+    s = assigned / W(L)                      (0..1; an unpaid day counts 0)
+    k = L x s                                (strength, 0..5)
+    effect   = rate x k                      (capped where the table says)
+    upkeep   = u x L emeralds/day            (spec 06 sink "core buildings", through Treasury.spend)
+    fee(L)   = f x L emeralds                (on top of blueprint materials; x 3 for the Monument Complex)
+    pillar   = p x k                         (a Balance of Power input, 7.6)
+
+*Worked example of the frame.* A level-4 Grand Market with 1 of 2 merchants: s = 0.5, k = 2. Trade income + 5% x 2 =
++10%; upkeep 0.2 x 4 = 0.8 emeralds/day; Economics pillar + 2 x 2 = +4; the level-4 fee was 15 x 4 = 60 emeralds.
+
+| # | Building (id) | Jobs | Effect (rate x k) | Pillar (p) | u | f |
+|---|---|---|---|---|---|---|
+| 1 | Grand Market (`grand_market`) | merchant | trade income + 5% x k (cap 25%); price drift x (1 - 0.08 k); one extra foreign trader visit every 10 / k days | Economics, latent (2) | 0.2 | 15 |
+| 2 | Treasury and Mint (`treasury_mint`) | minter | mint cap + 0.4 x k emeralds/day (added to spec 06's `economy.mint.capPerDay`; only governments with `mint`); other upkeep x (1 - 0.02 k) | Economics, mobilized (2) | 0.2 | 15 |
+| 3 | Merchant Harbor (`merchant_harbor`) | harbourmaster, sailor | sea trade route value + 10% x k; caravan capacity + 1 per 2 levels; trading-post treaty from L3 | Economics, latent (1.5) | 0.25 | 15 |
+| 4 | Royal Storehouse Complex (`royal_storehouse`) | storekeeper | famine reserve 20 x k food-days; shortages shared across the faction's towns; stockouts x (1 - 0.1 k) | Economics, latent (1.5) | 0.15 | 12 |
+| 5 | Caravan and Relay Hub (`relay_hub`) | runner, caravaneer | caravan speed + 5% x k; envoy travel time x (1 - 0.1 k); interception chance x (1 - 0.1 k) | Diplomacy, latent (1.5) | 0.15 | 12 |
+| 6 | Arsenal and Shipyard (`arsenal`) | shipwright, armourer | war strength + 3% x k; naval reach on from L2 (not for corrected forms without a shipyard) | Military, mobilized (2.5) | 0.3 | 18 |
+| 7 | Great Mine and Smelting Works (`great_mine`) | miner, smelter | one chosen resource: + 4 x k units/day (emerald ore where present) | Economics, mobilized (2) | 0.25 | 18 |
+| 8 | Agricultural Works (`agricultural_works`) | farmer, herder | one chosen crop or herd: + 6 x k food/day | Economics, latent (1.5) | 0.15 | 12 |
+| 9 | Master Craft Quarter (`craft_quarter`) | master artisan | one product line: + 3 x k units/day | Economics, mobilized (1.5) | 0.2 | 15 |
+| 10 | Garrison Fortress (`garrison`) | drillmaster | war strength + 4% x k; defence rating + k; simulated garrison training x (1 + 0.1 k) | Military, mobilized (3) | 0.3 | 18 |
+| 11 | Great Temple (`great_temple`) | clergy (Religion's job) | Legitimacy target + 0.4 x k; pilgrimage destination (Religion's hook, 13) | Diplomacy, latent (1) | 0.2 | 15 |
+| 12 | Monastery and School (`monastery_school`) | teacher | council seat effectiveness + 0.02 x k (all ministries, cap 0.1) | Diplomacy, latent (1) | 0.15 | 12 |
+| 13 | Ritual Site (`ritual_site`) | keeper | Stability target + 0.5 x k; Legitimacy target + 0.3 x k | Diplomacy, latent (1) | 0.1 | 10 |
+| 14 | Monument Complex (`monument`) | mason | Legitimacy target + 0.6 x k; Influence + 0.05 x k per day | Diplomacy, latent (1.5) | 0.1 | 45 |
+| 15 | Observatory and Academy (`observatory`) | astronomer | farm output + 2% x k (calendar); council seat effectiveness + 0.01 x k | Economics, latent (1) | 0.15 | 12 |
+
+Write-up per building (spec 3.2): the jobs, formula, level effects (k at L = 1..5 with full staffing: 1, 2, 3, 4, 5),
+upkeep and pillar are the row above. Each effect applies to simulated towns through `WorldSim` and to faction-level
+values (government stats, trade, war strength) for every faction; effects on a real colony's MineColonies internals
+(guard training, crop yields) are `UNVERIFIED` and not built until a public hook is found (R-C17). The Ritual Site's
+ceremonies are the tradition's documented ones; rites involving killing are codex-only (Rule 1); its keeper never
+performs one.
+
+### 7.4 AI choice
+
+Every 10 days (the council review day), an AI faction with a free slot scores each unlocked, unbuilt type b:
+
+    score(b) = (1 + sum over goals g of w_g x fit(b, g)) x (0.5 + need_m(b)) x E_m(b)  -  fee(1) / max(1, funds)
+
+- w_g: the faction's goal weights (primary 1.0, secondary 0.5; spec 02 goals);
+- fit(b, g) in {0, 0.5, 1}: a game table in `core_buildings/` (for example Merchant Harbor fits `maritime_commerce` 1);
+- m(b): the ministry that runs b (steward: market, treasury, harbour, storehouse; envoy: relay hub; marshal: arsenal,
+  garrison; works: mine, agriculture, craft, monument; spiritual: temple, monastery, ritual site, observatory);
+- need_m and E_m: the ministry need and seat effectiveness that `government/Ministries` already computes for the AI
+  council (Government design section 16);
+- funds: `Treasury.funds`.
+
+The best type is queued in the capital's build plan if its score is above 0. A built type is replaced only when the
+best unbuilt type scores at least 1.5 x the weakest built one and the cooldown has passed (7.5).
+
+*Worked example.* A Merchant Republic AI, primary goal `maritime_commerce`, no secondary, steward need 0.6 with E 0.8,
+funds 120. Merchant Harbor: (1 + 1 x 1) x (0.5 + 0.6) x 0.8 - 15 / 120 = 1.76 - 0.125 = 1.635. Grand Market (fit 0.5):
+(1 + 0.5) x 1.1 x 0.8 - 0.125 = 1.195. Merchant Harbor is built first.
+
+### 7.5 Players: building and replacing
+
+- A player builds a core building by placing its hut in the capital with the build tool; `canPlaceAt` checks capital,
+  unlock, free slot and one-of-each. The Core Buildings window (9.2) lists unlocks, costs and effects.
+- Freeing a slot: "Demolish" in the window (or removing the hut) frees the slot, costs `capitals.replaceCost` (30
+  emeralds, game balance) and starts a cooldown of `capitals.replaceCooldownDays` (20) before that slot can be filled
+  again. The old building's levels are lost (Rule 9: the replacement's benefit has a cost).
+
+### 7.6 Balance of Power
+
+Each core building registers through `INationsApi.registerPowerInput(PowerInputs.Provider)` (spec 04's public API,
+`CN: power/PowerInputs.java:81-91`): one provider per building type, id `capital_<type>`, its pillar and half from 7.3,
+value = sum of p x k over that faction's buildings of that type. Called once per faction at dawn.
+
+### 7.7 Captured core buildings (D-C5)
+
+When a settlement holding core buildings changes faction (AI settlements, Phase 2) or is held occupied: a captor whose
+government unlocks the type may use it (it counts in the captor's `heldCore`, outside its 3 slots, and gives its
+effects); otherwise the building is **disabled**: it stays standing, produces nothing, and no block is removed (Rule 6;
+the spec's "ruins" read as disabled). It is re-enabled if the settlement returns.
+
+---
+
+## 8. Generation pipeline (spec 4)
+
+### 8.1 Approach (D-C17)
+
+Offline first: a deterministic Python generator (`tools/capitalgen/`, the same approach as Colony Freight's
+`tools/blueprints/gen_blueprints.py`, whose format GT 3 confirms) writes the shipped blueprints; CI fails if the
+committed files differ from the generator. The same seven steps are ported to Java (`CN: capital/gen/`) for runtime
+generation of packs without shipped blueprints (Phase 7). Both read the same data files and use the same random
+generator, with shared test vectors.
+
+Archetypes are keyed by **government**, not by culture (D-C21): the five cultures are invented, and their practices are
+read as those of their governments' historical models (the Outposts precedent, HB 18). Materials come from the style
+pack.
+
+### 8.2 The seven steps
+
+1. **Palette extraction.** Read every hut blueprint of the pack (MineColonies' own packs ship in its jar, GT 2).
+   Classify each block by role: foundation (lowest solid layer), wall (outer vertical shell), frame (logs and pillars
+   in the shell), roof (top-facing stairs and slabs and the blocks above the top wall course), floor (inner horizontal
+   layer above the foundation), trim (slabs, walls and fences in the shell), window (glass and panes), door (doors and
+   trapdoors in the shell), light (light-emitting blocks), decoration (the rest). Domum Ornamentum blocks are kept with
+   their `textureData` (GT 4). Output: per role, the blocks used with their frequency f = count / role total; candidates
+   are the top 3 with f >= 0.05.
+2. **Archetype.** Data `archetypes/<gov>/<building>.json`: footprint shape (rectangle, L, courtyard, row of cells,
+   platform), massing parts (hall, tower, courtyard, terrace, platform, colonnade, mound), roof (gable, hip, flat,
+   pyramid, none), openings (door side, window rhythm), signature features, per-level plot sizes, and `basis`. An
+   archetype is used only if its basis is supported or partial in HB 21 ("Forms" paragraphs); otherwise the building
+   uses the neutral archetype `default` and says so in its codex note (no invented history).
+3. **Shape grammar.** From the archetype and the level's plot (w_L, d_L, h_L, non-decreasing in L) the generator
+   builds the shell: base footprint, parts split along the long axis, walls, roof by type, features. Level L+1 is
+   generated by extending level L (new parts are added; no block of level L moves), so upgrades read as growth.
+4. **Functional layout.** Inside the shell: the hut block at the anchor, inside, facing the main door; racks along
+   walls (count per level from data); the job's work blocks; beds for living huts; doors; lights (8.3); and a walkable
+   path (8.3) from every entrance to every work point, rack and bed.
+5. **Materialization.** Each role takes its block from the palette candidates, picked deterministically (8.5); missing
+   roles fall back to vanilla blocks (cobblestone, oak planks, oak log, spruce stairs, glass pane, oak door, lantern).
+   Orientation (stairs, logs, doors) follows the geometry. No block swap at build time is needed or possible
+   (Structurize has none, the Palette Swap mod is not in the pack, GT 4).
+6. **Validation** (8.4): reject and regenerate on any failure.
+7. **Export.** Structurize `.blueprint` files as GT 3 describes: gzip NBT version 1 with `palette`, `blocks`,
+   `tile_entities`, `entities`, `required_mods` (`minecolonies`, `structurize`, plus `domum_ornamentum` when used),
+   `mcversion` (1.21.1's data version, read from the pinned game jar in Phase 3; the value is `UNVERIFIED` here), the
+   hut's `blueprintDataProvider` and the tags MineColonies reads (GT 3), `optional_data.structurize.primary_offset` = the
+   anchor. File names: `<building><L>`, with no other digit (MineColonies joins all digits into the level, GT 3). Each
+   theme is its own pack in the jar, `blueprints/colonynations/capitals_<theme>/` with `pack.json` name
+   "Colony Nations Capitals: <Theme>": a pack named like an existing style would replace it (GT 2). Buildings remember
+   their own pack, so they upgrade whatever the colony's style (GT 2).
+
+### 8.3 Light and paths
+
+- **Light.** Hostile mobs need block light 0 to spawn (the 1.18+ vanilla rule; to confirm at the 1.21.1 source in
+  Phase 3, `UNVERIFIED` here). The generator propagates block light like the game: a source of level 14 or 15, minus 1
+  per block of Manhattan distance through air and transparent blocks. Every interior walkable cell must end with block
+  light >= 1; lights are added greedily at the darkest cell's nearest wall until it does.
+- **Paths.** A cell is walkable if the block below is solid and the two above are passable (air, open door, carpet).
+  Breadth-first search from each entrance; every work point, rack front and bed side must be reached.
+
+### 8.4 Validation (spec 4.1 step 6)
+
+| # | Check | Rule |
+|---|---|---|
+| V1 | No floating blocks | every solid block is connected through faces to the ground layer; attached blocks (torches, doors, carpets, lanterns) have their support |
+| V2 | Required hut blocks | exactly one hut block, at the anchor, with its data provider; racks >= R(L); beds >= B(L) for living huts; each job's work blocks |
+| V3 | Light | 8.3: every interior walkable cell has block light >= 1 |
+| V4 | Paths | 8.3: every work point, rack and bed reachable from an entrance |
+| V5 | Footprint | the bounding box fits the level's plot; the anchor is inside |
+| V6 | Upgrade compatibility | level L+1 contains level L: same anchor offset and hut position; every required block of L at the same position |
+| V7 | Cost | material count (Domum Ornamentum blocks counted by their materials) <= budget(L) from data |
+
+A CI check also confirms levels 1-5 exist for every hut in every shipped pack (a missing level silently drops upgrades,
+GT risk list).
+
+### 8.5 Determinism
+
+    seed = FNV-1a-64("<pack name>|<pack version>|<government>|<building>|<level>|<generator version>")
+    rng  = SplitMix64(seed + attempt)
+
+The same pack and inputs always give the same building (spec 4.2), on server and client. The NBT writer orders keys and
+the palette deterministically, and gzip writes modification time 0, so offline output is byte-identical per seed (the
+Phase 3 exit). Attempts: up to `capitals.gen.maxAttempts` (5); then the fallback (8.6).
+
+### 8.6 Shipped packs, runtime generation, cache, fallback, review
+
+- **Shipped:** three themes, reviewed by Scott before release (spec 4.2). Proposed: Medieval Oak (valeborn's first
+  pack), Nordic Spruce (northfolk's first) and Minecolonies Original (every culture's last fallback), Q-C4. The
+  "Minecolonies Original" theme doubles as the default blueprint for the fallback.
+- **Runtime (Phase 7):** for an installed pack with no shipped theme, the Java port generates on a worker thread (the
+  steps are pure); the main thread only registers the result, within `capitals.gen.tickBudgetMicros` (1000 us) per
+  tick (Rule 5, measured with the NeoForge profiler). Output goes to a cache folder per pack name, pack version and
+  generator version, with its own index file (not in the world save).
+- **Fallback:** after the last failed attempt, the default blueprint is used and one log line names the pack, building
+  and failed check.
+- **Review mode:** `/colonynations capital preview <building> <level> [pack]` (op 2) pastes the generated building at the
+  player's position in a test world through Structurize's creative paste (as `settlement/Materializer` does), so it
+  can be checked before it ships.
+
+---
+
+## 9. UI (spec 5)
+
+### 9.1 Capital indicator
+
+A crown icon (own pixel art, made for this addon, so no third-party asset) on:
+- the Faction panel's faction card and settlement list (today the panel shows "Capital: X. Founded on day N", GT 11; the
+  "founded" day becomes the capital's own designation day from the history);
+- the Town Hall's Government page of the capital ("Capital of <faction>");
+- the territory map (the existing gold frame and larger dot stay).
+
+### 9.2 Core Buildings window
+
+`ui/WindowCoreBuildings`, opened from the Faction panel (own faction) and from the Palace hut:
+- three slots: type, level, staffing, effect now, upkeep; "Demolish" (7.5) with cost and cooldown shown;
+- the government's unlocks: culture name, description, cost per level, upkeep, effect per level, the codex note
+  (what the source documents);
+- the selection window (3.2) while it is open: candidates, "Select" and "Confirm", with the warning about the
+  government's footing.
+
+### 9.3 Capital-only huts in the build tool
+
+Greyed out with the reason outside the capital (6.3; labeled departure, R-C14).
+
+### 9.4 Notifications
+
+Capital lost and transferred: a news line for every player who met the faction; for the faction's own members a chat
+message with a click action that opens the Faction panel on the new capital (a waypoint is not added: no Xaero
+waypoint API is used, R-C19).
+
+---
+
+## 10. Data, persistence, networking, config, commands
+
+### 10.1 Datapack (Rule 7)
+
+Generated by `TG: capitals.py` (generated files are never edited by hand), validated by `tools/validate_data.py`
+(`capitals_checks`) with schemas:
+
+| Folder | One file per | Fields |
+|---|---|---|
+| `core_buildings/` | building type | category, jobs, slots per level, plot per level, fee, upkeep, rate parameters, pillar and half, goal fits, ministry, `module` (06/07 dependency) |
+| `core_unlocks/` | government | entries `{building, status, basis, name key, note key}` |
+| `archetypes/<gov>/` | building | footprint, massing, roof, openings, features, plots, `basis` |
+| `capital_huts/` | hut | effects, jobs, beds, `replacedBy` per government (Exchange -> storehouse administration) |
+
+Validator rules: every unlock cites an anchor present in the Historical Basis (`basis-capitals` or `basis-<gov>`, the
+existing anchor test); no `UNVERIFIED` status is unlocked; every government has 5-7 unlocks; every choice has a benefit
+and a cost (Rule 9, 12); the content rules of Government Phase 7 (no killing rite in any data or non-codex text; no
+person as an item).
+
+### 10.2 Save
+
+`WorldState.capitals` (2). Lang: `colonynations.capital.*`, `colonynations.core.*`, codex notes `*.note`.
+
+### 10.3 Config section `capitals` (Rule 8)
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | true | off: today's capital rule (no cause, no shock, no huts' effects); buildings stay (Rule 6) |
+| `selectionDays` | 30 | 3.2 |
+| `lossLegitimacy`, `lossStability` | 15, 10 | 4.4 |
+| `shockBands` | 0.5, 1.0, 1.5, 2.0 | 4.4 |
+| `rebuildDiscount`, `rebuildDiscountDays`, `rebuildDiscountCount` | 0.5, 120, 3 | 4.5 |
+| `capitalGrowthBonus` | 1.25 | 5.1 |
+| `capitalHuts` | true | 6 |
+| `slots`, `citySlots` | 3, 0 | 7.1 |
+| `replaceCost`, `replaceCooldownDays` | 30, 20 | 7.5 |
+| `liberationReturns` | false | Q-C6 |
+| `gen.runtime`, `gen.maxAttempts`, `gen.tickBudgetMicros` | true, 5, 1000 | 8.6 |
+
+Static settings applied each server tick, like Outposts' `Settings` (GT 13).
+
+### 10.4 Commands
+
+`/colonynations capital info <faction>`, `select <settlement>`, `confirm`, `set <faction> <settlement>` (op 2),
+`core <faction>` (slots and scores), `preview <building> <level> [pack]` (op 2).
+
+### 10.5 Network
+
+Server to client: `CapitalStatusPayload` (capital id and name per faction the player knows, selection state) and
+`CoreBuildingsPayload` (own faction's slots, unlocks, costs), sent on panel open and on change. Client to server: actions
+through the Faction panel's existing action strings (`cap:select:<id>`, `cap:confirm`, `cap:demolish:<slot>`),
+re-checked on the server. Clients receive only what the UI shows (Rule 5).
+
+---
+
+## 11. Public API (spec "Public API")
+
+Additive on `INationsApi`:
+- queries: `capital(factionId)` -> settlement id, `capitalInfo(factionId)` -> `CapitalInfo` (settlement, selection state,
+  designation day, last cause), `coreBuildings(factionId)` -> list of `CoreBuildingInfo` (type, settlement, level, k,
+  usable);
+- registration: core buildings, archetypes and unlocks come from datapacks (the registration path); a code-side
+  `registerCoreBuildingEffect(type, effect)` lets another module attach an effect to a type.
+
+NeoForge events (server thread, posted after the change; `CapitalChangedEvent` stays and keeps firing):
+
+| Event | Fields | When |
+|---|---|---|
+| `CapitalDesignatedEvent` | faction, settlement, cause (`FOUNDED`, `SELECTED`, `ADMIN`) | 3.1, 3.2 |
+| `CapitalLostEvent` | faction, settlement, cause, captor | 4.2 |
+| `CapitalTransferredEvent` | faction, from, to | 4.3 |
+| `CoreBuildingEvent` | faction, settlement, type, slot, action (`BUILT`, `UPGRADED`, `REPLACED`, `DISABLED`, `HELD`) | 7 |
+| `BlueprintGeneratedEvent` | pack, building, level, seed, attempts, fallback | 8 |
+
+---
+
+## 12. Rule 9: choices and their weight
+
+| Choice | Benefit | Cost |
+|---|---|---|
+| Player capital selection | capital huts, core slots, beds and the leader seat there | one change only; the government's Town Hall level and council seats come from that colony |
+| Building a capital hut | its effect (6.1) | materials, upkeep, a worker |
+| Building a core building | its effect, pillar input | fee, materials, upkeep, workers, a slot |
+| Replacing a core building | a different effect | replace cost, cooldown, lost levels |
+| AI growth priority | the capital grows faster | upkeep of its larger set of buildings |
+| Choosing the mine's resource or the farm's crop | output of that one resource | none of the others |
+
+The validator logs any data entry that has an effect without a cost or a cost without an effect (Rule 9).
+
+---
+
+## 13. Interactions with other modules
+
+| Module | Touch point |
+|---|---|
+| 01 Government | succession on a captured leader; `GovStats.shock`; `capitalLoss` bands in government data; council seats on the capital's Town Hall; mitma (the one institution waiting on 08) is built in Phase 2 with its documented costs and exits (D-C18) |
+| 02 Factions | `Nation.capital`, `checkCapitals`, `nextCapital` (4.3); connectivity; Faction panel (9) |
+| 03 Territory | the capital's influence bonus follows `Nation.capital` with no change |
+| 04 Balance of Power | power input providers (7.6); threat proximity updates at the next dawn |
+| 05 Outposts | outposts last in the order (D-C3); the shared peace term `cede_settlement` (Outposts uses it for outposts, Capitals for full AI settlements; whoever builds it first builds the shared part, D-C19) |
+| 06 Emerald Economy | fees and upkeep through `Treasury.spend`; the player Treasury hut holds the emeralds (6.4); the Treasury and Mint raises spec 06's mint cap (7.3) |
+| 07 Religion | the Great Temple's building extends the Religion module's temple building and uses its clergy job (agreed 2026-12-07); devotion and state religion read through `INationsApi` only; pilgrimage destination through a hook Religion will expose |
+| Captives (01) | captives live in the capital (GT 11.3): when the capital moves, they move with the record to the new capital at the next keeper pass |
+
+---
+
+## 14. Tests
+
+Pure unit tests: `CapitalsTest` (order of 4.3 with every tie step, outposts last, invariant of 3.1, shock bands,
+selection window), `CoreSlotsTest` (fourth refused, one of each, cooldown, discount), `CoreChoiceTest` (7.4 example),
+`GeneratorTest` (byte-identical output per seed; every shipped file passes V1-V7; levels 1-5 present), data tests
+(anchors, 5-7 unlocks, no `UNVERIFIED` unlocked, Rule 9).
+
+GameTests (spec deliverable 6), by phase:
+
+| GameTest | Phase |
+|---|---|
+| AI capital is the first settlement and hosts the leader | 1 |
+| Player selection window (one change, then confirmed) | 1 |
+| Capital is most populous and highest tier at generation | 1 |
+| Transfer order on loss | 1 |
+| No settlements left destroys the faction | 1 |
+| Capital-only huts refused elsewhere | 4 |
+| Fourth core building refused | 5 |
+| Every generated blueprint passes validation | 3 (shipped), 7 (runtime) |
+| Generation is deterministic | 3 |

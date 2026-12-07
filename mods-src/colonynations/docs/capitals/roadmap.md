@@ -1,0 +1,105 @@
+# Capitals (spec 08): Roadmap
+
+Phase 0, 2026-12-07. One pull request per phase (a phase may split into parts when it grows). Each code phase takes the
+next free minor version when it merges (the agreed rule between the Factions threads: whoever merges second rebases on
+`main` and takes the next minor). Exit criteria are the spec's deliverable 6 GameTests, split across phases, plus the
+checks named here. Scott granted full permission for specs 00-08 (2026-12-06): phases run without a stop between them,
+and green PRs are merged by the thread. Questions Q-C1..Q-C8 ([risks-and-questions.md](risks-and-questions.md)) are
+flagged, with defaults built.
+
+The spec's phase list (deliverable 8) is Phase 1 designation and transfer, 2 capital-only huts, 3 core buildings with
+shipped blueprints, 4 generation pipeline, 5 runtime generation and balance. This roadmap keeps its content but adds a
+capture phase and builds the generator before the blueprints that need it (D-C7):
+
+| Here | Spec phase | Scope | Exit |
+|---|---|---|---|
+| 0 | Phase 0 | Ground truth, design, risk register, roadmap, Historical Basis section 21 (docs only, no version change) | Every spec Phase 0 question answered with a path or `UNVERIFIED` plus a fallback; every unlock cited or dropped |
+| 1 | Phase 1 | Designation and transfer (design 2-5) | GameTests 1-5 below; unit tests `CapitalsTest` |
+| 2 | (none; spec 1.2 capture, open decision on captured buildings) | Capture and cession (design 4.2, 7.7), mitma | GameTest 10 below |
+| 3 | Phase 4 (moved earlier) | Offline generator, the seven steps, validator, preview command | GameTests 8-9 below for the shipped generator; byte-identical output per seed |
+| 4 | Phase 2 | The six capital-only huts, their jobs, placement rules, effects, blueprints in 3 packs | GameTest 6 below; Scott's in-game review of the 3 packs |
+| 5 | Phase 3 (system) | Core building slots, unlocks data, AI choice, player window, replacement, formulas, pillars, upkeep | GameTest 7 below |
+| 6 | Phase 3 (content) | The 15 core buildings, levels 1-5, in 3 packs | every blueprint passes V1-V7; Scott's review |
+| 7 | Phase 5 | Runtime generation, cache, fallback, balance soak | GameTests 8-9 at runtime; an unknown pack generates or falls back with one log line |
+
+## Phase 1: designation and transfer
+
+- `capital/CapitalRecord` (version 1, `WorldState.capitals`, schema stays 2), `capital/Capitals` (pure: order, invariant,
+  selection window, shock), `core/CapitalService` (refresh at load and dawn, causes, payloads, news).
+- `Founding.found`: the invariant of design 3.1 (no new random draw).
+- `Factions.nextCapital`: steps 3-4 of design 4.3 (message the Outposts thread before the change, R-C39).
+- Player settlements: daily tier and population sync from `IColony` (D-C8, R-C18).
+- Leader move or succession (D-C23); shock bands: field `capitalLoss` in `TG: government.py`, validator check.
+- Events `CapitalDesignatedEvent`, `CapitalLostEvent`, `CapitalTransferredEvent`; `CapitalChangedEvent` unchanged.
+- UI: crown marks (own pixel art), selection window in a first version of the Core Buildings window, news with a click
+  action. Commands `capital info|select|confirm|set`. Config section `capitals` (design 10.3).
+- Also: capital tier floor and `city` template guard (R-C22); outpost-as-capital role (R-C24, message Outposts first).
+- GameTests (batch `colonynations_capital`):
+  1. AI capital is the first settlement and hosts the leader.
+  2. Player selection window: one change, then confirmed; a second change refused.
+  3. Capital is most populous and highest tier at generation (forced joiner rolls).
+  4. Transfer order on loss (tier, then population, then connectivity; outposts last).
+  5. No settlements left destroys the faction.
+
+## Phase 2: capture and cession
+
+- `capture_capital` war goal available; `cede_settlement` extended to full AI settlements (shared with Outposts Phase
+  5a, D-C19: message that thread first); casus belli `claim` raised by `settlement_lost`.
+- `CAPTURED` loss from `WarService.captureStep` on the capital; captured core buildings usable or disabled (D-C5).
+- Mitma (D-C18): the Sapa Empire's resettlement institution with its documented costs and exits, codex text, citing
+  `basis-sapa_empire` or HB 21; the institution audit row moves from `waits` to `mechanic`.
+- GameTest 10: an AI town changes faction record through a peace term; a player colony's MineColonies owner and
+  permissions are untouched after capture.
+
+## Phase 3: generator
+
+- `tools/capitalgen/` (Python): palette extraction from the pinned MineColonies jar's packs, archetype data
+  (`archetypes/<gov>/` from `TG: capitals.py`, cited to HB 21 "Forms" or `default`), grammar, layout, materialize,
+  validate (V1-V7), export; deterministic seed and SplitMix64 (design 8.5); `--check` in CI.
+- Read the 1.21.1 data version and the light rule from the pinned game source (R-C4, R-C29).
+- `/colonynations capital preview` (op 2).
+- GameTests 8 and 9 (shipped files): every generated blueprint passes validation; generation is deterministic
+  (two runs, same bytes). A paste GameTest places one generated blueprint through Structurize (R-C12).
+
+## Phase 4: capital-only huts
+
+- Six huts registered (blocks, `BuildingEntry`, buildings, jobs with minimal AIs, module producers, recipes), effects
+  of design 6.1, `canPlaceAt`, greying, `requestUpgrade` refusal, the take-down safety net, Palace and Envoy Hall
+  housing with `BED`; `capital_huts/` data with per-government names (HB 21).
+- The player Treasury takes over spec 06's stand-in (design 6.4; tell the Economy thread first).
+- Blueprints for the 3 packs of Q-C4 from the generator.
+- GameTest 6: capital-only huts refused outside the capital (build tool path and the take-down net).
+- Scott reviews the huts in a test world (Q-C8).
+
+## Phase 5: core building system
+
+- `core_buildings/`, `core_unlocks/` data from `TG: capitals.py` with `basis` per unlock (validator: anchors exist, no
+  `UNVERIFIED` unlocked, 5-7 per government, Rule 9).
+- Slots, one of each, fourth refused, replacement cost and cooldown, rebuild discount, AI choice (design 7.4), power
+  input providers (design 7.6), upkeep through `Treasury.spend`, effects through `WorldSim` and government hooks.
+- Window `ui/WindowCoreBuildings` complete; `CoreBuildingEvent`; command `capital core`.
+- The Great Temple extends Religion's temple building (D-C22) once Religion Phase 2a is on `main`.
+- GameTest 7: a fourth core building is refused.
+
+## Phase 6: core content
+
+- The 15 core buildings, levels 1-5, in the 3 packs, through the generator; per-building codex text.
+- Exit: every blueprint passes V1-V7 in CI; levels 1-5 present (R-C6); Scott's review.
+
+## Phase 7: runtime generation and balance
+
+- Java port of the steps (`capital/gen/`), shared test vectors with the Python generator, worker thread, main-thread
+  budget 1 ms per tick (Rule 5, profiler numbers in the PR), cache per pack name, pack version and generator version,
+  fallback with one log line.
+- Balance soak: `FactionSoakTest` with capitals on (shock frequency, core-building mix per government, upkeep share of
+  income) reported in the PR.
+- Exit: GameTests 8-9 at runtime; an installed pack with no shipped theme generates or falls back with one log line.
+
+## Dependencies
+
+| On | For | Phase |
+|---|---|---|
+| Outposts (05) | `nextCapital` outpost rule; shared `cede_settlement` | 1, 2 |
+| Emerald Economy (06) | `Treasury.funds/spend`; player treasury stand-in; mint cap | 4, 5 |
+| Religion (07) | temple building class and clergy job; pilgrimage hook | 5 |
+| Balance of Power (04) | `registerPowerInput` (on `main`) | 5 |
