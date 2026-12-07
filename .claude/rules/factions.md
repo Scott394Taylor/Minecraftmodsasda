@@ -957,7 +957,18 @@ paths:
   `src/main/resources/blueprints/colonynations/capitals_<theme>/` (`--check` covers them). `/colonynations capital
   preview <hut> <form> <level> <pos> [theme]` (op 2). Tests `CapitalHutsTest` (4); GameTests `CapitalHutGameTests`
   (batch `colonynations_capitalhut`, X 380000 Z -20000: all 390 blueprints load from the jar; GameTest 6 refusals,
-  net, paste of a Feast Hall that registers and hires). Risks R-C47 (no effect yet), R-C48, R-C49, R-C50. Next: Phase
-  4 part 2.
+  net, paste of a Feast Hall that registers and hires). Risks R-C47 (no effect yet), R-C48, R-C49, R-C50. Phase 4
+  part 2 followed.
+- Capital Settlements (spec 08) Phase 4 part 2, the huts' government effects (0.71.0-capitals4b, PR #87; capitals design
+  15.9, decisions D-C44 to D-C50, risks R-C51, R-C52; Phase 4 re-split: part 3 the player Treasury, Treasury and
+  Exchange effects, luxury goods and charged upkeep with spec 06; part 4 housing, per-government names, Q-C8 review).
+  Pure `capital/HutEffects` (staffing share from the worker module, Palace Authority and Legitimacy, level-5 policy
+  slot, Envoy Hall Influence and envoy haste, Luxury Workshop happiness factor, Feast Hall festival every 30 days,
+  upkeep figures) and `core/CapitalHutDay` (dawn run into `GovState.capital` for player factions only, happiness
+  modifier `colonynations_capital` once a minute, "Hold a festival" on the Government page with 10 x L warehouse food,
+  page rows; upkeep shown, not charged, D-C46). Shared, additive: `GovState.capital`, one term each in
+  `GovStats.target`/`influencePerDay`, `Policies.slots(Nation, int)`, an `Envoys.send` overload, `WarehouseStore`
+  count/extract by predicate. Tests `HutEffectsTest` (5); GameTest 6 gained a stage (dawn run reads a staffed Feast
+  Hall; festival refusals). Next: Phase 4 part 3 with the Economy thread's player treasury, or Phase 5 (core buildings).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

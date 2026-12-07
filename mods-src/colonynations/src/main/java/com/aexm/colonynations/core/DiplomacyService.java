@@ -589,7 +589,9 @@ public final class DiplomacyService
         final Envoy e = Envoys.send(state, kind, self.id, ai.id, player.getStringUUID(), player.getGameProfile().getName(), distance,
             NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(), NationsConfig.CARAVAN_RISK_PER_1000.get(),
             com.aexm.colonynations.project.Projects.route(state, content(), self.id, ai.id), hostileLand,
-            content().governments.get(ai.government), rng.nextDouble(), day(), cap());
+            content().governments.get(ai.government), rng.nextDouble(), day(), cap(),
+            // Capitals (docs/capitals/design.md 6.1): sent from the capital, an Envoy Hall hastens the envoy.
+            com.aexm.colonynations.capital.HutEffects.haste(self, from));
         e.treaty = treaty;
         e.treatyId = treatyId;
         e.amount = amount;

@@ -46,7 +46,9 @@ public final class GovStats
             // Balance of Power Phase 3b (docs/power/design.md section 13.5): bandwagoning and unpaid armament upkeep.
             + (st.stance == null ? 0 : st.stance.getOrDefault(stat, 0.0))
             // Religion (docs/religion/design.md section 3.3): the state religion's share.
-            + (st.religion == null ? 0 : st.religion.getOrDefault(stat, 0.0));
+            + (st.religion == null ? 0 : st.religion.getOrDefault(stat, 0.0))
+            // Capitals (docs/capitals/design.md 6.1): the Palace's Authority and Legitimacy.
+            + (st.capital == null ? 0 : st.capital.getOrDefault(stat, 0.0));
         if ("stability".equals(stat))
         {
             t += (support - 50) * SUPPORT_WEIGHT;
@@ -74,7 +76,9 @@ public final class GovStats
     /** Same, with what the faction's institutions add (Phase 7 part 3c: the skald's praise). */
     public static double influencePerDay(final Content content, final Nation n)
     {
-        return influencePerDay(content, n.gov) + Institutions.influence(content, n);
+        return influencePerDay(content, n.gov) + Institutions.influence(content, n)
+            // Capitals (docs/capitals/design.md 6.1): the Envoy Hall.
+            + (n.gov == null || n.gov.capital == null ? 0 : n.gov.capital.getOrDefault("influence", 0.0));
     }
 
     /** One day for one faction. {@code support} is its Popular Support (0..100). */

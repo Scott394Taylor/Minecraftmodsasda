@@ -74,6 +74,19 @@ public final class Envoys
                              final Caravans.Route route, final boolean hostileLand, final GovernmentDef receiverGov, final double roll,
                              final long day, final int ledgerCap)
     {
+        return send(state, kind, from, to, player, playerName, distance, blocksPerDay, riskPer1000, route, hostileLand, receiverGov, roll, day,
+            ledgerCap, 0);
+    }
+
+    /**
+     * Same, with the sender's haste (Capitals design 6.1: an envoy sent from a capital with an Envoy Hall travels
+     * {@code haste} x the days fewer, rounded up, at least 1; 0 = none).
+     */
+    public static Envoy send(final WorldState state, final Envoy.Kind kind, final String from, final String to, final String player,
+                             final String playerName, final double distance, final double blocksPerDay, final double riskPer1000,
+                             final Caravans.Route route, final boolean hostileLand, final GovernmentDef receiverGov, final double roll,
+                             final long day, final int ledgerCap, final double haste)
+    {
         // Government Phase 7 part 3c (design section 27): relay runners on royal roads; envoys to the faction go as on a trade road.
         final Caravans.Route way = com.aexm.colonynations.government.Institutions.has(receiverGov, com.aexm.colonynations.government.Institutions.RELAY_RUNNERS)
             ? com.aexm.colonynations.government.Institutions.relay(route) : route;
@@ -86,7 +99,7 @@ public final class Envoys
         e.playerName = playerName;
         e.sentDay = day;
         e.distance = (int) Math.round(distance);
-        e.arriveDay = day + Caravans.days(distance, blocksPerDay, way);
+        e.arriveDay = day + com.aexm.colonynations.capital.HutEffects.hasten(Caravans.days(distance, blocksPerDay, way), haste);
         e.answerDay = e.arriveDay + deliberation(receiverGov);
         e.lost = roll < Caravans.risk(distance, riskPer1000, way, hostileLand);
         state.envoys.add(e);

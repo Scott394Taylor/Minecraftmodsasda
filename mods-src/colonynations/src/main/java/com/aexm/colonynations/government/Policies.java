@@ -49,6 +49,14 @@ public final class Policies
         return SLOTS[Math.max(0, Math.min(SLOTS.length - 1, townHallLevel))];
     }
 
+    /** Same, plus the slots the faction's capital huts give (Capitals design 6.1: a level-5 Palace gives one). */
+    public static int slots(final Nation n, final int townHallLevel)
+    {
+        final GovState st = n == null ? null : n.gov;
+        final double extra = st == null || st.capital == null ? 0 : st.capital.getOrDefault("policySlots", 0.0);
+        return slots(townHallLevel) + (int) Math.max(0, Math.round(extra));
+    }
+
     /** Policies this government may adopt: the shared pool and its own unique ones, in data order. */
     public static List<PolicyDef> available(final Content content, final String government)
     {
@@ -138,7 +146,7 @@ public final class Policies
             return Result.NO_INFLUENCE;
         }
         // A policy of the same group replaces the old one, so it needs no free slot.
-        if (sameGroup(content, st, p) == null && st.policies.size() >= slots(townHallLevel))
+        if (sameGroup(content, st, p) == null && st.policies.size() >= slots(n, townHallLevel))
         {
             return Result.NO_SLOT;
         }
@@ -214,7 +222,7 @@ public final class Policies
             final PolicyDef p = content.policies.get(id);
             return p == null || (p.unique() && !p.government.equals(n.government));
         });
-        while (st.policies.size() > slots(townHallLevel))
+        while (st.policies.size() > slots(n, townHallLevel))
         {
             st.policies.remove(st.policies.size() - 1);
         }
@@ -289,7 +297,7 @@ public final class Policies
         {
             return null;
         }
-        if (st.policies.size() >= slots(townHallLevel) && sameGroup(content, st, best) == null)
+        if (st.policies.size() >= slots(n, townHallLevel) && sameGroup(content, st, best) == null)
         {
             String worst = null;
             double worstScore = Double.MAX_VALUE;
