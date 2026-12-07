@@ -484,7 +484,8 @@ missions or congregations (validator rule 2 and the GameTest of section 11).
 
 Colony Nations' network migration and emigration (`faction/Network`, `sim/Economy`) move people between simulated
 towns. Religion moves the same number of people from the source's composition (largest remainder) to the destination.
-Real colonies' new citizens follow section 3.4.
+Real colonies' new citizens follow section 3.4. As built (section 17.4, D-R37): one migrant at a time, its tradition
+drawn weighted by count, since largest remainder would always move the majority.
 
 ## 8. Relations
 
@@ -982,3 +983,101 @@ the institution or without a temple. Example (`ServicesTest`): a Pharaonic town 
   event transition, never the clergy, the Utraquist or a child; one reaches the temple (12 blocks); after the service
   ends nobody is left in a service state within 600 ticks, every factor is back to 1 and the clergy keeps the job.
   Only unemployed citizens walk in this test (R-R31).
+
+## 17. Phase 3 as built (0.54.0-religion3)
+
+Phase 3 makes people change religion: contact inside a town, the pull of a neighbouring faction across the border, and
+migrants who take their religion with them (sections 7.1 and 7.4). Missions, congregations, the conquest factors of 6.4,
+`ConversionEvent`, policy changes and their costs come in Phase 4; friendships from Colony Relations in Phase 5a.
+Readings are D-R37.
+
+### 17.1 The chance (pure `religion/Spread`)
+
+```
+p(a -> b) = min(1, base x K_b x (1 - d/100) x C(a -> b) x H x P)          base = religion.conversionBase, 0.01
+K_b       = x_b x u_b  (+ pull_b across the border)                       u = 1 universalizing, 0.6 mixed, 0.2 ethnic
+pull_b    = max over foreign factions A with state religion b of 0.5 x u_b x sigma_A x e^(-dist / decay)
+            dist = blocks to A's nearest settlement in the same dimension; only within conversionBorderRadius (600)
+            or at any distance when Territory says A and the town's faction share a border; decay 300
+H         = 0.5 when a is ethnic and is the town's state religion, else 1
+P         = P_to when b is the state religion, else P_from (table below; no conquest factors yet)
+```
+
+| Policy | P_to | P_from |
+|---|---|---|
+| `toleration` | 1 | 1 |
+| `protected_minority_tax` | 1 | 0.5 |
+| `conversion_pressure` | 2 | 0.5 |
+| `conquest_conversion` | 2 (4 within 100 days of a conquest: Phase 4) | 0.25 |
+| `registration_ban` | 3 from Latin Christianity or Utraquism, else 1 | 0 to Latin Christianity or Utraquism, else 1 |
+| `incorporation` | 1 (1.5 in conquered towns: Phase 4) | 1 |
+
+A person who could go to several traditions gets one chance each; one draw picks among them, and when the chances add up
+to more than 1 they are scaled to 1 (`Spread.pick`). Traditions are taken in id order, so the draw never depends on a
+map's order; nobody converts to "other" (the Sultanate's unmodelled religions) or to an unknown id; devotion 100 never
+converts. The worked examples of 7.1 hold exactly (`ConversionTest`): 0.0045 and 0.0002 a day (example 1), 0.00125
+(example 2, with a mission's K = 0.5 put in by hand until Phase 4).
+
+### 17.2 Real colonies (`ReligionDay.convertReal`)
+
+Before the day's devotion step, every free adult citizen whose faith is older than today rolls once:
+`Religion.unit(uuid + "|convert|" + day)` against `Spread.pick` of its chances. The shares are taken from all free
+citizens' faiths before anyone converts that day (children included, captives not). A citizen's own share x_b weighs
+the town 1, the spouse 3 and each coworker 1, divided by the weights used (D-R37): spouse = `ICitizenData#getPartner()`
+(`api/colony/ICitizenData.java:286` at tag v1.21.1-1.1.1420), coworkers = citizens whose `getWorkBuilding()` (`:60`) has
+the same position. A convert takes the new tradition at devotion 30 with `sinceDay` = today, then moves with the day's
+devotion step like everyone else. Children follow their parents at birth (3.4) and captives keep their home religion, so
+neither rolls; a faith given today (a new citizen, today's convert) does not roll again until tomorrow.
+
+Example (`ConversionTest`): in a town of 75% Latin and 25% Norse, a citizen with a Norse spouse and two Latin coworkers
+has x_Latin = (0.75 + 2) / 6 = 0.458 and x_Norse = (0.25 + 3) / 6 = 0.542, against 0.75 and 0.25 alone.
+
+### 17.3 Simulated towns (`Spread.simulated`)
+
+Each group a of n people sends round(n x p(a -> b)) to each b, rounded up when a stable draw of the settlement, the pair
+and the day is below the fraction; a group never sends more people than it has. Converts leave a (its mean devotion
+stays) and join b at 30: b's mean becomes round2((n_b d_b + k x 30) / (n_b + k)). A town counted for the first time
+that day converts nobody. Example 1 as a test: a town of 30 Latin (d 60) and 10 Norse (d 40), reset each day for 2,000
+days, gives 60 to 120 Norse-to-Latin converts (90 expected) and at most 30 the other way (12 expected).
+
+### 17.4 Migration (`Spread.migrated`, from `faction/Network`)
+
+Colony Nations' network migration moves one person at a time between simulated towns. After the move,
+`Network.migrate` calls `Spread.migrated` (one added line in a shared file): the migrant's tradition is drawn from the
+source's make-up, weighted by count, with `Religion.unit(from > to | migrant | day)`; the person leaves that group and
+joins the destination's at the source group's devotion. Section 7.4 said "largest remainder"; for one person that is
+always the majority, so a minority would never move (D-R37). Nothing happens while Religion or `religion.conversion` is
+off, before both towns were counted, or when either is a real colony (real citizens follow 3.4).
+
+### 17.5 Config, commands, save
+
+- Config `religion`: `conversion` (true), `conversionBase` (0.01, 0..1), `conversionBorderRadius` (600 blocks),
+  `conversionBorderDecay` (300 blocks). Off: nobody converts and migrants join the destination's make-up as before.
+  `core/ReligionService` passes Territory's border pairs only while Territory adjacency is on.
+- `/colonynations religion town <id>` adds "Converts at the last dawn: ..." (for example "2 norse to latin_christianity").
+- Save: `ReligionRecord.Town.converts` ("from>to" -> people at the last run), repaired to empty on load; record version 1,
+  schema 2.
+
+### 17.6 Performance (Rule 5)
+
+`ConversionTest#sixtyFactionsCostLittleADay` (60 factions of 10 governments, 180 simulated towns of 30 to 50 people on a
+400-block grid, so every faction has foreign towns within 600 blocks; after a 60-day warm-up, sandbox 2026-12-07): three runs measured the religion day at 1.419, 1.757 and
+2.630 ms with spread against 0.351, 0.405 and 0.624 ms without, so spread costs 1.07, 1.35 and 2.01 ms (budget 2 ms,
+read from the test's `[perf]` line; the test fails only above 10 ms because CI runners vary up to about 2.5x); worst
+day 1.620, 2.554 and 3.571 ms; the border pull alone 0.340 to 0.456 ms. The shared sandbox's timings vary between
+runs, so the budget is met in two runs and missed by 0.01 ms in the slowest. That dense grid converted 362 people in
+30 days (R-R33).
+
+### 17.7 Tests
+
+- `ConversionTest` (8): worked examples 1 and 2 and the factors; the policy table; the simulated rate over 2,000 days with
+  the devotion of converts; a real citizen's spouse and coworkers, a child that does not roll, spread off; the border
+  pull (own faction never pulls, 2,000 blocks only with a shared border) and its converts over 400 days; migrants carry
+  their religion (Utraquists in proportion over 200 moves); a first-day town and the save round trip; the cost.
+- GameTest `ConversionGameTests#realCitizensConvertByTheFormula` (batch `colonynations_conversion`, X 289000, Z 50000):
+  a real colony of 8 made 4 Latin and 4 Norse at devotion 20, one Norse married to a Latin citizen through
+  `ICitizenData#setPartner(int)` (`:322`). Round A picks the base so that the married citizen's draw lies between the
+  chance without and with the spouse, so they convert only if the spouse is read from MineColonies; every citizen's
+  outcome must equal the formula computed by the test from the colony, and the town's converts line must match. Round B
+  (base 1000, every chance 1): everyone with a chance converts, today's converts do not roll again. The test sets
+  `Spread.settings` for its own tick only.

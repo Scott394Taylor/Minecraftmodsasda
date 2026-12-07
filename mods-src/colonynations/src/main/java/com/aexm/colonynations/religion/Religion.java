@@ -70,6 +70,7 @@ public final class Religion
     {
         settings = Settings.defaults();
         minorities = Map.of();
+        Spread.reset();
     }
 
     /**
@@ -158,8 +159,11 @@ public final class Religion
         return d < 0 ? d * k(policy) : d;
     }
 
-    /** A stable number in [0, 1) from a citizen's UUID, so a first-run split never changes between runs or loads. */
-    static double unit(final String uuid)
+    /**
+     * A stable number in [0, 1) from a citizen's UUID, so a first-run split never changes between runs or loads. Public
+     * so the conversion GameTest can repeat a real citizen's daily draw.
+     */
+    public static double unit(final String uuid)
     {
         int h = uuid == null ? 0 : uuid.hashCode();
         h ^= h >>> 16;
