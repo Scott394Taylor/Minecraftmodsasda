@@ -511,7 +511,7 @@ public final class TradeGameTests
          * verdict whichever side offers. The governments are set for the swap only and put back before any day passes.
          */
         private void barter(final NationsService svc, final WorldState state, final Content content, final ServerPlayer player, final Nation self,
-                            final Nation ai, final IColony home, final Settlement town, final String dim)
+                            final Nation ai, final IColony home, final Settlement town, final ResourceLocation dim)
         {
             final DiplomacyService dip = svc.diplomacy();
             final WarehouseStore store = svc.trade().warehouse(home);

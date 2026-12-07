@@ -448,7 +448,7 @@ public final class TradeService
     }
 
     /** Trade good id -> items of it in the player's warehouse (for the barter offers). */
-    Map<String, Integer> warehouseGoods(final WarehouseStore store)
+    public Map<String, Integer> warehouseGoods(final WarehouseStore store)
     {
         final Map<String, Integer> have = new java.util.LinkedHashMap<>();
         for (final String id : goods())
