@@ -78,6 +78,7 @@ public final class MarketPages
             rows.add(Row.line(level > 0
                 ? Component.translatable("colonynations.market.town", s.name, String.valueOf(level), String.valueOf(MarketHut.stalls(level)))
                 : Component.translatable("colonynations.market.town_none", s.name), NationsViewPayload.HEADER));
+            citizenRows(rows, rec, s, level);
             final Map<String, List<Double>> hist = rec.priceHistory.get(s.id);
             if (hist == null || hist.isEmpty())
             {
@@ -100,6 +101,45 @@ public final class MarketPages
                     : Component.translatable(spike ? "colonynations.market.price_spike" : "colonynations.market.price", name, fmt(today), fmt(mean)),
                     spike ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
             }
+        }
+    }
+
+    /** Phase 3b (design 10.2, 10.3): the town's payroll, its citizens' purchasing power, and the wage deposit. */
+    static void citizenRows(final List<Row> rows, final EconomyRecord rec, final Settlement s, final int level)
+    {
+        if (level <= 0)
+        {
+            return;
+        }
+        final String prefix = s.id + "|";
+        double sum = 0;
+        int n = 0;
+        int priced = 0;
+        for (final Map.Entry<String, com.aexm.colonynations.economy.citizen.CitizenTrade.State> e : rec.citizens.entrySet())
+        {
+            if (e.getKey().startsWith(prefix) && !Double.isNaN(e.getValue().pp))
+            {
+                sum += e.getValue().pp;
+                n++;
+                if (e.getValue().pp < 1)
+                {
+                    priced++;
+                }
+            }
+        }
+        rows.add(Row.line(n == 0
+            ? Component.translatable("colonynations.market.citizens_none")
+            : Component.translatable("colonynations.market.citizens", fmt(sum / n), String.valueOf(priced), String.valueOf(n)),
+            priced * 2 > n ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
+        final double payroll = rec.payroll.getOrDefault(s.id, 0.0);
+        if (s.playerOwned)
+        {
+            rows.add(Row.button(Component.translatable("colonynations.market.payroll", fmt(payroll)), "gov:market_pay:" + s.id,
+                Component.translatable("colonynations.market.payroll.button", String.valueOf(CitizenTradeService.DEPOSIT))));
+        }
+        else
+        {
+            rows.add(Row.line(Component.translatable("colonynations.market.payroll", fmt(payroll))));
         }
     }
 

@@ -1128,6 +1128,11 @@ public final class GovernmentService
                 status = abandonOutpost(player, self, q.length > 2 ? q[2] : "", verb.endsWith("_confirm"));
                 page = "outposts";
             }
+            case "market_pay" -> {
+                // Emerald Economy Phase 3b (design 10.2): a payroll deposit for a town's citizens.
+                status = CitizenTradeService.deposit(service, player, self, q.length > 2 ? q[2] : "");
+                page = MarketPages.PAGE;
+            }
             case "capital_festival" -> {
                 // Capitals Phase 4 part 2 (design 6.1, D-C48): the Feast Hall's festival.
                 status = CapitalHutDay.holdFestival(service, player, self);
