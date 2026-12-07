@@ -1024,7 +1024,7 @@ paths:
   `GovStats.target`/`influencePerDay`, `Policies.slots(Nation, int)`, an `Envoys.send` overload, `WarehouseStore`
   count/extract by predicate. Tests `HutEffectsTest` (5); GameTest 6 gained a stage (dawn run reads a staffed Feast
   Hall; festival refusals). Next: Phase 4 part 3 with the Economy thread's player treasury, or Phase 5 (core buildings).
-- Capital Settlements (spec 08) Phase 4 part 4, housing (0.75.0-capitals4d, PR #92; capitals design 15.10, D-C51, R-C53):
+- Capital Settlements (spec 08) Phase 4 part 4, housing (0.75.0-capitals4d, PR #92 merged 1fb3206; capitals design 15.10, D-C51, R-C53):
   the Palace houses 2 x L and the Envoy Hall L residents through `capitalhut/CapitalLivingModule` (MineColonies'
   living module, `getModuleMax` = `CapitalHuts.beds`) and `BED`, listed before the worker module so the sleep AI finds
   residents' beds. GameTest 6 pastes an Envoy Hall that houses, raises the citizen cap and hires a herald. Part 3 (player
@@ -1035,7 +1035,7 @@ paths:
   text leaves the historical basis; the rest keep the generic names. `CapitalHuts.nameKey`; shown on the Government page
   only (MineColonies' windows name a building by its type). Next: Phase 4 part 3 with Economy 1b's `TreasuryStorage`
   and dues (on main since PR #90), then Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
-- Capital Settlements (spec 08) Phase 4 part 3, the player Treasury (VERSION, PR #NN; capitals design 15.12, D-C54 to
+- Capital Settlements (spec 08) Phase 4 part 3, the player Treasury (0.76.0-capitals4c, PR #PRNUM; capitals design 15.12, D-C54 to
   D-C57, R-C55 to R-C57): `core/TreasuryHutStorage` (Economy's `TreasuryStorage`, id `treasury_hut`) counts a player
   faction's emeralds in its capital Treasury's racks once the Treasury is built (never the hut block; the warehouse
   before that), and the Treasury keeps emeralds against courier pickups. Hut upkeep is a due (`Treasury.upkeep`,
