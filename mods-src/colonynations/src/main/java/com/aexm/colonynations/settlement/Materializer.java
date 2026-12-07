@@ -62,6 +62,10 @@ import java.util.concurrent.CompletableFuture;
  *   <li>When the pastes finish, each building gets its pack, blueprint path, level and {@code onUpgradeComplete},
  *       the same calls MineColonies' own creative paste makes (AbstractBlockHut, ground truth item 4).</li>
  * </ol>
+ * Outposts (spec 05 Phase 1b, docs/outposts/design.md 3.6): their centre moves at most {@value #OUTPOST_SHIFT} blocks, never to
+ * the far ring, and instead of the {@code minColonyDistance} check (500 blocks by default, which would refuse every
+ * outpost near its parent) MineColonies' whole claim square must be free ({@code Outposts#claimFree}). After the paste
+ * {@code OutpostColonies#afterSettle} switches "move in" off and applies the hut cap.
  * Buildings that do not fit inside the colony's initial claim stay in the record with {@code placed = false};
  * {@link Construction} places them as the colony's claim grows.
  */
@@ -85,6 +89,8 @@ public final class Materializer
     public static final int FAR_AFTER = 2;
     /** A site that did not fit is tried again after this many in-game days (the player may stand elsewhere then). */
     private static final long RETRY_DAYS = 1;
+    /** An outpost's centre moves at most this far (blocks, each axis) from its founded site (design 3.1 distances). */
+    static final int OUTPOST_SHIFT = 48;
 
     private static List<int[]> alternatives(final int radius, final int step)
     {
@@ -247,10 +253,6 @@ public final class Materializer
         {
             return "state";
         }
-        if (com.aexm.colonynations.outpost.Outposts.isOutpost(s))
-        {
-            return "outpost"; // Outposts Phase 1b builds their real colonies (docs/outposts/roadmap.md)
-        }
         s.blockedReason = null;
         start(service, s, now);
         return job == null ? (s.blockedReason == null ? "failed" : s.blockedReason) : "started";
@@ -265,8 +267,7 @@ public final class Materializer
             final String dim = player.serverLevel().dimension().location().toString();
             for (final Settlement s : service.state().settlements.values())
             {
-                // Outposts stay simulated until Phase 1b builds their real colonies (hub, 3-hut cap, no 500-block check).
-                if (s.state != SettlementState.ABSTRACT || s.playerOwned || !dim.equals(s.dimension) || com.aexm.colonynations.outpost.Outposts.isOutpost(s)
+                if (s.state != SettlementState.ABSTRACT || s.playerOwned || !dim.equals(s.dimension)
                     || (s.blockedReason != null && service.state().day - s.blockedDay < RETRY_DAYS))
                 {
                     continue;
@@ -402,12 +403,21 @@ public final class Materializer
     private static String chooseCentre(final ServerLevel level, final Settlement s)
     {
         final int minColony = NationsConfig.MIN_COLONY_DISTANCE.get();
+        final boolean outpost = com.aexm.colonynations.outpost.Outposts.isOutpost(s);
+        final com.aexm.colonynations.outpost.Outposts.World claims = outpost ? com.aexm.colonynations.core.OutpostService.claims() : null;
         int rough = 0;
         int wet = 0;
         int structure = 0;
         int unloaded = 0;
-        final List<int[]> candidates = new ArrayList<>(ALTERNATIVES);
-        if (s.blockedCount >= FAR_AFTER)
+        final List<int[]> candidates = new ArrayList<>();
+        for (final int[] o : ALTERNATIVES)
+        {
+            if (!outpost || (Math.abs(o[0]) <= OUTPOST_SHIFT && Math.abs(o[1]) <= OUTPOST_SHIFT))
+            {
+                candidates.add(o);
+            }
+        }
+        if (!outpost && s.blockedCount >= FAR_AFTER)
         {
             candidates.addAll(FAR);
         }
@@ -420,7 +430,15 @@ public final class Materializer
                 unloaded++;
                 continue;
             }
-            final IColony near = IColonyManager.getInstance().getClosestColony(level, new BlockPos(x, s.y, z));
+            if (outpost)
+            {
+                // Design 3.1 rule 6 instead of minColonyDistance: the whole claim square must be free.
+                if (!com.aexm.colonynations.outpost.Outposts.claimFree(claims, s.dimension, x >> 4, z >> 4))
+                {
+                    continue;
+                }
+            }
+            final IColony near = outpost ? null : IColonyManager.getInstance().getClosestColony(level, new BlockPos(x, s.y, z));
             if (near != null)
             {
                 final long dx = near.getCenter().getX() - x;
@@ -691,6 +709,10 @@ public final class Materializer
         }
         s.state = SettlementState.REAL;
         s.blocksRegistered = true;
+        if (com.aexm.colonynations.outpost.Outposts.isOutpost(s))
+        {
+            com.aexm.colonynations.core.OutpostColonies.afterSettle(service, s, j.colony);
+        }
         service.markDirty();
         ColonyNations.LOGGER.info("[colonynations] founded {} (colony {}) with {}/{} buildings in style {}", s.name, s.colonyId, placed,
             s.buildings.size(), s.stylePack);

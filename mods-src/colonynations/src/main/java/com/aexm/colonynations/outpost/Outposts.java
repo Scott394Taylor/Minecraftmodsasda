@@ -173,6 +173,20 @@ public final class Outposts
         return n;
     }
 
+    /**
+     * Counted huts as players see them: a real outpost's last count of its colony ({@code OutpostRecord.realHuts},
+     * Phase 1b, level-0 huts included), else the simulated building list.
+     */
+    public static int huts(final WorldState state, final Settlement s)
+    {
+        final OutpostRecord r = state == null || s == null ? null : state.outposts.get(s.id);
+        if (s != null && s.state == SettlementState.REAL && r != null && r.realHuts >= 0)
+        {
+            return r.realHuts;
+        }
+        return s == null ? 0 : countedHuts(s);
+    }
+
     /** Whether an outpost of this government may hold the building (design 5.4); the hub always. */
     public static boolean allowed(final Content content, final String government, final String type)
     {
@@ -419,18 +433,9 @@ public final class Outposts
             f.add(Failure.LIMIT);
         }
         // Rule 6: MineColonies' whole claim square must be free, or the hub would join the colony that owns the chunk.
-        final int claim = Math.max(0, world.claimRadius());
-        outer:
-        for (int dx = -claim; dx <= claim; dx++)
+        if (!claimFree(world, site.dimension(), site.chunkX(), site.chunkZ()))
         {
-            for (int dz = -claim; dz <= claim; dz++)
-            {
-                if (world.claimed(site.dimension(), site.chunkX() + dx, site.chunkZ() + dz))
-                {
-                    f.add(Failure.CLAIMED);
-                    break outer;
-                }
-            }
+            f.add(Failure.CLAIMED);
         }
         // Rule 8: settlers, materials and emeralds.
         final double cost = cost(rules, Double.isInfinite(distance) ? 0 : distance, held);
@@ -459,6 +464,26 @@ public final class Outposts
             f.add(Failure.FUNDS);
         }
         return new Check(List.copyOf(f), parent, distance, straight, held, max, cost);
+    }
+
+    /**
+     * Design 3.1 rule 6: no chunk of MineColonies' claim square around the centre chunk (radius {@code initialColonySize})
+     * belongs to a colony. Also used where the {@code Materializer} picks the real centre of an AI outpost (Phase 1b).
+     */
+    public static boolean claimFree(final World world, final String dimension, final int chunkX, final int chunkZ)
+    {
+        final int claim = Math.max(0, world.claimRadius());
+        for (int dx = -claim; dx <= claim; dx++)
+        {
+            for (int dz = -claim; dz <= claim; dz++)
+            {
+                if (world.claimed(dimension, chunkX + dx, chunkZ + dz))
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /** Food the settlers bring: supply.start days x settlers x food per person a day (design 3.4). */

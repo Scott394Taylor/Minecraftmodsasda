@@ -114,7 +114,11 @@ final class TownKeeper
         final int captives = CaptiveCitizens.count(state, s.id);
         final int free = citizens.getCurrentCitizenCount() - captives;
         final int beds = citizens.getMaxCitizens();
-        final int target = Math.min(Math.max(0, s.population), Math.max(0, beds - CaptiveCitizens.wanted(state, s, beds, free)));
+        final int target = com.aexm.colonynations.outpost.Outposts.isOutpost(s)
+            // Outposts (design 6): garrison and staff only, at most the population cap. Their huts (5.4) have no residence,
+            // so the staff move in without a bed (MineColonies' homelessness, D-O33); MOVE_IN is off, so nobody else comes.
+            ? Math.min(Math.max(0, s.population), com.aexm.colonynations.outpost.Outposts.populationCap(s))
+            : Math.min(Math.max(0, s.population), Math.max(0, beds - CaptiveCitizens.wanted(state, s, beds, free)));
         final int missing = target - free;
         if (missing > 0 && colony.getServerBuildingManager().hasTownHall())
         {

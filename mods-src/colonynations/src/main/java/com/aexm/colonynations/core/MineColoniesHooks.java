@@ -15,6 +15,10 @@ import com.minecolonies.api.eventbus.events.colony.ColonyCreatedModEvent;
 import com.aexm.colonynations.faction.Factions;
 import com.minecolonies.api.eventbus.events.colony.ColonyDeletedModEvent;
 import com.minecolonies.api.eventbus.events.colony.ColonyNameChangedModEvent;
+import com.minecolonies.api.eventbus.events.colony.buildings.BuildingAddedModEvent;
+import com.minecolonies.api.eventbus.events.colony.buildings.BuildingRemovedModEvent;
+import com.minecolonies.api.eventbus.events.colony.citizens.CitizenAddedModEvent;
+import com.minecolonies.api.eventbus.events.colony.permissions.PlayerEnteringModEvent;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -24,8 +28,8 @@ import java.util.UUID;
 
 /**
  * What Colony Nations takes from MineColonies' own event bus (public API): new player colonies become player
- * nations, deleted colonies are forgotten (AI ones become ruins), renames follow. Handlers never throw into
- * MineColonies.
+ * nations, deleted colonies are forgotten (AI ones become ruins), renames follow, and outpost colonies are held to their
+ * caps ({@link OutpostColonies}). Handlers never throw into MineColonies.
  */
 public final class MineColoniesHooks
 {
@@ -54,6 +58,11 @@ public final class MineColoniesHooks
                 });
             }
         }));
+        // Outposts Phase 1b (docs/outposts/design.md 5.2, 5.3, 6): caps of real outpost colonies.
+        bus.subscribe(BuildingAddedModEvent.class, e -> guarded("building added", () -> OutpostColonies.onBuildingAdded(e.getColony(), e.getBuilding())));
+        bus.subscribe(BuildingRemovedModEvent.class, e -> guarded("building removed", () -> OutpostColonies.onBuildingRemoved(e.getColony())));
+        bus.subscribe(CitizenAddedModEvent.class, e -> guarded("citizen added", () -> OutpostColonies.onCitizenAdded(e.getColony(), e.getCitizen())));
+        bus.subscribe(PlayerEnteringModEvent.class, e -> guarded("player entering", () -> OutpostColonies.onPlayerEntering(e.getColony(), e.getPlayer())));
         bus.subscribe(ColonyNameChangedModEvent.class, e -> guarded("colony renamed", () -> {
             if (!e.getColony().getWorld().isClientSide())
             {
