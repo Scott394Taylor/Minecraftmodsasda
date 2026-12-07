@@ -926,7 +926,7 @@ Stability cost, no transition between equal shares, a reform during a transition
 table agrees with trade goods and projects, the examples above, symmetry over 2000 random bundle pairs and
 r_ij x r_ji = 1 for every pair, which modes barter).
 
-### 20.4 Phase 2b part 1 (0.76.0-economy2b)
+### 20.4 Phase 2b part 1 (0.77.0-economy2b)
 
 Phase 2b is built in two parts (D-E19): this part is the price engine of section 9; part 2 is the Market hut.
 
@@ -960,7 +960,7 @@ Tests: `PricesTest` (the worked example and the famine week, the controlled ceil
 a dawn's history and the once-only spike with its re-arm, 30-day trim, gone towns, the save, a trade re-pricing at once,
 economy off). TradeGameTests checks, after a real dawn, that the town is priced and the market reads the price.
 
-### 20.5 Phase 2b part 2 (0.76.0-economy2b)
+### 20.5 Phase 2b part 2 (0.77.0-economy2b)
 
 Both parts of 2b ship in one PR. This part is the Market hut of section 13.
 
