@@ -582,6 +582,9 @@ A crown icon (own pixel art, made for this addon, so no third-party asset) on:
 - the selection window (3.2) while it is open: candidates, "Select" and "Confirm", with the warning about the
   government's footing.
 
+As built (Phase 5 part 3, 15.15, D-C66): a page of the Faction panel reached from the capital's crown row, and a
+read-only "Core Buildings" tab on the Palace and every core hut; no separate window class or payload.
+
 ### 9.3 Capital-only huts in the build tool
 
 Greyed out with the reason outside the capital (6.3; labeled departure, R-C14).
@@ -1410,3 +1413,56 @@ hut can be placed and holds a slot at level 0 but the builder has nothing to bui
   `colonynations_corehut`, X 400000 Z -20000): in a Monarchy player capital three huts placed by hand take slots 0-2; the
   fourth (a Great Temple, whose building is a `BuildingTemple`) is refused `NO_SLOT` by `canPlaceAt` and a creative
   placement of it is taken down; removing an unbuilt hut frees its slot at once and the fourth then fits.
+
+### 15.15 Phase 5 part 3: the Core Buildings page and "Demolish" (0.84.0-capitals5b, 2026-12-07)
+
+The Core Buildings window of 9.2 is built as a page of the Faction panel and a tab on the huts, not as a new BlockUI
+window or payload (D-C66): the panel already carries server-built rows with buttons (`FactionDetailViewPayload`), and
+Emerald Economy 2a filled the panel's tab bar (six tabs), so the page has no tab button of its own.
+
+- **Data** (pure `capital/CoreView`): for a faction, the capital's slots (the building in each, its staff of W(L), its
+  upkeep, its effects at today's strength k with the government's corrected form dropped, or the day a cooling slot
+  opens), the faction's buildings outside its slots (idle in an old capital, held from another faction, disabled), and
+  the government's unlocks (data, codex note, status, fee f per level and the first level's fee after the rebuild
+  discount, upkeep per level, and today's `CoreBuildings.check` for the capital). Effects whose data rate is a fraction
+  ("War strength +4% per strength") read as percentages (`CoreView.PERCENT`), the rest as numbers.
+- **Faction panel**: on the viewer's own faction the capital's crown row in the Settlements tab carries a "Core" button
+  that opens the page `capital` (`core/CoreViews.TAB`; accepted by `FactionPanelService.detail` for the own faction
+  only, not in the tab list). The page shows the selection window of 3.2 while it is open (its buttons stay on the
+  page, actions `cap:core:select:<id>` and `cap:core:confirm`), then the view (`core/CoreViews.rows`).
+- **Demolish** (7.5): only the Sovereign of a player faction sees "Demolish" on a building in a slot (D-C67). It takes
+  two presses (D-C68): "Demolish" (`cap:core:ask:<slot>:<type>`) shows what is lost (levels, `replaceCost` owed, the slot
+  shut until day d + `replaceCooldownDays`; for an unbuilt hut: nothing owed, D-C65) with "Confirm"
+  (`cap:core:demolish:<slot>:<type>`) and "Cancel"; any other page action forgets the question. Both are checked again
+  on the server (`CoreView.demolish`: module on, the viewer's own player faction, the Sovereign, a building in that slot
+  of the type the page showed, so an old page never takes down a newer building). `CoreHutKeeper.demolish` takes the
+  hut down as the capital huts' net does (`CapitalHutKeeper.takeDown`: the building is removed, the hut block goes, the
+  hut item goes to the nearest member within range or drops at the hut; the rest of the structure stands, Rule 6,
+  D-C69); MineColonies' `BuildingRemovedModEvent` then books the slot, cooldown and cost (`CoreHuts.removed`, 15.14). A
+  building with no hut is removed from the record directly.
+- **Hut tab**: the Palace and every core hut (the Great Temple too) carry a "Core Buildings" tab
+  (`capitalhut/CoreInfoModule`, producer `CapitalHutModules.CORE_INFO`, key `colonynations_core_info`, built after the
+  housing modules so earlier runtime ids stay; it saves nothing), the same rows read-only, as the Religion module's temple
+  tab does (`serializeToView` writes the faction id and the rows; `ui/CoreInfoModuleView`, `ui/WindowCoreInfo`,
+  `gui/core_info.xml`, stock MineColonies textures). "Open in the Faction panel" closes the hut window and opens the
+  panel on the faction's capital page (`WindowFactions.openOn`, as the capital news' [Show] does).
+- Lang (`tools/textgen/capitals_core.py`): `colonynations.core.view.*` and `colonynations.core.demolish.*`.
+- **Tests**: `CoreViewTest` (3: slots in use, cooling and free, effects, buildings elsewhere, unlock checks; who may
+  demolish; value format). GameTest 7 gains two stages: the capital row's button, the page's "Demolish" per slot, the
+  Garrison's Core Buildings tab rows; "Confirm" without "Demolish" does nothing; "Demolish" then "Confirm" on a Grand
+  Market at level 1 removes the building and the hut block, shuts slot 1 until day + 20, leaves slot 2 the next free one
+  and books 30 emeralds of dues (when the Emerald Economy is on).
+
+### 15.16 In-game check list for Scott (Phase 5, R-C62)
+
+1. Creative inventory, Huts tab: 15 new core huts (Grand Market ... Observatory; the Great Temple among them).
+2. In your capital (a Monarchy, say), place the Grand Market hut by hand or with the build tool: it is accepted while
+   your government unlocks it and a slot is free; a second Grand Market, a fourth core hut, or any core hut in another of
+   your colonies is refused with the reason in chat. Until Phase 6 the builder has no blueprint for it (R-C61).
+3. Open the Faction panel (comma), your faction, Settlements: the capital's crown row has a "Core" button; the page lists
+   three slots, your government's unlocks with fee, upkeep, whether each can be built now and the historical note.
+4. Open the Palace or a core hut: the "Core Buildings" tab shows the same page; its button opens the Faction panel on it.
+5. As Sovereign, press "Demolish" on a core building, read the question, press "Cancel": nothing changes. Press
+   "Demolish" then "Confirm": the hut block comes back as an item, the slot shows "shut until day N", and (Emerald Economy
+   on) the Government bookmark's Treasury page lists 30 emeralds owed.
+6. A member who is not the Sovereign sees the page without "Demolish".

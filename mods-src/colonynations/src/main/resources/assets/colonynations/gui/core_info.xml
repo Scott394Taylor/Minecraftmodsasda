@@ -1,0 +1,17 @@
+<!-- The Core Buildings tab of the Palace and every core hut (Capitals Phase 5 part 3, docs/capitals/design.md 9.2 and
+     15.15). Every row is built by the server (core/CoreViews); a row is up to two lines. The button opens the Faction
+     panel on the faction's capital page. Stock MineColonies textures only, the temple tab's frame. -->
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd"
+    size="190 244">
+    <image source="minecolonies:textures/gui/builderhut/builder_paper.png" size="190 244"/>
+    <!-- Header text comes from the module's getDesc() via AbstractModuleWindow (id "desc"). -->
+    <text id="desc" size="130 11" pos="30 12" textalign="MIDDLE" color="black"/>
+
+    <list id="lines" pos="13 28" size="164 186">
+        <box size="100% 16" linewidth="0">
+            <text id="text" pos="0 1" size="164 14" color="black" textscale="0.7" wrap="true"/>
+        </box>
+    </list>
+    <button id="open" pos="35 217" size="120 15" label="$(colonynations.core.view.hut_open)" textscale="0.7" color="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+</window>

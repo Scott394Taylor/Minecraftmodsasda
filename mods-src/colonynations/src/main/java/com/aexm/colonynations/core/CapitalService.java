@@ -474,17 +474,43 @@ public final class CapitalService
      */
     public static void settlementRows(final NationsService svc, final List<Row> rows, final Nation n, final Settlement s)
     {
+        settlementRows(svc, rows, n, s, false);
+    }
+
+    /**
+     * The crown row under the capital; on the viewer's own faction it carries the button to the capital page (design 9.2,
+     * Phase 5 part 3) while core buildings are on.
+     */
+    public static void settlementRows(final NationsService svc, final List<Row> rows, final Nation n, final Settlement s, final boolean mine)
+    {
         if (!Capitals.settings.enabled() || !s.id.equals(n.capital))
         {
             return;
         }
         final CapitalRecord r = svc.state().capitals.get(n.id);
-        rows.add(Row.line(r == null ? Component.translatable("colonynations.capital.panel.mark", crown())
-            : Component.translatable("colonynations.capital.panel.mark_since", crown(), String.valueOf(r.designatedDay)), NationsViewPayload.GOOD));
+        final Component text = r == null ? Component.translatable("colonynations.capital.panel.mark", crown())
+            : Component.translatable("colonynations.capital.panel.mark_since", crown(), String.valueOf(r.designatedDay));
+        rows.add(mine && com.aexm.colonynations.capital.CoreBuildings.settings.enabled()
+            ? new Row(text, CoreViews.TAB, Component.translatable("colonynations.core.view.open"), NationsViewPayload.GOOD)
+            : Row.line(text, NationsViewPayload.GOOD));
+    }
+
+    /** Design 9.2 (Phase 5 part 3): the own faction's capital page: the selection window while it is open, then the core buildings. */
+    public static void capitalPage(final NationsService svc, final List<Row> rows, final String uuid, final Nation n)
+    {
+        selectionRows(svc, rows, uuid, n, true, ACTION + CoreViews.SUB);
+        CoreViews.rows(svc, rows, uuid, n, true);
     }
 
     /** The selection rows (design 3.2) at the top of the viewer's own settlements tab; nothing once confirmed. */
     public static void selectionRows(final NationsService svc, final List<Row> rows, final String uuid, final Nation n, final boolean mine)
+    {
+        selectionRows(svc, rows, uuid, n, mine, ACTION);
+    }
+
+    /** The same with the buttons' action prefix ({@link #ACTION}, or {@code ACTION + core:} on the capital page). */
+    static void selectionRows(final NationsService svc, final List<Row> rows, final String uuid, final Nation n, final boolean mine,
+                              final String prefix)
     {
         final WorldState state = svc.state();
         final Capitals.Settings set = Capitals.settings;
@@ -508,16 +534,41 @@ public final class CapitalService
             {
                 rows.add(new Row(Component.translatable("colonynations.capital.panel.candidate", Component.literal(s.name),
                     Component.translatable("colonynations.tier." + s.tier.name().toLowerCase(Locale.ROOT)), String.valueOf(s.population)),
-                    ACTION + "select:" + s.id, Component.translatable("colonynations.capital.panel.select"), NationsViewPayload.PLAIN));
+                    prefix + "select:" + s.id, Component.translatable("colonynations.capital.panel.select"), NationsViewPayload.PLAIN));
             }
         }
         final Settlement cap = state.settlement(n.capital);
-        rows.add(new Row(Component.translatable("colonynations.capital.panel.keep", cap == null ? "-" : cap.name), ACTION + "confirm",
+        rows.add(new Row(Component.translatable("colonynations.capital.panel.keep", cap == null ? "-" : cap.name), prefix + "confirm",
             Component.translatable("colonynations.capital.panel.confirm"), NationsViewPayload.GOOD));
     }
 
     /** Faction panel action prefix (design 10.5); the rest is {@code select:<settlement>} or {@code confirm}. */
     public static final String ACTION = "cap:";
+
+    /** The Faction panel tab an action returns to: the capital page for {@code core:} actions, else Settlements. */
+    public static String panelTab(final String action)
+    {
+        return action != null && action.startsWith(CoreViews.SUB) ? CoreViews.TAB : "settlements";
+    }
+
+    /**
+     * Runs a Faction panel action of {@code player}: {@code core:...} on the capital page (Phase 5 part 3: selection and
+     * "Demolish", {@link CoreViews#action}), else {@link #panelAction(NationsService, String, String)}.
+     */
+    public static Component panelAction(final NationsService svc, final ServerPlayer player, final String uuid, final String action)
+    {
+        if (action.startsWith(CoreViews.SUB))
+        {
+            final String sub = action.substring(CoreViews.SUB.length());
+            if (sub.startsWith("select:") || "confirm".equals(sub))
+            {
+                CoreViews.action(svc, player, uuid, Factions.factionOf(svc.state(), uuid), "cancel");
+                return panelAction(svc, uuid, sub);
+            }
+            return CoreViews.action(svc, player, uuid, Factions.factionOf(svc.state(), uuid), sub);
+        }
+        return panelAction(svc, uuid, action);
+    }
 
     /** Runs a Faction panel action of the viewer {@code uuid}; checked again on the server like the commands. */
     public static Component panelAction(final NationsService svc, final String uuid, final String action)
