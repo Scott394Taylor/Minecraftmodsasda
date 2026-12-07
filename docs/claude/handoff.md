@@ -452,7 +452,7 @@ check every addon still needs.
   Config `religion.customs`, `religion.yearDays`; `religion faction` prints the day's customs. Tests `CustomsTest` (9,
   conservation checked); Phase 1/2a tests run with customs off; GameTest `theDailyRunCountsARealColony` expects the
   customs' Stability and `B_customs`. New D-R31..D-R33, R-R27..R-R29.
-- Religion Phase 2b part 2 (0.52.0-religion2b2; religion design section 16): the D-R1 Mixin
+- Religion Phase 2b part 2 (0.52.0-religion2b2, PR #76 merged b06c3cd, CI green, 34/34 GameTests; religion design section 16): the D-R1 Mixin
   `mixin/citizen/CitizenAIServiceMixin` (config `colonynations.citizen.mixins.json`, not required; marker
   `ServiceKeeper.Hooked` tells whether it applied) adds `clergy/EntityAIService` (states `GO_TO_SERVICE`, `AT_SERVICE`;
   nearest temple level 1+, else Town Hall) and replaces MineColonies' WORK or IDLE choice when `core/ServiceKeeper.decide`
@@ -463,7 +463,18 @@ check every addon still needs.
   customs unpaid for them (D-R35). `temple_exemption` = levy x (1 - clergy/population) in `Institutions.power` (audit 62
   mechanic, 8 waits). Without the Mixin no service benefit (D-R36). `religion town` shows the service and attendance.
   Tests `ServicesTest` (6), pure suite 603/603; GameTest `ServiceGameTests` (batch `colonynations_service`, X 286000
-  Z 50000). New D-R34..D-R36, R-R30, R-R31. Next: Phase 3 (spread).
+  Z 50000). New D-R34..D-R36, R-R30, R-R31; R-R32 (a 10-hour festival kept the toolsandplanting farmer at the service all
+  day; that test pins its village to no services through `ServiceKeeper.testToday`).
+- Religion Phase 3 (0.61.0-religion3; religion design section 17): pure `religion/Spread`: p = min(1, base 0.01 x K x
+  (1 - d/100) x C x H x P), K = x_b u_b + border pull max over foreign factions of 0.5 u_b sigma e^(-dist/300) (within 600
+  blocks or a shared Territory border), policy P table, one draw over all targets; `simulated` (stochastic rounding per
+  pair, converts join at 30), `migrated` (hook in `faction/Network.migrate`, weighted draw). `ReligionDay.convertReal`:
+  free adults with a faith older than today roll `Religion.unit(uuid|convert|day)`; share weighs town 1, spouse 3
+  (`getPartner`), coworkers 1 (same `getWorkBuilding` position). `ReligionRecord.Town.converts`; config
+  `religion.conversion`, `conversionBase`, `conversionBorderRadius`, `conversionBorderDecay`; converts line in
+  `religion town`. Tests `ConversionTest` (8; spread 1.07 to 2.01 ms a day for 60 factions over three sandbox runs, budget 2 ms); GameTest `ConversionGameTests`
+  (batch `colonynations_conversion`, X 289000 Z 50000). D-R37, R-R33..R-R36. Next: Phase 4 (missions, congregations,
+  policies, conquest).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

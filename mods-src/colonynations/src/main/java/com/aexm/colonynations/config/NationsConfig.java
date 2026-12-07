@@ -76,6 +76,10 @@ public final class NationsConfig
     public static final ModConfigSpec.ConfigValue<String> RELIGION_PLAYER_DEFAULT;
     public static final ModConfigSpec.BooleanValue RELIGION_CUSTOMS;
     public static final ModConfigSpec.IntValue RELIGION_YEAR_DAYS;
+    public static final ModConfigSpec.BooleanValue RELIGION_CONVERSION;
+    public static final ModConfigSpec.DoubleValue RELIGION_CONVERSION_BASE;
+    public static final ModConfigSpec.DoubleValue RELIGION_BORDER_RADIUS;
+    public static final ModConfigSpec.DoubleValue RELIGION_BORDER_DECAY;
     public static final ModConfigSpec.BooleanValue CAPITALS;
     public static final ModConfigSpec.IntValue CAPITAL_SELECTION_DAYS;
     public static final ModConfigSpec.DoubleValue CAPITAL_LOSS_LEGITIMACY;
@@ -797,6 +801,15 @@ public final class NationsConfig
                 "each state religion, every one with a benefit and a cost. Off: none of their effects apply.").define("customs", true);
         RELIGION_YEAR_DAYS = b.comment("Days in the game year onto which yearly festivals and fasts are spread (design 5.4: a labeled compression;",
                 "a 40-day Lent lasts 40 x yearDays / 365 days). Weekly observances stay every 7 days.").defineInRange("yearDays", 120, 28, 365);
+        RELIGION_CONVERSION = b.comment("Phase 3 spread (design 7 and 17): people convert through contact inside their settlement and across",
+                "borders, and migrants carry their religion. Off: nobody converts and migrants join the destination's make-up.")
+            .define("conversion", true);
+        RELIGION_CONVERSION_BASE = b.comment("Base chance a day of the conversion formula (design 7.1 beta: p = base x channel x (1 - devotion/100)",
+                "x compatibility x home x policy; a game number).").defineInRange("conversionBase", 0.01, 0.0, 1.0);
+        RELIGION_BORDER_RADIUS = b.comment("A foreign faction that does not share a border pulls across it only from a settlement within this many",
+                "blocks (design 7.1).").defineInRange("conversionBorderRadius", 600.0, 0.0, 10000.0);
+        RELIGION_BORDER_DECAY = b.comment("Blocks over which the pull across a border falls to 1/e (design 7.1: e^(-distance / 300)).")
+            .defineInRange("conversionBorderDecay", 300.0, 10.0, 10000.0);
         b.pop();
 
         b.push("capitals");
@@ -1004,6 +1017,17 @@ public final class NationsConfig
         return new com.aexm.colonynations.religion.Religion.Settings(ENABLED.get() && RELIGION.get(), RELIGION_STABILITY.get(),
             RELIGION_DEVOTION_RATE.get(), RELIGION_UTRAQUIST_SHARE.get(), RELIGION_PLAYER_DEFAULT.get(), RELIGION_GENERIC_LABELS.get(),
             RELIGION_CUSTOMS.get(), RELIGION_YEAR_DAYS.get());
+    }
+
+    /** Religion Phase 3 spread settings; the defaults while the config is not loaded. */
+    public static com.aexm.colonynations.religion.Spread.Settings spreadSettings()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.religion.Spread.Settings.defaults();
+        }
+        return new com.aexm.colonynations.religion.Spread.Settings(RELIGION_CONVERSION.get(), RELIGION_CONVERSION_BASE.get(),
+            RELIGION_BORDER_RADIUS.get(), RELIGION_BORDER_DECAY.get());
     }
 
     /** Capitals (spec 08) settings; the defaults while the config is not loaded. */

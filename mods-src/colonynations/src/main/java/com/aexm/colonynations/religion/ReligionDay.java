@@ -46,7 +46,18 @@ public final class ReligionDay
     public static final String LEGITIMACY = "legitimacy";
 
     /** One real citizen as the server sees it. {@code home}: the faction a captive was taken from, else null. */
-    public record Citizen(String uuid, String name, boolean child, String parentA, String parentB, boolean captive, String home)
+    public record Citizen(String uuid, String name, boolean child, String parentA, String parentB, boolean captive, String home,
+                          String partner, String work)
+    {
+        public Citizen(final String uuid, final String name, final boolean child, final String parentA, final String parentB,
+                       final boolean captive, final String home)
+        {
+            this(uuid, name, child, parentA, parentB, captive, home, null, null);
+        }
+    }
+
+    /** Phase 3 (design 17): what one settlement's conversions need: the foreign pull, the policy and the day. */
+    record Conversion(Content content, Spread.Settings settings, String settlement, Map<String, Double> pull, String policy, long day)
     {
     }
 
@@ -55,8 +66,12 @@ public final class ReligionDay
     {
     }
 
-    public record Result(boolean ran, List<Change> changes, int towns, int citizens)
+    public record Result(boolean ran, List<Change> changes, int towns, int citizens, int converts)
     {
+        public Result(final boolean ran, final List<Change> changes, final int towns, final int citizens)
+        {
+            this(ran, changes, towns, citizens, 0);
+        }
     }
 
     /** One built temple of a settlement (level 1-5) and the clergy working there (design 3.2, 4.1). */
@@ -117,6 +132,17 @@ public final class ReligionDay
     public static Result run(final WorldState state, final Content content, final Religion.Settings set,
                              final Map<String, List<Citizen>> real, final Map<String, List<Temple>> temples, final long day)
     {
+        return run(state, content, set, real, temples, null, day);
+    }
+
+    /**
+     * @param borders Phase 3: whether two factions share a border (Territory adjacency; null = none known), for the
+     *                contact across borders (design 7.1).
+     */
+    public static Result run(final WorldState state, final Content content, final Religion.Settings set,
+                             final Map<String, List<Citizen>> real, final Map<String, List<Temple>> temples,
+                             final java.util.function.BiPredicate<String, String> borders, final long day)
+    {
         final ReligionRecord rec = state.religion;
         if (!set.enabled())
         {
@@ -136,6 +162,7 @@ public final class ReligionDay
         final Set<String> standing = new HashSet<>();
         int towns = 0;
         int citizens = 0;
+        int converts = 0;
         // States first, so a captive's home religion is known when its town is counted.
         for (final Nation n : state.nations.values())
         {
@@ -149,6 +176,9 @@ public final class ReligionDay
                 changes.add(c);
             }
         }
+        // Phase 3 (design 17): the pull across borders comes from the shares of yesterday's run, before any town changes.
+        final Spread.Settings spread = Spread.settings;
+        final Map<String, Map<String, Double>> pulls = spread.enabled() ? Spread.borderPull(state, content, spread, borders) : Map.of();
         for (final Nation n : state.nations.values())
         {
             if (n.ended())
@@ -192,14 +222,16 @@ public final class ReligionDay
                     ? Customs.today(content, religion, town.devotion.getOrDefault(religion, Devotion.START), day, set, st.paid)
                         .getOrDefault("devotion", 0.0)
                     : 0;
+                final Conversion conv = spread.enabled() ? new Conversion(content, spread, s.id, pulls.get(s.id), st.policy, day) : null;
                 if (list != null)
                 {
-                    citizens += realTown(rec, set, n, s, town, list, religion, traits, customs, service, day);
+                    citizens += realTown(rec, set, n, s, town, list, religion, traits, customs, service, conv, day);
                 }
                 else
                 {
-                    simulatedTown(set, n, s, town, religion, traits, customs, service);
+                    simulatedTown(set, n, s, town, religion, traits, customs, service, conv);
                 }
+                converts += total(town.converts);
                 towns++;
                 final int inFaith = religion == null ? 0 : town.counts.getOrDefault(religion, 0);
                 all += town.people;
@@ -226,7 +258,20 @@ public final class ReligionDay
         rec.faiths.values().removeIf(f -> day - f.seenDay > FORGET_DAYS);
         rec.day = day;
         Religion.publishMinorities(minor);
-        return new Result(true, changes, towns, citizens);
+        return new Result(true, changes, towns, citizens, converts);
+    }
+
+    private static int total(final Map<String, Integer> m)
+    {
+        int t = 0;
+        if (m != null)
+        {
+            for (final int v : m.values())
+            {
+                t += v;
+            }
+        }
+        return t;
     }
 
     private static void putOrRemove(final Map<String, Double> map, final String key, final double v)
@@ -473,17 +518,34 @@ public final class ReligionDay
         simulatedTown(set, n, s, town, religion, traits, 0, service);
     }
 
-    /** {@code customs}: B_customs of the state religion's adherents today (design 3.2, Phase 2b). */
     static void simulatedTown(final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
                               final String religion, final double traits, final double customs, final Service service)
     {
+        simulatedTown(set, n, s, town, religion, traits, customs, service, null);
+    }
+
+    /**
+     * {@code customs}: B_customs of the state religion's adherents today (design 3.2, Phase 2b). {@code conv}: Phase 3
+     * conversions (design 17), null when spread is off; a town counted for the first time converts nobody that day.
+     */
+    static void simulatedTown(final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
+                              final String religion, final double traits, final double customs, final Service service,
+                              final Conversion conv)
+    {
         final int people = Math.max(0, s.population);
         Map<String, Integer> counts = Composition.scale(town.counts, people);
+        final boolean fresh = counts.isEmpty();
         if (counts.isEmpty() && people > 0)
         {
             counts = Composition.split(religion, startMinority(n), startMinorityShare(set, n), people);
         }
         town.counts = counts;
+        town.converts = new LinkedHashMap<>();
+        if (conv != null && !fresh)
+        {
+            town.converts = flatten(Spread.simulated(conv.content(), conv.settings(), conv.settlement(), town, conv.pull(), religion,
+                conv.policy(), conv.day()));
+        }
         final Map<String, Double> dev = new LinkedHashMap<>();
         final int adherents = religion == null ? 0 : counts.getOrDefault(religion, 0);
         for (final String t : counts.keySet())
@@ -495,6 +557,14 @@ public final class ReligionDay
         town.devotion = dev;
         town.people = people;
         town.real = false;
+    }
+
+    /** "from>to" -> people, for the record and the command. */
+    static Map<String, Integer> flatten(final Spread.Moves m)
+    {
+        final Map<String, Integer> out = new LinkedHashMap<>();
+        m.moves().forEach((from, tos) -> tos.forEach((to, k) -> out.merge(from + ">" + to, k, Integer::sum)));
+        return out;
     }
 
     static int realTown(final ReligionRecord rec, final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
@@ -512,6 +582,13 @@ public final class ReligionDay
     static int realTown(final ReligionRecord rec, final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
                         final List<Citizen> list, final String religion, final double traits, final double customs, final Service service,
                         final long day)
+    {
+        return realTown(rec, set, n, s, town, list, religion, traits, customs, service, null, day);
+    }
+
+    static int realTown(final ReligionRecord rec, final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
+                        final List<Citizen> list, final String religion, final double traits, final double customs, final Service service,
+                        final Conversion conv, final long day)
     {
         final Map<String, ReligionRecord.Faith> byName = new HashMap<>();
         final Map<String, Integer> existing = new LinkedHashMap<>();
@@ -582,6 +659,7 @@ public final class ReligionDay
                 byName.put(c.name(), f);
             }
         }
+        town.converts = conv == null ? new LinkedHashMap<>() : convertReal(rec, list, religion, conv);
         int adherents = 0;
         for (final Citizen c : list)
         {
@@ -621,6 +699,81 @@ public final class ReligionDay
         town.people = people;
         town.real = true;
         return list.size();
+    }
+
+    /**
+     * Phase 3 (design 7.1, 17): every free adult citizen who has held its faith since before today rolls once (a stable
+     * draw of its UUID and the day) against p(a -> b) summed over the traditions it could take: the town's share (all
+     * free citizens, before anyone converts today), the spouse and coworkers (D-R37) and the pull across borders. A
+     * convert starts at {@link Spread#CONVERT_DEVOTION}. Children follow their parents at birth and captives keep their
+     * home religion, so neither rolls.
+     */
+    static Map<String, Integer> convertReal(final ReligionRecord rec, final List<Citizen> list, final String religion, final Conversion conv)
+    {
+        final Map<String, Integer> counts = new LinkedHashMap<>();
+        final Map<String, String> byUuid = new HashMap<>();
+        final Map<String, List<String>> byWork = new HashMap<>();
+        int people = 0;
+        for (final Citizen c : list)
+        {
+            final ReligionRecord.Faith f = rec.faiths.get(c.uuid());
+            if (f == null || f.captive)
+            {
+                continue;
+            }
+            people++;
+            counts.merge(f.tradition, 1, Integer::sum);
+            byUuid.put(c.uuid(), f.tradition);
+            if (c.work() != null)
+            {
+                byWork.computeIfAbsent(c.work(), k -> new ArrayList<>()).add(c.uuid());
+            }
+        }
+        final Map<String, Integer> out = new LinkedHashMap<>();
+        if (people == 0)
+        {
+            return out;
+        }
+        final Map<String, Double> townShare = new LinkedHashMap<>();
+        final int all = people;
+        counts.forEach((k, v) -> townShare.put(k, v / (double) all));
+        final List<String[]> moves = new ArrayList<>();
+        for (final Citizen c : list)
+        {
+            final ReligionRecord.Faith f = rec.faiths.get(c.uuid());
+            if (f == null || f.captive || c.child() || f.sinceDay >= conv.day())
+            {
+                continue;
+            }
+            final List<String> coworkers = new ArrayList<>();
+            if (c.work() != null)
+            {
+                for (final String u : byWork.getOrDefault(c.work(), List.of()))
+                {
+                    if (!u.equals(c.uuid()))
+                    {
+                        coworkers.add(byUuid.get(u));
+                    }
+                }
+            }
+            final Map<String, Double> share = Spread.personalShare(townShare, c.partner() == null ? null : byUuid.get(c.partner()), coworkers);
+            final Map<String, Double> ch = Spread.chances(conv.content(), conv.settings(), f.tradition, f.devotion, share, conv.pull(),
+                religion, conv.policy());
+            final String to = Spread.pick(ch, Religion.unit(c.uuid() + "|convert|" + conv.day()));
+            if (to != null)
+            {
+                moves.add(new String[] {c.uuid(), f.tradition, to});
+            }
+        }
+        for (final String[] m : moves)
+        {
+            final ReligionRecord.Faith f = rec.faiths.get(m[0]);
+            f.tradition = m[2];
+            f.devotion = Spread.CONVERT_DEVOTION;
+            f.sinceDay = conv.day();
+            out.merge(m[1] + ">" + m[2], 1, Integer::sum);
+        }
+        return out;
     }
 
     private static ReligionRecord.Faith parent(final Map<String, ReligionRecord.Faith> byName, final Citizen c)

@@ -140,6 +140,28 @@ public final class ReligionCommands
             dev.append(r1(t.devotion.getOrDefault(e.getKey(), 0.0)));
         }
         say(ctx, "colonynations.command.religion.town", s.name + " (" + s.id + ")", t.people, make, dev);
+        // Phase 3: conversions at the last dawn (design 17).
+        if (t.converts != null && !t.converts.isEmpty())
+        {
+            final MutableComponent conv = Component.empty();
+            boolean firstConv = true;
+            for (final Map.Entry<String, Integer> e : t.converts.entrySet())
+            {
+                final int bar = e.getKey().indexOf('>');
+                if (bar < 0)
+                {
+                    continue;
+                }
+                if (!firstConv)
+                {
+                    conv.append(", ");
+                }
+                firstConv = false;
+                conv.append(Component.translatable("colonynations.command.religion.convert", ReligionService.name(svc, e.getKey().substring(0, bar)),
+                    ReligionService.name(svc, e.getKey().substring(bar + 1)), e.getValue()));
+            }
+            say(ctx, "colonynations.command.religion.converts", conv);
+        }
         // Phase 2a: each built temple of a real colony and its clergy with their titles (design 4.2).
         for (final ReligionService.TempleView v : ReligionService.templeViews(svc, s))
         {
