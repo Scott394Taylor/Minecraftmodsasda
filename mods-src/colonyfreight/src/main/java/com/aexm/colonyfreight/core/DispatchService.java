@@ -179,7 +179,9 @@ public final class DispatchService
         final Set<BlockPos> stockContainers = new HashSet<>(containers);
         stockContainers.addAll(DepotService.containers(colony));
         final Map<RackKey, Integer> rackCounts = new HashMap<>();
+        PassProfile.mark(PassProfile.Section.SETUP);
         final ReservationBook<RackKey> book = reserve ? reservations(colony, data, rm, stockContainers, rackCounts, now) : null;
+        PassProfile.mark(PassProfile.Section.RESERVATIONS);
         final long shortHold = FreightConfig.SHORT_HOLD_TICKS.get();
 
         final List<TaskBoard.Observed> observed = new ArrayList<>();
@@ -270,6 +272,8 @@ public final class DispatchService
                 }
             }
 
+            PassProfile.mark(PassProfile.Section.COURIERS);
+
             // 2. Classify the Warehouse queue.
             final Map<String, IToken<?>> byId = new HashMap<>();
             final Map<String, Integer> effective = new HashMap<>();
@@ -309,6 +313,8 @@ public final class DispatchService
                 }
             }
 
+            PassProfile.mark(PassProfile.Section.CLASSIFY);
+
             // 3a. Phase 3: deliveries out of a rack are planned only while the rack still covers them after every
             //     earlier reservation (most urgent first). Short ones stay in the Warehouse queue.
             if (reserve && office && !states.isEmpty() && !needs.isEmpty())
@@ -337,14 +343,18 @@ public final class DispatchService
                 planTasks.removeIf(t -> shortIds.contains(t.id()));
             }
 
+            PassProfile.mark(PassProfile.Section.SHORT_STOCK);
+
             // 3. Phase 2: put batches straight into couriers' queues.
             if (assign && office && !states.isEmpty() && !planTasks.isEmpty())
             {
                 final Batcher.Result batches = Batcher.build(planTasks, inFlight, FreightConfig.batching(batchCap));
+                PassProfile.mark(PassProfile.Section.BATCH);
                 // Phase 5: companion route costs and crew affinity (straight lines / MineColonies partners without companions).
                 final AssignmentScorer scorer = new AssignmentScorer(FreightConfig.weights(), FreightConfig.BACKHAUL_MAX.get(),
                     Companions.routeMetric(colony), Companions.crew(colony));
                 final Solver.Result result = Solver.solve(states, batches.batches(), whPos, scorer, profile.managedCouriers(), FreightConfig.SWAP_PASSES.get());
+                PassProfile.mark(PassProfile.Section.SOLVE);
                 for (final Solver.Assignment a : result.assignments())
                 {
                     final LinkedList<IToken<?>> cq = stores.get(a.courier().id()).getQueue();
@@ -380,6 +390,8 @@ public final class DispatchService
                     requestSystemChanged = true;
                 }
             }
+
+            PassProfile.mark(PassProfile.Section.MOVE);
 
             // 4. Phase 1 ordering for whatever is still waiting (couriers that empty their queue between passes).
             if (mayReorder && office && queue.size() > 1)
@@ -419,6 +431,8 @@ public final class DispatchService
                 queueModule.markDirty();
             }
 
+            PassProfile.mark(PassProfile.Section.REORDER);
+
             // 5. Observe both queues for the board.
             for (final IToken<?> token : queue)
             {
@@ -456,6 +470,7 @@ public final class DispatchService
                     }
                 }
             }
+            PassProfile.mark(PassProfile.Section.OBSERVE);
         }
 
         if (release)
@@ -501,8 +516,11 @@ public final class DispatchService
         {
             r.effective = aging.effective(r.classification.priorityClass(), now - r.firstSeen) + (data.pinned.contains(r.id) ? pinBonus : 0);
         }
+        PassProfile.mark(PassProfile.Section.BOARD);
         sampleKpis(colony, data, rm, now);
+        PassProfile.mark(PassProfile.Section.KPIS);
         post(colony, events);
+        PassProfile.mark(PassProfile.Section.POST);
         if (!events.isEmpty() || reordered > 0 || assignedNow > 0)
         {
             FreightState.markDirty();

@@ -103,54 +103,74 @@ public final class FreightScheduler
             {
                 continue;
             }
-            if (now >= data.nextStockTick)
-            {
-                try
-                {
-                    StockService.tick(colony, data, now);
-                }
-                catch (final RuntimeException e)
-                {
-                    data.nextStockTick = now + FreightConfig.STOCK_SCAN_TICKS.get();
-                    ColonyFreight.LOGGER.error("[colonyfreight] stock scan failed for colony {}", colony.getID(), e);
-                }
-            }
-            if (data.districtsDirty || now >= data.nextDistrictTick)
-            {
-                try
-                {
-                    DistrictService.rebuild(colony, data, now);
-                }
-                catch (final RuntimeException e)
-                {
-                    data.districtsDirty = false;
-                    data.nextDistrictTick = now + FreightConfig.DISTRICT_RECOMPUTE_TICKS.get();
-                    ColonyFreight.LOGGER.error("[colonyfreight] district rebuild failed for colony {}", colony.getID(), e);
-                }
-            }
-            if (now < data.nextScanTick)
+            if (now < data.nextStockTick && !data.districtsDirty && now < data.nextDistrictTick && now < data.nextScanTick)
             {
                 continue;
             }
-            final long t0 = System.nanoTime();
+            PassProfile.begin();
             try
             {
-                final DispatcherProfile profile = DispatchService.profile(colony, data);
-                final boolean plan = profile != null && data.enabled && DispatchService.dispatchActive(colony, data);
-                data.lastReorders = DispatchService.scan(colony, data, now, plan);
-                if (plan)
-                {
-                    data.lastPlanTick = now;
-                }
-                data.nextScanTick = now + (plan ? profile.intervalTicks() : FreightConfig.SCAN_INTERVAL_TICKS.get());
+                visit(colony, data, now);
+            }
+            finally
+            {
+                PassProfile.end();
+            }
+        }
+    }
+
+    /** Stock scan, district rebuild and Dispatcher scan of one colony, whichever are due. */
+    private static void visit(final IColony colony, final ColonyFreightData data, final long now)
+    {
+        if (now >= data.nextStockTick)
+        {
+            try
+            {
+                StockService.tick(colony, data, now);
             }
             catch (final RuntimeException e)
             {
-                // Never let Colony Freight break a server tick; try again after the normal interval.
-                data.nextScanTick = now + FreightConfig.SCAN_INTERVAL_TICKS.get();
-                ColonyFreight.LOGGER.error("[colonyfreight] scan failed for colony {}", colony.getID(), e);
+                data.nextStockTick = now + FreightConfig.STOCK_SCAN_TICKS.get();
+                ColonyFreight.LOGGER.error("[colonyfreight] stock scan failed for colony {}", colony.getID(), e);
             }
-            data.lastScanNanos = System.nanoTime() - t0;
+            PassProfile.mark(PassProfile.Section.STOCK);
         }
+        if (data.districtsDirty || now >= data.nextDistrictTick)
+        {
+            try
+            {
+                DistrictService.rebuild(colony, data, now);
+            }
+            catch (final RuntimeException e)
+            {
+                data.districtsDirty = false;
+                data.nextDistrictTick = now + FreightConfig.DISTRICT_RECOMPUTE_TICKS.get();
+                ColonyFreight.LOGGER.error("[colonyfreight] district rebuild failed for colony {}", colony.getID(), e);
+            }
+            PassProfile.mark(PassProfile.Section.DISTRICTS);
+        }
+        if (now < data.nextScanTick)
+        {
+            return;
+        }
+        final long t0 = System.nanoTime();
+        try
+        {
+            final DispatcherProfile profile = DispatchService.profile(colony, data);
+            final boolean plan = profile != null && data.enabled && DispatchService.dispatchActive(colony, data);
+            data.lastReorders = DispatchService.scan(colony, data, now, plan);
+            if (plan)
+            {
+                data.lastPlanTick = now;
+            }
+            data.nextScanTick = now + (plan ? profile.intervalTicks() : FreightConfig.SCAN_INTERVAL_TICKS.get());
+        }
+        catch (final RuntimeException e)
+        {
+            // Never let Colony Freight break a server tick; try again after the normal interval.
+            data.nextScanTick = now + FreightConfig.SCAN_INTERVAL_TICKS.get();
+            ColonyFreight.LOGGER.error("[colonyfreight] scan failed for colony {}", colony.getID(), e);
+        }
+        data.lastScanNanos = System.nanoTime() - t0;
     }
 }

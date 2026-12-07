@@ -6,6 +6,7 @@ import com.aexm.colonyfreight.core.DispatchService;
 import com.aexm.colonyfreight.core.FreightActions;
 import com.aexm.colonyfreight.core.FreightScheduler;
 import com.aexm.colonyfreight.core.FreightState;
+import com.aexm.colonyfreight.core.PassProfile;
 import com.aexm.colonyfreight.courier.CourierQueues;
 import com.aexm.colonyfreight.data.ColonyFreightData;
 import com.aexm.colonyfreight.dispatch.DispatcherProfile;
@@ -188,6 +189,7 @@ final class Bench
         start = now;
         wallStart = System.nanoTime();
         FreightScheduler.resetCost();
+        PassProfile.reset();
         active = this;
         tc.note("run started: " + mode + ", " + days + " days, " + orders.size() + " orders, seed " + seed);
     }
@@ -590,6 +592,8 @@ final class Bench
         o.addProperty("colonyFreightMaxMs", ms(cost[2]));
         o.addProperty("colonyFreightTicksOverBudget", cost[3]);
         o.addProperty("colonyFreightBudgetMs", FreightConfig.TICK_BUDGET_MICROS.get() / 1000.0);
+        // R4: where a colony visit's time goes (stock scan, districts, each step of a Dispatcher pass).
+        o.add("colonyFreightProfile", new GsonBuilder().create().toJsonTree(PassProfile.summary(FreightConfig.TICK_BUDGET_MICROS.get() * 1000L)));
         o.addProperty("wallSeconds", Math.round((System.nanoTime() - wallStart) / 1e9));
         final JsonArray perDay = new JsonArray();
         for (final List<Long> d : leadsByDay)
