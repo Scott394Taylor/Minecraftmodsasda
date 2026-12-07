@@ -1,0 +1,18 @@
+{
+  "tradition": "latin_christianity",
+  "kind": "observance",
+  "schedule": {
+    "every": 7
+  },
+  "hours": 1,
+  "benefits": {
+    "stability": 1,
+    "happiness": 0.05
+  },
+  "costs": {
+    "pause": 0.25
+  },
+  "basis": "basis-religion-latin_christianity F9 F10",
+  "name": "colonynations.religion.custom.mass",
+  "desc": "colonynations.religion.custom.mass.desc"
+}

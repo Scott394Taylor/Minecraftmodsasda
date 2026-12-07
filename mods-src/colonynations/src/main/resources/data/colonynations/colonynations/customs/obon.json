@@ -1,0 +1,18 @@
+{
+  "tradition": "shinbutsu",
+  "kind": "festival",
+  "schedule": {
+    "times": 1,
+    "days": 3
+  },
+  "hours": 10,
+  "benefits": {
+    "happiness": 0.15
+  },
+  "costs": {
+    "pause": 0.4
+  },
+  "basis": "basis-religion-shinbutsu F95 F105",
+  "name": "colonynations.religion.custom.obon",
+  "desc": "colonynations.religion.custom.obon.desc"
+}

@@ -1,0 +1,20 @@
+{
+  "tradition": "norse",
+  "kind": "festival",
+  "schedule": {
+    "times": 4,
+    "days": 1
+  },
+  "hours": 10,
+  "benefits": {
+    "happiness": 0.2,
+    "legitimacy": 1
+  },
+  "costs": {
+    "pause": 0.5,
+    "food": 0.2
+  },
+  "basis": "basis-religion-norse F76 F77",
+  "name": "colonynations.religion.custom.blot",
+  "desc": "colonynations.religion.custom.blot.desc"
+}

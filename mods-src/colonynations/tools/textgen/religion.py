@@ -260,8 +260,100 @@ LANG = {
     "colonynations.panel.clergy": "Clergy: %1$s",
     "colonynations.command.religion.temple": "    Temple level %1$s: %2$s",
     "colonynations.command.religion.temple_empty": "    Temple level %1$s: no clergy yet",
+    # Phase 2b part 1: the customs kept today (design section 15).
+    "colonynations.command.religion.customs": "  Customs today: %1$s; standing Stability %2$s, Legitimacy %3$s; devotion %4$s",
+    "colonynations.command.religion.customs_quiet": "  No custom kept today%1$s; standing Stability %2$s, Legitimacy %3$s; devotion %4$s",
 }
 
+
+# Phase 2b: customs (design section 5.3; Rule 9: every custom has benefits and costs). The sizes are the design's game
+# numbers. Schedules: "every" = every N days (weekly observance, not scaled); "times" = festivals per year, spread evenly
+# over the game year (dates are game placement, not historical dates); "days" = length of each occurrence in real days,
+# scaled to the game year (religion.yearDays / 365, at least 1); "offset" = real days from each start (negative: before it,
+# so Lent ends as the first holy day begins and the Inca fasts end as the festivals begin); "daily" = kept every day. "hours" = how long attendance
+# lasts on an active day (10 = the working day). Pilgrimages wait for Phase 5a (a pilgrimage centre).
+# Effects: see design section 15 (happiness, devotion, stability, legitimacy, pause, output, capital_output, food, relief,
+# treasury, treasury_per_50, income_share). Kurban, blot and Maya/Inca sacrifice stay codex only (no custom).
+CUSTOMS = {
+    "mass": ("latin_christianity", "observance", {"every": 7}, 1,
+             {"stability": 1, "happiness": 0.05}, {"pause": 0.25}, ("F9", "F10"), "Mass",
+             "Mass on Sundays and holy days of obligation, with no unnecessary work."),
+    "holy_days": ("latin_christianity", "festival", {"times": 4, "days": 1}, 10,
+                  {"happiness": 0.15, "legitimacy": 1}, {"pause": 0.4, "food": 0.10}, ("F9", "F10"), "Holy days",
+                  "Holy days of obligation: Mass and rest from unnecessary work (four main feasts here; dates are game placement)."),
+    "lent": ("latin_christianity", "fasting", {"times": 1, "days": 40, "offset": -40}, 0,
+             {"devotion": 5, "food": -0.15}, {"happiness": -0.05, "output": -0.03}, ("F11",), "Lent",
+             "A 40-day period of fasting and abstinence before Easter, Sundays excluded (here it ends as the first holy day begins)."),
+    "tithe": ("latin_christianity", "temple_economy", {"daily": True}, 0,
+              {"relief": 1}, {"output": -0.02, "income_share": -0.02}, ("F13",), "Tithe",
+              "A tenth of income for religious purposes: the clergy, the churches and the poor."),
+    "alms": ("latin_christianity", "alms", {"daily": True}, 0,
+             {"relief": 1}, {"treasury_per_50": -1}, ("F13", "F29", "F30", "F31"), "Alms",
+             "Charity to the poor, in Venice through the scuole, lay confraternities with halls for charitable work."),
+    "all_souls": ("latin_christianity", "memorial", {"times": 1, "days": 1}, 1,
+                  {"happiness": 0.05}, {"pause": 0.2}, ("F16", "F17"), "All Souls and chantries",
+                  "All Souls' Day for all the faithful departed; chantries endowed masses for a founder."),
+    "blot": ("norse", "festival", {"times": 4, "days": 1}, 10,
+             {"happiness": 0.2, "legitimacy": 1}, {"pause": 0.5, "food": 0.20}, ("F76", "F77"), "Blot feasts",
+             "Feasts through the year (four by one count, three in Snorri), led by the godi or the local magnate; all present shared the meal. The rite itself is told in the codex only."),
+    "rune_stones": ("norse", "memorial", {"times": 2, "days": 1}, 0,
+                    {"legitimacy": 0.5}, {"treasury": -2}, ("F85", "F86"), "Rune stones and mounds",
+                    "Stones raised in memory of the dead, mostly powerful people; the wealthiest were buried in mounds."),
+    "temple_dues": ("shinbutsu", "temple_economy", {"daily": True}, 0,
+                    {"relief": 1, "devotion": 3}, {"income_share": -0.01}, ("F95",), "Temple dues (danka)",
+                    "Households owe their temple money and attendance at funerals and ancestral rites."),
+    "obon": ("shinbutsu", "festival", {"times": 1, "days": 3}, 10,
+             {"happiness": 0.15}, {"pause": 0.4}, ("F95", "F105"), "Obon",
+             "The summer festival for the ancestors: graves are cleaned and community dances held."),
+    "egyptian_festivals": ("egyptian", "festival", {"times": 3, "days": 1}, 10,
+                           {"happiness": 0.15, "legitimacy": 1}, {"pause": 0.4, "food": 0.10}, ("F120", "F121"),
+                           "Wag, Sokar and Min festivals", "Festivals named in tomb-chapel lists and held according to the Abusir temple accounts; their rites are not known."),
+    "offerings_reversion": ("egyptian", "temple_economy", {"daily": True}, 0,
+                            {"relief": 1}, {"food": 0.05}, ("F112",), "Reversion of offerings",
+                            "Temple staff are paid daily by the reversion of offerings."),
+    "ka_servant": ("egyptian", "memorial", {"daily": True}, 0,
+                   {"legitimacy": 0.5}, {"treasury": -1}, ("F115",), "Ka-servants",
+                   "Ka-servants keep a dead person's offering cult and manage its property."),
+    "inca_festivals": ("inca", "festival", {"times": 2, "days": 1}, 10,
+                       {"legitimacy": 2, "happiness": 0.1}, {"pause": 0.4, "food": 0.15}, ("F143",),
+                       "Inti Raymi and Capac Raymi", "Inti Raymi in June and Capac Raymi in December."),
+    "inca_fasts": ("inca", "fasting", {"times": 2, "days": 3, "offset": -3}, 0,
+                   {"devotion": 3}, {"happiness": -0.05}, ("F143", "F144"), "Fasts",
+                   "Fasting without salt or chili before the major rites, three days before Inti Raymi."),
+    "ceque_shrines": ("inca", "observance", {"every": 7}, 1,
+                      {"stability": 1}, {"pause": 0.2}, ("F141", "F142"), "Ceque shrines",
+                      "Kin groups keep the shrines on the lines around Cuzco."),
+    "greek_festivals": ("greek", "festival", {"times": 2, "days": 1}, 10,
+                        {"happiness": 0.2}, {"treasury": -3, "pause": 0.4}, ("F159", "F160", "F161", "F162"),
+                        "Panathenaia and Dionysia", "The Panathenaia and the City Dionysia, funded by liturgies such as the choregia."),
+    "thesmophoria": ("greek", "fasting", {"times": 1, "days": 1}, 0,
+                     {"devotion": 2}, {"output": -0.02}, ("F163", "F164"), "Thesmophoria fast",
+                     "The second day of the Thesmophoria, a brief fast kept by women."),
+    "period_endings": ("classic_maya", "festival", {"every": 20}, 10,
+                       {"legitimacy": 2}, {"treasury": -2, "pause": 0.4}, ("F181", "F182", "F183", "F184"),
+                       "Period endings", "Rulers celebrate the ends of the k'atun and its quarters, with the stone-binding rite (compressed to every 20 days)."),
+    "ancestor_rites": ("classic_maya", "memorial", {"times": 1, "days": 1}, 1,
+                       {"stability": 1}, {"pause": 0.2}, ("F185", "F186", "F187"), "Ancestor rites",
+                       "Commemorative rites, such as burning incense, at the ancestors' graves and tombs."),
+    "friday_prayer": ("islam", "observance", {"every": 7}, 1,
+                      {"stability": 1, "happiness": 0.05}, {"pause": 0.25}, ("F205", "F221"), "Friday prayer",
+                      "The Friday noon prayer in the central mosque; Friday is not a day of rest."),
+    "ramadan": ("islam", "fasting", {"times": 1, "days": 30}, 0,
+                {"devotion": 5, "food": -0.15}, {"output": -0.03, "happiness": -0.05}, ("F204",), "Ramadan",
+                "A month of fasting in daylight for healthy adults."),
+    "zakat": ("islam", "alms", {"daily": True}, 0,
+              {"relief": 1}, {"treasury_per_50": -1}, ("F223",), "Zakat",
+              "Obligatory alms, one-fortieth (2.5%) of liquid assets, for the poor and others in need."),
+    "waqf": ("islam", "temple_economy", {"daily": True}, 0,
+             {"relief": 1, "capital_output": 0.02}, {"income_share": -0.02}, ("F224",), "Waqf",
+             "Endowments whose shops, baths and farmland pay for mosques, their staff and public kitchens."),
+    "grave_visits": ("islam", "memorial", {"times": 2, "days": 1}, 1,
+                     {"happiness": 0.05}, {"pause": 0.1}, ("F228",), "Visiting graves",
+                     "Visiting graves, approved as a reminder of death."),
+}
+
+EFFECTS = ("happiness", "devotion", "stability", "legitimacy", "pause", "output", "capital_output", "food", "relief",
+           "treasury", "treasury_per_50", "income_share")
 
 # Phase 2a part 2: how AI towns plan the temple (design section 14; game values, D-R30). Like the library: one per town,
 # prestige 1 per level, 6 build points per level, from village tier on. BuildPlanner skips it while Religion is off or
@@ -313,4 +405,16 @@ def write(data, lang, write_json):
     for k, v in POLICY_NAMES.items():
         lang[f"colonynations.religion.policy.{k}"] = v
     write_json(os.path.join(data, "building_profiles", TEMPLE_PROFILE["type"] + ".json"), TEMPLE_PROFILE)
+    for cid, (trad, kind, schedule, hours, benefits, costs, sources, name, desc) in CUSTOMS.items():
+        assert trad in TRADITIONS and benefits and costs, cid
+        assert set(benefits) | set(costs) <= set(EFFECTS), cid
+        write_json(os.path.join(data, "customs", cid + ".json"), {
+            "tradition": trad, "kind": kind, "schedule": schedule, "hours": hours,
+            "benefits": benefits, "costs": costs,
+            "basis": _b(trad, *sources),
+            "name": f"colonynations.religion.custom.{cid}",
+            "desc": f"colonynations.religion.custom.{cid}.desc",
+        })
+        lang[f"colonynations.religion.custom.{cid}"] = name
+        lang[f"colonynations.religion.custom.{cid}.desc"] = desc
     lang.update(LANG)

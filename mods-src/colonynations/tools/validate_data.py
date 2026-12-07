@@ -31,6 +31,7 @@ FOLDERS = {
     "outpost_rules": "outpost_rules", "outpost_buildings": "outpost_buildings",
     "traditions": "tradition",
     "wall_styles": "wall_style",
+    "customs": "custom",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -713,6 +714,20 @@ def religion_checks(mod_dir, data, lang, need):
             need(key in lang, f"{where}: no lang text for {key}")
     for gov in data["governments"]:
         need(gov in owner, f"government {gov}: no state religion (design 2.2)")
+    # Phase 2b customs (design 5.3, 15): a known tradition, Rule 9 (a benefit and a cost), one schedule kind, a cited
+    # basis of that tradition's subsection, lang name and description.
+    for cid, c in data.get("customs", {}).items():
+        where = f"custom {cid}"
+        need(c["tradition"] in data["traditions"], f"{where}: unknown tradition {c['tradition']}")
+        need(c["benefits"] and c["costs"], f"{where}: Rule 9 needs at least one benefit and one cost")
+        kinds = [k for k in ("every", "times", "daily") if k in c["schedule"]]
+        need(len(kinds) == 1, f"{where}: schedule needs exactly one of every, times, daily")
+        need("times" not in c["schedule"] or "days" in c["schedule"], f"{where}: a 'times' schedule needs 'days'")
+        need(c["basis"].split(" ")[0] == f"basis-religion-{c['tradition']}", f"{where}: basis must cite its tradition's subsection")
+        cites(where, c["basis"])
+        for key in (c["name"], c["desc"]):
+            need(key in lang, f"{where}: no lang text for {key}")
+        need(c["hours"] == 0 or "pause" in c["costs"], f"{where}: attendance hours without a pause cost")
     for key, text in lang.items():
         if key.startswith(("colonynations.religion.", "colonynations.codex.religion.")):
             bad = scripture_like(text)

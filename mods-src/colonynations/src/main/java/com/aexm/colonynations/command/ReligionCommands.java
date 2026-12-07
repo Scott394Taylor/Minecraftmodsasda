@@ -96,6 +96,18 @@ public final class ReligionCommands
         say(ctx, "colonynations.command.religion.faction", DiplomacyService.name(n), ReligionService.name(svc, st.religion),
             ReligionService.type(svc, st.religion), Component.translatable("colonynations.religion.policy." + st.policy),
             r1(100 * st.share), r1(st.stability));
+        if (!st.customs.isEmpty())
+        {
+            // Phase 2b (design 15): the customs kept today and their faction-wide shifts.
+            final net.minecraft.network.chat.MutableComponent names = Component.empty();
+            for (int i = 0; i < st.today.size(); i++)
+            {
+                names.append(i == 0 ? Component.empty() : Component.literal(", "))
+                    .append(Component.translatable("colonynations.religion.custom." + st.today.get(i)));
+            }
+            say(ctx, st.today.isEmpty() ? "colonynations.command.religion.customs_quiet" : "colonynations.command.religion.customs", names,
+                r1(st.customs.getOrDefault("stability", 0.0)), r1(st.customs.getOrDefault("legitimacy", 0.0)), r1(st.devotion));
+        }
         for (final Settlement s : Factions.holdings(svc.state(), n))
         {
             townLine(ctx, svc, s);

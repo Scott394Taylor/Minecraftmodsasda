@@ -7,7 +7,8 @@ import java.util.Map;
  * Religion's saved state (spec 07; docs/religion/design.md section 3.1), {@code WorldState.religion}. Record version 1;
  * the save schema stays 2 (an additive field, as {@code WorldState.outposts}). Plain data so it saves as JSON with the
  * rest of the world state; an older save loads it as null and {@code WorldStateJson.repair} puts in an empty one.
- * Missions, congregations and paused citizens come with Phases 2b and 4 as new fields.
+ * Missions, congregations and paused citizens come with Phases 2b and 4 as new fields (Phase 2b part 1 added the
+ * customs fields of {@link State}; an older save loads them as null and {@link #repair()} fills them).
  */
 public final class ReligionRecord
 {
@@ -63,6 +64,14 @@ public final class ReligionRecord
         public double share = 1.0;
         /** Today's Stability term (design 3.3 Delta S), 0 when the term is off. */
         public double stability;
+        /** Phase 2b (design 15): mean devotion of the state religion's adherents over the faction's holdings. */
+        public double devotion = Devotion.START;
+        /** Phase 2b: today's faction-wide effects of the customs (design 15.1), for the panel, the command and the API. */
+        public Map<String, Double> customs = new LinkedHashMap<>();
+        /** Phase 2b: ids of the customs kept today. */
+        public java.util.List<String> today = new java.util.ArrayList<>();
+        /** Phase 2b (design 15.2): custom id -> share of its money cost paid when it last fell due (missing = 1). */
+        public Map<String, Double> paid = new LinkedHashMap<>();
     }
 
     public State state(final String faction)
@@ -91,6 +100,14 @@ public final class ReligionRecord
             t.devotion.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue().isNaN());
         }
         states.values().removeIf(s -> s == null);
+        for (final State s : states.values())
+        {
+            if (s.customs == null) s.customs = new LinkedHashMap<>();
+            if (s.today == null) s.today = new java.util.ArrayList<>();
+            if (s.paid == null) s.paid = new LinkedHashMap<>();
+            s.paid.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !Double.isFinite(e.getValue()));
+            if (!Double.isFinite(s.devotion)) s.devotion = Devotion.START;
+        }
         if (version <= 0) version = VERSION;
     }
 }

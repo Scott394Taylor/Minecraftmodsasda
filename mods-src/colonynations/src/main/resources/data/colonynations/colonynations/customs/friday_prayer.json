@@ -1,0 +1,18 @@
+{
+  "tradition": "islam",
+  "kind": "observance",
+  "schedule": {
+    "every": 7
+  },
+  "hours": 1,
+  "benefits": {
+    "stability": 1,
+    "happiness": 0.05
+  },
+  "costs": {
+    "pause": 0.25
+  },
+  "basis": "basis-religion-islam F205 F221",
+  "name": "colonynations.religion.custom.friday_prayer",
+  "desc": "colonynations.religion.custom.friday_prayer.desc"
+}

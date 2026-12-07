@@ -1,0 +1,17 @@
+{
+  "tradition": "egyptian",
+  "kind": "temple_economy",
+  "schedule": {
+    "daily": true
+  },
+  "hours": 0,
+  "benefits": {
+    "relief": 1
+  },
+  "costs": {
+    "food": 0.05
+  },
+  "basis": "basis-religion-egyptian F112",
+  "name": "colonynations.religion.custom.offerings_reversion",
+  "desc": "colonynations.religion.custom.offerings_reversion.desc"
+}

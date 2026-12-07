@@ -1,0 +1,18 @@
+{
+  "tradition": "islam",
+  "kind": "temple_economy",
+  "schedule": {
+    "daily": true
+  },
+  "hours": 0,
+  "benefits": {
+    "relief": 1,
+    "capital_output": 0.02
+  },
+  "costs": {
+    "income_share": -0.02
+  },
+  "basis": "basis-religion-islam F224",
+  "name": "colonynations.religion.custom.waqf",
+  "desc": "colonynations.religion.custom.waqf.desc"
+}
