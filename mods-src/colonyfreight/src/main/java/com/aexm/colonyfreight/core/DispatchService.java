@@ -159,6 +159,19 @@ public final class DispatchService
     /** Start-to-finish age after which an unfinished pass is dropped and a fresh one starts (colony unloaded mid-pass). */
     static final long MAX_PASS_AGE_TICKS = 200;
 
+    /** Kinds of pass step, for {@link #STEP_CLOCK}. */
+    private enum StepKind
+    {
+        SETUP, COURIERS, CLASSIFY, SHORT_STOCK, PLAN, APPLY, REORDER, OBSERVE, BOARD, KPIS, POST
+    }
+
+    /** Recent cost per step kind, shared by all colonies: a tick starts a step only if it is expected to fit. */
+    private static final StepClock STEP_CLOCK = new StepClock(StepKind.values().length);
+
+    private record Step(StepKind kind, Runnable body)
+    {
+    }
+
     /**
      * Starts one Dispatcher scan of a colony. Nothing runs until {@link Pass#run}; the scheduler runs its steps within
      * the per-tick budget and resumes it on the next tick (spec: hard per-tick time budget; docs/06 R4).
@@ -183,7 +196,7 @@ public final class DispatchService
         private final ColonyFreightData data;
         private final long now;
         private final boolean plan;
-        private final Deque<Runnable> steps = new ArrayDeque<>();
+        private final Deque<Step> steps = new ArrayDeque<>();
 
         private IRequestManager rm;
         private PriorityRules rules;
@@ -219,11 +232,12 @@ public final class DispatchService
             this.data = data;
             this.now = now;
             this.plan = plan;
-            steps.add(this::setup);
+            steps.add(new Step(StepKind.SETUP, this::setup));
         }
 
         /**
-         * Runs the next step, then more while {@code deadline} ({@link System#nanoTime}) is not reached.
+         * Runs the next step, then more while each is expected to end by {@code deadline} ({@link System#nanoTime}),
+         * going by the recent cost of its kind.
          *
          * @return true when the pass is finished
          */
@@ -236,11 +250,16 @@ public final class DispatchService
             final long t0 = System.nanoTime();
             try
             {
+                long t = t0;
                 do
                 {
-                    steps.pollFirst().run();
+                    final Step step = steps.pollFirst();
+                    step.body().run();
+                    final long end = System.nanoTime();
+                    STEP_CLOCK.record(step.kind().ordinal(), end - t);
+                    t = end;
                 }
-                while (!steps.isEmpty() && System.nanoTime() < deadline);
+                while (!steps.isEmpty() && STEP_CLOCK.fits(steps.peekFirst().kind().ordinal(), t, deadline));
             }
             finally
             {
@@ -307,17 +326,17 @@ public final class DispatchService
                     continue;
                 }
                 final Wh w = new Wh(wh, queueModule);
-                steps.add(() -> w.step(w::couriers));
-                steps.add(() -> w.step(w::classify));
-                steps.add(() -> w.step(w::shortStock));
-                steps.add(() -> w.step(w::plan));
-                steps.add(() -> w.step(w::apply));
-                steps.add(() -> w.step(w::reorder));
-                steps.add(() -> w.step(w::observe));
+                steps.add(new Step(StepKind.COURIERS, () -> w.step(w::couriers)));
+                steps.add(new Step(StepKind.CLASSIFY, () -> w.step(w::classify)));
+                steps.add(new Step(StepKind.SHORT_STOCK, () -> w.step(w::shortStock)));
+                steps.add(new Step(StepKind.PLAN, () -> w.step(w::plan)));
+                steps.add(new Step(StepKind.APPLY, () -> w.step(w::apply)));
+                steps.add(new Step(StepKind.REORDER, () -> w.step(w::reorder)));
+                steps.add(new Step(StepKind.OBSERVE, () -> w.step(w::observe)));
             }
-            steps.add(this::board);
-            steps.add(this::kpis);
-            steps.add(this::post);
+            steps.add(new Step(StepKind.BOARD, this::board));
+            steps.add(new Step(StepKind.KPIS, this::kpis));
+            steps.add(new Step(StepKind.POST, this::post));
         }
 
         /** Effective priority of a Warehouse queue task (dead tokens sort last). */
