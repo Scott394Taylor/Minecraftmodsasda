@@ -302,7 +302,7 @@ public final class SiteSearch
             {
                 final int[] pt = points.get(next++);
                 evaluate(pt[0], pt[1]);
-                if ((next & 7) == 0 && System.nanoTime() >= deadline)
+                if (System.nanoTime() >= deadline)
                 {
                     break;
                 }

@@ -283,7 +283,14 @@ class SiteSearchTest
         final Outposts.Settings set = Outposts.Settings.defaults();
         assertEquals(AiSites.Skip.FUNDS, AiSites.gate(st, C, n, set, 1));
         Treasury.income(st, n, 200, 1, com.aexm.colonynations.economy.treasury.Category.OTHER);
-        assertNull(AiSites.gate(st, C, n, set, 1), "funds 200 >= 1.5 x (40 + 12) = 78");
+        assertEquals(AiSites.Skip.NO_HOME, AiSites.gate(st, C, n, set, 1), "D-O88: no wood, stone or food to send");
+        cap.setStock(Resource.WOOD, 30);
+        cap.setStock(Resource.STONE, 20);
+        cap.setStock(Resource.FOOD, Outposts.food(C.outpostRules()));
+        assertNull(AiSites.gate(st, C, n, set, 1), "funds 200 >= 1.5 x (40 + 12) = 78; 30 wood, 20 stone and the food");
+        cap.setStock(Resource.STONE, 19);
+        assertEquals(AiSites.Skip.NO_HOME, AiSites.gate(st, C, n, set, 1), "19 stone < 20");
+        cap.setStock(Resource.STONE, 20);
         cap.population = 7;
         assertEquals(AiSites.Skip.NO_HOME, AiSites.gate(st, C, n, set, 1), "7 - 3 < 5");
         cap.population = 30;

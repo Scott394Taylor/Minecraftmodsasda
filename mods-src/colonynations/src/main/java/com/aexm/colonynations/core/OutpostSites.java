@@ -7,26 +7,16 @@ import com.aexm.colonynations.government.Ministries;
 import com.aexm.colonynations.nation.Founding;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.outpost.AiSites;
-import com.aexm.colonynations.outpost.OutpostRecord;
 import com.aexm.colonynations.outpost.Outposts;
 import com.aexm.colonynations.outpost.SiteSearch;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
-import com.aexm.colonynations.settlement.SettlementState;
-import com.aexm.colonynations.territory.Grid;
-import com.aexm.colonynations.territory.Influence;
-import com.aexm.colonynations.territory.TerrainCache;
-import com.aexm.colonynations.territory.TerrainRules;
 import com.aexm.colonynations.territory.TerritoryEngine;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Outposts Phase 4 (docs/outposts/design.md 11): AI factions look for outpost sites on their council day. At dawn each AI
@@ -74,8 +64,23 @@ public final class OutpostSites
         }
     }
 
+    /** Factions queued by {@link #queueForTest}: searched without the day's roll. */
+    private static final java.util.Set<String> FORCED = new java.util.HashSet<>();
+
+    /**
+     * GameTests: queues a faction's search as its council day would, but without the day's roll, so the search runs in
+     * the server tick's slices; also resets the worst tick, so {@link #worstTickNanos} measures from here.
+     */
+    public static void queueForTest(final String factionId)
+    {
+        FORCED.add(factionId);
+        QUEUE.addLast(factionId);
+        worstTickNanos = 0;
+    }
+
     static void clear()
     {
+        FORCED.clear();
         QUEUE.clear();
         job = null;
         LAST.clear();
@@ -126,7 +131,7 @@ public final class OutpostSites
             final String id = QUEUE.pollFirst();
             try
             {
-                job = start(svc, id, svc.state().day, false, true);
+                job = start(svc, id, svc.state().day, FORCED.remove(id), true);
             }
             catch (final RuntimeException e)
             {
@@ -188,126 +193,12 @@ public final class OutpostSites
             return null;
         }
         final SiteSearch.Context c = context(svc, n, capital.dimension, e, day);
-        return new Running(n.id, capital.dimension, day, act, new SiteSearch.Job(p, terrain(e), c, AiSites.works(n), AiSites.marshal(n)));
+        return new Running(n.id, capital.dimension, day, act, new SiteSearch.Job(p, AiSites.terrain(e), c, AiSites.works(n), AiSites.marshal(n)));
     }
 
-    /** The territory cache as {@link SiteSearch.Terrain}: sampled chunks only. */
-    static SiteSearch.Terrain terrain(final TerritoryEngine e)
-    {
-        final TerrainCache cache = e.terrain;
-        final TerrainRules rules = e.rules();
-        return new SiteSearch.Terrain()
-        {
-            @Override
-            public boolean sampled(final int x, final int z)
-            {
-                return cache.sampled(x, z);
-            }
-
-            @Override
-            public String rule(final int x, final int z)
-            {
-                final int r = cache.rule(x, z);
-                return r < 0 || r >= rules.ruleCount() ? null : rules.rule(r).id;
-            }
-
-            @Override
-            public int height(final int x, final int z)
-            {
-                return cache.height(x, z);
-            }
-
-            @Override
-            public double slope(final int x, final int z)
-            {
-                return cache.slope(x, z);
-            }
-
-            @Override
-            public boolean water(final int x, final int z)
-            {
-                return cache.sampled(x, z) && rules.water(cache.rule(x, z)) != TerrainRules.WATER_NONE;
-            }
-        };
-    }
-
-    /**
-     * The faction's side of the search: homes, roads, needs, foreign territory read every 2 chunks within ringMax +
-     * borderChunks of each home (a simplification: distances to it are within about 1 chunk, D-O85), and the cheap filter
-     * (3.1 rule 3 against foreign settlements, rule 4 on the hub chunk).
-     */
     static SiteSearch.Context context(final NationsService svc, final Nation n, final String dimension, final TerritoryEngine e, final long day)
     {
-        final WorldState state = svc.state();
-        final OutpostRulesDef rules = svc.content().outpostRules();
-        final OutpostRulesDef.Sites p = rules.sites;
-        final List<SiteSearch.Home> rings = AiSites.rings(state, n, dimension);
-        final List<SiteSearch.Home> homes = AiSites.homes(state, svc.content(), n, dimension);
-        final Influence.FactionInput in = e.input(n.id);
-        final Set<Long> roads = in == null ? Set.of() : Set.copyOf(in.roads);
-        final int reach = p.ringMax + (int) Math.ceil(p.borderChunks);
-        final Map<String, List<int[]>> owned = new HashMap<>();
-        final Set<Long> seen = new HashSet<>();
-        for (final SiteSearch.Home h : rings)
-        {
-            for (int dz = -reach; dz <= reach; dz += 2)
-            {
-                for (int dx = -reach; dx <= reach; dx += 2)
-                {
-                    final int x = Math.floorDiv(h.chunkX() + dx, 2) * 2;
-                    final int z = Math.floorDiv(h.chunkZ() + dz, 2) * 2;
-                    if (!seen.add(Grid.key(x, z)))
-                    {
-                        continue;
-                    }
-                    final String owner = e.map.ownerAt(x, z);
-                    if (owner != null && !owner.equals(n.id))
-                    {
-                        owned.computeIfAbsent(owner, k -> new ArrayList<>()).add(new int[] {x, z});
-                    }
-                }
-            }
-        }
-        final List<SiteSearch.Foreign> foreign = new ArrayList<>();
-        for (final Map.Entry<String, List<int[]>> en : new java.util.TreeMap<>(owned).entrySet())
-        {
-            final Nation f = state.nation(en.getKey());
-            if (f == null || f.ended())
-            {
-                continue;
-            }
-            final int[] xs = new int[en.getValue().size()];
-            final int[] zs = new int[xs.length];
-            for (int i = 0; i < xs.length; i++)
-            {
-                xs[i] = en.getValue().get(i)[0];
-                zs[i] = en.getValue().get(i)[1];
-            }
-            foreign.add(new SiteSearch.Foreign(f.id, AiSites.rel(state, n.id, f.id, day), xs, zs));
-        }
-        final List<int[]> others = new ArrayList<>();
-        for (final Settlement s : state.settlements.values())
-        {
-            if (!n.id.equals(s.nation) && s.state != SettlementState.RUIN && dimension.equals(s.dimension))
-            {
-                others.add(new int[] {s.x >> 4, s.z >> 4});
-            }
-        }
-        final double minForeign = Outposts.settings.minForeignChunks();
-        final SiteSearch.Filter filter = (x, z) -> {
-            for (final int[] o : others)
-            {
-                final double dx = o[0] - x;
-                final double dz = o[1] - z;
-                if (dx * dx + dz * dz < minForeign * minForeign)
-                {
-                    return false;
-                }
-            }
-            final String owner = e.map.ownerAt(x, z);
-            return owner == null || owner.equals(n.id) || e.map.contested(x, z) || Outposts.mayEnter(state, rules, n.id, owner, day);
-        };
-        return new SiteSearch.Context(rings, homes, roads, AiSites.need(state, n), foreign, Math.max(0, Outposts.settings.footprintChunks()), filter);
+        return AiSites.context(svc.state(), svc.content(), n, dimension, e, Outposts.settings, day);
     }
 
     /** 11.4: the best site that reaches minScore and passes design 3.1, at most {@code tries} of them, is founded. */
@@ -320,33 +211,20 @@ public final class OutpostSites
         String outcome = ranked.isEmpty() ? "no_site" : "below_threshold";
         if (r.act && n != null && !n.ended())
         {
-            int tried = 0;
-            for (final SiteSearch.Candidate c : ranked)
+            final TerritoryService.Dim d = svc.territory().dim(r.dimension);
+            final SiteSearch.Terrain t = d == null || d.engine == null ? null : AiSites.terrain(d.engine);
+            final AiSites.Attempt a = AiSites.attempt(svc.state(), p, ranked, r.dimension, t, (site, purpose) -> {
+                final OutpostService.Founded f = OutpostService.found(svc, n, site, purpose);
+                return new AiSites.Tried(f.check(), f.outpost());
+            });
+            outcome = a.outcome();
+            if (a.outpost() != null)
             {
-                if (c.result().score() < p.minScore || tried >= Math.max(1, p.tries))
-                {
-                    break;
-                }
-                tried++;
-                final TerritoryService.Dim d = svc.territory().dim(r.dimension);
-                final int y = d != null && d.engine != null && d.engine.terrain.sampled(c.chunkX(), c.chunkZ()) ? d.engine.terrain.height(c.chunkX(), c.chunkZ()) + 1 : 64;
-                final Outposts.Site site = new Outposts.Site(r.dimension, c.chunkX() * 16 + 8, y, c.chunkZ() * 16 + 8);
-                final OutpostService.Founded f = OutpostService.found(svc, n, site, c.result().purpose());
-                if (f.outpost() != null)
-                {
-                    final OutpostRecord rec = svc.state().outposts.get(f.outpost().id);
-                    if (rec != null && "resource".equals(c.result().purpose()))
-                    {
-                        rec.resource = c.terms().resource();
-                    }
-                    founded = f.outpost().id;
-                    outcome = "founded";
-                    ColonyNations.LOGGER.info("[colonynations] outpost {} founded by {} at chunk {} {}: score {} (R {} L {} B {} D {}), {}{}",
-                        f.outpost().name, n.name, c.chunkX(), c.chunkZ(), fmt(c.result().score()), fmt(c.terms().r()), fmt(c.terms().l()),
-                        fmt(c.terms().b()), fmt(c.terms().d()), c.result().purpose(), c.terms().resource() == null ? "" : " (" + c.terms().resource() + ")");
-                    break;
-                }
-                outcome = "refused_" + (f.check().failures().isEmpty() ? "unknown" : f.check().failures().get(0).id());
+                final SiteSearch.Candidate c = a.site();
+                founded = a.outpost().id;
+                ColonyNations.LOGGER.info("[colonynations] outpost {} founded by {} at chunk {} {}: score {} (R {} L {} B {} D {}), {}{}",
+                    a.outpost().name, n.name, c.chunkX(), c.chunkZ(), fmt(c.result().score()), fmt(c.terms().r()), fmt(c.terms().l()),
+                    fmt(c.terms().b()), fmt(c.terms().d()), c.result().purpose(), c.terms().resource() == null ? "" : " (" + c.terms().resource() + ")");
             }
         }
         searches++;
