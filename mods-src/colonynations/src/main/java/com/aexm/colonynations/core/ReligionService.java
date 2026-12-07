@@ -592,31 +592,37 @@ public final class ReligionService
         {
             return out;
         }
-        final WorldState state = svc.state();
-        final Nation n = state.nation(s.nation);
-        final ReligionRecord.State st = n == null || state.religion == null ? null : state.religion.state(n.id);
-        final TraditionDef t = st == null || st.religion == null ? null : svc.content().traditions.get(st.religion);
-        final boolean capital = n != null && s.id.equals(n.capital);
         for (final IBuilding b : colony.getServerBuildingManager().getBuildings().values())
         {
             if (!(b instanceof BuildingTemple) || b.getBuildingLevel() <= 0)
             {
                 continue;
             }
-            final List<Component> lines = new ArrayList<>();
-            int i = 0;
-            // The worker module's list keeps the order of hiring (the first hired is the temple's first clergy).
-            final var work = b.getModule(ClergyModules.CLERGY_WORK);
-            for (final ICitizenData c : work != null ? work.getAssignedCitizen() : new ArrayList<>(b.getAllAssignedCitizen()))
-            {
-                final TraditionDef.Role role = Temples.clergyTitle(t, n == null ? null : n.government, b.getBuildingLevel(), capital, i++, c.isFemale());
-                final Component title = role == null || role.title == null ? Component.translatable("com.colonynations.job.clergy")
-                    : Component.translatable(role.title);
-                lines.add(Component.literal(c.getName() + " (").append(title).append(")"));
-            }
-            out.add(new TempleView(b.getBuildingLevel(), lines));
+            out.add(new TempleView(b.getBuildingLevel(), clergyLines(svc, s, b)));
         }
         return out;
+    }
+
+    /** One temple's clergy as "Name (Title)" lines, in the order of hiring (Phase 5b: also the temple's own window tab). */
+    public static List<Component> clergyLines(final NationsService svc, final Settlement s, final IBuilding b)
+    {
+        final WorldState state = svc.state();
+        final Nation n = state.nation(s.nation);
+        final ReligionRecord.State st = n == null || state.religion == null ? null : state.religion.state(n.id);
+        final TraditionDef t = st == null || st.religion == null ? null : svc.content().traditions.get(st.religion);
+        final boolean capital = n != null && s.id.equals(n.capital);
+        final List<Component> lines = new ArrayList<>();
+        int i = 0;
+        // The worker module's list keeps the order of hiring (the first hired is the temple's first clergy).
+        final var work = b.getModule(ClergyModules.CLERGY_WORK);
+        for (final ICitizenData c : work != null ? work.getAssignedCitizen() : new ArrayList<>(b.getAllAssignedCitizen()))
+        {
+            final TraditionDef.Role role = Temples.clergyTitle(t, n == null ? null : n.government, b.getBuildingLevel(), capital, i++, c.isFemale());
+            final Component title = role == null || role.title == null ? Component.translatable("com.colonynations.job.clergy")
+                : Component.translatable(role.title);
+            lines.add(Component.literal(c.getName() + " (").append(title).append(")"));
+        }
+        return lines;
     }
 
     /** Real colonies of Military Order factions: their clergy wear the noble's model (design 4.1, D-R18). */

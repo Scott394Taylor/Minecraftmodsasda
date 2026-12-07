@@ -8,6 +8,9 @@ on:
       days:
         description: "In-game days per run"
         default: "10"
+      repeats:
+        description: "Runs per mode and load (the AI is not deterministic, so one run can be off by 20% or more)"
+        default: "1"
   push:
     branches: ["claude/**"]
     paths:
@@ -18,10 +21,40 @@ permissions:
   contents: read
 
 jobs:
-  bench:
+  plan:
     # On push, only when the commit message asks for it: "[bench]" (10 days), "[bench-short]" (1 day) or "[bench-N]" (N days).
+    # "[bench-xN]" repeats every mode and load N times (at most 5).
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[bench')
-    name: Benchmark (${{ matrix.mode }}, ${{ matrix.load }} load)
+    name: Plan the runs
+    runs-on: ubuntu-latest
+    outputs:
+      days: ${{ steps.plan.outputs.days }}
+      reps: ${{ steps.plan.outputs.reps }}
+    steps:
+      - name: Pick the run length and repeat count
+        id: plan
+        env:
+          INPUT_DAYS: ${{ github.event.inputs.days }}
+          INPUT_REPEATS: ${{ github.event.inputs.repeats }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          days="${INPUT_DAYS:-10}"
+          case "$MESSAGE" in *"[bench-short]"*) days=1 ;; esac
+          # "[bench-4]" in the commit message runs 4 days (handy to look at a stall without a full run).
+          n=$(printf '%s' "$MESSAGE" | grep -oE '\[bench-[0-9]+\]' | head -n 1 | tr -dc '0-9' || true)
+          if [ -n "$n" ]; then days=$n; fi
+          reps="${INPUT_REPEATS:-1}"
+          r=$(printf '%s' "$MESSAGE" | grep -oE '\[bench-x[0-9]+\]' | head -n 1 | tr -dc '0-9' || true)
+          if [ -n "$r" ]; then reps=$r; fi
+          case "$reps" in ''|*[!0-9]*) reps=1 ;; esac
+          if [ "$reps" -lt 1 ]; then reps=1; fi
+          if [ "$reps" -gt 5 ]; then reps=5; fi
+          echo "days=$days" >> "$GITHUB_OUTPUT"
+          echo "reps=$(seq -s, 1 "$reps" | sed 's/^/[/; s/$/]/')" >> "$GITHUB_OUTPUT"
+
+  bench:
+    needs: plan
+    name: Benchmark (${{ matrix.mode }}, ${{ matrix.load }} load, run ${{ matrix.rep }})
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
@@ -30,6 +63,7 @@ jobs:
         mode: [vanilla, dispatch]
         # normal: 3 orders per consumer hut per day; heavy: 6 (more than 8 level-1 couriers can keep up with).
         load: [normal, heavy]
+        rep: ${{ fromJSON(needs.plan.outputs.reps) }}
     defaults:
       run:
         working-directory: mods-src/colonyfreight
@@ -42,25 +76,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.14.3"
-      - name: Pick the run length
-        id: days
-        env:
-          INPUT_DAYS: ${{ github.event.inputs.days }}
-          MESSAGE: ${{ github.event.head_commit.message }}
-        run: |
-          days="${INPUT_DAYS:-10}"
-          case "$MESSAGE" in *"[bench-short]"*) days=1 ;; esac
-          # "[bench-4]" in the commit message runs 4 days (handy to look at a stall without a full run).
-          n=$(printf '%s' "$MESSAGE" | grep -oE '\[bench-[0-9]+\]' | head -n 1 | tr -dc '0-9' || true)
-          if [ -n "$n" ]; then days=$n; fi
-          echo "days=$days" >> "$GITHUB_OUTPUT"
       - name: Run the benchmark
-        run: gradle --no-daemon --stacktrace runGameTestServer -Pbench=${{ matrix.mode }} -PbenchLoad=${{ matrix.load }} -PbenchDays=${{ steps.days.outputs.days }}
+        run: gradle --no-daemon --stacktrace runGameTestServer -Pbench=${{ matrix.mode }} -PbenchLoad=${{ matrix.load }} -PbenchDays=${{ needs.plan.outputs.days }}
       - name: Upload report and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: colonyfreight-bench-${{ matrix.mode }}-${{ matrix.load }}
+          name: colonyfreight-bench-${{ matrix.mode }}-${{ matrix.load }}-run${{ matrix.rep }}
           path: |
             mods-src/colonyfreight/run/benchmark/
             mods-src/colonyfreight/run/logs/latest.log
@@ -68,8 +90,8 @@ jobs:
 
   compare:
     name: Compare vanilla and dispatch
-    needs: bench
-    if: always() && needs.bench.result != 'skipped'
+    needs: [plan, bench]
+    if: always() && needs.plan.result == 'success' && needs.bench.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

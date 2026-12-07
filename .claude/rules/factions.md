@@ -810,7 +810,7 @@ paths:
   hut can replace it with `EconomyService.setTreasuryStorage`). `Treasury.wealth` (count for players) feeds the
   tribute shares; `Treasury.funds` unchanged. Currency is always the emerald while `economy.enabled`. Faction panel
   Economy tab and Trade Post coins moved to Phase 2a.
-- Emerald Economy (spec 06) Phase 2a (0.76.0-economy2a, design 20.3): `exchange_modes/` for the 13 governments (each
+- Emerald Economy (spec 06) Phase 2a (0.77.0-economy2a, design 20.3): `exchange_modes/` for the 13 governments (each
   field cites Historical Basis section 19 or says UNVERIFIED; `tools/validate_data.py` economy_checks), the shared
   valuation table `valuations/` (D-E15: a resource unit = 16 of its reference item, so joint projects cost the same),
   `price_rules/`, `economy/barter` (fair barter within 10%, 2% for Jarldom's weighed emeralds), the 30-day reform
@@ -930,7 +930,16 @@ paths:
 - Religion 5a part 4 (design 23; same PR): IMC to Colony Relations 0.6.0-faith from `integration/FaithLink`
   (`citizen_faith`, `faith_affinity`, `rite_officiant`); pure `religion/Rites`; tradition data `rites` with cited bases
   (validator + `TraditionsContentTest`, sources F1-F248). Any IMC receiver must use `getIMCStream(Predicate)`: the
-  unfiltered stream removes other mods' messages (R-R52). D-R43, R-R53. Next: 5b.
+  unfiltered stream removes other mods' messages (R-R52). D-R43, R-R53. Merged with PR #89 (fd88312).
+- Religion 5b (0.76.0-religion5b; design 24-26): Town Hall Religion page = server rows in `core/ReligionViews` (prefix
+  `rel`, dispatched in `DiplomacyService.view` before the diplomacy-off check like `gov`), client `ui/WindowReligion`
+  (a `WindowNations`), bookmark `TownHallTabs.REL_TAB_ID` while `NationsConfig.religion()`. Long rows: send one
+  translatable row and let `WindowNations.fit` continue it (never `getString()` a translatable on the server). Temple
+  tab = `clergy/TempleInfoModule` (no NBT; rows from `core/TempleViews` in `serializeToView`, codec
+  `NationsViewPayload.Row.CODEC`) + `ui/TempleInfoModuleView` + `ui/WindowTemple`; producer `ClergyModules.TEMPLE_INFO`
+  after `CLERGY_WORK` (runtime ids must match on both sides). Mission/apostle labels use the tradition's own titles
+  (`Missions.row(...).title`). `ReligionSoakTest` (200 days, 10 factions) prints `[soak] religion ...`; report
+  `docs/religion/soak-report.md`. D-R44, D-R45, R-R54..R-R56. Map layer not built (optional in spec 07).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

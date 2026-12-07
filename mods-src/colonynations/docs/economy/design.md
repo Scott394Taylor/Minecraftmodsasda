@@ -849,7 +849,7 @@ Tests: `PlayerTreasuryTest` (deliveries, dues, partial payment, the old treasury
 takes exactly the due's emeralds and credits the winner, 7 emeralds paid to the faction arrive exactly once). Not
 covered by a test: logging out (no real client on the test server).
 
-### 20.3 Phase 2a (0.76.0-economy2a)
+### 20.3 Phase 2a (0.77.0-economy2a)
 
 Phase 2a was planned in two parts (D-E16) and ships as one PR: part 1 is the data, the pure rules and the reform
 transition; part 2 puts barter into the Town Hall market and adds the Faction panel's Economy tab, the plunder and goods
