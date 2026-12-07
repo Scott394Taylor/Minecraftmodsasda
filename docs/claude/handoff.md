@@ -561,7 +561,23 @@ check every addon still needs.
   export). `gen_capitals.py . --check` (CI step "Capital generator self-tests, shared vectors and blueprint digests")
   runs 13 self-tests and generates all 390 blueprints (6 huts, 26 forms, 3 packs, 5 levels), each passing V1-V7,
   against `digests.json` (same bytes every run). Shipping the packs, the preview command and the paste GameTest moved
-  to Phase 4 (D-C36). Next: Phase 4 (register the six huts, ship the packs, GameTest 6, Scott's review Q-C8).
+  to Phase 4 (D-C36). Phase 4 continues below.
+- Capital Settlements (spec 08) Phase 4 part 1, the six capital huts (0.65.0-capitals4a; capitals design 15.7, check
+  list for Scott 15.8; Phase 4 split D-C37: part 2 effects, housing, per-government names, upkeep; part 3 the player
+  Treasury with spec 06). `capitalhut/` registers Palace, Envoy Hall, Treasury, Exchange, Luxury Workshop and Feast
+  Hall (blocks `colonynations:blockhut<hut>`, block entities and buildings `colonynations:cn_<hut>`, max level 5, one
+  worker module each, jobs steward, herald, treasurer, factor, artisan, host sharing `JobCapital` and a minimal AI;
+  game choices D-C40). Pure `capital/CapitalHuts` (names, paths, forms, packs, workers, `check`/`standing`). Placement
+  only in the placing member's player-faction capital, one of each, through `AbstractBlockHut#canPlaceAt` (build tool,
+  hand placement, reactivation; D-C38, D-C41); `requestUpgrade` refused outside the capital; take-down net on
+  `BuildingAddedModEvent` (`core/CapitalHutKeeper`, D-C39); build tool greying from a small optional payload
+  (`network/CapitalHutPayload`, `ui/CapitalHutClient`, D-C42); config `capitals.capitalHuts`. `gen_capitals.py` now
+  ships the 390 blueprints as packs "Colony Nations Capitals: Medieval Oak / Nordic Spruce / Minecolonies Original" in
+  `src/main/resources/blueprints/colonynations/capitals_<theme>/` (`--check` covers them). `/colonynations capital
+  preview <hut> <form> <level> <pos> [theme]` (op 2). Tests `CapitalHutsTest` (4); GameTests `CapitalHutGameTests`
+  (batch `colonynations_capitalhut`, X 380000 Z -20000: all 390 blueprints load from the jar; GameTest 6 refusals,
+  net, paste of a Feast Hall that registers and hires). Risks R-C47 (no effect yet), R-C48, R-C49, R-C50. Next: Phase
+  4 part 2.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability
