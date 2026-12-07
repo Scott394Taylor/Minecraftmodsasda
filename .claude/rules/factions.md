@@ -1011,5 +1011,11 @@ paths:
   living module, `getModuleMax` = `CapitalHuts.beds`) and `BED`, listed before the worker module so the sleep AI finds
   residents' beds. GameTest 6 pastes an Envoy Hall that houses, raises the citizen cap and hires a herald. Part 3 (player
   Treasury) waits for Economy PR #90; part 5 = per-government names and Scott's review.
+- Capital Settlements (spec 08) Phase 4 part 5, the huts' names per government (same PR #92; capitals design 15.11,
+  D-C52, D-C53, R-C54): 28 of 78 government and hut pairs take a culture name from HB 21 (Exchequer, Okanegura, Tholos,
+  Divan, Remter...), each with its source in `tools/textgen/capitals.py` `HUT_NAMES`, which fails if a name's quoted
+  text leaves the historical basis; the rest keep the generic names. `CapitalHuts.nameKey`; shown on the Government page
+  only (MineColonies' windows name a building by its type). Next: Phase 4 part 3 with Economy 1b's `TreasuryStorage`
+  and dues (on main since PR #90), then Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
