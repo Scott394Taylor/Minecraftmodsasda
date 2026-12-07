@@ -1269,6 +1269,43 @@ unchanged. AI charters (11.4 last line, 9.4) move to Phase 5a; the soak and the 
 Lang keys 4,345. `SiteSearchTest` (6); pure suite 742 of 742 (sandbox 2026-12-07). The server path has no GameTest yet
 (Phase 4 part 2, R-O53). Flat featureless land scores below 0.40, so AI factions found no outposts there (R-O52).
 
+**Phase 4 part 2 as built:** the soak and the in-game test of the server path (D-O88, D-O89). Same PR #95 as part 1;
+version 0.76.0-outposts4 for all of Phase 4. CI has not run, because GitHub Actions is blocked by an account billing
+problem (since 2026-12-07 ~17:35 UTC).
+
+- Pure `outpost/AiSites` gains `terrain(TerritoryEngine)` and `context(state, content, n, dimension, engine, settings,
+  day)`, both moved from `core/OutpostSites`, and `attempt(state, sites, ranked, dimension, terrain, Founder)` with
+  records `Tried(check, outpost)` and `Attempt(outpost, site, outcome)` and interface `Founder`. The server passes
+  `OutpostService.found`; the soak passes `Outposts.check` and `Outposts.found`. Behaviour unchanged.
+- Homes (D-O88): `AiSites.homes` requires the parent to hold the materials (30 wood, 20 stone) and the food of a
+  founding (`Outposts.food`) besides the settlers. A faction without them is skipped (`skip_no_home`) instead of
+  searching and being refused (`refused_materials`). In the first soak run, 22 of 67 searches ended refused_materials.
+- 11.6 measured: `SiteSearch.Job.step` now checks the clock after every point (it was every 8 points). In the soak the
+  worst slice was 1.97 ms against the 200 microsecond budget before the change; after it, 1.08 ms worst (first, cold
+  run) and 0.245 ms in a warm run. With equal means: 47 searches, 2,774 sites scored, mean search 0.62 ms, worst search
+  5.9 ms, worst slice 1.08 ms.
+- Soak `OutpostAiSoakTest` (pure, 3 tests): 24 AI factions, 4 each of military_order_state, sapa_empire and sultanate
+  (tier high, founding 1.25) and of shogunate, clan_chiefdom and pharaonic_throne (low_consolidating, 0.75), valeborn
+  culture, capitals 3,000 blocks apart, no goals (foundingReach printed: 1.25 and 0.75), 120 days, synthetic terrain
+  (hills, forest, river and plains by a sine pattern) through a real `TerritoryEngine`. Each day: `EconomyDay.dawn`,
+  `WorldSim.catchUp`, `Ministries.updateAi`, territory evaluation, `Outposts.refresh`; then on each council day the
+  gate, the roll, `SiteSearch.Job` in 200 microsecond slices and `AiSites.attempt`.
+  - With equal means (D-O89: each dawn the capital is topped up to the settlers, materials, food and 3 x the cost of a
+    founding): expansionist governments 24 outposts, 1,854 outpost-days, first outpost on mean day 26.1; secluded 19,
+    1,333 outpost-days, first on day 56.7. Asserted: outpost-days high > low and first day high < low. Outcomes: high
+    founded 24, roll 53, skip_limit 67; low founded 19, roll 68, skip_limit 53, below_threshold 2, no_site 2. Purposes:
+    resource:food 42, resource:wood 1 (R-O56).
+  - With each government's own economy (reported, only sanity asserted): expansionist 18 outposts, 693 outpost-days,
+    first day 77.2; secluded 17, 1,054, first day 65.8; skip_no_home high 65 against low 40. In the full simulation the
+    governments' economies (who has the wood, stone and food first) outweigh the founding drive. The cause per resource
+    was not measured (R-O55).
+  - Determinism: the same seed twice gives the same results.
+- GameTest `OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite`: the server path (`OutpostSites`) in game, with
+  its tick cost (section 18). New public hook `OutpostSites.queueForTest`: queued like a council day, no roll, resets the
+  worst tick.
+
+Pure suite 746 of 746 (sandbox 2026-12-07). The GameTest has not run yet (CI blocked, R-O53).
+
 ## 12. Government forms and wall materials (Historical Basis section 18, `basis-outposts`)
 
 Every row cites Historical Basis section 18 (O-numbers) or the government's own S-numbers; matching a site to the game's
@@ -1710,7 +1747,19 @@ volatile String, null in play), which pastes a player outpost's waiting pieces a
 
 **Phase 4 part 1 as built:** new pure `SiteSearchTest` (6), including that the search gives identical results for any
 slice size. Pure suite 742 of 742 (sandbox 2026-12-07). No new GameTest: the GameTest of the server path
-(`OutpostSites`) and the measured tick cost come in Phase 4 part 2 (D-O82, R-O53). PR #95, CI pending.
+(`OutpostSites`) and the measured tick cost come in Phase 4 part 2 (D-O82, R-O53). PR #95, CI not run (GitHub Actions blocked by an account billing problem).
+
+**Phase 4 part 2 as built:** new pure `OutpostAiSoakTest` (3: the equal-means soak, the own-economy soak and the
+determinism test; section 11, D-O89, R-O55). New GameTest `OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite`
+(batch `colonynations_outpostsite`, X 360000 Z 100000, timeout 400): AI faction "cns_sites" (monarchy, northfolk) with
+one simulated capital (30 people, 200 wood, 200 stone, 500 food, 500 emeralds); the territory engine is run to idle;
+the terrain cache within 36 chunks is overwritten with forest, heights 66 +-3, stored as real (superflat scores about
+0.24, R-O52). `OutpostSites.searchNow` (act false) gives more than 100 ring points, some scored, best >= 0.40 with
+resource wood and no outpost. Then `OutpostSites.queueForTest` queues the faction and the server tick's slices find the
+site: outcome founded, one outpost, record purpose resource / wood, parent the capital, `Outposts.firstHut` =
+lumberjack, worst tick < 2 ms x `RunnerSpeed.factor`. It cleans up afterwards. Pure suite 746 of 746 (sandbox
+2026-12-07). Same PR #95; the GameTest has not run yet, because CI is blocked by a GitHub account billing problem
+(R-O53).
 
 ### 18.1 In-game checks for Scott (Phase 2b)
 

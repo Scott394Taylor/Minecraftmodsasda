@@ -355,6 +355,16 @@ against its 2184 us limit and passed on the one rerun at 661 us).
 - **D-O87 AI outposts need the Territory module.** With territory (03) off there is no terrain cache, so no AI site
   search and no AI outposts. Player outposts are unaffected. A default. Design 11.6.
 
+## Phase 4 part 2 readings and defaults (ours, flagged)
+
+- **D-O88 Homes need the means of a founding.** `AiSites.homes` requires the parent to hold the materials (30 wood, 20
+  stone) and the food of a founding (`Outposts.food`) besides the settlers. A faction without them is skipped
+  (`skip_no_home`) instead of searching and being refused (`refused_materials`). In the first soak run, 22 of 67
+  searches ended refused_materials. A default. Design 11.6.
+- **D-O89 Equal means in the soak.** In the soak's equal-means run each dawn the capital is topped up to the settlers,
+  materials, food and 3 x the cost of a founding. This is a test choice to isolate the founding decision, not a game
+  rule. Design 11.6.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -527,8 +537,17 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   flat country found no outposts. Intended (nothing worth holding), but watch it in the Phase 4 part 2 soak. Design 11.3.
 - **R-O53 Server path untested in game.** The server path (`core/OutpostSites`) has no in-game test yet; it is covered
   in Phase 4 part 2. Kill switch: `outposts.aiFounding = false`. Design 11.6.
+  2026-12-07, Phase 4 part 2: the server path now has a GameTest
+  (`OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite`), not yet run because CI is blocked by a GitHub
+  billing problem. Design 18.
 - **R-O54 Site reports in memory only.** The last 64 reports are not saved, so after a restart
   `/colonynations outpost sites <faction>` shows nothing until the faction's next council day. Design 11.6.
+- **R-O55 Economies outweigh the founding drive.** In the full-economy soak secluded governments held more
+  outpost-days than expansionist ones (1,054 against 693), because expansionist governments' capitals lacked materials
+  or food more often (`skip_no_home` 65 against 40). Spec 05's "expansionist found more" holds only with equal means
+  (D-O89). The cause per resource was not measured. A balance question, not changed; watch in play. Design 11.6.
+- **R-O56 Soak purposes almost all food.** In the equal-means soak 42 of 43 outposts had the purpose resource:food: river chunks
+  plus food need dominate R on its synthetic terrain. Real terrain is unmeasured. Design 11.2, 11.6.
 
 ## `UNVERIFIED` items
 
