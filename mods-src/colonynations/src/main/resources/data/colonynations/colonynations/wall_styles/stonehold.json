@@ -1,0 +1,58 @@
+{
+  "pack": "Colony Nations Walls",
+  "culture": "stonehold",
+  "basis": [
+    "basis-outposts O1",
+    "basis-outposts O2",
+    "basis-outposts O3"
+  ],
+  "levels": [
+    {
+      "id": "palisade",
+      "segments": {
+        "straight": "stonehold/palisade/straight.blueprint",
+        "corner": "stonehold/palisade/corner.blueprint",
+        "inner_corner": "stonehold/palisade/inner_corner.blueprint",
+        "gate": "stonehold/palisade/gate.blueprint",
+        "slope1": "stonehold/palisade/slope1.blueprint",
+        "slope2": "stonehold/palisade/slope2.blueprint",
+        "slope3": "stonehold/palisade/slope3.blueprint"
+      },
+      "materials": {
+        "wood": 6
+      }
+    },
+    {
+      "id": "stone",
+      "segments": {
+        "straight": "stonehold/stone/straight.blueprint",
+        "corner": "stonehold/stone/corner.blueprint",
+        "inner_corner": "stonehold/stone/inner_corner.blueprint",
+        "gate": "stonehold/stone/gate.blueprint",
+        "slope1": "stonehold/stone/slope1.blueprint",
+        "slope2": "stonehold/stone/slope2.blueprint",
+        "slope3": "stonehold/stone/slope3.blueprint"
+      },
+      "materials": {
+        "stone": 12
+      }
+    },
+    {
+      "id": "towers",
+      "segments": {
+        "straight": "stonehold/stone/straight.blueprint",
+        "corner": "stonehold/stone/corner.blueprint",
+        "inner_corner": "stonehold/stone/inner_corner.blueprint",
+        "gate": "stonehold/stone/gate.blueprint",
+        "slope1": "stonehold/stone/slope1.blueprint",
+        "slope2": "stonehold/stone/slope2.blueprint",
+        "slope3": "stonehold/stone/slope3.blueprint",
+        "tower": "stonehold/towers/tower.blueprint"
+      },
+      "materials": {
+        "stone": 30,
+        "wood": 6
+      }
+    }
+  ]
+}

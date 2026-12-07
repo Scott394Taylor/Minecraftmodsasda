@@ -1,0 +1,57 @@
+{
+  "pack": "Colony Nations Walls",
+  "culture": "northfolk",
+  "basis": [
+    "basis-outposts O7",
+    "basis-outposts O28"
+  ],
+  "levels": [
+    {
+      "id": "palisade",
+      "segments": {
+        "straight": "northfolk/palisade/straight.blueprint",
+        "corner": "northfolk/palisade/corner.blueprint",
+        "inner_corner": "northfolk/palisade/inner_corner.blueprint",
+        "gate": "northfolk/palisade/gate.blueprint",
+        "slope1": "northfolk/palisade/slope1.blueprint",
+        "slope2": "northfolk/palisade/slope2.blueprint",
+        "slope3": "northfolk/palisade/slope3.blueprint"
+      },
+      "materials": {
+        "wood": 6
+      }
+    },
+    {
+      "id": "stone",
+      "segments": {
+        "straight": "northfolk/stone/straight.blueprint",
+        "corner": "northfolk/stone/corner.blueprint",
+        "inner_corner": "northfolk/stone/inner_corner.blueprint",
+        "gate": "northfolk/stone/gate.blueprint",
+        "slope1": "northfolk/stone/slope1.blueprint",
+        "slope2": "northfolk/stone/slope2.blueprint",
+        "slope3": "northfolk/stone/slope3.blueprint"
+      },
+      "materials": {
+        "stone": 12
+      }
+    },
+    {
+      "id": "towers",
+      "segments": {
+        "straight": "northfolk/stone/straight.blueprint",
+        "corner": "northfolk/stone/corner.blueprint",
+        "inner_corner": "northfolk/stone/inner_corner.blueprint",
+        "gate": "northfolk/stone/gate.blueprint",
+        "slope1": "northfolk/stone/slope1.blueprint",
+        "slope2": "northfolk/stone/slope2.blueprint",
+        "slope3": "northfolk/stone/slope3.blueprint",
+        "tower": "northfolk/towers/tower.blueprint"
+      },
+      "materials": {
+        "stone": 30,
+        "wood": 6
+      }
+    }
+  ]
+}

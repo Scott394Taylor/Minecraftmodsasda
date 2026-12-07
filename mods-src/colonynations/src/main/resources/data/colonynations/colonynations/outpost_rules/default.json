@@ -24,5 +24,21 @@
   "towerSpacing": 8,
   "roadBlocks": [
     "minecraft:dirt_path"
-  ]
+  ],
+  "defense": {
+    "wall": [
+      0,
+      4,
+      8,
+      8
+    ],
+    "tower": 1.5,
+    "garrison": 0.5
+  },
+  "wallFees": [
+    10,
+    25,
+    40
+  ],
+  "wallPiecesPerDay": 2
 }

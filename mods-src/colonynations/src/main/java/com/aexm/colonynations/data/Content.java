@@ -20,7 +20,7 @@ import java.util.function.Consumer;
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
  * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
  * government_events, terrain_costs, expansion_drive, bop_weights, threat_coefficients, trait_modifiers, strategy_weights,
- * outpost_rules, outpost_buildings, traditions, customs.
+ * outpost_rules, outpost_buildings, traditions, wall_styles, customs.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -30,7 +30,7 @@ public final class Content
         "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
         "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines", "casus_belli", "war_goals", "peace_terms",
         "government_events", "terrain_costs", "expansion_drive", "bop_weights", "threat_coefficients",
-        "trait_modifiers", "strategy_weights", "outpost_rules", "outpost_buildings", "traditions", "customs");
+        "trait_modifiers", "strategy_weights", "outpost_rules", "outpost_buildings", "traditions", "wall_styles", "customs");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -80,6 +80,8 @@ public final class Content
     public final Map<String, OutpostBuildingsDef> outpostBuildings;
     /** Religion (spec 07): the traditions by id (docs/religion/design.md section 2). */
     public final Map<String, TraditionDef> traditions;
+    /** Outposts (spec 05): wall styles by id ({@link #wallStyle(String, String)} picks one, design 12.2 D-O13). */
+    public final Map<String, WallStyleDef> wallStyles;
     /** Religion Phase 2b: the customs by id (docs/religion/design.md sections 5.3 and 15). */
     public final Map<String, CustomDef> customs;
     public final List<String> problems;
@@ -121,6 +123,7 @@ public final class Content
         outpostRuleSets = Collections.unmodifiableMap(b.outpostRules);
         outpostBuildings = Collections.unmodifiableMap(b.outpostBuildings);
         traditions = Collections.unmodifiableMap(b.traditions);
+        wallStyles = Collections.unmodifiableMap(b.wallStyles);
         customs = Collections.unmodifiableMap(b.customs);
         problems = List.copyOf(b.problems);
     }
@@ -165,6 +168,43 @@ public final class Content
 
     private static final OutpostBuildingsDef DEFAULT_OUTPOST_BUILDINGS = OutpostBuildingsDef.defaults();
 
+    /**
+     * The wall style of an outpost (design 12.2, D-O13): a style keyed by its government, else one keyed by its culture,
+     * else {@code generic}, else null (no style loaded). Ties go to the lowest id.
+     */
+    public WallStyleDef wallStyle(final String culture, final String government)
+    {
+        WallStyleDef byCulture = null;
+        for (final WallStyleDef d : new java.util.TreeMap<>(wallStyles).values())
+        {
+            if (government != null && government.equals(d.government))
+            {
+                return d;
+            }
+            if (byCulture == null && culture != null && culture.equals(d.culture))
+            {
+                byCulture = d;
+            }
+        }
+        if (byCulture != null)
+        {
+            return byCulture;
+        }
+        final WallStyleDef g = wallStyles.get(WallStyleDef.GENERIC);
+        if (g != null)
+        {
+            return g;
+        }
+        for (final WallStyleDef d : new java.util.TreeMap<>(wallStyles).values())
+        {
+            if (d.generic)
+            {
+                return d;
+            }
+        }
+        return null;
+    }
+
     public static Content empty()
     {
         return new Builder().build();
@@ -204,6 +244,7 @@ public final class Content
         final Map<String, OutpostRulesDef> outpostRules = new LinkedHashMap<>();
         final Map<String, OutpostBuildingsDef> outpostBuildings = new LinkedHashMap<>();
         final Map<String, TraditionDef> traditions = new LinkedHashMap<>();
+        final Map<String, WallStyleDef> wallStyles = new LinkedHashMap<>();
         final Map<String, CustomDef> customs = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
@@ -329,6 +370,10 @@ public final class Content
                         d.repair();
                     });
                     case "traditions" -> put(traditions, id, GSON.fromJson(json, TraditionDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "wall_styles" -> put(wallStyles, id, GSON.fromJson(json, WallStyleDef.class), d -> {
                         d.id = id;
                         d.repair();
                     });

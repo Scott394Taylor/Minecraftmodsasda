@@ -29,7 +29,9 @@ FOLDERS = {
     "bop_weights": "bop_weights", "threat_coefficients": "threat_coefficients", "trait_modifiers": "trait_modifiers",
     "strategy_weights": "strategy_weights",
     "outpost_rules": "outpost_rules", "outpost_buildings": "outpost_buildings",
-    "traditions": "tradition", "customs": "custom",
+    "traditions": "tradition",
+    "wall_styles": "wall_style",
+    "customs": "custom",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -224,6 +226,40 @@ OUTPOST_HUTS = {"guardtower", "barracks", "warehouse", "cook", "miner", "simpleq
 OUTPOST_NEVER = {"tavern", "gatehouse", "townhall", "barrackstower", "postbox", "stash"}
 OUTPOST_FAILURES = ["disabled", "ended", "no_capital", "player_faction", "no_parent", "too_far", "too_close", "foreign_territory",
                     "limit", "claimed", "parent_real", "settlers", "materials", "funds"]
+
+
+def wall_style_checks(mod_dir, data, lang, need):
+    """Outposts Phase 2b (design 7.6, 12.2, 14): a generic style exists; every segment path is a file of the jar's pack
+    "Colony Nations Walls"; level ids palisade, stone, towers in that order and only the towers level has a tower piece;
+    a style that is not generic cites Historical Basis section 18 (spec 00 Rule 1) and names a known culture or
+    government; every style and level has a name."""
+    pack_dir = os.path.join(mod_dir, "src", "main", "resources", "blueprints", "colonynations", "walls")
+    pack_json = os.path.join(pack_dir, "pack.json")
+    pack_name = json.load(open(pack_json, encoding="utf-8"))["name"] if os.path.exists(pack_json) else None
+    basis_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
+    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    mark = '<a id="basis-outposts"></a>'
+    section = basis.split(mark, 1)[1].split('<a id="basis-', 1)[0] if mark in basis else ""
+    need("generic" in data["wall_styles"] and data["wall_styles"]["generic"].get("generic"), "wall_styles: no generic style")
+    for sid, st in data["wall_styles"].items():
+        need(st["pack"] == pack_name, f"wall_styles {sid}: pack {st['pack']} is not the jar's walls pack ({pack_name})")
+        need([lv["id"] for lv in st["levels"]] == ["palisade", "stone", "towers"], f"wall_styles {sid}: levels must be palisade, stone, towers")
+        for lv in st["levels"]:
+            need(("tower" in lv["segments"]) == (lv["id"] == "towers"), f"wall_styles {sid}: only the towers level has a tower piece")
+            for piece, path in lv["segments"].items():
+                need(os.path.isfile(os.path.join(pack_dir, path)), f"wall_styles {sid}: {lv['id']} {piece} {path} is not in the pack")
+            need(f"colonynations.wall.level.{lv['id']}" in lang, f"wall level {lv['id']}: no lang text")
+        need(f"colonynations.wall_style.{sid}" in lang, f"wall_styles {sid}: no lang text")
+        if st.get("generic"):
+            need(not st["basis"] and "culture" not in st and "government" not in st, f"wall_styles {sid}: a generic style claims nothing")
+            continue
+        need(st["basis"], f"wall_styles {sid}: not generic and cites nothing (Historical Basis section 18)")
+        need(("culture" in st) != ("government" in st), f"wall_styles {sid}: name exactly one culture or government")
+        need(st.get("culture") in data["cultures"] or st.get("government") in data["governments"], f"wall_styles {sid}: unknown culture or government")
+        for one in st["basis"]:
+            anchor, label = one.split(" ")
+            need(anchor == "basis-outposts", f"wall_styles {sid}: cites {anchor}, not section 18")
+            need(f"\n- {label} " in section, f"wall_styles {sid}: basis-outposts lists no source {label}")
 
 
 def outpost_checks(data, lang, need):
@@ -789,6 +825,7 @@ def main(mod_dir):
     power_checks(data, lang, need)
     strategy_checks(mod_dir, data, lang, need)
     outpost_checks(data, lang, need)
+    wall_style_checks(mod_dir, data, lang, need)
     religion_checks(mod_dir, data, lang, need)
     capital_checks(mod_dir, data, lang, need)
     content_rule_checks(data, lang, need)
