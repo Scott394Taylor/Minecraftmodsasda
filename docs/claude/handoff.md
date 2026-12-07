@@ -591,7 +591,7 @@ check every addon still needs.
   (batch `colonynations_capitalhut`, X 380000 Z -20000: all 390 blueprints load from the jar; GameTest 6 refusals,
   net, paste of a Feast Hall that registers and hires). Risks R-C47 (no effect yet), R-C48, R-C49, R-C50. Phase 4
   part 2 followed.
-- Capital Settlements (spec 08) Phase 4 part 2, the huts' government effects (0.69.0-capitals4b, PR #PRNUM; capitals design
+- Capital Settlements (spec 08) Phase 4 part 2, the huts' government effects (0.69.0-capitals4b, PR #87; capitals design
   15.9, decisions D-C44 to D-C50, risks R-C51, R-C52; Phase 4 re-split: part 3 the player Treasury, Treasury and
   Exchange effects, luxury goods and charged upkeep with spec 06; part 4 housing, per-government names, Q-C8 review).
   Pure `capital/HutEffects` (staffing share from the worker module, Palace Authority and Legitimacy, level-5 policy
