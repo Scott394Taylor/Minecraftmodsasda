@@ -60,6 +60,14 @@ public final class EconomyRecord
     public java.util.Set<String> spiking = new java.util.LinkedHashSet<>();
     public long lastPriceDay = -1;
 
+    // Phase 3b (design 10.2): citizen trade in real colonies
+    /** Per "settlementId|citizen": a citizen's purse (Account.Kind.HOUSEHOLD). Kept here, never in a MineColonies inventory. */
+    public Map<String, Double> households = new LinkedHashMap<>();
+    /** Per settlement id: the wage fund its citizens are paid from (Account.Kind.PAYROLL). */
+    public Map<String, Double> payroll = new LinkedHashMap<>();
+    /** Per "settlementId|citizen": what the citizen last bought and its purchasing power (design 10.2, 10.3). */
+    public Map<String, com.aexm.colonynations.economy.citizen.CitizenTrade.State> citizens = new LinkedHashMap<>();
+
     /** A faction's exchange-mode state: the government seen at the last dawn and the transition it started. */
     public static final class ModeState
     {
@@ -146,5 +154,11 @@ public final class EconomyRecord
         priceHistory.values().removeIf(java.util.Objects::isNull);
         priceHistory.values().forEach(h -> h.values().removeIf(java.util.Objects::isNull));
         if (spiking == null) spiking = new java.util.LinkedHashSet<>();
+        if (households == null) households = new LinkedHashMap<>();
+        households.values().removeIf(v -> v == null || !(v > 0));
+        if (payroll == null) payroll = new LinkedHashMap<>();
+        payroll.values().removeIf(v -> v == null || !(v > 0));
+        if (citizens == null) citizens = new LinkedHashMap<>();
+        citizens.values().removeIf(java.util.Objects::isNull);
     }
 }
