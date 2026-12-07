@@ -1138,7 +1138,7 @@ public final class GovernmentService
         }
         final boolean chosen = self.government != null && content().governments.containsKey(self.government) && self.gov != null;
         if (!chosen && !page.equals("choose") && !page.equals("confirm") && !page.equals("council") && !page.equals("appoint")
-            && !page.equals("outposts") && !page.equals(EconomyPages.PAGE))
+            && !page.equals("outposts") && !page.equals(EconomyPages.PAGE) && !page.equals(MarketPages.PAGE))
         {
             page = "choose";
         }
@@ -1192,6 +1192,10 @@ public final class GovernmentService
             case EconomyPages.PAGE -> {
                 title = Component.translatable("colonynations.economy.title");
                 EconomyPages.page(right, state(), content(), self);
+            }
+            case MarketPages.PAGE -> {
+                title = Component.translatable("colonynations.market.title");
+                MarketPages.page(right, state(), content(), self);
             }
             case "outposts" -> {
                 title = Component.translatable("colonynations.gov.title.outposts");
@@ -1278,6 +1282,8 @@ public final class GovernmentService
         {
             // Emerald Economy (Factions module 06, Phase 1b): the Treasury page, design 2.5 and 14.
             left.add(EconomyPages.menuRow(state(), self));
+            // Phase 2b part 2 (design 9, 13): prices and Market huts.
+            left.add(MarketPages.menuRow(state(), self));
         }
         if (chosen)
         {

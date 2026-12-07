@@ -123,3 +123,21 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
 - **R-E21 A spike needs a week of history.** No spike is reported in a town's first 7 priced days. Under the
   controlled rules food's factor is capped at 1.25, so controlled food spikes only when its 7-day mean factor was at
   most 1.25 / 1.5 = 0.83 (the famine in `PricesTest`, from 0.96, is not a spike there). Logged, as designed.
+
+## Added in Phase 2b part 2
+
+- **D-E20 Closed, not refused.** Design 13 says the Market is refused in redistribution and rations modes. Built:
+  the hut can always be placed and is closed, with the reason on the Markets page, in redistribution, in rations
+  without local barter, under `no_internal_market` (the Sapa Empire) and with the economy off (`MarketHut.closedReason`).
+  Refusing the build would strand a hut after a reform; closing it is reversible. The Town Hall module fallback of
+  design 13 is not needed: the jar's packs load (Religion ground-truth Q4.4, `MarketGameTests`).
+- **D-E21 The Market window is a Government page.** As the Treasury page in 1b: "Markets and prices" on the
+  Government bookmark lists each town's best Market (level, stalls) and today's prices against the week before, spikes
+  marked. MineColonies' own hut window shows the worker module (hire and fire).
+- **D-E22 The Merchant tends, the economy prices.** The Merchant (Intelligence, Adaptability; teacher model) walks to
+  the Market and tends it once a minute. Prices are the dawn step for the whole town (9.1). The request list that stocks
+  the stalls and the last 50 transactions come with citizen trade (Phase 3), which is what reads the stalls.
+- **R-E22 The Market blueprints are unseen in game.** Generated layouts (open hall, back wall, racks), checked only by
+  `gen_markets.py` rules and the load GameTest. In-game check for Scott: build a Market from each pack and upgrade it.
+- **R-E23 Capitals' `priceDrift` is not read.** The Treasury hut's price drift (`GovState.capital`) has no term in the
+  price formula yet; Phase 3 or 4a decides where it applies, with the Capitals thread.

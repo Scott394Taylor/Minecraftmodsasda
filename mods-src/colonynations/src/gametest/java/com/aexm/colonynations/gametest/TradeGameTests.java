@@ -64,6 +64,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Phase 4 in-game test (docs/13-phase-4.md, "Tests"): trade between a player colony with a real MineColonies
@@ -437,6 +438,10 @@ public final class TradeGameTests
             // 6b. Emerald Economy Phase 2a part 2 (docs/economy/design.md 3.4, 8.2): barter between two barter modes.
             barter(svc, state, content, player, self, ai, home, town, dim);
 
+            // 6c. Emerald Economy Phase 2b part 2 (docs/economy/design.md 13): a Market hut from each of the three packs
+            // registers, takes a Merchant, shows on the Markets page; a Sapa Empire's Markets stay closed.
+            markets(svc, state, content, player, self, home);
+
             // 7. Embargo.
             dip.adminSet(player, self, ai, -100.0, 0.0);
             svc.advanceDays(1);
@@ -515,6 +520,62 @@ public final class TradeGameTests
          * town's from its stock, moves no emeralds, and the town's goods arrive by caravan. The valuation gives the same
          * verdict whichever side offers. The governments are set for the swap only and put back before any day passes.
          */
+        private void markets(final NationsService svc, final WorldState state, final Content content, final ServerPlayer player,
+                             final Nation self, final IColony home)
+        {
+            final com.aexm.colonynations.settlement.Settlement probe = new com.aexm.colonynations.settlement.Settlement();
+            probe.colonyId = home.getID();
+            probe.dimension = level.dimension().location().toString();
+            check(com.aexm.colonynations.core.MarketPages.marketLevel(probe) == 0, "a Market before any was placed");
+            final var block = com.aexm.colonynations.markethut.MarketBuildings.MARKET_BLOCK.get();
+            int i = 0;
+            for (final Map.Entry<String, String> pack : com.aexm.colonynations.economy.market.MarketHut.PACK_NAMES.entrySet())
+            {
+                final int x = home.getCenter().getX() + 24 + 8 * i++;
+                final int z = home.getCenter().getZ() + 24;
+                final BlockPos pos = new BlockPos(x, com.aexm.colonynations.worldgen.TerrainProbe.baseHeight(level, x, z), z);
+                final net.minecraft.world.level.block.state.BlockState bs = block.defaultBlockState();
+                level.setBlock(pos, bs, 3);
+                block.onBlockPlacedByBuildTool(level, pos, bs, player, new ItemStack(block), com.ldtteam.structurize.api.RotationMirror.NONE,
+                    pack.getValue(), com.aexm.colonynations.economy.market.MarketHut.path(1));
+                final com.minecolonies.api.colony.buildings.IBuilding b = home.getServerBuildingManager().getBuilding(pos);
+                check(b instanceof com.aexm.colonynations.markethut.BuildingMarket, "the " + pack.getKey() + " Market registered as " + b);
+                check(pack.getValue().equals(b.getStructurePack()), "Market pack " + b.getStructurePack());
+                b.setBuildingLevel(1);
+                final com.minecolonies.core.colony.buildings.modules.WorkerBuildingModule work =
+                    b.getModule(com.aexm.colonynations.markethut.MarketModules.MERCHANT_WORK);
+                check(work != null && work.getModuleMax() == 1, "Merchant slots at level 1: " + (work == null ? null : work.getModuleMax()));
+                final com.minecolonies.api.colony.ICitizenData c = home.getCitizenManager()
+                    .spawnOrCreateCivilian((com.minecolonies.api.colony.ICitizenData) null, level, new ArrayList<>(List.of(pos.above())), true);
+                check(c != null && work.assignCitizen(c), "the " + pack.getKey() + " Market did not hire");
+                check(c.getJob() instanceof com.aexm.colonynations.markethut.JobMerchant, "the citizen's job is " + c.getJob());
+                check(com.aexm.colonynations.core.MarketPages.marketLevel(probe) == 1, "the Markets page does not see the level-1 Market");
+                c.getEntity().ifPresent(e -> e.remove(net.minecraft.world.entity.Entity.RemovalReason.DISCARDED));
+                home.getCitizenManager().removeCivilian(c);
+                b.destroy();
+                level.removeBlock(pos, false);
+                note("Market from " + pack.getValue() + " registered at level 1 and hired a Merchant");
+            }
+            check(com.aexm.colonynations.core.MarketPages.marketLevel(probe) == 0, "a Market is left after the stage");
+            final java.util.List<com.aexm.colonynations.network.NationsViewPayload.Row> rows = new ArrayList<>();
+            com.aexm.colonynations.core.MarketPages.page(rows, state, content, self);
+            check(!rows.isEmpty(), "the Markets page is empty");
+            final String gov = self.government;
+            try
+            {
+                self.government = "sapa_empire";
+                check("colonynations.market.closed.institution".equals(com.aexm.colonynations.economy.market.MarketHut.closedReason(content, self)),
+                    "a Sapa Empire's Markets are open: " + com.aexm.colonynations.economy.market.MarketHut.closedReason(content, self));
+                self.government = "monarchy";
+                check(com.aexm.colonynations.economy.market.MarketHut.closedReason(content, self) == null, "a Monarchy's Markets are closed");
+            }
+            finally
+            {
+                self.government = gov;
+            }
+            note("Markets page " + rows.size() + " rows; the Sapa Empire never runs an internal market; PASSED");
+        }
+
         private void barter(final NationsService svc, final WorldState state, final Content content, final ServerPlayer player, final Nation self,
                             final Nation ai, final IColony home, final Settlement town, final ResourceLocation dim)
         {
