@@ -22,4 +22,4 @@ next free minor version on `main` at merge time (the threads agreed: whoever mer
 | 5a | Relations: shared faith, friction, the bloc provider, threat intent `religion` (coefficient 0.10), Goals' `other_religion`, `holy_war` casus belli where documented, incidents, the Jarldom conversion event, player state-religion reform; Colony Relations IMC (faith as a mild compatibility factor, clergy officiate weddings) with a Colony Relations release | Every effect has a cost and a config switch; `FrictionTest`; Balance of Power soak before and after | Not started |
 | 5b | Town Hall Religion tab, hut window tab, map layer, codex, balance, 200-day soak with 10 factions | Soak report (composition changes, congregations, incidents, tick cost); risk register updated | Not started |
 
-After spec 07 the order is spec 08 (Capitals), built by the Outposts thread.
+Spec 08 (Capitals) is built in its own thread ("Build Capital Settlements faction module"), which is told when this API lands.

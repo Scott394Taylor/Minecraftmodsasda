@@ -585,7 +585,7 @@ citizen and keeps the record.
 threat reads the same day's friction. Order: devotion, customs schedule, conversion, missions, relations, Stability
 hook. A keeper every 40 ticks applies pauses and the happiness modifier (like `CaptiveKeeper`). AI towns: a
 `building_profiles/cn_temple.json` with need `faith` lets `BuildPlanner` plan the hut, and `Materializer` places it
-from the culture theme pack (Phase 2a; agreed with the Outposts thread, which also changes these classes).
+from the culture theme pack (Phase 2a; agreed first with the Outposts and Capital Settlements threads, which also change these classes).
 
 ### 10.2 UI
 

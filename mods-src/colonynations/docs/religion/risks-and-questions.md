@@ -56,7 +56,7 @@ history: [historical-basis.md](historical-basis.md) (F sources), code: [ground-t
 | R-R9 | Double counting with Government policies `tithes`, `almonry`, `church_estates`, `festival_calendar` | The larger of a custom and a policy of the same institution applies (design 5.5). |
 | R-R10 | The bloc and the threat term shift Balance of Power scores (as R-P4 foresaw) | Soak before and after in Phase 5a; coefficient in data. |
 | R-R11 | Spec 06 (emeralds) is built in parallel; tithes and alms move to it when it lands | Treasury first; coordinate with the Emerald Economy thread before Phase 2b. |
-| R-R12 | Spec 08's religious core buildings depend on this API | API stable from Phase 1; the Outposts thread (which builds 08) is told when it lands. |
+| R-R12 | Spec 08's religious core buildings depend on this API | API stable from Phase 1; the Capital Settlements thread (spec 08) is told when it lands. |
 | R-R13 | Colony Relations needs new IMC methods and a release (D-R4, life events) | Phase 5a, its own version bump of Colony Relations. |
 | R-R14 | Sensitivity: four traditions are living religions (Latin Christianity, Islam, Buddhism and Shinto) | No deity entity, no scripture text, codex written as description with sources, no tradition ranked; mosque blueprints are aniconic; blueprint decoration reviewed before merge; generic labels available. |
 | R-R15 | Persecution and conversion by force are documented (England 1290 expulsion, 1419-20 Kutná Hora, the Prussian crusade, Tokugawa ban) | Shown only as codex text and policy costs, never as violence on screen (Rule 1 presentation limits). |
