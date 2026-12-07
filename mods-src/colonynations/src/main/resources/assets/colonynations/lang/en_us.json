@@ -1184,7 +1184,7 @@
   "colonynations.economy.panel.not_counted": "not counted yet",
   "colonynations.economy.panel.owed": "Your faction owes %1$s emeralds (Government > Treasury)",
   "colonynations.economy.payout_sent": "%1$s emeralds owed to your faction are on their way to %2$s.",
-  "colonynations.economy.storage.treasury_hut": "the capital's Treasury",
+  "colonynations.economy.storage.treasury_hut": "the capital's Treasury hut (its Warehouse until one is built)",
   "colonynations.economy.storage.warehouse": "the capital colony's Warehouse",
   "colonynations.economy.tax.coin": "emeralds",
   "colonynations.economy.tax.kind": "goods",

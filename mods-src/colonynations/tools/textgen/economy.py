@@ -27,7 +27,7 @@ LANG = {
     "colonynations.economy.menu": "Treasury: %1$s emeralds, owes %2$s",
     "colonynations.economy.note": "Your faction's emeralds are real items, kept in %1$s. They are counted only while that place is loaded. Nothing is taken from them unless you press Pay.",
     "colonynations.economy.storage.warehouse": "the capital colony's Warehouse",
-    "colonynations.economy.storage.treasury_hut": "the capital's Treasury",
+    "colonynations.economy.storage.treasury_hut": "the capital's Treasury hut (its Warehouse until one is built)",
     "colonynations.economy.count": "%1$s emeralds in %2$s (counted on day %3$s)",
     "colonynations.economy.count.never": "Not counted yet: %1$s has not been loaded since the count began",
     "colonynations.economy.ai_funds": "Funds %1$s, arrears %2$s",
