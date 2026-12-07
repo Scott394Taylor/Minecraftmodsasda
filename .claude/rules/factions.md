@@ -630,7 +630,7 @@ paths:
   MineColonies' auto-hiring. Titles via `Temples.clergyTitle` on the panel and in `religion town`; MineColonies' windows
   keep "Clergy" (D-R29). `gen_temples.py --check` only scans `temples_*` (Outposts owns `walls/`). Merged as PR #69
   (merge dbe21c1, CI green, 26/26 GameTests).
-- Religion Phase 2b part 1 (0.48.0-religion2b1; religion design section 15): 25 customs (`customs/`, Rule 9, sourced
+- Religion Phase 2b part 1 (0.49.0-religion2b1; religion design section 15): 25 customs (`customs/`, Rule 9, sourced
   F ids, pilgrimages wait for 5a) on a 120-day year (`religion.yearDays`); pure `religion/Customs` (calendar, m = 0.5 +
   D/100, paid shares, `Overlap` with festival_calendar/almonry/church_estates: larger applies, `townMods` read by
   `WorldSim`). `ReligionDay` for AI factions only (D-R32): money through `Treasury` under `Category.RELIGION` (sink

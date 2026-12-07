@@ -404,7 +404,7 @@ check every addon still needs.
   only scans `temples_*` folders (Outposts 2b adds `blueprints/colonynations/walls/` with its own `gen_walls.py`).
   Tests `TemplesTest` +2, `TemplePlanningTest` (4); GameTest `anAiTownBuildsAndStaffsItsTemple` (X 283000, Z 50000).
   New D-R29, D-R30, R-R26. Merged as PR #69 (merge dbe21c1, CI green, 26/26 GameTests).
-- Religion Phase 2b part 1 (0.48.0-religion2b1; religion design section 15): data `customs/` (25, from
+- Religion Phase 2b part 1 (0.49.0-religion2b1; religion design section 15): data `customs/` (25, from
   `tools/textgen/religion.py`, schema `custom.schema.json`, `data/CustomDef`, `Content.customs`; validator: tradition,
   Rule 9, one schedule kind, basis in the tradition's subsection, lang, `pause` when `hours` > 0). Pure
   `religion/Customs`: calendar on `religion.yearDays` (120; `every` days unscaled, `times` a year spread evenly,

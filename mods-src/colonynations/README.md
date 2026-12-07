@@ -268,7 +268,7 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   library), build it in their state religion's form when they become real colonies or catch up, staff it through
   MineColonies' auto-hiring and upgrade it as the town grows. Clergy titles from the sources (Parish priest, Goði, Imam,
   ...) show on the faction panel and in `/colonynations religion town <id>`; MineColonies' own windows say "Clergy".
-  Phase 2b part 1 (design section 15, version 0.48.0-religion2b1): 25 customs from the sources, each with a benefit and
+  Phase 2b part 1 (design section 15, version 0.49.0-religion2b1): 25 customs from the sources, each with a benefit and
   a cost (Mass, holy days, Lent, tithe, alms, All Souls; blót feasts, rune stones; temple dues, Obon; Wag, Sokar and Min
   festivals, offerings, ka-servants; Inti Raymi and Capac Raymi, fasts, ceque shrines; Panathenaia and Dionysia,
   Thesmophoria; period endings, ancestor rites; Friday prayer, Ramadan, zakat, waqf, grave visits), on a 120-day game
