@@ -5,6 +5,8 @@ import com.aexm.colonynations.core.MineColoniesHooks;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.OutpostColonies;
 import com.aexm.colonynations.core.OutpostService;
+import com.aexm.colonynations.core.OutpostWindow;
+import com.aexm.colonynations.network.NationsViewPayload;
 import com.aexm.colonynations.core.RealColonies;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.PlayerNations;
@@ -258,6 +260,18 @@ public final class OutpostCharterGameTests
             check(OutpostColonies.moveInIsOff(outpostColony), "\"move in\" is on in the outpost");
             check(outpostColony.getPermissions().isColonyMember(founder), "the founder is not a member of the outpost");
             note("founded " + outpost.name + " at " + r.hub().toShortString() + " for " + paid + " emeralds, settlers " + r.settlers());
+
+            // Phase 3c part 2 (design 13): the Outpost bookmark is sent for the founder's own outpost only, and the page builds.
+            final String key = outpost.dimension + "|" + outpostColony.getID();
+            check(Outposts.colonyKeys(state, founder.getUUID().toString()).contains(key), "the founder's bookmark list lacks " + key + ": "
+                + Outposts.colonyKeys(state, founder.getUUID().toString()));
+            check(Outposts.colonyKeys(state, java.util.UUID.randomUUID().toString()).isEmpty(), "a stranger was sent outpost bookmarks");
+            final NationsViewPayload page = OutpostWindow.view(svc, founder, outpostColony, n, outpost, "out");
+            check(page.left().size() >= 3 && !page.right().isEmpty(), "the Outpost page has " + page.left().size() + " left and "
+                + page.right().size() + " right rows");
+            final NationsViewPayload notHere = OutpostWindow.view(svc, founder, parentColony, n, parent, "out");
+            check(notHere.left().size() == 1 && notHere.right().isEmpty(), "the parent colony showed an Outpost page");
+            note("Outpost page: " + page.left().size() + " left rows, " + page.right().size() + " right rows; bookmark " + key);
             stage = Stage.LEVELS;
             wait = 2;
         }

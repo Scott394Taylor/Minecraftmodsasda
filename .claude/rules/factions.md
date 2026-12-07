@@ -725,9 +725,8 @@ paths:
   lang keys (4,109). `EffectsTest` (6, all pass; `threatWorkedExample`: offense 0.450/0.500/0.550, proximity
   0.3479/0.3979/0.4479, threat 0.3770/0.3995/0.4220 for 0/2/4 outposts, +0.045 from 4); pure suite 664 of 664 (sandbox
   2026-12-07); no new GameTest. R-O46 (balance unmeasured until Phase 4 AI site selection), R-O47.
-- Outposts Phase 3c part 1 (0.70.0-outposts3c1, PR #88, CI pending; branch `claude/project-thread-y3grm8`, commit
-  7f23da6 on main 386e31e; 0.68.0 = Religion PR #85 and 0.69.0 = Capitals PR #87, both open; renumber at merge if
-  needed): panel, map marker, payload GameTest, staffing; as-built notes in outposts design 6, 13 and 18.1. Phase 3c
+- Outposts Phase 3c part 1 (0.70.0-outposts3c1, PR #88, merged (merge ac7874c), CI green, 43 of 43 GameTests; branch
+  `claude/project-thread-y3grm8`, commit 7f23da6 on main 386e31e; 0.68.0 = Religion PR #85): panel, map marker, payload GameTest, staffing; as-built notes in outposts design 6, 13 and 18.1. Phase 3c
   split in two (D-O75): part 2 is the Outpost window and `OutpostViewPayload`. Panel: in the `FactionPanelService`
   settlements tab a non-capital outpost shows kind `colonynations.panel.kind.outpost` in
   `colonynations.panel.settlement_row`; then `OutpostService.settlementRows(svc, rows, s)` adds a short row
@@ -754,7 +753,26 @@ paths:
   `IAssignsCitizen.java:34,46`, `IModuleContainer.java:220`, `IColony.java:56`). Lang keys 4,158 (4 new).
   `OutpostsTest#oneFromTheParentPerEmptyJob`; pure suite 669 of 669 (sandbox 2026-12-07). R-O48 (staffing not exercised
   on a server; in-game check), R-O49 (walled marker and glyph unseen in game; in-game check).
-- Next in this thread: Outposts Phase 3c part 2 (the Outpost window and `OutpostViewPayload`), then 4, 5a and 5b
+- Outposts Phase 3c part 2 (0.74.0-outposts3c2, PR #91, CI pending; branch `claude/project-thread-y3grm8`, code commit
+  e660a40, fix 4f1bded, merges of main c01f162 and after Religion PR #89 and Economy PR #90; main before it 0.73.0-economy1b (merge 3a8f15e)): the Outpost window; as-built notes in outposts design 13 and 18.1.
+  Bookmark: `ui/TownHallTabs` loads `townhall_outpost_tab.xml` ("Outpost", stock MineColonies textures only) below the
+  Nations and Government bookmarks only when `ui/OutpostClient.isOutpost(dimension, colonyId)`; it opens
+  `ui/WindowOutpost` (extends `WindowNations`, first request `out`). New server-to-client
+  `network/OutpostColoniesPayload(List<String> colonies)` (`colonynations:outpost_colonies`, at most 256
+  "dimension|colonyId" entries, registered in `NationsNetwork`): `core/OutpostColonies.syncBookmarks` every 200 ticks
+  sends each online player whose list changed (or who logged in again) `Outposts.colonyKeys(state, uuid)`, the REAL
+  outposts of the player's own faction, sorted; nothing of other factions; cleared on logout (`ClientEvents`). Page:
+  `core/OutpostWindow.view` served through `DiplomacyService.view` after its rank check (colony managers; the
+  player's faction's own settlement), works with diplomacy off. Left: buildings n of 3 with level caps, guards and
+  people of 8. Right: parent, wall rows and buttons (`GovernmentService.wallRows` takes an action prefix, "gov:" or
+  "out:"), "Re-plan" (Sovereign or Lord) while no wall piece is built, supply, food sent up to sendCap x C / 100,
+  influence reach `TerritoryInputs.outpostReach` (design 10.1 Dmax). Lang keys 4,224 (19 new,
+  `colonynations.outpost.window.*`). `OutpostsTest#bookmarkListIsOwnRealOutpostsOnly`, `EffectsTest#outpostPageReach`;
+  GameTest `aPlayerFoundsAnOutpost` also checks the bookmark list and the page rows; pure suite 686 of 686 after
+  merging main (sandbox 2026-12-07). D-O78 (no `OutpostViewPayload`; the page reuses `NationsViewPayload`), D-O79 (no
+  charter or abandon buttons until 5a), D-O80 (food sent is an upper bound), D-O81 (influence line in cost units);
+  R-O50 (window unseen in game; in-game check design 18.1 step 10), R-O51 (bookmark up to 10 s late; at most 256).
+- Next in this thread: Outposts Phase 4 (AI site selection, design 11), then 5a and 5b
   (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): from now on no thread reserves version
   numbers; each PR takes the next free minor on `main` when it merges `main` before its final CI.
@@ -1006,11 +1024,11 @@ paths:
   `GovStats.target`/`influencePerDay`, `Policies.slots(Nation, int)`, an `Envoys.send` overload, `WarehouseStore`
   count/extract by predicate. Tests `HutEffectsTest` (5); GameTest 6 gained a stage (dawn run reads a staffed Feast
   Hall; festival refusals). Next: Phase 4 part 3 with the Economy thread's player treasury, or Phase 5 (core buildings).
-- Capital Settlements (spec 08) Phase 4 part 4, housing (0.74.0-capitals4d, PR #92; capitals design 15.10, D-C51, R-C53):
+- Capital Settlements (spec 08) Phase 4 part 4, housing (0.75.0-capitals4d, PR #92; capitals design 15.10, D-C51, R-C53):
   the Palace houses 2 x L and the Envoy Hall L residents through `capitalhut/CapitalLivingModule` (MineColonies'
   living module, `getModuleMax` = `CapitalHuts.beds`) and `BED`, listed before the worker module so the sleep AI finds
   residents' beds. GameTest 6 pastes an Envoy Hall that houses, raises the citizen cap and hires a herald. Part 3 (player
-  Treasury) waits for Economy PR #90; part 5 = per-government names and Scott's review.
+  Treasury) builds on Economy PR #90 (merged, 0.73.0); part 5 = per-government names.
 - Capital Settlements (spec 08) Phase 4 part 5, the huts' names per government (same PR #92; capitals design 15.11,
   D-C52, D-C53, R-C54): 28 of 78 government and hut pairs take a culture name from HB 21 (Exchequer, Okanegura, Tholos,
   Divan, Remter...), each with its source in `tools/textgen/capitals.py` `HUT_NAMES`, which fails if a name's quoted

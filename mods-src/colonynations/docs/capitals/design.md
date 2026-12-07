@@ -1178,7 +1178,7 @@ follow. Treasury and Exchange have no effect and no upkeep yet.
   (level 1, share 1) and gives nothing for the unbuilt Palace; the festival is refused without warehouse food, inside
   its 30 days and for a member of another faction.
 
-### 15.10 Phase 4 part 4: housing in the Palace and the Envoy Hall (0.74.0-capitals4d, 2026-12-07)
+### 15.10 Phase 4 part 4: housing in the Palace and the Envoy Hall (0.75.0-capitals4d, 2026-12-07)
 
 The Palace houses 2 x L residents and the Envoy Hall L (5.2, 6.1; game balance), so a level-5 pair adds 15 to the
 capital's citizen cap. Part 3 (the player Treasury with spec 06) waits for the Economy thread's treasury; per-government
@@ -1209,7 +1209,7 @@ names and Scott's review (Q-C8) move to part 5.
   the builder's registration step, a citizen cap one higher, a resident whose home it is at bed index 0, and a herald
   hired at the same time; the next dawn run then reads Influence + 0.1 and envoy haste 0.1 from it (15.9).
 
-### 15.11 Phase 4 part 5: the huts' names per government (VERSION, 2026-12-07)
+### 15.11 Phase 4 part 5: the huts' names per government (0.75.0-capitals4d, 2026-12-07)
 
 - **Rule** (D-C52). A hut takes a culture name only where its row in the government's HB 21 capital-hut table (verdict
   supported, partial or corrected) names the institution, building type or office in a quote or bold term tied to a
