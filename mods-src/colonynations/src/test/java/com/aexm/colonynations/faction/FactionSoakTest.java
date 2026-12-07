@@ -205,7 +205,7 @@ class FactionSoakTest
         final Nation leader = factions.get(Math.max(0, headStart));
         if (headStart >= 0)
         {
-            com.aexm.colonynations.government.Treasury.income(leader, HEAD_START_FUNDS);
+            com.aexm.colonynations.government.Treasury.income(state, leader, HEAD_START_FUNDS, state.day, com.aexm.colonynations.economy.treasury.Category.ADMIN);
             state.settlement(leader.capital).population += HEAD_START_PEOPLE;
         }
         // Balance of Power Phase 4: what the pipeline did (only when on)
@@ -267,6 +267,8 @@ class FactionSoakTest
         {
             state.day = day;
             final long t0 = System.nanoTime();
+            // Emerald Economy Phase 1a: the dawn step runs first, as in NationsService#newDay
+            com.aexm.colonynations.economy.EconomyDay.dawn(state, day);
             // Goals first (FactionService#runGoals at dawn), so day 1 already has them.
             for (final Nation n : factions)
             {
@@ -473,6 +475,9 @@ class FactionSoakTest
             {
                 powerDay(state, content, engine, rules, touching, day, leader, powerStats, coalitionIds);
             }
+            // Emerald Economy (design 2.2): every emerald the factions and towns hold is explained by the ledger, every day
+            assertEquals(0, com.aexm.colonynations.economy.treasury.MoneySupply.drift(state), 0.05,
+                "money supply on day " + day + ": " + com.aexm.colonynations.economy.treasury.MoneySupply.total(state));
             final long dt = System.nanoTime() - t0;
             // Day 1 includes class loading and JIT warm-up of this code; it is reported apart from the later days.
             if (day == 1)

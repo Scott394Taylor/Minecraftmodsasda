@@ -539,6 +539,14 @@ paths:
   Warehouse stand-in until spec 08), D-E2 Trade Post coins at a fixed rate, D-E3 players sell to AI Market stalls at
   Friendly+. Sources corrected the spec's section 3 table (D-E8): Sultanate mixed, Pharaonic rations plus barter,
   Holy Lordship marketplaces without coin. Next: Phase 1a (ledger, logged `Treasury` facade, bankruptcy).
+- Emerald Economy (spec 06) Phase 1a (0.41.0-economy1a, design 20.1): every emerald a faction or AI town gains or
+  spends is a logged transfer (`economy/treasury/MoneyLedger`, categories, 30-day books per faction, capped log,
+  `WorldState.economy`); `government/Treasury` is the logged facade (`income(state, n, amount, day, Category)` replaced
+  the old two-argument `income`; `funds`/`spend` signatures kept, `pay` and `upkeep` added). Unpaid upkeep becomes
+  arrears and bankruptcy (`GovState.bankrupt`, Stability target -5, `BankruptcyEvent`); Balance of Power income reads
+  the books (D-P9 retired). Conservation (total = baseline + created - destroyed + pending purse refills) is asserted
+  every day of the faction soaks. `/colonynations economy treasury|supply|log|give|take`, config section `economy`,
+  API `treasury`, `moneySupply`, `transfer`. Next: Phase 1b (player treasury, dues, Treasury window).
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,
