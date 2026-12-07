@@ -1301,7 +1301,7 @@ thread before building (2026-12-07). Spec 06's numbers are unchanged.
   refuses the festival, and paying it brings them back.
 
 
-### 15.13 Phase 5 part 1: core building rules, the AI's core buildings and their effects (VERSION, 2026-12-07)
+### 15.13 Phase 5 part 1: core building rules, the AI's core buildings and their effects (0.78.0-capitals5a, 2026-12-07)
 
 Phase 5 is split (D-C58): part 1 builds everything that does not need a block in the world (data, rules, the AI side,
 effects, Balance of Power inputs, the pilgrimage destination, events, command); part 2 the 15 huts a player places, the
@@ -1368,7 +1368,7 @@ Sultanate (which unlocks it) is held (+0.04 war strength for the Sultanate), the
 disabled; a level-2 Great Mine adds 8 ore a day to the simulated capital; a Great Temple at work is a pilgrimage
 destination of weight 2.
 
-### 15.14 Phase 5 part 2: the core buildings as players' huts (VERSION, 2026-12-07)
+### 15.14 Phase 5 part 2: the core buildings as players' huts (0.78.0-capitals5a, 2026-12-07)
 
 Part 2 split again (D-C64): the huts, their rules in the world and GameTest 7 here; the Core Buildings window, its
 payload and "Demolish" from the window in part 3. Phase 6 generates the 15 buildings' blueprints, so until then a core
