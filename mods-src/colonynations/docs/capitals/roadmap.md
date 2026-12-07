@@ -64,18 +64,18 @@ buildings.
 
 ## Phase 3: generator
 
-Split in two PRs. **Part 1** (0.58.0-capitals3a, built: design 15.5): blueprint reader and writer, the palettes of the three Q-C4 themes
-with a CI check against the pinned jar, seed and random numbers in Python and Java with shared vectors, light, paths and
-the V1-V7 checks with self-tests. **Part 2**: archetypes, grammar, layout, materialization, export, the preview command
-and GameTests 8 and 9.
+One PR (VERSION_TBD, built: design 15.5 and 15.6), in two parts. **Part 1**: blueprint reader and writer, the
+palettes of the three Q-C4 themes with a CI check against the pinned jar, seed and random numbers in Python and Java
+with shared vectors, light, paths and the V1-V7 checks with self-tests. **Part 2**: archetypes per government (cited to
+HB 21 "Forms", else `default`), grammar, layout, light, materials limited to blocks MineColonies' own blueprints use,
+export, and the 390 blueprints of the six capital-only huts checked in CI (`--check` with digests: every blueprint
+passes V1-V7, and the same bytes on every run, which are GameTests 8 and 9's checks).
 
-- `tools/capitalgen/` (Python): palette extraction from the pinned MineColonies jar's packs, archetype data
-  (`archetypes/<gov>/` from `TG: capitals.py`, cited to HB 21 "Forms" or `default`), grammar, layout, materialize,
-  validate (V1-V7), export; deterministic seed and SplitMix64 (design 8.5); `--check` in CI.
-- Read the 1.21.1 data version and the light rule from the pinned game source (R-C4, R-C29).
-- `/colonynations capital preview` (op 2).
-- GameTests 8 and 9 (shipped files): every generated blueprint passes validation; generation is deterministic
-  (two runs, same bytes). A paste GameTest places one generated blueprint through Structurize (R-C12).
+- `tools/capitalgen/` (Python): palette extraction, archetypes (`archetypes.py`), grammar, layout, materials, validate
+  (V1-V7), export; deterministic seed and SplitMix64 (design 8.5); `--check` in CI.
+- Still open: the 1.21.1 light rule from the game source (R-C29; the target stays a parameter).
+- Moved to Phase 4 (D-C36): shipping the packs, `/colonynations capital preview` (op 2) and the paste GameTest (R-C12),
+  since a pasted blueprint needs the hut blocks that Phase 4 registers.
 
 ## Phase 4: capital-only huts
 
@@ -83,7 +83,9 @@ and GameTests 8 and 9.
   of design 6.1, `canPlaceAt`, greying, `requestUpgrade` refusal, the take-down safety net, Palace and Envoy Hall
   housing with `BED`; `capital_huts/` data with per-government names (HB 21).
 - The player Treasury takes over spec 06's stand-in (design 6.4; tell the Economy thread first).
-- Blueprints for the 3 packs of Q-C4 from the generator.
+- Blueprints for the 3 packs of Q-C4 from the generator (design 15.6), shipped as packs "Colony Nations Capitals:
+  <Theme>"; `/colonynations capital preview` (op 2); a paste GameTest places one generated blueprint through
+  Structurize (R-C12) (moved from Phase 3, D-C36).
 - GameTest 6: capital-only huts refused outside the capital (build tool path and the take-down net).
 - Scott reviews the huts in a test world (Q-C8).
 

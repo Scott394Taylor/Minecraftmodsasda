@@ -33,7 +33,8 @@ TRANSPARENT_PARTS = ("glass", "pane", "torch", "lantern", "_door", "trapdoor", "
 PASSABLE_PARTS = ("torch", "_door", "carpet", "_button", "pressure_plate", "rail", "blocksubstitution")
 # Blocks that need a neighbour to hold them, and which side: "below", "above" or "behind" (opposite of facing).
 ATTACHED = {"minecraft:torch": "below", "minecraft:wall_torch": "behind", "minecraft:lantern": "below_or_above",
-            "minecraft:soul_lantern": "below_or_above", "_door": "below", "carpet": "below"}
+            "minecraft:soul_lantern": "below_or_above", "_door": "below", "carpet": "below",
+            "minecraft:ladder": "behind"}
 FACING = {"north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east": (1, 0, 0)}
 
 
@@ -63,8 +64,8 @@ def passable(st):
 
 
 def solid(st):
-    """Holds what stands on it: not air and not passable, and not a lantern, pane or fence-like thin block."""
-    return not is_air(st) and not passable(st) and "lantern" not in st[0]
+    """Holds what stands on it: not air, not passable, not a lantern and not water."""
+    return not is_air(st) and not passable(st) and "lantern" not in st[0] and st[0] != "minecraft:water"
 
 
 def attach_rule(name):

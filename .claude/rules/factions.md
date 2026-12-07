@@ -807,14 +807,20 @@ paths:
   populous towns (each keeps 5, `Mitma.DONOR_FLOOR`); history event `INSTITUTION`. Config `capitals.mitma`,
   `capitals.mitmaShare`. Source S4 of `basis-sapa_empire` (Davidson et al., Genes 12(2):215, 2021, sections 3.1-3.3).
   `MitmaTest` (4), pure 632/632; GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (war of conquest -> peace -> mitma). D-C18 built, D-C30, R-C44. Next: Phase 3 (generator, `tools/capitalgen/`).
-- Capital Settlements (spec 08) Phase 3 part 1 (0.58.0-capitals3a; capitals design section 15.5): generator
-  foundations in `tools/capitalgen/` (Python, offline): Structurize blueprint reader/writer (`nbt.py`, data version
+- Capital Settlements (spec 08) Phase 3, the building generator (VERSION_TBD; capitals design sections 15.5 and
+  15.6), in `tools/capitalgen/` (Python, offline). Part 1: Structurize blueprint reader/writer (`nbt.py`, data version
   3955), palettes of the three Q-C4 themes read from MineColonies' hut blueprints and committed
   (`palettes/medievaloak|nordic|original.json`, roles D-C31, D-C32; CI step "Capital palettes match the pinned
-  MineColonies jar" re-reads the jar the build used, R-C45), FNV-1a 64 seed + SplitMix64 in Python and Java
-  (`capital/gen/GenRandom.java`, shared `vectors.json`, `GenRandomTest` 2, pure 623/623), block light and paths (`model.py`, R-C29),
-  checks V1-V7 (`validate.py`); `gen_capitals.py . --check` runs 8 self-tests (CI step "Capital generator self-tests
-  and shared vectors"). No building generated yet. Next: Phase 3 part 2 (archetypes, layout, export, preview command,
-  GameTests 8 and 9).
+  MineColonies jar" re-reads the jar the build used, R-C45, and also `attested.json`), FNV-1a 64 seed + SplitMix64 in
+  Python and Java (`capital/gen/GenRandom.java`, shared `vectors.json`, `GenRandomTest` 2), block light and paths
+  (`model.py`, R-C29; stairs no longer count as air), checks V1-V7 (`validate.py`). Part 2: `archetypes.py` (26: a
+  `default` per hut and 20 government forms cited to HB 21 "Forms", D-C35), `huts.py` (workers, work blocks, beds,
+  racks, plot caps as long/short/height, budgets), `grammar.py` (box, round, yard, platform, pond; roofs; arcades,
+  tiers, piers, wells, crests), `blocks.py` (materials from the palette, only blocks MineColonies' own blueprints use,
+  D-C34; no Domum Ornamentum yet, D-C33), `layout.py` (hut, items, lights), `generate.py` (seeds, attempts, crop,
+  export). `gen_capitals.py . --check` (CI step "Capital generator self-tests, shared vectors and blueprint digests")
+  runs 13 self-tests and generates all 390 blueprints (6 huts, 26 forms, 3 packs, 5 levels), each passing V1-V7,
+  against `digests.json` (same bytes every run). Shipping the packs, the preview command and the paste GameTest moved
+  to Phase 4 (D-C36). Next: Phase 4 (register the six huts, ship the packs, GameTest 6, Scott's review Q-C8).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

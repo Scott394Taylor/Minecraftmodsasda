@@ -48,6 +48,10 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | D-C30 | How mitma reads S4 in the game: a quarter of a gained simulated town per conquest (S4 gives a quarter to a third of the Andean population in all), out to the same climate (any when none shares it), farthest first, as many in from the most populous towns, each donor keeping 5; the documented aims have no rule | Reading | design 15.4 |
 | D-C31 | How a pack's blocks get their roles (palette step 1): by name for window, door and light; roof = top block of a column more than two layers above the lowest solid layer plus stairs and slabs up to two below it; foundation = lowest solid layer; shell = next to the outside air of its layer (frame, trim, wall); floor = inside solid block with space above; decoration the rest. A game reading of 8.2 step 1, not a MineColonies rule | Reading | design 15.5 |
 | D-C32 | Palettes are committed data read once from the pinned packs (only block names and counts), checked in CI against the jar the build downloads; the generator never needs the jar | Reading | design 15.5 |
+| D-C33 | Generated capital buildings use no Domum Ornamentum blocks for now: their `textureData` is not modelled, and a wrong one shows missing textures | Reading | design 15.6 |
+| D-C34 | Every block state the generator writes uses a `minecraft:` or `minecolonies:` block that MineColonies 1.1.1420's own blueprints use, with the same property names (`palettes/attested.json`, checked against the jar in CI); no other block | Reading | design 15.6 |
+| D-C35 | A government gets its own building form only where HB 21 describes the building (cited ids, checked by a self-test); otherwise the hut's neutral `default`, and its note says so | Reading | design 15.6 |
+| D-C36 | Shipping the capital packs, the preview command and the paste GameTest move from Phase 3 to Phase 4, with the hut blocks they need; Phase 3 checks every blueprint offline in CI | Reading | design 15.6, roadmap |
 
 ---
 
@@ -112,8 +116,9 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | R-C28 | Generated buildings may look plain next to hand-built packs | archetype data per government, Scott's review, the scan-tool fallback (R-C12) |
 | R-C29 | The light rule (hostile spawns need block light 0 in 1.18+) is `UNVERIFIED` at 1.21.1 here | confirm in the pinned game source in Phase 3; the generator's light target is configurable. Phase 3 part 1: the Minecraft Wiki "Light" page (read 2026-12-07) says most hostile mobs need "a block light level of 0 to spawn"; the game source was still not read, so `LIGHT_TARGET` stays a parameter (1) |
 | R-C30 | Runtime generation must match offline output (Java and Python ports) and stay within the tick budget | shared test vectors; pure steps on a worker thread; main-thread budget 1 ms; profiler numbers in Phase 7 |
-| R-C31 | Review load: about 315 blueprints | batches per phase; preview command; Q-C8 |
+| R-C31 | Review load: about 315 blueprints (390 for the six capital huts alone after Phase 3: 26 forms x 3 packs x 5 levels) | batches per phase; preview command; Q-C8 |
 | R-C32 | Global `maxcitizenpercolony` (default 250) caps the capital's extra housing | documented |
+| R-C46 | Without Domum Ornamentum (D-C33) and with simple shapes, generated huts may look plainer than the packs' own | Scott's review in Phase 4 (Q-C8); D-C33 can be lifted once texture data is modelled |
 
 ### Historical basis
 

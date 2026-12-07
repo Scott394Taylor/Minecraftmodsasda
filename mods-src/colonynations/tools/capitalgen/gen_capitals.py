@@ -2,9 +2,13 @@
 
 Usage (from mods-src/colonynations): python3 -I tools/capitalgen/gen_capitals.py . [--check]
 
-Part 1 (this file's first version) writes the shared random-number vectors (tools/capitalgen/vectors.json, read by the
-Java port's test) and runs the self-tests of the generator's parts; --check fails when vectors.json is stale or a
-self-test fails. Palettes come from extract_palettes.py (they need the MineColonies jar).
+Part 1 writes the shared random-number vectors (tools/capitalgen/vectors.json, read by the Java port's test) and runs
+the self-tests of the generator's parts. Part 2 generates every blueprint (each archetype of archetypes.py, three style
+packs, five levels), checks each against V1 to V7 (a hut with no passing attempt stops the run), and writes their
+digests (tools/capitalgen/digests.json: SHA-256 of the uncompressed NBT, size, blocks, the attempt used). The packs
+themselves ship in Phase 4. --check fails when a self-test fails, a blueprint fails or a written file is stale, so a
+generator change that moves any block shows up as a digest change. Palettes come from extract_palettes.py (they need
+the MineColonies jar).
 """
 
 import json
@@ -14,10 +18,14 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import archetypes  # noqa: E402
+import generate  # noqa: E402
+import hashlib  # noqa: E402
+import nbt  # noqa: E402
 import rng  # noqa: E402
 import selftest  # noqa: E402
 
-GENERATOR_VERSION = "1"
+GENERATOR_VERSION = generate.GENERATOR_VERSION
 
 
 def vectors():
@@ -41,8 +49,37 @@ def vectors():
     return (json.dumps(data, indent=2) + "\n").encode("utf-8")
 
 
+def blueprints():
+    """{served path in its pack: (raw NBT bytes, info)} for every theme, archetype and level."""
+    out = {}
+    for theme in sorted(generate.THEMES):
+        with open(os.path.join(HERE, "palettes", theme + ".json"), encoding="utf-8") as fh:
+            palette = json.load(fh)
+        for (form, hut) in sorted(archetypes.FORMS):
+            levels, attempt = generate.generate(theme, palette, hut, form)
+            for level, lv in sorted(levels.items()):
+                raw = nbt.raw_bytes(generate.blueprint(theme, hut, form, lv))
+                m = lv.model
+                key = generate.pack_dir(theme) + "/" + generate.path_of(hut, form, level)
+                out[key] = (raw, {"sha256": hashlib.sha256(raw).hexdigest(), "size": [m.w, m.h, m.d],
+                                  "blocks": len(m.blocks), "attempt": attempt})
+    return out
+
+
+def digests(bps):
+    data = {
+        "note": "Digests of the capital blueprints (uncompressed NBT). Written by tools/capitalgen/gen_capitals.py; "
+                "do not edit by hand. A change here means the generator places different blocks.",
+        "generator": GENERATOR_VERSION,
+        "pack_version": generate.PACK_VERSION,
+        "count": len(bps),
+        "blueprints": {k: info for k, (_raw, info) in sorted(bps.items())},
+    }
+    return (json.dumps(data, indent=1, sort_keys=True) + "\n").encode("utf-8")
+
+
 def outputs():
-    return {"tools/capitalgen/vectors.json": vectors()}
+    return {"tools/capitalgen/vectors.json": vectors(), "tools/capitalgen/digests.json": digests(blueprints())}
 
 
 def main(argv):

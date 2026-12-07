@@ -252,3 +252,45 @@ def extract(source, folder):
             cands.append(entry)
         roles[role] = {"blocks": size, "candidates": cands}
     return {"pack": pack_name(source, folder), "folder": folder, "huts": huts, "digest": digest.hexdigest(), "roles": roles}
+
+
+def all_files(source):
+    """(relative path, bytes) of every .blueprint of every MineColonies style pack, sorted (folder or jar)."""
+    out = []
+    if os.path.isdir(source):
+        for root, _dirs, files in os.walk(source):
+            for f in files:
+                if f.endswith(".blueprint"):
+                    p = os.path.join(root, f)
+                    with open(p, "rb") as fh:
+                        out.append((os.path.relpath(p, source).replace(os.sep, "/"), fh.read()))
+    else:
+        prefix = "blueprints/minecolonies/"
+        with zipfile.ZipFile(source) as z:
+            for info in z.infolist():
+                if info.filename.startswith(prefix) and info.filename.endswith(".blueprint"):
+                    out.append((info.filename[len(prefix):], z.read(info)))
+    out.sort()
+    return out
+
+
+def attested(source):
+    """Block names of the minecraft and minecolonies namespaces used in any of MineColonies' style-pack blueprints,
+    each with the property names it is written with (union over all uses). The generator writes only these (blocks.py)."""
+    blocks = {}
+    count = 0
+    unreadable = 0
+    for _rel, data in all_files(source):
+        try:
+            root = read(data)
+        except Exception:  # noqa: BLE001 - a blueprint this reader cannot parse is counted and skipped
+            unreadable += 1
+            continue
+        count += 1
+        for entry in root.get("palette", []):
+            name = entry["Name"]
+            if name.split(":", 1)[0] not in ("minecraft", "minecolonies"):
+                continue
+            blocks.setdefault(name, set()).update(entry.get("Properties", {}).keys())
+    return {"blueprints": count, "unreadable": unreadable,
+            "blocks": {k: sorted(v) for k, v in sorted(blocks.items())}}

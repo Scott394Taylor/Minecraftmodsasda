@@ -51,11 +51,13 @@ def v4_paths(m):
 
 
 def v5_footprint(m, plot):
-    """plot: (w, d, h) the level's plot."""
+    """plot: (long, short, h) the level's plot; the model's longer ground side is compared with `long`, so a building
+    may run either way."""
     out = []
-    pw, pd, ph = plot
-    if m.w > pw or m.d > pd or m.h > ph:
-        out.append(f"V5 size {m.w}x{m.h}x{m.d} exceeds the plot {pw}x{ph}x{pd}")
+    pl, ps, ph = plot
+    ml, ms = max(m.w, m.d), min(m.w, m.d)
+    if ml > pl or ms > ps or m.h > ph:
+        out.append(f"V5 size {m.w}x{m.h}x{m.d} exceeds the plot {pl}x{ps}, height {ph}")
     if m.anchor is None or not m.inside(*m.anchor):
         out.append(f"V5 anchor {m.anchor} outside the model")
     return out

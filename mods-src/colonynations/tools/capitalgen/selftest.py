@@ -120,6 +120,49 @@ def test_stairs_are_solid_and_block_light():
     assert m.block_light().get((2, 0, 0), 0) == 0
 
 
+def test_an_arcade_is_open_in_its_middle_bay():
+    from grammar import Part, build
+    p = Part("range", 1, 0, 0, 11, 9, arcade="south")
+    sh = build([p], 1)
+    cells = p.side_cells("south")
+    mid = len(cells) // 2
+    (x, z), (x1, z1) = cells[mid], cells[mid + 1]
+    assert sh.cells.get((x, 1, z)) is None           # the way in
+    assert sh.cells.get((x1, 1, z1))[0] == "frame"   # a pillar beside it
+
+
+def test_a_round_dome_reaches_down_to_its_wall():
+    from grammar import Part, build
+    p = Part("silo", 1, 0, 0, 5, 5, kind="round", roof="dome")
+    sh = build([p], 1)
+    top = p.top()
+    for (x, z) in p.perimeter():
+        assert sh.cells.get((x, top + 1, z)) is not None, (x, z)
+
+
+def test_the_plot_compares_the_long_side():
+    m = Model(10, 5, 4)
+    assert V.v5_footprint(m, (10, 4, 5)) == ["V5 anchor None outside the model"]
+    assert len(V.v5_footprint(m, (9, 4, 5))) == 2
+
+
+def test_every_documented_form_cites_the_historical_basis():
+    # Rule 1: a government's form is used only with a source in Historical Basis section 21; the ids must exist there.
+    import os
+    import archetypes as A
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "..", "..", "docs", "capitals", "historical-basis.md"), encoding="utf-8") as fh:
+        text = fh.read()
+    for (form, hut), f in A.FORMS.items():
+        if form == "default":
+            assert f["basis"] is None
+            continue
+        assert form in A.GOVERNMENTS, form
+        assert f["basis"], (form, hut)
+        for ref in f["basis"]:
+            assert ("(" + ref) in text or (ref + ")") in text or (ref + ",") in text, (form, hut, ref)
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 
