@@ -115,6 +115,26 @@ class EffectsTest
         assertEquals(-1, TerritoryInputs.outpostStrength(C, o, 1.25), 1e-12);
     }
 
+    /**
+     * Phase 3c part 2 (design 13): the Outpost page's influence line is design 10.1's Dmax for the faction's own drive. A
+     * Military Order outpost with no goal modifier: S = 0.8 x 1.25 = 1.0, lambda 10, Dmax 13.86 cost units.
+     */
+    @Test
+    void outpostPageReach()
+    {
+        final WorldState st = new WorldState();
+        final Nation b = faction(st, "b");
+        b.government = "military_order_state";
+        final Settlement village = town(st, b, "v", 0, 0);
+        final Settlement o = outpost(st, b, "o", 20, 0);
+        final Influence.Params p = Influence.Params.defaults();
+        assertEquals(13.86, TerritoryInputs.outpostReach(C, b, o, p, TerritoryInputs.DriveParams.none()), 0.01);
+        assertEquals(-1, TerritoryInputs.outpostReach(C, b, village, p, TerritoryInputs.DriveParams.none()), 1e-12, "not an outpost");
+        assertEquals(-1, TerritoryInputs.outpostReach(C, null, o, p, TerritoryInputs.DriveParams.none()), 1e-12, "no faction");
+        Outposts.settings = Outposts.Settings.defaults().withEnabled(false);
+        assertEquals(-1, TerritoryInputs.outpostReach(C, b, o, p, TerritoryInputs.DriveParams.none()), 1e-12, "module off");
+    }
+
     // ------------------------------------------------------------------------------------------------ 10.2 threat
 
     /** Design 10.2 table: power 0.5, intent 0.2, mobilized 50, a = 0.5, c = 0.25, capital distance 40 chunks. */

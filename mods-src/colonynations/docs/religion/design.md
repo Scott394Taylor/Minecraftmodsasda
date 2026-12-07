@@ -1650,7 +1650,7 @@ The roadmap asks for the soak before and after 5a. The GameTest soak (`events` b
 CI runners differ by up to about 2.5x in speed (`gametest/RunnerSpeed`), so the costs compare only roughly.
 
 
-## 24. Phase 5b part 1 as built (0.74.0-religion5b): the Town Hall's Religion page
+## 24. Phase 5b part 1 as built (0.75.0-religion5b): the Town Hall's Religion page
 
 Spec 07 section 6 asks for a "Town Hall -> Religion tab" with the state religion and type, a composition chart,
 devotion, active customs and upcoming festivals, clergy and missionaries, the policy toward minorities, and the codex
@@ -1684,7 +1684,8 @@ own words.
 `bookmark_ribbon_05.png`, `red_wax_blank.png`, all at tag v1.21.1-1.1.1420) and re-spaces every bookmark between y 73
 and y 225. With MineColonies' seven (`actions`, `infopage`, `permissions`, `citizens`, `happiness`, `alliances`, `settings`
 in `assets/minecolonies/gui/townhall/windowtownhall.xml` at that tag), Colony Trade's and Colony Nations' three that is
-11 bookmarks 15 pixels apart, so the 17-pixel seals overlap by 2 pixels (R-R54).
+11 bookmarks 15 pixels apart, so the 17-pixel seals overlap by 2 pixels (R-R54). On an outpost's Town Hall the
+Outposts module's bookmark (Phase 3c part 2, PR #91) comes after Religion's: 12 bookmarks 13 pixels apart, a 4-pixel overlap.
 
 ### 24.3 Not built in part 1
 
@@ -1698,7 +1699,7 @@ level 1 temple, checks the clergy page names the hired priest, checks an unknown
 and no change, and asks `FaithLink` for a wedding officiant (the priest; none for a faith the state does not hold) and a
 citizen's faith (R-R53).
 
-## 25. Phase 5b part 2 as built (0.74.0-religion5b): the temple's own window tab
+## 25. Phase 5b part 2 as built (0.75.0-religion5b): the temple's own window tab
 
 Spec 07 section 6 asks for a "Clergy hut window: workers, missions in progress, congregation size, upgrade path". The
 temple hut gets a second MineColonies module tab, "Clergy and congregation", next to its workers tab. It follows the
@@ -1725,7 +1726,7 @@ The tab's icon is MineColonies' `textures/gui/modules/info.png` (stock texture).
 The daily-run GameTest checks the temple has the module, that its rows name the hired priest, and that the upgrade path
 has five levels.
 
-## 26. Phase 5b part 3 (0.74.0-religion5b): the 200-day soak
+## 26. Phase 5b part 3 (0.75.0-religion5b): the 200-day soak
 
 `ReligionSoakTest` runs the whole daily religion run for 200 days with 10 factions of 10 governments and 3 towns each,
 once with everything on and once with missions off, checks what must hold every day (people conserved, devotion

@@ -341,7 +341,7 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   to how well two citizens get on (a different faith a mild minus; nothing is forbidden), and the colony's clergy
   officiate weddings and funerals where the tradition's sources say they did (Latin Christianity, Utraquist weddings,
   Tokugawa funerals, Islam); the chat names the officiant. Config `religion.relationsLink`.
-  Phase 5b (design sections 24 to 26, version 0.74.0-religion5b): a Religion bookmark on the Town Hall (the state
+  Phase 5b (design sections 24 to 26, version 0.75.0-religion5b): a Religion bookmark on the Town Hall (the state
   religion, a composition bar per faith for each holding, customs and when each next falls, this colony's temples and
   clergy with the rites they lead, missions and congregations, the policy toward other religions and a change of state
   religion as buttons, and the codex with its sources); a "Clergy and congregation" tab in the temple (clergy, the
