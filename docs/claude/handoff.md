@@ -714,6 +714,14 @@ check every addon still needs.
   trade, price drift and storehouse numbers go into `GovState.capital` for Economy 2b, 4a and 4b. The Luxury Workshop
   makes 0.5 x L x s units a day of the luxury trade goods as items in its racks. GameTest 6 gained three stages. Next:
   Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
+- Capital Settlements (spec 08) Phase 5 part 1, core building rules and the AI side (VERSION, PR #PRNUM; capitals design
+  15.13, D-C58 to D-C63, R-C58 to R-C60): 15 core buildings and 77 unlocks as data (copied from HB 21 and checked
+  against it), slots (three, one of each, the fourth refused, a demolished slot shut 20 days), the AI's review every 10
+  days (build, raise or replace), upkeep, effects (Legitimacy, Stability, Influence, envoy haste, war strength, council
+  effectiveness, the capital's upkeep cut; outputs, defence and the calendar in simulated towns; the rest as keys for the
+  Emerald Economy), Balance of Power inputs `capital_<type>`, the Great Temple as a pilgrimage destination (weight 2),
+  `CoreBuildingEvent`, `/colonynations capital core <faction> [review]`. Next: part 2 (the player's huts, the Core
+  Buildings window, the Great Temple building, GameTest 7).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

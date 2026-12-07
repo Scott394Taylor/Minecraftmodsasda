@@ -1,0 +1,33 @@
+{
+  "category": "diplomacy",
+  "jobs": [
+    "keeper"
+  ],
+  "slots": [
+    1,
+    1,
+    2,
+    2,
+    3
+  ],
+  "fee": 10,
+  "upkeep": 0.1,
+  "pillar": "diplomacy",
+  "latent": true,
+  "power": 1,
+  "ministry": "spiritual",
+  "fits": {
+    "faith_propagation": 0.5,
+    "monumental_legacy": 0.5
+  },
+  "effects": [
+    {
+      "key": "stability",
+      "rate": 0.5
+    },
+    {
+      "key": "legitimacy",
+      "rate": 0.3
+    }
+  ]
+}

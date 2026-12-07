@@ -1,0 +1,36 @@
+{
+  "category": "military",
+  "jobs": [
+    "shipwright",
+    "armourer"
+  ],
+  "slots": [
+    1,
+    1,
+    2,
+    2,
+    3
+  ],
+  "fee": 18,
+  "upkeep": 0.3,
+  "pillar": "military",
+  "latent": false,
+  "power": 2.5,
+  "ministry": "marshal",
+  "fits": {
+    "raiding_and_tribute": 1,
+    "hegemony": 0.5,
+    "territorial_expansion": 0.5
+  },
+  "effects": [
+    {
+      "key": "warStrength",
+      "rate": 0.03
+    },
+    {
+      "key": "naval",
+      "rate": 1,
+      "from": 2
+    }
+  ]
+}

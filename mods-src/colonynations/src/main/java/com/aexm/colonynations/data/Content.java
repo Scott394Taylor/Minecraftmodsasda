@@ -20,7 +20,7 @@ import java.util.function.Consumer;
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
  * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
  * government_events, terrain_costs, expansion_drive, bop_weights, threat_coefficients, trait_modifiers, strategy_weights,
- * outpost_rules, outpost_buildings, traditions, wall_styles, customs.
+ * outpost_rules, outpost_buildings, traditions, wall_styles, customs, core_buildings, core_unlocks.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -30,7 +30,8 @@ public final class Content
         "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
         "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines", "casus_belli", "war_goals", "peace_terms",
         "government_events", "terrain_costs", "expansion_drive", "bop_weights", "threat_coefficients",
-        "trait_modifiers", "strategy_weights", "outpost_rules", "outpost_buildings", "traditions", "wall_styles", "customs");
+        "trait_modifiers", "strategy_weights", "outpost_rules", "outpost_buildings", "traditions", "wall_styles", "customs",
+        "core_buildings", "core_unlocks");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -84,6 +85,9 @@ public final class Content
     public final Map<String, WallStyleDef> wallStyles;
     /** Religion Phase 2b: the customs by id (docs/religion/design.md sections 5.3 and 15). */
     public final Map<String, CustomDef> customs;
+    /** Capitals Phase 5: the core buildings and the unlocks per government (docs/capitals/design.md 7.2, 7.3). */
+    public final Map<String, CoreBuildingDef> coreBuildings;
+    public final Map<String, CoreUnlockDef> coreUnlocks;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -125,6 +129,8 @@ public final class Content
         traditions = Collections.unmodifiableMap(b.traditions);
         wallStyles = Collections.unmodifiableMap(b.wallStyles);
         customs = Collections.unmodifiableMap(b.customs);
+        coreBuildings = Collections.unmodifiableMap(b.coreBuildings);
+        coreUnlocks = Collections.unmodifiableMap(b.coreUnlocks);
         problems = List.copyOf(b.problems);
     }
 
@@ -246,6 +252,8 @@ public final class Content
         final Map<String, TraditionDef> traditions = new LinkedHashMap<>();
         final Map<String, WallStyleDef> wallStyles = new LinkedHashMap<>();
         final Map<String, CustomDef> customs = new LinkedHashMap<>();
+        final Map<String, CoreBuildingDef> coreBuildings = new LinkedHashMap<>();
+        final Map<String, CoreUnlockDef> coreUnlocks = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -378,6 +386,14 @@ public final class Content
                         d.repair();
                     });
                     case "customs" -> put(customs, id, GSON.fromJson(json, CustomDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "core_buildings" -> put(coreBuildings, id, GSON.fromJson(json, CoreBuildingDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "core_unlocks" -> put(coreUnlocks, id, GSON.fromJson(json, CoreUnlockDef.class), d -> {
                         d.id = id;
                         d.repair();
                     });

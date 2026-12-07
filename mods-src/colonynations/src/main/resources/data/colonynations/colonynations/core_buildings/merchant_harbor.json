@@ -1,0 +1,39 @@
+{
+  "category": "economics",
+  "jobs": [
+    "harbourmaster",
+    "sailor"
+  ],
+  "slots": [
+    1,
+    1,
+    2,
+    2,
+    3
+  ],
+  "fee": 15,
+  "upkeep": 0.25,
+  "pillar": "economics",
+  "latent": true,
+  "power": 1.5,
+  "ministry": "steward",
+  "fits": {
+    "maritime_commerce": 1
+  },
+  "effects": [
+    {
+      "key": "seaTrade",
+      "rate": 0.1
+    },
+    {
+      "key": "caravanCapacity",
+      "rate": 0.5,
+      "floor": true
+    },
+    {
+      "key": "tradingPost",
+      "rate": 1,
+      "from": 3
+    }
+  ]
+}

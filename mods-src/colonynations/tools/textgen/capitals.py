@@ -255,3 +255,6 @@ def write(data, lang, write_json):
     for bid, text in BANDS.items():
         lang[f"colonynations.capital.band.{bid}"] = text
     lang.update(LANG)
+    # Phase 5 part 1 (design 7, 10.1): the core buildings and the unlocks per government
+    import capitals_core
+    capitals_core.write(data, lang, write_json)

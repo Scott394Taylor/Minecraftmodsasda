@@ -1,0 +1,66 @@
+{
+  "unlocks": [
+    {
+      "building": "grand_market",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C13"
+      ],
+      "name": "colonynations.core.grand_market",
+      "note": "colonynations.core.grand_market.monarchy.note"
+    },
+    {
+      "building": "treasury_mint",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C1",
+        "basis-capitals C4",
+        "basis-capitals C7",
+        "basis-capitals C8"
+      ],
+      "name": "colonynations.core.treasury_mint",
+      "note": "colonynations.core.treasury_mint.monarchy.note"
+    },
+    {
+      "building": "craft_quarter",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C14",
+        "basis-capitals C15"
+      ],
+      "name": "colonynations.core.craft_quarter",
+      "note": "colonynations.core.craft_quarter.monarchy.note"
+    },
+    {
+      "building": "garrison",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C10",
+        "basis-capitals C9",
+        "basis-monarchy S3"
+      ],
+      "name": "colonynations.core.garrison",
+      "note": "colonynations.core.garrison.monarchy.note"
+    },
+    {
+      "building": "great_temple",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C11",
+        "basis-capitals C2"
+      ],
+      "name": "colonynations.core.great_temple",
+      "note": "colonynations.core.great_temple.monarchy.note"
+    },
+    {
+      "building": "monastery_school",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C11",
+        "basis-capitals C12"
+      ],
+      "name": "colonynations.core.monastery_school",
+      "note": "colonynations.core.monastery_school.monarchy.note"
+    }
+  ]
+}

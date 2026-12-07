@@ -1,0 +1,33 @@
+{
+  "category": "diplomacy",
+  "jobs": [
+    "mason"
+  ],
+  "slots": [
+    1,
+    1,
+    2,
+    2,
+    3
+  ],
+  "fee": 45,
+  "upkeep": 0.1,
+  "pillar": "diplomacy",
+  "latent": true,
+  "power": 1.5,
+  "ministry": "works",
+  "fits": {
+    "monumental_legacy": 1,
+    "civic_prestige": 0.5
+  },
+  "effects": [
+    {
+      "key": "legitimacy",
+      "rate": 0.6
+    },
+    {
+      "key": "influence",
+      "rate": 0.05
+    }
+  ]
+}

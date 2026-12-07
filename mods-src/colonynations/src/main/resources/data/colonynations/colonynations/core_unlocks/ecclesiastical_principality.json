@@ -1,0 +1,54 @@
+{
+  "unlocks": [
+    {
+      "building": "great_temple",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C21"
+      ],
+      "name": "colonynations.core.great_temple",
+      "note": "colonynations.core.great_temple.ecclesiastical_principality.note"
+    },
+    {
+      "building": "monastery_school",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C25"
+      ],
+      "name": "colonynations.core.monastery_school",
+      "note": "colonynations.core.monastery_school.ecclesiastical_principality.note"
+    },
+    {
+      "building": "royal_storehouse",
+      "status": "corrected",
+      "basis": [
+        "basis-capitals C23",
+        "basis-capitals C26",
+        "basis-capitals C27"
+      ],
+      "name": "colonynations.core.royal_storehouse",
+      "note": "colonynations.core.royal_storehouse.ecclesiastical_principality.note"
+    },
+    {
+      "building": "grand_market",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C21",
+        "basis-ecclesiastical_principality S1"
+      ],
+      "name": "colonynations.core.grand_market",
+      "note": "colonynations.core.grand_market.ecclesiastical_principality.note"
+    },
+    {
+      "building": "treasury_mint",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C22",
+        "basis-capitals C23",
+        "basis-capitals C28"
+      ],
+      "name": "colonynations.core.treasury_mint",
+      "note": "colonynations.core.treasury_mint.ecclesiastical_principality.note"
+    }
+  ]
+}
