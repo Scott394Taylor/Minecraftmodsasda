@@ -583,7 +583,18 @@ check every addon still needs.
   funerals (F95), Islam both (funerals a labelled simplification); everything else stays the household's. Officiant =
   first-hired clergy of the colony's highest temple, only for adherents of the faction's state religion; shrine priests
   never. Config `religion.relationsLink`. `RitesTest` (7). Historical Basis F247-F248. D-R43, R-R13 done, R-R52..R-R53.
-  Next: 5b (UI tab, codex, 200-day soak), then install on the PC with a backup.
+  Merged with PR #89 (fd88312, 0.72.0-religion5a, 43/43 GameTests).
+- Religion Phase 5b (0.76.0-religion5b; religion design sections 24 to 26), three parts in one PR: (1) the Town Hall's
+  Religion bookmark: `core/ReligionViews` builds pages `rel:overview|composition|customs|clergy|policy|reform|codex`
+  and actions `rel:setpolicy:<p>`, `rel:convert:<t>` (through `ReligionService.policy`/`reform`), dispatched in
+  `DiplomacyService.view` (also while diplomacy is off); `ui/WindowReligion` (layout
+  `colonynations_layoutreligion.xml`), `TownHallTabs.REL_TAB_ID` while `NationsConfig.religion()`; (2) the temple tab
+  "Clergy and congregation": `clergy/TempleInfoModule` (stores nothing, writes `core/TempleViews` rows in
+  `serializeToView`), `ui/TempleInfoModuleView`, `ui/WindowTemple` (sends MineColonies' `MarkBuildingDirtyMessage` on
+  open), producer `ClergyModules.TEMPLE_INFO`; (3) pure `ReligionSoakTest` (200 days, 10 factions, all on and
+  missions off) and `docs/religion/soak-report.md`. The daily-run GameTest also builds every page, checks the tab and
+  asks `FaithLink` for an officiant. D-R44, D-R45, R-R53 updated, R-R54..R-R56 (R-R55/R-R56 are balance questions
+  for Scott, defaults kept). Not built: the optional map layer. Next: install on the PC with a backup.
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through
@@ -695,7 +706,7 @@ check every addon still needs.
   text leaves the historical basis; the rest keep the generic names. `CapitalHuts.nameKey`; shown on the Government page
   only (MineColonies' windows name a building by its type). Next: Phase 4 part 3 with Economy 1b's `TreasuryStorage`
   and dues (on main since PR #90), then Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
-- Capital Settlements (spec 08) Phase 4 part 3, the player Treasury (0.76.0-capitals4c, PR #96; capitals design 15.12, D-C54 to
+- Capital Settlements (spec 08) Phase 4 part 3, the player Treasury (0.77.0-capitals4c, PR #96; capitals design 15.12, D-C54 to
   D-C57, R-C55 to R-C57): `core/TreasuryHutStorage` (Economy's `TreasuryStorage`, id `treasury_hut`) counts a player
   faction's emeralds in its capital Treasury's racks once the Treasury is built (never the hut block; the warehouse
   before that), and the Treasury keeps emeralds against courier pickups. Hut upkeep is a due (`Treasury.upkeep`,

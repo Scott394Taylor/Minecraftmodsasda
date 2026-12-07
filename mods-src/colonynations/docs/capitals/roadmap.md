@@ -102,7 +102,7 @@ Split into parts (D-C37, D-C44).
   food (D-C48). Upkeep shown, not charged (D-C46). Government page rows. AI capitals get none (R-C51).
 - `HutEffectsTest`; GameTest 6 extended (dawn run reads a staffed Feast Hall; festival refusals).
 
-### Phase 4 part 3 (built, 0.76.0-capitals4c, design 15.12)
+### Phase 4 part 3 (built, 0.77.0-capitals4c, design 15.12)
 
 - The player Treasury takes over spec 06's stand-in (design 6.4, D-C54; agreed with the Economy thread), upkeep charged
   as a due through `Treasury.upkeep` with the grace rule (D-C55), the Treasury's tax and the Exchange's trade, price

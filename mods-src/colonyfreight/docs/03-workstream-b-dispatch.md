@@ -114,11 +114,20 @@ in docs/07 R1.
 ## 4. Assignment (implemented, Phase 2)
 
 How work reaches a courier without patching MineColonies: an idle MineColonies courier only looks at the
-Warehouse queue when its own queue is empty. The Dispatcher therefore keeps each working courier's own queue
-filled up to `2 * maxParallel + backhaulMax` tasks (the trip in progress plus one planned trip), by moving tokens
-from the Warehouse queue into the courier's queue, exactly as MineColonies' `getCurrentTask` does (docs/00
-section 10, rank 6b). Couriers then run MineColonies' own AI on those tasks. Whatever the Dispatcher does not
-assign stays in the Warehouse queue in Phase 1 order, so the colony never depends on the Dispatcher.
+Warehouse queue when its own queue is empty. The Dispatcher therefore moves tokens from the Warehouse queue into a
+courier's own queue, exactly as MineColonies' `getCurrentTask` does (docs/00 section 10, rank 6b). Couriers then run
+MineColonies' own AI on those tasks. Whatever the Dispatcher does not assign stays in the Warehouse queue in Phase 1
+order, so the colony never depends on the Dispatcher.
+
+How far ahead a courier is filled is the config `assignment.fillAhead`:
+- **false (default since the Phase 6 benchmark):** a courier gets a new trip only when no task waits in its own
+  queue (the one it is carrying out does not count). Everything else stays in the shared Warehouse queue, where
+  the next free courier, sent by the Dispatcher or picking by itself, takes it. Critical work is still slotted in
+  after a busy courier's current task when no courier is free (section 4.3).
+- **true (Phase 2 behaviour):** each working courier's queue is filled up to `2 * maxParallel + backhaulMax` tasks
+  (the trip in progress plus one planned trip). The Phase 6 benchmark showed why this is not the default: the
+  Dispatcher filled one courier's queue to 6 while other couriers stood idle, and work planned for a courier waited
+  in its queue through the night while it slept (docs/08, causes).
 
 Per Warehouse, every Dispatcher interval:
 1. Clean dead tokens out of courier queues (fixes the native "loiter forever" case, docs/00 section 2).
@@ -208,11 +217,13 @@ its courier AI, so Colony Freight cannot make a pair walk faster or carry more w
 
 `Batcher`, in this order:
 1. Sort the Warehouse queue by effective priority.
-2. **Waves:** per destination, at most `waveStacks` (8) deliveries may be in couriers' queues at once. Critical
-   deliveries are never held, but count toward the wave. Example (unit test): 13 deliveries for one builder, 5
-   already on their way: 3 may go now (the Critical one + 2 High), 10 wait in the Warehouse queue.
+2. **Waves:** per destination, at most `waveStacks` (16; 8 before the Phase 6 benchmark) deliveries may be in
+   couriers' queues at once. Critical deliveries are never held, but count toward the wave. Example (unit test,
+   with a cap of 8): 13 deliveries for one builder, 5 already on their way: 3 may go now (the Critical one + 2
+   High), 10 wait in the Warehouse queue.
    MineColonies' Warehouse turns a big request into one Delivery per stack it finds, so a 4000-glass builder order
-   becomes about 63 deliveries; with waves, at most 8 stacks are in flight and the rest stay free for other work.
+   becomes about 63 deliveries; with waves, at most 16 stacks are in flight and the rest stay free for other work.
+   With 8, builder orders in the benchmark waited about twice as long as with plain MineColonies (docs/08).
    (Spec asked for waves matched to the builder's consumption rate; MineColonies exposes no consumption rate, so a
    fixed in-flight cap is used: deviation D6.)
 3. **Same-destination groups**, `batchCap` per batch (the largest `maxParallel` of the working couriers).

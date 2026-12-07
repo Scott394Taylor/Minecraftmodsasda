@@ -923,7 +923,16 @@ paths:
 - Religion 5a part 4 (design 23; same PR): IMC to Colony Relations 0.6.0-faith from `integration/FaithLink`
   (`citizen_faith`, `faith_affinity`, `rite_officiant`); pure `religion/Rites`; tradition data `rites` with cited bases
   (validator + `TraditionsContentTest`, sources F1-F248). Any IMC receiver must use `getIMCStream(Predicate)`: the
-  unfiltered stream removes other mods' messages (R-R52). D-R43, R-R53. Next: 5b.
+  unfiltered stream removes other mods' messages (R-R52). D-R43, R-R53. Merged with PR #89 (fd88312).
+- Religion 5b (0.76.0-religion5b; design 24-26): Town Hall Religion page = server rows in `core/ReligionViews` (prefix
+  `rel`, dispatched in `DiplomacyService.view` before the diplomacy-off check like `gov`), client `ui/WindowReligion`
+  (a `WindowNations`), bookmark `TownHallTabs.REL_TAB_ID` while `NationsConfig.religion()`. Long rows: send one
+  translatable row and let `WindowNations.fit` continue it (never `getString()` a translatable on the server). Temple
+  tab = `clergy/TempleInfoModule` (no NBT; rows from `core/TempleViews` in `serializeToView`, codec
+  `NationsViewPayload.Row.CODEC`) + `ui/TempleInfoModuleView` + `ui/WindowTemple`; producer `ClergyModules.TEMPLE_INFO`
+  after `CLERGY_WORK` (runtime ids must match on both sides). Mission/apostle labels use the tradition's own titles
+  (`Missions.row(...).title`). `ReligionSoakTest` (200 days, 10 factions) prints `[soak] religion ...`; report
+  `docs/religion/soak-report.md`. D-R44, D-R45, R-R54..R-R56. Map layer not built (optional in spec 07).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through
@@ -1035,7 +1044,7 @@ paths:
   text leaves the historical basis; the rest keep the generic names. `CapitalHuts.nameKey`; shown on the Government page
   only (MineColonies' windows name a building by its type). Next: Phase 4 part 3 with Economy 1b's `TreasuryStorage`
   and dues (on main since PR #90), then Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
-- Capital Settlements (spec 08) Phase 4 part 3, the player Treasury (0.76.0-capitals4c, PR #96; capitals design 15.12, D-C54 to
+- Capital Settlements (spec 08) Phase 4 part 3, the player Treasury (0.77.0-capitals4c, PR #96; capitals design 15.12, D-C54 to
   D-C57, R-C55 to R-C57): `core/TreasuryHutStorage` (Economy's `TreasuryStorage`, id `treasury_hut`) counts a player
   faction's emeralds in its capital Treasury's racks once the Treasury is built (never the hut block; the warehouse
   before that), and the Treasury keeps emeralds against courier pickups. Hut upkeep is a due (`Treasury.upkeep`,

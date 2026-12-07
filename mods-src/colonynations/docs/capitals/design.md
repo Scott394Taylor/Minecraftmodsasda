@@ -1249,7 +1249,7 @@ names and Scott's review (Q-C8) move to part 5.
 - **Tests.** `CapitalHutsTest.everyGovernmentNamesEveryHut`: every government file in the datapack has a key for every
   hut, the Exchequer and a generic row as examples, and the fallback without a government.
 
-### 15.12 Phase 4 part 3: the player Treasury, upkeep, the Treasury's and Exchange's numbers, luxury goods (0.76.0-capitals4c, 2026-12-07)
+### 15.12 Phase 4 part 3: the player Treasury, upkeep, the Treasury's and Exchange's numbers, luxury goods (0.77.0-capitals4c, 2026-12-07)
 
 Built on the Emerald Economy's Phase 1b (its design 2.5 and 20.2: `TreasuryStorage`, dues), agreed with the Economy
 thread before building (2026-12-07). Spec 06's numbers are unchanged.

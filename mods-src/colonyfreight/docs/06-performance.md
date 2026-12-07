@@ -32,6 +32,10 @@ Measured in the Phase 6b benchmark (docs/08; 62 citizens, 8 couriers, Dispatcher
 normal load and 0.008 ms at heavy load, but single passes reached 13.1 ms and 19.3 ms, and 136 of 243,259 ticks (normal) and 636 of 263,999 (heavy)
 went over the 1 ms budget. R4 is real: a Dispatcher pass needs to be split across ticks to hold the budget.
 
+After the follow-up fix (docs/08, 3 runs per mode): the slowest single tick per run was 11.9-13.9 ms at normal load
+and 18.7-40.8 ms at heavy load, with 119-147 and 710-817 ticks over the budget per run. The fix changed how work is
+assigned, not how a pass is timed, so R4 is unchanged and is the next thing to fix.
+
 ## Measurement plan
 
 - In game: `/colonyfreight status` after a few minutes in the main colony; target < 200 microseconds per scan.

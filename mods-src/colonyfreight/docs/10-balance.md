@@ -10,6 +10,13 @@ a guess. Real tuning uses the benchmark (Phase 6b, docs/08) and Scott's own KPI 
 | --- | --- | --- | --- |
 | `kpi.samples` | 2048 | 8192 | The KPI page shows 7 days. 2048 finished tasks cover 7 days only up to 2048 / 7 = 292 tasks a day; 8192 covers 1170 a day. Each sample is 4 numbers, so 8192 samples are a few hundred KB in the save at most |
 
+## Changed after the Phase 6 benchmark
+
+| Setting | Was | Now | Why |
+| --- | --- | --- | --- |
+| `assignment.fillAhead` (new) | Phase 2 always filled queues ahead | false | Filling ahead put 6 tasks on one courier while others idled, and left planned work in sleeping couriers' queues (docs/08, causes). Watch: utilization spread between couriers, lead time p90 |
+| `waveStacks` | 8 | 16 | With 8, builder orders took 425 s on average against 223.9 s with the addon off (one benchmark run, run 47592849308, before this change). Watch: builder lead time, backlog of other huts while a builder order runs |
+
 ## Checked, kept
 
 | Setting | Default | Check | Watch on the KPI page |
@@ -19,7 +26,6 @@ a guess. Real tuning uses the benchmark (Phase 6b, docs/08) and Scott's own KPI 
 | `pinBonus` | 500 | A pinned task jumps half a class at once. A pinned, fully aged High task (2000 + 1500 + 500 = 4000) can pass a fresh Critical one: a pin is the player's choice, like player rules beating Critical (docs/09 Q4) | - |
 | `scoreWeights` | 1.0, 1.0, 0.5, 0.5, 0.2, 0.3, 0.3 | Priority and travel are scaled to about 1 for a typical batch (docs/03 4.1 worked example: +6.150 priority vs -2.0 travel for 200 blocks), so the other terms only break near-ties | Blocks per stack, utilization |
 | `weightPair` | 0.3 | Same size as the skill term. Travel costs 1.0 / 100 = 0.01 per block, so a spouse pairing (0.5 x 0.3 = +0.15) is worth 15 blocks of walking: it decides between nearly equal couriers but never sends one much further | Blocks per stack |
-| `waveStacks` | 8 | A builder order of 64 stacks keeps at most 8 in flight, so 8 couriers at most work one builder and the rest stay free for Critical work | Utilization, backlog |
 | `backhaulMax` / `backhaulRadius` | 2 / 16 blocks | A pickup on the way back costs at most about 2 x 16 = 32 extra blocks | Blocks per stack |
 | `shortHoldTicks` | 1200 (1 min) | A delivery whose rack is short waits 1 minute for a refill before MineColonies takes over | Stockouts |
 | `dockUrgentFill` | 0.75 | Put-away turns High with a quarter of the Dock still free, so arrivals keep fitting | Warehouse fill, stockouts |

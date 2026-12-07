@@ -1006,6 +1006,12 @@ public final class NationsConfig
         return SPEC.isLoaded() && ENABLED.get() && GOVERNMENT.get();
     }
 
+    /** Religion module (spec 07) on (also false while the config is not loaded yet); the client reads it for the bookmark. */
+    public static boolean religion()
+    {
+        return SPEC.isLoaded() && ENABLED.get() && RELIGION.get();
+    }
+
     /** Government Phase 7: war captives are taken and held ({@code government.captives.enabled}). */
     public static boolean captives()
     {

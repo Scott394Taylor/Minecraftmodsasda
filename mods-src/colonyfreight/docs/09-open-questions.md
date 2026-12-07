@@ -42,8 +42,8 @@ All answered on 2026-12-05.
   Phase 6; the other windows (Network Map, KPI trends) stay in Phase 6.
 - **D4** No GameTests in Phase 1; pure logic is JUnit-tested and GameTests are planned per phase (docs/08).
 - **D5** Wiki courier capacity (L3 4, L4 5 stacks) differs from source (L3 5, L4 9); the design uses the source.
-- **D6** Large-order waves use a fixed in-flight cap per destination (`waveStacks`, 8) instead of the builder's
-  consumption rate, which MineColonies does not expose.
+- **D6** Large-order waves use a fixed in-flight cap per destination (`waveStacks`, 16; 8 before the Phase 6
+  benchmark) instead of the builder's consumption rate, which MineColonies does not expose.
 - **D7** Preemption means "next after the current task": MineColonies' courier cannot be interrupted mid-task
   without patching its AI. Nothing is dropped or returned.
 - **D10** Cycle counts are done by the server once per colony day for the whole Warehouse, not by a walking
@@ -94,6 +94,8 @@ All answered on 2026-12-05.
   the save again; it does not cover a save with Depots or Freight Docks loaded without the mod (docs/07 R19).
 - **D31** No GameTests yet for Dock put-away and KPI sampling (docs/08 listed them as wanted, they are not in the spec's
   test list).
-- **D32** The Phase 6 benchmark target (at least 30% lower mean lead time) is missed: +75% at normal load, no
-  difference at heavy load (docs/08). Causes found so far: queue imbalance from filling courier queues ahead, work
-  left in queues at night, and large-order waves throttling builder orders.
+- **D32** The Phase 6 benchmark target (at least 30% lower mean lead time) is missed. First results: +75% at
+  normal load, no difference at heavy load. Causes found: queue imbalance from filling courier queues ahead, work
+  left in queues at night, and large-order waves throttling builder orders. After the follow-up fix (`fillAhead`
+  false, `waveStacks` 16; 3 runs per mode): -1.0% at normal load (within run-to-run variation) and 5.4% more orders
+  completed at heavy load (docs/08). The tick budget is still exceeded (R4).
