@@ -14,16 +14,19 @@ import com.aexm.colonynations.diplomacy.Diplomacy;
 import com.aexm.colonynations.diplomacy.Ledger;
 import com.aexm.colonynations.diplomacy.LedgerEntry;
 import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.government.Council;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.religion.Conquests;
 import com.aexm.colonynations.religion.FaithRelations;
+import com.aexm.colonynations.religion.HolyWars;
 import com.aexm.colonynations.religion.Missions;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
 import com.aexm.colonynations.religion.ReligionPolicies;
 import com.aexm.colonynations.religion.ReligionRecord;
 import com.aexm.colonynations.religion.Spread;
+import com.aexm.colonynations.religion.StateReligions;
 import com.aexm.colonynations.religion.Temples;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
@@ -104,6 +107,8 @@ public final class ReligionService
         Missions.settings = NationsConfig.missionSettings();
         Conquests.settings = NationsConfig.conquestSettings();
         com.aexm.colonynations.religion.FaithRelations.settings = NationsConfig.faithRelationSettings();
+        com.aexm.colonynations.religion.HolyWars.settings = NationsConfig.holyWarSettings();
+        com.aexm.colonynations.religion.StateReligions.settings = NationsConfig.stateReligionSettings();
         blocFor = svc;
         if (!blocRegistered)
         {
@@ -160,7 +165,70 @@ public final class ReligionService
         {
             incident(svc, i);
         }
-        if (r.ran())
+        // Phase 5a part 2 (design 8.3, 21.1): after today's incidents, the holy wars whose grounds hold (all removed when off).
+        final List<HolyWars.Grant> grants = HolyWars.day(state, svc.content(), n -> spiritualSeat(svc, n), state.day, set.enabled());
+        for (final HolyWars.Grant g : grants)
+        {
+            holyWar(svc, g);
+        }
+        if (r.ran() || !grants.isEmpty())
+        {
+            svc.markDirty();
+        }
+        return r;
+    }
+
+    /** Design 8.3: the Spiritual council seat is filled (AI: a councillor named; player: a citizen in the capital's seat). */
+    private static boolean spiritualSeat(final NationsService svc, final Nation n)
+    {
+        return n.isAi() ? HolyWars.aiSeat(n) : svc.governments().playerContext(n).staffed().contains(Council.SPIRITUAL);
+    }
+
+    /** News for a new holy war: the players of the holder and of the target (design 21.1). */
+    private static void holyWar(final NationsService svc, final HolyWars.Grant g)
+    {
+        final WorldState state = svc.state();
+        final Nation h = state.nation(g.holder());
+        final Nation t = state.nation(g.target());
+        if (h == null || t == null)
+        {
+            return;
+        }
+        for (final Nation p : List.of(h, t))
+        {
+            if (p.isAi() || p.ended())
+            {
+                continue;
+            }
+            final String key = "colonynations.news.religion.holy_war." + (p == h ? "holder" : "target");
+            final Nation other = p == h ? t : h;
+            final Component text = Component.translatable(key, DiplomacyService.name(other),
+                Component.translatable("colonynations.religion.holy_war.grounds." + g.grounds().id())).withStyle(ChatFormatting.GOLD);
+            state.log(new LedgerEntry(state.day, p.id, null, key, List.of(Ledger.nation(other.id),
+                Ledger.key("colonynations.religion.holy_war.grounds." + g.grounds().id()))), DiplomacyService.cap());
+            final Set<String> to = new HashSet<>(p.members.keySet());
+            if (p.ownerUuid != null)
+            {
+                to.add(p.ownerUuid);
+            }
+            for (final String uuid : to)
+            {
+                svc.diplomacy().tell(uuid, text);
+            }
+        }
+    }
+
+    /**
+     * Phase 5a part 2 (design 9.4, 21.2; admin command until the Phase 5b tab): {@code n} puts a change of state religion to
+     * {@code tradition} to its leader or council. The draw is stable for the faction, the tradition and the day.
+     */
+    public static StateReligions.Result reform(final NationsService svc, final Nation n, final String tradition)
+    {
+        final WorldState state = svc.state();
+        final ReligionRecord.State st = n == null ? null : state.religion.state(n.id);
+        final StateReligions.Result r = StateReligions.reform(svc.content(), n, st, tradition, state.day,
+            Religion.unit((n == null ? "-" : n.id) + "|religion_reform|" + tradition + "|" + state.day));
+        if (r.failure() == null)
         {
             svc.markDirty();
         }

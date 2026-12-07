@@ -227,6 +227,8 @@ public final class ReligionDay
                 changes.add(c);
             }
         }
+        // Phase 5a part 2 (design 21.2): player reforms that end today, and the Jarldom's conversion on its review day.
+        changes.addAll(StateReligions.day(state, content, day));
         // Phase 4b (design 19.1): today's occupations, and records of settlements no longer held dropped.
         Conquests.observe(state, day);
         // Phase 3 (design 17): the pull across borders comes from the shares of yesterday's run, before any town changes.
@@ -315,7 +317,9 @@ public final class ReligionDay
                 {
                     n.gov.religion = new LinkedHashMap<>();
                 }
-                putOrRemove(n.gov.religion, STABILITY, st.stability + st.customs.getOrDefault(STABILITY, 0.0));
+                // Phase 5a part 2 (design 21.2): a running state-religion reform adds its transition term (-20).
+                putOrRemove(n.gov.religion, STABILITY, st.stability + st.customs.getOrDefault(STABILITY, 0.0)
+                    + StateReligions.transitionStability(st, day));
                 putOrRemove(n.gov.religion, LEGITIMACY, st.customs.getOrDefault(LEGITIMACY, 0.0));
             }
         }

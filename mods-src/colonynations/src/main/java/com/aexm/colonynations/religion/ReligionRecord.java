@@ -90,6 +90,13 @@ public final class ReligionRecord
         public Map<String, Double> paid = new LinkedHashMap<>();
         /** Phase 4b (design 19.4): the council turned a policy change down; none is heard again before this day. */
         public long policyCooldown = -1;
+        /** Phase 5a (design 21.2): the state religion a passed player reform moves to, or null. */
+        public String reformTo;
+        /** Phase 5a: first and end day of that reform's transition (-1 without one). */
+        public long reformStart = -1;
+        public long reformEnd = -1;
+        /** Phase 5a: the leader or council turned a state-religion reform down; none is heard again before this day. */
+        public long reformCooldown = -1;
     }
 
     /**
@@ -189,6 +196,12 @@ public final class ReligionRecord
             if (s.paid == null) s.paid = new LinkedHashMap<>();
             s.paid.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !Double.isFinite(e.getValue()));
             if (!Double.isFinite(s.devotion)) s.devotion = Devotion.START;
+            if (s.reformTo != null && (s.reformStart < 0 || s.reformEnd < s.reformStart))
+            {
+                s.reformTo = null;
+                s.reformStart = -1;
+                s.reformEnd = -1;
+            }
         }
         if (version <= 0) version = VERSION;
     }

@@ -74,6 +74,8 @@ public final class Religion
         Missions.reset();
         Conquests.reset();
         FaithRelations.reset();
+        HolyWars.reset();
+        StateReligions.reset();
     }
 
     /**

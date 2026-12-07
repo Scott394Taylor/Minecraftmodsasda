@@ -1407,3 +1407,89 @@ after a conversion, off and religion off; the pious leader (-13, -5 for an ethni
 memory, one refusal a pair in 60 days, off); a congregation closed by a registration ban; an AI missionary turned away by
 the Shogunate who then goes on to the next town; a festival dispute; Goals' `other_religion`; cost; lang lines; save and
 repair. `ThreatTest` now expects intent 0.10 for the religion fact.
+
+## 21. Phase 5a part 2 as built (0.66.0-religion5a2)
+
+Phase 5a part 2 builds the religious casus belli (8.3) and the two ways a state religion changes besides the government
+(9.4): the player's reform and the Jarldom's conversion. Pilgrimages and the Colony Relations message are part 3.
+Readings are D-R41. Pure `religion/HolyWars` and `religion/StateReligions` do the work; `ReligionDay` runs the state
+religion changes, `core/ReligionService` runs the holy wars after the day's incidents.
+
+### 21.1 Holy war (8.3, pure `religion/HolyWars`)
+
+The casus belli `holy_war` (`tools/textgen/war.py`: 30 days, justification 0.8, goals humiliation, tribute and
+border_settlement, no source) is granted only by `HolyWars`. The tradition data carries the rows, each with its basis
+(`holyWar` in `tools/textgen/religion.py`, checked by `tools/validate_data.py` against the historical basis):
+
+| Tradition | Government | Needs | Basis |
+|---|---|---|---|
+| latin_christianity | monarchy | - | F25, F26 |
+| latin_christianity | merchant_republic | - | F36, F37 |
+| latin_christianity | ecclesiastical_principality | - | F8, F43 |
+| latin_christianity | military_order_state | - | F59, F61, F62 |
+| islam | sultanate | the Spiritual council seat filled | F237, F242, F243 |
+
+No other tradition or government has a row (design 8.3: the mining free town was a target, F53; Inca, Maya, Norse and
+Tokugawa have none documented). A faction holds `holy_war` against another while all of these hold:
+
+1. its state religion and government have a row;
+2. the two have a relation, and the target's state religion is known and differs from the holder's (D-R41 (1));
+3. a `spiritual_seat` row: the Spiritual seat is filled (AI: a councillor named for it; player: a citizen in the
+   capital's Spiritual seat, read by the server from the council building, D-R41 (2));
+4. a religious incident between the two in the last 120 days (either way, D-R41 (3)), or at least 30% of the people of a
+   settlement the target holds follow the holder's state religion.
+
+The grievance is renewed each day while the grounds hold (`until` = today + 30) and removed the day they lapse; switched
+off (`religion.holyWar`) or with Religion off, every `holy_war` grievance is removed (other casus belli stay). Declaring
+war with it spends it like any other; the next day it comes back while the grounds hold. It raises war desire only like
+any casus belli in `Wars.plan`, and AI war on players stays behind `government.war.againstPlayers` (off by default).
+A new holy war writes a news line to the holder's and the target's players (`colonynations.news.religion.holy_war.*`).
+
+### 21.2 Changing the state religion (9.4, pure `religion/StateReligions`)
+
+**Player reform.** `/colonynations religion reform <faction> <tradition>` (admin until the Phase 5b tab) puts the change
+to the leader or council: the reform approval of Government v2 (`Policies.approval(content, n, null)`: a decree at
+Authority 60 or more, else the council's vote 0.5 + (L - 50)/100 + (S - 50)/200 within 0.2..0.95). It costs
+`religion.reformInfluence` (60). Turned down: half comes back and no reform is heard for 30 days. Passed: a 20-day
+transition with -20 on the Stability target (it joins the religion Stability term in `GovState.religion`), then the
+new state religion, Legitimacy -10, the policy reset to the government's default (D-R41 (4)), and the faction no longer
+follows its government's religion (`chosen`). The people do not convert with the ruler: they convert over time
+(section 7), and the share term of 3.3 falls with the share that follows the new religion. A reform switched off
+(`religion.reform`) or whose tradition left the data is dropped. Checks: off, ended, not a player faction, no
+government, unknown tradition, already held, one running, the cooldown, the Influence.
+
+**The Jarldom's conversion.** An AI Jarldom whose state religion is still Norse (not chosen) and that has a relation
+with a standing Latin Christian faction converts on its review day (the missions review, every 10 days, offset by id)
+with chance 0.02, 0.04 while such a faction has a mission or congregation in its towns (stable draw of the faction and the
+day; D-R41 (5)). The ruler leads it (F74, F87, F88); the policy becomes the Jarldom's default (toleration: private old
+rites stay tolerated, F74). Other AI factions do not change religion. Switch `religion.jarldomConversion`.
+
+Both changes fire `StateReligionChangedEvent` and the news line of section 9, and go into the faction's history
+(`colonynations.faction.history.religion`: proposed, rejected, reformed, converted, abandoned).
+
+### 21.3 Config, commands, save
+
+- Config (section `religion`): `holyWar` (true), `reform` (true), `reformInfluence` (60), `jarldomConversion` (true).
+- Commands (admin): `/colonynations religion holywar [<faction>]` lists the holy wars held (holder, target, until);
+  `/colonynations religion reform <faction>` shows the state religion, the cost, the chance and a running reform;
+  `/colonynations religion reform <faction> <tradition>` puts a reform.
+- Save: `ReligionRecord.State.reformTo`, `reformStart`, `reformEnd`, `reformCooldown`; a reform with broken days is
+  dropped on load. The holy wars are ordinary `WorldState.grievances`.
+
+### 21.4 Performance (Rule 5)
+
+`HolyWarTest#sixtyFactionsCostLittle` (sandbox 2026-12-07): 60 factions (30 Latin monarchies, 30 Sultanates), all 1,770
+pairs related, 300 incidents, every Sultanate town 30% Latin, 960 holy wars held: 0.749, 0.913 and 0.967 ms a day in three
+runs, under the 1 ms budget (hard limit 10 ms in CI). The pass goes once over the relations (not every pair of factions),
+and the holders, state religions, holy wars held, incident pairs and each target's strong faiths are collected once a
+day; the Spiritual seat is read once a holder. A first version that checked every ordered pair of factions cost 1.4 to
+2.1 ms.
+
+### 21.5 Tests
+
+`HolyWarTest` (15): the data rows; never by religion alone; an incident both ways, daily renewal without a new grant, the
+120-day lapse and removal; co-religionists from 30%; the Sultanate's Spiritual seat (AI and player); one faith, no row,
+no relation; off and Religion off (other casus belli stay); a decreed reform (cost, transition term in the religion day,
+the change, Legitimacy -10, the policy, chosen); a rejected reform (half back, 30-day cooldown, then adopted); the
+checks; a reform switched off; the Jarldom's chance (0.02, 0.04 with a mission, 0 without a Latin relation); its
+conversion on a review day and its choice kept; cost; save and repair.

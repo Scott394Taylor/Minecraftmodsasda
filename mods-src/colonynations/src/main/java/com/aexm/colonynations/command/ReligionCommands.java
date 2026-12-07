@@ -11,12 +11,15 @@ import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.religion.Conquests;
 import com.aexm.colonynations.religion.FaithRelations;
+import com.aexm.colonynations.religion.HolyWars;
 import com.aexm.colonynations.religion.Missions;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
 import com.aexm.colonynations.religion.ReligionPolicies;
 import com.aexm.colonynations.religion.ReligionRecord;
 import com.aexm.colonynations.religion.Services;
+import com.aexm.colonynations.religion.StateReligions;
+import com.aexm.colonynations.war.Grievance;
 import com.aexm.colonynations.settlement.Settlement;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -60,7 +63,73 @@ public final class ReligionCommands
             .then(Commands.literal("relations").executes(ctx -> relations(ctx, false))
                 .then(Commands.argument("faction", StringArgumentType.word()).executes(ctx -> relations(ctx, true))))
             .then(Commands.literal("policy").then(Commands.argument("faction", StringArgumentType.word()).executes(ReligionCommands::policies)
-                .then(Commands.argument("policy", StringArgumentType.word()).executes(ReligionCommands::policy))));
+                .then(Commands.argument("policy", StringArgumentType.word()).executes(ReligionCommands::policy))))
+            .then(Commands.literal("holywar").executes(ctx -> holyWars(ctx, false))
+                .then(Commands.argument("faction", StringArgumentType.word()).executes(ctx -> holyWars(ctx, true))))
+            .then(Commands.literal("reform").then(Commands.argument("faction", StringArgumentType.word()).executes(ReligionCommands::reformInfo)
+                .then(Commands.argument("tradition", StringArgumentType.word()).executes(ReligionCommands::reform))));
+    }
+
+    /** Phase 5a part 2 (design 8.3, 21.1): the holy wars held today (all, or those a faction holds or faces). */
+    private static int holyWars(final CommandContext<CommandSourceStack> ctx, final boolean one)
+    {
+        final NationsService svc = service(ctx);
+        final Nation n = svc == null || !one ? null : nation(ctx, svc);
+        if (svc == null || one && n == null)
+        {
+            return 0;
+        }
+        final java.util.List<Grievance> list = HolyWars.of(svc.state(), n == null ? null : n.id, svc.state().day);
+        say(ctx, "colonynations.command.religion.holy_wars", list.size());
+        for (final Grievance g : list)
+        {
+            say(ctx, "colonynations.command.religion.holy_war_line", nationName(svc, g.holder), nationName(svc, g.target), g.until);
+        }
+        return 1;
+    }
+
+    /** Phase 5a part 2 (design 9.4, 21.2): the faction's state religion, a running reform, the cost and the chance. */
+    private static int reformInfo(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final Nation n = svc == null ? null : nation(ctx, svc);
+        if (n == null)
+        {
+            return 0;
+        }
+        final ReligionRecord.State st = svc.state().religion.state(n.id);
+        final double approval = StateReligions.approval(svc.content(), n);
+        say(ctx, "colonynations.command.religion.reform", DiplomacyService.name(n),
+            st == null || st.religion == null ? Component.literal("-") : ReligionService.name(svc, st.religion),
+            r1(StateReligions.settings.reformInfluence()), approval >= 1 ? Component.translatable("colonynations.gov.policies.decree")
+                : Component.translatable("colonynations.gov.policies.vote", r1(approval * 100)), StateReligions.TRANSITION_DAYS);
+        if (st != null && st.reformTo != null)
+        {
+            say(ctx, "colonynations.command.religion.reform_pending", DiplomacyService.name(n), ReligionService.name(svc, st.reformTo), st.reformEnd);
+        }
+        return 1;
+    }
+
+    /** Phase 5a part 2 (admin, until the Phase 5b tab): a player faction puts a change of state religion to its leader or council. */
+    private static int reform(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final Nation n = svc == null ? null : nation(ctx, svc);
+        if (n == null)
+        {
+            return 0;
+        }
+        final String t = StringArgumentType.getString(ctx, "tradition");
+        final StateReligions.Result r = ReligionService.reform(svc, n, t);
+        final Component name = svc.content().traditions.containsKey(t) ? ReligionService.name(svc, t) : Component.literal(t);
+        if (r.failure() != null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.religion.reform.fail." + r.failure().id(), DiplomacyService.name(n), name));
+            return 0;
+        }
+        say(ctx, "colonynations.religion.reform." + r.outcome().id(), DiplomacyService.name(n), name, r1(100 * r.approval()),
+            StateReligions.TRANSITION_DAYS);
+        return r.passed() ? 1 : 0;
     }
 
     private static NationsService service(final CommandContext<CommandSourceStack> ctx)

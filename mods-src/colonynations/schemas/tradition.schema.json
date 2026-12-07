@@ -24,6 +24,18 @@
     "clergy": {"type": "object", "required": ["default"], "additionalProperties": {"$ref": "#/definitions/role"}},
     "missionary": {"type": "object", "additionalProperties": {"$ref": "#/definitions/role"}},
     "apostle": {"type": "object", "additionalProperties": {"$ref": "#/definitions/role"}},
+    "holyWar": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["basis"],
+        "properties": {
+          "needs": {"enum": ["spiritual_seat"]},
+          "basis": {"$ref": "#/definitions/basis"}
+        }
+      }
+    },
     "buildingForm": {"type": "string", "pattern": "^[a-z_]+$"},
     "compatibility": {"type": "object", "additionalProperties": {"type": "number", "exclusiveMinimum": 0}},
     "name": {"type": "string"},

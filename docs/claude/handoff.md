@@ -531,6 +531,18 @@ check every addon still needs.
   `religion relations [<faction>]`. `FrictionTest` (14; 60 factions all bordering 0.66-0.79 ms a day); `ThreatTest`
   expects 0.10. D-R40, R-R44..R-R46. Next: Phase 5a part 2 (`holy_war` in `war.py`, Jarldom conversion event, player
   state-religion reform, pilgrimages: message Capitals first, Colony Relations IMC, BoP soak).
+- Religion Phase 5a part 2 (0.66.0-religion5a2; religion design section 21): pure `religion/HolyWars` grants the casus
+  belli `holy_war` (tools/textgen/war.py, 30 days, no source) from the tradition data's `holyWar` rows (each with its
+  basis; validator checks them) when the target has another state religion, a relation, and an incident in 120 days
+  (either way) or 30% co-religionists in one of its settlements; the Sultanate's row needs the Spiritual seat (AI: a
+  councillor named; player: `GovernmentService.playerContext(n).staffed()`). Renewed daily, removed when the grounds
+  lapse or `religion.holyWar` / Religion is off; news to the holder's and target's players. Pure
+  `religion/StateReligions`: the player's reform (`religion reform <faction> <tradition>`, 60 Influence, reform approval,
+  half back and 30-day cooldown on rejection, 20-day transition adding -20 to `GovState.religion` stability, then
+  Legitimacy -10, policy reset, `chosen`) and the AI Jarldom's conversion (review day, 0.02, x2 with a Latin mission or
+  congregation in its towns). New `ReligionRecord.State` fields reformTo/reformStart/reformEnd/reformCooldown; faction
+  history type `religion`. `HolyWarTest` (15). D-R41, R-R45 closed, R-R47..R-R49. Next: Phase 5a part 3 (pilgrimages via
+  `Pilgrimages.registerDestinations`, agreed with Capitals; Colony Relations IMC), then 5b.
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

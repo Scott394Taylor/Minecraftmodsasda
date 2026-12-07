@@ -848,6 +848,17 @@ paths:
   `AiDiplomacy.value`; Goals `other_religion`; bloc provider `diplomacy.latent.ext_religious_bloc`; incidents -10 fading
   60 days, kept 120 days, `ReligiousIncidentEvent`). Config `religion.relations`; admin `religion relations`.
   `FrictionTest` (14). D-R40, R-R44..R-R46. Next: 5a part 2.
+- Religion Phase 5a part 2 (0.66.0-religion5a2; religion design section 21): pure `religion/HolyWars` (casus belli
+  `holy_war` in `war.py`, no source; tradition data `holyWar` rows with basis: Latin monarchy, merchant_republic,
+  ecclesiastical_principality, military_order_state; Islam sultanate needs `spiritual_seat`; needs a relation, a
+  different state religion and an incident in 120 days (both ways) or 30% co-religionists in a target settlement; renewed
+  daily, removed when the grounds lapse or the switch is off; run by `ReligionService` after the incidents) and
+  `religion/StateReligions` (player reform: `Policies.approval(content, n, null)`, 60 Influence, half back and 30-day
+  cooldown when turned down, 20-day transition with -20 in the religion Stability term, Legitimacy -10, policy reset,
+  `chosen`; AI Jarldom conversion on the missions review day 0.02, x2 with a Latin mission or congregation). Faction
+  history type `religion`. Config `religion.holyWar`, `reform`, `reformInfluence`, `jarldomConversion`; admin `religion
+  holywar [<faction>]`, `religion reform <faction> [<tradition>]`. `HolyWarTest` (15; 60 factions 0.75-0.97 ms a day).
+  D-R41, R-R45 closed, R-R47..R-R49. Next: 5a part 3 (pilgrimages: message Capitals first; Colony Relations IMC).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

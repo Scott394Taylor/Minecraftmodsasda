@@ -46,6 +46,15 @@ TRADITIONS = {
             "merchant_republic": ("apostle", "Apostle", _b("latin_christianity", "F5", "F6", "F8")),
             "ecclesiastical_principality": ("mission_bishop", "Mission bishop", _b("latin_christianity", "F8")),
         },
+        # Phase 5a part 2 (design 8.3): governments whose model documents religiously sanctioned war in the period.
+        # The casus belli also needs a religious incident with the target or co-religionists under its rule (spec 07
+        # section 5: never by religion alone). The Mining Free Town was a crusade's target (F53), so it gets none.
+        "holyWar": {
+            "monarchy": (None, _b("latin_christianity", "F25", "F26")),
+            "merchant_republic": (None, _b("latin_christianity", "F36", "F37")),
+            "ecclesiastical_principality": (None, _b("latin_christianity", "F8", "F43")),
+            "military_order_state": (None, _b("latin_christianity", "F59", "F61", "F62")),
+        },
         "buildingForm": "parish_church",
         "compatibility": {"utraquism": 1.5},
         "codex": (
@@ -207,6 +216,10 @@ TRADITIONS = {
         "clergy": {"default": ("imam", "Imam", _b("islam", "F204", "F207"))},
         "missionary": {"sultanate": ("dervish", "Dervish", _b("islam", "F194"))},
         "apostle": {"sultanate": ("lodge_founder", "Lodge founder", _b("islam", "F212", "F214"))},
+        # Phase 5a part 2 (design 8.3): only a war backed by a chief mufti's ruling (F237, F242, F243): the Spiritual
+        # council seat must be filled. The Safavid case (a heterodox Muslim rival) cannot be told apart here, as the game
+        # has one Islamic tradition, so the target's state religion must differ (D-R41).
+        "holyWar": {"sultanate": ("spiritual_seat", _b("islam", "F237", "F242", "F243"))},
         "scope": "own_and_conquered",
         "buildingForm": "mosque",
         "compatibility": {},
@@ -340,6 +353,36 @@ LANG = {
     "colonynations.religion.incident.mission_refused": "missionary turned away",
     "colonynations.religion.incident.congregation_closed": "congregation closed",
     "colonynations.religion.incident.festival_dispute": "festival dispute",
+    # Phase 5a part 2 (design 8.3, 9.4 and 21): holy war, the player's reform and the Jarldom's conversion.
+    "colonynations.religion.holy_war.grounds.incident": "a religious incident between you",
+    "colonynations.religion.holy_war.grounds.co_religionists": "co-religionists under their rule",
+    "colonynations.news.religion.holy_war.holder": "Your faith sanctions war on %1$s (holy war, on the grounds of %2$s).",
+    "colonynations.news.religion.holy_war.target": "%1$s may now wage a holy war on you (on the grounds of %2$s).",
+    "colonynations.command.religion.holy_wars": "Holy wars held: %1$s",
+    "colonynations.command.religion.holy_war_line": "  %1$s against %2$s, until day %3$s",
+    "colonynations.command.religion.reform": "%1$s: state religion %2$s. A change costs %3$s Influence and needs %4$s; then %5$s days of "
+                                             "transition (Stability target -20) and Legitimacy -10.",
+    "colonynations.command.religion.reform_pending": "%1$s is changing its state religion to %2$s; done on day %3$s.",
+    "colonynations.religion.reform.decreed": "The leader of %1$s decreed a change of state religion to %2$s; done in %4$s days.",
+    "colonynations.religion.reform.adopted": "The council of %1$s agreed to change the state religion to %2$s (chance %3$s%%); done in "
+                                             "%4$s days.",
+    "colonynations.religion.reform.rejected": "The council of %1$s turned down a change of state religion to %2$s (chance %3$s%%); half the "
+                                              "Influence came back.",
+    "colonynations.religion.reform.fail.off": "State-religion reform is off.",
+    "colonynations.religion.reform.fail.ended": "%1$s no longer exists.",
+    "colonynations.religion.reform.fail.not_player": "%1$s is not a player faction: AI factions change religion only by their own events.",
+    "colonynations.religion.reform.fail.no_government": "%1$s has no government to put a reform to.",
+    "colonynations.religion.reform.fail.unknown": "%2$s is not a religious tradition.",
+    "colonynations.religion.reform.fail.already": "%1$s already holds %2$s.",
+    "colonynations.religion.reform.fail.pending": "%1$s is already changing its state religion.",
+    "colonynations.religion.reform.fail.cooldown": "The council of %1$s turned a change down lately; try again later.",
+    "colonynations.religion.reform.fail.influence": "%1$s lacks the Influence.",
+    "colonynations.faction.history.religion": "State religion %1$s: %2$s",
+    "colonynations.religion.change.proposed": "change agreed, transition begun",
+    "colonynations.religion.change.rejected": "change turned down",
+    "colonynations.religion.change.reformed": "now the state religion",
+    "colonynations.religion.change.converted": "the ruler converted",
+    "colonynations.religion.change.abandoned": "change abandoned",
 }
 
 
@@ -470,6 +513,8 @@ def write(data, lang, write_json):
             body["imposed"] = True
         if t.get("scope"):
             body["scope"] = t["scope"]
+        if t.get("holyWar"):
+            body["holyWar"] = {g: ({"needs": needs, "basis": b} if needs else {"basis": b}) for g, (needs, b) in t["holyWar"].items()}
         write_json(os.path.join(data, "traditions", tid + ".json"), body)
         lang[f"colonynations.religion.{tid}"] = t["name"]
         lang[f"colonynations.religion.{tid}.generic"] = t["generic"][0].upper() + t["generic"][1:]
