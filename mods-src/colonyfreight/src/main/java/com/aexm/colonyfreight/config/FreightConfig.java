@@ -36,6 +36,7 @@ public final class FreightConfig
     // Phase 2: assignment
     public static final ModConfigSpec.BooleanValue ASSIGN_COURIERS;
     public static final ModConfigSpec.BooleanValue PULL_BACK_RESTING;
+    public static final ModConfigSpec.BooleanValue FILL_AHEAD;
     public static final ModConfigSpec.IntValue WAVE_STACKS;
     public static final ModConfigSpec.IntValue BACKHAUL_MAX;
     public static final ModConfigSpec.IntValue BACKHAUL_RADIUS;
@@ -120,8 +121,14 @@ public final class FreightConfig
         PULL_BACK_RESTING = b.comment("Move not-yet-started tasks of a sleeping or resting courier back to the Warehouse queue,",
                 "so another courier takes them (MineColonies fails a resting courier's queued tasks after a while).")
             .define("pullBackResting", true);
-        WAVE_STACKS = b.comment("Large orders: at most this many deliveries per destination in couriers' queues at once.")
-            .defineInRange("waveStacks", 8, 1, 256);
+        FILL_AHEAD = b.comment("Give a courier its next trip while tasks are still waiting in its queue (Phase 2 behaviour).",
+                "False (default since the Phase 6 benchmark): a courier gets a trip only when nothing is waiting in its own",
+                "queue, so work stays in the shared Warehouse queue where any free courier can take it. Critical work is",
+                "still slotted in after a busy courier's current task when no courier is free.")
+            .define("fillAhead", false);
+        WAVE_STACKS = b.comment("Large orders: at most this many deliveries per destination in couriers' queues at once.",
+                "16 since the Phase 6 benchmark: 8 kept builder orders waiting twice as long as plain MineColonies.")
+            .defineInRange("waveStacks", 16, 1, 256);
         BACKHAUL_MAX = b.comment("Pickups a delivery trip may collect on the way back.")
             .defineInRange("backhaulMax", 2, 0, 8);
         BACKHAUL_RADIUS = b.comment("Blocks from the delivery destination a backhaul pickup may be.")

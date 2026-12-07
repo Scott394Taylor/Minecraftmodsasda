@@ -1270,8 +1270,7 @@ Lang keys 4,345. `SiteSearchTest` (6); pure suite 742 of 742 (sandbox 2026-12-07
 (Phase 4 part 2, R-O53). Flat featureless land scores below 0.40, so AI factions found no outposts there (R-O52).
 
 **Phase 4 part 2 as built:** the soak and the in-game test of the server path (D-O88, D-O89). Same PR #95 as part 1;
-version 0.76.0-outposts4 for all of Phase 4. CI has not run, because GitHub Actions is blocked by an account billing
-problem (since 2026-12-07 ~17:35 UTC).
+version 0.77.0-outposts4 for all of Phase 4. CI pending.
 
 - Pure `outpost/AiSites` gains `terrain(TerritoryEngine)` and `context(state, content, n, dimension, engine, settings,
   day)`, both moved from `core/OutpostSites`, and `attempt(state, sites, ranked, dimension, terrain, Founder)` with
@@ -1747,7 +1746,7 @@ volatile String, null in play), which pastes a player outpost's waiting pieces a
 
 **Phase 4 part 1 as built:** new pure `SiteSearchTest` (6), including that the search gives identical results for any
 slice size. Pure suite 742 of 742 (sandbox 2026-12-07). No new GameTest: the GameTest of the server path
-(`OutpostSites`) and the measured tick cost come in Phase 4 part 2 (D-O82, R-O53). PR #95, CI not run (GitHub Actions blocked by an account billing problem).
+(`OutpostSites`) and the measured tick cost come in Phase 4 part 2 (D-O82, R-O53). PR #95, CI pending (GitHub Actions was blocked by a billing problem from 2026-12-07 ~17:35 UTC until the repository went public at ~18:03 UTC).
 
 **Phase 4 part 2 as built:** new pure `OutpostAiSoakTest` (3: the equal-means soak, the own-economy soak and the
 determinism test; section 11, D-O89, R-O55). New GameTest `OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite`
@@ -1758,8 +1757,8 @@ the terrain cache within 36 chunks is overwritten with forest, heights 66 +-3, s
 resource wood and no outpost. Then `OutpostSites.queueForTest` queues the faction and the server tick's slices find the
 site: outcome founded, one outpost, record purpose resource / wood, parent the capital, `Outposts.firstHut` =
 lumberjack, worst tick < 2 ms x `RunnerSpeed.factor`. It cleans up afterwards. Pure suite 746 of 746 (sandbox
-2026-12-07). Same PR #95; the GameTest has not run yet, because CI is blocked by a GitHub account billing problem
-(R-O53).
+2026-12-07). Same PR #95; the first CI run scored the best forest site 0.390 (wood need 0), so the test sets the
+capital's wood need to 0.8 (R-O53).
 
 ### 18.1 In-game checks for Scott (Phase 2b)
 

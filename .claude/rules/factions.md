@@ -773,8 +773,8 @@ paths:
   merging main (sandbox 2026-12-07). D-O78 (no `OutpostViewPayload`; the page reuses `NationsViewPayload`), D-O79 (no
   charter or abandon buttons until 5a), D-O80 (food sent is an upper bound), D-O81 (influence line in cost units);
   R-O50 (window unseen in game; in-game check design 18.1 step 10), R-O51 (bookmark up to 10 s late; at most 256).
-- Outposts Phase 4 part 1 (0.76.0-outposts4, one version for all of Phase 4, PR #95, open, CI not run: GitHub Actions
-  blocked by an account billing problem since 2026-12-07 ~17:35 UTC, all branches incl. main; branch
+- Outposts Phase 4 part 1 (0.77.0-outposts4, one version for all of Phase 4, PR #95, open, CI pending (GitHub Actions
+  was blocked by a billing problem from 2026-12-07 ~17:35 UTC until the repository went public at ~18:03 UTC); branch
   `claude/project-thread-y3grm8`, commits 9689c2b feature and 67db326 (a `start()` failure is logged, not thrown), docs
   48ba2d8, merge 37c4cb5 of main 0.75.0 (Capitals PR #92, merge 1fb3206); the number may change at merge, because
   Religion PR #93 and Economy PR #94 are also open): AI site selection; as-built notes in outposts design 11 and 18. Roadmap row 4 split (D-O82): part 1 score,
@@ -808,7 +808,7 @@ paths:
   D-O85 (slope per chunk centre / 16; border sampled every 2 chunks), D-O87 (AI outposts need the Territory module);
   R-O52 (flat featureless land scores about 0.24, no AI outposts there), R-O53 (server path not tested in game until
   part 2; kill switch `outposts.aiFounding = false`), R-O54 (reports memory only).
-- Outposts Phase 4 part 2 (same PR #95, 0.76.0-outposts4, CI not run (billing block); commit c52c69e): soak and in-game
+- Outposts Phase 4 part 2 (same PR #95, 0.77.0-outposts4, CI pending; commit c52c69e): soak and in-game
   site search test; as-built notes in outposts design 11 and 18. Pure `outpost/AiSites` gains `terrain(TerritoryEngine)`
   and `context(state, content, n, dimension, engine, settings, day)` (both moved from `core/OutpostSites`) and
   `attempt(state, sites, ranked, dimension, terrain, Founder)` with records `Tried(check, outpost)`, `Attempt(outpost,
@@ -984,7 +984,16 @@ paths:
 - Religion 5a part 4 (design 23; same PR): IMC to Colony Relations 0.6.0-faith from `integration/FaithLink`
   (`citizen_faith`, `faith_affinity`, `rite_officiant`); pure `religion/Rites`; tradition data `rites` with cited bases
   (validator + `TraditionsContentTest`, sources F1-F248). Any IMC receiver must use `getIMCStream(Predicate)`: the
-  unfiltered stream removes other mods' messages (R-R52). D-R43, R-R53. Next: 5b.
+  unfiltered stream removes other mods' messages (R-R52). D-R43, R-R53. Merged with PR #89 (fd88312).
+- Religion 5b (0.76.0-religion5b; design 24-26): Town Hall Religion page = server rows in `core/ReligionViews` (prefix
+  `rel`, dispatched in `DiplomacyService.view` before the diplomacy-off check like `gov`), client `ui/WindowReligion`
+  (a `WindowNations`), bookmark `TownHallTabs.REL_TAB_ID` while `NationsConfig.religion()`. Long rows: send one
+  translatable row and let `WindowNations.fit` continue it (never `getString()` a translatable on the server). Temple
+  tab = `clergy/TempleInfoModule` (no NBT; rows from `core/TempleViews` in `serializeToView`, codec
+  `NationsViewPayload.Row.CODEC`) + `ui/TempleInfoModuleView` + `ui/WindowTemple`; producer `ClergyModules.TEMPLE_INFO`
+  after `CLERGY_WORK` (runtime ids must match on both sides). Mission/apostle labels use the tradition's own titles
+  (`Missions.row(...).title`). `ReligionSoakTest` (200 days, 10 factions) prints `[soak] religion ...`; report
+  `docs/religion/soak-report.md`. D-R44, D-R45, R-R54..R-R56. Map layer not built (optional in spec 07).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

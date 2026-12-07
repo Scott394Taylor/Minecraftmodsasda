@@ -1645,7 +1645,92 @@ The roadmap asks for the soak before and after 5a. The GameTest soak (`events` b
 | Run | Day cost (mean, median, worst) | AI-to-AI treaties signed / running | Events in 100 days | BoP ranking |
 |---|---|---|---|---|
 | Before: 4b, PR 85 (job 146683708823, 2026-12-07) | 17.39, 13.59, 87.08 ms; 3 days over 55 ms | 123 / 117 | 50 (expected 50.0) | 46 factions in 12.81 ms; largest pillar gap 0.0075 |
-| After: 5a, this PR | Read from this PR's CI and written here by the next Religion PR (5b), so this PR needs no extra CI run for docs | | | |
+| After: 5a, PR 89 (job 146708071465 on head 657aa50, 2026-12-07) | 13.88, 11.70, 72.74 ms; 1 day over 50 ms | 124 / 122 | 51 (expected 50.0) | 47 factions in 8.00 ms; largest pillar gap 0.0090 |
 
 CI runners differ by up to about 2.5x in speed (`gametest/RunnerSpeed`), so the costs compare only roughly.
 
+
+## 24. Phase 5b part 1 as built (0.76.0-religion5b): the Town Hall's Religion page
+
+Spec 07 section 6 asks for a "Town Hall -> Religion tab" with the state religion and type, a composition chart,
+devotion, active customs and upcoming festivals, clergy and missionaries, the policy toward minorities, and the codex
+entry with its sources. Part 1 builds it as a third Colony Nations bookmark on every MineColonies town hall page, below
+Nations and Government, shown while `religion.enabled` is on. It works like the Government page: the server builds
+every row (`core/ReligionViews`), the client window (`ui/WindowReligion`, a `WindowNations` with its own layout
+`colonynations_layoutreligion.xml`) only lays them out, continues long text on the next rows, and sends back the action
+of a clicked button. Requests go through `DiplomacyService#view`, which checks that the player manages the colony, and
+also work when diplomacy is off (as the Government page does). Readings are D-R44.
+
+### 24.1 The pages (left: the menu; right: the page)
+
+| Page | Rows |
+|---|---|
+| State religion (`rel:overview`) | The state religion and its type; the share of the faction's people and their devotion; the policy toward other religions; the customs kept today; the Stability term from religion; a change of state religion under way and when it ends; where the faction's pilgrims are going; the number of holy wars held or faced |
+| Composition (`rel:composition`) | Each holding of the faction with its people, then one bar per faith, largest first: share, people and devotion (the counts of the last daily run) |
+| Customs (`rel:customs`) | Every custom the state religion keeps, marked "kept today" or "in N days" (the first day within a year that `Customs.active` is true), with its description; "Customs are off" when `religion.customs` is off |
+| Temples and clergy (`rel:clergy`) | This colony's temples by level, each clergy worker as "Name (Title)" (`ReligionService.templeViews`); which rites the clergy lead (weddings, funerals; design 23.2); the faction's missions under way with target and end day; its congregations abroad with their adherents |
+| Policy toward other religions (`rel:policy`) | The current policy, its Influence cost and who decides (decree, or the council's chance from `Policies.approval`), the cooldown after a refusal, and a button per policy the government may hold (design 6.3, 19.4) |
+| Change of state religion (`rel:reform`) | The cost (`religion.reformInfluence`), who decides and the transition days (design 21.2); a change under way; the cooldown; a "Propose" button per other tradition |
+| Codex (`rel:codex`) | The tradition's name, its clergy title for the faction's government, the codex text (the same lang text the content validator checks for scripture), and the Historical Basis anchor of its sources |
+
+The buttons call the same services as the admin commands (`ReligionService.policy`, `ReligionService.reform`), which
+re-check everything (government, Influence, cooldown, the draw); the result is the page's status line, in the commands'
+own words.
+
+### 24.2 Bookmark layout
+
+`ui/TownHallTabs` adds the bookmark from `assets/colonynations/gui/townhall_religion_tab.xml` (stock MineColonies ribbon
+05 and red wax seal textures, `minecolonies:textures/gui/bookmark_short_ribbon_05.png`, `bookmark_medium_ribbon_05.png`,
+`bookmark_ribbon_05.png`, `red_wax_blank.png`, all at tag v1.21.1-1.1.1420) and re-spaces every bookmark between y 73
+and y 225. With MineColonies' seven (`actions`, `infopage`, `permissions`, `citizens`, `happiness`, `alliances`, `settings`
+in `assets/minecolonies/gui/townhall/windowtownhall.xml` at that tag), Colony Trade's and Colony Nations' three that is
+11 bookmarks 15 pixels apart, so the 17-pixel seals overlap by 2 pixels (R-R54). On an outpost's Town Hall the
+Outposts module's bookmark (Phase 3c part 2, PR #91) comes after Religion's: 12 bookmarks 13 pixels apart, a 4-pixel overlap.
+
+### 24.3 Not built in part 1
+
+The clergy hut's own window tab is part 2 (section 25). The optional map layer and the 200-day soak with 10 factions
+are later parts. The page shows no history of past changes (the faction's news log has them).
+
+### 24.4 Tests
+
+The daily-run GameTest (`theDailyRunCountsARealColony`) now builds all eight requests against its real colony with a
+level 1 temple, checks the clergy page names the hired priest, checks an unknown policy is refused with a status line
+and no change, and asks `FaithLink` for a wedding officiant (the priest; none for a faith the state does not hold) and a
+citizen's faith (R-R53).
+
+## 25. Phase 5b part 2 as built (0.76.0-religion5b): the temple's own window tab
+
+Spec 07 section 6 asks for a "Clergy hut window: workers, missions in progress, congregation size, upgrade path". The
+temple hut gets a second MineColonies module tab, "Clergy and congregation", next to its workers tab. It follows the
+pattern of Colony Freight's Freight Dock tab: a module (`clergy/TempleInfoModule`, MineColonies'
+`AbstractBuildingModule`) writes rows when MineColonies serializes the building's view, the client view
+(`ui/TempleInfoModuleView`, `AbstractBuildingModuleView`) reads them, and the window (`ui/WindowTemple`,
+`AbstractModuleWindow`, layout `assets/colonynations/gui/temple_info.xml`) lays them out. On opening, the window asks
+the server for a fresh view with MineColonies' own `MarkBuildingDirtyMessage`
+(`core/network/messages/server/colony/building/MarkBuildingDirtyMessage.java` at tag v1.21.1-1.1.1420, as its
+expedition log window does). The module stores nothing, so existing temples get the tab on load. The rows come from
+`core/TempleViews`:
+
+| Section | Rows |
+|---|---|
+| Header | "Temple of <state religion>, level L"; clergy places filled of `Temples.workers(L)`; each clergy worker as "Name (Title)" (`ReligionService.clergyLines`, the same lines as the Town Hall's clergy page) |
+| Congregation | The state religion's people in this town and their devotion (last daily run); the people this temple's clergy can serve, `Devotion.capacity` (8 + 4 L each, design 3.2) |
+| Missions and congregations | Missions out from this town with target and end day, and missionary places from this temple's level (`Missions.missionarySlots`); the faction's congregations abroad with their adherents and apostle places (`Missions.apostleSlots`). The tradition's own titles name the places (Friar, Dervish, Mission bishop and so on; spec 07 section 2.1, never "apostle" transplanted); a state religion with no missionary row for the government says so |
+| Upgrade path | Levels 1 to 5: clergy places, people served when fully staffed, and the missionary and apostle places, the current level highlighted |
+
+The tab's icon is MineColonies' `textures/gui/modules/info.png` (stock texture). Readings: D-R45.
+
+### 25.1 Tests
+
+The daily-run GameTest checks the temple has the module, that its rows name the hired priest, and that the upgrade path
+has five levels.
+
+## 26. Phase 5b part 3 (0.76.0-religion5b): the 200-day soak
+
+`ReligionSoakTest` runs the whole daily religion run for 200 days with 10 factions of 10 governments and 3 towns each,
+once with everything on and once with missions off, checks what must hold every day (people conserved, devotion
+0..100, shares 0..1, ethnic traditions never send, under 10 ms a day) and prints the numbers. The report, with the
+in-game soak before and after Phase 5a (23.6), is `docs/religion/soak-report.md`. It changes no default; its two
+balance questions are R-R55 (missions cost the sender devotion) and R-R56 (the AI founds no congregation with one
+apostle place).

@@ -12,6 +12,11 @@ import com.aexm.colonynations.core.FakeOwners;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.RealColonies;
 import com.aexm.colonynations.core.ReligionService;
+import com.aexm.colonynations.core.ReligionViews;
+import com.aexm.colonynations.core.TempleViews;
+import com.aexm.colonynations.integration.FaithLink;
+import com.aexm.colonynations.network.NationsViewPayload;
+import com.aexm.colonynations.religion.Rites;
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.CultureDef;
 import com.aexm.colonynations.government.Governments;
@@ -43,6 +48,7 @@ import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.buildings.IBuilding;
 import com.minecolonies.core.colony.buildings.modules.WorkerBuildingModule;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -329,6 +335,38 @@ public final class ReligionGameTests
             }
             note("temple level 1 with " + priest.getName() + " as clergy: " + adherents + " Latin adherents, target "
                 + String.format(Locale.ROOT, "%.2f", target) + "; PASSED");
+
+            // Phase 5b part 1 (design 24): every page of the Town Hall's Religion bookmark builds for this colony, the
+            // clergy page names the hired priest, and a policy that is not one is refused without a change.
+            for (final String page : List.of("rel", "rel:overview", "rel:composition", "rel:customs", "rel:clergy", "rel:policy", "rel:reform",
+                "rel:codex"))
+            {
+                final NationsViewPayload v = ReligionViews.view(svc, colony, ai, page);
+                check(v != null && !v.left().isEmpty() && !v.right().isEmpty(), "Religion page " + page + " is empty");
+            }
+            final String priestName = priest.getName();
+            check(ReligionViews.view(svc, colony, ai, "rel:clergy").right().stream().anyMatch(row -> row.text().getString().contains(priestName)),
+                "the clergy page does not name " + priestName);
+            final String policyBefore = st.policy;
+            final NationsViewPayload refused = ReligionViews.view(svc, colony, ai, "rel:setpolicy:no_such_policy");
+            check(policyBefore.equals(st.policy) && !refused.status().getString().isEmpty(), "an unknown policy changed " + policyBefore + " to " + st.policy);
+            // Phase 5a part 4 (design 23): Colony Relations' questions about faith and officiants, answered for this colony.
+            final Map<String, Object> officiant = FaithLink.officiant(Map.of("colony", colony, "rite", Rites.WEDDING, "tradition", "latin_christianity"));
+            check(officiant != null && Integer.valueOf(priest.getId()).equals(officiant.get("citizen")), "wedding officiant " + officiant);
+            check(FaithLink.officiant(Map.of("colony", colony, "rite", Rites.WEDDING, "tradition", "islam")) == null,
+                "an officiant was found for a wedding of a faith the colony's state does not hold");
+            check(rec.faiths.get(uuids.get(0)).tradition.equals(FaithLink.faith(java.util.UUID.fromString(uuids.get(0)))), "FaithLink.faith");
+            note("Religion pages built (8), clergy page names " + priestName + ", wedding officiant " + officiant.get("name") + " ("
+                + officiant.get("title") + "); PASSED");
+
+            // Phase 5b part 2 (design 25): the temple's own tab is registered and its rows name the priest and the five levels.
+            check(temple.getModule(ClergyModules.TEMPLE_INFO) != null, "the temple has no info tab module");
+            final List<NationsViewPayload.Row> tab = TempleViews.rows(temple);
+            check(tab.stream().anyMatch(row -> row.text().getString().contains(priestName)), "the temple tab does not name " + priestName);
+            final long levels = tab.stream().filter(row -> row.text().getContents() instanceof TranslatableContents tc
+                && "colonynations.temple.level_line".equals(tc.getKey())).count();
+            check(levels == Temples.MAX_LEVEL, "the upgrade path has " + levels + " levels");
+            note("temple tab: " + tab.size() + " rows; PASSED");
         }
         finally
         {

@@ -538,8 +538,9 @@ against its 2184 us limit and passed on the one rerun at 661 us).
 - **R-O53 Server path untested in game.** The server path (`core/OutpostSites`) has no in-game test yet; it is covered
   in Phase 4 part 2. Kill switch: `outposts.aiFounding = false`. Design 11.6.
   2026-12-07, Phase 4 part 2: the server path now has a GameTest
-  (`OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite`), not yet run because CI is blocked by a GitHub
-  billing problem. Design 18.
+  (`OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite`), first CI run (after the GitHub billing block ended)
+  scored the best forest site 0.390 under minScore 0.40 because the capital's wood need was 0; the test now sets it to
+  0.8. Design 18.
 - **R-O54 Site reports in memory only.** The last 64 reports are not saved, so after a restart
   `/colonynations outpost sites <faction>` shows nothing until the faction's next council day. Design 11.6.
 - **R-O55 Economies outweigh the founding drive.** In the full-economy soak secluded governments held more
