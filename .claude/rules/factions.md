@@ -959,7 +959,7 @@ paths:
   (batch `colonynations_capitalhut`, X 380000 Z -20000: all 390 blueprints load from the jar; GameTest 6 refusals,
   net, paste of a Feast Hall that registers and hires). Risks R-C47 (no effect yet), R-C48, R-C49, R-C50. Phase 4
   part 2 followed.
-- Capital Settlements (spec 08) Phase 4 part 2, the huts' government effects (0.71.0-capitals4b, PR #87; capitals design
+- Capital Settlements (spec 08) Phase 4 part 2, the huts' government effects (0.71.0-capitals4b, PR #87 merged 5773094; capitals design
   15.9, decisions D-C44 to D-C50, risks R-C51, R-C52; Phase 4 re-split: part 3 the player Treasury, Treasury and
   Exchange effects, luxury goods and charged upkeep with spec 06; part 4 housing, per-government names, Q-C8 review).
   Pure `capital/HutEffects` (staffing share from the worker module, Palace Authority and Legitimacy, level-5 policy
@@ -970,5 +970,10 @@ paths:
   `GovStats.target`/`influencePerDay`, `Policies.slots(Nation, int)`, an `Envoys.send` overload, `WarehouseStore`
   count/extract by predicate. Tests `HutEffectsTest` (5); GameTest 6 gained a stage (dawn run reads a staffed Feast
   Hall; festival refusals). Next: Phase 4 part 3 with the Economy thread's player treasury, or Phase 5 (core buildings).
+- Capital Settlements (spec 08) Phase 4 part 4, housing (0.72.0-capitals4d, PR #PRNUM; capitals design 15.10, D-C51, R-C53):
+  the Palace houses 2 x L and the Envoy Hall L residents through `capitalhut/CapitalLivingModule` (MineColonies'
+  living module, `getModuleMax` = `CapitalHuts.beds`) and `BED`, listed before the worker module so the sleep AI finds
+  residents' beds. GameTest 6 pastes an Envoy Hall that houses, raises the citizen cap and hires a herald. Part 3 (player
+  Treasury) waits for Economy PR #90; part 5 = per-government names and Scott's review.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

@@ -108,10 +108,14 @@ Split into parts (D-C37, D-C44).
   tax and the Exchange's trade or storehouse effects, the Luxury Workshop's goods, and upkeep charged through
   `Treasury.upkeep` (an unpaid day counts s = 0).
 
-### Phase 4 part 4
+### Phase 4 part 4 (built, 0.72.0-capitals4d, design 15.10)
 
-- Palace and Envoy Hall housing with `BED` (needs a verified worker plus living module combination, D-C37),
-  `capital_huts/` data with per-government names (HB 21).
+- Palace (2 x L) and Envoy Hall (L) housing: `CapitalLivingModule` and `BED` before the worker module (D-C51, R-C53).
+- GameTest 6 extended: a pasted Envoy Hall houses a resident, raises the citizen cap and hires a herald.
+
+### Phase 4 part 5
+
+- `capital_huts/` data with per-government names (HB 21) shown on Colony Nations' own pages.
 - Scott reviews the huts in a test world (Q-C8, design 15.8).
 
 ## Phase 5: core building system

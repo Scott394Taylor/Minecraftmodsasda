@@ -103,6 +103,18 @@ class CapitalHutsTest
         assertTrue(CapitalHuts.houses(CapitalHuts.PALACE));
         assertTrue(CapitalHuts.houses(CapitalHuts.ENVOY_HALL));
         assertFalse(CapitalHuts.houses(CapitalHuts.TREASURY));
+        // Residents per level (design 5.2, 6.1; tools/capitalgen/huts.py "beds"): Palace 2 x L, Envoy Hall L, none elsewhere.
+        for (int l = 1; l <= 5; l++)
+        {
+            assertEquals(2 * l, CapitalHuts.beds(CapitalHuts.PALACE, l));
+            assertEquals(l, CapitalHuts.beds(CapitalHuts.ENVOY_HALL, l));
+            for (final String hut : CapitalHuts.HUTS)
+            {
+                assertEquals(CapitalHuts.houses(hut), CapitalHuts.beds(hut, l) > 0, hut);
+            }
+        }
+        assertEquals(0, CapitalHuts.beds(CapitalHuts.PALACE, 0), "placed, not built");
+        assertEquals(10, CapitalHuts.beds(CapitalHuts.PALACE, 9), "levels above 5 count as 5");
     }
 
     /** The packs, forms and paths the Java side knows are exactly the 390 blueprints the generator wrote. */

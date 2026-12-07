@@ -171,6 +171,16 @@ public final class CapitalHuts
         return PALACE.equals(hut) || ENVOY_HALL.equals(hut);
     }
 
+    /**
+     * Residents a hut houses at a level (design 5.2, 6.1; game balance): Palace 2 x L, Envoy Hall L, the others none.
+     * The generated blueprints carry the same number of beds ({@code tools/capitalgen/huts.py}).
+     */
+    public static int beds(final String hut, final int level)
+    {
+        final int l = Math.max(0, Math.min(level, MAX_LEVEL));
+        return PALACE.equals(hut) ? 2 * l : ENVOY_HALL.equals(hut) ? l : 0;
+    }
+
     /** The hut whose building type is {@code type}, or null. */
     public static String hutOfType(final String type)
     {

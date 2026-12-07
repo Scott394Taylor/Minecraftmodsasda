@@ -1176,3 +1176,35 @@ follow. Treasury and Exchange have no effect and no upkeep yet.
   GameTest `capitalHutsStandOnlyInTheCapital` gained a stage: the dawn run reads the pasted, staffed Feast Hall
   (level 1, share 1) and gives nothing for the unbuilt Palace; the festival is refused without warehouse food, inside
   its 30 days and for a member of another faction.
+
+### 15.10 Phase 4 part 4: housing in the Palace and the Envoy Hall (0.72.0-capitals4d, 2026-12-07)
+
+The Palace houses 2 x L residents and the Envoy Hall L (5.2, 6.1; game balance), so a level-5 pair adds 15 to the
+capital's citizen cap. Part 3 (the player Treasury with spec 06) waits for the Economy thread's treasury; per-government
+names and Scott's review (Q-C8) move to part 5.
+
+- **Modules.** Each housing hut's building entry lists `capitalhut/CapitalLivingModule` first (MineColonies'
+  `LivingBuildingModule` with `getModuleMax` = `CapitalHuts.beds(hut, level)`, as the Tavern's
+  `TavernLivingBuildingModule.java:15-18` changes only that; key `colonynations_<hut>_living`, view
+  `LivingBuildingModuleView`), then `BuildingModules.BED` (R-C3), then the hut's worker module. No MineColonies hut both
+  employs and houses (D-C37), so the order was checked against every place MineColonies reads a building's assigned
+  citizens: all loop over every module (`CitizenManager.java:388`, `AbstractBuilding.java:623`, `:1281`,
+  `StationRequestResolver.java:76`) except the sleep AI, which picks a resident's bed by its index in the building's
+  FIRST assigned-citizen module (`EntityAISleep.java:167`; an index of -1 makes the citizen sleep at the hut block
+  instead, `:169`, `:192`). With the living module first, residents find their beds (D-C51, R-C53).
+- **What MineColonies does with it.** `CitizenManager#calculateMaxCitizens` adds `getModuleMax()` of a building at level
+  1 or more with a living module (`CitizenManager.java:434-445`); the colony's auto-housing fills it
+  (`LivingBuildingModule#onColonyTick`), new citizens may be born into it (`ReproductionManager.java:99` ->
+  `RegisteredStructureManager#getHouseWithSpareBed`, `:491-505`), and the hut window's assign button works as for a
+  house. Beds register as the builder places them;
+  raiders keep a little more distance from it, as from any house (`RaidManager.java:665-668`).
+- **Workers and residents are separate.** A steward or herald works there through the worker module; who lives there is
+  the living module's list. A worker may also live there if housed there, like anyone.
+- **Unchanged:** the effects of 15.9, the blueprints (they always carried `CapitalHuts.beds` beds, 15.6), the other four
+  huts. Huts placed before this version gain the two modules on load (MineColonies reads modules by key; a new key
+  starts empty).
+- **Tests.** `CapitalHutsTest` checks `beds` per level. GameTest `capitalHutsStandOnlyInTheCapital` gained a stage: an
+  Envoy Hall (default form, level 1) pasted whole into the capital has the living module first, a registered bed after
+  the builder's registration step, a citizen cap one higher, a resident whose home it is at bed index 0, and a herald
+  hired at the same time; the next dawn run then reads Influence + 0.1 and envoy haste 0.1 from it (15.9).
+
