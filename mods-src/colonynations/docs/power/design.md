@@ -232,10 +232,11 @@ The Statistics tab gains a Balance of Power block:
   `vassal_treaty`, war goals `vassalization` and `release_vassal`), so that Bandwagon and Hegemonic end in a treaty
   and a player's faction can receive tribute (R-P15); vassals in the diplomacy pillar; the spec's two strategy tests
   as GameTests (`PowerStrategyGameTests`, 14.8).
-- **Phase 4, balance and soak**: 200 days, 10 factions, one with a large economic head start; whether a balancing
-  coalition forms, strategies chosen, wars, treaties, tick cost. The spec's GameTests for error bands (Phase 2), the
+- **Phase 4, balance and soak**: built, section 15. 200 days, 10 factions, one with a large economic head start
+  (`FactionSoakTest`, tests and docs only): whether a balancing coalition forms, strategies chosen, wars, treaties,
+  tick cost. No tuning change; the findings are R-P23 to R-P25. The spec's GameTests for error bands (Phase 2), the
   weak faction that bandwagons or seeks a protector, and Honor-bound factions that never break treaties (Phase 3c)
-  already run.
+  already run. Spec 04 is complete.
 
 ## 10. Perception (Phase 2; spec 04 section 2.1; `power/perception`)
 
@@ -916,3 +917,182 @@ level 2 (power 0.974, proximity 0.700, offense 0.760, intent 0.980); weak toward
 intact after an AI decision; tribute on day 30: 12.2 of funds 244.0 (5%); the vassal steps as listed above. Lines
 `[colonynations-test] power:` in the log.
 
+## 15. Balance and soak (Phase 4; spec 04 deliverable 6; `FactionSoakTest`)
+
+Spec 04 deliverable 6: "200 in-game days, 10 factions. One faction is given a large economic head start. Report
+whether a balancing coalition forms against it, which strategies were chosen, wars, treaties, and tick cost." Phase 4
+adds this soak to `FactionSoakTest` (the pure soak of spec 02, the government phases and spec 03) and changes no mod
+code: the version stays 0.35.0-power3c. No tuning change was made (15.6).
+
+### 15.1 What runs each day, and in which order
+
+New overload `FactionSoakTest.run(seed, days, events, forcedWars, territory, power, headStart)`. With `power` on, a
+soak day runs:
+
+1. what the earlier soaks run, in their order: goals, a new site, the simulated towns, relation drift, the territory
+   engine and its borders (`BorderDay`), treaty expiry and the AI's diplomacy (`AiDiplomacy.day`);
+2. the treaties of submission (`Subordination.day`: tribute, revolts), right after the AI's diplomacy;
+3. wars, successions, the government day (`GovernmentDay.run`) and the faction network;
+4. spec 04's pipeline: the Power Index (`PowerDay.run`), the threats (`ThreatDay.runFull`), the strategies
+   (`StrategyDay.run`), their effects (`StrategyEffects.day`), the drive map into `TerritoryInputs.balanceOfPower`,
+   and the coalitions (`Coalitions.run`).
+
+This mirrors the server. `PowerService` runs the pipeline in the same order after the government day, on the ticks
+after the dawn tick that carries every other module's day (section 5), and `DiplomacyService.onNewDay` runs
+`Subordination.day` after treaties expire (14.3). The strategies chosen at the end of one day therefore steer the next
+day's diplomacy, wars and borders, as they do in play.
+
+`headStart` is a faction index (-1 for none): that faction gets the head start on day 0 (15.2) and is the "leader"
+the report follows. The older overloads pass `power` off and no head start, so the other soaks roll exactly as
+before. The pipeline sets static hooks (`StrategyEffects.enabled`, `Subordination.enabled`,
+`TerritoryInputs.balanceOfPower`); `run` sets them back to their defaults in a `finally` block, so the other tests
+see no change.
+
+### 15.2 Stand-ins (labelled)
+
+The soak has abstract towns only and no server, so some inputs are stand-ins:
+
+| Input | In the soak | On the server |
+|---|---|---|
+| Head start | 2,000 emeralds into the faction's treasury (`Treasury.income`) and 60 more people in its capital on day 0. Both sizes are a soak choice (game balance, no source), large enough to put the faction far ahead on day 1 (15.4) | none |
+| Territory input of the index | chunk counts from the soak's own territory engine, worked to the end each day on generated plains terrain | `TerritoryService`'s counts (section 5) |
+| Proximity | `BorderEffects.proximity` with the day's adjacency counts (shared border, contested chunks); capital term: the straight distance between capitals in chunks x `TerrainRules.minCost()`, only within 80 chunks | the same formula; the capital term from the `CapitalPath` cost search (territory design 10.2) |
+| Outposts | 0 | 0 until spec 05 |
+| Guard quality | none: abstract towns only, q = 1 | read from real colonies' guards (2.2) |
+| Spies | none | an intelligence source registered by another mod (10.1) |
+
+The soak's capitals stand at least 3,000 blocks (187 chunks) apart, beyond the 80 chunks of the capital term, so
+proximity came only from shared borders and contested land.
+
+### 15.3 The test
+
+`twoHundredDaysBalanceOfPowerWithAHeadStart`: 3 seeds x 200 days x 10 AI factions, territory and government events
+on. Each seed runs three times:
+
+1. the merchant republic (faction index 5, capital at x 0, z 3000, expansion tier `low_trade`) ahead, pipeline off;
+2. the same with the pipeline;
+3. the sultanate (index 4, capital at x 0, z 0, the merchant republic's neighbour, expansion tier `high`) ahead,
+   with the pipeline.
+
+Asserted: with the pipeline off nothing is recorded; with it on, it ran; the worst Balance of Power day after day 1
+takes under 50 ms for 10 factions (a soak limit, game balance; day 1 carries class loading and JIT warm-up and is
+left out); every faction's BoP stays within 0..100 and is not NaN, every day. Everything else is reported, not
+asserted, because deliverable 6 asks for a report: lines `[power-soak]` in the test output, one per seed and run,
+then the sums over the 3 seeds. Each day the report counts every pair's strategy, the coalitions (against the leader
+or against others), the highest threat, power term, proximity and intent any observer saw from the leader, how many
+observers felt it as a significant threat at once, its rank and BoP, the treaties of submission held, revolts, and
+the pipeline's time.
+
+### 15.4 Results
+
+One local run, 2026-12-07 (Linux sandbox); CI's log has its own run. Times are rounded to two places.
+
+The merchant republic ahead, pipeline on:
+
+| | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|
+| Its BoP on day 1 (strongest other) | 87.92 (63.73) | 92.96 (42.19) | 88.66 (58.4) |
+| Days it ranks first | 33 | 195 | 73 |
+| Its rank on day 200 (its BoP, strongest other) | 3 (69.95, 84.59) | 2 (69.45, 69.72) | 4 (61.57, 72.38) |
+| Highest threat any faction felt from it | 0.4048 | 0.4542 | 0.4051 |
+| Its highest power term, proximity, intent | 0.779, 0.0, 0.1341 | 0.8348, 0.0, 0.2079 | 0.7636, 0.0, 0.168 |
+| Observers threatened by it at once (most) | 0 | 1 | 0 |
+| Strategy-days toward it | none | Seclusion 31 | none |
+| Coalitions formed against it, against others | 0, 3 | 0, 3 | 0, 2 |
+| Pipeline time in ms: total, worst day after day 1 | 357.71, 6.05 | 175.27, 1.45 | 143.40, 1.45 |
+
+Over the 3 seeds it ranked first on 301 of 600 days. All 8 coalitions formed against other factions (347
+coalition-days). Strategy-days over all pairs: Balance 3,394, Seclusion 1,723, Accommodate 633, Hegemonic 20,
+Opportunist 12; no Bandwagon, no Buck-pass. No tribute treaty, no vassal treaty, no revolt.
+
+The same seeds and head start, without and with the pipeline (sums over the 3 seeds):
+
+| | Without | With |
+|---|---|---|
+| Wars declared | 4 | 2 |
+| Battles | 13 | 0 |
+| Sieges won | 3 | 3 |
+| Peace terms | tribute 2, white peace 1 | tribute 2 |
+| Ultimatums accepted | 1 | none |
+| Treaties signed | 109 | 115 |
+| Hostile pairs on day 200 | 4 | 2 |
+
+The tribute peace term is the war system's (government design 18), not the tribute treaty of section 14.
+
+The sultanate ahead, pipeline on:
+
+| | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|
+| Its BoP on day 1 (strongest other) | 89.11 (60.53) | 90.34 (54.65) | 88.16 (58.53) |
+| Days it ranks first | 88 | 58 | 131 |
+| Its rank on day 200 (its BoP, strongest other) | 1 (85.47, 70.59) | 1 (69.81, 69.74) | 1 (74.02, 71.73) |
+| Highest threat any faction felt from it | 0.6782 | 0.5277 | 0.4732 |
+| Its highest power term, proximity, intent | 0.7941, 0.6, 0.9203 | 0.819, 0.5125, 0.186 | 0.7787, 0.0, 0.4992 |
+| Observers threatened by it at once (most) | 9 | 1 | 6 |
+| Strategy-days toward it | Balance 680, Seclusion 305, Accommodate 160 | Accommodate 32 | Balance 106, Accommodate 60 |
+| Coalitions formed against it, against others | 2, 2 | 0, 1 | 0, 3 |
+| Wars declared, treaties signed, hostile pairs on day 200 | 1, 39, 2 | 1, 33, 0 | none, 46, 0 |
+| Pipeline time in ms: total, worst day after day 1 | 208.10, 14.69 | 158.82, 1.30 | 136.15, 1.57 |
+
+The 2 coalitions against it (seed 1) had at most 2 members and lasted 20 coalition-days in all. Over the 3 seeds: 118
+treaties, 2 hostile pairs on day 200; strategy-days over all pairs Balance 3,487, Seclusion 1,668, Accommodate 772,
+Hegemonic 6, Opportunist 12, no Bandwagon, no Buck-pass; no tribute treaty, no vassal treaty, no revolt.
+
+The whole soak day with the pipeline on (every module; the territory engine works each day to the end at once, not in
+time slices) took at worst 122.95, 105.31 and 110.03 ms after day 1 in the merchant republic's seeds 1 to 3.
+
+### 15.5 What it means
+
+1. **A leader that is distant and peaceful draws no balancing.** The merchant republic started far ahead (BoP 87.92
+   to 92.96 against at most 63.73), and no coalition formed against it in any seed. Threat follows Walt's balance of
+   threat (11.1): its power term reached 0.8348 but weighs 0.30; its lands touched nobody (proximity 0.0 in every
+   seed, and the capitals lie beyond the capital term); its intent stayed at most 0.2079. So its threat (at most
+   0.4542) reached the significant level (0.45) for one observer only, in seed 2, and strategies are chosen only
+   toward significant threats (12.1). That observer chose Seclusion (31 days): at proximity 0 Seclusion's fit,
+   T x (1 - p), is the whole threat, and Balance's fit is no more than that (12.2). Spec 04 section 4 says of a
+   runaway leader: "Balancing coalition forms against it". With this leader it does not (R-P23, and a question for
+   Scott in [risks-and-questions.md](risks-and-questions.md)).
+2. **A leader that is a threatening neighbour draws Balance from many, but coalitions stay rare and short.** In seed
+   1 the sultanate's threat reached 0.6782 (severe from 0.65), with proximity up to 0.6 and intent up to 0.9203; 9
+   observers felt it as a significant threat at once, and they spent 680 strategy-days balancing against it (and 305
+   in Seclusion, 160 accommodating it). Yet only 2 coalitions formed against it, of at most 2 members and 20
+   coalition-days in all, and none in seeds 2 and 3. A coalition is balancers bound by alliances or defensive pacts
+   among themselves (13.9, D-P30); balancers without such treaties are no coalition, however many they are (R-P24).
+3. **No faction bandwagoned, so the AI made no tribute or vassal treaty.** In 3 seeds x 200 days of either soak,
+   Bandwagon was never chosen, no tribute treaty or vassal treaty was signed and no vassal revolted. Bandwagon needs
+   a very weak faction (a perceived share from 0.75) or a low own BoP, facing a significant threat (12.2); in the
+   soak another strategy was always chosen. A tribute treaty is put forward only toward a power the weaker side
+   bandwagons with (D-P39). The rules of both treaties are tested by `SubordinationTest` and the GameTest instead
+   (14.8) (R-P25).
+4. **The head start faded for the merchant republic, not for the sultanate.** The merchant republic ranked first on
+   301 of 600 days and had lost first place by day 200 in every seed (rank 3, 2 and 4): its BoP fell (87.92 to 69.95
+   in seed 1) while the strongest other rose (63.73 to 84.59). The sultanate ranked first on 277 of 600 days and was
+   first on day 200 in all three seeds. The soak does not show why; the two differ in government, expansion tier
+   (`low_trade` against `high`) and neighbours.
+5. **The pipeline makes the world calmer.** With the same seeds and head start it halved the wars declared (4 to 2),
+   left no battle (13 to 0), raised the treaties signed (109 to 115) and halved the hostile pairs on day 200 (4 to 2).
+   The likely reasons, which the soak does not separate: Seclusion and Accommodate (1,723 and 633 strategy-days)
+   lower the war value (13.2), and a shared threat raises treaty value and opinion (13.3). R-P17 feared more wars;
+   this soak shows fewer.
+6. **Cost.** The pipeline took 676.38 ms over the merchant republic's 600 days and 503.07 ms over the sultanate's.
+   Its worst day after day 1 was 14.69 ms (the sultanate, seed 1) and 6.05 ms in the merchant republic's runs (seed
+   1); the two worst days fell in seed 1, the first runs of the pipeline in the test. In seeds 2 and 3 the worst day
+   took 1.30 to 1.57 ms. Every run stayed under the soak's 50 ms limit.
+
+### 15.6 Tuning: none made
+
+No size was changed, so the roadmap's "tuning changes listed with before and after" lists none. Why:
+
+- What the soak found follows the rules as designed, not a size out of range. A distant, peaceful leader is no
+  threat under the balance of threat (11.1), and a coalition needs treaty links by definition (13.9). Making a
+  runaway leader draw balancing whatever its distance and intent would be a new rule, a design choice for Scott, not
+  a tuning; default kept: balancing follows threat.
+- The one earlier risk the soak could measure did not show: with the pipeline there were fewer wars, not more
+  (R-P17). R-P21 and R-P22 (vassal cascades, revolts, tribute against small purses) stay unmeasured, because no
+  treaty of submission arose (R-P25).
+- The soak's world is abstract (the stand-ins of 15.2: no real colonies, guards or spies, a capital term by straight
+  distance), so sizes tuned to it alone could mislead play.
+
+The sizes D-P23, D-P27 and D-P33 left "to be tuned in Phase 4" stay as shipped. The findings are listed as R-P23 to
+R-P25 in [risks-and-questions.md](risks-and-questions.md), with one question for Scott; R-P24 names the levers if play
+shows coalitions too rare.

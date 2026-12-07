@@ -81,7 +81,7 @@ Always:
 | `colonytrade` | Several colonies per player, Trade tab in the Town Hall, supply caravans, self-taught recipes | not merged | #8 | PR #8 build, trading tested OK |
 | `colonyminds` | Hazard-aware pathing, autonomy, explainable decisions (Phase 0 design + skeleton) | 0.0.1-design | none | 0.0.1-design (older build), not tested |
 | `colonyrelations` | Friendship, courtship, marriage, family, player romance, colony events (Phases 0-4) | 0.5.0-unfree (Colony Nations' captives never court, love or marry; PR #43) | none | 0.4.0-phase4, not played yet |
-| `colonynations` | AI nations, diplomacy, trade, joint projects; home of the Factions modules (Government v2 Phases 0-7, Factions 02 and Territory 03 complete; Balance of Power 04 Phases 1-3b merged, 3c in PR #57) | 0.34.1-power3b.1 | #57 (0.35.0-power3c, tribute and vassal treaties); then BoP Phase 4 and specs 05-08 | 0.6.1-tools, not played yet |
+| `colonynations` | AI nations, diplomacy, trade, joint projects; home of the Factions modules (Government v2 Phases 0-7, Factions 02 and Territory 03 complete; Balance of Power 04 Phases 1-3c merged, Phase 4 in PR #58) | 0.35.0-power3c | #58 (BoP Phase 4 soak, tests and docs only); then specs 05-08 | 0.6.1-tools, not played yet |
 | `colonyfreight` | Logistics: task board, Dispatcher, reservations, Depot, Freight Dock, KPIs | 0.6.0-phase6 | #18 (Dispatcher fix) | 0.6.0-phase6, not played yet |
 
 Colony Nations' in-game test `toolsandplanting` failed on `main` (issue #24); PR #26 (merged) fixed the most likely

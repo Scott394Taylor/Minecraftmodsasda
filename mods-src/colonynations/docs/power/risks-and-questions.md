@@ -176,7 +176,8 @@
 - **R-P6 Cost of reading guards in a big world.** The daily run was timed in a unit test (1.648 ms for 60 factions,
   180 settlements, 120 treaties, without real colonies). Reading real colonies' guards walks every citizen of every
   real colony once a dawn; its cost in a large world is not measured yet. The GameTest logs the time of the whole
-  computation; Phase 4's soak reports tick cost.
+  computation; Phase 4's soak reports tick cost. Phase 4 (design 15.5): the soak reads no guards (abstract towns,
+  design 15.2); the pipeline took at most 14.69 ms on a day after day 1 for 10 factions.
 - **R-P7 Theory sources at second hand.** Walt's four sources of threat are quoted from his own 1988 article abstract;
   buck-passing (Mearsheimer 2001; Christensen and Snyder 1990) and power transition (Organski 1958) are cited through
   Wikipedia and Ma and Kang (2024). Phase 3's strategy weights must not lean on details of those books that were not
@@ -192,7 +193,8 @@
   10-day report redraws the noise.
 - **R-P11 Threat weights have no source.** Walt's four sources of threat are quoted from his 1988 article's abstract,
   which gives no weights; the full article was not read (R-P7), so whether it ranks the four is `UNVERIFIED`. The
-  coefficients and the intent parts' sizes are game balance (D-P17) and will be tuned in Phase 4.
+  coefficients and the intent parts' sizes are game balance (D-P17) and will be tuned in Phase 4. Phase 4 changed
+  none (design 15.6).
 - **R-P12 Strategies now change behaviour.** Until Phase 3b strategies were only chosen and shown. From 0.34.0 they
   move wars, treaties, opinion, armament, treasuries and borders (design 13). A world saved before it starts applying
   them at the first dawn; config `power.strategyEffects` false returns to Phase 3a's behaviour.
@@ -200,6 +202,7 @@
   0.30 x exp(-d / 40)), reached only at distance 0, so the opportunity rule (proximity 0.30 or more, D-P21) never
   fires and Opportunist or Hegemonic appear only toward threats. With territory on (the default), shared borders and
   contested land lift proximity above 0.30. Phase 4 checks whether the threshold should scale when territory is off.
+  Not checked: the Phase 4 soak ran with territory on (design 15.3).
 - **R-P14 Weights from one or two episodes.** Most 1.5 weights in Historical Basis section 16 rest on one documented
   episode (labeled "Partial" there), and three rest on Martin and Grube's preliminary, debated reading of Calakmul
   (G8). They tilt a choice, they do not decide it alone: fit and traits move a score as much.
@@ -216,10 +219,12 @@
   and each Hegemon with a far weaker neighbour and a grievance now presses it for tribute (since Phase 3c for a vassal
   treaty, design 14.4). The 100-day faction soak does not run the power pipeline, so the effect on a long game is not
   measured yet: Phase 4's soak (200 days, 10 factions) measures it and tunes the sizes. D-T14 (borders raised soak
-  wars from 3 to 5) is the same concern.
+  wars from 3 to 5) is the same concern. Phase 4 (design 15.5): with the pipeline the soak had fewer wars, not more
+  (2 declared against 4, no battle against 13; 3 seeds, the same head start). No size changed.
 - **R-P18 Upkeep and tribute against small purses.** A hamlet's purse earns 1.75 emeralds a day; upkeep at full
   armament is 0.2 per settlement per day, tribute at most 20 every 30 days. Checked only in unit tests with single
-  factions; whether poor factions fall into unpaid upkeep (Stability -3) for long is a Phase 4 question.
+  factions; whether poor factions fall into unpaid upkeep (Stability -3) for long is a Phase 4 question. The Phase
+  4 soak does not report upkeep; still open.
 - **R-P19 Two strategies without a numeric cost.** Buck-pass and Accommodate cost nothing in emeralds or stats; their
   cost is what they give up (no arming, no shared-threat alliances; the war value held down toward a power that may
   turn hostile). Rule 9 asks that every strategy has costs; this reading is labelled here rather than inventing a fee.
@@ -229,18 +234,47 @@
   player lord does travel by caravan.
 - **R-P21 Vassalization cascades.** A strong Hegemon can gather up to 4 vassals, each of which raises its diplomacy
   pillar like an ally (design 14.5) and pays it tribute. How far this goes over a long game is not measured; Phase
-  4's soak (200 days, 10 factions) measures it.
+  4's soak (200 days, 10 factions) measures it. Phase 4: no vassal treaty arose in the soak (R-P25), so this is
+  still unmeasured.
 - **R-P22 Revolt threshold and tribute sizes untested over long runs.** The revolt ratio 0.9 and the tribute sizes
   (D-P33) are checked in unit tests and one GameTest only. Whether vassals revolt too often or never, and what tribute
-  does to small purses (R-P18), is a Phase 4 soak question.
+  does to small purses (R-P18), is a Phase 4 soak question. Phase 4: no treaty of submission and no revolt in the
+  soak (R-P25); still a question for play.
+
+- **R-P23 A leader that is distant and peaceful draws no balancing (Phase 4 finding).** Spec 04 section 4's table
+  says a runaway leader draws a "Balancing coalition". In the soak (design 15.5) the merchant republic started at BoP
+  87.92 to 92.96 against at most 63.73 and drew no coalition and no Balance in any seed. Spec 04's threat formula
+  (section 2.2; design 11.1) weighs power only 0.30: with proximity 0.0 (its lands touched nobody, its capital beyond
+  the capital term's 80 chunks) and intent at most 0.2079, its threat stayed at 0.4542 or below, under the
+  significant level 0.45 for every observer but one, and strategies are chosen only toward significant threats. That
+  one observer chose Seclusion (31 days), the fits' answer to a distant threat (design 12.2). This is Walt's balance
+  of threat (ground-truth section 3), not the table's wording. Question for Scott below; default kept: balancing
+  follows threat.
+- **R-P24 Coalitions are rare and short (Phase 4 finding).** A leader that is a threatening neighbour (the sultanate:
+  threat up to 0.6782, 9 observers threatened at once) drew 680 Balance strategy-days in seed 1, but only 2
+  coalitions, of at most 2 members and 20 coalition-days, and none in seeds 2 and 3, because a coalition needs its
+  members linked by an alliance or defensive pact (D-P30, design 13.9). Watch in play. Possible tuning if play shows
+  too few: count other treaty links, or give more value to pacts between factions that share a threat (design 13.3,
+  `threat_coefficients/` `effects`). Not changed.
+- **R-P25 Treaties of submission do not arise from the AI alone (Phase 4 finding).** No faction chose Bandwagon in 3
+  seeds x 200 days of either soak, so the AI put no tribute treaty forward (D-P39) and no vassal treaty came from a
+  war or ultimatum; no vassal revolted. They need a very weak faction (perceived share from 0.75) or one with a low
+  own BoP, facing a significant threat (design 12.2), or a Hegemon pressing a far weaker neighbour (design 14.4).
+  Their rules are tested by `SubordinationTest` and the GameTest `PowerStrategyGameTests` (design 14.8) instead; R-P21
+  and R-P22 stay unmeasured over long runs.
 
 ## Questions for Scott (none blocking)
 
-None new. The three open decisions above use the spec's defaults; Scott can change D-P1 by datapack and D-P2 by
-config. The Phase 2 readings (D-P12 to D-P20) are game design or readings of the spec's wording; all their numbers are
-data (`threat_coefficients/`, `trait_modifiers/`). The Phase 3a readings (D-P21 to D-P25) are the same kind; their
+- **Should a runaway leader draw balancing regardless of distance and intent? (Phase 4, R-P23.)** Spec 04 section 4
+  says a runaway leader draws a "Balancing coalition". As built, factions balance against threat (power, proximity,
+  offense and intent; design 11.1), so a leader far ahead that is distant and peaceful draws none (design 15.5). A
+  new rule could make a large lead a reason to balance on its own. Default kept: balancing follows threat, as now.
+
+Otherwise none new. The three open decisions above use the spec's defaults; Scott can change D-P1 by datapack and D-P2
+by config. The Phase 2 readings (D-P12 to D-P20) are game design or readings of the spec's wording; all their numbers
+are data (`threat_coefficients/`, `trait_modifiers/`). The Phase 3a readings (D-P21 to D-P25) are the same kind; their
 numbers are data too (`threat_coefficients/` `strategy`, `trait_modifiers/`, `strategy_weights/`). The Phase 3b
 readings (D-P26 to D-P31) likewise: all sizes are data (`threat_coefficients/` `effects`). The one that changes play
 most is D-P29 (Opportunist and Hegemonic factions may press Neutral neighbours); it is one data value to undo. The
 Phase 3c readings (D-P32 to D-P39) likewise: all sizes are data (`treaties/`), and config `power.vassals` switches
-treaties of submission off.
+treaties of submission off. Phase 4 changed no reading and no number (design 15.6).
