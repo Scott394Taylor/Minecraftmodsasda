@@ -76,7 +76,8 @@
   and Hegemonic act on weaker or distracted neighbours, which are rarely threats. Reading: every significant or severe
   threat weighs all seven; a faction that is no threat but is a neighbour (proximity 0.30 or more) that the observer
   outweighs at least 1.5 times or that is distracted weighs only Opportunist and Hegemonic, and needs a score of 0.25
-  (design 12.1). Only AI factions choose; a player decides for their own faction. Game design.
+  (design 12.1). Only AI factions choose; a player decides for their own faction. Game design. Since D-P40 a runaway
+  leader that is no threat weighs Balance as well, with the same minimum score (design 12.6).
 - **D-P22 Who sees a stance.** The own faction's panel names another faction's strategy toward it from trade-agreement
   intelligence up, the level that already shows the trend (D-P15); below that it says only that a response was chosen
   (design 12.5). Game design.
@@ -154,6 +155,27 @@
   the stronger (`AiDiplomacy.tributeFits`); a demand backed by force goes through an ultimatum or a war (design 14.2,
   14.4). With the shipped data, hostile factions do not accept a tribute treaty at the table, so a hostile Hegemon
   gets submission through war and a bandwagoner keeps paying Phase 3b's standing tribute.
+
+## Scott's decision (Phase 4)
+
+- **D-P40 Runaway leader (Scott, 2026-12-07 00:29:50Z, decision card).** Question: "Should AI factions gang up on a
+  far-ahead leader even if it is distant and peaceful?" Chosen option: "Add a runaway-leader rule". Consequence: "Any
+  faction far ahead of all others draws balancing and coalitions from those who know it, even if distant and peaceful,
+  including a strong peaceful player." It answers the Phase 4 question (R-P23). Built in PR 58, version
+  0.36.0-power4 (design 12.6): a faction that an observer estimates strongest is a runaway leader once it is 1.5 times
+  the next strongest faction the observer knows (the observer's own BoP included), with the full pull from 2.5 times;
+  the observer must know a third faction; Balance is then a candidate toward it even when it is no threat (score at
+  least 0.25), and a player's faction can be the leader. The 1.5 and 2.5 thresholds and the third-faction requirement
+  are game balance (data `threat_coefficients/` `strategy.runawayFrom`, `runawayFull`; `runawayFrom` 0 switches the
+  rule off). Before and after: design 15.7.
+  - **Coalition-treaty relief (a reading, flagged: Scott may reverse it).** Not part of the card. A reading of spec 04
+    section 4 ("more Defensive Pacts and Alliances among others") and game balance: two factions that both follow
+    Balance toward the same third faction need one standing tier less for a defensive pact (Cordial instead of
+    Friendly) and an alliance (Friendly instead of Allied). Prerequisite treaties still apply (a defensive pact still
+    needs a non-aggression pact); a player's proposals get no relief, since a player has no strategy records. It
+    applies to any common Balance, so it also affects coalitions against a threatening leader (R-P24). Added because
+    the soak with the rule alone showed balancing but no coalition (design 13.3, 15.7). To undo it, empty
+    `effects.coalition.relief` in `threat_coefficients/`.
 
 ## Risks
 
@@ -241,21 +263,27 @@
   does to small purses (R-P18), is a Phase 4 soak question. Phase 4: no treaty of submission and no revolt in the
   soak (R-P25); still a question for play.
 
-- **R-P23 A leader that is distant and peaceful draws no balancing (Phase 4 finding).** Spec 04 section 4's table
-  says a runaway leader draws a "Balancing coalition". In the soak (design 15.5) the merchant republic started at BoP
-  87.92 to 92.96 against at most 63.73 and drew no coalition and no Balance in any seed. Spec 04's threat formula
-  (section 2.2; design 11.1) weighs power only 0.30: with proximity 0.0 (its lands touched nobody, its capital beyond
-  the capital term's 80 chunks) and intent at most 0.2079, its threat stayed at 0.4542 or below, under the
-  significant level 0.45 for every observer but one, and strategies are chosen only toward significant threats. That
-  one observer chose Seclusion (31 days), the fits' answer to a distant threat (design 12.2). This is Walt's balance
-  of threat (ground-truth section 3), not the table's wording. Question for Scott below; default kept: balancing
-  follows threat.
+- **R-P23 A leader that is distant and peaceful draws no balancing (Phase 4 finding). Resolved by D-P40.** Spec 04
+  section 4's table says a runaway leader draws a "Balancing coalition". In the soak (design 15.5) the merchant
+  republic started at BoP 87.92 to 92.96 against at most 63.73 and drew no coalition and no Balance in any seed. Spec
+  04's threat formula (section 2.2; design 11.1) weighs power only 0.30: with proximity 0.0 (its lands touched nobody,
+  its capital beyond the capital term's 80 chunks) and intent at most 0.2079, its threat stayed at 0.4542 or below,
+  under the significant level 0.45 for every observer but one, and strategies are chosen only toward significant
+  threats. That one observer chose Seclusion (31 days), the fits' answer to a distant threat (design 12.2). This is
+  Walt's balance of threat (ground-truth section 3), not the table's wording. Question for Scott below; default kept
+  until D-P40: balancing follows threat. Outcome: Scott chose to add a runaway-leader rule (D-P40, design 12.6). With
+  it the merchant republic drew 283 Balance strategy-days (0 before) in the same seeds, but still no coalition: its
+  runaway window was shorter than the pact ladder (design 15.7).
 - **R-P24 Coalitions are rare and short (Phase 4 finding).** A leader that is a threatening neighbour (the sultanate:
   threat up to 0.6782, 9 observers threatened at once) drew 680 Balance strategy-days in seed 1, but only 2
   coalitions, of at most 2 members and 20 coalition-days, and none in seeds 2 and 3, because a coalition needs its
   members linked by an alliance or defensive pact (D-P30, design 13.9). Watch in play. Possible tuning if play shows
   too few: count other treaty links, or give more value to pacts between factions that share a threat (design 13.3,
-  `threat_coefficients/` `effects`). Not changed.
+  `threat_coefficients/` `effects`). Not changed. After D-P40: the coalition-treaty relief (design 13.3) lets factions
+  that balance against the same target sign a defensive pact at Cordial and an alliance at Friendly. With the rule
+  and the relief the sultanate still drew 2 coalitions (seed 1), but they lasted 77 coalition-days (20 before) with
+  up to 3 members (2 before) (design 15.7). Coalitions against a distant leader still need the pact ladder (a
+  non-aggression pact, then a defensive pact), which took longer than the merchant republic's lead lasted.
 - **R-P25 Treaties of submission do not arise from the AI alone (Phase 4 finding).** No faction chose Bandwagon in 3
   seeds x 200 days of either soak, so the AI put no tribute treaty forward (D-P39) and no vassal treaty came from a
   war or ultimatum; no vassal revolted. They need a very weak faction (perceived share from 0.75) or one with a low
@@ -265,10 +293,12 @@
 
 ## Questions for Scott (none blocking)
 
-- **Should a runaway leader draw balancing regardless of distance and intent? (Phase 4, R-P23.)** Spec 04 section 4
-  says a runaway leader draws a "Balancing coalition". As built, factions balance against threat (power, proximity,
-  offense and intent; design 11.1), so a leader far ahead that is distant and peaceful draws none (design 15.5). A
-  new rule could make a large lead a reason to balance on its own. Default kept: balancing follows threat, as now.
+- **Should a runaway leader draw balancing regardless of distance and intent? (Phase 4, R-P23.) Answered on
+  2026-12-07: Scott chose to add the rule (D-P40).** Spec 04 section 4 says a runaway leader draws a "Balancing
+  coalition". As built, factions balance against threat (power, proximity, offense and intent; design 11.1), so a
+  leader far ahead that is distant and peaceful draws none (design 15.5). A new rule could make a large lead a reason
+  to balance on its own. Default kept until the answer: balancing follows threat. Built as design 12.6; the
+  coalition-treaty relief that came with it is a reading Scott may reverse (D-P40).
 
 Otherwise none new. The three open decisions above use the spec's defaults; Scott can change D-P1 by datapack and D-P2
 by config. The Phase 2 readings (D-P12 to D-P20) are game design or readings of the spec's wording; all their numbers
@@ -277,4 +307,6 @@ numbers are data too (`threat_coefficients/` `strategy`, `trait_modifiers/`, `st
 readings (D-P26 to D-P31) likewise: all sizes are data (`threat_coefficients/` `effects`). The one that changes play
 most is D-P29 (Opportunist and Hegemonic factions may press Neutral neighbours); it is one data value to undo. The
 Phase 3c readings (D-P32 to D-P39) likewise: all sizes are data (`treaties/`), and config `power.vassals` switches
-treaties of submission off. Phase 4 changed no reading and no number (design 15.6).
+treaties of submission off. Phase 4's first run changed no reading and no number (design 15.6); D-P40 then added the
+runaway-leader rule and the coalition-treaty relief, both data (`threat_coefficients/` `strategy.runawayFrom`,
+`runawayFull`, `effects.coalition.relief`), with before and after in design 15.7.

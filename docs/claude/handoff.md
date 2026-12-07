@@ -1,4 +1,4 @@
-# Handoff: where each addon stands (2026-12-07, updated 00:25 UTC)
+# Handoff: where each addon stands (2026-12-07, updated 01:15 UTC)
 
 Written at 09:40 UTC for a move to local Claude Code; that move was reversed and the cloud project thread for the
 Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 PR opened). A local session can pick up at any time. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.35.0-power3c (BoP Phase 3c, tribute and vassal treaties, PR #57) | 0.6.1-tools (no Government yet) | #58: BoP Phase 4 soak (tests and docs only, version stays 0.35.0-power3c) | Specs 05-08 from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.35.0-power3c (BoP Phase 3c, tribute and vassal treaties, PR #57) | 0.6.1-tools (no Government yet) | #58: BoP Phase 4 soak plus D-P40 runaway-leader rule and coalition-treaty relief (0.36.0-power4; spec 04 complete once it merges) | Spec 05 Outposts, then 06-08, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -266,16 +266,23 @@ check every addon still needs.
   the diplomacy pillar. Save `Treaty.lord`, `paidDay`, `GovState.tributeDue` (schema stays 2); config `power.vassals`.
   Tests: `SubordinationTest` (7), 476 unit tests; GameTest `PowerStrategyGameTests` (batch `colonynations_power`)
   runs the spec's two strategy tests on the real server. All sizes are game balance.
-- Open: PR #58, Balance of Power Phase 4, the 200-day soak (tests and docs only; version stays 0.35.0-power3c),
-  power design section 15, R-P23..R-P25. `FactionSoakTest#twoHundredDaysBalanceOfPowerWithAHeadStart` runs spec 04's
-  pipeline in the soak (3 seeds x 200 days x 10 AI factions, one given 2,000 emeralds and 60 more people on day 0,
-  soak choices). Found: a leader that is distant and peaceful draws no coalition (threat follows proximity and intent
-  as well as power); a threatening neighbour draws Balance from many but only 2 short coalitions in one seed; no
-  faction bandwagoned, so no tribute or vassal treaty arose from the AI alone; with the pipeline wars fell (2 declared
-  against 4) and treaties rose (115 against 109); worst Balance of Power day after day 1 14.69 ms. No tuning change.
-  One question for Scott (risks-and-questions): should a runaway leader draw balancing regardless of distance and
-  intent? Default kept: balancing follows threat. With it spec 04 is complete.
-- Next: specs 05 to 08 from the Phase 0 plans in the cloud project's shared notes folder
+- Open: PR #58, Balance of Power Phase 4, the 200-day soak plus D-P40 (version 0.36.0-power4), power design section
+  15, R-P23..R-P25. `FactionSoakTest#twoHundredDaysBalanceOfPowerWithAHeadStart` runs spec 04's pipeline in the soak
+  (3 seeds x 200 days x 10 AI factions, one given 2,000 emeralds and 60 more people on day 0, soak choices). Found: a
+  leader that is distant and peaceful draws no coalition (threat follows proximity and intent as well as power); a
+  threatening neighbour draws Balance from many but only 2 short coalitions in one seed; no faction bandwagoned, so no
+  tribute or vassal treaty arose from the AI alone; with the pipeline wars fell (2 declared against 4) and treaties
+  rose (115 against 109); worst Balance of Power day after day 1 14.69 ms. No tuning change in that first run. Scott
+  answered its question (should a runaway leader draw balancing regardless of distance and intent?) on 2026-12-07
+  00:29:50Z: "Add a runaway-leader rule" (D-P40). PR #58 now also adds it (power design 12.6: a faction an AI observer
+  estimates at 1.5 times the next strongest it knows, full from 2.5 times, draws Balance even when distant and
+  peaceful, a player's faction included) and the coalition-treaty relief (design 13.3: factions balancing the same
+  third faction need one standing tier less for a defensive pact or alliance; a reading Scott may reverse). After
+  (design 15.7): Balance toward the distant leader 0 -> 283 strategy-days, still no coalition against it (its lead
+  fades before the pact ladder); coalition-days against the threatening sultanate 20 -> 77, up to 3 members.
+  Historical Basis section 16 gains "Balancing a runaway leader (D-P40)" (B19, B20). Spec 04 is complete once PR #58
+  merges.
+- Next: spec 05 Outposts, then 06 to 08, from the Phase 0 plans in the cloud project's shared notes folder
   (`notes/factions-plans/`: 05 outposts, 06 emerald economy, 07 religion, 08 capitals; not in the repo).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites

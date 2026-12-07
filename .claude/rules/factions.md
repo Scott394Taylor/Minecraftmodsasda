@@ -403,9 +403,9 @@ paths:
   `PowerService.testProximity` pins proximity 0.7 for its pairs.
   Merged as PR #57 (merge d4b0eaa, 2026-12-07 ~00:05 UTC, CI green: the GameTest's weak faction had BoP 1.42 against
   53.38, threat 0.864, chose Bandwagon).
-- Balance of Power Phase 4 (soak, PR #58; tests and docs only, version stays 0.35.0-power3c): design section 15,
-  R-P23..R-P25, one question for Scott (should a runaway leader draw balancing regardless of distance and intent;
-  default kept: balancing follows threat). Only `FactionSoakTest` changed: new overload `run(seed, days, events,
+- Balance of Power Phase 4 (soak plus D-P40, PR #58, 0.36.0-power4): design section 15, R-P23..R-P25, one question
+  for Scott (should a runaway leader draw balancing regardless of distance and intent), answered by D-P40 (below).
+  The first run changed only `FactionSoakTest`: new overload `run(seed, days, events,
   forcedWars, territory, power, headStart)`; `power` runs at the end of each day `PowerDay.run`, `ThreatDay.runFull`,
   `StrategyDay.run`, `StrategyEffects.day` + drives into `TerritoryInputs.balanceOfPower`, `Coalitions.run` (as
   `PowerService` after the government day) and `Subordination.day` right after `AiDiplomacy.day` (as
@@ -423,8 +423,22 @@ paths:
   once, Balance 680 strategy-days in seed 1, 2 coalitions (2 members, 20 coalition-days) in seed 1 only, first on day
   200 in all 3 seeds. No Bandwagon anywhere, so no tribute/vassal treaty, no revolt. Pipeline off/on: wars declared
   4/2, battles 13/0, treaties 109/115, hostile pairs on day 200 4/2. Pipeline cost 676.38 ms over 600 days (merchant
-  runs), worst day after day 1 14.69 ms (sultanate seed 1). No tuning change (design 15.6). Spec 04 is complete.
-- Next: specs 05 to 08 (Phase 0 plans in the cloud project's shared notes folder `notes/factions-plans/`, not in
-  the repo).
+  runs), worst day after day 1 14.69 ms (sultanate seed 1). No tuning change in that run (design 15.6).
+- D-P40 (Scott, decision card 2026-12-07 00:29:50Z, "Add a runaway-leader rule"; also in PR #58, version 0.36.0-power4):
+  design 12.6. The faction an AI observer estimates strongest is a runaway leader at R = clamp((perceived / rival -
+  1.5) / (2.5 - 1.5)), rival = max(next-highest perceived BoP it knows, its own BoP), only if it knows a third
+  faction; Balance fit toward a threat max(T, R) x ..., toward a non-threat R x ...; such a pair needs score >= 0.25;
+  partners include a contact that also sees B as runaway; a player can be the leader; `StrategyRecord.runaway` saved;
+  command label "a runaway leader"; `strategy.runawayFrom` 0 switches it off. Shared threat (13.3) also counts two
+  factions balancing the same runaway leader. Coalition-treaty relief (a reading of spec 04 section 4, flagged to
+  Scott, may be reversed): factions that both Balance toward the same third faction need one standing tier less for
+  a defensive pact or alliance (`effects.coalition.relief`; `ProposalEvaluator.required`); prerequisites still
+  apply; player proposals get none. Soak after (design 15.7): merchant republic Balance 0 -> 283 strategy-days, still
+  no coalition (its lead fades before the non-aggression then defensive pact ladder); sultanate coalition-days 20 ->
+  77, most members 2 -> 3. Historical Basis section 16 subsection "Balancing a runaway leader (D-P40)" (B19 Crowe
+  1907, B20 Lesaffer 2014; thresholds, third faction and relief are game balance). Spec 04 is complete once PR #58
+  merges.
+- Next: spec 05 Outposts, then 06 to 08 (Phase 0 plans in the cloud project's shared notes folder
+  `notes/factions-plans/`, not in the repo).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

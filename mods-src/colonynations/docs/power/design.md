@@ -233,10 +233,11 @@ The Statistics tab gains a Balance of Power block:
   and a player's faction can receive tribute (R-P15); vassals in the diplomacy pillar; the spec's two strategy tests
   as GameTests (`PowerStrategyGameTests`, 14.8).
 - **Phase 4, balance and soak**: built, section 15. 200 days, 10 factions, one with a large economic head start
-  (`FactionSoakTest`, tests and docs only): whether a balancing coalition forms, strategies chosen, wars, treaties,
-  tick cost. No tuning change; the findings are R-P23 to R-P25. The spec's GameTests for error bands (Phase 2), the
-  weak faction that bandwagons or seeks a protector, and Honor-bound factions that never break treaties (Phase 3c)
-  already run. Spec 04 is complete.
+  (`FactionSoakTest`): whether a balancing coalition forms, strategies chosen, wars, treaties, tick cost. The findings
+  are R-P23 to R-P25. By Scott's decision D-P40 (2026-12-07) it also adds the runaway-leader rule (section 12.6) and
+  the coalition-treaty relief (13.3), version 0.36.0-power4; before and after in 15.7. The spec's GameTests for error
+  bands (Phase 2), the weak faction that bandwagons or seeks a protector, and Honor-bound factions that never break
+  treaties (Phase 3c) already run. Spec 04 is complete once PR 58 merges.
 
 ## 10. Perception (Phase 2; spec 04 section 2.1; `power/perception`)
 
@@ -397,7 +398,7 @@ common in multipolar" systems).
 
 | Strategy | Id | Spec 04 meaning | Chosen toward |
 |---|---|---|---|
-| Balance | `balance` | alliances against the threat, arming; a very weak faction seeks a protector | a threat |
+| Balance | `balance` | alliances against the threat, arming; a very weak faction seeks a protector | a threat or a runaway leader (12.6) |
 | Bandwagon | `bandwagon` | align with the threat: tribute, vassalage, favourable trade | a threat |
 | Buck-pass | `buck_pass` | let a third party face the threat | a threat |
 | Opportunist | `opportunist` | strike a weakening or distracted neighbour | a threat or an opportunity |
@@ -408,7 +409,9 @@ common in multipolar" systems).
 Pairs (reading D-P21): every AI faction A takes every faction B whose threat to A is significant or severe (level 1 or
 2, section 11.5), and every B that is no threat but is a neighbour (proximity 0.30 or more) that A outweighs
 (superiority above 0) or that is distracted (above 0). A threat pair weighs all seven; an opportunity weighs only
-Opportunist and Hegemonic and needs a score of 0.25 or more, else A does nothing about B.
+Opportunist and Hegemonic and needs a score of 0.25 or more, else A does nothing about B. Since D-P40 A also takes a B
+that is no threat but that A sees as a runaway leader: such a pair weighs Balance as well, with the same minimum score
+of 0.25 (section 12.6).
 
 ### 12.2 Fit to the situation
 
@@ -425,12 +428,13 @@ proximity, i the intent, own A's exact BoP and P B's BoP as A estimates it. Game
 | lowBop | clamp(1 - own / 40) |
 | advantage | clamp(2 x (1 - r)): 1 while A is at least as strong |
 | distraction | 1 when B is at war with a third faction; else 0.5 when B's 30-day trend falls (shown from trade-agreement intelligence up, D-P15); else 0 |
-| partners | A has an ally or defensive-pact partner other than B, or a contact (a relation) that also feels B as a significant threat |
+| partners | A has an ally or defensive-pact partner other than B, or a contact (a relation) that also feels B as a significant threat or also sees B as a runaway leader (12.6) |
 | others exposed | another faction closer to B than A (higher proximity) feels B as a significant threat |
+| runaway R | how far B runs ahead of every other faction A knows, 0..1; 0 unless B is a runaway leader in A's eyes (section 12.6, D-P40) |
 
 | Strategy | fit |
 |---|---|
-| Balance | T x (1 - w) x (0.6 + 0.4 x partners) |
+| Balance | toward a threat: max(T, R) x (1 - w) x (0.6 + 0.4 x partners); toward a faction that is no threat: R x (1 - w) x (0.6 + 0.4 x partners) |
 | Bandwagon | T x max(w, 0.5 x lowBop) x (0.5 + 0.5 p) |
 | Buck-pass | others exposed ? T x (1 - p) : 0 |
 | Opportunist | p x distraction x advantage |
@@ -504,8 +508,9 @@ Unit test `StrategyTest#anHonourBoundFactionNeverBreaksATreatyToChangeStrategy`.
 Each dawn right after the threats (section 11.4), from the same run's full threat list: every AI faction with a
 government (player factions decide for themselves), every pair of section 12.1. Saved in `WorldState.strategies`
 (key `observer|target`, record `version` 1: strategy, since day, threat at choice, day, threat, score, threat or
-opportunity, protector, every candidate's score and every fit, blocked) and `WorldState.strategiesDay`; schema stays
-2. A pair no longer worked out ends its strategy. An error keeps yesterday's and is logged (at most 5 times).
+opportunity, protector, every candidate's score and every fit, blocked; since D-P40 also the runaway factor, 12.6) and
+`WorldState.strategiesDay`; schema stays 2. A pair no longer worked out ends its strategy. An error keeps yesterday's
+and is logged (at most 5 times).
 
 `StrategyChangedEvent(observer, target, oldStrategy, newStrategy, score)` fires for every change, a new strategy
 (old null) and an end (new null); not on the first run ever (`strategiesDay` -1), so loading an old world announces
@@ -524,6 +529,70 @@ below that "Northmark has chosen a response to you". Config `power.strategies` (
 Commands: `/colonynations power strategies <faction>` (each target, strategy, score, since) and
 `/colonynations power strategy <observer> <target>` (worked out now: weight x traits x fit = score for every
 candidate, what was blocked and why).
+
+### 12.6 Runaway leader (D-P40)
+
+Spec 04 section 4: "A runaway leader (BoP far above others): balancing coalition forms against it; more Defensive
+Pacts and Alliances among others." Under the threat rule alone a leader far ahead that is distant and peaceful drew
+no Balance in the Phase 4 soak (15.5, R-P23). Scott decided on 2026-12-07 to add a runaway-leader rule (D-P40): "Any
+faction far ahead of all others draws balancing and coalitions from those who know it, even if distant and peaceful,
+including a strong peaceful player." The rule is a simplification chosen for game play; it departs from Walt's balance
+of threat (ground-truth section 3). Its historical background is in Historical Basis section 16, "Balancing a runaway
+leader (D-P40)".
+
+The rule (`StrategyDay.Index.runaways`, `Strategies.runaway`, `Strategies.fits`):
+
+```
+B is a runaway leader in A's eyes only when B is the faction A estimates strongest (perceived BoP from A's threat
+records) and A knows at least one faction besides B
+rival = max(the next-highest perceived BoP among the other factions A knows, A's own exact BoP)
+R     = clamp((perceived(B) / rival - runawayFrom) / (runawayFull - runawayFrom))      runawayFrom 1.5, runawayFull 2.5
+R     = 1 when rival is 0; R = 0 when the rule is off (runawayFrom 0)
+```
+
+- **Thresholds.** 1.5 times and 2.5 times are game balance, data in `threat_coefficients/default.json` `strategy`
+  (`runawayFrom`, `runawayFull`; generated by `tools/textgen/power.py`, schema updated). `runawayFrom` 0 switches the
+  rule off.
+- **A third faction.** With only B known, B is a stronger neighbour, not the leader of a field: R is 0.
+- **Fit** (12.2). Toward a threat Balance takes max(T, R); toward a faction that is no threat it takes R alone, so the
+  pull grows smoothly from 1.5 times (at exactly 1.5 times it is 0). The other fits are unchanged.
+- **Candidates.** Toward a faction that is no threat: Opportunist and Hegemonic when it is an opportunity (12.1, as
+  before), and Balance when R is above 0. Such a pair needs a score of at least 0.25 (`opportunityMin`, the same
+  minimum as an opportunity), else A does nothing about B.
+- **Partners** (12.2) also counts a contact (a relation) that also sees B as a runaway leader.
+- **Players.** A player's faction can be the runaway leader (the targets include every known faction); only AI
+  factions choose (D-P21).
+- **Save.** `StrategyRecord` gains `runaway` (0..1, saved; old saves read 0). `threatPair` stays false for a runaway
+  pair.
+- **Command.** `/colonynations power strategies <faction>` shows such a pair as "a runaway leader" (lang
+  `colonynations.command.power.pair_runaway`), next to "a threat" and "an opportunity".
+- **Effects.** Balance toward a runaway leader works like any Balance (13.1): armament = threat x 1.0 with its real,
+  lower threat (about 0.4 for a distant leader), the opposed treaty value toward the leader (13.3), and coalitions
+  (13.9) by the same rule. Two factions that both balance against the same runaway leader share it as a common threat
+  (13.3), and a defensive pact or alliance between them needs one standing tier less (the coalition-treaty relief,
+  13.3).
+
+Unit test `StrategyTest#theRunawayFactorGrowsFromOneAndAHalfToTwoAndAHalfTimes`: 59 against 40 (1.475 times) gives 0,
+80 against 40 (2 times) 0.5, 120 against 40 1, a rival of 0 gives 1. Balance fit toward a faction that is no threat
+with R 1: 0.6; with R 0.25 (threat 0.4): 0.15; no R and no threat: 0. Toward a threat with T 0.5: R 0.25 gives 0.3, R
+1 gives 0.6. Off at `runawayFrom` 0.
+
+**Worked example** (unit test `StrategyTest#aRunawayLeaderDrawsBalanceEvenWhenDistantAndPeaceful`). Three monarchies:
+a at BoP 30, b at 90, c at 30. a knows b (perceived 90; threat 0.225 = 0.30 x power ratio 0.75, proximity 0, intent
+0, level low) and c (perceived 30).
+
+- rival = 30 (c, and a's own 30); 90 / 30 = 3 times, so R = 1.
+- w = 0 (power ratio 0.75). Balance = 1.5 (monarchy weight, 12.3) x 1 x (1 - 0) x 0.6 (no partners) = **0.9**.
+  Balance is the only candidate; it is not "seeking a protector"; the record keeps `runaway` 1 through a save round
+  trip.
+- Only b known: nothing. c at 64 (b is 1.41 times c): nothing. c at 45 (2 times): R = 0.5, Balance **0.45**.
+- With a relation a-c and c also seeing b as a runaway leader: partners, Balance 1.5 x 1 x 1.0 = **1.5**.
+- a and c both balance against b: shared threat 0.225 (13.3). The relief applies: a defensive pact between them needs
+  Cordial, an alliance Friendly; a non-aggression pact still needs Neutral (unchanged). With a defensive pact a-c they
+  form a coalition [a, c] against b (13.9).
+- b made a player's faction: still balanced against. The rule off (`runawayFrom` 0): nothing.
+
+The soak before and after the rule is in 15.7.
 
 ## 13. Strategy effects and coalitions (Phase 3b; spec 04 section 4 and Rule 9; `power/strategy/StrategyEffects`, `Coalitions`)
 
@@ -609,7 +678,10 @@ the leader falling: +5 for either side; a believed 70 (ratio 0.64): none; the on
 ### 13.3 Treaties and opinion: the common threat
 
 Shared threat of A and B = the largest min(threat C poses to A, threat C poses to B) over every third faction C both
-perceive as a significant or severe threat (`StrategyEffects.sharedThreat`).
+perceive as a significant or severe threat (`StrategyEffects.sharedThreat`, `sharedThreats`). Since D-P40 it also
+counts a runaway leader C that A and B both follow Balance toward (12.6): the min of their two records' threat (0.225
+in the worked example of 12.6). It raises pact value (security x shared threat, below) and drives the "Common enemy"
+opinion drift like any shared threat.
 
 Added to V_goals when A judges a treaty with B (`Diplomacy.evaluate` for a player's proposal, `AiDiplomacy.value`
 between AI factions); security, peace and trade are the treaty's own factors (`treaties/*.json`):
@@ -626,6 +698,17 @@ between AI factions); security, peace and trade are the treaty's own factors (`t
 seeking a protector against C (threat 0.7) and B stronger: the defensive pact is worth 4.0 + 8 x 0.7 x 0.5 = 6.8.
 This is how Balance "seeks alliances against the threat; signs Defensive Pacts" and how a weak faction "seeks a
 protector" (D-P25): the AI's own treaty rounds propose what is now worth more; nothing is forced.
+
+**Coalition-treaty relief (D-P40).** When both sides follow Balance toward the same third faction (any Balance, toward
+a threat or a runaway leader; `StrategyEffects.commonBalance`), a treaty listed in `effects.coalition.relief` needs one
+standing tier less: a defensive pact Cordial instead of Friendly, an alliance Friendly instead of Allied
+(`ProposalEvaluator.required`, through `ProposalEvaluator.Context.commonBalance()`, default false). Shipped list
+`["defensive_pact", "alliance"]`; an empty list switches the relief off. Prerequisite treaties still apply (a
+defensive pact still needs a non-aggression pact), and the daily withdrawal check (two tiers below the treaty's own
+standing) is unchanged. A player has no strategy records, so a player's proposals get no relief. This is a reading of
+spec 04 section 4 ("more Defensive Pacts and Alliances among others") and game balance, added because the soak with
+the runaway rule alone showed balancing but no coalition (15.7). It also applies between factions that balance
+against a threatening leader (R-P24). Flagged to Scott as a reading he may reverse (D-P40).
 
 **Opinion drift.** Spec 04 section 4: "A shared threat: former rivals become friendlier: Opinion drift up". Every
 pair with a relation carries a "Common enemy" opinion modifier that moves by at most 0.5 a day toward 20 x shared
@@ -709,7 +792,9 @@ Spec 04 section 4: "A runaway leader (BoP far above others): balancing coalition
 Pacts and Alliances among others." Definition (D-P30): the factions that follow Balance toward the same target,
 grouped by the alliances and defensive pacts running among them (connected groups); a group of at least 2
 (`effects.coalition.minMembers`) is a coalition against that target. Found each dawn (`Coalitions.run`), saved with
-an id that is kept while the group shares a member with the day before.
+an id that is kept while the group shares a member with the day before. Since D-P40 the target may also be a runaway
+leader (12.6), and factions that balance against the same target sign the treaties in `effects.coalition.relief`
+(defensive pact, alliance) one standing tier sooner (the coalition-treaty relief, 13.3).
 
 `CoalitionFormedEvent(coalitionId, targetId, memberIds)` (spec 04 public API "Coalition formed") fires once per new
 coalition, with a ledger entry; not on the module's very first run in a world. Membership changes and endings are
@@ -921,8 +1006,10 @@ intact after an AI decision; tribute on day 30: 12.2 of funds 244.0 (5%); the va
 
 Spec 04 deliverable 6: "200 in-game days, 10 factions. One faction is given a large economic head start. Report
 whether a balancing coalition forms against it, which strategies were chosen, wars, treaties, and tick cost." Phase 4
-adds this soak to `FactionSoakTest` (the pure soak of spec 02, the government phases and spec 03) and changes no mod
-code: the version stays 0.35.0-power3c. No tuning change was made (15.6).
+adds this soak to `FactionSoakTest` (the pure soak of spec 02, the government phases and spec 03). Its first run
+changed no mod code and no size (15.6). Sections 15.1 to 15.6 are the record of that run, before the runaway-leader
+rule. Scott then decided on 2026-12-07 to add the rule (D-P40, section 12.6); with it and the coalition-treaty relief
+(13.3) the version is 0.36.0-power4, and the run after the rule is in 15.7.
 
 ### 15.1 What runs each day, and in which order
 
@@ -1050,14 +1137,16 @@ time slices) took at worst 122.95, 105.31 and 110.03 ms after day 1 in the merch
    0.4542) reached the significant level (0.45) for one observer only, in seed 2, and strategies are chosen only
    toward significant threats (12.1). That observer chose Seclusion (31 days): at proximity 0 Seclusion's fit,
    T x (1 - p), is the whole threat, and Balance's fit is no more than that (12.2). Spec 04 section 4 says of a
-   runaway leader: "Balancing coalition forms against it". With this leader it does not (R-P23, and a question for
-   Scott in [risks-and-questions.md](risks-and-questions.md)).
+   runaway leader: "Balancing coalition forms against it". With this leader it did not (R-P23). Scott decided on
+   2026-12-07 to add a runaway-leader rule (D-P40 in [risks-and-questions.md](risks-and-questions.md), section 12.6);
+   the run with it is in 15.7.
 2. **A leader that is a threatening neighbour draws Balance from many, but coalitions stay rare and short.** In seed
    1 the sultanate's threat reached 0.6782 (severe from 0.65), with proximity up to 0.6 and intent up to 0.9203; 9
    observers felt it as a significant threat at once, and they spent 680 strategy-days balancing against it (and 305
    in Seclusion, 160 accommodating it). Yet only 2 coalitions formed against it, of at most 2 members and 20
    coalition-days in all, and none in seeds 2 and 3. A coalition is balancers bound by alliances or defensive pacts
    among themselves (13.9, D-P30); balancers without such treaties are no coalition, however many they are (R-P24).
+   For the run after D-P40 and the coalition-treaty relief, see 15.7.
 3. **No faction bandwagoned, so the AI made no tribute or vassal treaty.** In 3 seeds x 200 days of either soak,
    Bandwagon was never chosen, no tribute treaty or vassal treaty was signed and no vassal revolted. Bandwagon needs
    a very weak faction (a perceived share from 0.75) or a low own BoP, facing a significant threat (12.2); in the
@@ -1079,14 +1168,15 @@ time slices) took at worst 122.95, 105.31 and 110.03 ms after day 1 in the merch
    1); the two worst days fell in seed 1, the first runs of the pipeline in the test. In seeds 2 and 3 the worst day
    took 1.30 to 1.57 ms. Every run stayed under the soak's 50 ms limit.
 
-### 15.6 Tuning: none made
+### 15.6 Tuning: none made in the first run
 
-No size was changed, so the roadmap's "tuning changes listed with before and after" lists none. Why:
+In the first run no size was changed. Why:
 
 - What the soak found follows the rules as designed, not a size out of range. A distant, peaceful leader is no
   threat under the balance of threat (11.1), and a coalition needs treaty links by definition (13.9). Making a
   runaway leader draw balancing whatever its distance and intent would be a new rule, a design choice for Scott, not
-  a tuning; default kept: balancing follows threat.
+  a tuning. Scott decided on 2026-12-07 to add that rule (D-P40, section 12.6); the change and its before and after
+  are in 15.7.
 - The one earlier risk the soak could measure did not show: with the pipeline there were fewer wars, not more
   (R-P17). R-P21 and R-P22 (vassal cascades, revolts, tribute against small purses) stay unmeasured, because no
   treaty of submission arose (R-P25).
@@ -1094,5 +1184,59 @@ No size was changed, so the roadmap's "tuning changes listed with before and aft
   distance), so sizes tuned to it alone could mislead play.
 
 The sizes D-P23, D-P27 and D-P33 left "to be tuned in Phase 4" stay as shipped. The findings are listed as R-P23 to
-R-P25 in [risks-and-questions.md](risks-and-questions.md), with one question for Scott; R-P24 names the levers if play
-shows coalitions too rare.
+R-P25 in [risks-and-questions.md](risks-and-questions.md). The question they raised for Scott is answered by D-P40;
+R-P24 names the levers if play shows coalitions too rare.
+
+### 15.7 After the runaway-leader rule (D-P40)
+
+Tuning changes, with before and after (the roadmap's exit criterion): the runaway-leader rule (12.6; new data
+`strategy.runawayFrom` 1.5 and `strategy.runawayFull` 2.5) and the coalition-treaty relief (13.3; new data
+`effects.coalition.relief` `["defensive_pact", "alliance"]`). No existing size changed. Same seeds 1 to 3, 200 days, 10
+AI factions; "before" is the run of 15.4 (PR 58 commit 5523e32).
+`FactionSoakTest#twoHundredDaysBalanceOfPowerWithAHeadStart` now also asserts that the merchant republic draws Balance.
+
+The merchant republic ahead (distant, peaceful), pipeline on, sums over the 3 seeds:
+
+| | Before | After |
+|---|---|---|
+| Balance strategy-days toward the leader | 0 | 283 (seeds 13 / 218 / 52) |
+| Seclusion strategy-days toward it | 31 | 19 |
+| Coalitions against the leader | 0 | 0 |
+| Coalitions against others | 8 | 6 |
+| Treaties signed | 115 | 113 |
+| Wars declared | 2 | 1 |
+| Hostile pairs on day 200 | 2 | 2 |
+| Days the leader ranks first | 301 | 302 |
+| Highest threat from it | 0.4542 | 0.4531 |
+| Pipeline time in ms: total, worst day after day 1 | 676.38, 6.05 | 714.69, 5.94 |
+
+The sultanate ahead (a threatening neighbour), pipeline on, sums over the 3 seeds:
+
+| | Before | After |
+|---|---|---|
+| Balance strategy-days toward the leader | 786 (680 / 0 / 106) | 848 (686 / 23 / 139) |
+| Seclusion, Accommodate strategy-days toward it | 305, 252 | 359, 243 |
+| Coalitions against the leader | 2 (seed 1) | 2 (seed 1) |
+| Coalition-days against the leader | 20 | 77 |
+| Most members against the leader | 2 | 3 |
+| Coalitions against others | 6 | 5 |
+| Treaties signed | 118 | 125 |
+| Pipeline time in ms: total, worst day after day 1 | 503.07, 14.69 | 505.25, 2.23 |
+
+Without the pipeline nothing changed with the same seeds: wars declared 4 (13 battles), treaties 109, hostile pairs
+4. The worst whole soak day (the merchant republic's runs, every module) took 145.56 ms in seed 1 (122.95 before):
+machine noise, not the pipeline, whose worst day was 5.94 ms.
+
+**Why still no coalition against the merchant republic.** A temporary diagnostic (not committed) showed that its
+runaway window is short. In seed 2 it had 4 balancers on day 25 (R 0.24 to 0.53), 2 on day 50 and none from day 75,
+because its lead over the next strongest fell (BoP 92.96 against 42.19 on day 1; about level by day 200, 15.4). Its
+balancers stood Neutral or Cordial to each other and held no non-aggression pact. A defensive pact needs a
+non-aggression pact first, and among them a non-aggression pact was worth 1 to 6 while an AI proposes only at a utility
+of 8 or more. So the ladder (a non-aggression pact, then a defensive pact) is longer than the window. A leader that
+stays far ahead (for example a strong player) keeps drawing Balance, shared-threat value and "Common enemy" opinion
+drift until pacts follow; the soak's head start does not last long enough to show that.
+
+**Rejected first variant (not committed).** Balance fit max(T, R) toward pairs that are no threat as well: 559
+strategy-days toward the merchant republic, still no coalition. Rejected because the pull jumped to the whole threat
+(about 0.36 to 0.44) as soon as the leader crossed 1.5 times, a hard switch rather than a ramp. The rule as built uses
+R alone toward a faction that is no threat (12.2, 12.6).

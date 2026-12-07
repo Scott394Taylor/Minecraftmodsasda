@@ -1,4 +1,4 @@
-# Project status snapshot (2026-12-07, updated 00:25 UTC)
+# Project status snapshot (2026-12-07, updated 01:15 UTC)
 
 Written at the handoff from Claude cloud sessions to Claude Code on Scott's PC. It goes stale: check the live state
 with `gh pr list`, `gh issue list` and the instance's `mods` folder, and update this file when something changes.
@@ -11,7 +11,7 @@ Per-addon detail (next phases, open questions): `handoff.md`.
 | #6 | `chore/repo-scaffold` | Charter repo layout: `pack/` snapshot of configs, issue and PR templates, `checks.yml` (JSON/TOML parse, no JARs/logs/saves/secrets), `docs/` (CHANGELOG, CONTRIBUTING, CREDITS, DECISIONS, KNOWN_ISSUES), `.gitignore` | Open since 2026-12-02. It has no check runs at all: they never started during that day's GitHub Actions outage. Its `build-mods` job only builds folders that have a `gradlew`, and no addon has one. Closes #4. |
 | #8 | `claude/project-thread-wubf2u` | Colony Trade 0.1.0 | Open. Scott tested trading in game: OK. |
 | #18 | `claude/project-thread-7dtlq4` | Colony Freight Dispatcher fix | Open, ready for review, CI green |
-| #58 | `claude/project-thread-y3grm8` | Colony Nations Balance of Power Phase 4: the 200-day soak with a head start (`FactionSoakTest#twoHundredDaysBalanceOfPowerWithAHeadStart`, power design section 15, R-P23..R-P25); tests and docs only, version stays 0.35.0-power3c | Opened 2026-12-07 by the Factions thread; merged by it when CI is green (Scott's full permission for specs 00-08) |
+| #58 | `claude/project-thread-y3grm8` | Colony Nations Balance of Power Phase 4: the 200-day soak with a head start (`FactionSoakTest#twoHundredDaysBalanceOfPowerWithAHeadStart`, power design section 15, R-P23..R-P25), plus Scott's D-P40 runaway-leader rule and the coalition-treaty relief (design 12.6, 13.3, 15.7); version 0.36.0-power4 | Opened 2026-12-07 by the Factions thread; merged by it when CI is green (Scott's full permission for specs 00-08) |
 
 Merged (all by Scott): #9 Colony Minds Phase 0; #10, #20 Colony Relations Phases 0 to 4; #11, #19 Colony Nations
 Phases 0 to 6 and 6.1; #23 Government v2 Phase 0 and 1 (Factions 01); #26 the issue #24 fix and #27 Factions 02 Phase 1
@@ -22,8 +22,8 @@ same work to `main`. Don't reuse `claude/project-thread-y09okx`.
 
 The cloud project thread "Build faction government modules" works on the Factions specs again (branch
 `claude/project-thread-y3grm8`); the local Claude Code migration was reversed at 09:42 UTC. PR #58 (Balance of Power
-Phase 4, the soak) completes spec 04; then it goes on with specs 05 to 08 from their Phase 0 plans in the cloud
-project's shared notes folder (`notes/factions-plans/`, not in the repo).
+Phase 4, the soak, plus D-P40) completes spec 04 once it merges; then it goes on with spec 05 Outposts and 06 to 08
+from their Phase 0 plans in the cloud project's shared notes folder (`notes/factions-plans/`, not in the repo).
 
 ## CI on `main`
 
@@ -68,6 +68,8 @@ them. Ask Scott whether to close or update them.
 - Colony Freight: don't seat a Dispatcher until PR #18 lands; whether to accept the missed 30% target.
 - The open questions per addon in `handoff.md` (Nations Q1-Q18, Government D-G1 to D-G9, Relations Q12-Q18,
   Minds Q1-Q10, including Q10's "design only until you say go").
-- Balance of Power (PR #58, power `risks-and-questions.md`, R-P23): should a runaway leader draw balancing regardless
-  of distance and intent? Default kept: balancing follows threat. Nothing is blocked on it.
+- Balance of Power (PR #58, power `risks-and-questions.md`, D-P40): Scott answered the runaway-leader question on
+  2026-12-07 ("Add a runaway-leader rule"). The coalition-treaty relief added with it (one standing tier less for a
+  defensive pact or alliance between factions balancing the same target) is a reading he may reverse. Nothing is
+  blocked on it.
 - The open P0 issues above.
