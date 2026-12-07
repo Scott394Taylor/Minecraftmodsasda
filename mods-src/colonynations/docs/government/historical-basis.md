@@ -1446,3 +1446,13 @@ a documented absence.
 Source notes: X7, X18 and X19 are lighter sources (short article, society article, heritage-society journal); each
 claim resting on them is also supported by another source or labeled. X58 (2026) argues against the older view in
 X56; no hard rule rests on either.
+
+<a id="basis-religion"></a>
+## 20. Religion: traditions, clergy, sacred buildings, customs (Religion module, spec 07)
+
+Spec 07 asks for a Historical Basis entry for every tradition (deliverable 2). Because of its length (nine traditions,
+sources F1-F246, opened and read in December 2026), section 20 is kept in its own file:
+[`../religion/historical-basis.md`](../religion/historical-basis.md). The religion datapack cites its anchors
+(`basis-religion-<tradition> F<n>`), not this stub. Section 20.10 there lists non-Wikipedia sources found for claims
+that sections 12 and 13 cite to Wikipedia (Military Order S3, Sultanate S3 and S8; Sultanate S2 stays `UNVERIFIED`)
+and sources the inference that conversion ends the jizya payment (F230); sections 12 and 13 are not changed by it.
