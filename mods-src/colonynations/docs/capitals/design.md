@@ -3,7 +3,7 @@
 Spec: `docs/specs/factions/08_Capital_Settlements_Prompt.md`, under `00_Shared_Project_Rules.md` (00 wins; Rule 1
 outranks everything). Phase 0, 2026-12-07: this document is the design deliverable (spec deliverable 2). The roadmap
 ([roadmap.md](roadmap.md)) says which phase builds each section; section 15 records what each phase built and where it
-differs from this design (Phase 1 part 1, 0.45.0-capitals1).
+differs from this design (Phase 1 part 1, 0.45.0-capitals1; part 2, 0.46.0-capitals1b).
 
 Companion documents:
 - [ground-truth.md](ground-truth.md): MineColonies 1.1.1420, Structurize 1.0.840 and Colony Nations facts, with paths.
@@ -786,4 +786,34 @@ Differences from the design and deferrals:
   colony (`Factions.moveSettlement`), a colony is deleted (`PlayerNations.colonyDeleted`), or the simulation abandons a
   town (`sim/Economy`, ruin). No war path moves a settlement yet, so `CAPTURED` arises only from a membership move to
   another faction. `capture_capital` and `cede_settlement` for full settlements are Phase 2.
+
+### 15.2 Phase 1 part 2 (0.46.0-capitals1b, 2026-12-07)
+
+Built (sections 9.1, 9.4 and the selection part of 9.2):
+
+- **Crown (9.1).** Own pixel art, 8 x 8, drawn by `tools/art/crown.py` (a character grid, like Colony Relations'
+  `tools/art/wedding_ring.py`) into `textures/font/crown.png`, and shown as character U+E000 of the font
+  `colonynations:icons` (`assets/colonynations/font/icons.json`, a vanilla `bitmap` font provider: `file`, `ascent` 7,
+  `height` 8, `chars`; format per the Minecraft Wiki "Font definition" page). BlockUI draws text with
+  `Font.drawInBatch` on the styled text, so the glyph keeps its font in BlockUI windows (BlockUI 1.0.212
+  `controls/AbstractTextElement.java`, lines 221 and 363). The crown shows on the Faction panel's overview line
+  ("Capital: X, since day N"), on a short row under the capital in the settlements tab, and on the capital colony's Town
+  Hall Government page ("Capital of <faction>"). The territory map keeps its gold frame and larger dot.
+- **Selection in the Faction panel (3.2).** The Core Buildings window comes with the core buildings (Phase 5), so the
+  window's selection part is built into the own faction's Settlements tab: while the window is open, a header, the
+  changes and days left, the warning about the government's footing, "Make capital" on every settlement that
+  `Capitals.checkSelect` accepts, and "Confirm" on the current capital. Only the Sovereign gets the buttons. The actions
+  (`cap:select:<id>`, `cap:confirm`, design 10.5) go through the same server checks as the commands.
+- **Clickable news (9.4).** Every capital news line ends with "[Show]", which runs `/colonynations capital show
+  <faction>`. The server sends `OpenFactionPanelPayload` (faction, tab) only for a faction the player may view; the
+  client asks for the list as the panel key does and opens the panel on that faction's Settlements tab, also over the
+  chat screen the click came from.
+- **Test.** GameTest 6 `theFactionPanelOffersTheCapitalChoice`: the Sovereign sees the choice, a member sees no
+  buttons, the panel's Confirm closes the window, a later change is refused, and the crown is in the rows.
+
+Differences:
+
+- The crown is used only in short rows: `WindowNations.fit` rewrites a row longer than three lines as plain text, which
+  would drop the font and show an empty box (R-C40).
+- The panel is not a waypoint (R-C19 unchanged).
 

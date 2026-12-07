@@ -256,6 +256,13 @@ public final class FactionPanelService
             status = audience(player, uuid, own, n, tab.substring(AUDIENCE.length()));
             tab = "diplomacy";
         }
+        else if (tab.startsWith(CapitalService.ACTION))
+        {
+            // Capitals (spec 08, design 3.2): the Sovereign's capital choice, checked again in Capitals.checkSelect.
+            status = mine ? CapitalService.panelAction(service, uuid, tab.substring(CapitalService.ACTION.length()))
+                : Component.translatable("colonynations.capital.select.not_own");
+            tab = "settlements";
+        }
         else if (tab.startsWith(WarRoom.PREFIX))
         {
             // Government Phase 5: War Room actions, checked again in WarService.act (Sovereign, this faction, the rules).
@@ -311,7 +318,6 @@ public final class FactionPanelService
     private void overview(final List<Row> rows, final Nation own, final Nation n, final boolean mine, final int insight)
     {
         final WorldState state = state();
-        final Settlement cap = state.settlement(n.capital);
         rows.add(Row.line(Component.translatable("colonynations.panel.leader_header"), NationsViewPayload.HEADER));
         rows.add(Row.line(leaderLine(n)));
         if (n.isAi() && n.successions > 0)
@@ -343,8 +349,8 @@ public final class FactionPanelService
         rows.add(Row.line(Component.translatable("colonynations.panel.culture", n.isAi() ? DiplomacyService.culture(n) : unknown())));
         rows.add(Row.line(Component.translatable("colonynations.panel.religion", religion(state, n))));
         goals(rows, own, n, insight);
-        rows.add(Row.line(Component.translatable("colonynations.panel.capital", cap == null ? Component.literal("-") : Component.literal(cap.name),
-            String.valueOf(n.foundedDay))));
+        // Capitals (spec 08, design 9.1): crown and the capital's own designation day.
+        rows.add(Row.line(CapitalService.overviewLine(service, n)));
 
         rows.add(Row.line(Component.translatable("colonynations.panel.bop_header"), NationsViewPayload.HEADER));
         rows.add(Row.line(Component.translatable("colonynations.panel.bop_military", strengthText(FactionDirectory.strength(state, n), mine))));
@@ -373,6 +379,7 @@ public final class FactionPanelService
     private void settlements(final List<Row> rows, final String uuid, final Nation n, final boolean mine)
     {
         final WorldState state = state();
+        CapitalService.selectionRows(service, rows, uuid, n, mine);
         for (final Settlement s : Factions.holdings(state, n))
         {
             final boolean capital = s.id.equals(n.capital);
@@ -386,6 +393,7 @@ public final class FactionPanelService
                 location(uuid, s));
             rows.add(new Row(text, "map:" + s.id, Component.translatable("colonynations.panel.map"), capital ? NationsViewPayload.GOOD
                 : NationsViewPayload.PLAIN));
+            CapitalService.settlementRows(service, rows, n, s);
             if (seen)
             {
                 rows.add(Row.line(Component.translatable("colonynations.panel.buildings", String.valueOf(s.buildings.size()),

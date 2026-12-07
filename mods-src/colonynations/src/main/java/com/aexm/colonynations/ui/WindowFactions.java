@@ -103,6 +103,39 @@ public class WindowFactions extends BOWindow implements ButtonHandler
         openRequested = true;
     }
 
+    /** Capitals (spec 08, design 9.4): the faction and tab the next opening selects (from a clicked news line). */
+    private static String focusFaction = "";
+    private static String focusTab = "overview";
+
+    /**
+     * Server asked to open the panel on {@code factionId}'s {@code tab} (a clicked capital news line). Asks for the list
+     * like the panel key does; the panel may open over the chat screen the click came from.
+     */
+    static void openOn(final String factionId, final String tab)
+    {
+        focusFaction = factionId == null ? "" : factionId;
+        focusTab = tab == null || tab.isEmpty() ? "overview" : tab;
+        final Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof com.ldtteam.blockui.BOScreen screen && screen.getWindow() instanceof WindowFactions window)
+        {
+            window.focus();
+            return;
+        }
+        openRequested = true;
+        PacketDistributor.sendToServer(RequestFactionListPayload.INSTANCE);
+    }
+
+    /** Selects the faction asked for by {@link #openOn}, if the list has it. */
+    private void focus()
+    {
+        final String id = focusFaction;
+        focusFaction = "";
+        if (!id.isEmpty() && cards.stream().anyMatch(c -> c.id().equals(id)))
+        {
+            select(id, focusTab);
+        }
+    }
+
     /** A list arrived: update the open panel, or open it when the key asked for it. */
     static void onList(final FactionListViewPayload payload)
     {
@@ -112,12 +145,14 @@ public class WindowFactions extends BOWindow implements ButtonHandler
             window.list(payload);
             return;
         }
-        if (openRequested && mc.screen == null)
+        final boolean fromChat = !focusFaction.isEmpty() && mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen;
+        if (openRequested && (mc.screen == null || fromChat))
         {
             openRequested = false;
             final WindowFactions window = new WindowFactions();
             window.open();
             window.list(payload);
+            window.focus();
         }
         openRequested = false;
     }

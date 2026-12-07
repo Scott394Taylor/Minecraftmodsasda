@@ -21,10 +21,20 @@ import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.territory.TerritoryEngine;
 import com.aexm.colonynations.util.Rng;
+import com.aexm.colonynations.faction.FactionDirectory;
+import com.aexm.colonynations.nation.PlayerNations;
+import com.aexm.colonynations.network.NationsViewPayload;
+import com.aexm.colonynations.network.NationsViewPayload.Row;
+import com.aexm.colonynations.network.OpenFactionPanelPayload;
 import com.minecolonies.api.colony.IColony;
 import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
@@ -293,6 +303,8 @@ public final class CapitalService
         {
             line = line.append(Component.literal(" ")).append(e.copy().withStyle(ChatFormatting.GRAY));
         }
+        // Design 9.4: a click opens the Faction panel on the faction's settlements, where the crown marks the capital.
+        line = line.append(Component.literal(" ")).append(showLink(n));
         for (final Nation p : List.copyOf(state.nations.values()))
         {
             if (p.isAi() || p.ended() && !p.id.equals(n.id))
@@ -378,5 +390,142 @@ public final class CapitalService
     public static Settlement nextInLine(final NationsService svc, final Nation n)
     {
         return Factions.nextCapital(svc.state(), n, svc.state().settlement(n.capital));
+    }
+
+    // ------------------------------------------------------------------------------------------------ UI (design 9)
+
+    /** Font {@code colonynations:icons} (assets/colonynations/font/icons.json): U+E000 is the crown (tools/art/crown.py). */
+    public static final ResourceLocation ICONS = ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, "icons");
+
+    /**
+     * Design 9.1: the crown glyph, white so the texture keeps its gold whatever colour the row has. Only in short rows:
+     * {@code WindowNations.fit} rewrites rows longer than three lines as plain text, which would drop the font.
+     */
+    public static MutableComponent crown()
+    {
+        return Component.literal("\uE000").withStyle(st -> st.withFont(ICONS).withColor(ChatFormatting.WHITE));
+    }
+
+    /** Design 9.4: "[Show]" that runs {@code /colonynations capital show <faction>}. */
+    public static MutableComponent showLink(final Nation n)
+    {
+        final String command = "/colonynations capital show " + n.id;
+        return Component.translatable("colonynations.capital.show").withStyle(st -> st.withColor(ChatFormatting.YELLOW)
+            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
+            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("colonynations.capital.show.hover"))));
+    }
+
+    /** Design 9.4: opens the Faction panel of {@code player} on {@code n}'s settlements (only a faction they may view). */
+    public static boolean show(final NationsService svc, final ServerPlayer player, final Nation n)
+    {
+        if (n == null || !FactionPanelService.enabled() || !FactionDirectory.mayView(svc.state(), n, player.getStringUUID()))
+        {
+            return false;
+        }
+        PacketDistributor.sendToPlayer(player, new OpenFactionPanelPayload(n.id, "settlements"));
+        return true;
+    }
+
+    /** Design 9.1: the Faction panel overview's capital line (crown, name, designation day, the faction's founding day). */
+    public static Component overviewLine(final NationsService svc, final Nation n)
+    {
+        final Settlement cap = svc.state().settlement(n.capital);
+        final CapitalRecord r = Capitals.settings.enabled() ? svc.state().capitals.get(n.id) : null;
+        if (cap == null || r == null || !cap.id.equals(r.settlement))
+        {
+            return Component.translatable("colonynations.panel.capital", cap == null ? Component.literal("-") : Component.literal(cap.name),
+                String.valueOf(n.foundedDay));
+        }
+        return Component.translatable("colonynations.capital.panel.line", crown(), Component.literal(cap.name),
+            String.valueOf(r.designatedDay), String.valueOf(n.foundedDay));
+    }
+
+    /**
+     * Design 9.1, in the Faction panel's settlements tab: a short crown row after the capital's own row (a short row of its
+     * own, so the glyph survives {@code WindowNations.fit}).
+     */
+    public static void settlementRows(final NationsService svc, final List<Row> rows, final Nation n, final Settlement s)
+    {
+        if (!Capitals.settings.enabled() || !s.id.equals(n.capital))
+        {
+            return;
+        }
+        final CapitalRecord r = svc.state().capitals.get(n.id);
+        rows.add(Row.line(r == null ? Component.translatable("colonynations.capital.panel.mark", crown())
+            : Component.translatable("colonynations.capital.panel.mark_since", crown(), String.valueOf(r.designatedDay)), NationsViewPayload.GOOD));
+    }
+
+    /** The selection rows (design 3.2) at the top of the viewer's own settlements tab; nothing once confirmed. */
+    public static void selectionRows(final NationsService svc, final List<Row> rows, final String uuid, final Nation n, final boolean mine)
+    {
+        final WorldState state = svc.state();
+        final Capitals.Settings set = Capitals.settings;
+        final CapitalRecord r = state.capitals.get(n.id);
+        if (!mine || !set.enabled() || n.isAi() || r == null || !r.open())
+        {
+            return;
+        }
+        final long left = Math.max(0, r.selectionOpenedDay + set.selectionDays() - state.day);
+        rows.add(Row.line(Component.translatable("colonynations.capital.panel.window_header"), NationsViewPayload.HEADER));
+        rows.add(Row.line(Component.translatable("colonynations.capital.panel.window", String.valueOf(r.changesLeft), String.valueOf(left))));
+        if (!uuid.equals(Factions.sovereign(n)))
+        {
+            rows.add(Row.line(Component.translatable("colonynations.capital.select.not_sovereign")));
+            return;
+        }
+        rows.add(Row.line(Component.translatable("colonynations.capital.panel.footing"), NationsViewPayload.WARN));
+        for (final Settlement s : Factions.holdings(state, n))
+        {
+            if (Capitals.checkSelect(state, n, uuid, s, state.day, set) == Capitals.Select.OK)
+            {
+                rows.add(new Row(Component.translatable("colonynations.capital.panel.candidate", Component.literal(s.name),
+                    Component.translatable("colonynations.tier." + s.tier.name().toLowerCase(Locale.ROOT)), String.valueOf(s.population)),
+                    ACTION + "select:" + s.id, Component.translatable("colonynations.capital.panel.select"), NationsViewPayload.PLAIN));
+            }
+        }
+        final Settlement cap = state.settlement(n.capital);
+        rows.add(new Row(Component.translatable("colonynations.capital.panel.keep", cap == null ? "-" : cap.name), ACTION + "confirm",
+            Component.translatable("colonynations.capital.panel.confirm"), NationsViewPayload.GOOD));
+    }
+
+    /** Faction panel action prefix (design 10.5); the rest is {@code select:<settlement>} or {@code confirm}. */
+    public static final String ACTION = "cap:";
+
+    /** Runs a Faction panel action of the viewer {@code uuid}; checked again on the server like the commands. */
+    public static Component panelAction(final NationsService svc, final String uuid, final String action)
+    {
+        final WorldState state = svc.state();
+        final Nation n = Factions.factionOf(state, uuid);
+        if (action.startsWith("select:"))
+        {
+            final String id = action.substring("select:".length());
+            final Capitals.Select r = select(svc, uuid, id);
+            final Settlement s = state.settlement(id);
+            return r == Capitals.Select.OK && s != null && n != null ? Component.translatable(r.key(), s.name, DiplomacyService.name(n))
+                : Component.translatable(r.key());
+        }
+        if ("confirm".equals(action))
+        {
+            final Capitals.Select r = confirm(svc, uuid);
+            final Settlement s = n == null ? null : state.settlement(n.capital);
+            return r == Capitals.Select.OK && n != null ? Component.translatable("colonynations.capital.select.confirmed",
+                s == null ? n.capital : s.name, DiplomacyService.name(n)) : Component.translatable(r.key());
+        }
+        return Component.translatable("colonynations.capital.select.unknown_settlement");
+    }
+
+    /** Design 9.1: the Town Hall Government page's row for a colony that is its faction's capital (null otherwise). */
+    public static Component townHallRow(final NationsService svc, final IColony colony, final Nation self)
+    {
+        if (!Capitals.settings.enabled() || self == null || colony == null)
+        {
+            return null;
+        }
+        final Settlement s = PlayerNations.find(svc.state(), colony.getDimension().location().toString(), colony.getID());
+        if (s == null || !s.id.equals(self.capital))
+        {
+            return null;
+        }
+        return Component.translatable("colonynations.capital.townhall", crown(), DiplomacyService.name(self));
     }
 }
