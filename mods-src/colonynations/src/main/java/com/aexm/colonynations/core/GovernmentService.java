@@ -1335,7 +1335,7 @@ public final class GovernmentService
                         : Component.translatable("colonynations.outpost.supply.state_connected", o.connectivity < 0 ? "-" : fmt2(o.connectivity))),
                     r.cutOff ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
             }
-            wallRows(rows, player, self, o, r);
+            wallRows(rows, player, self, o, r, "gov:");
         }
         if (player == null)
         {
@@ -1369,7 +1369,8 @@ public final class GovernmentService
      * Outposts Phase 2b part 3 (design 7.6, 7.7): the outpost's wall (level, pieces, rating), what is being built, why it
      * stopped, and the "Raise wall" button with its price (Rule 9: the fee and the pieces the builder will ask blocks for).
      */
-    private void wallRows(final List<Row> rows, final ServerPlayer player, final Nation self, final Settlement o, final OutpostRecord r)
+    void wallRows(final List<Row> rows, final ServerPlayer player, final Nation self, final Settlement o, final OutpostRecord r,
+                  final String prefix)
     {
         if (r == null || r.wall == null)
         {
@@ -1411,7 +1412,7 @@ public final class GovernmentService
                 rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.stop." + r.wallStop), NationsViewPayload.WARN));
                 if (player != null && com.aexm.colonynations.outpost.WallRaise.mayResume(self, player.getUUID().toString(), r))
                 {
-                    rows.add(Row.button(Component.translatable("colonynations.gov.outposts.wall.resume_line", o.name), "gov:outpost_wall_resume:" + o.id,
+                    rows.add(Row.button(Component.translatable("colonynations.gov.outposts.wall.resume_line", o.name), prefix + "outpost_wall_resume:" + o.id,
                         Component.translatable("colonynations.gov.outposts.wall.resume")));
                 }
             }
@@ -1424,7 +1425,7 @@ public final class GovernmentService
         {
             rows.add(Row.button(r.wallDamaged < 0 ? Component.translatable("colonynations.gov.outposts.wall.check_line_never", o.name)
                     : Component.translatable("colonynations.gov.outposts.wall.check_line", o.name, String.valueOf(r.wallDamaged)),
-                "gov:outpost_wall_check:" + o.id, Component.translatable("colonynations.gov.outposts.wall.check")));
+                prefix + "outpost_wall_check:" + o.id, Component.translatable("colonynations.gov.outposts.wall.check")));
         }
         if (raising)
         {
@@ -1441,7 +1442,7 @@ public final class GovernmentService
             next >= com.aexm.colonynations.outpost.wall.WallBuild.MAX_LEVEL ? p.towers.size() : com.aexm.colonynations.outpost.wall.WallBuild.towersBuilt(p),
             com.aexm.colonynations.outpost.WallDay.guards(o, r), o.morale, r.readiness < 0 ? 1 : r.readiness);
         rows.add(Row.button(Component.translatable("colonynations.gov.outposts.wall.raise_line", o.name, Component.translatable(wallLevelKey(next)),
-            String.valueOf(fee), String.valueOf(pieces), fmt2(after)), "gov:outpost_wall:" + o.id,
+            String.valueOf(fee), String.valueOf(pieces), fmt2(after)), prefix + "outpost_wall:" + o.id,
             Component.translatable("colonynations.gov.outposts.wall.raise")));
     }
 
@@ -1452,7 +1453,7 @@ public final class GovernmentService
     }
 
     /** The "Check wall" button (design 7.9): queues a wall check; damaged pieces then wait for the builder. No fee. */
-    private Component checkWall(final ServerPlayer player, final Nation self, final String id)
+    Component checkWall(final ServerPlayer player, final Nation self, final String id)
     {
         final Settlement o = state().settlement(id);
         final OutpostRecord r = Outposts.isOutpost(o) && self.id.equals(o.nation) ? Outposts.record(state(), o) : null;
@@ -1474,7 +1475,7 @@ public final class GovernmentService
     }
 
     /** The "Raise wall" and "Resume" buttons (design 7.7): checks again, takes the fee in emerald items, starts the level. */
-    private Component raiseWall(final ServerPlayer player, final Nation self, final String id, final boolean resume)
+    Component raiseWall(final ServerPlayer player, final Nation self, final String id, final boolean resume)
     {
         final Settlement o = state().settlement(id);
         final OutpostRecord r = Outposts.isOutpost(o) && self.id.equals(o.nation) ? Outposts.record(state(), o) : null;

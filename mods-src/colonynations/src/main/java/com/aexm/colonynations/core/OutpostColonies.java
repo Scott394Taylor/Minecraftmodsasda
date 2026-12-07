@@ -105,6 +105,7 @@ public final class OutpostColonies
     static void clear()
     {
         HUTS.clear();
+        SENT.clear();
         PEOPLE.clear();
         RECOUNT.clear();
         counted = false;
@@ -225,6 +226,7 @@ public final class OutpostColonies
         if (now % LEVEL_TICKS == 0)
         {
             levelsAll(svc);
+            syncBookmarks(svc);
         }
         if (!HUTS.isEmpty())
         {
@@ -392,6 +394,44 @@ public final class OutpostColonies
         tellMembers(colony, name == null ? Component.translatable("colonynations.outpost.staff_came_ai", s.name, parent.name)
             : Component.translatable("colonynations.outpost.staff_came", name, parent.name, s.name));
         return true;
+    }
+
+    /** What each online player was last sent; the player object is kept so a player who logs in again is sent the list again. */
+    private record Sent(ServerPlayer player, List<String> keys)
+    {
+    }
+
+    private static final java.util.Map<String, Sent> SENT = new java.util.HashMap<>();
+
+    /**
+     * Phase 3c part 2 (design 13): sends each online player whose list changed the real outpost colonies of their own
+     * faction ({@link Outposts#colonyKeys}), for the Outpost bookmark on the hub's Town Hall.
+     */
+    static void syncBookmarks(final NationsService svc)
+    {
+        final Set<String> online = new java.util.HashSet<>();
+        for (final ServerPlayer p : svc.server().getPlayerList().getPlayers())
+        {
+            final String uuid = p.getStringUUID();
+            online.add(uuid);
+            if (!net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(p.connection,
+                com.aexm.colonynations.network.OutpostColoniesPayload.TYPE.id()))
+            {
+                continue;
+            }
+            final List<String> keys = Outposts.colonyKeys(svc.state(), uuid);
+            if (keys.size() > com.aexm.colonynations.network.OutpostColoniesPayload.MAX)
+            {
+                keys.subList(com.aexm.colonynations.network.OutpostColoniesPayload.MAX, keys.size()).clear();
+            }
+            final Sent before = SENT.get(uuid);
+            if (before == null || before.player() != p || !keys.equals(before.keys()))
+            {
+                SENT.put(uuid, new Sent(p, keys));
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new com.aexm.colonynations.network.OutpostColoniesPayload(keys));
+            }
+        }
+        SENT.keySet().retainAll(online);
     }
 
     /** Every real outpost's work orders against the level caps (every {@value #LEVEL_TICKS} ticks). */
