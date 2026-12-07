@@ -139,7 +139,7 @@ Split into parts (D-C37, D-C44).
   slot, the take-down net, levels and fees as dues, removal (replace cost and cooldown), the Great Temple on Religion's
   `BuildingTemple` and clergy job, GameTest 7 (a fourth core building is refused). Tests `CoreHutsTest`.
 
-### Phase 5 part 3 (built, 0.81.0-capitals5b, design 15.15)
+### Phase 5 part 3 (built, 0.82.0-capitals5b, design 15.15)
 
 - The Core Buildings page of the Faction panel (from the capital's crown row) and the "Core Buildings" tab of the Palace
   and the core huts (D-C66), the Sovereign's two-press "Demolish" (D-C67 to D-C69), `CoreViewTest`, GameTest 7 stages,

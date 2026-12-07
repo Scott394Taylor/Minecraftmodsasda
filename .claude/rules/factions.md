@@ -1078,7 +1078,7 @@ paths:
   unbuilt hut is free to remove). Assets, recipes and names from `capitals_core.py` `write_huts`. `CoreHutsTest` (4),
   GameTest 7 `CoreHutGameTests` (batch `colonynations_corehut`, X 400000 Z -20000). No blueprints until Phase 6
   (R-C61).
-- Capital Settlements (spec 08) Phase 5 part 3 (0.81.0-capitals5b; capitals design 15.15, check list 15.16, D-C66 to
+- Capital Settlements (spec 08) Phase 5 part 3 (0.82.0-capitals5b; capitals design 15.15, check list 15.16, D-C66 to
   D-C69, R-C63): no new window or payload (D-C66). Pure `capital/CoreView` (slots, elsewhere, unlocks with
   `CoreBuildings.check`, `demolish` rules, `value` format, `PERCENT` keys) and `core/CoreViews` (rows; page `capital` =
   `CoreViews.TAB`, own faction only, not a tab button: `FactionPanelService.detail` accepts it and routes
