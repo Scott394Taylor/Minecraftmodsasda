@@ -52,6 +52,7 @@ public final class ColonyNations
         CouncilJobs.register(modBus);
         // Religion (spec 07) Phase 2a: the temple hut and the clergy job (docs/religion/design.md section 4).
         com.aexm.colonynations.clergy.ClergyBuildings.register(modBus);
+        com.aexm.colonynations.markethut.MarketBuildings.register(modBus);
         // Capitals (spec 08) Phase 4: the six capital-only huts and their jobs (docs/capitals/design.md section 6).
         com.aexm.colonynations.capitalhut.CapitalHutBuildings.register(modBus);
 
