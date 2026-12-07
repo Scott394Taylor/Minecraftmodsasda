@@ -176,18 +176,27 @@ public final class OutpostCommands
         }
         say(ctx, "colonynations.command.outpost.wall.gates", gates.toString(), p.gateTarget == null ? "-" : p.gateTarget, p.towers.size(),
             (p.maxX - p.minX + 1) * p.cell, (p.maxZ - p.minZ + 1) * p.cell);
-        // Phase 2b (design 7.7, 7.8): level, rating without guards (counted from part 2), and the next level's cost (Rule 9)
+        // Phase 2b (design 7.7, 7.8): level, rating (guards of a simulated outpost from part 2; a real one's in part 3), the
+        // level being raised to, and the next level's cost (Rule 9)
         final Nation owner = svc.state().nation(s.nation);
         final WallStyleDef style = svc.content().wallStyle(owner == null ? null : owner.culture, owner == null ? null : owner.government);
         final OutpostRulesDef rules = svc.content().outpostRules();
         final int level = WallBuild.level(p);
+        final int guards = s.state == com.aexm.colonynations.settlement.SettlementState.ABSTRACT ? com.aexm.colonynations.outpost.WallDay.guards(s) : 0;
+        final double readiness = r.readiness < 0 ? 1 : r.readiness;
         say(ctx, "colonynations.command.outpost.wall.level", s.name, Component.translatable(levelKey(level)), style == null ? "-" : style.id,
-            r2(WallBuild.rating(rules, level, WallBuild.towersBuilt(p), 0, s.morale, 1)), WallBuild.towersBuilt(p), p.towers.size());
+            r2(WallBuild.rating(rules, level, WallBuild.towersBuilt(p), guards, s.morale, readiness)), WallBuild.towersBuilt(p), p.towers.size(), guards);
+        if (r.wallTarget > level)
+        {
+            say(ctx, "colonynations.command.outpost.wall.raising", Component.translatable(levelKey(r.wallTarget)),
+                WallBuild.builtAt(p, r.wallTarget), r.wallTarget >= WallBuild.MAX_LEVEL ? p.towers.size() : p.pieces());
+            return 1;
+        }
         if (!p.ok() || level >= WallBuild.MAX_LEVEL)
         {
             return 1;
         }
-        final WallBuild.Cost c = WallBuild.cost(p, level + 1, rules, style, 0, s.morale, 1);
+        final WallBuild.Cost c = WallBuild.cost(p, level + 1, rules, style, guards, s.morale, readiness);
         final StringBuilder materials = new StringBuilder();
         c.materials.forEach((k, v) -> materials.append(materials.length() == 0 ? "" : ", ").append(r2(v)).append(' ').append(k));
         say(ctx, "colonynations.command.outpost.wall.next", Component.translatable(levelKey(level + 1)), r2(c.fee),

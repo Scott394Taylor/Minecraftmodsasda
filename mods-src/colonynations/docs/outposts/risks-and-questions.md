@@ -210,6 +210,21 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
 
 When an AI outpost raises its wall (its rule) is part 2's decision, under the next free number.
 
+## Phase 2b part 2 readings and defaults (ours, flagged)
+
+- **D-O54 The AI raising rule.** Only AI factions raise a wall. A level starts when the plan is ok, nothing is being
+  built, the next level is at most `wallAi.maxLevel` for the purpose (resource 2, defense 3, any other 3), `canRaise`
+  holds and the funds are at least `wallAi.reserve` x the fee (reserve 1, 2, 2); the fee is then paid. Spec 3.1's table
+  says the wall is "Always" there, so the palisade needs only the fee. Game balance. Design 7.7.
+- **D-O55 Materials from the parent.** A simulated outpost's builder takes materials from its own stock, then its
+  parent's; the parent supplies until Phase 3's supply lines. A reading of design 7.6 "materials from stock". Design 7.6.
+- **D-O56 Guards of a simulated outpost.** 1 per guard tower of level 1 or more (MineColonies: a guard tower hires one
+  guard), plus a barracks' level (barracks towers hire their building level; the simulated list has no barracks towers,
+  so the barracks' own level stands in: a reading), at most the outpost's people. Design 7.8.
+
+The part 1 comment in `tools/textgen/outposts.py` labelled `wallPiecesPerDay` D-O48; corrected to D-O52. R-O35 and
+R-O36 now wait for part 3, which holds the GameTest that pastes the blueprints.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -330,6 +345,11 @@ When an AI outpost raises its wall (its rule) is part 2's decision, under the ne
 - **R-O36 Pack discovery.** Whether Structurize discovers a jar pack whose folder is `walls/` under
   `blueprints/colonynations/`, next to Religion's `temples_<theme>/` packs, is checked only when part 2 pastes them (the
   same discovery as Colony Freight's pack). Design 7.6.
+- **R-O37 Built levels not pasted.** An abstract outpost that materializes keeps its built levels in the plan, but no
+  wall blocks are pasted until part 3. Its rating counts only while it is abstract (a real outpost's rating is part 3).
+  Design 7.6, 7.8.
+- **R-O38 WallDay not soaked.** AI outposts are founded only by the admin command until Phase 4 (site selection), so no
+  soak exercises `WallDay` yet. Its cost is a loop over 31 to 50 loop cells per outpost-day. Design 7.6.
 
 ## `UNVERIFIED` items
 
