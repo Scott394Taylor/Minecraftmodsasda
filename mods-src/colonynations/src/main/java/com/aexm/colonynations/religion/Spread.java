@@ -29,8 +29,8 @@ import java.util.function.BiPredicate;
  *   H         = 0.5 when a is ethnic and is the state religion of the settlement's faction (resists at home), else 1
  *   P         = the faction's policy (design 6.3): P_to when b is its state religion, else P_from
  * </pre>
- * The holder's conquest factors (4.0 within 100 days of taking a settlement, incorporation 1.5) and missions wait for
- * Phase 4; until then a settlement counts as not conquered.
+ * Phase 4a adds missions and congregations to K (design 18); Phase 4b the holder's conquest factors (design 19:
+ * {@code conquest_conversion} 4.0 within 100 days of taking a settlement, {@code incorporation} 1.5, {@link Conquests}).
  */
 public final class Spread
 {
@@ -138,16 +138,30 @@ public final class Spread
         return t == null ? 1.0 : t.compatibilityWith(to);
     }
 
-    /**
-     * P of design 6.3 for a settlement that was not conquered (Phase 4 adds the conquest factors): P_to when {@code to} is
-     * the state religion, else P_from.
-     */
+    /** P of design 6.3 for a settlement that was not conquered: P_to when {@code to} is the state religion, else P_from. */
     public static double policy(final String policy, final String from, final String to, final String stateReligion)
+    {
+        return policy(policy, from, to, stateReligion, Conquests.NOT_TAKEN);
+    }
+
+    /**
+     * P of design 6.3 with the conquest factors (Phase 4b, design 19): {@code taken} days since the holder took the
+     * settlement, or {@link Conquests#NOT_TAKEN}.
+     */
+    public static double policy(final String policy, final String from, final String to, final String stateReligion, final long taken)
     {
         final boolean toState = to != null && to.equals(stateReligion);
         if (policy == null)
         {
             return 1.0;
+        }
+        if (toState)
+        {
+            final double conquest = Conquests.pTo(policy, taken);
+            if (!Double.isNaN(conquest))
+            {
+                return conquest;
+            }
         }
         return switch (policy)
         {
@@ -268,6 +282,14 @@ public final class Spread
                                               final Map<String, Double> share, final Map<String, Double> pull,
                                               final String stateReligion, final String policy)
     {
+        return chances(content, set, from, devotion, share, pull, stateReligion, policy, Conquests.NOT_TAKEN);
+    }
+
+    /** As above, in a settlement the holder took {@code taken} days ago ({@link Conquests#NOT_TAKEN}: not taken). */
+    public static Map<String, Double> chances(final Content content, final Settings set, final String from, final double devotion,
+                                              final Map<String, Double> share, final Map<String, Double> pull,
+                                              final String stateReligion, final String policy, final long taken)
+    {
         final Map<String, Double> out = new LinkedHashMap<>();
         if (from == null || devotion >= 100 || set.base() <= 0)
         {
@@ -286,7 +308,7 @@ public final class Spread
             final TraditionDef t = content.traditions.get(to);
             final double k = (inside ? share.get(to) * u(t) : 0) + (across ? pull.get(to) : 0);
             final double p = p(set.base(), k, devotion, compatibility(content, from, to), home(content, from, stateReligion),
-                policy(policy, from, to, stateReligion));
+                policy(policy, from, to, stateReligion, taken));
             if (p > 0)
             {
                 out.put(to, p);
@@ -360,6 +382,14 @@ public final class Spread
     public static Moves simulated(final Content content, final Settings set, final String settlement, final ReligionRecord.Town town,
                                   final Map<String, Double> pull, final String stateReligion, final String policy, final long day)
     {
+        return simulated(content, set, settlement, town, pull, stateReligion, policy, Conquests.NOT_TAKEN, day);
+    }
+
+    /** As above, in a settlement the holder took {@code taken} days ago ({@link Conquests#NOT_TAKEN}: not taken). */
+    public static Moves simulated(final Content content, final Settings set, final String settlement, final ReligionRecord.Town town,
+                                  final Map<String, Double> pull, final String stateReligion, final String policy, final long taken,
+                                  final long day)
+    {
         final int people = Composition.total(town.counts);
         if (people <= 0)
         {
@@ -372,7 +402,7 @@ public final class Spread
         {
             final int n = town.counts.getOrDefault(from, 0);
             final Map<String, Double> ch = chances(content, set, from, town.devotion.getOrDefault(from, Devotion.START), share, pull,
-                stateReligion, policy);
+                stateReligion, policy, taken);
             int left = n;
             for (final Map.Entry<String, Double> e : ch.entrySet())
             {

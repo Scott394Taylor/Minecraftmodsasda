@@ -500,8 +500,24 @@ check every addon still needs.
   `religion.missions`, `missionDays`, `missionInfluence`, `congregations`, `congregationInfluence`, `congregationEmeralds`,
   `missionReviewDays`, `missionRadius`; commands `religion missions|mission|congregation`. `ReligionService.applySettings`
   now takes the `NationsService`. Tests `MissionsTest` (10; missions step 0.19 to 0.26 ms a day for 60 factions);
-  GameTests `MissionGameTests` (batch `colonynations_mission`, X 292000). D-R38, R-R37..R-R40. Next: Phase 4b (policies
-  with costs and exits, policy changes, conquest, `conquest_conversion`, `communal_autonomy`, example 3).
+  GameTests `MissionGameTests` (batch `colonynations_mission`, X 292000). D-R38, R-R37..R-R40.
+- Religion Phase 4b (0.68.0-religion4b; religion design section 19): pure `religion/Conquests`: taken settlements in
+  `ReligionRecord.conquests` (occupation seen daily from running wars, cession through `Cession.LISTENERS`, first day of
+  the same holder kept, dropped when no longer held), the holder (occupier, else the faction) decides the religion and
+  policy of conversions (`ReligionDay.Conversion` carries them), `conquest_conversion` P_to 4.0 for `conquestDays` (100)
+  then 2.0, `incorporation` 1.5 while held, risings 0.002 x minority a day for 100 days (holder Stability -5 =
+  `Reforms.RISING_SHOCK`, history `FactionEvent.INSTITUTION` a=`conquest_conversion`) stopping below 20% minority,
+  `communal_autonomy` (protected community >= 10% under the minority tax: devotion target as if half served; via
+  `ReligionDay.Service.autonomy`). Pure `religion/ReligionPolicies`: allowed per government (only Monarchy and
+  Ecclesiastical Principality can choose), 25 Influence, `Policies.approval(content, n, "religion_policy")`, rejection
+  refunds half + 10-day `State.policyCooldown`, history `FactionEvent.POLICY` a=`religion.<id>`; a reform resets a
+  policy the new government may not hold. `Missions.common`: a town the sender occupies counts as its own (dervishes in
+  occupied towns, R-R40 closed). Institutions `conquest_conversion` and `communal_autonomy` now `mechanic`
+  (`government.py`, institution-audit, `GovernmentService` shows their effect via `Conquests.INSTITUTIONS`). Config
+  `religion.conquest`, `conquestDays`, `policyChangeInfluence`; commands `religion conquests`, `religion policy <faction>
+  [<policy>]`. `ConquestTest` (10; worked example 3 corrected to 17 Norse x 0.0036). D-R39, R-R41..R-R43. Next: Phase 5a
+  (relations, friction, holy war, incidents, Jarldom conversion event, player state-religion reform, pilgrimages: message
+  Capitals first).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

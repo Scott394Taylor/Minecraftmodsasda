@@ -34,7 +34,7 @@ public final class GovState
     public boolean chosen;
 
     // Phase 2 (docs/government/design.md sections 11 to 13). All additive: older saves get the defaults.
-    /** Adopted policy ids, at most {@code Policies.slots(townHallLevel)}. */
+    /** Adopted policy ids, at most {@code Policies.slots(nation, townHallLevel)} (a level-5 capital Palace adds one). */
     public List<String> policies = new ArrayList<>();
     /** Policy id -> day until which the council will not hear it again (it was rejected). */
     public Map<String, Long> rejectedUntil = new LinkedHashMap<>();

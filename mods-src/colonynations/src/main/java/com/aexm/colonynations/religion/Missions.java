@@ -245,8 +245,11 @@ public final class Missions
             return Check.no(Failure.UNKNOWN_TARGET, tradition);
         }
         final boolean own = sender.id.equals(host.id);
+        // Phase 4b (design 19.6): a settlement the sender occupies in a war counts as its own for the scope ("own and newly
+        // conquered", 6.1) and for the war, standing and ban checks (the sender holds it; its own policy applies there).
+        final boolean held = !own && sender.id.equals(Conquests.holder(state, target));
         final boolean ownScope = SCOPE_OWN.equals(content.traditions.get(tradition).scope);
-        if (ownScope && !own)
+        if (ownScope && !own && !held)
         {
             return Check.no(Failure.SCOPE, tradition);
         }
@@ -254,7 +257,7 @@ public final class Missions
         {
             return Check.no(Failure.OWN_TOWN, tradition);
         }
-        if (!own)
+        if (!own && !held)
         {
             if (Wars.atWar(state, sender.id, host.id))
             {

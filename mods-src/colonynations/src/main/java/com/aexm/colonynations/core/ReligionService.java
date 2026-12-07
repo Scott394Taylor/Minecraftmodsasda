@@ -15,15 +15,18 @@ import com.aexm.colonynations.diplomacy.LedgerEntry;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.religion.Conquests;
 import com.aexm.colonynations.religion.Missions;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
+import com.aexm.colonynations.religion.ReligionPolicies;
 import com.aexm.colonynations.religion.ReligionRecord;
 import com.aexm.colonynations.religion.Spread;
 import com.aexm.colonynations.religion.Temples;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.war.CaptiveMark;
+import com.aexm.colonynations.war.Cession;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.buildings.IBuilding;
@@ -56,11 +59,19 @@ public final class ReligionService
 
     private static NationsService vetoFor;
 
+    /** Phase 4b (design 19.1): a ceded settlement counts as taken by its new holder. */
+    private static final Cession.Listener CEDED = (state, r) -> Conquests.ceded(state.religion, r.settlement(), r.from(), r.to(), r.day());
+
     static void applySettings(final NationsService svc)
     {
         Religion.settings = NationsConfig.religionSettings();
         Spread.settings = NationsConfig.spreadSettings();
         Missions.settings = NationsConfig.missionSettings();
+        Conquests.settings = NationsConfig.conquestSettings();
+        if (!Cession.LISTENERS.contains(CEDED))
+        {
+            Cession.LISTENERS.add(CEDED);
+        }
         // Phase 4a (design 7.2, 18): conversions ask the bus first (ConversionEvent, cancellable).
         if (vetoFor != svc || Spread.veto == null)
         {
@@ -99,11 +110,55 @@ public final class ReligionService
             NeoForge.EVENT_BUS.post(new CongregationFoundedEvent(g.id, g.faction, g.settlement, g.tradition));
             arrived(svc, g.faction, g.settlement, g.tradition, "colonynations.news.religion.congregation");
         }
+        for (final Conquests.Rising x : r.risings())
+        {
+            rose(svc, x);
+        }
         if (r.ran())
         {
             svc.markDirty();
         }
         return r;
+    }
+
+    /**
+     * Phase 4b (design 6.3, 19.4; admin command until the Phase 5b tab): {@code n} puts {@code policy} to its leader or
+     * council. The draw is stable for the faction, the policy and the day.
+     */
+    public static ReligionPolicies.Result policy(final NationsService svc, final Nation n, final String policy)
+    {
+        final WorldState state = svc.state();
+        final ReligionRecord.State st = n == null ? null : state.religion.state(n.id);
+        final ReligionPolicies.Result r = ReligionPolicies.change(svc.content(), n, st, policy, state.day,
+            Religion.unit((n == null ? "-" : n.id) + "|religion_policy|" + policy + "|" + state.day));
+        if (r.failure() == null)
+        {
+            svc.markDirty();
+        }
+        return r;
+    }
+
+    /** News for a player faction whose conquered settlement rose (design 6.4). */
+    private static void rose(final NationsService svc, final Conquests.Rising x)
+    {
+        final WorldState state = svc.state();
+        final Nation h = state.nation(x.holder());
+        final Settlement s = state.settlement(x.settlement());
+        if (h == null || h.isAi() || h.ended() || s == null)
+        {
+            return;
+        }
+        final Component text = Component.translatable("colonynations.news.religion.rising", s.name, String.valueOf(Math.round(x.minority() * 100)),
+            String.valueOf(Math.round(-Conquests.RISING_SHOCK))).withStyle(ChatFormatting.RED);
+        final Set<String> to = new HashSet<>(h.members.keySet());
+        if (h.ownerUuid != null)
+        {
+            to.add(h.ownerUuid);
+        }
+        for (final String uuid : to)
+        {
+            svc.diplomacy().tell(uuid, text);
+        }
     }
 
     /**
