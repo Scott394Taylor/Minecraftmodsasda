@@ -79,7 +79,7 @@ passes V1-V7, and the same bytes on every run, which are GameTests 8 and 9's che
 
 ## Phase 4: capital-only huts
 
-Split into three parts (D-C37).
+Split into parts (D-C37, D-C44).
 
 ### Phase 4 part 1 (built, 0.65.0-capitals4a, design 15.7)
 
@@ -94,14 +94,24 @@ Split into three parts (D-C37).
 - GameTest 6 (`CapitalHutGameTests`): every shipped blueprint loads, huts refused outside the capital (build tool path
   and the take-down net), a pasted Feast Hall becomes a `BuildingCapital` whose worker gets a `JobCapital` (R-C12).
 
-### Phase 4 part 2
+### Phase 4 part 2 (built, 0.71.0-capitals4b, design 15.9)
 
-- Effects of design 6.1, Palace and Envoy Hall housing with `BED` (needs a verified worker plus living module
-  combination, D-C37), `capital_huts/` data with per-government names (HB 21), upkeep.
+- Government effects of design 6.1 through the staffing share (D-C44, D-C45): Palace Authority and Legitimacy targets
+  and the level-5 policy slot (D-C50), Envoy Hall Influence per day and faster envoys from the capital (D-C49), Luxury
+  Workshop capital happiness (D-C47), Feast Hall festival every 30 days held from the Government page with warehouse
+  food (D-C48). Upkeep shown, not charged (D-C46). Government page rows. AI capitals get none (R-C51).
+- `HutEffectsTest`; GameTest 6 extended (dawn run reads a staffed Feast Hall; festival refusals).
 
 ### Phase 4 part 3
 
-- The player Treasury takes over spec 06's stand-in (design 6.4; tell the Economy thread first).
+- The player Treasury takes over spec 06's stand-in (design 6.4; tell the Economy thread first), with the Treasury's
+  tax and the Exchange's trade or storehouse effects, the Luxury Workshop's goods, and upkeep charged through
+  `Treasury.upkeep` (an unpaid day counts s = 0).
+
+### Phase 4 part 4
+
+- Palace and Envoy Hall housing with `BED` (needs a verified worker plus living module combination, D-C37),
+  `capital_huts/` data with per-government names (HB 21).
 - Scott reviews the huts in a test world (Q-C8, design 15.8).
 
 ## Phase 5: core building system

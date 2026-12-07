@@ -34,7 +34,7 @@ public final class GovState
     public boolean chosen;
 
     // Phase 2 (docs/government/design.md sections 11 to 13). All additive: older saves get the defaults.
-    /** Adopted policy ids, at most {@code Policies.slots(townHallLevel)}. */
+    /** Adopted policy ids, at most {@code Policies.slots(nation, townHallLevel)} (a level-5 capital Palace adds one). */
     public List<String> policies = new ArrayList<>();
     /** Policy id -> day until which the council will not hear it again (it was rejected). */
     public Map<String, Long> rejectedUntil = new LinkedHashMap<>();
@@ -137,6 +137,12 @@ public final class GovState
      * rewritten each dawn by {@code religion/ReligionDay} ("stability"). Additive.
      */
     public Map<String, Double> religion = new LinkedHashMap<>();
+    /**
+     * Capitals (spec 08; docs/capitals/design.md 6.1 and 15.9): what the capital huts of a player faction's capital give,
+     * rewritten each dawn by {@code core/CapitalHutDay} (keys of {@code capital/HutEffects}: "authority", "legitimacy" as
+     * stat-target shifts, "influence" per day, "envoyHaste", "policySlots"). Additive.
+     */
+    public Map<String, Double> capital = new LinkedHashMap<>();
 
     /** Fills collections a save left out. */
     public void repair()
@@ -152,6 +158,7 @@ public final class GovState
         if (mods == null) mods = new ArrayList<>();
         if (stance == null) stance = new LinkedHashMap<>();
         if (religion == null) religion = new LinkedHashMap<>();
+        if (capital == null) capital = new LinkedHashMap<>();
         mods.removeIf(m -> m == null || m.key == null);
     }
 }
