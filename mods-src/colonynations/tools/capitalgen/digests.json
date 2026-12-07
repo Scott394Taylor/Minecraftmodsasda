@@ -1300,6 +1300,756 @@
     15
    ]
   },
+  "capitals_medievaloak/core/agriculturalworks/default/cn_agricultural_works1.blueprint": {
+   "attempt": 0,
+   "blocks": 563,
+   "sha256": "927a33bfde95bc0f92aeca6055d678f88ba95f479ca59236eb82aaa67cbd5055",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/agriculturalworks/default/cn_agricultural_works2.blueprint": {
+   "attempt": 0,
+   "blocks": 893,
+   "sha256": "4ac25d50b4d962f5b9986ab4092dcda977ba2749ef020be417135b705d4e8475",
+   "size": [
+    17,
+    9,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/agriculturalworks/default/cn_agricultural_works3.blueprint": {
+   "attempt": 0,
+   "blocks": 1028,
+   "sha256": "fba68bd053719b88aad808a9495769d699b43c956817d21ce4e3d5557286ff13",
+   "size": [
+    17,
+    9,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/agriculturalworks/default/cn_agricultural_works4.blueprint": {
+   "attempt": 0,
+   "blocks": 1117,
+   "sha256": "01fbfc1959d53f5c74134d61d64bab6332ada111b7089c64fb1e22990a290ac9",
+   "size": [
+    23,
+    9,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/agriculturalworks/default/cn_agricultural_works5.blueprint": {
+   "attempt": 0,
+   "blocks": 1208,
+   "sha256": "12060eecfed50305c496c2ea805364efe4d312e10f6a26032cdbd7062dc2725a",
+   "size": [
+    27,
+    9,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/default/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 495,
+   "sha256": "cacde19080320a430b186f2faf9b297b076790b441f6876aaa3366c84cf6182e",
+   "size": [
+    17,
+    8,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/default/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 874,
+   "sha256": "cad9fff4657cb5393f6e3a438c4962e9e4974b674e7cd1963173bb15b4814445",
+   "size": [
+    17,
+    8,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/default/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1063,
+   "sha256": "143558f30feab2c07f84668432b17ce7978ba27726e21173da2c034c5e16850a",
+   "size": [
+    23,
+    8,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/default/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 1250,
+   "sha256": "55f63e5fab401642341af38c26df5fb831fbecc0d5b8b7d61271ea20e4a34868",
+   "size": [
+    29,
+    8,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/arsenal/default/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 1650,
+   "sha256": "f34295cfc7fe204f857476dda11db7e35f82c4395ab974c93f27b5d6b984de61",
+   "size": [
+    29,
+    8,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/default/cn_craft_quarter1.blueprint": {
+   "attempt": 0,
+   "blocks": 441,
+   "sha256": "67b31162fea7cb79a4ca8733c9c22f118990bf95129dea3c0dacdb832cd89859",
+   "size": [
+    15,
+    8,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/default/cn_craft_quarter2.blueprint": {
+   "attempt": 0,
+   "blocks": 580,
+   "sha256": "8b5dbc4e7fe0c86ab9904f00170ad392db427289d34f3a4be43ee009e0c9afe9",
+   "size": [
+    17,
+    8,
+    16
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/default/cn_craft_quarter3.blueprint": {
+   "attempt": 0,
+   "blocks": 826,
+   "sha256": "6de4db95198fc4a9e365d0797bd534efc4ff7cb8907df44b68f3d2f4858bd234",
+   "size": [
+    18,
+    8,
+    17
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/default/cn_craft_quarter4.blueprint": {
+   "attempt": 0,
+   "blocks": 940,
+   "sha256": "95cb5ff4c97bead749ee4694c53708d0eb819745efea11365f3ae9c9aeffd5dd",
+   "size": [
+    19,
+    8,
+    17
+   ]
+  },
+  "capitals_medievaloak/core/craftquarter/default/cn_craft_quarter5.blueprint": {
+   "attempt": 0,
+   "blocks": 1082,
+   "sha256": "205113db30b323d8d950f6c1a9c7f0ba07c9888450c229b8612e61505035285a",
+   "size": [
+    25,
+    8,
+    17
+   ]
+  },
+  "capitals_medievaloak/core/garrison/default/cn_garrison1.blueprint": {
+   "attempt": 0,
+   "blocks": 806,
+   "sha256": "06e9a51929297c7afb8c71f8b72785b2bc4b99504f20c48062132064920cd8ea",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/garrison/default/cn_garrison2.blueprint": {
+   "attempt": 0,
+   "blocks": 1122,
+   "sha256": "dea14ee872577a372f03a76e01a39f212ad17d1f722056b26ec84bad959ab70e",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/garrison/default/cn_garrison3.blueprint": {
+   "attempt": 0,
+   "blocks": 1565,
+   "sha256": "d7e4dab58df4ab4518343b25c016cabfde40d3adbb798c8a18babb17e058ffbe",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/garrison/default/cn_garrison4.blueprint": {
+   "attempt": 0,
+   "blocks": 1942,
+   "sha256": "52f648eec38b1ced5f8b7a8483629f2375c4764f1464b3d78c286e5a5351f6e3",
+   "size": [
+    25,
+    16,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/garrison/default/cn_garrison5.blueprint": {
+   "attempt": 0,
+   "blocks": 2228,
+   "sha256": "887b39a6e01fc95d5fd9c789cacc280b871bd5ea0b7e36ce79691a9e6bdf80c3",
+   "size": [
+    29,
+    19,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/default/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 514,
+   "sha256": "40074781a67dadf29aa5fbfd1bcd8e1dce5c1c2066f1f876d2b0ad500fda146f",
+   "size": [
+    13,
+    9,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/default/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 749,
+   "sha256": "94f1c05957f65fe192f4e9745cc701cdb019dcd9f91f3672c3b3db9b2a07f06f",
+   "size": [
+    19,
+    9,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/default/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 1250,
+   "sha256": "b66a6611f5c055760e2f31b544481511499680e22e33ad7436cbbb38dbd090d8",
+   "size": [
+    28,
+    9,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/default/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 1749,
+   "sha256": "b9e1f7eac7496d29956ad23fee6b808fb4b8f6b0581e31f6f841598d3f8ae5eb",
+   "size": [
+    37,
+    9,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/grandmarket/default/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 2133,
+   "sha256": "a38f609ca0d327821d3ca5111ddae4225e3f78cb5d790ea581878f24d195c7d4",
+   "size": [
+    37,
+    9,
+    22
+   ]
+  },
+  "capitals_medievaloak/core/greatmine/default/cn_great_mine1.blueprint": {
+   "attempt": 0,
+   "blocks": 613,
+   "sha256": "a7d71645da4e7f7b9aa3c1d5c738f26e7b4fdc3716fea06d84628abc08f1092f",
+   "size": [
+    11,
+    13,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/greatmine/default/cn_great_mine2.blueprint": {
+   "attempt": 0,
+   "blocks": 1038,
+   "sha256": "15e46d007a0d5fd375d6df7e1c2d23641478aa4e11d1fb8c6ca22d1de8b8dd7e",
+   "size": [
+    21,
+    13,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/greatmine/default/cn_great_mine3.blueprint": {
+   "attempt": 0,
+   "blocks": 1337,
+   "sha256": "a2ffef635a4384adab082c08e2c6b64ea1bca06b736db80f50f0155e22c114c8",
+   "size": [
+    26,
+    13,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/greatmine/default/cn_great_mine4.blueprint": {
+   "attempt": 0,
+   "blocks": 1555,
+   "sha256": "c0ea63153ae67fdde510fcf8d34af6ccb316e3b715263e8132580f71929dbf34",
+   "size": [
+    26,
+    13,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/greatmine/default/cn_great_mine5.blueprint": {
+   "attempt": 0,
+   "blocks": 1803,
+   "sha256": "1bfae7bc8e748f055c86384ae8feb0da4137a484c876565cde265b59ad8deb3e",
+   "size": [
+    27,
+    13,
+    23
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/default/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 822,
+   "sha256": "562798df7803fa92a59dca66ee76c97d0ca85a95077b03df3f334283fe678465",
+   "size": [
+    13,
+    12,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/default/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 1146,
+   "sha256": "24d82c2ee0e67cfc39cdeee5952e9b84fc27a8f1e8564140ae2459a751713da6",
+   "size": [
+    13,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/default/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1476,
+   "sha256": "c849cd516f2a213a1dd15f91b321590e1264f7562072124e4221539cb7bccd98",
+   "size": [
+    19,
+    12,
+    31
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/default/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1799,
+   "sha256": "5707a2d7200788c18d6ccbdc351eb750e478d98685438450b1ccb4f3d8c26291",
+   "size": [
+    22,
+    12,
+    31
+   ]
+  },
+  "capitals_medievaloak/core/greattemple/default/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 2125,
+   "sha256": "c6458de75bbbb1cd6372fbf75b9e526e922706ab97c8f8baaa1cb25ecb1b5094",
+   "size": [
+    25,
+    12,
+    31
+   ]
+  },
+  "capitals_medievaloak/core/merchantharbor/default/cn_merchant_harbor1.blueprint": {
+   "attempt": 0,
+   "blocks": 563,
+   "sha256": "798da2ffe32c74a7c5ee3400dddbd90ac0089cee01dad7aff00f6744caedbbbc",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/merchantharbor/default/cn_merchant_harbor2.blueprint": {
+   "attempt": 0,
+   "blocks": 1077,
+   "sha256": "b7bde1c262902e101ed3b5e0bc1c52a79fec0213d9913f1bdc4ed2ee8bce3889",
+   "size": [
+    21,
+    9,
+    27
+   ]
+  },
+  "capitals_medievaloak/core/merchantharbor/default/cn_merchant_harbor3.blueprint": {
+   "attempt": 0,
+   "blocks": 1079,
+   "sha256": "c30d5bde95b735f514896f79dc0e33f9bddf809382a4ce1afd03c8974e39eaf8",
+   "size": [
+    21,
+    9,
+    27
+   ]
+  },
+  "capitals_medievaloak/core/merchantharbor/default/cn_merchant_harbor4.blueprint": {
+   "attempt": 0,
+   "blocks": 1281,
+   "sha256": "41903948b9e439e57e020e2d99cbfbeb78f9bede9a70becc7323407b77c25f3e",
+   "size": [
+    22,
+    9,
+    27
+   ]
+  },
+  "capitals_medievaloak/core/merchantharbor/default/cn_merchant_harbor5.blueprint": {
+   "attempt": 0,
+   "blocks": 1283,
+   "sha256": "690c09beb6d766d642304470655dd50fa5f510fab29d8a8cc9b2fc0a6e84a1a9",
+   "size": [
+    22,
+    9,
+    27
+   ]
+  },
+  "capitals_medievaloak/core/monasteryschool/default/cn_monastery_school1.blueprint": {
+   "attempt": 0,
+   "blocks": 593,
+   "sha256": "4e610c8420f901d7986d05c90bde2f135854d8a076070d1a9816596b93292abb",
+   "size": [
+    19,
+    9,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/monasteryschool/default/cn_monastery_school2.blueprint": {
+   "attempt": 0,
+   "blocks": 910,
+   "sha256": "7bb1aca5f64756cb198dff5a9409a2afa7c7df7413c099614bba601822217b2b",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/monasteryschool/default/cn_monastery_school3.blueprint": {
+   "attempt": 0,
+   "blocks": 1141,
+   "sha256": "48b6796c705125d5144cdabd1decf71aed20e28fd7548cbd84672fc81de94cfd",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/monasteryschool/default/cn_monastery_school4.blueprint": {
+   "attempt": 0,
+   "blocks": 1369,
+   "sha256": "493db887b714748c3cd4cf06d9be46db8685314106327749fb9cbb5966ef7e07",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/monasteryschool/default/cn_monastery_school5.blueprint": {
+   "attempt": 0,
+   "blocks": 1642,
+   "sha256": "b800d7ca88bf25ad24ba05fa5641c5732380d445649eff617a64a9e6c5a49a8a",
+   "size": [
+    25,
+    12,
+    21
+   ]
+  },
+  "capitals_medievaloak/core/monument/default/cn_monument1.blueprint": {
+   "attempt": 0,
+   "blocks": 1516,
+   "sha256": "5ea36cb7af17643a801a8ef2fac5f85b46cf9ac3841828a51c2450bc1df38bce",
+   "size": [
+    23,
+    14,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/monument/default/cn_monument2.blueprint": {
+   "attempt": 0,
+   "blocks": 1653,
+   "sha256": "398d9d1ed5ac33d24978bbb4ea566b9736c5dfc57e728f3a06e87c6f090b09df",
+   "size": [
+    24,
+    14,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/monument/default/cn_monument3.blueprint": {
+   "attempt": 0,
+   "blocks": 1793,
+   "sha256": "393cf69b08968268226d8b001a30196b806bb32f4eb9f5cb8ac8b97c85809155",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/monument/default/cn_monument4.blueprint": {
+   "attempt": 0,
+   "blocks": 1920,
+   "sha256": "a2c6e053722fa1eee5f8f21158448fd672f833b78d59eca7b1fe943015a2cae9",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/monument/default/cn_monument5.blueprint": {
+   "attempt": 0,
+   "blocks": 2050,
+   "sha256": "aca49cd21b229b14a68e487a978cc781d99fd7dfe013042dc9d13507b0149619",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/observatory/default/cn_observatory1.blueprint": {
+   "attempt": 0,
+   "blocks": 386,
+   "sha256": "d7fd3eae45eabb51a64e289df65c466e10b292df6f2afe8cdf724e244824de43",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/observatory/default/cn_observatory2.blueprint": {
+   "attempt": 0,
+   "blocks": 726,
+   "sha256": "2317c4dd4d2adfb5c980044f67de2cf00c3e643a8f4e2749cb9ff3a26fe6cfa6",
+   "size": [
+    22,
+    11,
+    10
+   ]
+  },
+  "capitals_medievaloak/core/observatory/default/cn_observatory3.blueprint": {
+   "attempt": 0,
+   "blocks": 1027,
+   "sha256": "d8ac49d0109b2f35a36eb47ee03495718ccf86782f832173b9a506a2d4910df0",
+   "size": [
+    22,
+    11,
+    16
+   ]
+  },
+  "capitals_medievaloak/core/observatory/default/cn_observatory4.blueprint": {
+   "attempt": 0,
+   "blocks": 1213,
+   "sha256": "e0f0fb6f793fa67c32908af038839c1f47bc7b2cc14586f49f768ec549d8838b",
+   "size": [
+    28,
+    11,
+    16
+   ]
+  },
+  "capitals_medievaloak/core/observatory/default/cn_observatory5.blueprint": {
+   "attempt": 0,
+   "blocks": 1586,
+   "sha256": "1e159d789b2d16b2bdb9ec3e38a358132581bc27139c0304bf6b3b7ec9d0eaa7",
+   "size": [
+    28,
+    16,
+    16
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/default/cn_relay_hub1.blueprint": {
+   "attempt": 0,
+   "blocks": 630,
+   "sha256": "20fd008aa66ebf53c1ea5a0c1aca5d7c9746b25209afbb0c5ac0c5ef89298f19",
+   "size": [
+    17,
+    9,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/default/cn_relay_hub2.blueprint": {
+   "attempt": 0,
+   "blocks": 1040,
+   "sha256": "8138d83b4c63540c5c5ffac22725ba392443937da8eaaa54d1b98ba2b0316567",
+   "size": [
+    19,
+    9,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/default/cn_relay_hub3.blueprint": {
+   "attempt": 0,
+   "blocks": 1268,
+   "sha256": "200a47e81228f11aaa4f219e15643f072789ef14b904065361252f97ce73d7ac",
+   "size": [
+    19,
+    9,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/default/cn_relay_hub4.blueprint": {
+   "attempt": 0,
+   "blocks": 1687,
+   "sha256": "e424cc4e4022a6a94807fcd93825743cf677267685a98e5f94e6a39c6dcef1aa",
+   "size": [
+    26,
+    13,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/relayhub/default/cn_relay_hub5.blueprint": {
+   "attempt": 0,
+   "blocks": 1992,
+   "sha256": "81bed5c5c2c6c6f25d4eebd43ad1b9dbe1ec88b5005ef465ffe80d713165331e",
+   "size": [
+    33,
+    13,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/default/cn_ritual_site1.blueprint": {
+   "attempt": 0,
+   "blocks": 887,
+   "sha256": "05a029e8ec9ebebd9138b1046f5667dc6510848f70c954299c4ff843e67f22ef",
+   "size": [
+    19,
+    10,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/default/cn_ritual_site2.blueprint": {
+   "attempt": 0,
+   "blocks": 1023,
+   "sha256": "e10ab818aee236171e56f24b86f1416b85dd93e7db1748b0b7417535c49ec4b5",
+   "size": [
+    19,
+    10,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/default/cn_ritual_site3.blueprint": {
+   "attempt": 0,
+   "blocks": 1171,
+   "sha256": "24fe230e63b6dd054fdc0fab524995e8667d9678200d00ecba77d3e509086d3d",
+   "size": [
+    20,
+    10,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/default/cn_ritual_site4.blueprint": {
+   "attempt": 0,
+   "blocks": 1317,
+   "sha256": "b3a99c935b2ed252e115af927f0d2773aa34607fbdbd161b5117cfed3d50c3e5",
+   "size": [
+    21,
+    10,
+    19
+   ]
+  },
+  "capitals_medievaloak/core/ritualsite/default/cn_ritual_site5.blueprint": {
+   "attempt": 0,
+   "blocks": 1735,
+   "sha256": "899c7e600cd81c3a1271da02dc43e0e268bb5095ac07a631e4b7cba213d6048e",
+   "size": [
+    29,
+    10,
+    20
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/default/cn_royal_storehouse1.blueprint": {
+   "attempt": 0,
+   "blocks": 631,
+   "sha256": "3e3504d1997f4d04d83607e28bb76bc0c4daff07be40fd2486212527c8a5bfcc",
+   "size": [
+    17,
+    9,
+    11
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/default/cn_royal_storehouse2.blueprint": {
+   "attempt": 0,
+   "blocks": 959,
+   "sha256": "354c27dfab64e9c2c24a0a05257b78ac04f7b5976dfb14f2e2758e57053dc034",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/default/cn_royal_storehouse3.blueprint": {
+   "attempt": 0,
+   "blocks": 1233,
+   "sha256": "5c9cde0248046a281cc0c541648b5a1e74c687c66124d7f5429f82e9e6876f18",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/default/cn_royal_storehouse4.blueprint": {
+   "attempt": 0,
+   "blocks": 1489,
+   "sha256": "deb5acc1ac66d5ce02812a6015e1e04caaf05f8edeedb1b2ebec92fb0b062261",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_medievaloak/core/royalstorehouse/default/cn_royal_storehouse5.blueprint": {
+   "attempt": 0,
+   "blocks": 1870,
+   "sha256": "4aaac8de48a6b9115d5d17d1ccdd41d1210e924ed251377bb327b9cc71eb4eda",
+   "size": [
+    17,
+    9,
+    31
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/default/cn_treasury_mint1.blueprint": {
+   "attempt": 0,
+   "blocks": 386,
+   "sha256": "e0591fae13876c3440ab11a51085d2c097d59053d023cdcb567c7ece3d12558d",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/default/cn_treasury_mint2.blueprint": {
+   "attempt": 0,
+   "blocks": 685,
+   "sha256": "fedbd88d2e09c04310fb9c81a56485e594e64e0d7e10dadf4f060a8f890d6981",
+   "size": [
+    13,
+    8,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/default/cn_treasury_mint3.blueprint": {
+   "attempt": 0,
+   "blocks": 873,
+   "sha256": "ed626675edaa01bf71edf317f621bef46865d8230bd26ac386dc0abe8d464b2d",
+   "size": [
+    19,
+    8,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/default/cn_treasury_mint4.blueprint": {
+   "attempt": 0,
+   "blocks": 1060,
+   "sha256": "21917e675d9f03de000a6497b5e1501a2e71527339a7daf2c685b0d29c19a8a8",
+   "size": [
+    25,
+    8,
+    15
+   ]
+  },
+  "capitals_medievaloak/core/treasurymint/default/cn_treasury_mint5.blueprint": {
+   "attempt": 0,
+   "blocks": 1434,
+   "sha256": "92f6a7afb46ef7978c6e522f13a505e7c5b7c7a3cfce332e4ab6eeb074eb9977",
+   "size": [
+    25,
+    16,
+    15
+   ]
+  },
   "capitals_nordic/capitals/envoyhall/default/cn_envoy_hall1.blueprint": {
    "attempt": 0,
    "blocks": 388,
@@ -2594,6 +3344,756 @@
    "attempt": 0,
    "blocks": 1439,
    "sha256": "aead53c388a57c8adc60de006b1bdf573f1840c2a898a864d2e52bbd52f7015f",
+   "size": [
+    25,
+    16,
+    15
+   ]
+  },
+  "capitals_nordic/core/agriculturalworks/default/cn_agricultural_works1.blueprint": {
+   "attempt": 0,
+   "blocks": 563,
+   "sha256": "7520d40923666f47c479e900fd99c8b810d960a838c5de8acb82d9118fa344be",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_nordic/core/agriculturalworks/default/cn_agricultural_works2.blueprint": {
+   "attempt": 0,
+   "blocks": 893,
+   "sha256": "7ee6e6806de056e9ed0b07df32f73d83b77285f73bc52d4f7c88f286aa33c44f",
+   "size": [
+    17,
+    9,
+    23
+   ]
+  },
+  "capitals_nordic/core/agriculturalworks/default/cn_agricultural_works3.blueprint": {
+   "attempt": 0,
+   "blocks": 1028,
+   "sha256": "0f15a0bf458a4d77b8ecf76caadbc2c2073c8350b472ce63f6c149821670bcb5",
+   "size": [
+    17,
+    9,
+    23
+   ]
+  },
+  "capitals_nordic/core/agriculturalworks/default/cn_agricultural_works4.blueprint": {
+   "attempt": 0,
+   "blocks": 1117,
+   "sha256": "595d5d0984b77674aa84b3c2dc2c289394570a0f1d81aa71d40b13833bcef687",
+   "size": [
+    23,
+    9,
+    23
+   ]
+  },
+  "capitals_nordic/core/agriculturalworks/default/cn_agricultural_works5.blueprint": {
+   "attempt": 0,
+   "blocks": 1208,
+   "sha256": "a2cbe87df2cefb8ff2f4390f30ac4c7f95856bd4487df7590071018ca8a83487",
+   "size": [
+    27,
+    9,
+    23
+   ]
+  },
+  "capitals_nordic/core/arsenal/default/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 495,
+   "sha256": "5e9483ac635f7e73e9a7ee3f9e296a164bb53ef748bb0f590f59b8ce1726459c",
+   "size": [
+    17,
+    8,
+    9
+   ]
+  },
+  "capitals_nordic/core/arsenal/default/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 874,
+   "sha256": "519992f15367d1f23d152307776099fcbef8fc8e40173e8861d1fe0bc49cc170",
+   "size": [
+    17,
+    8,
+    15
+   ]
+  },
+  "capitals_nordic/core/arsenal/default/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1063,
+   "sha256": "73bf1bd6219794c2c25aa0837d2f1ad653db3910e209daf9a0d4330212cde361",
+   "size": [
+    23,
+    8,
+    15
+   ]
+  },
+  "capitals_nordic/core/arsenal/default/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 1250,
+   "sha256": "4c49356176b66047ecbedfa0efa551cbb419e24f39684b5b171acaab3d42fa3a",
+   "size": [
+    29,
+    8,
+    15
+   ]
+  },
+  "capitals_nordic/core/arsenal/default/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 1650,
+   "sha256": "fe7b5c6debe384795121b6483e79355c9226ed5e5fa7e1ad9e22181458928138",
+   "size": [
+    29,
+    8,
+    25
+   ]
+  },
+  "capitals_nordic/core/craftquarter/default/cn_craft_quarter1.blueprint": {
+   "attempt": 0,
+   "blocks": 441,
+   "sha256": "f00e07003c540dd3de4a5e50ba1002f0a078a0788eb818eb30373d5c58c598a9",
+   "size": [
+    15,
+    8,
+    9
+   ]
+  },
+  "capitals_nordic/core/craftquarter/default/cn_craft_quarter2.blueprint": {
+   "attempt": 0,
+   "blocks": 580,
+   "sha256": "d6c5fccfef9b5de368a113794d9c262c01016b95191b117fcf6a76ffbf664246",
+   "size": [
+    17,
+    8,
+    16
+   ]
+  },
+  "capitals_nordic/core/craftquarter/default/cn_craft_quarter3.blueprint": {
+   "attempt": 0,
+   "blocks": 826,
+   "sha256": "4c80328e8dbf3166316983271315e754a5b06a4daefabbde4129c3e4cab01fd2",
+   "size": [
+    18,
+    8,
+    17
+   ]
+  },
+  "capitals_nordic/core/craftquarter/default/cn_craft_quarter4.blueprint": {
+   "attempt": 0,
+   "blocks": 940,
+   "sha256": "13e6eae249f8c28d974013219f245c906eb6252c907437ef9b0242a3b9da2e6f",
+   "size": [
+    19,
+    8,
+    17
+   ]
+  },
+  "capitals_nordic/core/craftquarter/default/cn_craft_quarter5.blueprint": {
+   "attempt": 0,
+   "blocks": 1082,
+   "sha256": "e8e4b2247b7336417ea5056b80a8af071f9ebc83fb06eea7702730a3895bb796",
+   "size": [
+    25,
+    8,
+    17
+   ]
+  },
+  "capitals_nordic/core/garrison/default/cn_garrison1.blueprint": {
+   "attempt": 0,
+   "blocks": 806,
+   "sha256": "ff4858e2b60550e2c25a27e91a485903d75581b689dfb3a94b24fb8489a152b9",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_nordic/core/garrison/default/cn_garrison2.blueprint": {
+   "attempt": 0,
+   "blocks": 1122,
+   "sha256": "8f593323b9635324b22bd76a340bc14cb80a5633a5acf40db7cff804be8e32b8",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/garrison/default/cn_garrison3.blueprint": {
+   "attempt": 0,
+   "blocks": 1565,
+   "sha256": "280fbd9cbbe76a399dd9eb913501445e4eb88e64b12acdb8a1a04d3c8c078ccb",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/garrison/default/cn_garrison4.blueprint": {
+   "attempt": 0,
+   "blocks": 1942,
+   "sha256": "a3d7cf543e69b0264c3e8498d10d9ec122c50be86b4219790747750265391491",
+   "size": [
+    25,
+    16,
+    21
+   ]
+  },
+  "capitals_nordic/core/garrison/default/cn_garrison5.blueprint": {
+   "attempt": 0,
+   "blocks": 2228,
+   "sha256": "832e34b8ccfb4f9ed46a519993e4cdade658798039f1419029640663b5eda57e",
+   "size": [
+    29,
+    19,
+    21
+   ]
+  },
+  "capitals_nordic/core/grandmarket/default/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 514,
+   "sha256": "b038162208b2a3174bd2be05b754b2e9a30ded2907a0b51f9811a56b331e3aca",
+   "size": [
+    13,
+    9,
+    11
+   ]
+  },
+  "capitals_nordic/core/grandmarket/default/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 749,
+   "sha256": "da3d894803dba300fed828642682d2ed349d61e20bd41c22e87e5aa6adb2f2ef",
+   "size": [
+    19,
+    9,
+    22
+   ]
+  },
+  "capitals_nordic/core/grandmarket/default/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 1250,
+   "sha256": "9990a08c97c0c71fe3cb6ef7dd69e78e310b5569a00bf534954f6b0794e25147",
+   "size": [
+    28,
+    9,
+    22
+   ]
+  },
+  "capitals_nordic/core/grandmarket/default/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 1749,
+   "sha256": "d1c8b814b4a982e0d8005e3db3517d4fd567f0785369ac864c26e71013255399",
+   "size": [
+    37,
+    9,
+    22
+   ]
+  },
+  "capitals_nordic/core/grandmarket/default/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 2133,
+   "sha256": "87d338028381535ffefadac8a5f8a4157e210bdccd83834a9124db19654cbcef",
+   "size": [
+    37,
+    9,
+    22
+   ]
+  },
+  "capitals_nordic/core/greatmine/default/cn_great_mine1.blueprint": {
+   "attempt": 0,
+   "blocks": 613,
+   "sha256": "67f0fefc9caa199a08e92ae6b261012e08afe95c49d0854f783da91e0461dea9",
+   "size": [
+    11,
+    13,
+    11
+   ]
+  },
+  "capitals_nordic/core/greatmine/default/cn_great_mine2.blueprint": {
+   "attempt": 0,
+   "blocks": 1038,
+   "sha256": "a10a8f7f98fa515e483c0bf3ec9a85f4a7bd78ed85a5054bfe8d71274218ab1d",
+   "size": [
+    21,
+    13,
+    23
+   ]
+  },
+  "capitals_nordic/core/greatmine/default/cn_great_mine3.blueprint": {
+   "attempt": 0,
+   "blocks": 1337,
+   "sha256": "7d04619a0b19683be7c6b103779ca1a1c866782c36764224cb4c1a6eb12b585a",
+   "size": [
+    26,
+    13,
+    23
+   ]
+  },
+  "capitals_nordic/core/greatmine/default/cn_great_mine4.blueprint": {
+   "attempt": 0,
+   "blocks": 1555,
+   "sha256": "93289642437eafb0483172604f74b41864b00177f265a6c8526f108fc04a2040",
+   "size": [
+    26,
+    13,
+    23
+   ]
+  },
+  "capitals_nordic/core/greatmine/default/cn_great_mine5.blueprint": {
+   "attempt": 0,
+   "blocks": 1803,
+   "sha256": "c08d601d6e1aee46ae10c0ba86e3a8c29a563489ba177f635181521e6d9ae6f5",
+   "size": [
+    27,
+    13,
+    23
+   ]
+  },
+  "capitals_nordic/core/greattemple/default/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 821,
+   "sha256": "056ff10c117071bc64cc26da6fadb92c178dc468ad5d6cc8bee9c3a9bde7e2c5",
+   "size": [
+    13,
+    12,
+    15
+   ]
+  },
+  "capitals_nordic/core/greattemple/default/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 1144,
+   "sha256": "f2e76042c77b21c139fbec9ea0b0636fcf091a12702c510822dc8f0ca1c36290",
+   "size": [
+    13,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/greattemple/default/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1475,
+   "sha256": "bb52a1641c5df05f77a54db3b63188a96c00e0173602d800364c9bd98213920d",
+   "size": [
+    19,
+    12,
+    31
+   ]
+  },
+  "capitals_nordic/core/greattemple/default/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1797,
+   "sha256": "e5e5e5b2a9ca20b61a2a71d2f19e81facf0b12cff36c6df610ac8b8c4110daf3",
+   "size": [
+    22,
+    12,
+    31
+   ]
+  },
+  "capitals_nordic/core/greattemple/default/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 2122,
+   "sha256": "b1c3121882e8317b3f5a8a2cc27780e3bf787dad9b061a82b36ebc770e1a7c80",
+   "size": [
+    25,
+    12,
+    31
+   ]
+  },
+  "capitals_nordic/core/merchantharbor/default/cn_merchant_harbor1.blueprint": {
+   "attempt": 0,
+   "blocks": 563,
+   "sha256": "51491e4eb1e679a31069e44bf3c5573e074020c2b55707b151653a551e72de18",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_nordic/core/merchantharbor/default/cn_merchant_harbor2.blueprint": {
+   "attempt": 0,
+   "blocks": 1077,
+   "sha256": "9b464e89c3c4a16fc516ef93f507a68b311a63daab7ec2350c6c668c51c6a34e",
+   "size": [
+    21,
+    9,
+    27
+   ]
+  },
+  "capitals_nordic/core/merchantharbor/default/cn_merchant_harbor3.blueprint": {
+   "attempt": 0,
+   "blocks": 1079,
+   "sha256": "a2bbeacaf97fb4db0459b677c5a7305aeb655376e789768a91143f1917d54cb4",
+   "size": [
+    21,
+    9,
+    27
+   ]
+  },
+  "capitals_nordic/core/merchantharbor/default/cn_merchant_harbor4.blueprint": {
+   "attempt": 0,
+   "blocks": 1282,
+   "sha256": "815937ae2d38e8a1026ea8e09be1f8da11e65b3d6c5dfd169a105f598d2972d2",
+   "size": [
+    22,
+    9,
+    27
+   ]
+  },
+  "capitals_nordic/core/merchantharbor/default/cn_merchant_harbor5.blueprint": {
+   "attempt": 0,
+   "blocks": 1284,
+   "sha256": "f5401b6b8746b825e3572c51014f73afb0c27b1a5c455fc22cdb0150036f2d8b",
+   "size": [
+    22,
+    9,
+    27
+   ]
+  },
+  "capitals_nordic/core/monasteryschool/default/cn_monastery_school1.blueprint": {
+   "attempt": 0,
+   "blocks": 594,
+   "sha256": "8afbb601d0aa5d2f8ecae4ab7b062799c0dbe2c1834976256051bbc4c906859e",
+   "size": [
+    19,
+    9,
+    9
+   ]
+  },
+  "capitals_nordic/core/monasteryschool/default/cn_monastery_school2.blueprint": {
+   "attempt": 0,
+   "blocks": 910,
+   "sha256": "4a78c8b873c5ef1cc0ec15f6b7e833d8dedbc85af16fe7e7cf5fdef30f348a99",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_nordic/core/monasteryschool/default/cn_monastery_school3.blueprint": {
+   "attempt": 0,
+   "blocks": 1141,
+   "sha256": "517c3a7343f151fd75804906117191a6bb7fce38f186063fe3ffa5544c12e766",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_nordic/core/monasteryschool/default/cn_monastery_school4.blueprint": {
+   "attempt": 0,
+   "blocks": 1369,
+   "sha256": "cd7ae3ba0156ebdbe4d51a8119b67d60d1a2b38526625108edbab24a90587624",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_nordic/core/monasteryschool/default/cn_monastery_school5.blueprint": {
+   "attempt": 0,
+   "blocks": 1641,
+   "sha256": "2f714f473e2a5f115a48b79457288c8b092cc554d2de841dd159d22bbada3c90",
+   "size": [
+    25,
+    12,
+    21
+   ]
+  },
+  "capitals_nordic/core/monument/default/cn_monument1.blueprint": {
+   "attempt": 0,
+   "blocks": 1516,
+   "sha256": "1d4710a71fa583717740a8e7f5981ad13bc99990ca1c0a5c9105bdcbeecdd416",
+   "size": [
+    23,
+    14,
+    19
+   ]
+  },
+  "capitals_nordic/core/monument/default/cn_monument2.blueprint": {
+   "attempt": 0,
+   "blocks": 1653,
+   "sha256": "67f01574178e8b52bdd162b28ae7ed9018690e35e4d71f8e4e98743ac366207b",
+   "size": [
+    24,
+    14,
+    19
+   ]
+  },
+  "capitals_nordic/core/monument/default/cn_monument3.blueprint": {
+   "attempt": 0,
+   "blocks": 1793,
+   "sha256": "c2fd2cab70156131c86477cb2f45edfd74753fc69bb435a0ac59dc11e278506f",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_nordic/core/monument/default/cn_monument4.blueprint": {
+   "attempt": 0,
+   "blocks": 1920,
+   "sha256": "1dad21cfe3c28e856f31974a769aec83d17e7e761c6f8047fbb96c6a0d7fb7f1",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_nordic/core/monument/default/cn_monument5.blueprint": {
+   "attempt": 0,
+   "blocks": 2050,
+   "sha256": "cceca53d4961ffae98c17c8ebda496b9e22d3621787f5c4a96654e6cba31573f",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_nordic/core/observatory/default/cn_observatory1.blueprint": {
+   "attempt": 0,
+   "blocks": 386,
+   "sha256": "b314e754d134edd77f3f7c584b0b5c226671c391ada2d31fe905ed9e6a4e2eff",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_nordic/core/observatory/default/cn_observatory2.blueprint": {
+   "attempt": 0,
+   "blocks": 726,
+   "sha256": "15521d967a37fbc3783185c74500bff00632b726e5fbd6639cb198c806f9ec48",
+   "size": [
+    22,
+    11,
+    10
+   ]
+  },
+  "capitals_nordic/core/observatory/default/cn_observatory3.blueprint": {
+   "attempt": 0,
+   "blocks": 1027,
+   "sha256": "1215dcfafcef881f6bf3634b9aba25b7ac2c3c5836533fc1c32ae474e9c10d3c",
+   "size": [
+    22,
+    11,
+    16
+   ]
+  },
+  "capitals_nordic/core/observatory/default/cn_observatory4.blueprint": {
+   "attempt": 0,
+   "blocks": 1213,
+   "sha256": "376d7b8a0a763ef9e7d296f2226ff1e09f85ac8473ea2978a250b81d8f21684c",
+   "size": [
+    28,
+    11,
+    16
+   ]
+  },
+  "capitals_nordic/core/observatory/default/cn_observatory5.blueprint": {
+   "attempt": 0,
+   "blocks": 1587,
+   "sha256": "5d944bd244bd86fd372761f51f1884d270f25d73de9f61b64a2950bafad2eb85",
+   "size": [
+    28,
+    16,
+    16
+   ]
+  },
+  "capitals_nordic/core/relayhub/default/cn_relay_hub1.blueprint": {
+   "attempt": 0,
+   "blocks": 630,
+   "sha256": "9ff335b5788cf066807cc0794a3baad537f6898d083c281f1943a433b326b033",
+   "size": [
+    17,
+    9,
+    11
+   ]
+  },
+  "capitals_nordic/core/relayhub/default/cn_relay_hub2.blueprint": {
+   "attempt": 0,
+   "blocks": 1040,
+   "sha256": "350d880e4aeed519a9fbd47fa5e8ec0302ad4f46457dbdcdc20be4ffc4d063ed",
+   "size": [
+    19,
+    9,
+    25
+   ]
+  },
+  "capitals_nordic/core/relayhub/default/cn_relay_hub3.blueprint": {
+   "attempt": 0,
+   "blocks": 1268,
+   "sha256": "f2818fb3f7fa5a0699a7f078ead65df9b64a0d1d1dcdc3a0fafeb9136435b481",
+   "size": [
+    19,
+    9,
+    25
+   ]
+  },
+  "capitals_nordic/core/relayhub/default/cn_relay_hub4.blueprint": {
+   "attempt": 0,
+   "blocks": 1687,
+   "sha256": "6cb813af85039a1c233c2295cdf050e0f3d0be80fb9b4c028eed9cbb8b733e42",
+   "size": [
+    26,
+    13,
+    25
+   ]
+  },
+  "capitals_nordic/core/relayhub/default/cn_relay_hub5.blueprint": {
+   "attempt": 0,
+   "blocks": 1992,
+   "sha256": "e8c717d725ea18247e0b5b64cd2d0d9993e5d9b1f7e1116a348fff5dea58839d",
+   "size": [
+    33,
+    13,
+    25
+   ]
+  },
+  "capitals_nordic/core/ritualsite/default/cn_ritual_site1.blueprint": {
+   "attempt": 0,
+   "blocks": 887,
+   "sha256": "32a866cb8acd60711855b9c64b66e5905ac643cc25119b35181849bde98bd251",
+   "size": [
+    19,
+    10,
+    15
+   ]
+  },
+  "capitals_nordic/core/ritualsite/default/cn_ritual_site2.blueprint": {
+   "attempt": 0,
+   "blocks": 1023,
+   "sha256": "821e477e81f3b170c6e467ce54f891218a4d65d1e3e54b779ae80456b6093245",
+   "size": [
+    19,
+    10,
+    19
+   ]
+  },
+  "capitals_nordic/core/ritualsite/default/cn_ritual_site3.blueprint": {
+   "attempt": 0,
+   "blocks": 1171,
+   "sha256": "1d9dee3579a1aea858287816112af915fe677b4e55cc93a708db8bb7cbeb2b6d",
+   "size": [
+    20,
+    10,
+    19
+   ]
+  },
+  "capitals_nordic/core/ritualsite/default/cn_ritual_site4.blueprint": {
+   "attempt": 0,
+   "blocks": 1317,
+   "sha256": "f924a5095458ba68e915a69d69949ff19148e103d3a3eb90f88887d70a192cde",
+   "size": [
+    21,
+    10,
+    19
+   ]
+  },
+  "capitals_nordic/core/ritualsite/default/cn_ritual_site5.blueprint": {
+   "attempt": 0,
+   "blocks": 1735,
+   "sha256": "ed748ee52d332907b85b2b6456bfb481234276884fc5c1294ed288eeca87d550",
+   "size": [
+    29,
+    10,
+    20
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/default/cn_royal_storehouse1.blueprint": {
+   "attempt": 0,
+   "blocks": 631,
+   "sha256": "81b280ad05101d428590e633963263205616c67fe0ace4f0be48136b3a283396",
+   "size": [
+    17,
+    9,
+    11
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/default/cn_royal_storehouse2.blueprint": {
+   "attempt": 0,
+   "blocks": 959,
+   "sha256": "498d4e2813635aeea3f696d5d7f529805833a04d0cb1116091f8008b06e4c9de",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/default/cn_royal_storehouse3.blueprint": {
+   "attempt": 0,
+   "blocks": 1233,
+   "sha256": "3d6f9510f07633f92c08b9d77ce0b568daf291fd185172b1b8ff5f10cbecdfc2",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/default/cn_royal_storehouse4.blueprint": {
+   "attempt": 0,
+   "blocks": 1489,
+   "sha256": "a73dcf03acdfc44426f6a36f2f5ecfee04c8f19a1c39be1d11945c05c98f4ec2",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_nordic/core/royalstorehouse/default/cn_royal_storehouse5.blueprint": {
+   "attempt": 0,
+   "blocks": 1870,
+   "sha256": "0599140a53dd08716dd243fdcf726e2767c4b42e70d8067c9b0db25e32c5c667",
+   "size": [
+    17,
+    9,
+    31
+   ]
+  },
+  "capitals_nordic/core/treasurymint/default/cn_treasury_mint1.blueprint": {
+   "attempt": 0,
+   "blocks": 386,
+   "sha256": "0fec01cd545c29c9f459eb9fe82b6d80b648f1450ad4136933fe054a91b54a90",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_nordic/core/treasurymint/default/cn_treasury_mint2.blueprint": {
+   "attempt": 0,
+   "blocks": 685,
+   "sha256": "590c77ab1b2fd5d29d89dfc5e0ecfa1ffc1716d7b4b1a63da5dbfe511a19bd4e",
+   "size": [
+    13,
+    8,
+    15
+   ]
+  },
+  "capitals_nordic/core/treasurymint/default/cn_treasury_mint3.blueprint": {
+   "attempt": 0,
+   "blocks": 873,
+   "sha256": "05c28b6b29225202552b0cef59efbf074b3407a8a60a9080ce2bfbfca816877d",
+   "size": [
+    19,
+    8,
+    15
+   ]
+  },
+  "capitals_nordic/core/treasurymint/default/cn_treasury_mint4.blueprint": {
+   "attempt": 0,
+   "blocks": 1060,
+   "sha256": "bc7106dc1a73becba81cc5e4fee860c324249e462594d2213668bc6bb545bb65",
+   "size": [
+    25,
+    8,
+    15
+   ]
+  },
+  "capitals_nordic/core/treasurymint/default/cn_treasury_mint5.blueprint": {
+   "attempt": 0,
+   "blocks": 1434,
+   "sha256": "1a885ac8fc2e4ab91ea19a5b51f38c5f2655f169333414523b1d2c2552622589",
    "size": [
     25,
     16,
@@ -3899,9 +5399,759 @@
     16,
     15
    ]
+  },
+  "capitals_original/core/agriculturalworks/default/cn_agricultural_works1.blueprint": {
+   "attempt": 0,
+   "blocks": 564,
+   "sha256": "6f88688823e1f8d249534b41a31ccd686d38685d43106d78746be680250f8eeb",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_original/core/agriculturalworks/default/cn_agricultural_works2.blueprint": {
+   "attempt": 0,
+   "blocks": 895,
+   "sha256": "e136fb61004530f07b2f90fa799cb79cc31b5b4724a143368a7c02523d6d25c5",
+   "size": [
+    17,
+    9,
+    23
+   ]
+  },
+  "capitals_original/core/agriculturalworks/default/cn_agricultural_works3.blueprint": {
+   "attempt": 0,
+   "blocks": 1029,
+   "sha256": "f7dc970a0002962c6217a576f19e76af25b646f5f2f268d65b894d79802742f0",
+   "size": [
+    17,
+    9,
+    23
+   ]
+  },
+  "capitals_original/core/agriculturalworks/default/cn_agricultural_works4.blueprint": {
+   "attempt": 0,
+   "blocks": 1117,
+   "sha256": "2b7ac8f621e2e70cbbfbba93434b3112dfe3d885df671a4298befe76787bca63",
+   "size": [
+    23,
+    9,
+    23
+   ]
+  },
+  "capitals_original/core/agriculturalworks/default/cn_agricultural_works5.blueprint": {
+   "attempt": 0,
+   "blocks": 1208,
+   "sha256": "84e553bd040d2a6ff9a8cc7274145e306d988c4c5e316008a2303f7d75ac8c95",
+   "size": [
+    27,
+    9,
+    23
+   ]
+  },
+  "capitals_original/core/arsenal/default/cn_arsenal1.blueprint": {
+   "attempt": 0,
+   "blocks": 495,
+   "sha256": "a6a8251c7158b3d5268e36f5d2971a24d519a0ca5cd83f9611ec31602ae76b7f",
+   "size": [
+    17,
+    8,
+    9
+   ]
+  },
+  "capitals_original/core/arsenal/default/cn_arsenal2.blueprint": {
+   "attempt": 0,
+   "blocks": 874,
+   "sha256": "508c7057cd16a35c55027785461f1d7001a15c77f97c624f288c96f57e45696f",
+   "size": [
+    17,
+    8,
+    15
+   ]
+  },
+  "capitals_original/core/arsenal/default/cn_arsenal3.blueprint": {
+   "attempt": 0,
+   "blocks": 1063,
+   "sha256": "7c41bac4e3e21d571d3ee214d568a3b5f30a59fe9f24c7ee371b7aba774c38cb",
+   "size": [
+    23,
+    8,
+    15
+   ]
+  },
+  "capitals_original/core/arsenal/default/cn_arsenal4.blueprint": {
+   "attempt": 0,
+   "blocks": 1250,
+   "sha256": "2f8a2fa4241ecaf2edeb5791ee54b4b2556f64ee16178889b36553c3bed7d205",
+   "size": [
+    29,
+    8,
+    15
+   ]
+  },
+  "capitals_original/core/arsenal/default/cn_arsenal5.blueprint": {
+   "attempt": 0,
+   "blocks": 1650,
+   "sha256": "f1b08d138d95c582427b6e92fc07fc611b57916cb96ea13476cb0126e9b65b3b",
+   "size": [
+    29,
+    8,
+    25
+   ]
+  },
+  "capitals_original/core/craftquarter/default/cn_craft_quarter1.blueprint": {
+   "attempt": 0,
+   "blocks": 441,
+   "sha256": "95aa6cc31855d578588980c519fd3788e012707949d6ba039fe9c5eaf53b313c",
+   "size": [
+    15,
+    8,
+    9
+   ]
+  },
+  "capitals_original/core/craftquarter/default/cn_craft_quarter2.blueprint": {
+   "attempt": 0,
+   "blocks": 580,
+   "sha256": "e94123831d935dfb4f201a1aefc38d043860986dde4108c3e9f6d75e2367f6d7",
+   "size": [
+    17,
+    8,
+    16
+   ]
+  },
+  "capitals_original/core/craftquarter/default/cn_craft_quarter3.blueprint": {
+   "attempt": 0,
+   "blocks": 826,
+   "sha256": "7d6e5d483b11fbaf0316e407503ca9522d12b9a58dfb282fc53060ddce110890",
+   "size": [
+    18,
+    8,
+    17
+   ]
+  },
+  "capitals_original/core/craftquarter/default/cn_craft_quarter4.blueprint": {
+   "attempt": 0,
+   "blocks": 940,
+   "sha256": "0cfafc396902800de6d768935af9a576800545dc4cf7f83ce465973de3504ed4",
+   "size": [
+    19,
+    8,
+    17
+   ]
+  },
+  "capitals_original/core/craftquarter/default/cn_craft_quarter5.blueprint": {
+   "attempt": 0,
+   "blocks": 1082,
+   "sha256": "7b2202d510478269890a7264f998870eb3a72aea9f90ea38b7081ae5fad90cdb",
+   "size": [
+    25,
+    8,
+    17
+   ]
+  },
+  "capitals_original/core/garrison/default/cn_garrison1.blueprint": {
+   "attempt": 0,
+   "blocks": 806,
+   "sha256": "34fdcf4c1766040980a0d48c2e22cae884d53d29aac286afbb9abc8ab5745bec",
+   "size": [
+    19,
+    12,
+    9
+   ]
+  },
+  "capitals_original/core/garrison/default/cn_garrison2.blueprint": {
+   "attempt": 0,
+   "blocks": 1122,
+   "sha256": "5d97d982d3781f98097d9c24c33d0c4eb918d8948a5df9b082c7fae6e934b772",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/garrison/default/cn_garrison3.blueprint": {
+   "attempt": 0,
+   "blocks": 1565,
+   "sha256": "158586de46ee315464ac2a1d5d1a4b29d6d466c58619bc2f0af5bd097cc93b94",
+   "size": [
+    19,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/garrison/default/cn_garrison4.blueprint": {
+   "attempt": 0,
+   "blocks": 1942,
+   "sha256": "401ca02cd2e4ed739d50eb86d9bd30d6df085c0bc64d540514f6e090d14a5666",
+   "size": [
+    25,
+    16,
+    21
+   ]
+  },
+  "capitals_original/core/garrison/default/cn_garrison5.blueprint": {
+   "attempt": 0,
+   "blocks": 2228,
+   "sha256": "8842234b12f6fc2a81abbec668c59b5490cdbcad69c89cac656a0501ec198a48",
+   "size": [
+    29,
+    19,
+    21
+   ]
+  },
+  "capitals_original/core/grandmarket/default/cn_grand_market1.blueprint": {
+   "attempt": 0,
+   "blocks": 517,
+   "sha256": "a6e1e09e68f0fb008494ee1ab7d7b3c4d9f37a274d59aba64ce3ace38debae20",
+   "size": [
+    13,
+    9,
+    11
+   ]
+  },
+  "capitals_original/core/grandmarket/default/cn_grand_market2.blueprint": {
+   "attempt": 0,
+   "blocks": 753,
+   "sha256": "d65700c46e971722ec0e64af88cd8120160df0ff2cbcdf7a84516b7cafbffb1e",
+   "size": [
+    19,
+    9,
+    22
+   ]
+  },
+  "capitals_original/core/grandmarket/default/cn_grand_market3.blueprint": {
+   "attempt": 0,
+   "blocks": 1256,
+   "sha256": "375572becd1f8d799ff51b751f530461ffd7ec7eb62046d01e5d807ab85c2bef",
+   "size": [
+    28,
+    9,
+    22
+   ]
+  },
+  "capitals_original/core/grandmarket/default/cn_grand_market4.blueprint": {
+   "attempt": 0,
+   "blocks": 1756,
+   "sha256": "6c52d172d45fd3fbcec9e206112ac7b596133cd9810742fc74aa569d090557ae",
+   "size": [
+    37,
+    9,
+    22
+   ]
+  },
+  "capitals_original/core/grandmarket/default/cn_grand_market5.blueprint": {
+   "attempt": 0,
+   "blocks": 2143,
+   "sha256": "e6102a466293c4da722d30fdc1f9009829f536fe18db5663a1bcb27f5dc78edd",
+   "size": [
+    37,
+    9,
+    22
+   ]
+  },
+  "capitals_original/core/greatmine/default/cn_great_mine1.blueprint": {
+   "attempt": 0,
+   "blocks": 613,
+   "sha256": "e61d3f1d53af8fe9e2644e7e823ea3788f4fc2b1a12e624909c83ff13ad63856",
+   "size": [
+    11,
+    13,
+    11
+   ]
+  },
+  "capitals_original/core/greatmine/default/cn_great_mine2.blueprint": {
+   "attempt": 0,
+   "blocks": 1037,
+   "sha256": "94d73ef8ec37ec4da20fb2fa08d7466a8487f68ffcedf986001ad6396b4df5b2",
+   "size": [
+    21,
+    13,
+    23
+   ]
+  },
+  "capitals_original/core/greatmine/default/cn_great_mine3.blueprint": {
+   "attempt": 0,
+   "blocks": 1336,
+   "sha256": "4b506cb01268004233bcfa223eab7521fb82f7120f6df5c7ee41a4632b693f36",
+   "size": [
+    26,
+    13,
+    23
+   ]
+  },
+  "capitals_original/core/greatmine/default/cn_great_mine4.blueprint": {
+   "attempt": 0,
+   "blocks": 1554,
+   "sha256": "4d1700a269e1c36cd0462d62dfe1c293ff2f0612dab65e8eaa318c48594e685c",
+   "size": [
+    26,
+    13,
+    23
+   ]
+  },
+  "capitals_original/core/greatmine/default/cn_great_mine5.blueprint": {
+   "attempt": 0,
+   "blocks": 1803,
+   "sha256": "c8d4e99615ad8976d7c04090677b813835b6885a86887194d788c4224a3bcc8f",
+   "size": [
+    27,
+    13,
+    23
+   ]
+  },
+  "capitals_original/core/greattemple/default/cn_great_temple1.blueprint": {
+   "attempt": 0,
+   "blocks": 821,
+   "sha256": "bab867a73c93f1864752de680e88fab67ff11f0698b8dc317f9cff502b99a07e",
+   "size": [
+    13,
+    12,
+    15
+   ]
+  },
+  "capitals_original/core/greattemple/default/cn_great_temple2.blueprint": {
+   "attempt": 0,
+   "blocks": 1144,
+   "sha256": "36400ec39c1c968c64ec9f37135627086c9641413d6a64954455707dafbf4467",
+   "size": [
+    13,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/greattemple/default/cn_great_temple3.blueprint": {
+   "attempt": 0,
+   "blocks": 1475,
+   "sha256": "e304f672ee42724c4dd7d0f1b9a0169db5546b20a6cf4f9789b843e758c5ca38",
+   "size": [
+    19,
+    12,
+    31
+   ]
+  },
+  "capitals_original/core/greattemple/default/cn_great_temple4.blueprint": {
+   "attempt": 0,
+   "blocks": 1797,
+   "sha256": "9753d1a4668991b14f82f6a45f8fe0f293220e13c0e249cbcc8d44268fc5c319",
+   "size": [
+    22,
+    12,
+    31
+   ]
+  },
+  "capitals_original/core/greattemple/default/cn_great_temple5.blueprint": {
+   "attempt": 0,
+   "blocks": 2122,
+   "sha256": "3ed46da979828454bd03d01f3571db25088969b4f97c30c7a22b0e136d49bcac",
+   "size": [
+    25,
+    12,
+    31
+   ]
+  },
+  "capitals_original/core/merchantharbor/default/cn_merchant_harbor1.blueprint": {
+   "attempt": 0,
+   "blocks": 565,
+   "sha256": "f298fdb65f81f1ed966260bed5208bc8758c8aabff2d26d3bc02d361e36f0b9b",
+   "size": [
+    15,
+    9,
+    11
+   ]
+  },
+  "capitals_original/core/merchantharbor/default/cn_merchant_harbor2.blueprint": {
+   "attempt": 0,
+   "blocks": 1080,
+   "sha256": "f0307649e5756d585a7cc288b758b7c666a52e41a53fa1aff22c0d96adfe394f",
+   "size": [
+    21,
+    9,
+    27
+   ]
+  },
+  "capitals_original/core/merchantharbor/default/cn_merchant_harbor3.blueprint": {
+   "attempt": 0,
+   "blocks": 1082,
+   "sha256": "046e972378a823691eb03bfcf4c3706f0fcc579215ea1812f9da07d8e2edaed9",
+   "size": [
+    21,
+    9,
+    27
+   ]
+  },
+  "capitals_original/core/merchantharbor/default/cn_merchant_harbor4.blueprint": {
+   "attempt": 0,
+   "blocks": 1284,
+   "sha256": "7ea820cf4bba6eb3b2577c86450966ad054073ee6ec6687639a22038cf60be33",
+   "size": [
+    22,
+    9,
+    27
+   ]
+  },
+  "capitals_original/core/merchantharbor/default/cn_merchant_harbor5.blueprint": {
+   "attempt": 0,
+   "blocks": 1286,
+   "sha256": "298596f11090482ce6552c1153073fb4eb5a059866a4a1d539bfb44e58ef8f5d",
+   "size": [
+    22,
+    9,
+    27
+   ]
+  },
+  "capitals_original/core/monasteryschool/default/cn_monastery_school1.blueprint": {
+   "attempt": 0,
+   "blocks": 593,
+   "sha256": "3a4d12ccb06c3bf52ca6f8be2633cc956e423aebbaee3625c379c3f8384e437b",
+   "size": [
+    19,
+    9,
+    9
+   ]
+  },
+  "capitals_original/core/monasteryschool/default/cn_monastery_school2.blueprint": {
+   "attempt": 0,
+   "blocks": 910,
+   "sha256": "3d742a1aa0af9028034ed9fc54d700ae79f126297c8ccef8d1a0380e5aa7f0cc",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_original/core/monasteryschool/default/cn_monastery_school3.blueprint": {
+   "attempt": 0,
+   "blocks": 1141,
+   "sha256": "d41a98600a8357379bf8db3fea5c4fba3d89f6479e31f1c429b5b9e17afcb020",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_original/core/monasteryschool/default/cn_monastery_school4.blueprint": {
+   "attempt": 0,
+   "blocks": 1369,
+   "sha256": "2e1a77ac34950db5c485e05a985b3566f95a429c5885d514d554f1ce429160ab",
+   "size": [
+    19,
+    9,
+    21
+   ]
+  },
+  "capitals_original/core/monasteryschool/default/cn_monastery_school5.blueprint": {
+   "attempt": 0,
+   "blocks": 1642,
+   "sha256": "77c6c488bb3993fc492bcc939eb504cabbcf52f0dd4683c32985dcdc42de2930",
+   "size": [
+    25,
+    12,
+    21
+   ]
+  },
+  "capitals_original/core/monument/default/cn_monument1.blueprint": {
+   "attempt": 0,
+   "blocks": 1516,
+   "sha256": "bac4f9985770c4db39de80252d4208a7c93b22f1798aa86d183d7cd398001f36",
+   "size": [
+    23,
+    14,
+    19
+   ]
+  },
+  "capitals_original/core/monument/default/cn_monument2.blueprint": {
+   "attempt": 0,
+   "blocks": 1653,
+   "sha256": "b2891039a713263b2394eb7f1f3bf67676b5c2808002fca03c618b33d5fd4b97",
+   "size": [
+    24,
+    14,
+    19
+   ]
+  },
+  "capitals_original/core/monument/default/cn_monument3.blueprint": {
+   "attempt": 0,
+   "blocks": 1793,
+   "sha256": "3b7f0a690cb7a3fce2cc5e7e2fd06de8b971a41f9eaa832e1d23404525ee19d2",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_original/core/monument/default/cn_monument4.blueprint": {
+   "attempt": 0,
+   "blocks": 1920,
+   "sha256": "1ce31c2ea254a7c4efaec2980cbdd4bbb1c3bcb0ce6f184e7cb1867ad5ab0bb5",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_original/core/monument/default/cn_monument5.blueprint": {
+   "attempt": 0,
+   "blocks": 2050,
+   "sha256": "449f94e3b0048345e10b2795cf96f08c8f4b565fe71f86173892a287062e9b37",
+   "size": [
+    25,
+    14,
+    19
+   ]
+  },
+  "capitals_original/core/observatory/default/cn_observatory1.blueprint": {
+   "attempt": 0,
+   "blocks": 386,
+   "sha256": "13b3c411831c1a715969f10a90d11fdf3d68b6fd650a2ca093d4a07ba43373e5",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_original/core/observatory/default/cn_observatory2.blueprint": {
+   "attempt": 0,
+   "blocks": 726,
+   "sha256": "07edc974cc55c1735adbfe54049fa17b4ef8de9fd13d4e1cdf6c2dd9468d27cc",
+   "size": [
+    22,
+    11,
+    10
+   ]
+  },
+  "capitals_original/core/observatory/default/cn_observatory3.blueprint": {
+   "attempt": 0,
+   "blocks": 1027,
+   "sha256": "07bfaaad2aa5e7fd6957a1214cb38af1b48d051355bc16ad713df1e035405996",
+   "size": [
+    22,
+    11,
+    16
+   ]
+  },
+  "capitals_original/core/observatory/default/cn_observatory4.blueprint": {
+   "attempt": 0,
+   "blocks": 1213,
+   "sha256": "6d4fb88c878d0e711d8e9ef71c828e5f43bfe37be4c6769c353c06ca10df101c",
+   "size": [
+    28,
+    11,
+    16
+   ]
+  },
+  "capitals_original/core/observatory/default/cn_observatory5.blueprint": {
+   "attempt": 0,
+   "blocks": 1587,
+   "sha256": "02b2ce8f2afab24abcecc43533acdb24b80d69964ef8590ecc8bead0534389d7",
+   "size": [
+    28,
+    16,
+    16
+   ]
+  },
+  "capitals_original/core/relayhub/default/cn_relay_hub1.blueprint": {
+   "attempt": 0,
+   "blocks": 632,
+   "sha256": "ba5d73c7ae9026c69e5c8ac6efc10655bd52411172f25b92707184345ce65fbe",
+   "size": [
+    17,
+    9,
+    11
+   ]
+  },
+  "capitals_original/core/relayhub/default/cn_relay_hub2.blueprint": {
+   "attempt": 0,
+   "blocks": 1043,
+   "sha256": "94a979b35ca9296199f27ff7456a23218c5741113e848fd846f148785999de60",
+   "size": [
+    19,
+    9,
+    25
+   ]
+  },
+  "capitals_original/core/relayhub/default/cn_relay_hub3.blueprint": {
+   "attempt": 0,
+   "blocks": 1271,
+   "sha256": "b849f2af999805a42bbd711e835c5969bfd43a85439ec4e139b214c4041dae85",
+   "size": [
+    19,
+    9,
+    25
+   ]
+  },
+  "capitals_original/core/relayhub/default/cn_relay_hub4.blueprint": {
+   "attempt": 0,
+   "blocks": 1693,
+   "sha256": "8d5e132b7eb49eb69b7b41a400aa4eec5110b47162ad6806bf60aeeee968c378",
+   "size": [
+    26,
+    13,
+    25
+   ]
+  },
+  "capitals_original/core/relayhub/default/cn_relay_hub5.blueprint": {
+   "attempt": 0,
+   "blocks": 1999,
+   "sha256": "f470fd3081c40221722e07511f44dc44515bbe80d2d78e0154d6733852ac646e",
+   "size": [
+    33,
+    13,
+    25
+   ]
+  },
+  "capitals_original/core/ritualsite/default/cn_ritual_site1.blueprint": {
+   "attempt": 0,
+   "blocks": 887,
+   "sha256": "3d129a3d5f65cb5fe2b101ce79d5995688275d9cc6212779fc04debde1d08bc2",
+   "size": [
+    19,
+    10,
+    15
+   ]
+  },
+  "capitals_original/core/ritualsite/default/cn_ritual_site2.blueprint": {
+   "attempt": 0,
+   "blocks": 1023,
+   "sha256": "4f5ffc3d02e92dc17214a038b03142bbfead341873c11b0c5e55f58ddfd3792d",
+   "size": [
+    19,
+    10,
+    19
+   ]
+  },
+  "capitals_original/core/ritualsite/default/cn_ritual_site3.blueprint": {
+   "attempt": 0,
+   "blocks": 1171,
+   "sha256": "2b459ecf4fdc31644583f3dfe924c704c833a143a5d659dd225892addca8dce7",
+   "size": [
+    20,
+    10,
+    19
+   ]
+  },
+  "capitals_original/core/ritualsite/default/cn_ritual_site4.blueprint": {
+   "attempt": 0,
+   "blocks": 1316,
+   "sha256": "40b760ed5a7fc186c431167841f32f2456d739d74eeae69b83334f21abeab6d5",
+   "size": [
+    21,
+    10,
+    19
+   ]
+  },
+  "capitals_original/core/ritualsite/default/cn_ritual_site5.blueprint": {
+   "attempt": 0,
+   "blocks": 1734,
+   "sha256": "0bc5176d94057bf3a88ba3a2a6b4470aa82a26b2774ebdfee2c481e0af420a94",
+   "size": [
+    29,
+    10,
+    20
+   ]
+  },
+  "capitals_original/core/royalstorehouse/default/cn_royal_storehouse1.blueprint": {
+   "attempt": 0,
+   "blocks": 631,
+   "sha256": "c11ed0cf11b13fb9452bd27a779d2753526d8c3a7e86654eed656d50ff3bc2a4",
+   "size": [
+    17,
+    9,
+    11
+   ]
+  },
+  "capitals_original/core/royalstorehouse/default/cn_royal_storehouse2.blueprint": {
+   "attempt": 0,
+   "blocks": 959,
+   "sha256": "14f16b41782c06896d6fc3930bd37f3ecb5ef4789244cbedaf0e224d189c006e",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_original/core/royalstorehouse/default/cn_royal_storehouse3.blueprint": {
+   "attempt": 0,
+   "blocks": 1233,
+   "sha256": "116606b31da77235e9041ad64d119740731b562c63bbafcfb858932ed5bb1b82",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_original/core/royalstorehouse/default/cn_royal_storehouse4.blueprint": {
+   "attempt": 0,
+   "blocks": 1489,
+   "sha256": "4a6044223e2d4a3e3f37b300eb1680b1bdeb9d117e55b598667a249e7a2ef4c5",
+   "size": [
+    17,
+    9,
+    25
+   ]
+  },
+  "capitals_original/core/royalstorehouse/default/cn_royal_storehouse5.blueprint": {
+   "attempt": 0,
+   "blocks": 1870,
+   "sha256": "9f8a181253e2c2b1c526e951ca220b93aac484ca4a83494c5654d8d2599f7329",
+   "size": [
+    17,
+    9,
+    31
+   ]
+  },
+  "capitals_original/core/treasurymint/default/cn_treasury_mint1.blueprint": {
+   "attempt": 0,
+   "blocks": 386,
+   "sha256": "e3bdf241a7740cec44cb3c430e73285ab1b3b50840a2d589f67f95a54690f716",
+   "size": [
+    13,
+    8,
+    9
+   ]
+  },
+  "capitals_original/core/treasurymint/default/cn_treasury_mint2.blueprint": {
+   "attempt": 0,
+   "blocks": 685,
+   "sha256": "12c5828c73080e284ce870a8b1366bc04fbf797626325c8c63c65ebd4fde5dc9",
+   "size": [
+    13,
+    8,
+    15
+   ]
+  },
+  "capitals_original/core/treasurymint/default/cn_treasury_mint3.blueprint": {
+   "attempt": 0,
+   "blocks": 873,
+   "sha256": "e194f2a183a8bd30f5561b737085ab88b154e8b49ff8ff9ab78418c568157f5c",
+   "size": [
+    19,
+    8,
+    15
+   ]
+  },
+  "capitals_original/core/treasurymint/default/cn_treasury_mint4.blueprint": {
+   "attempt": 0,
+   "blocks": 1060,
+   "sha256": "8d514b3176883f1e79ef5f58384f76448a54c262bd7c5f2db14525270abc5334",
+   "size": [
+    25,
+    8,
+    15
+   ]
+  },
+  "capitals_original/core/treasurymint/default/cn_treasury_mint5.blueprint": {
+   "attempt": 0,
+   "blocks": 1434,
+   "sha256": "7674da4fa5ff824d9213d83b7caa064eb57899138932bce51cd42914d456f4d8",
+   "size": [
+    25,
+    16,
+    15
+   ]
   }
  },
- "count": 390,
+ "count": 615,
  "generator": "1",
  "note": "Digests of the capital blueprints (uncompressed NBT). Written by tools/capitalgen/gen_capitals.py; do not edit by hand. A change here means the generator places different blocks.",
  "pack_version": "1"

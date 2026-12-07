@@ -3,6 +3,7 @@ package com.aexm.colonynations.command;
 import com.aexm.colonynations.capital.CapitalHuts;
 import com.aexm.colonynations.capital.CapitalRecord;
 import com.aexm.colonynations.capital.Capitals;
+import com.aexm.colonynations.capital.CoreHuts;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.CapitalHutKeeper;
 import com.aexm.colonynations.core.CapitalService;
@@ -61,9 +62,9 @@ public final class CapitalCommands
                     .then(Commands.literal("review").executes(c -> core(c, true)))))
             // Phase 4 (design 10.4): paste one generated capital hut blueprint for review (op 2).
             .then(Commands.literal("preview").requires(s -> s.hasPermission(2))
-                .then(Commands.argument("hut", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(CapitalHuts.HUTS, b))
+                .then(Commands.argument("hut", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(previewNames(), b))
                     .then(Commands.argument("form", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(
-                            CapitalHuts.FORMS.getOrDefault(StringArgumentType.getString(c, "hut"), List.of()), b))
+                            previewForms(StringArgumentType.getString(c, "hut")), b))
                         .then(Commands.argument("level", IntegerArgumentType.integer(1, CapitalHuts.MAX_LEVEL))
                             .then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> preview(c, "medievaloak"))
                                 .then(Commands.argument("theme", StringArgumentType.word())
@@ -80,19 +81,36 @@ public final class CapitalCommands
         final int level = IntegerArgumentType.getInteger(ctx, "level");
         final BlockPos pos = BlockPosArgument.getLoadedBlockPos(ctx, "pos");
         final String pack = CapitalHuts.PACKS.get(theme);
-        if (!CapitalHuts.HUTS.contains(hut) || pack == null || !CapitalHuts.FORMS.get(hut).contains(form))
+        if (pack == null || !previewForms(hut).contains(form))
         {
             ctx.getSource().sendFailure(Component.translatable("colonynations.command.capital.preview_unknown", hut, form, theme,
-                String.join(", ", CapitalHuts.HUTS), String.join(", ", CapitalHuts.PACKS.keySet())));
+                String.join(", ", previewNames()), String.join(", ", CapitalHuts.PACKS.keySet())));
             return 0;
         }
-        if (!CapitalHutKeeper.preview(ctx.getSource(), ctx.getSource().getLevel(), pos, pack, CapitalHuts.path(hut, form, level), svc.ticks()))
+        // Phase 6 (design 15.17): the 15 core buildings preview the same way, from core/ in the same packs.
+        final String path = CoreHuts.TYPES.contains(hut) ? CoreHuts.path(hut, form, level) : CapitalHuts.path(hut, form, level);
+        if (!CapitalHutKeeper.preview(ctx.getSource(), ctx.getSource().getLevel(), pos, pack, path, svc.ticks()))
         {
             ctx.getSource().sendFailure(Component.translatable("colonynations.command.capital.preview_busy"));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.command.capital.preview_loading", CapitalHuts.path(hut, form, level), pack), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.command.capital.preview_loading", path, pack), false);
         return 1;
+    }
+
+    /** The six capital huts, then the 15 core buildings. */
+    private static List<String> previewNames()
+    {
+        final List<String> out = new java.util.ArrayList<>(CapitalHuts.HUTS);
+        out.addAll(CoreHuts.TYPES);
+        return out;
+    }
+
+    /** The forms a capital hut or core building has blueprints for; empty for an unknown name. */
+    private static List<String> previewForms(final String name)
+    {
+        final List<String> forms = CapitalHuts.FORMS.get(name);
+        return forms != null ? forms : CoreHuts.FORMS.getOrDefault(name, List.of());
     }
 
     private static NationsService service(final CommandContext<CommandSourceStack> ctx)

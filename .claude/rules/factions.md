@@ -1152,5 +1152,15 @@ paths:
   (`gui/core_info.xml`; "Open in the Faction panel" -> `WindowFactions.openOn(faction, "capital")`), producer
   `CapitalHutModules.CORE_INFO` (key `colonynations_core_info`, after the housing modules) on the Palace and every core
   hut. `CoreViewTest` (3); GameTest 7 stages PAGE and DEMOLISHED. Phase 5 complete; next Phase 6 (blueprints).
+- Capital Settlements (spec 08) Phase 6 part 1, the core buildings' blueprints (0.84.0-capitals6a, PR pending, CI
+  pending; capitals design 15.17, D-C70 to D-C72, R-C64 to R-C66): one neutral `default` plan per core building (game
+  choice, no historical claim; documented forms wait for part 2, D-C70). `tools/capitalgen`: `huts.py` `CORE_WORK`
+  (jobs in the datapack's order, a work block per job, D-C71; `CAPITAL`, `CORE`, `work_block`, `work_blocks`,
+  `is_core`), `layout.py` picks a work block per worker slot, `archetypes.py` `core_*` and `CORE_DEFAULTS`,
+  `generate.py` `path_of` writes `core/`, `selftest.py` 14 self-tests. 225 blueprints (15 x 3 packs x 5 levels, V1 to
+  V7 on attempt 0) in the capital huts' packs under `capitals_<theme>/core/<building without underscores>/default/`
+  (D-C72); 615 digests, the 390 older ones unchanged. Java: `capital/CoreHuts.FORMS` and `path(core, form, level)`,
+  `capital preview` takes the core ids, `CapitalHutsTest` (615 paths), GameTest `theCoreBlueprintsLoadFromTheJar`
+  (batch `colonynations_coreblueprints`). R-C61 resolved. Next: part 2 (documented forms, codex text), then Phase 7.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

@@ -38,6 +38,13 @@ public final class CoreHuts
     /** The same 15 ids in table order. */
     public static final List<String> TYPES;
 
+    /**
+     * The forms each core building has shipped blueprints for ({@code tools/capitalgen/archetypes.py} FORMS; Phase 6
+     * part 1, design 15.17: the neutral {@code default} plan only). {@code CapitalHutsTest} compares them with the
+     * generator's digests.
+     */
+    public static final Map<String, List<String>> FORMS;
+
     static
     {
         final Map<String, List<String>> j = new LinkedHashMap<>();
@@ -58,6 +65,12 @@ public final class CoreHuts
         j.put("observatory", List.of("astronomer"));
         JOBS = Collections.unmodifiableMap(j);
         TYPES = List.copyOf(j.keySet());
+        final Map<String, List<String>> f = new LinkedHashMap<>();
+        for (final String type : TYPES)
+        {
+            f.put(type, List.of("default"));
+        }
+        FORMS = Collections.unmodifiableMap(f);
     }
 
     /** Max level of every core building (design 7.1). */
@@ -80,6 +93,15 @@ public final class CoreHuts
     public static String block(final String core)
     {
         return "blockhut" + core.replace("_", "");
+    }
+
+    /**
+     * The served path of a core building's blueprint in a {@code CapitalHuts.PACKS} pack, as
+     * {@code tools/capitalgen/generate.py} path_of writes it: {@code core/<type without underscores>/<form>/cn_<type><level>.blueprint}.
+     */
+    public static String path(final String core, final String form, final int level)
+    {
+        return "core/" + core.replace("_", "") + "/" + form + "/" + type(core) + level + ".blueprint";
     }
 
     /** The core type of a building registry path ({@code cn_<type>}), or null. */

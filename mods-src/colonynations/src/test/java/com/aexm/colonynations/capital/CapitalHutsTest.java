@@ -148,7 +148,7 @@ class CapitalHutsTest
         assertTrue(lang.contains("\"colonynations.capital_hut.palace.holy_lordship\": \"Palace\""), "a row naming no institution keeps the generic name");
     }
 
-    /** The packs, forms and paths the Java side knows are exactly the 390 blueprints the generator wrote. */
+    /** The packs, forms and paths the Java side knows are exactly the blueprints the generator wrote (390 huts, 225 core). */
     @Test
     void formsAndPacksMatchTheGeneratorsDigests() throws IOException
     {
@@ -168,8 +168,24 @@ class CapitalHutsTest
                 }
             }
         }
-        assertEquals(written, known);
         assertEquals(390, known.size());
+        // Phase 6 part 1 (design 15.17): the 15 core buildings, each in its default plan, in the same packs
+        for (final String theme : CapitalHuts.PACKS.keySet())
+        {
+            for (final String core : CoreHuts.TYPES)
+            {
+                for (final String form : CoreHuts.FORMS.get(core))
+                {
+                    for (int l = 1; l <= CoreHuts.MAX_LEVEL; l++)
+                    {
+                        known.add("capitals_" + theme + "/" + CoreHuts.path(core, form, l));
+                    }
+                }
+            }
+        }
+        assertEquals(written, known);
+        assertEquals(390 + 225, known.size());
+        assertEquals("core/treasurymint/default/cn_treasury_mint3.blueprint", CoreHuts.path("treasury_mint", "default", 3));
         // the pack names the blueprints carry (generate.pack_name) are the ones Java looks up
         final Pattern name = Pattern.compile("\"name\":\\s*\"([^\"]+)\"");
         for (final var e : CapitalHuts.PACKS.entrySet())

@@ -161,6 +161,14 @@ Split into parts (D-C37, D-C44).
 - The 15 core buildings, levels 1-5, in the 3 packs, through the generator; per-building codex text.
 - Exit: every blueprint passes V1-V7 in CI; levels 1-5 present (R-C6); Scott's review.
 
+### Phase 6 part 1 (built, 0.84.0-capitals6a, design 15.17)
+
+- Phase 6 is split (D-C70). Part 1: one neutral `default` plan per core building through `tools/capitalgen`, with a
+  work block per job (D-C71): 15 buildings x 3 packs x 5 levels = 225 blueprints, all passing V1 to V7, in the capital
+  huts' three packs under `core/` (D-C72; 615 in all). `CoreHuts.FORMS` and `path`, the preview command for core
+  buildings, GameTest `theCoreBlueprintsLoadFromTheJar` (CI pending), the check list (design 15.18). R-C61 is resolved.
+- Next: part 2 (documented government forms and per-building codex text), then Phase 7.
+
 ## Phase 7: runtime generation and balance
 
 - Java port of the steps (`capital/gen/`), shared test vectors with the Python generator, worker thread, main-thread

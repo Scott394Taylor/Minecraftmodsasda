@@ -142,7 +142,7 @@ LANG = {
     "colonynations.capital.festival.no_host": "The Feast Hall has no host yet; hire one first.",
     "colonynations.capital.festival.unpaid": "The capital huts' upkeep is unpaid, so the Feast Hall holds no festival. Pay it on the Treasury page.",
     "colonynations.capital.festival.no_food": "A festival needs %1$s food in the capital's warehouses; they hold %2$s.",
-    "colonynations.command.capital.preview_unknown": "No capital blueprint for hut %1$s, form %2$s, theme %3$s. Huts: %4$s. Themes: %5$s.",
+    "colonynations.command.capital.preview_unknown": "No capital blueprint for building %1$s, form %2$s, theme %3$s. Buildings: %4$s. Themes: %5$s.",
     "colonynations.command.capital.preview_busy": "Another preview is still loading; try again in a moment.",
     "colonynations.command.capital.preview_loading": "Loading %1$s from %2$s...",
     "colonynations.command.capital.preview_missing": "The blueprint %2$s could not be read from %1$s.",

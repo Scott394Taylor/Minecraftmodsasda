@@ -163,6 +163,37 @@ def test_every_documented_form_cites_the_historical_basis():
             assert ("(" + ref) in text or (ref + ")") in text or (ref + ",") in text, (form, hut, ref)
 
 
+def test_the_core_buildings_match_the_datapack():
+    # Phase 6 (design 15.17): the 15 core buildings, their jobs and job slots are the datapack's
+    # (core_buildings/<id>.json, written by tools/textgen/capitals_core.py); each has a neutral default plan with no
+    # historical basis claimed, and a work block for every slot (a two-job building: first, second, first).
+    import json
+    import os
+    import archetypes as A
+    import generate as G
+    import huts as H
+    here = os.path.dirname(os.path.abspath(__file__))
+    folder = os.path.join(here, "..", "..", "src", "main", "resources", "data", "colonynations", "colonynations",
+                          "core_buildings")
+    assert sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json")) == sorted(H.CORE)
+    for b in H.CORE:
+        with open(os.path.join(folder, b + ".json"), encoding="utf-8") as fh:
+            d = json.load(fh)
+        assert d["jobs"] == [j for j, _w in H.CORE_WORK[b]], b
+        assert d["slots"] == H.HUTS[b]["workers"], b
+        assert A.FORMS[("default", b)]["basis"] is None, b
+        for level in H.LEVELS:
+            assert sum(H.work_blocks(b, level).values()) == d["slots"][level - 1], (b, level)
+            assert all(any(t in name for t in G.REQUIRED) for name in H.work_blocks(b, level)), (b, level)
+        assert G.path_of(b, "default", 1).startswith("core/" + H.folder(b) + "/default/cn_" + b + "1"), b
+    assert H.HUTS["arsenal"]["work"] == ["minecraft:crafting_table", "minecraft:smithing_table",
+                                         "minecraft:crafting_table"]
+    assert H.work_blocks("arsenal", 5) == {"minecraft:crafting_table": 2, "minecraft:smithing_table": 1}
+    assert H.work_block("palace", 1) == "minecraft:lectern"          # a capital hut keeps its one work block
+    assert G.path_of("palace", "default", 1) == "capitals/palace/default/cn_palace1.blueprint"
+    assert not set(H.CAPITAL) & set(H.CORE) and len(H.CORE) == 15 and len(H.CAPITAL) == 6
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 

@@ -85,6 +85,9 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | D-C67 | Only the Sovereign of a player faction may demolish a core building (as only the Sovereign chooses the capital, 3.2) | Reading | design 15.15 |
 | D-C68 | "Demolish" takes two presses (ask, then Confirm on the next page) and names the building type, so a stale page or a stray click never takes a building down | Reading (UI safety) | design 15.15 |
 | D-C69 | Demolishing removes the hut block and the building and gives the hut item back; the structure's other blocks stay (Rule 6: no block removed beyond the hut); its levels are lost | Reading | design 15.15 |
+| D-C70 | Phase 6 is split: part 1 gives each of the 15 core buildings one form, a neutral `default` plan that follows from what the building is for (no historical claim about any government); part 2 adds government forms only where HB 21 documents a core building's physical form, plus the per-building codex text. R-C61 (builders had nothing to build) closes now; documented forms need each quote checked again first (Rule 1) | Reading (game choice) | design 15.17 |
+| D-C71 | Each core job has one work block, a vanilla block that MineColonies 1.1.1420's own blueprints use (`palettes/attested.json`), with no claim about how the work was done (barrel, blast furnace, cartography table, lectern, crafting table, smithing table, stonecutter, composter, cauldron, target block; the list per job is in design 15.17) | Reading (game choice) | design 15.17 |
+| D-C72 | The core buildings' blueprints ship in the same three packs as the capital huts, under a new top folder `core/` (`core/<building without underscores>/default/cn_<building><level>.blueprint`); the capital huts stay under `capitals/` | Reading | design 15.17 |
 
 ---
 
@@ -99,7 +102,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | Q-C5 | Leave existing capitals in the TEST world as they are (no retroactive tier fix)? | Yes, new joiners only | a one-time `refresh` that lowers joiners above their capital |
 | Q-C6 | Should a capital lost by capture regain its status if liberated in the same war? | No | config `capitals.liberationReturns` true |
 | Q-C7 | Is "Envoy Hall" acceptable as the corrected Embassy (per-government names from HB 21)? | Yes | another name; the function stays |
-| Q-C8 | About 315 blueprints (6 huts and 15 core buildings, 5 levels, 3 packs) need review. Review per phase in a test world with the preview command? | Yes, in batches per phase | a smaller first set (for example levels 1-3 first) |
+| Q-C8 | About 315 blueprints (6 huts and 15 core buildings, 5 levels, 3 packs) need review; the count is 615 after Phase 6 part 1 (390 + 225). Review per phase in a test world with the preview command? | Yes, in batches per phase | a smaller first set (for example levels 1-3 first) |
 
 ---
 
@@ -151,9 +154,12 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | R-C58 | The Grand Market, Merchant Harbor and Royal Storehouse Complex (and the Treasury and Mint's mint cap, the Relay Hub's caravans, the Arsenal's naval reach, the Garrison's training) give only their Balance of Power input and `GovState.capital` keys until the Emerald Economy and later phases read those keys, but their upkeep is charged | listed on the command and in design 15.13; tell Economy which keys exist; AI scores do not yet see the difference |
 | R-C59 | AI core buildings are a new emerald sink (fees, upkeep, replacement) whose balance is unmeasured: the faction soak does not run the capital day | Phase 7 balance soak (roadmap); fees and upkeep are data |
 | R-C60 | Until part 2 a player's faction has no way to build core buildings; its records stay empty | Resolved in part 2 (design 15.14) |
-| R-C61 | The 15 core huts have no blueprints until Phase 6: a hut can be placed and holds a slot at level 0, but the builder has nothing to build, so a player's core buildings give no effect yet | Phase 6 (roadmap); an unbuilt hut can be picked up for free (D-C65) |
+| R-C61 | The 15 core huts have no blueprints until Phase 6: a hut can be placed and holds a slot at level 0, but the builder has nothing to build, so a player's core buildings give no effect yet | Resolved in Phase 6 part 1 (design 15.17): every core hut now has levels 1 to 5 in the three packs |
 | R-C62 | Placement, binding, the take-down net and removal are checked by GameTest 7 with hand and creative placements only; the build tool's own refusal for core huts and the window are unseen in game | In-game check list for Scott: design 15.16 (part 3) |
 | R-C63 | The Core Buildings page and the huts' tab are checked on the server only (GameTest 7 reads the rows and presses the buttons through `FactionPanelService.detail`); how the rows lay out in the panel and the hut window, and the hut tab's button opening the panel, are unseen in game | In-game check list 15.16 steps 3-5 |
+| R-C64 | The 15 core plans are neutral and simple, and several share a layout family (hall plus wings; court with ranges), so core buildings may look alike and plainer than the packs' own huts (as R-C46) | Scott's review with the preview command (Q-C8; check list design 15.18); part 2's documented forms; D-C33 (Domum Ornamentum) can be lifted later |
+| R-C65 | The Merchant Harbor's levels 3 and 5 add only a basin each (2 more blocks than the level before, plus one work block or rack), so those upgrades change little to look at; the Great Mine has no shaft and the harbor needs no water, so neither checks its site | Scott's review (check list design 15.18); site rules would be a later decision |
+| R-C66 | A core blueprint has only been loaded by a GameTest, not built by a builder or pasted in a colony in CI (the capital huts' paste test covers the same generator and hut pattern) | In-game check list for Scott: design 15.18 |
 
 ### Generator and content
 
@@ -162,7 +168,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | R-C28 | Generated buildings may look plain next to hand-built packs | archetype data per government, Scott's review, the scan-tool fallback (R-C12) |
 | R-C29 | The light rule (hostile spawns need block light 0 in 1.18+) is `UNVERIFIED` at 1.21.1 here | confirm in the pinned game source in Phase 3; the generator's light target is configurable. Phase 3 part 1: the Minecraft Wiki "Light" page (read 2026-12-07) says most hostile mobs need "a block light level of 0 to spawn"; the game source was still not read, so `LIGHT_TARGET` stays a parameter (1) |
 | R-C30 | Runtime generation must match offline output (Java and Python ports) and stay within the tick budget | shared test vectors; pure steps on a worker thread; main-thread budget 1 ms; profiler numbers in Phase 7 |
-| R-C31 | Review load: about 315 blueprints (390 for the six capital huts alone after Phase 3: 26 forms x 3 packs x 5 levels) | batches per phase; preview command; Q-C8 |
+| R-C31 | Review load: about 315 blueprints (390 for the six capital huts alone after Phase 3: 26 forms x 3 packs x 5 levels; the count is 615 after Phase 6 part 1, 390 + 225) | batches per phase; preview command; Q-C8 |
 | R-C32 | Global `maxcitizenpercolony` (default 250) caps the capital's extra housing | documented |
 | R-C46 | Without Domum Ornamentum (D-C33) and with simple shapes, generated huts may look plainer than the packs' own | Scott's review in Phase 4 (Q-C8); D-C33 can be lifted once texture data is modelled |
 | R-C47 | Part 1's huts had workers but no effect and no upkeep | Part 2 (design 15.9) gives the Palace, Envoy Hall, Luxury Workshop and Feast Hall their government effects; part 3 (15.12) charges upkeep and gives the Treasury and Exchange their numbers, which wait for the Emerald Economy's taxes, prices and storehouses (D-C56) |

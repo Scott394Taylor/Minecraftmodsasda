@@ -277,6 +277,208 @@ def shogunate_feast(hut):
     ]
 
 
+# Core buildings (design 7.3): neutral plans --------------------------------------------------------------------------
+#
+# Phase 6 part 1 (design 15.17, D-C70): every core building has one `default` form, a neutral plan that follows from
+# what the building is for (a market has an open square, a storehouse has stores round a court). None of them is a
+# claim about any government's architecture; the forms Historical Basis 21 documents come in part 2. Sizes, roofs and
+# the order of the parts are game choices.
+
+def core_market(hut):
+    return [
+        Part("hall", 1, 0, 0, 11, 9, roof="gable", arcade="south"),
+        Part("square", 2, -2, 8, 19, 13, kind="yard", wall_h=0),
+        Part("west", 3, -10, 9, 9, 11, roof="gable", arcade="east"),
+        Part("east", 4, 16, 9, 9, 11, roof="gable", arcade="west"),
+        Part("hall2", 5, 12, 0, 9, 9, roof="gable", arcade="south"),
+    ]
+
+
+def core_strongroom(hut):
+    # Treasury and Mint: a hall, a strongroom behind it, two workshops and a tower.
+    return [
+        Part("hall", 1, 0, 0, 11, 7, roof="gable", door="south"),
+        Part("strongroom", 2, 0, -6, 11, 7, roof="gable"),
+        Part("east", 3, 10, 0, 7, 7, roof="gable"),
+        Part("west", 4, -6, 0, 7, 7, roof="gable"),
+        Part("tower", 5, 10, -6, 7, 7, storeys=3, storey_h=4, roof="hip"),
+    ]
+
+
+def core_harbor(hut):
+    # Merchant Harbor: an office, a walled quay with two basins and a warehouse. The basins hold their own water, so
+    # the building does not need a shore.
+    return [
+        Part("office", 1, 0, 0, 13, 9, roof="gable", door="south"),
+        Part("quay", 2, -4, 8, 21, 17, kind="yard", gate="south"),
+        Part("basin", 3, 0, 12, 9, 7, kind="pond"),
+        Part("warehouse", 4, 10, 12, 7, 7, roof="gable", door="west"),
+        Part("basin2", 5, 1, 19, 13, 5, kind="pond"),
+    ]
+
+
+def core_storehouse(hut):
+    # Royal Storehouse: stores round a court.
+    return [
+        Part("store", 1, 0, 0, 15, 9, roof="gable", door="south"),
+        Part("court", 2, 0, 8, 15, 15, kind="yard", gate="south"),
+        Part("west", 3, 0, 8, 7, 15, roof="gable", door="east"),
+        Part("east", 4, 8, 8, 7, 15, roof="gable", door="west"),
+        Part("rear", 5, 0, -6, 15, 7, roof="gable"),
+    ]
+
+
+def core_relay(hut):
+    # Caravan and Relay Hub: a station house, a walled yard with a well house, a lodging and a stable.
+    return [
+        Part("station", 1, 0, 0, 15, 9, roof="gable", door="south"),
+        Part("yard", 2, -2, 8, 19, 15, kind="yard", gate="south"),
+        Part("wellhouse", 3, 1, 14, 7, 7, roof="gable", door="east", well=True),
+        Part("lodging", 4, 14, 0, 9, 9, storeys=2, storey_h=4, roof="hip"),
+        Part("stable", 5, -8, 0, 9, 9, roof="gable"),
+    ]
+
+
+def core_arsenal(hut):
+    # Arsenal and Shipyard: an armoury, sheds on three sides and a walled yard in front.
+    return [
+        Part("armoury", 1, 0, 0, 15, 7, roof="gable", door="south"),
+        Part("shed", 2, 0, -6, 15, 7, roof="gable"),
+        Part("east", 3, 14, 0, 7, 7, roof="gable"),
+        Part("west", 4, -6, 0, 7, 7, roof="gable"),
+        Part("yard", 5, -6, 6, 27, 11, kind="yard", gate="south"),
+    ]
+
+
+def core_mine(hut):
+    # Great Mine and Smelting Works: a two-storey head house, a works yard, a smelting hall and two sheds.
+    return [
+        Part("headhouse", 1, 0, 0, 9, 9, storeys=2, storey_h=4, roof="gable", door="south"),
+        Part("yard", 2, -6, 8, 21, 13, kind="yard", gate="south"),
+        Part("smelter", 3, 8, 1, 11, 7, roof="gable"),
+        Part("shed", 4, 7, 12, 7, 7, roof="gable", door="west"),
+        Part("store", 5, -6, 0, 7, 9, roof="gable"),
+    ]
+
+
+def core_farm(hut):
+    # Agricultural Works: a barn, a yard and four round granaries.
+    return [
+        Part("barn", 1, 0, 0, 13, 9, roof="gable", door="south"),
+        Part("yard", 2, -2, 8, 17, 13, kind="yard", gate="south"),
+        Part("granary1", 3, 0, 11, 5, 5, kind="round", roof="cone", door="east", items=False),
+        Part("granary2", 3, 8, 11, 5, 5, kind="round", roof="cone", door="west", items=False),
+        Part("granary3", 4, -8, 0, 5, 5, kind="round", roof="cone", door="south", items=False),
+        Part("granary4", 5, 14, 0, 5, 5, kind="round", roof="cone", door="south", items=False),
+    ]
+
+
+def core_crafts(hut):
+    # Master Craft Quarter: a hall and a street of four workshops.
+    return [
+        Part("hall", 1, 0, 0, 13, 7, roof="gable", door="south"),
+        Part("street", 2, -2, 6, 17, 9, kind="yard", wall_h=0),
+        Part("shop1", 3, -2, 10, 5, 5, roof="gable", door="north"),
+        Part("shop2", 3, 4, 10, 5, 5, roof="gable", door="north"),
+        Part("shop3", 4, 10, 10, 5, 5, roof="gable", door="north"),
+        Part("shop4", 5, 16, 10, 5, 5, roof="gable", door="north"),
+    ]
+
+
+def core_garrison(hut):
+    # Garrison Fortress: a barracks, a walled drill yard with two ranges, a keep and a corner tower.
+    return [
+        Part("barracks", 1, 0, 0, 17, 7, storeys=2, storey_h=4, roof="gable", door="south"),
+        Part("yard", 2, 0, 6, 17, 13, kind="yard", gate="south"),
+        Part("west", 3, 0, 6, 7, 13, roof="gable", door="east"),
+        Part("east", 3, 10, 6, 7, 13, roof="gable", door="west"),
+        Part("keep", 4, 16, 0, 7, 7, storeys=3, storey_h=4, roof="hip"),
+        Part("tower", 5, -4, 1, 5, 5, storeys=4, storey_h=4, roof="hip"),
+    ]
+
+
+def core_temple(hut):
+    # Great Temple: a tall hall with an inner colonnade, a sanctuary behind it, a forecourt and two side halls.
+    return [
+        Part("hall", 1, 0, 0, 11, 13, storey_h=6, roof="gable", door="south", colonnade=True),
+        Part("sanctuary", 2, 0, -6, 11, 7, storey_h=6, roof="gable"),
+        Part("forecourt", 3, -4, 12, 19, 11, kind="yard", gate="south"),
+        Part("east", 4, 10, 0, 7, 13, roof="gable"),
+        Part("west", 5, -6, 0, 7, 13, roof="gable"),
+    ]
+
+
+def core_school(hut):
+    # Monastery and School: a hall, a cloister with two ranges and a two-storey library.
+    return [
+        Part("hall", 1, 0, 0, 17, 7, storey_h=5, roof="gable", door="south"),
+        Part("cloister", 2, 0, 6, 17, 13, kind="yard", gate="south"),
+        Part("west", 3, 0, 6, 7, 13, roof="gable", door="east"),
+        Part("east", 4, 10, 6, 7, 13, roof="gable", door="west"),
+        Part("library", 5, 16, 0, 7, 7, storeys=2, storey_h=4, roof="hip"),
+    ]
+
+
+def core_ritual(hut):
+    # Ritual Site: a raised platform with broad stairs and three small houses on it, an open ground in front and two
+    # keepers' houses beside it.
+    return [
+        Part("platform", 1, 0, 0, 19, 11, kind="platform", storey_h=3, door="south", windows=5),
+        Part("shrine", 1, 6, 1, 7, 7, y=2, roof="gable", door="south"),
+        Part("ground", 2, 0, 10, 19, 9, kind="yard", wall_h=0),
+        Part("west", 3, 0, 1, 7, 7, y=2, roof="gable", door="south"),
+        Part("east", 4, 12, 1, 7, 7, y=2, roof="gable", door="south"),
+        Part("house", 5, -8, 10, 9, 9, roof="gable", door="east"),
+    ]
+
+
+def core_monument(hut):
+    # Monument Complex: a broad raised platform with stairs, a tall hall on it and four smaller buildings.
+    return [
+        Part("platform", 1, 0, 0, 23, 15, kind="platform", storey_h=3, door="south", windows=7),
+        Part("hall", 1, 6, 1, 11, 7, y=2, storeys=2, storey_h=4, roof="hip", door="south"),
+        Part("b2", 2, 0, 1, 7, 7, y=2, roof="hip", door="south"),
+        Part("b3", 3, 16, 1, 7, 7, y=2, roof="hip", door="south"),
+        Part("b4", 4, 0, 9, 7, 5, y=2, roof="hip", door="east"),
+        Part("b5", 5, 16, 9, 7, 5, y=2, roof="hip", door="west"),
+    ]
+
+
+def core_observatory(hut):
+    # Observatory and Academy: a hall, a round domed tower beside it, a study, a wing and a three-storey tower.
+    return [
+        Part("hall", 1, 0, 0, 11, 7, roof="gable", door="south"),
+        Part("dome", 2, -10, -1, 9, 9, kind="round", storey_h=6, roof="dome", door="south", items=False),
+        Part("study", 3, 0, -6, 11, 7, roof="gable"),
+        Part("east", 4, 10, 0, 7, 7, roof="gable"),
+        Part("tower", 5, 10, -6, 7, 7, storeys=3, storey_h=4, roof="hip"),
+    ]
+
+
+CORE_DEFAULTS = {
+    "grand_market": (core_market, "A market hall with a covered walk on an open square, with halls added round it."),
+    "treasury_mint": (core_strongroom, "A hall with a strongroom behind it, two workshops and a tower."),
+    "merchant_harbor": (core_harbor, "An office and a walled quay with two basins and a warehouse; the basins hold "
+                                     "their own water, so it needs no shore."),
+    "royal_storehouse": (core_storehouse, "Stores round a court."),
+    "relay_hub": (core_relay, "A station house and a walled yard with a well house, a lodging and a stable."),
+    "arsenal": (core_arsenal, "An armoury with sheds on three sides and a walled yard."),
+    "great_mine": (core_mine, "A two-storey head house, a works yard, a smelting hall and two sheds; the shaft "
+                              "itself is not modelled."),
+    "agricultural_works": (core_farm, "A barn, a yard and four round granaries."),
+    "craft_quarter": (core_crafts, "A hall and a street of four workshops."),
+    "garrison": (core_garrison, "A two-storey barracks, a walled drill yard with two ranges, a keep and a tower."),
+    "great_temple": (core_temple, "A tall hall with an inner colonnade, a sanctuary, a forecourt and two side "
+                                  "halls."),
+    "monastery_school": (core_school, "A hall, a cloister with two ranges and a two-storey library."),
+    "ritual_site": (core_ritual, "A raised platform with broad stairs and three small houses, an open ground in "
+                                 "front and a keeper's house."),
+    "monument": (core_monument, "A broad raised platform with stairs, a tall hall on it and four smaller "
+                                "buildings."),
+    "observatory": (core_observatory, "A hall, a round domed tower, a study, a wing and a three-storey tower."),
+}
+
+
 def _form(build, basis, note, materials=None):
     out = {"build": build, "basis": basis, "note": note}
     if materials:
@@ -351,6 +553,9 @@ FORMS = {
 }
 for _hut in ("envoy_hall", "treasury", "exchange", "luxury_workshop", "feast_hall"):
     FORMS[("default", _hut)] = _form(default, None, "Neutral hall that grows by rooms and wings (game choices).")
+for _hut, (_build, _what) in CORE_DEFAULTS.items():
+    FORMS[("default", _hut)] = _form(_build, None, "Neutral plan from the building's use, no documented form "
+                                                   "(game choices): " + _what)
 
 
 def forms_of(hut):
