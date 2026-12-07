@@ -46,7 +46,7 @@ THREAT = {
         "distrust": 0.3,
         "hostileOpinion": 0.3,
         "ultimatum": 0.4,
-        "religion": 0.0,
+        "religion": 0.10,  # Religion Phase 5a (docs/religion/design.md 8.2): intent += 0.10 x min(1, friction f)
         # Phase 3b (design 13.7, Rule 9 "Opportunism risks coalitions against you"): game balance.
         "predatory": 0.3, "predatoryOthers": 0.1, "predatoryOthersMax": 0.2,
     },

@@ -73,6 +73,11 @@ public final class Religion
         Spread.reset();
         Missions.reset();
         Conquests.reset();
+        FaithRelations.reset();
+        HolyWars.reset();
+        StateReligions.reset();
+        Pilgrimages.reset();
+        Rites.settings = Rites.Settings.defaults();
     }
 
     /**

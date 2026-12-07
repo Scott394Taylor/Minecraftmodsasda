@@ -44,6 +44,9 @@ client/     Relationships bookmark (ScreenEvent + BlockUI Loader), WindowCitizen
             Phase 4: SocialTab (Town Hall bookmark), WindowSocial (Town Hall page), WindowSocialBook (stand-alone),
             SocialLists, WindowFamilyTree
 integration/ 0.5.0: Vetoes (IMC method `romance_veto`: other mods name unfree citizens, read by RomanceGate's rule 1b)
+             0.6.0: Faiths (IMC `citizen_faith`, `faith_affinity`, `rite_officiant` from Colony Nations' Religion:
+             the faith factor on the affinity baseline, the officiant at weddings and funerals). Every IMC
+             receiver reads only its own methods (getIMCStream(Predicate)): FML's stream removes what it passes.
 command/    /colonyrelations
 config/     server config (all spec keys)
 ```

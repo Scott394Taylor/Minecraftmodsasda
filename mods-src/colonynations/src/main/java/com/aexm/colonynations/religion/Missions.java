@@ -105,10 +105,19 @@ public final class Missions
         }
     }
 
-    /** What the day's step did, for the server's events and news. */
-    public record Day(List<ReligionRecord.Mission> sent, List<ReligionRecord.Congregation> founded, int ended, int closed)
+    /**
+     * What the day's step did, for the server's events and news. {@code incidents}: Phase 5a (design 8.4), the missions
+     * refused and congregations closed today.
+     */
+    public record Day(List<ReligionRecord.Mission> sent, List<ReligionRecord.Congregation> founded, int ended, int closed,
+                      List<ReligionRecord.Incident> incidents)
     {
-        public static final Day NONE = new Day(List.of(), List.of(), 0, 0);
+        public static final Day NONE = new Day(List.of(), List.of(), 0, 0, List.of());
+
+        public Day(final List<ReligionRecord.Mission> sent, final List<ReligionRecord.Congregation> founded, final int ended, final int closed)
+        {
+            this(sent, founded, ended, closed, List.of());
+        }
     }
 
     private Missions()
@@ -485,6 +494,7 @@ public final class Missions
             || state.nation(m.faction).ended());
         final int ended = before - rec.missions.size();
         final int had = rec.congregations.size();
+        final List<ReligionRecord.Incident> incidents = new ArrayList<>();
         rec.congregations.removeIf(g -> {
             final Settlement s = state.settlements.get(g.settlement);
             final Nation founder = state.nation(g.faction);
@@ -494,14 +504,28 @@ public final class Missions
             }
             // A congregation inside a faction whose state religion it is, is no longer a congregation abroad.
             final ReligionRecord.State host = rec.state(s.nation);
-            return host != null && g.tradition.equals(host.religion) && !g.faction.equals(s.nation)
-                || Spread.policy(host == null ? null : host.policy, host == null ? null : host.religion, g.tradition,
-                    host == null ? null : host.religion) <= 0;
+            if (host != null && g.tradition.equals(host.religion) && !g.faction.equals(s.nation))
+            {
+                return true;
+            }
+            if (Spread.policy(host == null ? null : host.policy, host == null ? null : host.religion, g.tradition,
+                host == null ? null : host.religion) <= 0)
+            {
+                // Phase 5a (design 8.4): the host's policy closed it: an incident.
+                final ReligionRecord.Incident i = FaithRelations.incident(state, FaithRelations.CONGREGATION_CLOSED, g.faction, s.nation,
+                    s.id, day);
+                if (i != null)
+                {
+                    incidents.add(i);
+                }
+                return true;
+            }
+            return false;
         });
         final int closed = had - rec.congregations.size();
         if (!Religion.settings.enabled() || !Spread.settings.enabled() || rec.missionsDay == day)
         {
-            return new Day(List.of(), List.of(), ended, closed);
+            return new Day(List.of(), List.of(), ended, closed, incidents);
         }
         rec.missionsDay = day;
         final List<ReligionRecord.Mission> sent = new ArrayList<>();
@@ -523,8 +547,25 @@ public final class Missions
                 }
                 if (slots > 0 && wants(content, n, slots))
                 {
+                    boolean refused = false;
                     for (final Settlement target : targets(state, n, set))
                     {
+                        // Phase 5a (design 8.4): the first town that turns the missionary away (it bans the religion, or
+                        // its holder is Hostile) is an incident, once a review and once in 60 days a pair.
+                        final Failure f = mission(state, content, n, target, temples, day).failure();
+                        if (f != null)
+                        {
+                            if (!refused && refuses(f))
+                            {
+                                refused = true;
+                                final ReligionRecord.Incident i = FaithRelations.refused(state, n.id, target.nation, target.id, day);
+                                if (i != null)
+                                {
+                                    incidents.add(i);
+                                }
+                            }
+                            continue;
+                        }
                         final ReligionRecord.Mission m = send(state, content, n, target, temples, day);
                         if (m != null)
                         {
@@ -547,7 +588,13 @@ public final class Missions
                 }
             }
         }
-        return new Day(sent, founded, ended, closed);
+        return new Day(sent, founded, ended, closed, incidents);
+    }
+
+    /** Design 8.4: the failures that mean the target turned the missionary away ({@code mission_refused}). */
+    public static boolean refuses(final Failure f)
+    {
+        return f == Failure.BANNED || f == Failure.HOSTILE;
     }
 
     /**

@@ -329,7 +329,9 @@ public final class AiDiplomacy
         return ProposalEvaluator.evaluate(evaluator, def, Relations.opinion(r, day), r.trust, r.embargo, content, s.aggressiveness(), ctx,
             Goals.treatyValue(state, content, evaluator, other)
                 + com.aexm.colonynations.power.strategy.StrategyEffects.treatyValue(state, content, evaluator, other, def)
-                + Subordination.value(state, content, evaluator, other, def));
+                + Subordination.value(state, content, evaluator, other, def)
+                // Religion Phase 5a (design 8.1): +5 between factions of one state religion.
+                + com.aexm.colonynations.religion.FaithRelations.treatyValue(state, evaluator, other));
     }
 
     static void decide(final WorldState state, final Content content, final Nation n, final long day, final Settings s, final SplittableRandom rng,

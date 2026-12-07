@@ -3,6 +3,7 @@ package com.aexm.colonynations.core;
 import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.api.event.CongregationFoundedEvent;
 import com.aexm.colonynations.api.event.ConversionEvent;
+import com.aexm.colonynations.api.event.ReligiousIncidentEvent;
 import com.aexm.colonynations.api.event.StateReligionChangedEvent;
 import com.aexm.colonynations.clergy.BuildingTemple;
 import com.aexm.colonynations.clergy.ClergyLook;
@@ -13,15 +14,20 @@ import com.aexm.colonynations.diplomacy.Diplomacy;
 import com.aexm.colonynations.diplomacy.Ledger;
 import com.aexm.colonynations.diplomacy.LedgerEntry;
 import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.government.Council;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.religion.Conquests;
+import com.aexm.colonynations.religion.FaithRelations;
+import com.aexm.colonynations.religion.HolyWars;
 import com.aexm.colonynations.religion.Missions;
+import com.aexm.colonynations.religion.Pilgrimages;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
 import com.aexm.colonynations.religion.ReligionPolicies;
 import com.aexm.colonynations.religion.ReligionRecord;
 import com.aexm.colonynations.religion.Spread;
+import com.aexm.colonynations.religion.StateReligions;
 import com.aexm.colonynations.religion.Temples;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
@@ -59,6 +65,39 @@ public final class ReligionService
 
     private static NationsService vetoFor;
 
+    /** The server whose state the religious bloc input reads (Phase 5a, design 8.1). */
+    private static volatile NationsService blocFor;
+
+    /** Phase 5a (design 8.1): the religious bloc as one more latent input of the Diplomacy pillar (spec 04 provider API). */
+    private static final com.aexm.colonynations.power.PowerInputs.Provider BLOC = new com.aexm.colonynations.power.PowerInputs.Provider()
+    {
+        @Override
+        public String id()
+        {
+            return com.aexm.colonynations.religion.FaithRelations.BLOC_ID;
+        }
+
+        @Override
+        public com.aexm.colonynations.power.Pillar pillar()
+        {
+            return com.aexm.colonynations.power.Pillar.DIPLOMACY;
+        }
+
+        @Override
+        public boolean latent()
+        {
+            return true;
+        }
+
+        @Override
+        public double value(final String factionId)
+        {
+            final NationsService svc = blocFor;
+            return svc == null ? 0 : com.aexm.colonynations.religion.FaithRelations.bloc(svc.state(), factionId, svc.state().day);
+        }
+    };
+    private static boolean blocRegistered;
+
     /** Phase 4b (design 19.1): a ceded settlement counts as taken by its new holder. */
     private static final Cession.Listener CEDED = (state, r) -> Conquests.ceded(state.religion, r.settlement(), r.from(), r.to(), r.day());
 
@@ -68,6 +107,17 @@ public final class ReligionService
         Spread.settings = NationsConfig.spreadSettings();
         Missions.settings = NationsConfig.missionSettings();
         Conquests.settings = NationsConfig.conquestSettings();
+        com.aexm.colonynations.religion.FaithRelations.settings = NationsConfig.faithRelationSettings();
+        com.aexm.colonynations.religion.HolyWars.settings = NationsConfig.holyWarSettings();
+        com.aexm.colonynations.religion.StateReligions.settings = NationsConfig.stateReligionSettings();
+        Pilgrimages.settings = NationsConfig.pilgrimageSettings();
+        com.aexm.colonynations.religion.Rites.settings = NationsConfig.riteSettings();
+        blocFor = svc;
+        if (!blocRegistered)
+        {
+            blocRegistered = true;
+            PowerService.register(BLOC);
+        }
         if (!Cession.LISTENERS.contains(CEDED))
         {
             Cession.LISTENERS.add(CEDED);
@@ -114,7 +164,118 @@ public final class ReligionService
         {
             rose(svc, x);
         }
-        if (r.ran())
+        for (final ReligionRecord.Incident i : r.incidents())
+        {
+            incident(svc, i);
+        }
+        for (final Pilgrimages.Departure d : r.departures())
+        {
+            pilgrims(svc, d);
+        }
+        // Phase 5a part 2 (design 8.3, 21.1): after today's incidents, the holy wars whose grounds hold (all removed when off).
+        final List<HolyWars.Grant> grants = HolyWars.day(state, svc.content(), n -> spiritualSeat(svc, n), state.day, set.enabled());
+        for (final HolyWars.Grant g : grants)
+        {
+            holyWar(svc, g);
+        }
+        if (r.ran() || !grants.isEmpty())
+        {
+            svc.markDirty();
+        }
+        return r;
+    }
+
+    /** News for a pilgrimage that sets out today (design 22): the pilgrims' players, and the host's when it is another faction. */
+    private static void pilgrims(final NationsService svc, final Pilgrimages.Departure d)
+    {
+        final WorldState state = svc.state();
+        final Nation from = state.nation(d.faction());
+        final Nation host = state.nation(d.host());
+        final Settlement s = state.settlement(d.settlement());
+        if (from == null || host == null || s == null)
+        {
+            return;
+        }
+        final Component custom = Component.translatable("colonynations.religion.custom." + d.custom());
+        tellPlayers(svc, from, "colonynations.news.religion.pilgrims_out", List.of(Ledger.key("colonynations.religion.custom." + d.custom()),
+            Ledger.town(s.id)), Component.translatable("colonynations.news.religion.pilgrims_out", custom, s.name));
+        if (host != from)
+        {
+            tellPlayers(svc, host, "colonynations.news.religion.pilgrims_in", List.of(Ledger.nation(from.id), Ledger.town(s.id)),
+                Component.translatable("colonynations.news.religion.pilgrims_in", DiplomacyService.name(from), s.name));
+        }
+    }
+
+    /** A ledger line and a chat line to a player faction's owner and members (nothing for an AI faction). */
+    private static void tellPlayers(final NationsService svc, final Nation p, final String key, final List<String> args, final Component text)
+    {
+        if (p.isAi() || p.ended())
+        {
+            return;
+        }
+        svc.state().log(new LedgerEntry(svc.state().day, p.id, null, key, args), DiplomacyService.cap());
+        final Set<String> to = new HashSet<>(p.members.keySet());
+        if (p.ownerUuid != null)
+        {
+            to.add(p.ownerUuid);
+        }
+        for (final String uuid : to)
+        {
+            svc.diplomacy().tell(uuid, text.copy().withStyle(ChatFormatting.AQUA));
+        }
+    }
+
+    /** Design 8.3: the Spiritual council seat is filled (AI: a councillor named; player: a citizen in the capital's seat). */
+    private static boolean spiritualSeat(final NationsService svc, final Nation n)
+    {
+        return n.isAi() ? HolyWars.aiSeat(n) : svc.governments().playerContext(n).staffed().contains(Council.SPIRITUAL);
+    }
+
+    /** News for a new holy war: the players of the holder and of the target (design 21.1). */
+    private static void holyWar(final NationsService svc, final HolyWars.Grant g)
+    {
+        final WorldState state = svc.state();
+        final Nation h = state.nation(g.holder());
+        final Nation t = state.nation(g.target());
+        if (h == null || t == null)
+        {
+            return;
+        }
+        for (final Nation p : List.of(h, t))
+        {
+            if (p.isAi() || p.ended())
+            {
+                continue;
+            }
+            final String key = "colonynations.news.religion.holy_war." + (p == h ? "holder" : "target");
+            final Nation other = p == h ? t : h;
+            final Component text = Component.translatable(key, DiplomacyService.name(other),
+                Component.translatable("colonynations.religion.holy_war.grounds." + g.grounds().id())).withStyle(ChatFormatting.GOLD);
+            state.log(new LedgerEntry(state.day, p.id, null, key, List.of(Ledger.nation(other.id),
+                Ledger.key("colonynations.religion.holy_war.grounds." + g.grounds().id()))), DiplomacyService.cap());
+            final Set<String> to = new HashSet<>(p.members.keySet());
+            if (p.ownerUuid != null)
+            {
+                to.add(p.ownerUuid);
+            }
+            for (final String uuid : to)
+            {
+                svc.diplomacy().tell(uuid, text);
+            }
+        }
+    }
+
+    /**
+     * Phase 5a part 2 (design 9.4, 21.2; admin command until the Phase 5b tab): {@code n} puts a change of state religion to
+     * {@code tradition} to its leader or council. The draw is stable for the faction, the tradition and the day.
+     */
+    public static StateReligions.Result reform(final NationsService svc, final Nation n, final String tradition)
+    {
+        final WorldState state = svc.state();
+        final ReligionRecord.State st = n == null ? null : state.religion.state(n.id);
+        final StateReligions.Result r = StateReligions.reform(svc.content(), n, st, tradition, state.day,
+            Religion.unit((n == null ? "-" : n.id) + "|religion_reform|" + tradition + "|" + state.day));
+        if (r.failure() == null)
         {
             svc.markDirty();
         }
@@ -136,6 +297,53 @@ public final class ReligionService
             svc.markDirty();
         }
         return r;
+    }
+
+    /**
+     * Phase 5a (design 8.4): posts {@link ReligiousIncidentEvent} and tells the players of either faction, and those who
+     * met both, in their news.
+     */
+    private static void incident(final NationsService svc, final ReligionRecord.Incident i)
+    {
+        NeoForge.EVENT_BUS.post(new ReligiousIncidentEvent(i.kind, i.a, i.b, i.settlement));
+        final WorldState state = svc.state();
+        final Nation a = state.nation(i.a);
+        final Nation b = state.nation(i.b);
+        if (a == null || b == null)
+        {
+            return;
+        }
+        final Settlement s = i.settlement == null ? null : state.settlement(i.settlement);
+        final String key = "colonynations.news.religion.incident." + i.kind;
+        final Component text = Component.translatable(key, DiplomacyService.name(a), DiplomacyService.name(b), s == null ? "-" : s.name)
+            .withStyle(ChatFormatting.GOLD);
+        final List<String> args = List.of(Ledger.nation(a.id), Ledger.nation(b.id), s == null ? "-" : Ledger.town(s.id));
+        for (final Nation p : List.copyOf(state.nations.values()))
+        {
+            if (p.isAi() || p.ended())
+            {
+                continue;
+            }
+            final boolean own = p.id.equals(a.id) || p.id.equals(b.id);
+            if (!own && (p.ownerUuid == null || !Diplomacy.knows(a, p.ownerUuid) || !Diplomacy.knows(b, p.ownerUuid)))
+            {
+                continue;
+            }
+            state.log(new LedgerEntry(state.day, p.id, null, key, args), DiplomacyService.cap());
+            final Set<String> to = new HashSet<>();
+            if (p.ownerUuid != null)
+            {
+                to.add(p.ownerUuid);
+            }
+            if (own)
+            {
+                to.addAll(p.members.keySet());
+            }
+            for (final String uuid : to)
+            {
+                svc.diplomacy().tell(uuid, text);
+            }
+        }
     }
 
     /** News for a player faction whose conquered settlement rose (design 6.4). */
@@ -174,6 +382,16 @@ public final class ReligionService
         {
             arrived(svc, sender.id, target.id, c.tradition(), "colonynations.news.religion.mission");
             svc.markDirty();
+        }
+        else if (Missions.refuses(c.failure()) && sender != null && target != null)
+        {
+            // Phase 5a (design 8.4): turned away, an incident (once in 60 days a pair).
+            final ReligionRecord.Incident i = FaithRelations.refused(state, sender.id, target.nation, target.id, state.day);
+            if (i != null)
+            {
+                incident(svc, i);
+                svc.markDirty();
+            }
         }
         return c;
     }

@@ -46,6 +46,22 @@ TRADITIONS = {
             "merchant_republic": ("apostle", "Apostle", _b("latin_christianity", "F5", "F6", "F8")),
             "ecclesiastical_principality": ("mission_bishop", "Mission bishop", _b("latin_christianity", "F8")),
         },
+        # Phase 5a part 2 (design 8.3): governments whose model documents religiously sanctioned war in the period.
+        # The casus belli also needs a religious incident with the target or co-religionists under its rule (spec 07
+        # section 5: never by religion alone). The Mining Free Town was a crusade's target (F53), so it gets none.
+        "holyWar": {
+            "monarchy": (None, _b("latin_christianity", "F25", "F26")),
+            "merchant_republic": (None, _b("latin_christianity", "F36", "F37")),
+            "ecclesiastical_principality": (None, _b("latin_christianity", "F8", "F43")),
+            "military_order_state": (None, _b("latin_christianity", "F59", "F61", "F62")),
+        },
+        # Phase 5a part 4 (design 23): rites the clergy officiate in Colony Relations, only where a source read says so.
+        # Weddings: banns by the priest, clandestine marriage forbidden (F3 c.51), matrimony a sacrament (F12); the Gaelic
+        # clan chiefdom kept secular marriage (F47), so its weddings stay the household's. Funerals: parish burial (F18).
+        "rites": {
+            "wedding": (_b("latin_christianity", "F3", "F12"), {"clan_chiefdom": _b("latin_christianity", "F47")}),
+            "funeral": (_b("latin_christianity", "F18"), {}),
+        },
         "buildingForm": "parish_church",
         "compatibility": {"utraquism": 1.5},
         "codex": (
@@ -67,6 +83,9 @@ TRADITIONS = {
         "generic": "the Chalice Church",
         "governments": {},
         "clergy": {"default": ("utraquist_priest", "Utraquist priest", _b("utraquism", "F53"))},
+        # Phase 5a part 4 (design 23): the Utraquists kept the seven sacraments (F248), matrimony among them (F12).
+        # Utraquist funerals: no source read, so none.
+        "rites": {"wedding": (_b("utraquism", "F248", "F12"), {})},
         "missionary": {},
         "apostle": {},
         "buildingForm": "parish_church",
@@ -105,6 +124,9 @@ TRADITIONS = {
         "governments": {"shogunate": _b("shinbutsu", "F90", "F91", "F92")},
         "clergy": {"default": ("buddhist_parish_priest", "Buddhist parish priest", _b("shinbutsu", "F95")),
                    "shrine": ("negi", "Shrine priest (negi)", _b("shinbutsu", "F96"))},
+        # Phase 5a part 4 (design 23): Buddhist parish priests performed death rites (F95); Edo shrine priests did not
+        # officiate weddings (F107) and Buddhist clergy at Edo weddings are UNVERIFIED, so weddings stay the household's.
+        "rites": {"funeral": (_b("shinbutsu", "F95"), {})},
         "missionary": {},
         "apostle": {},
         "buildingForm": "temple_and_shrine",
@@ -207,6 +229,14 @@ TRADITIONS = {
         "clergy": {"default": ("imam", "Imam", _b("islam", "F204", "F207"))},
         "missionary": {"sultanate": ("dervish", "Dervish", _b("islam", "F194"))},
         "apostle": {"sultanate": ("lodge_founder", "Lodge founder", _b("islam", "F212", "F214"))},
+        # Phase 5a part 2 (design 8.3): only a war backed by a chief mufti's ruling (F237, F242, F243): the Spiritual
+        # council seat must be filled. The Safavid case (a heterodox Muslim rival) cannot be told apart here, as the game
+        # has one Islamic tradition, so the target's state religion must differ (D-R41).
+        "holyWar": {"sultanate": ("spiritual_seat", _b("islam", "F237", "F242", "F243"))},
+        # Phase 5a part 4 (design 23): imams concluded the nikah on the kadi's permission in early Ottoman times (F247) and
+        # handled marriage contracts and burials (F207, F208: evidence of the 17th-19th century, a labelled simplification
+        # for funerals in the 15th-16th).
+        "rites": {"wedding": (_b("islam", "F247", "F207"), {}), "funeral": (_b("islam", "F207", "F208"), {})},
         "scope": "own_and_conquered",
         "buildingForm": "mosque",
         "compatibility": {},
@@ -325,6 +355,56 @@ LANG = {
     "colonynations.religion.policy_change.fail.already": "%1$s already holds %2$s.",
     "colonynations.religion.policy_change.fail.cooldown": "The council of %1$s turned a change down lately; try again later.",
     "colonynations.religion.policy_change.fail.influence": "%1$s lacks the Influence.",
+    # Phase 5a part 1 (design 8 and 20): religion between factions.
+    "colonynations.modifier.shared_faith": "Shared faith",
+    "colonynations.modifier.religious_friction": "Religious friction",
+    "colonynations.modifier.religious_incident": "Religious incident",
+    "colonynations.news.religion.incident.mission_refused": "%2$s turned away a missionary of %1$s in %3$s. Opinion -10 both ways.",
+    "colonynations.news.religion.incident.congregation_closed": "%2$s closed the congregation of %1$s in %3$s. Opinion -10 both ways.",
+    "colonynations.news.religion.incident.festival_dispute": "A festival brought a dispute between the border towns of %1$s and %2$s. "
+                                                             "Opinion -10 both ways.",
+    "colonynations.command.religion.relations": "Religion between factions: %1$s pairs in friction, %2$s incidents in the last 120 days",
+    "colonynations.command.religion.relation_line": "  %1$s and %2$s: friction %3$s; shared faith %4$s, friction opinion %5$s",
+    "colonynations.command.religion.incident_line": "  Day %1$s: %2$s, %3$s and %4$s%5$s",
+    "colonynations.command.religion.bloc": "%1$s's religious bloc: %2$s (co-religionists at opinion 25 or more, BoP / 100, at most 3)",
+    "colonynations.religion.incident.mission_refused": "missionary turned away",
+    "colonynations.religion.incident.congregation_closed": "congregation closed",
+    "colonynations.religion.incident.festival_dispute": "festival dispute",
+    # Phase 5a part 2 (design 8.3, 9.4 and 21): holy war, the player's reform and the Jarldom's conversion.
+    "colonynations.religion.holy_war.grounds.incident": "a religious incident between you",
+    "colonynations.religion.holy_war.grounds.co_religionists": "co-religionists under their rule",
+    "colonynations.news.religion.holy_war.holder": "Your faith sanctions war on %1$s (holy war, on the grounds of %2$s).",
+    "colonynations.news.religion.holy_war.target": "%1$s may now wage a holy war on you (on the grounds of %2$s).",
+    "colonynations.command.religion.holy_wars": "Holy wars held: %1$s",
+    "colonynations.command.religion.holy_war_line": "  %1$s against %2$s, until day %3$s",
+    "colonynations.command.religion.reform": "%1$s: state religion %2$s. A change costs %3$s Influence and needs %4$s; then %5$s days of "
+                                             "transition (Stability target -20) and Legitimacy -10.",
+    "colonynations.command.religion.reform_pending": "%1$s is changing its state religion to %2$s; done on day %3$s.",
+    "colonynations.religion.reform.decreed": "The leader of %1$s decreed a change of state religion to %2$s; done in %4$s days.",
+    "colonynations.religion.reform.adopted": "The council of %1$s agreed to change the state religion to %2$s (chance %3$s%%); done in "
+                                             "%4$s days.",
+    "colonynations.religion.reform.rejected": "The council of %1$s turned down a change of state religion to %2$s (chance %3$s%%); half the "
+                                              "Influence came back.",
+    "colonynations.religion.reform.fail.off": "State-religion reform is off.",
+    "colonynations.religion.reform.fail.ended": "%1$s no longer exists.",
+    "colonynations.religion.reform.fail.not_player": "%1$s is not a player faction: AI factions change religion only by their own events.",
+    "colonynations.religion.reform.fail.no_government": "%1$s has no government to put a reform to.",
+    "colonynations.religion.reform.fail.unknown": "%2$s is not a religious tradition.",
+    "colonynations.religion.reform.fail.already": "%1$s already holds %2$s.",
+    "colonynations.religion.reform.fail.pending": "%1$s is already changing its state religion.",
+    "colonynations.religion.reform.fail.cooldown": "The council of %1$s turned a change down lately; try again later.",
+    "colonynations.religion.reform.fail.influence": "%1$s lacks the Influence.",
+    "colonynations.faction.history.religion": "State religion %1$s: %2$s",
+    "colonynations.religion.change.proposed": "change agreed, transition begun",
+    "colonynations.religion.change.rejected": "change turned down",
+    "colonynations.religion.change.reformed": "now the state religion",
+    "colonynations.religion.change.converted": "the ruler converted",
+    "colonynations.religion.change.abandoned": "change abandoned",
+    # Phase 5a part 3 (design 22): pilgrimages.
+    "colonynations.news.religion.pilgrims_out": "Your pilgrims set out (%1$s) for %2$s.",
+    "colonynations.news.religion.pilgrims_in": "Pilgrims of %1$s are coming to %2$s.",
+    "colonynations.command.religion.pilgrimages": "Pilgrimage centres (providers: %1$s):",
+    "colonynations.command.religion.pilgrimage_line": "  %1$s: %2$s (%3$s), weight %4$s; pilgrims from %5$s",
 }
 
 
@@ -333,7 +413,9 @@ LANG = {
 # over the game year (dates are game placement, not historical dates); "days" = length of each occurrence in real days,
 # scaled to the game year (religion.yearDays / 365, at least 1); "offset" = real days from each start (negative: before it,
 # so Lent ends as the first holy day begins and the Inca fasts end as the festivals begin); "daily" = kept every day. "hours" = how long attendance
-# lasts on an active day (10 = the working day). Pilgrimages wait for Phase 5a (a pilgrimage centre).
+# lasts on an active day (10 = the working day). Phase 5a part 3: the four pilgrimages (kind "pilgrimage") are kept only
+# while their tradition has a pilgrimage centre (religion/Pilgrimages); their pilgrims (2% of adherents, "1 in 50") spend
+# the working days of the journey at the temple, as the game has no travel to a far centre (design section 22).
 # Effects: see design section 15 (happiness, devotion, stability, legitimacy, pause, output, capital_output, food, relief,
 # treasury, treasury_per_50, income_share). Kurban, blot and Maya/Inca sacrifice stay codex only (no custom).
 CUSTOMS = {
@@ -412,6 +494,20 @@ CUSTOMS = {
     "grave_visits": ("islam", "memorial", {"times": 2, "days": 1}, 1,
                      {"happiness": 0.05}, {"pause": 0.1}, ("F228",), "Visiting graves",
                      "Visiting graves, approved as a reminder of death."),
+    # Phase 5a part 3 (design 5.3 and 22): pilgrimages, once a year at game placements that miss the festivals. The
+    # design's "trade +5%" for Venice and Ise waits for a caravan hook (R-R50).
+    "pilgrimage": ("latin_christianity", "pilgrimage", {"times": 1, "days": 2, "offset": 120}, 10,
+                   {"devotion": 3}, {"pause": 0.02}, ("F22", "F32"), "Pilgrimage",
+                   "Pilgrimage to a great shrine, as to Becket's at Canterbury; Venice was the main port of departure for Jerusalem."),
+    "ise_pilgrimage": ("shinbutsu", "pilgrimage", {"times": 1, "days": 3, "offset": 180}, 10,
+                       {"devotion": 3}, {"pause": 0.02}, ("F99",), "Ise pilgrimage",
+                       "Pilgrimage to Ise, guided by the oshi; confraternities sent members in turn, and pilgrims lived on alms on the road."),
+    "eleusis": ("greek", "pilgrimage", {"times": 1, "days": 2, "offset": 90}, 10,
+                {"devotion": 4}, {"pause": 0.02}, ("F157", "F165"), "Mysteries at Eleusis",
+                "Initiation into the Mysteries at Eleusis, open to free and enslaved who paid the fee and spoke Greek."),
+    "hajj": ("islam", "pilgrimage", {"times": 1, "days": 5, "offset": 89}, 10,
+             {"devotion": 5, "legitimacy": 1}, {"pause": 0.02, "treasury": -5}, ("F223", "F226", "F227"), "Hajj",
+             "The pilgrimage to the holy cities, once in life for those able; the state sent the yearly surre and guarded the caravans."),
 }
 
 EFFECTS = ("happiness", "devotion", "stability", "legitimacy", "pause", "output", "capital_output", "food", "relief",
@@ -455,6 +551,10 @@ def write(data, lang, write_json):
             body["imposed"] = True
         if t.get("scope"):
             body["scope"] = t["scope"]
+        if t.get("holyWar"):
+            body["holyWar"] = {g: ({"needs": needs, "basis": b} if needs else {"basis": b}) for g, (needs, b) in t["holyWar"].items()}
+        if t.get("rites"):
+            body["rites"] = {r: ({"basis": b, "except": ex} if ex else {"basis": b}) for r, (b, ex) in t["rites"].items()}
         write_json(os.path.join(data, "traditions", tid + ".json"), body)
         lang[f"colonynations.religion.{tid}"] = t["name"]
         lang[f"colonynations.religion.{tid}.generic"] = t["generic"][0].upper() + t["generic"][1:]

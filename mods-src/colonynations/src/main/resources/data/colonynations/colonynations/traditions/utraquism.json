@@ -17,5 +17,10 @@
   "name": "colonynations.religion.utraquism",
   "generic": "colonynations.religion.utraquism.generic",
   "codex": "colonynations.codex.religion.utraquism.note",
-  "family": "latin_christianity"
+  "family": "latin_christianity",
+  "rites": {
+    "wedding": {
+      "basis": "basis-religion-utraquism F248 F12"
+    }
+  }
 }

@@ -1,0 +1,19 @@
+{
+  "tradition": "shinbutsu",
+  "kind": "pilgrimage",
+  "schedule": {
+    "times": 1,
+    "days": 3,
+    "offset": 180
+  },
+  "hours": 10,
+  "benefits": {
+    "devotion": 3
+  },
+  "costs": {
+    "pause": 0.02
+  },
+  "basis": "basis-religion-shinbutsu F99",
+  "name": "colonynations.religion.custom.ise_pilgrimage",
+  "desc": "colonynations.religion.custom.ise_pilgrimage.desc"
+}

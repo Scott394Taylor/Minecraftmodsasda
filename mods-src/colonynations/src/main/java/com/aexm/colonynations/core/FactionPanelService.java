@@ -1114,6 +1114,12 @@ public final class FactionPanelService
             a = "-";
             b = Component.translatable("colonynations.institution.history." + (e.a == null ? "compensation" : e.a), e.b == null ? "-" : e.b);
         }
+        else if (FactionEvent.RELIGION.equals(e.type))
+        {
+            // Religion Phase 5a: a = tradition, b = proposed / rejected / reformed / converted / abandoned.
+            a = e.a == null ? Component.literal("-") : Component.translatable("colonynations.religion." + e.a);
+            b = Component.translatable("colonynations.religion.change." + (e.b == null ? "reformed" : e.b));
+        }
         else
         {
             a = FactionEvent.JOINED.equals(e.type) || FactionEvent.LEFT.equals(e.type) ? playerName(e.a) : e.a == null ? "-" : e.a;

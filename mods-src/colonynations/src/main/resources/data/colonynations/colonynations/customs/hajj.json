@@ -1,0 +1,21 @@
+{
+  "tradition": "islam",
+  "kind": "pilgrimage",
+  "schedule": {
+    "times": 1,
+    "days": 5,
+    "offset": 89
+  },
+  "hours": 10,
+  "benefits": {
+    "devotion": 5,
+    "legitimacy": 1
+  },
+  "costs": {
+    "pause": 0.02,
+    "treasury": -5
+  },
+  "basis": "basis-religion-islam F223 F226 F227",
+  "name": "colonynations.religion.custom.hajj",
+  "desc": "colonynations.religion.custom.hajj.desc"
+}

@@ -98,7 +98,7 @@ class CustomsTest
     @Test
     void everyCustomHasABenefitACostAndASourceOfItsTradition()
     {
-        assertEquals(25, C.customs.size(), C.customs.keySet().toString());
+        assertEquals(29, C.customs.size(), C.customs.keySet().toString());
         assertTrue(C.problems.stream().noneMatch(p -> p.startsWith("custom ")), C.problems.toString());
         final Set<String> keeping = new HashSet<>();
         for (final CustomDef c : C.customs.values())
@@ -109,7 +109,10 @@ class CustomsTest
         }
         // Utraquism keeps Latin customs through no data of its own: it is never a state religion (design 2.2).
         assertEquals(Set.of("latin_christianity", "norse", "shinbutsu", "egyptian", "inca", "greek", "classic_maya", "islam"), keeping);
-        assertTrue(C.customs.keySet().stream().noneMatch(id -> id.contains("pilgrim") || id.contains("hajj")), "pilgrimages wait for Phase 5a");
+        // Phase 5a part 3 (design 22): the four pilgrimages, kept only while their tradition has a centre.
+        final Set<String> pilgrimages = new HashSet<>();
+        C.customs.values().stream().filter(c -> Pilgrimages.KIND.equals(c.kind)).forEach(c -> pilgrimages.add(c.id + ":" + c.tradition));
+        assertEquals(Set.of("pilgrimage:latin_christianity", "ise_pilgrimage:shinbutsu", "eleusis:greek", "hajj:islam"), pilgrimages);
     }
 
     @Test

@@ -20,6 +20,7 @@ import com.aexm.colonyrelations.core.life.Housing;
 import com.aexm.colonyrelations.core.life.LifeEngine;
 import com.aexm.colonyrelations.core.life.LifePaths;
 import com.aexm.colonyrelations.core.life.Moods;
+import com.aexm.colonyrelations.integration.Faiths;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -62,8 +63,21 @@ public final class Effects
     private static int failures;
 
     /** Everything an effect needs to know about the event it belongs to. Roles can grow while effects run ("moved"). */
-    public record Context(RelationsService svc, String eventId, Map<String, PartyRef> roles, @Nullable UUID leader, long day)
+    public record Context(RelationsService svc, String eventId, Map<String, PartyRef> roles, @Nullable UUID leader, long day,
+                          Map<String, String> data)
     {
+        /** Without the event's data (Phase 5 added {@code data}: the grief event's dead citizen and faith). */
+        public Context(final RelationsService svc, final String eventId, final Map<String, PartyRef> roles, @Nullable final UUID leader,
+                       final long day)
+        {
+            this(svc, eventId, roles, leader, day, Map.of());
+        }
+
+        public Context
+        {
+            data = data == null ? Map.of() : data;
+        }
+
         public Reason reason()
         {
             final int colon = eventId.indexOf(':');
@@ -526,6 +540,26 @@ public final class Effects
                             svc.book().setMark(LifeEngine.single("mend", id), ctx.day() + mend);
                         }
                         svc.markDirty();
+                    }
+                }
+            }
+            case "rite" ->
+            {
+                // Phase 5: clergy of the dead citizen's faith lead the funeral where their tradition's sources say they
+                // did (Colony Nations' Religion over IMC, integration/Faiths). Words and particles only: the choice's
+                // other effects are the funeral's benefit and cost either way.
+                if (RelationsConfig.CLERGY_RITES.get() && Faiths.FUNERAL.equals(EventDef.string(effect, "rite", "")))
+                {
+                    final Faiths.Officiant by = Faiths.officiant(svc.colony(), Faiths.FUNERAL, ctx.data().get("faith"));
+                    if (by != null)
+                    {
+                        LifePaths.say(svc, "colonyrelations.life.funeral_officiated", ctx.data().getOrDefault("name", "?"),
+                            net.minecraft.network.chat.Component.translatable(by.title()), by.name());
+                        if (by.pos() != null && svc.colony().getWorld() instanceof net.minecraft.server.level.ServerLevel level)
+                        {
+                            level.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL, by.pos().getX() + 0.5, by.pos().getY() + 3.0,
+                                by.pos().getZ() + 0.5, 30, 2.0, 1.0, 2.0, 0.0);
+                        }
                     }
                 }
             }
