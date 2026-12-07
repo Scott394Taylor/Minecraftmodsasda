@@ -350,6 +350,49 @@ class CapitalsTest
         assertFalse(off.succession());
     }
 
+    /** Phase 2 (design 15.3): a capital an enemy holds in a running war passes to a free town; nothing else moves. */
+    @Test
+    void aCapitalAnEnemyHoldsPassesToAFreeTownOnly()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "cnf", NationKind.AI, "monarchy");
+        final Nation enemy = faction(st, "cne", NationKind.AI, "polis");
+        town(st, enemy, "cnx", 90, 0, SettlementTier.TOWN, 20, 100);
+        final Settlement a = town(st, n, "cna", 0, 0, SettlementTier.CITY, 60, 100);
+        final Settlement b = town(st, n, "cnb", 10, 0, SettlementTier.TOWN, 30, 62);
+        final Settlement c = town(st, n, "cnc", 30, 0, SettlementTier.VILLAGE, 10, 40);
+        final com.aexm.colonynations.war.War w = new com.aexm.colonynations.war.War();
+        w.id = "w1";
+        w.attacker = enemy.id;
+        w.defender = n.id;
+        w.startDay = 1;
+        st.wars.add(w);
+        w.occupied.add(b.id);
+        assertSame(c, Factions.nextCapital(st, n, a), "a free Village before an occupied Town");
+        assertTrue(Factions.checkCapitals(st, 2).isEmpty(), "the capital itself is free: it stays");
+        w.occupied.add(a.id);
+        assertEquals("cne", Capitals.occupier(st, a));
+        final List<Factions.Change> ch = Factions.checkCapitals(st, 3);
+        assertEquals(1, ch.size());
+        assertEquals(c.id, n.capital, "the only free town");
+        assertEquals(n.id, a.nation, "occupation moves no settlement");
+        assertEquals(new Capitals.Loss(Capitals.CAPTURED, "cne"), Capitals.lossOf(st, n, "cna"));
+        w.occupied.add(c.id);
+        assertTrue(Factions.checkCapitals(st, 4).isEmpty(), "every town occupied: the capital stays where it is");
+        w.occupied.remove(b.id);
+        Factions.checkCapitals(st, 5);
+        assertEquals(b.id, n.capital, "a liberated town takes it");
+        w.endDay = 6;
+        assertNull(Capitals.occupier(st, c), "after the peace nobody holds it");
+        assertTrue(Factions.checkCapitals(st, 6).isEmpty(), "and the capital does not return (Q-C6)");
+        assertEquals(b.id, n.capital);
+        w.endDay = -1;
+        Capitals.settings = Capitals.Settings.defaults().withEnabled(false);
+        n.capital = a.id;
+        assertTrue(Factions.checkCapitals(st, 7).isEmpty(), "module off: an occupied capital stays, as before spec 08");
+        assertEquals(new Capitals.Loss(Capitals.CAPTURED, "cne"), Capitals.lossOf(st, n, "cna"), "the cause is still read for the record");
+    }
+
     // ------------------------------------------------------------------------------------------------ design 3.2
 
     @Test

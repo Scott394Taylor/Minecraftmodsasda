@@ -115,8 +115,12 @@ public final class Wars
     public static final String WHITE_PEACE = "white_peace";
     public static final String HUMILIATION = "humiliation";
     public static final String REPARATIONS = "reparations";
-    /** Goals a war without a casus belli may be fought for (design 18.2). */
-    public static final List<String> NO_CB_GOALS = List.of("tribute", HUMILIATION);
+    /**
+     * Goals a war without a casus belli may be fought for (design 18.2). Capitals D-C28, decided by Scott on 2026-12-07:
+     * also the capture of the capital, as a war of conquest at the usual price of a war without a casus belli; only
+     * between AI factions and only where a capital could change hands ({@link Cession#target}).
+     */
+    public static final List<String> NO_CB_GOALS = List.of("tribute", HUMILIATION, Cession.CAPTURE_CAPITAL);
     public static final String VASSALIZATION = "vassalization";
     public static final String RELEASE_VASSAL = "release_vassal";
     /**
@@ -574,6 +578,11 @@ public final class Wars
         {
             return "goal";
         }
+        // Capitals Phase 2 (docs/capitals/design.md 15.3): a capital is fought for only where it could change hands.
+        if (Cession.CAPTURE_CAPITAL.equals(goal) && Cession.target(state, goal, day, attacker, defender) == null)
+        {
+            return "goal";
+        }
         // Balance of Power Phase 3c (design section 14.4): no war between a lord and its vassal while the treaty binds
         // them (a vassal breaks it first: a revolt); goals of submission have their own rules.
         if (com.aexm.colonynations.diplomacy.Subordination.vassalTreaty(state, attacker.id, defender.id, day) != null)
@@ -664,7 +673,8 @@ public final class Wars
             for (final String goal : goalsFor(content, cb))
             {
                 final WarGoalDef g = content.warGoals.get(goal);
-                if (g == null || !g.available || SUBMISSION_GOALS.contains(goal) && submissionRefused(state, content, a, d, goal, day) != null)
+                if (g == null || !g.available || SUBMISSION_GOALS.contains(goal) && submissionRefused(state, content, a, d, goal, day) != null
+                    || Cession.CAPTURE_CAPITAL.equals(goal) && Cession.target(state, goal, day, a, d) == null)
                 {
                     continue;
                 }
@@ -896,8 +906,16 @@ public final class Wars
     static News ultimatum(final WorldState state, final Content content, final Nation a, final Nation d, final Plan p, final long day, final Settings s)
     {
         final WarGoalDef g = content.warGoals.get(p.goal());
-        final String term = g == null ? WHITE_PEACE : g.term;
+        String term = g == null ? WHITE_PEACE : g.term;
+        if (Cession.TERM.equals(term) && Cession.target(state, p.goal(), day, a, d) == null)
+        {
+            term = HUMILIATION; // Capitals Phase 2: nothing can change hands, so giving in is a humiliation
+        }
         applyTerm(state, content, term, a, d, day, s.ledgerCap());
+        if (Cession.TERM.equals(term))
+        {
+            Cession.atUltimatum(state, p.goal(), a, d, day); // Capitals Phase 2: the capital is handed over without a war
+        }
         final Relation r = state.relationOrCreate(a.id, d.id);
         r.truceUntil = day + s.truceDays();
         spend(state, a.id, d.id, p.casusBelli());
@@ -1081,6 +1099,23 @@ public final class Wars
         return lead >= DEFENDER_REPARATIONS ? REPARATIONS : WHITE_PEACE;
     }
 
+    /**
+     * {@link #terms} with what can really change hands (Capitals Phase 2, docs/capitals/design.md 15.3): a
+     * {@code cede_settlement} with nothing {@link Cession#target cedable} (a player faction on either side, the loser's last
+     * settlement, a materialized colony, an outpost before Outposts Phase 5a) falls back to humiliation where the lead
+     * reaches it, else a white peace.
+     */
+    public static String feasible(final WorldState state, final Content content, final War w, final Nation ahead, final Nation behind)
+    {
+        final String term = terms(content, w);
+        if (!Cession.TERM.equals(term) || Cession.target(state, w, ahead, behind) != null)
+        {
+            return term;
+        }
+        final WarGoalDef h = content.warGoals.get(HUMILIATION);
+        return h != null && Math.abs(w.score) >= h.minScore ? HUMILIATION : WHITE_PEACE;
+    }
+
     /** The loser's acceptance: |score| + 0.5 x weariness + 0.5 x (50 - War Support) - cost(term); it accepts at 0 or more. */
     public static double acceptance(final Content content, final War w, final Nation loser, final String term)
     {
@@ -1098,7 +1133,7 @@ public final class Wars
     {
         final Nation ahead = w.score >= 0 ? a : d;
         final Nation behind = ahead == a ? d : a;
-        final String term = terms(content, w);
+        final String term = feasible(state, content, w, ahead, behind);
         if (!a.isAi() || !d.isAi())
         {
             return playerTalks(content, w, ahead, behind, term, day, s);
@@ -1138,6 +1173,11 @@ public final class Wars
         {
             final Nation loser = winner == a ? d : a;
             applyTerm(state, content, term, winner, loser, day, s.ledgerCap());
+            if (Cession.TERM.equals(term))
+            {
+                // Capitals Phase 2 (docs/capitals/design.md 15.3): the settlement's faction record changes hands.
+                Cession.atPeace(state, w, winner, loser, day);
+            }
             final double k = MathUtil.clamp(Math.abs(w.score) / 50.0, 0, 2);
             GovStats.shock(winner.gov, "legitimacy", VICTORY_LEGITIMACY * k);
             GovStats.shock(winner.gov, "stability", VICTORY_STABILITY * k);

@@ -710,5 +710,20 @@ paths:
   `cap:select:<id>`, `cap:confirm`, D-C27). Capital news ends with "[Show]" -> `/colonynations capital show <faction>` ->
   `OpenFactionPanelPayload` -> the client opens the Faction panel on that faction's settlements. GameTest 6
   `theFactionPanelOffersTheCapitalChoice`. Next: Phase 2 (capture and cession; message Outposts before `cede_settlement`).
+- Capital Settlements (spec 08) Phase 2 part 1 (0.50.0-capitals2a; capitals design section 15.3): a capital an enemy
+  holds in a running war (`War.occupied` / `occupiedByDefender`) passes to a free settlement of the faction
+  (`Factions.checkCapitals`/`nextCapital`: free full, free outposts, then held ones; stays if none is free); loss cause
+  `CAPTURED` by the occupier (`Capitals.occupier`), succession for AI factions. Shared peace term `cede_settlement` in
+  `war/Cession` (built by Capitals as agreed with Outposts): goal `capture_capital` cedes the capital the winner captured
+  in the war, else the current one; faction record only; AI to AI only, never REAL/MATERIALIZING (R-C42), never the
+  last settlement, outposts only via `Cession.outpostRule` (refuses until Outposts 5a; role kept); `Cession.LISTENERS`
+  for Outposts' claim grievance; `Wars.makePeace` and `Wars.ultimatum` call it, `Wars.feasible` falls back to
+  humiliation, `Wars.check`/`best` skip an uncedable capital; `WarService.announce` posts `Cession.drain()` and checks
+  capitals after siege/capture/liberation/peace/ultimatum; `WarService.peace(w, term, winner)` for GameTests and admins.
+  `tools/textgen/war.py`: `capture_capital` and `cede_settlement` available, `border_settlement` still not;
+  `capture_capital` justified by `claim` (no source until Outposts 5a) and, by Scott's D-C28 (card, 2026-12-07), also
+  without a casus belli as a war of conquest (`Wars.NO_CB_GOALS`; AI wars come more often). `CessionTest` (7),
+  pure 589/589; GameTest 10 `aCapitalIsCapturedAndCededButAPlayerColonyIsNot` (real player colony keeps owner and rank).
+  D-C28, D-C29, R-C42, R-C43. Next: Phase 2 part 2 (mitma, D-C18).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

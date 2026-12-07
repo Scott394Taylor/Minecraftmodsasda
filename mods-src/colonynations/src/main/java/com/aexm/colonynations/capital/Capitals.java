@@ -420,7 +420,62 @@ public final class Capitals
         {
             return new Loss(ABANDONED, "");
         }
+        final String occupier = occupier(state, old);
+        if (occupier != null)
+        {
+            return new Loss(CAPTURED, occupier); // Phase 2: held by an enemy in war, still the faction's settlement
+        }
         return new Loss(TRANSFERRED, "");
+    }
+
+    // ------------------------------------------------------------------------------------------------ occupation (Phase 2)
+
+    /**
+     * Design 4.2 ({@code CAPTURED}): the enemy faction that holds {@code s} in a running war (abstract occupation,
+     * {@code War.occupied} / {@code War.occupiedByDefender}), or null. Nothing in the world changes hands.
+     */
+    public static String occupier(final WorldState state, final Settlement s)
+    {
+        if (s == null || s.nation == null)
+        {
+            return null;
+        }
+        for (final com.aexm.colonynations.war.War w : state.wars)
+        {
+            if (w.running() && w.involves(s.nation))
+            {
+                final String enemy = w.enemyOf(s.nation);
+                if (enemy != null && w.heldBy(enemy).contains(s.id))
+                {
+                    return enemy;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** With the module on: {@code s} is occupied by an enemy, so it cannot stay or become the capital while others are free. */
+    public static boolean lostToOccupation(final WorldState state, final Settlement s)
+    {
+        return settings.enabled() && occupier(state, s) != null;
+    }
+
+    /** The members of {@code candidates} an enemy occupies (empty with the module off). */
+    public static List<Settlement> occupiedOnes(final WorldState state, final List<Settlement> candidates)
+    {
+        final List<Settlement> out = new ArrayList<>();
+        if (!settings.enabled())
+        {
+            return out;
+        }
+        for (final Settlement s : candidates)
+        {
+            if (occupier(state, s) != null)
+            {
+                out.add(s);
+            }
+        }
+        return out;
     }
 
     /** Whether a cause is a loss that shocks the faction (design 4.4). */
