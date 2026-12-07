@@ -42,6 +42,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | D-C24 | Capital status does not return by itself when a lost capital is liberated (`capitals.liberationReturns` false). Alternative in Q-C6 | Reading | design 4.2 |
 | D-C25 | Loss cause `LEFT` (not `CAPTURED`) when the old capital is now held by a player faction its owner belongs to: leaving, joining another faction and grouping are membership moves, not captures, so they never run succession | Reading | design 15.1 |
 | D-C26 | The shock band's citation anchor is `basis-capitals-shock` (HB 21.14) plus that government's C ids, or the government's own `basis-<gov> S<n>`; the validator checks the band against the HB 21.14 row | Reading | design 15.1 |
+| D-C27 | The player's capital choice lives in the own faction's Settlements tab of the Faction panel until the Core Buildings window exists (Phase 5); the actions are the panel's `cap:` strings, checked again on the server | Reading | design 15.2 |
 
 ---
 
@@ -125,3 +126,5 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 |---|---|---|
 | R-C38 | Spec 06 (Treasury, mint, upkeep) and spec 07 (temple building, pilgrimage hook) are being built in parallel threads | touch points named in design 13; message the owning thread before a shared change; Phase 5 reads whatever is on `main` |
 | R-C39 | `Factions.nextCapital` carries the Outposts rule (D-O19) | message the Outposts thread before changing it (agreed). Phase 1 part 1 changed it after the Outposts thread agreed (2026-12-07): same signature, outposts still last |
+| R-C40 | The crown is a glyph of the addon's own font; `WindowNations.fit` turns a row longer than three lines into plain text, which drops the font and would show an empty box | the crown only in short rows of its own (design 15.2) |
+| R-C41 | A clicked news line opens the Faction panel over the chat screen; another mod's screen open at that moment keeps it closed | the panel opens only from no screen or the chat screen; otherwise nothing happens and the player can press the panel key |

@@ -775,7 +775,7 @@ adds the titles of 4.2 and AI towns that plan, place and staff temples.
   level-2 blueprint.
 - The `leisure` controller stays with Phase 2b (section 13).
 
-## 15. Phase 2b part 1 as built (0.47.0-religion2b1)
+## 15. Phase 2b part 1 as built (0.48.0-religion2b1)
 
 Phase 2b is split in two. Part 1 (this section) gives the customs their data, calendar and effects on the faction and its
 simulated towns. Part 2 brings the real-colony effects: citizens walking to services through the one Mixin Scott allowed

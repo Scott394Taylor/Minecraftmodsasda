@@ -56,6 +56,9 @@ public final class NationsNetwork
             ctx.enqueueWork(() -> ClientPayloads.onFactionList(payload)));
         registrar.playToClient(FactionDetailViewPayload.TYPE, FactionDetailViewPayload.CODEC, (payload, ctx) ->
             ctx.enqueueWork(() -> ClientPayloads.onFactionDetail(payload)));
+        // Capitals (spec 08, design 9.4): the capital news line's click opens the panel on that faction.
+        registrar.playToClient(OpenFactionPanelPayload.TYPE, OpenFactionPanelPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> ClientPayloads.onOpenFactionPanel(payload)));
 
         // Territory layer (spec 03 Phase 2): server to client only; the server sends nothing an unmet faction owns.
         registrar.playToClient(TerritoryPalettePayload.TYPE, TerritoryPalettePayload.CODEC, (payload, ctx) ->

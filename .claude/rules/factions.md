@@ -630,7 +630,7 @@ paths:
   MineColonies' auto-hiring. Titles via `Temples.clergyTitle` on the panel and in `religion town`; MineColonies' windows
   keep "Clergy" (D-R29). `gen_temples.py --check` only scans `temples_*` (Outposts owns `walls/`). Merged as PR #69
   (merge dbe21c1, CI green, 26/26 GameTests).
-- Religion Phase 2b part 1 (0.47.0-religion2b1; religion design section 15): 25 customs (`customs/`, Rule 9, sourced
+- Religion Phase 2b part 1 (0.48.0-religion2b1; religion design section 15): 25 customs (`customs/`, Rule 9, sourced
   F ids, pilgrimages wait for 5a) on a 120-day year (`religion.yearDays`); pure `religion/Customs` (calendar, m = 0.5 +
   D/100, paid shares, `Overlap` with festival_calendar/almonry/church_estates: larger applies, `townMods` read by
   `WorldSim`). `ReligionDay` for AI factions only (D-R32): money through `Treasury` under `Category.RELIGION` (sink
@@ -664,5 +664,13 @@ paths:
   `CapitalLostEvent`, `CapitalTransferredEvent`. Tests `CapitalsTest` (15), pure suite 581/581 after merging main (Outposts 2a, Religion 2a); GameTests
   `CapitalGameTests` (batch `colonynations_capital`, X 296000 Z 60000). New D-C25, D-C26; R-C18 and R-C24 resolved.
   Next: Phase 1 part 2 (crown marks, selection in the Faction panel, clickable news).
+- Capital Settlements (spec 08) Phase 1 part 2 (0.47.0-capitals1b; capitals design section 15.2): own 8x8 crown glyph
+  (`tools/art/crown.py` -> `textures/font/crown.png`, font `colonynations:icons` U+E000, `CapitalService.crown()`), shown
+  on the Faction panel's capital line, in a short row under the capital in the settlements tab and on the capital's Town
+  Hall Government page (only in short rows: `WindowNations.fit` flattens rows longer than three lines, R-C40). Own
+  faction's Settlements tab: the Sovereign's "Make capital" / "Confirm" while the window is open (panel actions
+  `cap:select:<id>`, `cap:confirm`, D-C27). Capital news ends with "[Show]" -> `/colonynations capital show <faction>` ->
+  `OpenFactionPanelPayload` -> the client opens the Faction panel on that faction's settlements. GameTest 6
+  `theFactionPanelOffersTheCapitalChoice`. Next: Phase 2 (capture and cession; message Outposts before `cede_settlement`).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

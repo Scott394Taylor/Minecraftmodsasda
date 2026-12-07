@@ -404,7 +404,7 @@ check every addon still needs.
   only scans `temples_*` folders (Outposts 2b adds `blueprints/colonynations/walls/` with its own `gen_walls.py`).
   Tests `TemplesTest` +2, `TemplePlanningTest` (4); GameTest `anAiTownBuildsAndStaffsItsTemple` (X 283000, Z 50000).
   New D-R29, D-R30, R-R26. Merged as PR #69 (merge dbe21c1, CI green, 26/26 GameTests).
-- Religion Phase 2b part 1 (0.47.0-religion2b1; religion design section 15): data `customs/` (25, from
+- Religion Phase 2b part 1 (0.48.0-religion2b1; religion design section 15): data `customs/` (25, from
   `tools/textgen/religion.py`, schema `custom.schema.json`, `data/CustomDef`, `Content.customs`; validator: tradition,
   Rule 9, one schedule kind, basis in the tradition's subsection, lang, `pause` when `hours` > 0). Pure
   `religion/Customs`: calendar on `religion.yearDays` (120; `every` days unscaled, `times` a year spread evenly,
@@ -446,6 +446,14 @@ check every addon still needs.
   `CapitalLostEvent`, `CapitalTransferredEvent`. Tests `CapitalsTest` (15), pure suite 581/581 after merging main (Outposts 2a, Religion 2a); GameTests
   `CapitalGameTests` (batch `colonynations_capital`, X 296000 Z 60000). New D-C25, D-C26; R-C18 and R-C24 resolved.
   Next: Phase 1 part 2 (crown marks, selection in the Faction panel, clickable news).
+- Capital Settlements (spec 08) Phase 1 part 2 (0.47.0-capitals1b; capitals design section 15.2): own 8x8 crown glyph
+  (`tools/art/crown.py` -> `textures/font/crown.png`, font `colonynations:icons` U+E000, `CapitalService.crown()`), shown
+  on the Faction panel's capital line, in a short row under the capital in the settlements tab and on the capital's Town
+  Hall Government page (only in short rows: `WindowNations.fit` flattens rows longer than three lines, R-C40). Own
+  faction's Settlements tab: the Sovereign's "Make capital" / "Confirm" while the window is open (panel actions
+  `cap:select:<id>`, `cap:confirm`, D-C27). Capital news ends with "[Show]" -> `/colonynations capital show <faction>` ->
+  `OpenFactionPanelPayload` -> the client opens the Faction panel on that faction's settlements. GameTest 6
+  `theFactionPanelOffersTheCapitalChoice`. Next: Phase 2 (capture and cession; message Outposts before `cede_settlement`).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

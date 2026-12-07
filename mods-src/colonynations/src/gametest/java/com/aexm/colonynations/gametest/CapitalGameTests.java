@@ -18,6 +18,8 @@ import com.aexm.colonynations.government.GovState;
 import com.aexm.colonynations.nation.Founding;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.NationKind;
+import com.aexm.colonynations.network.FactionDetailViewPayload;
+import com.aexm.colonynations.network.NationsViewPayload;
 import com.aexm.colonynations.outpost.OutpostRecord;
 import com.aexm.colonynations.outpost.Outposts;
 import com.aexm.colonynations.persist.WorldState;
@@ -396,6 +398,81 @@ public final class CapitalGameTests
             check(SEEN.contains("lost:" + n.id + ":" + only.id + ":abandoned"), "CapitalLostEvent for the last capital: " + SEEN);
             check(NationsApi.get().orElseThrow().capital(n.id).isEmpty(), "an ended faction has no capital in the API");
             note("test 5: " + n.id + " lost its only settlement and ended; PASSED");
+        }
+        finally
+        {
+            a.remove();
+        }
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------------------------------------ test 6 (Phase 1 part 2)
+
+    /**
+     * Design 9.1-9.2 and 3.2 in the Faction panel: the Sovereign sees "Make capital" for an eligible settlement and
+     * "Confirm" while the window is open; another member sees no buttons; the panel action confirms through the same
+     * checks as the command; the crown marks the capital in the overview and the settlements tab.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "colonynations_capital")
+    public static void theFactionPanelOffersTheCapitalChoice(final GameTestHelper helper)
+    {
+        final NationsService svc = NationsService.of(helper.getLevel().getServer());
+        final WorldState state = svc.state();
+        final Added a = new Added(state);
+        final String uuid = "00000000-0000-0000-0000-00000000c0a6";
+        final String member = "00000000-0000-0000-0000-00000000c0a7";
+        try
+        {
+            final Settlement first = new Settlement();
+            first.id = "cnc_q1";
+            first.name = "Crownholm";
+            first.dimension = DIM;
+            first.x = X + 4000;
+            first.z = Z;
+            first.playerOwned = true;
+            first.ownerUuid = uuid;
+            first.state = SettlementState.REAL; // no colony: never read from MineColonies
+            first.foundedDay = state.day;
+            state.settlements.put(first.id, first);
+            a.settlements.add(first.id);
+            final List<Factions.Change> changes = new ArrayList<>();
+            final Nation n = Factions.newPlayerFaction(state, first, uuid, state.day, changes);
+            a.nations.add(n.id);
+            svc.factions().post(changes);
+            n.members.put(member, com.aexm.colonynations.faction.FactionRank.MEMBER);
+            final Settlement second = new Settlement();
+            second.id = "cnc_q2";
+            second.name = "Thronefield";
+            second.dimension = DIM;
+            second.x = X + 4400;
+            second.z = Z;
+            second.playerOwned = true;
+            second.ownerUuid = uuid;
+            second.state = SettlementState.REAL;
+            second.nation = n.id;
+            state.settlements.put(second.id, second);
+            a.settlements.add(second.id);
+            n.settlements.add(second.id);
+
+            final List<NationsViewPayload.Row> rows = new ArrayList<>();
+            CapitalService.selectionRows(svc, rows, uuid, n, true);
+            check(rows.stream().anyMatch(r -> ("cap:select:" + second.id).equals(r.action())), "Make capital offered for the second settlement");
+            check(rows.stream().noneMatch(r -> ("cap:select:" + first.id).equals(r.action())), "the capital itself is not offered");
+            check(rows.stream().anyMatch(r -> "cap:confirm".equals(r.action())), "Confirm offered");
+            final List<NationsViewPayload.Row> memberRows = new ArrayList<>();
+            CapitalService.selectionRows(svc, memberRows, member, n, true);
+            check(!memberRows.isEmpty() && memberRows.stream().allMatch(r -> r.action().isEmpty()), "a member sees the window but no buttons");
+
+            final FactionDetailViewPayload view = svc.panel().detail(uuid, null, n.id, "cap:confirm");
+            check("settlements".equals(view.tab()), "the panel stays on the settlements tab: " + view.tab());
+            final CapitalRecord r = state.capitals.get(n.id);
+            check(r != null && !r.open() && first.id.equals(n.capital), "Confirm closed the window and kept the capital");
+            check(view.rows().stream().noneMatch(row -> row.action().startsWith("cap:")), "no choice once confirmed");
+            check(view.rows().stream().anyMatch(row -> row.text().getString().contains("\uE000")), "the crown marks the capital's row");
+            check(CapitalService.overviewLine(svc, n).getString().contains("\uE000"), "the crown in the overview");
+            final FactionDetailViewPayload again = svc.panel().detail(uuid, null, n.id, "cap:select:" + second.id);
+            check(first.id.equals(n.capital) && !again.status().getString().isEmpty(), "a change after Confirm is refused with a reason");
+            note("test 6: the panel offered the choice to the Sovereign only, Confirm closed it, the crown shows; PASSED");
         }
         finally
         {
