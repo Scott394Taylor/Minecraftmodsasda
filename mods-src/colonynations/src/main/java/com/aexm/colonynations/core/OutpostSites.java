@@ -123,7 +123,16 @@ public final class OutpostSites
         final long deadline = start + NationsConfig.OUTPOST_SITE_MICROS.get() * 1000L;
         while (job == null && !QUEUE.isEmpty())
         {
-            job = start(svc, QUEUE.pollFirst(), svc.state().day, false, true);
+            final String id = QUEUE.pollFirst();
+            try
+            {
+                job = start(svc, id, svc.state().day, false, true);
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.warn("[colonynations] outpost site search for {} could not start: {}", id, e.toString());
+                job = null;
+            }
         }
         if (job != null)
         {
