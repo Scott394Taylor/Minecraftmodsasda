@@ -20,6 +20,12 @@ OUTPOST_RULES = {
     "wallCell": 5,
     "towerSpacing": 8,
     "roadBlocks": ["minecraft:dirt_path"],
+    # Phase 2b, design 7.7 and 7.8: wall term W by level (0 none, 1 palisade, 2 stone, 3 towers), + per built tower,
+    # + per guard; emerald fee to start levels 1 to 3. Game balance.
+    "defense": {"wall": [0, 4, 8, 8], "tower": 1.5, "garrison": 0.5},
+    "wallFees": [10, 25, 40],
+    # Phase 2b, D-O48: an abstract AI outpost's builder raises this many pieces a day (game balance).
+    "wallPiecesPerDay": 2,
 }
 
 # Design 5.4 default list. Left out on purpose: tavern (recruits break the population cap) and gatehouse (claims chunks).
@@ -40,6 +46,36 @@ OUTPOST_BUILDINGS = {
         ],
     },
 }
+
+# Phase 2b (design 7.6, 7.7, 12.2): wall styles. Segment paths are those tools/blueprints/gen_walls.py writes into the
+# jar's pack "Colony Nations Walls" (blueprints/colonynations/walls/). Materials per piece are what a simulated outpost
+# spends (design 7.7); a real outpost's builder asks for what the blueprints hold. The materials of each culture's
+# levels are historical claims and cite Historical Basis section 18 (design 12.2); the generic style claims nothing.
+WALL_PACK = "Colony Nations Walls"
+WALL_PIECES = ["straight", "corner", "inner_corner", "gate", "slope1", "slope2", "slope3"]
+WALL_STYLE_BASIS = {
+    "generic": {"generic": True, "basis": []},
+    "valeborn": {"culture": "valeborn", "basis": ["basis-outposts O18"]},
+    "northfolk": {"culture": "northfolk", "basis": ["basis-outposts O7", "basis-outposts O28"]},
+    "stonehold": {"culture": "stonehold", "basis": ["basis-outposts O1", "basis-outposts O2", "basis-outposts O3"]},
+}
+
+
+def wall_style(sid, meta):
+    seg = lambda level: {p: f"{sid}/{level}/{p}.blueprint" for p in WALL_PIECES}
+    towers = dict(seg("stone"))
+    towers["tower"] = f"{sid}/towers/tower.blueprint"
+    d = {"pack": WALL_PACK}
+    d.update(meta)
+    d["levels"] = [
+        {"id": "palisade", "segments": seg("palisade"), "materials": {"wood": 6}},
+        {"id": "stone", "segments": seg("stone"), "materials": {"stone": 12}},
+        {"id": "towers", "segments": towers, "materials": {"stone": 30, "wood": 6}},
+    ]
+    return d
+
+
+WALL_STYLES = {sid: wall_style(sid, meta) for sid, meta in WALL_STYLE_BASIS.items()}
 
 # Outposts.Failure ids (design 3.1). Arguments: %1$s cost distance, %2$s cost in emeralds, %3$s outposts held, %4$s maximum.
 FAILURES = {
@@ -69,6 +105,14 @@ PURPOSES = {
     "unknown": "unknown (rebuilt from an older save)",
 }
 
+WALL_STYLE_NAMES = {
+    "generic": "Generic wall (no historical claim)",
+    "valeborn": "Valeborn wall: earth bank and timber palisade, then stone",
+    "northfolk": "Northfolk wall: earthen embankment with a palisade, then stone (a later stage)",
+    "stonehold": "Stonehold wall: timber and earth, then brick on a stone footing",
+}
+WALL_LEVEL_NAMES = {"none": "no wall", "palisade": "palisade", "stone": "stone wall", "towers": "wall with towers"}
+
 LANG = {
     "colonynations.faction.history.outpost": "%1$s was founded as an outpost of %2$s",
     "colonynations.command.outpost.off": "Colony Nations is switched off.",
@@ -90,6 +134,8 @@ LANG = {
     "colonynations.command.outpost.wall.estimate": "territory estimate",
     "colonynations.command.outpost.wall.plan": "%1$s wall plan: %2$s, %3$s, day %4$s; %5$s loop cells, %6$s pieces (%7$s); cost %8$s after %9$s changes",
     "colonynations.command.outpost.wall.gates": "Gates at %1$s (toward %2$s); %3$s tower slots; walled area %4$s x %5$s blocks",
+    "colonynations.command.outpost.wall.level": "%1$s wall level: %2$s (style %3$s); defense rating %4$s without guards; towers built %5$s of %6$s",
+    "colonynations.command.outpost.wall.next": "Next level, %1$s: %2$s emeralds, and for a simulated outpost %3$s; %4$s of %5$s pieces to build, about %6$s days; defense rating then %7$s without guards",
     # Phase 1b: real outpost colonies (design 5.2, 5.3, 6)
     "colonynations.outpost.status": "%1$s (outpost): %2$s of %3$s buildings, %4$s of %5$s people.",
     "colonynations.outpost.undo.over_cap": "%1$s is a full outpost (%2$s of %3$s buildings): the %4$s was taken down and its hut given back.",
@@ -123,6 +169,11 @@ def write(data, lang, write_json):
     write_json(os.path.join(data, "outpost_rules", "default.json"), OUTPOST_RULES)
     for gov, d in OUTPOST_BUILDINGS.items():
         write_json(os.path.join(data, "outpost_buildings", gov + ".json"), d)
+    for sid, d in WALL_STYLES.items():
+        write_json(os.path.join(data, "wall_styles", sid + ".json"), d)
+        lang[f"colonynations.wall_style.{sid}"] = WALL_STYLE_NAMES[sid]
+    for lid, text in WALL_LEVEL_NAMES.items():
+        lang[f"colonynations.wall.level.{lid}"] = text
     for fid, text in FAILURES.items():
         lang[f"colonynations.outpost.fail.{fid}"] = text
     for pid, text in PURPOSES.items():

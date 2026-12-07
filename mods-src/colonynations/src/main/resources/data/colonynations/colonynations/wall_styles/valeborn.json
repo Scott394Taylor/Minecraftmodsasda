@@ -1,0 +1,56 @@
+{
+  "pack": "Colony Nations Walls",
+  "culture": "valeborn",
+  "basis": [
+    "basis-outposts O18"
+  ],
+  "levels": [
+    {
+      "id": "palisade",
+      "segments": {
+        "straight": "valeborn/palisade/straight.blueprint",
+        "corner": "valeborn/palisade/corner.blueprint",
+        "inner_corner": "valeborn/palisade/inner_corner.blueprint",
+        "gate": "valeborn/palisade/gate.blueprint",
+        "slope1": "valeborn/palisade/slope1.blueprint",
+        "slope2": "valeborn/palisade/slope2.blueprint",
+        "slope3": "valeborn/palisade/slope3.blueprint"
+      },
+      "materials": {
+        "wood": 6
+      }
+    },
+    {
+      "id": "stone",
+      "segments": {
+        "straight": "valeborn/stone/straight.blueprint",
+        "corner": "valeborn/stone/corner.blueprint",
+        "inner_corner": "valeborn/stone/inner_corner.blueprint",
+        "gate": "valeborn/stone/gate.blueprint",
+        "slope1": "valeborn/stone/slope1.blueprint",
+        "slope2": "valeborn/stone/slope2.blueprint",
+        "slope3": "valeborn/stone/slope3.blueprint"
+      },
+      "materials": {
+        "stone": 12
+      }
+    },
+    {
+      "id": "towers",
+      "segments": {
+        "straight": "valeborn/stone/straight.blueprint",
+        "corner": "valeborn/stone/corner.blueprint",
+        "inner_corner": "valeborn/stone/inner_corner.blueprint",
+        "gate": "valeborn/stone/gate.blueprint",
+        "slope1": "valeborn/stone/slope1.blueprint",
+        "slope2": "valeborn/stone/slope2.blueprint",
+        "slope3": "valeborn/stone/slope3.blueprint",
+        "tower": "valeborn/towers/tower.blueprint"
+      },
+      "materials": {
+        "stone": 30,
+        "wood": 6
+      }
+    }
+  ]
+}

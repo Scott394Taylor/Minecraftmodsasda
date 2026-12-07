@@ -30,6 +30,9 @@ jobs:
         run: |
           python -m pip install --quiet "jsonschema==4.26.0"
           python -I tools/validate_data.py .
+      - name: Outpost wall blueprints are up to date
+        # Outposts Phase 2b: tools/blueprints/gen_walls.py writes blueprints/colonynations/walls/; --check compares only those files.
+        run: python -I tools/blueprints/gen_walls.py . --check
       - name: War 'N Taxes mod id
         # Risk R-G6: Colony Nations detects War 'N Taxes by mod id (war/WarAddons.java). This step reads the id from the
         # mod's own neoforge.mods.toml (CurseForge project 1129258, file 8532793) and fails when the constant differs.
