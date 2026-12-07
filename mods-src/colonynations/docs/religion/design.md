@@ -415,6 +415,7 @@ exit of conversion (F230).
 
 Changing policy: 25 Influence and council approval through `Policies.approval(content, n, "religion_policy")` (spec:
 "changing policy costs Influence and may require council approval"); only to a policy allowed for the government.
+As built in Phase 4b: section 19.4 (readings D-R39).
 
 ### 6.4 Conquest
 
@@ -422,7 +423,7 @@ When a settlement is ceded (peace term `cede_settlement`) or occupied (`War.occu
 traditions; the new holder's policy then applies with P_to above. Under `conquest_conversion` the conquered settlement
 also rolls a revolt chance `0.002 · minority share` a day for 100 days (an existing rising or unrest event, Phase 4);
 converts under it count as "rights kept" (the Christburg exit) and stop the revolt roll once the minority share falls
-below 0.2.
+below 0.2. As built in Phase 4b: sections 19.1 to 19.3 (readings D-R39).
 
 ## 7. Spread
 
@@ -470,7 +471,9 @@ p = 0.01 · 0.5 · 0.5 · 1 · 0.5 · 1 = 0.00125; 30 people expect 0.0375 a day
 
 **Worked example 3 (conquest).** A Military Order State takes a Norse town of 20 at d = 40. Contact from 3 garrison
 Christians (x = 0.15): K = 0.15; P = P_to 4.0; H = 1 (Norse is no longer the holder's state religion): p = 0.01 · 0.15 ·
-0.6 · 1 · 1 · 4 = 0.0036, 20 · 0.0036 = 0.072 converts a day, and revolt chance 0.002 · 0.85 = 0.0017 a day.
+0.6 · 1 · 1 · 4 = 0.0036, 17 Norse · 0.0036 = 0.061 converts a day (corrected in Phase 4b: this line first said
+20 · 0.0036 = 0.072, counting the garrison), and revolt chance 0.002 · 0.85 = 0.0017 a day. Tested in `ConquestTest`
+(section 19.2).
 
 ### 7.2 Devotion after conversion
 
@@ -1202,3 +1205,111 @@ off (the difference also holds the extra conversion chances the channels add). A
   town where every tradition has 10%; every congregation founded is universalizing and posts `CongregationFoundedEvent`;
   every faction with an ethnic or mixed state religion is refused `no_row`). `ConversionGameTests` now also checks that
   no mission or congregation pulls on its town.
+
+## 19. Phase 4b as built (0.66.0-religion4b)
+
+Phase 4b finishes Phase 4: the conquest factors and the rising of 6.4, policy changes with their cost (6.3), the
+institutions `conquest_conversion` (Military Order State, S3) and `communal_autonomy` (Sultanate, S8 corrected by F231),
+the Sultanate's dervishes in towns it occupies (R-R40), and worked example 3. Readings are D-R39.
+
+### 19.1 Taken settlements (pure `religion/Conquests`)
+
+A settlement counts as **taken** by a faction (its holder) when a running war's side occupies it (`War.occupied` for
+the attacker, `occupiedByDefender` for the defender; seen once a day) or when a peace term or ultimatum cedes it
+(`war/Cession`'s listeners, which `core/ReligionService` joins). `ReligionRecord.conquests` keeps one record a
+settlement: holder, former faction, the day, whether it is only occupied, and its risings. A cession to the faction that
+already occupied the town keeps the occupation's day, so the 100 days count from the first taking (D-R39). A record is
+dropped once its holder neither owns nor occupies the town (a war that ends without a cession), or the town or holder is
+gone. Config `religion.conquest` off: nothing is recorded and nothing counts as taken.
+
+### 19.2 The holder's policy
+
+In a settlement occupied by another faction, the occupier's state religion and policy decide conversions (6.4: "the new
+holder's policy then applies"); otherwise the settlement's own faction's do. Its temples, customs and the Stability term
+stay with its own faction (D-R39). The factors of 6.3 that depend on a conquest:
+
+| Policy | P_to in a taken settlement | P_to otherwise | P_from |
+|---|---|---|---|
+| `conquest_conversion` | 4.0 for `religion.conquestDays` (100) after the taking, then 2.0 | 2.0 | 0.25 |
+| `incorporation` | 1.5 as long as the holder holds it | 1.0 | 1.0 |
+
+**Worked example 3 (`ConquestTest`).** A Military Order State occupies a Jarldom town of 20: 17 Norse at devotion 40 and 3
+garrison Christians (x = 0.15). For a Norse: K = 0.15 x 1.0 = 0.15, H = 1 (Norse is not the holder's religion), P_to =
+4.0: p = 0.01 x 0.15 x 0.6 x 1 x 1 x 4 = 0.0036 a day. Only the 17 Norse can convert, so the town expects
+17 x 0.0036 = 0.061 converts a day (section 7.1 said 20 x 0.0036 = 0.072, counting the garrison: corrected here). The
+rising chance is 0.002 x 0.85 = 0.0017 a day. After 100 days P_to falls to 2.0 and p to 0.0018. In a run with two
+Jarldom towns of 850 Norse and 150 Latin, the occupied one converts 3 or 4 Norse on the first day (850 x 0.0036 = 3.06)
+and the free one at most 1 (H 0.5 and toleration: 0.38).
+
+### 19.3 Risings (the cost of `conquest_conversion`) and the Christburg exit
+
+For 100 days after the taking, a settlement whose holder holds `conquest_conversion` rolls a rising once a day, chance
+`0.002 x minority share` (people outside the holder's state religion), with a stable draw of the town and the day. A
+rising costs the holder 5 Stability (`Reforms.RISING_SHOCK`, the shock of a government rising), adds one to the
+record and is written to the holder's history (`colonynations.institution.history.conquest_conversion`); a player holder
+also hears it. No new rule was invented for the rising itself: it is a Stability shock, and low Stability leads to the
+existing unrest and reform rules (Government design section 20). Once converts bring the minority below 20%, the
+converts' rights hold (the Christburg treaty, F65) and no rising is rolled (6.4). Apostasy voiding the treaty (F65) is
+not modelled (D-R39).
+
+### 19.4 Changing the policy (pure `religion/ReligionPolicies`)
+
+- **Allowed:** design 6.3's "Allowed for" column: Monarchy toleration or conversion pressure; Ecclesiastical
+  Principality conversion pressure or conquest conversion; Military Order State conquest conversion; Sultanate protected
+  minority tax; Shogunate registration ban; Sapa Empire incorporation; Merchant Republic, Mining Free Town, Polis and
+  Jarldom toleration; Clan Chiefdom, Pharaonic Throne, Holy Lordship, an unknown government and a faction without one:
+  toleration (D-R15). So only a Monarchy and an Ecclesiastical Principality have a choice.
+- **Cost and approval:** `religion.policyChangeInfluence` (25) Influence, and the leader or council must agree through
+  `Policies.approval(content, n, "religion_policy")`: a decree at Authority 60 unless a Great Council forbids decrees,
+  else the council's vote (0.5 + (Legitimacy - 50) / 100 + (Stability - 50) / 200, within 0.2 to 0.95). Turned down, half
+  the Influence comes back and no change is heard for 10 days, as for a government policy. Both outcomes go into the
+  faction history. Refusals: `ended`, `no_government`, `unknown`, `not_allowed`, `already`, `cooldown`, `influence`.
+- **A reform:** when the government changes to one that may not hold the policy, the policy becomes the new
+  government's default (9.4's "policy reset", applied whenever the policy is not allowed).
+- **Who changes it:** the player, by command until the Religion tab (5b). AI factions keep their government's documented
+  policy (D-R39).
+
+### 19.5 `communal_autonomy` (Sultanate)
+
+Under `protected_minority_tax`, a faction with the institution lets each protected community of at least 10% of a
+settlement keep its own worship: that tradition's devotion target counts as half served by clergy (T = 20 + 35 x 0.5 =
+37.5 instead of 20). It weighs against conversion to Islam (a cost) beside the policy's low Stability weight (k 0.5) and
+the jizya (benefits). Basis: F231 corrects the "millet system" to "a series of arrangements, varying in time and place,
+that afforded each of the major religious communities a degree of legal autonomy"; F229: "the right to practice their
+religion". Only worship is modelled (no courts); the 10% and the half are game numbers (D-R39). With the institutions
+switched off in the config (`Institutions.active`), protected communities get no clergy of their own.
+
+### 19.6 The Sultanate's dervishes, and missions into occupied towns
+
+A settlement the sender occupies counts as its own for the scope check, so the Sultanate's dervishes and lodge founders
+(`own_and_conquered`) now work in towns it occupies as well as its own (R-R40 closed), and for the war, standing and ban
+checks, so any sender may preach in a town it holds ("conquest first" for the Military Order, F58). A town of another
+faction that the sender does not hold is still refused at war.
+
+### 19.7 Institutions, config, commands, save
+
+- Institutions: `conquest_conversion` and `communal_autonomy` are `mechanic` (`tools/textgen/government.py`,
+  `docs/government/institution-audit.md`: 65 mechanic, 7 office, 5 waits with Capitals' mitma), and the Government tab
+  shows their rules (lang `colonynations.institution.effect.*`, from `tools/textgen/religion.py`), `conquest_conversion`
+  as on or off by `religion.conquest`, `communal_autonomy` by the institutions' switch (R-R41).
+- Config `religion`: `conquest` (true), `conquestDays` (100), `policyChangeInfluence` (25).
+- Commands (admin): `/colonynations religion conquests` lists taken settlements; `religion policy <faction>` shows the
+  policy, the cost, the approval and the allowed policies; `religion policy <faction> <policy>` puts one now; `religion
+  town <id>` shows who took the town.
+- Save: `ReligionRecord.conquests` and `State.policyCooldown`, repaired on load; record version 1, schema 2.
+
+### 19.8 Performance (Rule 5)
+
+The conquest step reads the running wars' occupied lists once a day and, for each settlement, which war side holds it.
+`MissionsTest#sixtyFactionsReviewMissionsCheaply` after Phase 4b (sandbox 2026-12-07, two runs): the whole religion day
+2.566 and 3.004 ms with missions against 1.757 and 1.789 ms without, in the range of Phase 4a's runs (18.7). That test has
+no wars, so it shows only that nothing else got slower; a world with many occupations is measured in the Phase 5b soak.
+
+### 19.9 Tests
+
+`ConquestTest` (10): worked example 3 (p, the 17 converts, the rising chance, P_to after the window, incorporation, off);
+an occupied town converting to the holder's religion while a free one does not; occupation and cession records (first
+day kept, dropped after a war without cession and for a ruin, off); risings (Stability -5, history, the 20% exit, the
+window, another policy); policy changes (refusals, decree, vote, refund, cooldown, lang lines); the allowed table; the
+reset on a reform; communal autonomy (37.5 for a 25% community, 20 for 5%, 20 with the institutions off); dervishes in an
+occupied town and missions into a held town at war; the save.

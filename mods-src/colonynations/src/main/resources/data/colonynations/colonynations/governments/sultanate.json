@@ -68,8 +68,7 @@
     {
       "id": "communal_autonomy",
       "source": "S8",
-      "status": "waits",
-      "module": "07"
+      "status": "mechanic"
     }
   ],
   "captiveExits": [

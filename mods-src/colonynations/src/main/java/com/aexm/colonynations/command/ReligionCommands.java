@@ -8,9 +8,11 @@ import com.aexm.colonynations.core.ReligionService;
 import com.aexm.colonynations.core.ServiceKeeper;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.religion.Conquests;
 import com.aexm.colonynations.religion.Missions;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
+import com.aexm.colonynations.religion.ReligionPolicies;
 import com.aexm.colonynations.religion.ReligionRecord;
 import com.aexm.colonynations.religion.Services;
 import com.aexm.colonynations.settlement.Settlement;
@@ -50,7 +52,10 @@ public final class ReligionCommands
             .then(Commands.literal("mission").then(Commands.argument("faction", StringArgumentType.word())
                 .then(Commands.argument("settlement", StringArgumentType.word()).executes(ctx -> send(ctx, false)))))
             .then(Commands.literal("congregation").then(Commands.argument("faction", StringArgumentType.word())
-                .then(Commands.argument("settlement", StringArgumentType.word()).executes(ctx -> send(ctx, true)))));
+                .then(Commands.argument("settlement", StringArgumentType.word()).executes(ctx -> send(ctx, true)))))
+            .then(Commands.literal("conquests").executes(ReligionCommands::conquests))
+            .then(Commands.literal("policy").then(Commands.argument("faction", StringArgumentType.word()).executes(ReligionCommands::policies)
+                .then(Commands.argument("policy", StringArgumentType.word()).executes(ReligionCommands::policy))));
     }
 
     private static NationsService service(final CommandContext<CommandSourceStack> ctx)
@@ -186,6 +191,14 @@ public final class ReligionCommands
                 say(ctx, "colonynations.command.religion.congregation_here", nationName(svc, g.faction), ReligionService.name(svc, g.tradition), g.day);
             }
         }
+        // Phase 4b: who took this town and when (design 19.1).
+        final ReligionRecord.Conquest taken = rec.conquests.get(s.id);
+        if (taken != null)
+        {
+            say(ctx, taken.occupied ? "colonynations.command.religion.conquest_occupied" : "colonynations.command.religion.conquest_ceded",
+                s.name, nationName(svc, taken.holder), taken.from == null ? "-" : nationName(svc, taken.from), svc.state().day - taken.day,
+                Component.translatable("colonynations.religion.policy." + policyOf(rec, taken.holder)), taken.risings);
+        }
         // Phase 2a: each built temple of a real colony and its clergy with their titles (design 4.2).
         for (final ReligionService.TempleView v : ReligionService.templeViews(svc, s))
         {
@@ -302,6 +315,77 @@ public final class ReligionCommands
                 t == null ? g.settlement : t.name, g.day);
         }
         return 1;
+    }
+
+    private static String policyOf(final ReligionRecord rec, final String faction)
+    {
+        final ReligionRecord.State st = rec.state(faction);
+        return st == null || st.policy == null ? Religion.TOLERATION : st.policy;
+    }
+
+    /** Phase 4b: every settlement counted as taken, by whom, since when, and its risings (design 19.1). */
+    private static int conquests(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final ReligionRecord rec = svc.state().religion;
+        final long day = svc.state().day;
+        say(ctx, "colonynations.command.religion.conquests", rec.conquests.size());
+        for (final ReligionRecord.Conquest c : rec.conquests.values())
+        {
+            final Settlement t = svc.state().settlement(c.settlement);
+            say(ctx, c.occupied ? "colonynations.command.religion.conquest_occupied" : "colonynations.command.religion.conquest_ceded",
+                t == null ? c.settlement : t.name, nationName(svc, c.holder), c.from == null ? "-" : nationName(svc, c.from), day - c.day,
+                Component.translatable("colonynations.religion.policy." + policyOf(rec, c.holder)), c.risings);
+        }
+        return 1;
+    }
+
+    /** Phase 4b: the policies a faction may hold, the cost and the leader's or council's chance (design 6.3, 19.4). */
+    private static int policies(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final Nation n = svc == null ? null : nation(ctx, svc);
+        if (n == null)
+        {
+            return 0;
+        }
+        final ReligionRecord.State st = svc.state().religion.state(n.id);
+        final double approval = ReligionPolicies.approval(svc.content(), n);
+        say(ctx, "colonynations.command.religion.policies", DiplomacyService.name(n),
+            Component.translatable("colonynations.religion.policy." + (st == null || st.policy == null ? Religion.TOLERATION : st.policy)),
+            r1(Conquests.settings.policyInfluence()), approval >= 1 ? Component.translatable("colonynations.gov.policies.decree")
+                : Component.translatable("colonynations.gov.policies.vote", r1(approval * 100)));
+        for (final String p : ReligionPolicies.allowed(n.government))
+        {
+            say(ctx, "colonynations.command.religion.policy_line", p, Component.translatable("colonynations.religion.policy." + p));
+        }
+        return 1;
+    }
+
+    /** Phase 4b (admin, until the Phase 5b tab): the faction puts a policy to its leader or council now. */
+    private static int policy(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final Nation n = svc == null ? null : nation(ctx, svc);
+        if (n == null)
+        {
+            return 0;
+        }
+        final String p = StringArgumentType.getString(ctx, "policy");
+        final ReligionPolicies.Result r = ReligionService.policy(svc, n, p);
+        if (r.failure() != null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.religion.policy_change.fail." + r.failure().id(), DiplomacyService.name(n),
+                ReligionPolicies.ALL.contains(p) ? Component.translatable("colonynations.religion.policy." + p) : Component.literal(p)));
+            return 0;
+        }
+        say(ctx, "colonynations.religion.policy_change." + r.outcome().id(), DiplomacyService.name(n),
+            Component.translatable("colonynations.religion.policy." + p), r1(100 * r.approval()));
+        return r.changed() ? 1 : 0;
     }
 
     /** Phase 4a (admin, until the Phase 5b window): a faction sends a mission or founds a congregation now. */

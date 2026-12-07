@@ -88,6 +88,9 @@ public final class NationsConfig
     public static final ModConfigSpec.DoubleValue RELIGION_CONGREGATION_EMERALDS;
     public static final ModConfigSpec.IntValue RELIGION_MISSION_REVIEW_DAYS;
     public static final ModConfigSpec.DoubleValue RELIGION_MISSION_RADIUS;
+    public static final ModConfigSpec.BooleanValue RELIGION_CONQUEST;
+    public static final ModConfigSpec.IntValue RELIGION_CONQUEST_DAYS;
+    public static final ModConfigSpec.DoubleValue RELIGION_POLICY_INFLUENCE;
     public static final ModConfigSpec.BooleanValue CAPITALS;
     public static final ModConfigSpec.IntValue CAPITAL_SELECTION_DAYS;
     public static final ModConfigSpec.DoubleValue CAPITAL_LOSS_LEGITIMACY;
@@ -835,6 +838,14 @@ public final class NationsConfig
             .defineInRange("missionReviewDays", 10, 1, 365);
         RELIGION_MISSION_RADIUS = b.comment("An AI faction sends missionaries only to settlements within this many blocks of one of its own",
                 "(design 6.2).").defineInRange("missionRadius", 600.0, 0.0, 100000.0);
+        RELIGION_CONQUEST = b.comment("Phase 4b conquest (design 6.4 and 19): a settlement occupied in a war or ceded by a peace term counts as",
+                "taken by its new holder, whose policy applies there: conquest_conversion pulls 4x to its religion for the first",
+                "conquestDays (then 2x) and rolls a rising (0.002 x minority share a day, Stability -5) until the minority falls",
+                "below 20%; incorporation pulls 1.5x. Off: nothing counts as taken and no rising is rolled.").define("conquest", true);
+        RELIGION_CONQUEST_DAYS = b.comment("Days after a taking during which conquest_conversion pulls 4x and risings are rolled (design 6.3, 6.4).")
+            .defineInRange("conquestDays", 100, 1, 3650);
+        RELIGION_POLICY_INFLUENCE = b.comment("Influence a change of the policy toward other religions costs; the leader or council must agree",
+                "(design 6.3 and 19.4).").defineInRange("policyChangeInfluence", 25.0, 0.0, 1000.0);
         b.pop();
 
         b.push("capitals");
@@ -1065,6 +1076,17 @@ public final class NationsConfig
         return new com.aexm.colonynations.religion.Missions.Settings(RELIGION_MISSIONS.get(), RELIGION_CONGREGATIONS.get(),
             RELIGION_MISSION_DAYS.get(), RELIGION_MISSION_INFLUENCE.get(), RELIGION_CONGREGATION_INFLUENCE.get(),
             RELIGION_CONGREGATION_EMERALDS.get(), RELIGION_MISSION_REVIEW_DAYS.get(), RELIGION_MISSION_RADIUS.get());
+    }
+
+    /** Religion Phase 4b conquest and policy changes; the defaults while the config is not loaded. */
+    public static com.aexm.colonynations.religion.Conquests.Settings conquestSettings()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.religion.Conquests.Settings.defaults();
+        }
+        return new com.aexm.colonynations.religion.Conquests.Settings(RELIGION_CONQUEST.get(), RELIGION_CONQUEST_DAYS.get(),
+            RELIGION_POLICY_INFLUENCE.get());
     }
 
     /** Capitals (spec 08) settings; the defaults while the config is not loaded. */

@@ -1729,10 +1729,14 @@ public final class GovernmentService
             // Capitals Phase 2 part 2: mitma's rule lives in capital/Mitma, switched by capitals.mitma and capitals.enabled
             // instead of the institutions' switch.
             final boolean mitma = com.aexm.colonynations.capital.Mitma.ID.equals(i.id);
-            final boolean ruled = Institutions.RULES.contains(i.id) || com.aexm.colonynations.religion.Temples.EXEMPTION.equals(i.id) || mitma;
+            // Religion Phase 4b: conquest_conversion and communal_autonomy live in religion/Conquests; conquest_conversion's
+            // rule is the policy, switched by religion.conquest (communal_autonomy follows the institutions' switch).
+            final boolean conquest = com.aexm.colonynations.religion.Religion.CONQUEST_CONVERSION.equals(i.id);
+            final boolean ruled = Institutions.RULES.contains(i.id) || com.aexm.colonynations.religion.Temples.EXEMPTION.equals(i.id) || mitma
+                || com.aexm.colonynations.religion.Conquests.INSTITUTIONS.contains(i.id);
             final boolean on = mitma
                 ? com.aexm.colonynations.capital.Mitma.settings.enabled() && com.aexm.colonynations.capital.Capitals.settings.enabled()
-                : Institutions.active;
+                : conquest ? com.aexm.colonynations.religion.Conquests.settings.enabled() : Institutions.active;
             final Component status = "waits".equals(i.status)
                 ? Component.translatable("colonynations.gov.institution_status.waits", Component.translatable("colonynations.factions_module." + i.module))
                 : ruled && !on && !Institutions.DIVINE_KINGSHIP.equals(i.id)

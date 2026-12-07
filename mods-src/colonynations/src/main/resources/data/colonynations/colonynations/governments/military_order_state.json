@@ -53,8 +53,7 @@
     {
       "id": "conquest_conversion",
       "source": "S3",
-      "status": "waits",
-      "module": "07"
+      "status": "mechanic"
     }
   ],
   "captiveExits": [
