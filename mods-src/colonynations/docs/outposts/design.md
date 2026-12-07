@@ -118,6 +118,12 @@ Why a FakePlayer owner even for a player's outpost:
 | `capturedFrom` | faction id it was taken from, or null |
 | `purpose` | `resource` or `defense`, which seat chose it (11.3), or `player` |
 
+**Phase 1a as built:** `Settlement.kind` is `"outpost"` or null (a settlement). `OutpostRecord` has every field above
+except `wall`: Phase 2a adds the wall plan (an additive change). The charter progress is three fields (`charterRoadDay`,
+-1 until a road is found, `charterDays`, `charterPaid`); `supplyDays`, `morale` and `readiness` are -1 until the supply
+rule first runs. Three fields are new: `distance` (cost distance at founding), `paid` (emeralds) and `rebuilt` (true
+when the record was made on load from the role, 2.3). `purpose` can also be `unknown` (a rebuilt record, D-O32).
+
 ### 2.3 Save
 
 - **Additive.** `WorldState.outposts` is a new map and `Settlement.kind` a new field; older saves load with the map
@@ -162,10 +168,11 @@ check. MineColonies' own distance rule (`isFarEnoughFromColonies`) guards only i
   straight distance in chunks (a simplification, D-O11).
 - **Minimum distance (rule 3) is a straight distance**, as the spec words it ("a minimum distance").
 
-Worked example: a site 20 chunks east of the parent. The path crosses 12 chunks of plains (12 x 1.0), then 6 of forest
-(6 x 1.5 = 9) and 2 of hills (2 x 2.0 = 4): cost 25.0, within 30: allowed. The same site with the 6 forest chunks
-replaced by mountain (6 x 4.0 = 24) costs 40.0: refused, though it is the same 20 chunks away. A foreign village 11
-chunks north of the site refuses it by rule 3 (11 < 12).
+Worked example: a site 20 chunks east of the parent. `CapitalPath` charges each step the mean of the costs of its two
+chunks. Chunks 0 to 12 are plains (1.0), 13 to 18 forest (1.5), 19 and 20 hills (2.0):
+12 x 1.0 + 1.25 + 5 x 1.5 + 1.75 + 2.0 = 24.5, within 30: allowed. The same site with mountain (4.0) in place of the
+forest costs 12 + 2.5 + 20 + 3 + 2 = 39.5: refused, though it is the same 20 chunks away. (Corrected in Phase 1a; the
+Phase 0 text gave 25.0 and 40.0.) A foreign village 11 chunks north of the site refuses it by rule 3 (11 < 12).
 
 ### 3.3 Per-faction maximum
 
@@ -194,6 +201,9 @@ pays emerald items (`minecraft:emerald`) from their inventory until spec 06 (Eme
 treasury (D-O25). Upkeep: an AI outpost costs 0.5 emeralds a day through `Treasury.spend`; unpaid upkeep lowers the
 outpost's morale by 1 a day. Player outposts pay no emerald upkeep until spec 06 (flagged); their cost is the supply line
 (section 8).
+
+**Phase 1a as built:** the founding cost, settlers and materials as above, for AI factions only (D-O30). The upkeep of
+0.5 emeralds a day is not built yet: unpaid upkeep lowers the outpost's morale, so it comes with supply in Phase 3.
 
 ### 3.5 Player flow (the charter)
 
@@ -869,6 +879,16 @@ The spec's headline numbers (3 huts, 2 chunks, 8 people, 30 and 12 chunks, one p
 are in the server config (section 16) so they can be changed without a datapack (Rule 8). The plan put them in
 `outpost_rules`; this design keeps only the balance coefficients there.
 
+**Phase 1a as built:** two folders. `outpost_rules/default.json` holds `cost` {`base` 40, `perChunk` 1.0, `perOutpost`
+20}, `settlers` {`garrison` 2, `builder` 1, `parentKeeps` 5}, `materials` {`wood` 30, `stone` 20}, `supply` {`start` 5}
+and `treatiesAllow` ["alliance", "vassal_treaty"]; the other keys come with their phases (no `upkeep` until Phase 3).
+`outpost_buildings/` is read by government id with a `default` fallback, and only `default.json` ships: guardtower and
+barracks (defense), warehouse and cook (supply), miner, simplequarry, mediumquarry, largequarry, lumberjack and
+fisherman (resource), and builder (construction), each `maxLevel` 3. Schemas `schemas/outpost_rules.schema.json` and
+`schemas/outpost_buildings.schema.json`; `outpost_checks` checks that the default files exist, the treaties are known,
+building ids come only from ground-truth 8.4's list, tavern, gatehouse, townhall, barrackstower, postbox and stash are
+refused, there are no duplicates, every failure and purpose has lang, and role `outpost` exists and is not assignable.
+
 ## 15. API and events
 
 Query (on `INationsApi`, names proposed): `outposts(String factionId)` (ids), `outpost(String settlementId)`
@@ -888,6 +908,11 @@ NeoForge events in `api/event`, posted on the NeoForge bus like the existing `Na
 | `OutpostCapturedEvent` | ownership changes by capture, surrender or cession | settlement id, from, to, war id |
 | `OutpostAbandonedEvent` | abandoned, surrendered without a captor, or unpaid | settlement id, faction id, reason |
 | `OutpostCharteredEvent` | chartered into a settlement | settlement id, faction id |
+
+**Phase 1a as built:** `outposts(factionId)` (ids), `outpost(settlementId)` returning `Optional<OutpostInfo>`
+(settlementId, factionId, parentId, countedHuts, hutCap, population, populationCap, foundedDay, heldSince, purpose) and
+`isOutpost(settlementId)`. Founding posts `OutpostFoundedEvent` (settlementId, factionId, parentId). Not yet:
+`outpostsNear` (Phase 3), the register methods (Phase 5b) and the other four events.
 
 ## 16. Config (server, section `outposts`)
 
@@ -911,11 +936,22 @@ NeoForge events in `api/event`, posted on the NeoForge bus like the existing `Na
 | `pressureChunks` | 16 | "near" for threat and proximity (10.2) |
 | `wallPlannerMicros`, `siteMicros` | 300, 200 | time slices per tick (Rule 5) |
 
+**Phase 1a as built:** `enabled`, `buildingCap` (0 to 16), `populationCap` (1 to 64), `footprintChunks` (0 to 8),
+`hubMaxLevel` (1 to 5), `maxDistanceChunks` (1 to 256), `minForeignChunks` (0 to 256), `perSettlement` (0 to 16) and
+`extra` (0 to 64), with the defaults above. The module runs only while both the master switch and `outposts.enabled`
+are on. With it off, existing outposts stay outposts and keep their hut and population caps; only new foundings stop
+(D-O29). The other keys come with their phases.
+
 ## 17. Commands
 
 `/colonynations outpost` (`command/OutpostCommands`, op level as the existing admin commands): `list <faction>`,
 `info <id>`, `found <faction> <x> <z> [parent]`, `wall <id> plan|level <n>|repair`, `supply <id> cut|restore`,
 `capture <id> <faction>`, `abandon <id>`, `charter <id>`, `sites <faction>` (the best 10 candidates with their four terms).
+
+**Phase 1a as built:** `list <faction>` (the count of the maximum, then a row per outpost: id, name, x, z, parent, huts
+n of cap, people), `info <id>` and `found <faction> <x> <z>`, op level 2. `found` takes the hub's height from the noise
+generator (`TerrainProbe.baseHeight`, no chunk loaded) and sends each failed requirement as its own line. The `[parent]`
+argument was left out: the parent follows rule 2 (3.1).
 
 ## 18. Tests by phase
 

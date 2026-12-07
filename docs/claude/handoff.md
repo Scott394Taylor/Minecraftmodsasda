@@ -1,4 +1,4 @@
-# Handoff: where each addon stands (2026-12-07, updated 01:15 UTC)
+# Handoff: where each addon stands (2026-12-07, updated 02:12 UTC)
 
 Written at 09:40 UTC for a move to local Claude Code; that move was reversed and the cloud project thread for the
 Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 PR opened). A local session can pick up at any time. Read this with `project-status.md` (PRs, issues) and the addon's `.claude/rules/<modid>.md`.
@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.36.0-power4 (BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete) | 0.6.1-tools (no Government yet); Scott asked 2026-12-07 for the spec 04 build to be installed | Spec 05 Outposts Phase 0 (docs only) | Spec 05 Phase 1a, then 06-08, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.36.0-power4 (BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | #60 Spec 05 Outposts Phase 1a (0.37.0-outposts1a) | Spec 05 Phase 1b, then 2a-5b, then 06-08, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -76,9 +76,12 @@ check every addon still needs.
   Officer or Friend ranks in every faction colony (hand-set ranks never touched); a lost capital passes by spec 08's
   order and a faction with no settlement left ends; faction events and API queries. Docs:
   `mods-src/colonynations/docs/factions/` (ground-truth, design, roadmap, risks-and-questions). No save schema change.
-- Installed: 0.6.1-tools from run 47616098571; its source matches PR #19's merge (only docs differ). Government is
-  NOT installed. Government v2 changes the save to schema 2 (one-way: an older build cannot read it), so back up the
-  TEST world before installing it, and never go back to 0.6.x afterwards.
+- Installed: 0.36.0-power4 since 2026-12-07 ~01:47 UTC (main CI run 47730345096, jar 1,593,690 bytes, SHA-256
+  EAB7379903657BC782A615D8B17C1475DBD509BC58A374FFC4E59038DAC1B40C), replacing 0.6.1-tools (run 47616098571). Backup
+  `colonynations-update-20261206-1840` (full `saves\TEST`, the 0.6.1 jar, the instance's
+  `config\colonynations-server.toml` and its .bak files). The first load converts TEST to save schema 2 (one-way: an
+  older build cannot read it), so never go back to 0.6.x afterwards. Not played yet. The server config is the
+  instance's `config\colonynations-server.toml`, not `saves\TEST\serverconfig`.
 - Also on `main`: 0.9.0-factions2 (PR #28, merge 6b9597c, 2026-12-06 10:50 UTC; CI runs 47640562417 and
   47640562532 on `main` green): the Faction panel on a key (default comma; every letter is bound in Scott's pack and
   O is Iris), met factions only (the server never sends an unmet faction), cards, detail tabs, pins, show-on-map to
@@ -288,9 +291,20 @@ check every addon still needs.
   MineColonies' normal initial claim (9 x 9 chunks by default); the spec's 2 chunks are Colony Nations' own footprint
   (wall, influence); hub capped at Town Hall 3; no claim trimming. D-O2: a real colony with a FakePlayer owner, cap
   through `PLACE_HUTS` plus an undo safety net, no Mixin. Open for Scott (defaults kept): D-O8 (Builder's Hut counts
-  toward the 3-hut cap), D-O23 (Shogunate one-castle rule). Next: Phase 1a (pure record and rules).
-- Next: spec 05 Outposts, then 06 to 08, from the Phase 0 plans in the cloud project's shared notes folder
-  (`notes/factions-plans/`: 05 outposts, 06 emerald economy, 07 religion, 08 capitals; not in the repo).
+  toward the 3-hut cap), D-O23 (Shogunate one-castle rule). Merged as PR #59 (merge c4b405e).
+- Open: PR #60, Outposts Phase 1a (0.37.0-outposts1a), pure record and rules (outposts design 2.2, 3.4, 14 to 17 have
+  as-built notes; 3.2's worked example corrected to 24.5 and 39.5). `OutpostRecord` in `WorldState.outposts` (version
+  1, schema stays 2), `Settlement.kind`, pure `outpost/Outposts` (founding requirements with a named failure each,
+  parent by cost distance, cost 40 + 1.0 x d + 20 x k, counting rule, allowed buildings and level caps), data
+  `outpost_rules/` and `outpost_buildings/`, `BuildPlanner` capped at 3 counted huts, growth stopped at 8 people,
+  `nextCapital` takes an outpost only when no full settlement remains, `Materializer` skips outposts until 1b. Only AI
+  factions found, from a simulated parent, through `/colonynations outpost found` (D-O30); no upkeep until Phase 3.
+  API `outposts`, `outpost`, `isOutpost`, `OutpostFoundedEvent`; config section `outposts`. `OutpostsTest` (14); pure
+  suite 493 tests, one soak timing failure in the full run that passed alone. New D-O29 to D-O32 (D-O29 open for
+  Scott, default kept: outposts keep their caps while the module is off), R-O25, R-O26.
+- Next: spec 05 Outposts Phase 1b (real colonies, the player charter, the fourth hut refused), then 2a to 5b, then 06
+  to 08, from the Phase 0 plans in the cloud project's shared notes folder (`notes/factions-plans/`: 05 outposts, 06
+  emerald economy, 07 religion, 08 capitals; not in the repo).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability
