@@ -176,20 +176,21 @@ public final class OutpostCommands
         }
         say(ctx, "colonynations.command.outpost.wall.gates", gates.toString(), p.gateTarget == null ? "-" : p.gateTarget, p.towers.size(),
             (p.maxX - p.minX + 1) * p.cell, (p.maxZ - p.minZ + 1) * p.cell);
-        // Phase 2b (design 7.7, 7.8): level, rating (guards of a simulated outpost from part 2; a real one's in part 3), the
+        // Phase 2b (design 7.7, 7.8): level, rating (guards of a simulated outpost from part 2; a real one's counted at dawn, part 3), the
         // level being raised to, and the next level's cost (Rule 9)
         final Nation owner = svc.state().nation(s.nation);
         final WallStyleDef style = svc.content().wallStyle(owner == null ? null : owner.culture, owner == null ? null : owner.government);
         final OutpostRulesDef rules = svc.content().outpostRules();
         final int level = WallBuild.level(p);
-        final int guards = s.state == com.aexm.colonynations.settlement.SettlementState.ABSTRACT ? com.aexm.colonynations.outpost.WallDay.guards(s) : 0;
+        final int guards = com.aexm.colonynations.outpost.WallDay.guards(s, r);
         final double readiness = r.readiness < 0 ? 1 : r.readiness;
         say(ctx, "colonynations.command.outpost.wall.level", s.name, Component.translatable(levelKey(level)), style == null ? "-" : style.id,
             r2(WallBuild.rating(rules, level, WallBuild.towersBuilt(p), guards, s.morale, readiness)), WallBuild.towersBuilt(p), p.towers.size(), guards);
         if (r.wallTarget > level)
         {
             say(ctx, "colonynations.command.outpost.wall.raising", Component.translatable(levelKey(r.wallTarget)),
-                WallBuild.builtAt(p, r.wallTarget), r.wallTarget >= WallBuild.MAX_LEVEL ? p.towers.size() : p.pieces());
+                r.wallTarget >= WallBuild.MAX_LEVEL ? WallBuild.towersBuilt(p) : WallBuild.builtAt(p, r.wallTarget),
+                r.wallTarget >= WallBuild.MAX_LEVEL ? p.towers.size() : p.pieces());
             return 1;
         }
         if (!p.ok() || level >= WallBuild.MAX_LEVEL)

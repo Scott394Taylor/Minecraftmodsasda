@@ -1107,6 +1107,10 @@ public final class GovernmentService
                 status = foundOutpost(player, self);
                 page = "outposts";
             }
+            case "outpost_wall", "outpost_wall_resume" -> {
+                status = raiseWall(player, self, q.length > 2 ? q[2] : "", verb.endsWith("_resume"));
+                page = "outposts";
+            }
             case "reserve" -> {
                 if (self.gov != null)
                 {
@@ -1300,6 +1304,7 @@ public final class GovernmentService
             rows.add(Row.line(Component.translatable("colonynations.gov.outposts.row", o.name, parent == null ? "-" : parent.name,
                 String.valueOf(Outposts.huts(state(), o)), String.valueOf(set.buildingCap()), String.valueOf(o.population),
                 String.valueOf(Outposts.populationCap(o)))));
+            wallRows(rows, player, self, o, r);
         }
         if (player == null)
         {
@@ -1327,6 +1332,109 @@ public final class GovernmentService
         }
         rows.add(Row.button(Component.translatable("colonynations.gov.outposts.found_line"), "gov:outpost_found",
             Component.translatable("colonynations.gov.outposts.found")));
+    }
+
+    /**
+     * Outposts Phase 2b part 3 (design 7.6, 7.7): the outpost's wall (level, pieces, rating), what is being built, why it
+     * stopped, and the "Raise wall" button with its price (Rule 9: the fee and the pieces the builder will ask blocks for).
+     */
+    private void wallRows(final List<Row> rows, final ServerPlayer player, final Nation self, final Settlement o, final OutpostRecord r)
+    {
+        if (r == null || r.wall == null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.unplanned", o.name)));
+            return;
+        }
+        final com.aexm.colonynations.outpost.wall.WallPlan p = r.wall;
+        final int level = com.aexm.colonynations.outpost.wall.WallBuild.level(p);
+        rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall", o.name, Component.translatable(wallLevelKey(level)),
+            String.valueOf(com.aexm.colonynations.outpost.wall.WallBuild.builtAt(p, Math.max(1, level))), String.valueOf(p.pieces()), fmt2(r.defense))));
+        if (!p.ok())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.blocked", String.valueOf(p.reason)), NationsViewPayload.WARN));
+            return;
+        }
+        if (r.wallTarget > level)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.raising", Component.translatable(wallLevelKey(r.wallTarget)),
+                String.valueOf(r.wallTarget >= com.aexm.colonynations.outpost.wall.WallBuild.MAX_LEVEL ? com.aexm.colonynations.outpost.wall.WallBuild.towersBuilt(p)
+                    : com.aexm.colonynations.outpost.wall.WallBuild.builtAt(p, r.wallTarget)),
+                String.valueOf(r.wallTarget >= com.aexm.colonynations.outpost.wall.WallBuild.MAX_LEVEL ? p.towers.size() : p.pieces()))));
+            final com.minecolonies.api.colony.IColony colony = RealColonies.colony(o);
+            if (colony != null && colony.getServerBuildingManager().getBuildings().values().stream().noneMatch(b -> b.getBuildingType() != null
+                && com.minecolonies.api.colony.buildings.ModBuildings.BUILDER_ID.equals(b.getBuildingType().getRegistryName().getPath())))
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.no_builder", o.name), NationsViewPayload.WARN));
+            }
+            if (r.wallStop != null)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.stop." + r.wallStop), NationsViewPayload.WARN));
+                if (player != null && com.aexm.colonynations.outpost.WallRaise.mayResume(self, player.getUUID().toString(), r))
+                {
+                    rows.add(Row.button(Component.translatable("colonynations.gov.outposts.wall.resume_line", o.name), "gov:outpost_wall_resume:" + o.id,
+                        Component.translatable("colonynations.gov.outposts.wall.resume")));
+                }
+            }
+            return;
+        }
+        final int next = com.aexm.colonynations.outpost.WallRaise.next(r);
+        if (next <= 0 || player == null)
+        {
+            return;
+        }
+        final int fee = com.aexm.colonynations.outpost.WallRaise.fee(content().outpostRules(), r);
+        final int pieces = com.aexm.colonynations.outpost.wall.WallBuild.todo(p, next).size();
+        final double after = com.aexm.colonynations.outpost.wall.WallBuild.rating(content().outpostRules(), next,
+            next >= com.aexm.colonynations.outpost.wall.WallBuild.MAX_LEVEL ? p.towers.size() : com.aexm.colonynations.outpost.wall.WallBuild.towersBuilt(p),
+            com.aexm.colonynations.outpost.WallDay.guards(o, r), o.morale, r.readiness < 0 ? 1 : r.readiness);
+        rows.add(Row.button(Component.translatable("colonynations.gov.outposts.wall.raise_line", o.name, Component.translatable(wallLevelKey(next)),
+            String.valueOf(fee), String.valueOf(pieces), fmt2(after)), "gov:outpost_wall:" + o.id,
+            Component.translatable("colonynations.gov.outposts.wall.raise")));
+    }
+
+    private static String wallLevelKey(final int level)
+    {
+        return "colonynations.wall.level." + (level <= 0 ? "none"
+            : com.aexm.colonynations.data.WallStyleDef.LEVELS.get(Math.min(level, com.aexm.colonynations.data.WallStyleDef.LEVELS.size()) - 1));
+    }
+
+    /** The "Raise wall" and "Resume" buttons (design 7.7): checks again, takes the fee in emerald items, starts the level. */
+    private Component raiseWall(final ServerPlayer player, final Nation self, final String id, final boolean resume)
+    {
+        final Settlement o = state().settlement(id);
+        final OutpostRecord r = Outposts.isOutpost(o) && self.id.equals(o.nation) ? Outposts.record(state(), o) : null;
+        if (player == null || r == null)
+        {
+            return Component.empty();
+        }
+        final String uuid = player.getUUID().toString();
+        if (resume)
+        {
+            if (!com.aexm.colonynations.outpost.WallRaise.mayResume(self, uuid, r))
+            {
+                return Component.translatable("colonynations.gov.outposts.wall.rank");
+            }
+            com.aexm.colonynations.outpost.WallRaise.resume(r);
+            service.markDirty();
+            return Component.translatable("colonynations.gov.outposts.wall.resumed", o.name);
+        }
+        final int emeralds = player.getInventory().countItem(net.minecraft.world.item.Items.EMERALD);
+        final com.aexm.colonynations.outpost.WallRaise.Verdict v = com.aexm.colonynations.outpost.WallRaise.check(self, uuid, content().outpostRules(), r, emeralds);
+        final int fee = com.aexm.colonynations.outpost.WallRaise.fee(content().outpostRules(), r);
+        if (v != com.aexm.colonynations.outpost.WallRaise.Verdict.OK)
+        {
+            return Component.translatable("colonynations.gov.outposts.wall." + v.id(), String.valueOf(fee), String.valueOf(emeralds));
+        }
+        if (fee > 0)
+        {
+            player.getInventory().clearOrCountMatchingItems(st -> st.is(net.minecraft.world.item.Items.EMERALD), fee, player.inventoryMenu.getCraftSlots());
+            player.inventoryMenu.broadcastChanges();
+        }
+        final int level = com.aexm.colonynations.outpost.WallRaise.raise(r);
+        service.markDirty();
+        com.aexm.colonynations.ColonyNations.LOGGER.info("[colonynations] outpost {}: {} pays {} emeralds to raise the wall to level {}", o.name,
+            player.getGameProfile().getName(), fee, level);
+        return Component.translatable("colonynations.gov.outposts.wall.raised", o.name, Component.translatable(wallLevelKey(level)), String.valueOf(fee));
     }
 
     private static String distance(final double d)
