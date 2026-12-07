@@ -108,10 +108,15 @@ public final class Capitals
     /**
      * Design 4.3: the best capital among {@code candidates} after {@code old} was lost (steps 1-5). The caller removes the
      * lost settlement and puts outposts in a second list (D-O19). Cost distance is computed only for the candidates still
-     * tied after steps 1-3. Null when there is no candidate.
+     * tied after steps 1-3. Null when there is no candidate. With the module off, the order from before spec 08 (tier,
+     * population, straight distance, founding day, id; design 10.3 "off: today's capital rule").
      */
     public static Settlement best(final List<Settlement> candidates, final Settlement old)
     {
+        if (!settings.enabled())
+        {
+            return legacy(candidates, old);
+        }
         Settlement top = null;
         for (final Settlement s : candidates)
         {
@@ -152,6 +157,52 @@ public final class Capitals
             }
         }
         return best;
+    }
+
+    /** The capital order before spec 08 (module off): tier, population, squared block distance, founding day, id. */
+    static Settlement legacy(final List<Settlement> candidates, final Settlement old)
+    {
+        Settlement best = null;
+        for (final Settlement s : candidates)
+        {
+            if (best == null || legacyCompare(s, best, old) < 0)
+            {
+                best = s;
+            }
+        }
+        return best;
+    }
+
+    private static int legacyCompare(final Settlement a, final Settlement b, final Settlement old)
+    {
+        int c = Integer.compare(b.tier.ordinal(), a.tier.ordinal());
+        if (c != 0)
+        {
+            return c;
+        }
+        c = Integer.compare(b.population, a.population);
+        if (c != 0)
+        {
+            return c;
+        }
+        c = Long.compare(distanceSq(a, old), distanceSq(b, old));
+        if (c != 0)
+        {
+            return c;
+        }
+        c = Long.compare(a.foundedDay, b.foundedDay);
+        return c != 0 ? c : a.id.compareTo(b.id);
+    }
+
+    private static long distanceSq(final Settlement s, final Settlement old)
+    {
+        if (old == null || old.dimension == null || !old.dimension.equals(s.dimension))
+        {
+            return Long.MAX_VALUE;
+        }
+        final long dx = s.x - old.x;
+        final long dz = s.z - old.z;
+        return dx * dx + dz * dz;
     }
 
     /** Steps 1-3: negative when {@code a} is the better capital. A connectivity of -1 (not measured) ranks lowest. */

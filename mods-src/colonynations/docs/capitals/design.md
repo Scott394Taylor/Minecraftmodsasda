@@ -747,12 +747,15 @@ Built (sections 2, 3.1, 3.2, 4.2-4.6, 5.1 for simulated towns, 10.2-10.4, 11 que
   HB 21.14 row.
 - Config section `capitals` (10.3): `enabled`, `selectionDays`, `lossLegitimacy`, `lossStability`, `shockBands`,
   `rebuildDiscount`, `rebuildDiscountDays`, `rebuildDiscountCount`, `capitalGrowthBonus`, plus
-  `syncPlayerSettlements` (true). The module also needs `factions` on.
+  `syncPlayerSettlements` (true). The module also needs `factions` on. Off: `nextCapital` uses the order from before
+  spec 08 (tier, population, straight distance, founding day, id), and there is no clamp, growth bonus, sync, shock,
+  succession, selection, capital event or news. The records are still kept in step with `Nation.capital`, so turning
+  it back on starts from the right capital.
 - Commands (10.4): `/colonynations capital info <faction>` and `set <faction> <settlement>` (op 2), `select <settlement>`
   and `confirm` (players).
 - API (11): `INationsApi.capital(factionId)`, `capitalInfo(factionId)`; events `CapitalDesignatedEvent`,
   `CapitalLostEvent`, `CapitalTransferredEvent`, posted after `CapitalChangedEvent`.
-- Tests: `CapitalsTest` (14 pure tests); GameTests 1-5 of section 14 in `CapitalGameTests` (batch
+- Tests: `CapitalsTest` (15 pure tests); GameTests 1-5 of section 14 in `CapitalGameTests` (batch
   `colonynations_capital`, area X 296000 Z 60000).
 
 Differences from the design and deferrals:

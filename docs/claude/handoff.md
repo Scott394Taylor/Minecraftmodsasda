@@ -400,7 +400,7 @@ check every addon still needs.
   with Outposts). Field `capitalLoss {band, basis, fit}` in every government (`tools/textgen/capitals.py`), validator
   `capital_checks` (anchor `basis-capitals-shock` HB 21.14). Config section `capitals` (also `syncPlayerSettlements`).
   `/colonynations capital info|set|select|confirm`; API `capital`, `capitalInfo`; events `CapitalDesignatedEvent`,
-  `CapitalLostEvent`, `CapitalTransferredEvent`. Tests `CapitalsTest` (14), pure suite 541/541; GameTests
+  `CapitalLostEvent`, `CapitalTransferredEvent`. Tests `CapitalsTest` (15), pure suite 541/541; GameTests
   `CapitalGameTests` (batch `colonynations_capital`, X 296000 Z 60000). New D-C25, D-C26; R-C18 and R-C24 resolved.
   Next: Phase 1 part 2 (crown marks, selection in the Faction panel, clickable news).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the

@@ -139,9 +139,13 @@ public final class CapitalService
 
     // ------------------------------------------------------------------------------------------------ faction changes
 
-    /** Called by {@link FactionService#post} for each change, before its own event is posted. */
+    /** Called by {@link FactionService#post} for each change, after the faction's own event is posted. */
     static void onChange(final NationsService svc, final Factions.Change c)
     {
+        if (!Capitals.settings.enabled())
+        {
+            return; // module off: the capital rule from before spec 08, no cause, shock, events or news (design 10.3)
+        }
         try
         {
             switch (c.type())
@@ -163,7 +167,7 @@ public final class CapitalService
     public static void afterFounding(final NationsService svc, final Settlement s)
     {
         final Nation n = s == null ? null : svc.state().nation(s.nation);
-        if (n != null && s.id.equals(n.capital) && !svc.state().capitals.containsKey(n.id))
+        if (Capitals.settings.enabled() && n != null && s.id.equals(n.capital) && !svc.state().capitals.containsKey(n.id))
         {
             founded(svc, n);
         }

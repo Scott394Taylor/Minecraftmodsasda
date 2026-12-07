@@ -121,6 +121,19 @@ class CapitalsTest
     }
 
     @Test
+    void moduleOffKeepsTheOrderFromBeforeSpec08()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "cnf", NationKind.AI, "monarchy");
+        final Settlement a = town(st, n, "cna", 0, 0, SettlementTier.CITY, 60, 100);
+        final Settlement b = town(st, n, "cnb", 10, 0, SettlementTier.TOWN, 30, 62);
+        final Settlement c = town(st, n, "cnc", 30, 0, SettlementTier.TOWN, 30, 71);
+        assertSame(c, Factions.nextCapital(st, n, a), "on: connectivity 71 > 62");
+        Capitals.settings = Capitals.Settings.defaults().withEnabled(false);
+        assertSame(b, Factions.nextCapital(st, n, a), "off: no connectivity step, the nearer town wins");
+    }
+
+    @Test
     void populationDecidesBeforeConnectivityAndUnmeasuredConnectivityRanksLowest()
     {
         final WorldState st = new WorldState();
