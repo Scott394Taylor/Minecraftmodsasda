@@ -911,3 +911,131 @@ audit waiting on spec 08. It is now a mechanic (`capital/Mitma.java`, institutio
   through `WarService.peace` that cedes it to a Sapa Empire faction, and the live listener moves the same numbers as the
   worked example.
 
+### 15.5 Phase 3 part 1: generator foundations (0.62.0-capitals3, 2026-12-07)
+
+The parts every generated building goes through, in `tools/capitalgen/` (Python, offline, deterministic), with the
+random numbers also in Java for Phase 7. No building is generated yet (part 2).
+
+- **Blueprint files** (`nbt.py`): a reader and a writer for Structurize's gzip NBT, the same writer as the Religion and
+  Outposts generators (keys in the order given, gzip modification time 0). The data version is 3955: MineColonies
+  1.1.1420's own blueprints write `mcversion` 3955 (read from its style packs at tag `v1.21.1-1.1.1420`), and the
+  Minecraft Wiki's "Data version" list gives 3955 for Java Edition 1.21.1 (read 2026-12-07). The game jar itself was
+  not read (R-C4).
+- **Palettes** (`palette.py`, `extract_palettes.py`, step 1 of 8.2): every hut blueprint of a style pack is read and
+  each block sorted into one role by its name and its place in the blueprint (D-C31): window, door and light by name;
+  roof = the top block of each column standing more than two layers above the lowest solid layer, and the stairs and
+  slabs up to two blocks under it; foundation = the lowest solid layer; shell = blocks next to the outside air of their
+  layer (frame for logs and pillars, trim for slabs, stairs, walls and fences, wall for the rest); floor = an inside
+  solid block with open space above; the rest decoration. Air, Structurize's substitution blocks, MineColonies' own
+  blocks and other mods' blocks (except Domum Ornamentum, kept with its `textureData`) are left out. Candidates: the
+  top 3 per role with a share of at least 0.05. The three themes of Q-C4 are committed in
+  `tools/capitalgen/palettes/` (Medieval Oak 367 hut blueprints, Nordic Spruce 268, Minecolonies Original 293); only
+  block names and counts are kept (D-C32). Medieval Oak, for example: wall cobblestone 0.343, stone bricks 0.174,
+  stone 0.062; frame oak log 0.951; roof oak stairs 0.22, Domum Ornamentum shingles 0.097, oak slab 0.091; light wall
+  torch 0.665, lantern 0.188, torch 0.069.
+- **Seed and random numbers** (`rng.py`, `capital/gen/GenRandom.java`, 8.5): FNV-1a 64 and SplitMix64 exactly as 8.5
+  says. SplitMix64's values equal `java.util.SplittableRandom`'s `nextLong()` (checked), FNV-1a gives the reference
+  values (offset basis for "", 0xaf63dc4c8601ec8c for "a"). `nextInt(bound)` = top 31 bits modulo bound,
+  `nextDouble()` = top 53 bits / 2^53. `tools/capitalgen/vectors.json` holds shared values both sides are tested on
+  (`GenRandomTest`).
+- **Light and paths** (`model.py`, 8.3): block light by flood fill, one level less per block of taxicab distance
+  through air and transparent blocks, from the light-emitting blocks the generator places (torch and wall torch 14;
+  lantern, glowstone and sea lantern 15; soul lantern 10; Minecraft Wiki "Light", read 2026-12-07). Anything the
+  tables do not know counts as an opaque full block, which can only ask for more light. Most hostile mobs need block
+  light 0 to spawn (same page), so the target is light >= 1 in every walkable cell under a roof (`LIGHT_TARGET`, R-C29).
+  Walkable: a solid block below, the cell and the one above passable (air, torches, doors, carpets); a step is one
+  block in four directions, up or down at most one with head room.
+- **Validation** (`validate.py`, V1 to V7 of 8.4): V1 every block joined by faces to the ground layer and every
+  attached block held (torch below, wall torch behind, lantern below or above when hanging, door below); V2 one hut
+  block at the anchor, racks, beds (bed heads) and work blocks by count; V3 light; V4 every work point, rack front and
+  bed side reached from an entrance; V5 the plot and the anchor; V6 the required blocks of level L at the same place
+  from the anchor in level L+1; V7 cost against a budget.
+- **Checks.** `gen_capitals.py . --check` runs nine self-tests (a lit closed room passes; light falls one per block;
+  a wrong-facing wall torch and a loose block fail V1; a walled-in work point fails V4; a moved hut fails V6; the
+  budget; an NBT round trip; SplitMix64 against Java; stairs hold a citizen and stop light, since the name "stairs"
+  contains "air" and a name-part match must not treat them as air) and fails on a stale `vectors.json` (CI step "Capital generator
+  self-tests and shared vectors"). After the Gradle build, CI reads the palettes again from the MineColonies jar the
+  build used and fails when they differ (step "Capital palettes match the pinned MineColonies jar"; on a difference it
+  prints the jar's palettes).
+- **Tests.** `GenRandomTest` (2: FNV-1a and SplitMix64 against `vectors.json`); pure suite 642/642 (on `main` after Religion PR #78, 0.61.0); the nine generator self-tests.
+
+### 15.6 Phase 3 part 2: the buildings of the six capital huts (0.62.0-capitals3, 2026-12-07)
+
+Steps 2 to 7 of 8.2 for the six capital-only huts of 6.1, offline in `tools/capitalgen/`. `gen_capitals.py . --check`
+generates every blueprint, runs V1 to V7 on each level and V6 between levels, and compares the result with
+`tools/capitalgen/digests.json` (SHA-256 of each blueprint's uncompressed NBT, its size, block count and the attempt
+used). 26 archetypes x 3 packs x 5 levels = **390 blueprints**, all passing; 385 on the first attempt, the Sultanate
+Envoy Hall in Medieval Oak on the second. A run takes about 45 s; two runs give the same bytes (8.5). The packs are not
+shipped yet (see "Roadmap change" below).
+
+- **Archetypes** (`archetypes.py`, step 2). A hut's five levels as parts placed once in the level-5 frame; level L is
+  every part added at L or before, so an upgrade adds rooms and wings and never moves one (V6). A government gets its
+  own archetype only where an HB 21 "Forms" paragraph (or that government's Palace row) describes the building, with
+  the C or S ids in `FORMS[...]["basis"]` (a self-test checks each id is in `historical-basis.md`); every other
+  government uses the hut's `default` (D-C35). Sizes, roofs the source does not name, the order parts come in and the
+  added wings are game choices, said in each form's `note`.
+
+  | Hut | Form | What the source gives (HB 21 Forms) | Game choices and simplifications |
+  |---|---|---|---|
+  | Palace | monarchy | Winchester Great Hall's double cube (C18): hall 17 x 9, walls 9 high; a square three-storey keep after the White Tower (C9) | chamber, service wing, range; flint, Caen stone and the white paint not modelled |
+  | Palace | jarldom | Borg longhouse, 83 x 12 m (C70): one hall 7 wide lengthened by 8 per level to 51 x 7 at level 5 | the outer turf wall (C69) not modelled; partitions where parts meet |
+  | Palace | shogunate | Honmaru Goten (C166) as hip-roofed halls; a keep of five storeys with a roof at each (C166) at level 4 | the hall's massing is not described; the black lacquer not modelled |
+  | Palace | sapa_empire | royal buildings with multiple-jamb doors in a compound of several buildings (C204) round a court (C210) | sizes, gable roofs |
+  | Palace | polis | no palace (HB 21.6): the Tholos, round, 18 m across, one entrance, cone roof, inner colonnade (C120): 17 cells across, one door | the Bouleuterion's form is `UNVERIFIED`, so the later halls round an enclosure are neutral |
+  | Palace | merchant_republic | Doge's Palace: ground-floor arcade, diamond pattern on the upper storey (C96); a chamber in the Great Council hall's 2:1 proportion (C95) at level 5 | hip roofs; other wings; marble not modelled (pack materials) |
+  | Palace | clan_chiefdom | tower house, "perhaps three upper floors" (C86): four storeys; its bawn (C86) at level 2 | the vaulted ground floor not modelled; hall, house, range |
+  | Palace | holy_lordship | a raised platform with broad stairs and small rooms (S1); pierced roof crest (C236) | flat roofs stand in for vaults; five small buildings |
+  | Palace | ecclesiastical_principality | Marienberg (C24): well house with its cistern (a well), tall keep, round chapel | hall and court |
+  | Palace | mining_free_town | Italian Court (C35): two-storey wings round an elongated court, a tower by the east wing | the south side is a wall with a gate (the grammar has no gate passage) |
+  | Palace | military_order_state | brick castle (C41): bricks for walls; ranges round a court; the Grand Master's residential keep (C40); the Dansker tower (C41) | the Dansker's bridge not modelled |
+  | Palace | sultanate | Topkapi: council chamber "under the dome" (S7); buildings round two courts; the First Court with its gate (C149) | the ranges |
+  | Envoy Hall | sultanate | envoys received at the Divan, under a dome (S7, HB 21.13) | the rest is the default growth |
+  | Exchange | sapa_empire | qollqa: stone walls, straw roofs, round and rectangular plans (C197): cobblestone walls, hay blocks for thatch | yard and sizes |
+  | Exchange | pharaonic_throne | Giza: mud brick (C146); grain silos at the Royal Administrative Building (C146): four round silos (ten in the source) | domed silo tops, flat roof |
+  | Exchange | merchant_republic | Fondaco dei Tedeschi: many rooms on two floors (C102) | ranges round a court, rooms undivided |
+  | Exchange | sultanate | Bedesten: "a brick dome sitting on 8 pedestals" (C154): domed hall on eight piers, brick roof | shop rows round a court; a second domed bay |
+  | Exchange | holy_lordship | market plazas lined with single-room arcaded buildings (C230) | flat roofs |
+  | Feast Hall | clan_chiefdom | a temporary town of wattled huts beside the castle (C91): a hall, a street, small huts | wattle not modelled; one street |
+  | Feast Hall | shogunate | Hama Goten, a villa by a large pond (C195) | the pavilion and the second pond |
+  | every hut | default | none | a hall that grows by a rear room, two wings and a tower at level 5 |
+
+- **What each hut needs** (`huts.py`, game balance, Rule 9). Workers 1 (Palace and Luxury Workshop 2 from level 3),
+  one work block each (Palace, Envoy Hall, Treasury: lectern; Exchange: barrel; Luxury Workshop: loom; Feast Hall:
+  smoker); beds Palace 2 x L, Envoy Hall L (6.1); racks 1, 1, 2, 2, 3 (Treasury 2 x L). Plot caps are (long side,
+  short side, height), so a building may run either way: Palace 25 x 19 x 22 at level 1 to 59 x 41 x 36 at level 5,
+  the others 19 x 15 x 18 to 45 x 33 x 30; the long side lets the longhouse and the council chamber keep their
+  proportion. Budgets (V7, one per block): Palace 2,200 to 9,000, the others 1,600 to 6,400; the largest generated
+  Palace level 5 has 3,867 blocks.
+- **Grammar** (`grammar.py`, step 3). Part kinds: box (storeys, windows, framed corners, ladder to upper storeys),
+  round, yard (floor, low wall, gate; wall height 0 = an open plaza or street), platform (solid, broad stairs), pond.
+  Options: arcade with an open middle bay, a corridor and an inner wall with the door; diamond pattern (a second wall
+  material) on upper storeys; framed door; tiered eaves; piers or an inner colonnade; well; crest. Roofs from a height
+  map (gable, hip, tiers, cone, dome, flat): each column filled from its lowest neighbour (the wall at the roof's edge)
+  to its own height, stairs facing up the slope where exactly one side is lower, a slab on a gable ridge. Two boxes (or
+  two yards) at the same height that share at least 3 cells of straight wall get a doorway in its middle. Cells
+  outside the building's columns are written as `structurize:blocksubstitution`, which keeps what is there
+  (Structurize `blocks/ModBlocks.java:52`, as the Outposts walls use it); air inside them clears the ground.
+- **Materials** (`blocks.py`, step 5). One weighted draw per role from the pack's palette with level 1's random
+  numbers, so all levels share one look; stairs and slabs from the same base; a second wall material for patterns. A
+  documented material in a form (bricks, cobblestone, hay block, mud bricks) replaces the draw only when it is a plain
+  full block. Every block state the generator writes uses a `minecraft:` or `minecolonies:` block that MineColonies
+  1.1.1420's own blueprints use, with the same property names (`palettes/attested.json`: 930 names from 9,454
+  blueprints, none unreadable; `extract_palettes.py --check` compares it with the pinned jar in CI) (D-C34). Domum
+  Ornamentum blocks are left out for now: their texture data is not modelled (D-C33). Soul torches are not used
+  (their light level was not read).
+- **Layout and light** (`layout.py`, step 4 and 8.3). The hut stands in the main part two cells in from the door,
+  facing it; work blocks, racks and beds go against walls with a free cell in front, newest parts first (beds into
+  living parts first), in an order shuffled by the level's random numbers, and every front must stay reachable from an
+  entrance; earlier levels' items stay where they were. Lights: the darkest cell gets a wall torch (packs that light
+  with torches) or a lantern hanging under the ceiling; a doorway with room for neither is lit from the nearest
+  interior cell within 4 blocks.
+- **Seeds** (8.5): seed(L) = FNV-1a-64("Colony Nations Capitals: <Theme>|1|<form>|<hut>|<L>|1") + attempt; at most 5
+  attempts.
+- **Part 1 fixes.** The light and path tables matched block names by parts, and "air" is a part of "stairs", so
+  stairs counted as air (a citizen could not stand on them and light passed through). Air is now matched only as air,
+  with a self-test. V5 compares the long and short sides.
+- **Roadmap change** (D-C36). Shipping the three packs, the preview command and the paste GameTest move to Phase 4,
+  with the hut registration they need (a pasted blueprint's hut block must exist). GameTests 8 and 9's checks
+  (every blueprint passes V1 to V7; two runs give the same bytes) run in CI now through `--check` and the digests.
+- **Self-tests** (13): part 1's nine, plus an arcade's open middle bay, a round dome reaching its wall, the plot's long
+  side, and every documented form citing ids that exist in the Historical Basis.

@@ -659,8 +659,8 @@ paths:
   damage not read into the rating). R-O42 (repair may rebuild the whole piece, `UNVERIFIED`, on the check list), R-O43
   (simulated pieces of a player outpost would get builder orders; none expected). R-O39 open (check list); R-O35, R-O36
   partly. Phase 2b is complete with it. `WorkOrderDecoration` is now listed in `docs/00-ground-truth.md` section 7.
-- Outposts Phase 3a (0.62.0-outposts3a, PR #81, CI pending; branch `claude/project-thread-y3grm8`, commit cc30a6a on
-  main 8368bfa, merged with main d8a0a9f; renumbered from 0.60.0 and 0.61.0, which Capitals PR #77 (0.60.0-capitals2b) and Religion PR #78 (0.61.0-religion3) took): supply and
+- Outposts Phase 3a (0.64.0-outposts3a, PR #81, CI pending; branch `claude/project-thread-y3grm8`, commit cc30a6a on
+  main 8368bfa, merged with main 6ce7f9d; renumbered to 0.64.0: Capitals PR #77 took 0.60.0, Religion PR #78 0.61.0, Capitals PR #82 0.62.0, Religion PR #83 0.63.0): supply and
   isolation; as-built notes in outposts design 8.4 and 15. Roadmap row 3 split into 3a, 3b (effects 10.1 to 10.3 and
   10.5), 3c (window, panel type and icon, map marker, payload GameTest, design 6 step 3) (D-O64); siege objectives (8.1
   rule 3), surrender and abandonment (9.2) belong to 5a. Pure `outpost/Supply` (record `Day(cutOff, changed, starving,
@@ -855,5 +855,20 @@ paths:
   populous towns (each keeps 5, `Mitma.DONOR_FLOOR`); history event `INSTITUTION`. Config `capitals.mitma`,
   `capitals.mitmaShare`. Source S4 of `basis-sapa_empire` (Davidson et al., Genes 12(2):215, 2021, sections 3.1-3.3).
   `MitmaTest` (4), pure 632/632; GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (war of conquest -> peace -> mitma). D-C18 built, D-C30, R-C44. Next: Phase 3 (generator, `tools/capitalgen/`).
+- Capital Settlements (spec 08) Phase 3, the building generator (0.62.0-capitals3; capitals design sections 15.5 and
+  15.6), in `tools/capitalgen/` (Python, offline). Part 1: Structurize blueprint reader/writer (`nbt.py`, data version
+  3955), palettes of the three Q-C4 themes read from MineColonies' hut blueprints and committed
+  (`palettes/medievaloak|nordic|original.json`, roles D-C31, D-C32; CI step "Capital palettes match the pinned
+  MineColonies jar" re-reads the jar the build used, R-C45, and also `attested.json`), FNV-1a 64 seed + SplitMix64 in
+  Python and Java (`capital/gen/GenRandom.java`, shared `vectors.json`, `GenRandomTest` 2), block light and paths
+  (`model.py`, R-C29; stairs no longer count as air), checks V1-V7 (`validate.py`). Part 2: `archetypes.py` (26: a
+  `default` per hut and 20 government forms cited to HB 21 "Forms", D-C35), `huts.py` (workers, work blocks, beds,
+  racks, plot caps as long/short/height, budgets), `grammar.py` (box, round, yard, platform, pond; roofs; arcades,
+  tiers, piers, wells, crests), `blocks.py` (materials from the palette, only blocks MineColonies' own blueprints use,
+  D-C34; no Domum Ornamentum yet, D-C33), `layout.py` (hut, items, lights), `generate.py` (seeds, attempts, crop,
+  export). `gen_capitals.py . --check` (CI step "Capital generator self-tests, shared vectors and blueprint digests")
+  runs 13 self-tests and generates all 390 blueprints (6 huts, 26 forms, 3 packs, 5 levels), each passing V1-V7,
+  against `digests.json` (same bytes every run). Shipping the packs, the preview command and the paste GameTest moved
+  to Phase 4 (D-C36). Next: Phase 4 (register the six huts, ship the packs, GameTest 6, Scott's review Q-C8).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
