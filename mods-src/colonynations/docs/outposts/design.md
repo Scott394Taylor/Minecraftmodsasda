@@ -1042,6 +1042,46 @@ held 10 days; on that council day the faction has 260 emeralds (at least 2 x the
 Its outpost count drops by one and `maxOutposts` rises by one (3.3). Rule 9: the charter gains unlimited huts and growth,
 and costs 100 emeralds and the outpost's staging and pressure (it no longer counts as an outpost in 10.2 and 10.3).
 
+### 9.5 Phase 5a part 1 as built
+
+Outposts without a real colony (never materialized; part 2 does real colonies, D-O90).
+- Pure `outpost/Fates`: `Settings` (config `outposts.capture`, `charter`, `charterDays` 10, `charterEmeralds` 100),
+  `mayTake` (module on, `capture` on, captor standing, the outpost standing and without a real colony, D-O91), `taken`
+  (record: `capturedFrom`, `heldSince` = today, parent = the new owner's nearest standing non-outpost settlement,
+  charter progress, arrears and low-morale days reset, a wall level not yet started dropped; D-O92), `RULE` (the
+  `Cession.outpostRule` while the module runs), `listener` (a `Cession` listener: for an outpost, the loser gets the
+  casus belli of source `settlement_lost`, which is `claim`, and the record is `taken`), `givesUp` (AI owner, 3 days
+  below morale 20), `surrenderTo` (D-O94), `surrender`, `unpaid` (AI owner, 30 unpaid days), `abandon` (D-O93),
+  `connected`, `charterBlock` (off, ruin, real, road, days), `charter`, `aiCharter` (D-O95). Changes wait in
+  `Fates.drain()`. A chartered settlement keeps its record with `OutpostRecord.charteredDay` (9.4); its morale,
+  readiness, guard count and hut count are reset and a wall level not yet started is dropped. `Outposts.record` now
+  returns null for a settlement that is not an outpost, `Outposts.chartered` gives the kept record, `Outposts.refresh`
+  keeps chartered records, `WallDay` rates a chartered settlement's wall without raising it, and `WorldSim` keeps the
+  wall term in `defense` for it.
+- `war/Cession`: goal `border_settlement` cedes the loser's outpost nearest any of the winner's standing settlements
+  (straight distance, same dimension, ties by id) that `Cession.allowed` lets go; `cedes(goal)` replaces the two
+  `capture_capital` checks in `Wars` (a goal whose term would cede nothing is not offered); `capture(state, winner,
+  loser, s, day)` (goal `siege`) is called by `Wars` at a won siege between AI factions: an outpost changes faction at
+  once instead of being occupied (D-O96). `capture_capital` and the order of `Cession.LISTENERS` are unchanged (agreed
+  with the Capitals thread).
+- Data: war goal `border_settlement` available (`tools/textgen/war.py`); `outpost_rules` block `fate`
+  {surrenderDays 3, surrenderChunks 16, abandonUnpaidDays 30, charterFunds 2} (`tools/textgen/outposts.py`, schema
+  updated).
+- Server `core/OutpostService`: `applySettings` (each tick) sets `Fates.settings`, `Cession.outpostRule` (`Fates.RULE`
+  while the module runs, else `NO_OUTPOSTS`) and adds the listener once per server (removed by `clear()` at stop), then
+  posts the pending changes; `fateDay` at dawn after supply: unpaid AI outposts are abandoned ("unpaid"), starving AI
+  garrisons surrender (`nearChunks`: the Territory module's owners within 16 chunks) or abandon ("surrendered"),
+  capitals pass on if an outpost-capital became a ruin, AI factions on their council day charter. Events
+  `OutpostCapturedEvent` (how: captured, ceded, surrendered), `OutpostAbandonedEvent` (reason), `OutpostCharteredEvent`
+  (paid); log line "[colonynations] outpost <name>: <kind> ..."; online members of a player faction on either side are
+  told (`colonynations.outpost.fate.<kind>`). Faction history `outpost_abandoned`, `outpost_chartered`.
+- Tests: `OutpostFatesTest` (6): border_settlement cedes the nearest outpost and gives the loser a claim; not offered
+  without an outpost, with the rule off, with `capture` off or for a real colony; a siege takes an outpost, not a full
+  settlement; surrender to the enemy at war, not the larger neighbour; abandonment returns 4 people and 12 food to the
+  parent; 30 unpaid days; charter needs a finished road chain, 10 days and 2 x 100 emeralds, pays 100, and keeps the
+  record. `WallDayTest#aCharteredOutpostKeepsItsWallAndItsTermInDefense`: a guard tower with wall level 1 rates 4.05
+  before and after the charter. Pure suite 782 of 782 (sandbox 2026-12-07). No GameTest in part 1 (R-O59).
+
 ## 10. Effects on other modules (spec 4.2)
 
 ### 10.1 Territory influence (spec 03 section 2.2: "fixed smaller strength with a long reach along roads")

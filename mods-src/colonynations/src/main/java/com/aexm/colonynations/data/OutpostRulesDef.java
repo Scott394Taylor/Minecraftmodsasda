@@ -37,6 +37,8 @@ public final class OutpostRulesDef
     public WallAi wallAi = new WallAi();
     /** AI site selection (design 11, Phase 4). */
     public Sites sites = new Sites();
+    /** Capture, surrender, abandonment and charter (design 9, Phase 5a). */
+    public Fate fate = new Fate();
 
     /** emeralds = base + perChunk x cost distance + perOutpost x outposts held (design 3.4). */
     public static final class Cost
@@ -252,5 +254,20 @@ public final class OutpostRulesDef
         /** First hut by purpose and resource (design 5.6). */
         public java.util.Map<String, String> firstHut = new java.util.LinkedHashMap<>(java.util.Map.of(
             "defense", "guardtower", "ore", "miner", "stone", "miner", "wood", "lumberjack", "food", "fisherman"));
+    }
+
+    /**
+     * Design 9 (Phase 5a): the garrison gives up after {@code surrenderDays} days in a row below the supply rule's
+     * {@code lowMorale} (9.2: 3 days, morale 20), to a faction at war with the owner whose territory lies within
+     * {@code surrenderChunks} (16); an AI outpost unpaid for {@code abandonUnpaidDays} days in a row is abandoned (9.3:
+     * 30); an AI faction charters an outpost on its council day with funds of at least {@code charterFunds} x the
+     * charter's cost (11.4: 2). Game balance; the charter's days and cost are in the server config (design 16).
+     */
+    public static final class Fate
+    {
+        public int surrenderDays = 3;
+        public int surrenderChunks = 16;
+        public int abandonUnpaidDays = 30;
+        public double charterFunds = 2;
     }
 }
