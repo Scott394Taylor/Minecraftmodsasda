@@ -87,6 +87,13 @@ public final class WorldSim
         {
             reports.add(Economy.simulateDay(s, content, culture, planner, morale, mods));
             s.defense = s.defense * (1 + ownDefence) + defense;
+            // Outposts Phase 2b part 2 (docs/outposts/design.md 7.6 to 7.8): an AI outpost raises and builds its wall; its
+            // defense rating adds to the settlement's defense, which Wars.power reads.
+            if (s.kind != null)
+            {
+                s.defense = com.aexm.colonynations.util.MathUtil.round2(s.defense
+                    + com.aexm.colonynations.outpost.WallDay.day(state, content, nation, s, state.day - days + i + 1));
+            }
             if (work != null && labour > 0)
             {
                 final double add = Economy.production(s, content, culture).getOrDefault(work, 0.0) * Economy.moraleFactor(s.morale) * labour;

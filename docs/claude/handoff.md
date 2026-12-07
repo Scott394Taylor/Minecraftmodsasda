@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.41.0-economy1a (Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 2b part 1 (0.48.0-outposts2b1, PR pending) | Spec 05 Phase 2b part 2 to 5b, then 08 in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.48.0-outposts2b1 (Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 2b part 2 (0.55.0-outposts2b2, PR pending) | Spec 05 Phase 2b part 3 to 5b, then 08 in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -332,14 +332,19 @@ check every addon still needs.
   tower slots, command `/colonynations outpost wall <id> [replan]`. `wall_styles/` moved to Phase 2b (D-O46).
   `WallPlannerTest` (20, design 7.5 exactly), `WallSiteTest` (7); pure suite 541 of 541. D-O41 to D-O46, R-O30 to R-O33.
   GameTest `OutpostWallGameTests`: plan ok, 38 loop cells, cost 51.4, 2 changes; gate at z 40008..40012 facing west.
-- PR pending: Outposts Phase 2b part 1 (0.48.0-outposts2b1; 0.44.0 to 0.47.0 went to Religion 2a and
-  Capitals 1). Wall content and pure build rules, no block placed yet: the jar structure pack "Colony Nations
+- Merged: PR #71, Outposts Phase 2b part 1 (0.48.0-outposts2b1, merge 44bd3c7, 2026-12-07, CI green, 32 of 32 GameTests;
+  the events soak timing check failed once on a slow runner and passed on its one re-run; renumbered from 0.46.0,
+  0.44.0 to 0.47.0 went to Religion 2a and Capitals 1). Wall content and pure build rules, no block placed yet: the jar structure pack "Colony Nations
   Walls" (62 generated segment blueprints, 4 styles), `wall_styles/` data, `outpost_rules` wall fees and defense, pure
   `outpost/wall/WallBuild` (levels, build order, cost, rating, simulated day), two new lines in `outpost wall <id>`.
-  `WallBuildTest` 7 of 7; pure suite 563 of 563; CI pending. D-O48 to D-O53, R-O34 to R-O36. Part 2 (work orders,
-  paste, defense into `Settlement.defense`, repair, GameTest) is not started.
+  `WallBuildTest` 7 of 7; pure suite 563 of 563. D-O48 to D-O53, R-O34 to R-O36.
+- PR pending: Outposts Phase 2b part 2 (0.55.0-outposts2b2, PR #75; renumbered from 0.51.0: Religion PR 76 holds 0.52.0, Capitals and Religion reserved 0.53.0 and 0.54.0).
+  Simulated AI wall building: pure `outpost/WallDay` (AI raising rule, daily build from the outpost's stock then the
+  parent's, rating) run by `WorldSim` once per simulated day; the rating now enters `Settlement.defense`.
+  `WallDayTest` 6 of 6; pure suite all pass; CI pending. D-O54 to D-O56, R-O37, R-O38. Part 3 (work orders, paste,
+  real outposts' rating, repair, window rows, GameTest) is not started.
 - Next in this thread ("Build faction government modules", branch `claude/project-thread-y3grm8`): spec 05 Outposts
-  Phase 2b part 2, then Phases 3 to 5b. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the
+  Phase 2b part 3, then Phases 3 to 5b. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the
   repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread
   "Build Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package

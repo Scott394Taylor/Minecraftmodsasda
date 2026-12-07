@@ -251,6 +251,16 @@ public final class WallBuild
     public static int simulateDay(final WallPlan p, final int target, final OutpostRulesDef rules, final WallStyleDef style,
         final Map<String, Double> stock)
     {
+        return simulateDay(p, target, rules, style, List.of(stock));
+    }
+
+    /**
+     * Same, paying each material from the first stock that holds it, then the next (an outpost's own stock, then its
+     * parent's: D-O55). A piece is built only when all its materials can be paid.
+     */
+    public static int simulateDay(final WallPlan p, final int target, final OutpostRulesDef rules, final WallStyleDef style,
+        final List<Map<String, Double>> stocks)
+    {
         final WallStyleDef.Level level = style == null ? null : style.level(target);
         if (level == null || p == null || !p.ok())
         {
@@ -259,13 +269,22 @@ public final class WallBuild
         int built = 0;
         for (final int i : todo(p, target))
         {
-            if (built >= rules.wallPiecesPerDay || !affords(stock, level.materials))
+            if (built >= rules.wallPiecesPerDay || !affords(stocks, level.materials))
             {
                 break;
             }
             for (final Map.Entry<String, Double> e : level.materials.entrySet())
             {
-                stock.merge(e.getKey(), -e.getValue(), Double::sum);
+                double left = e.getValue();
+                for (final Map<String, Double> st : stocks)
+                {
+                    final double take = Math.min(left, Math.max(0, st.getOrDefault(e.getKey(), 0.0)));
+                    if (take > 0)
+                    {
+                        st.put(e.getKey(), st.getOrDefault(e.getKey(), 0.0) - take);
+                        left -= take;
+                    }
+                }
             }
             markBuilt(p, i, target);
             built++;
@@ -273,11 +292,16 @@ public final class WallBuild
         return built;
     }
 
-    private static boolean affords(final Map<String, Double> stock, final Map<String, Double> cost)
+    private static boolean affords(final List<Map<String, Double>> stocks, final Map<String, Double> cost)
     {
         for (final Map.Entry<String, Double> e : cost.entrySet())
         {
-            if (stock.getOrDefault(e.getKey(), 0.0) + 1e-9 < e.getValue())
+            double have = 0;
+            for (final Map<String, Double> st : stocks)
+            {
+                have += Math.max(0, st.getOrDefault(e.getKey(), 0.0));
+            }
+            if (have + 1e-9 < e.getValue())
             {
                 return false;
             }

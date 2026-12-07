@@ -27,6 +27,11 @@ public final class OutpostRecord
     public double paid;
     /** 0 none, 1 palisade, 2 stone, 3 towers (design 7.7; Phase 2b). */
     public int wallLevel;
+    /**
+     * Phase 2b part 2 (design 7.7): the level the wall is being raised to; above {@link #wallLevel} while building, the fee
+     * for it paid. 0 = nothing started.
+     */
+    public int wallTarget;
     /** Defense rating of design 7.8 (Phase 2b). */
     public double defense;
     /** Supply state of design section 8 (Phase 3); -1 = not yet run. */
@@ -72,6 +77,7 @@ public final class OutpostRecord
             purpose = "player";
         }
         wallLevel = Math.max(0, Math.min(3, wallLevel));
+        wallTarget = Math.max(0, Math.min(3, wallTarget));
         if (placeHutsOff == null)
         {
             placeHutsOff = new ArrayList<>();
