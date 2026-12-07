@@ -68,6 +68,23 @@ public final class MoneyLedger
         {
             return Result.INSUFFICIENT;
         }
+        if (playerFaction(state, to))
+        {
+            // Phase 1b (design 2.5): a player's treasury is physical. The money leaves the abstract world here and
+            // is delivered as emerald items to the capital colony (EconomyService); the player's books show it as in.
+            add(state, from, -amt);
+            book(state, from, Account.WORLD, amt, category, day, note == null ? "to " + to.key() : note + " to " + to.key());
+            final EconomyRecord rec = record(state);
+            final String fo = fundsOwner(state, from);
+            if (fo != null)
+            {
+                final FactionBook.DayRow r = rec.book(fo).row(day);
+                r.toFactions = MathUtil.round2(r.toFactions + amt);
+            }
+            rec.book(to.id()).row(day).in.merge(category.id(), amt, Double::sum);
+            Dues.payout(state, to.id(), amt);
+            return Result.OK;
+        }
         // The receiving purse gets its lazy refill before it is credited, so the refill is not lost.
         if (to.kind() == Account.Kind.TOWN)
         {
@@ -149,6 +166,17 @@ public final class MoneyLedger
             }
             case WORLD -> null;
         };
+    }
+
+    /** A player's faction treasury (physical since Phase 1b, design 2.5). */
+    public static boolean playerFaction(final WorldState state, final Account a)
+    {
+        if (a == null || a.kind() != Account.Kind.FACTION)
+        {
+            return false;
+        }
+        final Nation n = state.nation(a.id());
+        return n != null && !n.isAi();
     }
 
     /** The faction an account belongs to: a treasury's faction, or the faction holding a town; else null. */

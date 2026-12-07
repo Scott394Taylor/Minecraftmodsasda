@@ -42,4 +42,27 @@ public record Account(Kind kind, String id)
             case WORLD -> "w";
         };
     }
+
+    /** The account a {@link #key()} names; null if malformed. */
+    public static Account parse(final String key)
+    {
+        if (key == null)
+        {
+            return null;
+        }
+        if (key.equals("w"))
+        {
+            return WORLD;
+        }
+        if (key.length() > 2 && key.charAt(1) == ':')
+        {
+            return switch (key.charAt(0))
+            {
+                case 'f' -> faction(key.substring(2));
+                case 't' -> town(key.substring(2));
+                default -> null;
+            };
+        }
+        return null;
+    }
 }

@@ -40,6 +40,35 @@ public final class EconomyRecord
     public Map<String, Long> lastBankruptDay = new LinkedHashMap<>();
     /** Last day the dawn step ran. */
     public long lastDawn = -1;
+    // Phase 1b (design 2.5): player factions
+    /** What player factions owe, paid by a player action. */
+    public List<com.aexm.colonynations.economy.treasury.Due> dues = new ArrayList<>();
+    public long nextDue = 1;
+    /** Per player faction: emeralds paid to it, waiting to be delivered as items. */
+    public Map<String, Double> payouts = new LinkedHashMap<>();
+    /** Per player faction: its emeralds as last counted (only ever counted where the chunks were already loaded). */
+    public Map<String, PlayerCount> counts = new LinkedHashMap<>();
+
+    /** One count of a player faction's physical treasury. */
+    public static final class PlayerCount
+    {
+        public int emeralds;
+        public long day;
+        /** Game time of the count. */
+        public long time;
+
+        public PlayerCount()
+        {
+        }
+
+        public PlayerCount(final int emeralds, final long day, final long time)
+        {
+            this.emeralds = emeralds;
+            this.day = day;
+            this.time = time;
+        }
+    }
+
     /** Bankruptcies found since the server last posted BankruptcyEvents (not saved). */
     public transient List<com.aexm.colonynations.economy.treasury.Bankruptcy.Notice> notices = new ArrayList<>();
     /** Arrears written off since the record started (design 2.7), for the report. */
@@ -79,5 +108,10 @@ public final class EconomyRecord
         if (lastBankruptDay == null) lastBankruptDay = new LinkedHashMap<>();
         if (changed == null) changed = new LinkedHashMap<>();
         if (notices == null) notices = new ArrayList<>();
+        if (dues == null) dues = new ArrayList<>();
+        dues.removeIf(d -> d == null || d.id == null || d.faction == null || d.creditor == null || d.category == null);
+        if (payouts == null) payouts = new LinkedHashMap<>();
+        if (counts == null) counts = new LinkedHashMap<>();
+        counts.values().removeIf(java.util.Objects::isNull);
     }
 }
