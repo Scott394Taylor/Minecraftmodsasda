@@ -430,7 +430,7 @@ public final class NationsCommands
             MathUtil.round2(GovStats.target(svc.content(), n, "legitimacy", support)), MathUtil.round2(GovStats.target(svc.content(), n, "authority",
                 support)), MathUtil.round2(GovStats.target(svc.content(), n, "warSupport", support)), MathUtil.round2(support));
         final int level = n.isAi() ? GovernmentDay.aiTownHall(svc.state(), n) : Math.max(0, svc.governments().playerTownHall(n));
-        say(ctx, "colonynations.command.government.policies", st.policies.size(), Policies.slots(level),
+        say(ctx, "colonynations.command.government.policies", st.policies.size(), Policies.slots(n, level),
             st.policies.isEmpty() ? "-" : String.join(", ", st.policies));
         say(ctx, "colonynations.command.government.succession", Successions.ruleId(svc.content(), n), st.heir == null ? "-" : st.heir,
             st.lastSuccession == null ? "-" : st.lastSuccession);

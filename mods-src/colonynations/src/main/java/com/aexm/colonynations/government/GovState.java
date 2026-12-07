@@ -137,6 +137,12 @@ public final class GovState
      * rewritten each dawn by {@code religion/ReligionDay} ("stability"). Additive.
      */
     public Map<String, Double> religion = new LinkedHashMap<>();
+    /**
+     * Capitals (spec 08; docs/capitals/design.md 6.1 and 15.9): what the capital huts of a player faction's capital give,
+     * rewritten each dawn by {@code core/CapitalHutDay} (keys of {@code capital/HutEffects}: "authority", "legitimacy" as
+     * stat-target shifts, "influence" per day, "envoyHaste", "policySlots"). Additive.
+     */
+    public Map<String, Double> capital = new LinkedHashMap<>();
 
     /** Fills collections a save left out. */
     public void repair()
@@ -152,6 +158,7 @@ public final class GovState
         if (mods == null) mods = new ArrayList<>();
         if (stance == null) stance = new LinkedHashMap<>();
         if (religion == null) religion = new LinkedHashMap<>();
+        if (capital == null) capital = new LinkedHashMap<>();
         mods.removeIf(m -> m == null || m.key == null);
     }
 }

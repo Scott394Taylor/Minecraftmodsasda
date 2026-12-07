@@ -94,7 +94,7 @@ public final class CapitalService
         com.aexm.colonynations.capital.Mitma.settings = com.aexm.colonynations.capital.Mitma.Settings.defaults();
     }
 
-    /** Dawn, before the faction day: player settlements read from their colonies, then the records refreshed. */
+    /** Dawn, before the faction day: player settlements read from their colonies, the records refreshed, the capital huts read. */
     static void beforeFactionDay(final NationsService svc)
     {
         final Capitals.Settings set = Capitals.settings;
@@ -111,6 +111,8 @@ public final class CapitalService
                 ColonyNations.LOGGER.debug("[colonynations] capital of {} confirmed: the selection window closed", n.name);
             }
         }
+        // Phase 4 part 2 (design 6.1): what the capital huts give, before the government day reads it.
+        CapitalHutDay.run(svc);
         svc.markDirty();
     }
 

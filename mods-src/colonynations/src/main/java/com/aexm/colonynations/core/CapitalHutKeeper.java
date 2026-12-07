@@ -103,6 +103,7 @@ public final class CapitalHutKeeper
         SENT.clear();
         preview = null;
         takenDown = 0;
+        CapitalHutDay.clear();
     }
 
     /** Settings: Capitals on and {@code capitals.capitalHuts} on (each tick, from {@code CapitalService.applySettings}). */
@@ -223,6 +224,8 @@ public final class CapitalHutKeeper
         {
             previewTick(svc);
         }
+        // Phase 4 part 2: the Luxury Workshop's happiness modifier, once a minute.
+        CapitalHutDay.tick(svc);
     }
 
     // ------------------------------------------------------------------------------------------------ preview

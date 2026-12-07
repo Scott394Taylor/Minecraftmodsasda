@@ -1115,6 +1115,11 @@ public final class GovernmentService
                 status = checkWall(player, self, q.length > 2 ? q[2] : "");
                 page = "outposts";
             }
+            case "capital_festival" -> {
+                // Capitals Phase 4 part 2 (design 6.1, D-C48): the Feast Hall's festival.
+                status = CapitalHutDay.holdFestival(service, player, self);
+                page = "overview";
+            }
             case "reserve" -> {
                 if (self.gov != null)
                 {
@@ -1265,7 +1270,7 @@ public final class GovernmentService
             if (NationsConfig.governmentDay().policies())
             {
                 left.add(Row.button(Component.translatable("colonynations.gov.menu.policies", String.valueOf(self.gov.policies.size()),
-                    String.valueOf(Policies.slots(level))), "gov:policies", open));
+                    String.valueOf(Policies.slots(self, level))), "gov:policies", open));
                 left.add(Row.button(Component.translatable("colonynations.gov.menu.delegation"), "gov:delegation", open));
             }
             final GovState gs = self.gov;
@@ -1534,6 +1539,8 @@ public final class GovernmentService
         if (capitalRow != null)
         {
             rows.add(Row.line(capitalRow, NationsViewPayload.GOOD));
+            // Capitals Phase 4 part 2 (design 15.9): what the capital huts give, and the Feast Hall's festival.
+            CapitalHutDay.rows(service, rows, colony, self);
         }
         rows.add(Row.line(Component.translatable("colonynations.gov.stats", fmt(st.stability), fmt(st.legitimacy), fmt(st.authority)), NationsViewPayload.HEADER));
         rows.add(Row.line(Component.translatable("colonynations.gov.stats2", fmt(st.influence), fmt(st.warSupport))));
@@ -1803,7 +1810,7 @@ public final class GovernmentService
             return;
         }
         final int level = townHallLevel(colony);
-        rows.add(Row.line(Component.translatable("colonynations.gov.policies.slots", String.valueOf(Policies.slots(level)), String.valueOf(level),
+        rows.add(Row.line(Component.translatable("colonynations.gov.policies.slots", String.valueOf(Policies.slots(self, level)), String.valueOf(level),
             fmt(st.influence), fmt2(GovStats.influencePerDay(content(), self)))));
         final double approval = Policies.approval(content(), self, "");
         rows.add(Row.line(Component.translatable("colonynations.gov.policies.approval", fmt(st.authority), approval >= 1
