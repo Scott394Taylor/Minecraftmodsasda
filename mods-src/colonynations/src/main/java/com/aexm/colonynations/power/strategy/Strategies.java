@@ -41,8 +41,17 @@ public final class Strategies
         /* the observer has an ally or defensive-pact partner, or a contact that also feels this threat */
         boolean partners,
         /* another faction, closer to the target, also feels it as a significant threat */
-        boolean othersExposed)
+        boolean othersExposed,
+        /* how far the target runs ahead of every other faction the observer knows, 0..1 (D-P40; {@link #runaway}) */
+        double runaway)
     {
+        /** A situation without a runaway leader (Phase 3a's terms). */
+        public Situation(final double threat, final boolean threatPair, final double power, final double proximity, final double intent,
+                         final double ownBop, final double perceivedBop, final double distraction, final boolean partners,
+                         final boolean othersExposed)
+        {
+            this(threat, threatPair, power, proximity, intent, ownBop, perceivedBop, distraction, partners, othersExposed, 0);
+        }
     }
 
     /** "Very weak" (Walt: very weak states bandwagon): 0 below weakFrom, 1 from weakFull, linear between. */
@@ -65,6 +74,24 @@ public final class Strategies
         return clamp01((ownBop / perceivedBop - s.hegemonyFrom) / (s.hegemonyFull - s.hegemonyFrom));
     }
 
+    /**
+     * Runaway leader (D-P40; spec 04 section 4 "A runaway leader (BoP far above others)"): how far the target, at
+     * {@code perceivedBop}, runs ahead of {@code rival}, the strongest other faction the observer knows (itself included):
+     * 0 below runawayFrom x, 1 from runawayFull x. 0 when the rule is off (runawayFrom 0).
+     */
+    public static double runaway(final ThreatDef.StrategySettings s, final double perceivedBop, final double rival)
+    {
+        if (s.runawayFrom <= 0 || perceivedBop <= 0)
+        {
+            return 0;
+        }
+        if (rival <= 0)
+        {
+            return 1;
+        }
+        return clamp01((perceivedBop / rival - s.runawayFrom) / (s.runawayFull - s.runawayFrom));
+    }
+
     /** Own BoP low: 1 at 0, 0 from lowBop. */
     public static double lowBop(final ThreatDef.StrategySettings s, final double ownBop)
     {
@@ -84,7 +111,9 @@ public final class Strategies
         final double w = weakness(s, x.power());
         final double p = x.proximity();
         final EnumMap<Strategy, Double> f = new EnumMap<>(Strategy.class);
-        f.put(Strategy.BALANCE, t * (1 - w) * ((1 - s.partnerShare) + s.partnerShare * (x.partners() ? 1 : 0)));
+        // D-P40: a runaway leader is balanced against by its runaway factor (the larger of it and the threat toward a threat)
+        final double pull = x.threatPair() ? Math.max(t, x.runaway()) : x.runaway();
+        f.put(Strategy.BALANCE, pull * (1 - w) * ((1 - s.partnerShare) + s.partnerShare * (x.partners() ? 1 : 0)));
         f.put(Strategy.BANDWAGON, t * Math.max(w, 0.5 * lowBop(s, x.ownBop())) * (0.5 + 0.5 * p));
         f.put(Strategy.BUCK_PASS, x.othersExposed() ? t * (1 - p) : 0.0);
         f.put(Strategy.OPPORTUNIST, p * clamp01(x.distraction()) * advantage(x.power()));
@@ -158,6 +187,24 @@ public final class Strategies
     public static EnumSet<Strategy> candidates(final boolean threatPair)
     {
         return threatPair ? EnumSet.allOf(Strategy.class) : EnumSet.of(Strategy.OPPORTUNIST, Strategy.HEGEMONIC);
+    }
+
+    /**
+     * The candidates of a pair: every strategy toward a threat; toward a faction that is no threat, Opportunist and
+     * Hegemonic when it is an opportunity and Balance when it is a runaway leader (D-P40).
+     */
+    public static EnumSet<Strategy> candidates(final boolean threatPair, final boolean opportunity, final boolean runaway)
+    {
+        if (threatPair)
+        {
+            return EnumSet.allOf(Strategy.class);
+        }
+        final EnumSet<Strategy> out = opportunity ? EnumSet.of(Strategy.OPPORTUNIST, Strategy.HEGEMONIC) : EnumSet.noneOf(Strategy.class);
+        if (runaway)
+        {
+            out.add(Strategy.BALANCE);
+        }
+        return out;
     }
 
     /** The highest score (ties: the earlier strategy in {@link Strategy} order); null when there is no candidate. */

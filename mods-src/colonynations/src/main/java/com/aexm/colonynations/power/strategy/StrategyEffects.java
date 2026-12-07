@@ -261,7 +261,8 @@ public final class StrategyEffects
 
     /**
      * Shared threat per pair of factions (key {@link Relation#key}): the largest min(threat to x, threat to y) over every
-     * faction both feel as a significant or severe threat (design 13.3).
+     * faction both feel as a significant or severe threat (design 13.3), or that both balance against as a runaway leader
+     * (D-P40, design 12.6).
      */
     public static Map<String, Double> sharedThreats(final WorldState state)
     {
@@ -287,7 +288,57 @@ public final class StrategyEffects
                 }
             }
         }
+        final Map<String, List<StrategyRecord>> byTarget = new HashMap<>();
+        for (final StrategyRecord r : state.strategies.values())
+        {
+            if (balancesRunaway(r))
+            {
+                byTarget.computeIfAbsent(r.target, k -> new ArrayList<>()).add(r);
+            }
+        }
+        for (final List<StrategyRecord> list : byTarget.values())
+        {
+            for (int i = 0; i < list.size(); i++)
+            {
+                for (int j = i + 1; j < list.size(); j++)
+                {
+                    final StrategyRecord x = list.get(i);
+                    final StrategyRecord y = list.get(j);
+                    out.merge(Relation.key(x.observer, y.observer), Math.min(x.threat, y.threat), Math::max);
+                }
+            }
+        }
         return out;
+    }
+
+    /**
+     * D-P40 (spec 04 section 4: "more Defensive Pacts and Alliances among others"): {@code a} and {@code b} both follow
+     * Balance toward the same third faction, so a coalition treaty between them needs one standing tier less.
+     */
+    public static boolean commonBalance(final WorldState state, final String a, final String b)
+    {
+        if (!enabled || state == null || a == null || b == null)
+        {
+            return false;
+        }
+        for (final StrategyRecord r : state.strategies.values())
+        {
+            if (r != null && a.equals(r.observer) && !b.equals(r.target) && r.strategy() == Strategy.BALANCE)
+            {
+                final StrategyRecord o = state.strategies.get(StrategyRecord.key(b, r.target));
+                if (o != null && o.strategy() == Strategy.BALANCE)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** {@code r} is Balance toward a runaway leader (D-P40): its threat counts as shared with the other factions balancing it. */
+    static boolean balancesRunaway(final StrategyRecord r)
+    {
+        return r != null && r.runaway > 0 && r.strategy() == Strategy.BALANCE;
     }
 
     /** The shared threat of one pair (0 when none). */
@@ -302,18 +353,40 @@ public final class StrategyEffects
             }
         }
         double best = 0;
-        if (mine.isEmpty())
+        if (!mine.isEmpty())
         {
-            return 0;
-        }
-        for (final ThreatRecord r : state.threats.values())
-        {
-            if (r != null && r.level >= 1 && b.equals(r.observer) && !a.equals(r.source))
+            for (final ThreatRecord r : state.threats.values())
             {
-                final Double t = mine.get(r.source);
-                if (t != null)
+                if (r != null && r.level >= 1 && b.equals(r.observer) && !a.equals(r.source))
                 {
-                    best = Math.max(best, Math.min(t, r.threat));
+                    final Double t = mine.get(r.source);
+                    if (t != null)
+                    {
+                        best = Math.max(best, Math.min(t, r.threat));
+                    }
+                }
+            }
+        }
+        // D-P40: both balance against the same runaway leader
+        final Map<String, Double> runaway = new HashMap<>();
+        for (final StrategyRecord r : state.strategies.values())
+        {
+            if (balancesRunaway(r) && a.equals(r.observer) && !b.equals(r.target))
+            {
+                runaway.put(r.target, r.threat);
+            }
+        }
+        if (!runaway.isEmpty())
+        {
+            for (final StrategyRecord r : state.strategies.values())
+            {
+                if (balancesRunaway(r) && b.equals(r.observer) && !a.equals(r.target))
+                {
+                    final Double t = runaway.get(r.target);
+                    if (t != null)
+                    {
+                        best = Math.max(best, Math.min(t, r.threat));
+                    }
                 }
             }
         }

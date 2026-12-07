@@ -929,7 +929,8 @@ class FactionSoakTest
      * large economic head start (2,000 emeralds and 60 more people in its capital on day 0), territory on, three seeds.
      * The merchant republic gets it first, each seed once without and once with the Balance of Power pipeline; then the
      * sultanate, its neighbour with a land-hungry expansion tier, with the pipeline. Reports whether a balancing
-     * coalition forms against the leader, the strategies chosen, wars, treaties and the pipeline's cost.
+     * coalition forms against the leader, the strategies chosen, wars, treaties and the pipeline's cost; asserts that the
+     * far-ahead merchant republic draws Balance (the runaway-leader rule, D-P40, design 12.6).
      */
     @Test
     void twoHundredDaysBalanceOfPowerWithAHeadStart()
@@ -974,6 +975,10 @@ class FactionSoakTest
             hostile[2]);
         System.out.printf("[power-soak] merchant republic ahead: %s%n", merchants);
         System.out.printf("[power-soak] sultanate ahead: %s%n", sultanate);
+        // D-P40 (Scott 2026-12-07, "Add a runaway-leader rule"): the distant, peaceful merchant republic, far ahead at the
+        // start, now draws Balance (it drew none before the rule)
+        assertTrue(merchants.getOrDefault("strategy-days toward the leader:balance", 0.0) > 0,
+            "nobody balanced against the far-ahead merchant republic: " + merchants);
     }
 
     /** Sums the soak's power counters over seeds; worst, most and highest keep the maximum, last-day and day-1 values the last seed's. */

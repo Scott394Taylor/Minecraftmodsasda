@@ -79,10 +79,30 @@ public final class ProposalEvaluator
 
         /** Neediest resource share of the evaluating nation's capital, 0..1. */
         double neediest();
+
+        /**
+         * Both sides balance against the same third faction (Balance of Power, D-P40): the treaties in
+         * {@code threat_coefficients effects.coalition.relief} need one standing tier less.
+         */
+        default boolean commonBalance()
+        {
+            return false;
+        }
     }
 
     private ProposalEvaluator()
     {
+    }
+
+    /** The standing a treaty needs: its own, one tier lower for a coalition treaty between factions balancing the same target (D-P40). */
+    public static Standing required(final TreatyDef treaty, final Content content, final Context ctx)
+    {
+        final Standing need = Standing.byId(treaty.requiresStanding);
+        if (need.ordinal() > 0 && content != null && content.threat().effects.coalition.relief.contains(treaty.id) && ctx.commonBalance())
+        {
+            return Standing.values()[need.ordinal() - 1];
+        }
+        return need;
     }
 
     public static Result evaluate(final Nation evaluator, final TreatyDef treaty, final Relation relation, final long day,
@@ -136,7 +156,7 @@ public final class ProposalEvaluator
         {
             return refuse(Reason.ASSEMBLY, threshold);
         }
-        if (!standing.atLeast(Standing.byId(treaty.requiresStanding)))
+        if (!standing.atLeast(required(treaty, content, ctx)))
         {
             return refuse(Reason.STANDING_TOO_LOW, threshold);
         }

@@ -373,6 +373,153 @@ class StrategyTest
         assertEquals(0.6, rec.score, 1e-9, "0.6 x 1 x clamp(2 x (1 - 0.444)) = 0.6, monarchy opportunist weight 1");
     }
 
+    /** D-P40: the runaway factor, 0 below 1.5 x the strongest other faction, 1 from 2.5 x, off at runawayFrom 0. */
+    @Test
+    void theRunawayFactorGrowsFromOneAndAHalfToTwoAndAHalfTimes()
+    {
+        assertEquals(1.5, S.runawayFrom, 1e-9);
+        assertEquals(2.5, S.runawayFull, 1e-9);
+        assertEquals(0, Strategies.runaway(S, 59, 40), 1e-9, "1.475 x");
+        assertEquals(0.5, Strategies.runaway(S, 80, 40), 1e-9, "2 x");
+        assertEquals(1, Strategies.runaway(S, 120, 40), 1e-9, "3 x");
+        assertEquals(1, Strategies.runaway(S, 10, 0), 1e-9, "nobody else has any power");
+        assertEquals(0, Strategies.runaway(S, 0, 0), 1e-9);
+        // Balance fit toward a leader that is no threat: the runaway factor alone, so the pull grows smoothly from 1.5 x
+        assertEquals(0.6, Strategies.fits(S, new Strategies.Situation(0.4, false, 0.75, 0, 0, 30, 90, 0, false, false, 1.0)).get(Strategy.BALANCE),
+            1e-9, "1.0 x (1 - 0) x 0.6");
+        assertEquals(0.15, Strategies.fits(S, new Strategies.Situation(0.4, false, 0.75, 0, 0, 30, 90, 0, false, false, 0.25)).get(Strategy.BALANCE),
+            1e-9, "0.25 x 0.6, not the threat 0.4");
+        assertEquals(0, Strategies.fits(S, new Strategies.Situation(0.4, false, 0.75, 0, 0, 30, 90, 0, false, false)).get(Strategy.BALANCE),
+            1e-9, "no runaway leader, no threat: no Balance");
+        // toward a threat: the larger of the threat and the runaway factor
+        assertEquals(0.3, Strategies.fits(S, new Strategies.Situation(0.5, true, 0.75, 0, 0, 30, 90, 0, false, false, 0.25)).get(Strategy.BALANCE),
+            1e-9, "0.5 x 0.6");
+        assertEquals(0.6, Strategies.fits(S, new Strategies.Situation(0.5, true, 0.75, 0, 0, 30, 90, 0, false, false, 1.0)).get(Strategy.BALANCE),
+            1e-9, "1.0 x 0.6");
+        final double from = S.runawayFrom;
+        try
+        {
+            S.runawayFrom = 0;
+            assertEquals(0, Strategies.runaway(S, 120, 40), 1e-9, "switched off");
+        }
+        finally
+        {
+            S.runawayFrom = from;
+        }
+    }
+
+    /**
+     * D-P40 (Scott 2026-12-07, spec 04 section 4 "A runaway leader (BoP far above others): Balancing coalition forms
+     * against it"): a far-ahead faction draws Balance even when it is distant and peaceful, its balancers share it as a
+     * common threat, and a pact between two of them makes a coalition.
+     */
+    @Test
+    void aRunawayLeaderDrawsBalanceEvenWhenDistantAndPeaceful()
+    {
+        final WorldState s = new WorldState();
+        nation(s, "a", "monarchy", 30);
+        final Nation lead = nation(s, "b", "monarchy", 90);
+        nation(s, "c", "monarchy", 30);
+        // a and c each know b (90: 3 x the strongest other, runaway 1) and each other; b is distant (proximity 0) and
+        // peaceful (intent 0): threat 0.30 x 0.75 = 0.225, low
+        final ThreatRecord ab = threat("a", "b", 0.225, 0, 0.75, 0, 0, 90);
+        final ThreatRecord ac = threat("a", "c", 0.15, 0, 0.5, 0, 0, 30);
+        run(s, 10, ab, ac);
+        StrategyRecord rec = s.strategies.get(StrategyRecord.key("a", "b"));
+        assertNotNull(rec, "a balances against the runaway leader");
+        assertEquals("balance", rec.strategy);
+        assertFalse(rec.threatPair);
+        assertEquals(1.0, rec.runaway, 1e-9);
+        assertFalse(rec.protector, "power ratio 0.75: not very weak");
+        assertEquals(List.of("balance"), List.copyOf(rec.scores.keySet()), "toward a leader that is no threat, Balance is the only candidate");
+        assertEquals(1.5 * 1.0 * 0.6, rec.score, 1e-9, "monarchy weight 1.5 x runaway 1 x (1 - 0) x 0.6 (no partners)");
+        assertNull(s.strategies.get(StrategyRecord.key("a", "c")), "an equal is neither a threat nor a runaway leader");
+        // the save keeps the factor
+        final WorldState back = WorldStateJson.read(WorldStateJson.write(s), m -> { });
+        assertEquals(1.0, back.strategies.get(StrategyRecord.key("a", "b")).runaway, 1e-9);
+        // only the target known: a stronger neighbour, not the leader of a field
+        s.strategies.clear();
+        run(s, 11, ab);
+        assertTrue(s.strategies.isEmpty());
+        // 1.4 x the next strongest: not far enough ahead
+        s.power.get("c").bop = 64;
+        run(s, 12, ab, threat("a", "c", 0.2, 0, 64.0 / 94, 0, 0, 64));
+        assertTrue(s.strategies.isEmpty());
+        // 2 x: runaway 0.5, Balance 1.5 x 0.5 x 0.6 = 0.45
+        s.power.get("c").bop = 45;
+        run(s, 13, ab, threat("a", "c", 0.2, 0, 45.0 / 75, 0, 0, 45));
+        assertEquals(0.45, s.strategies.get(StrategyRecord.key("a", "b")).score, 1e-9);
+        // a contact that also sees b as a runaway leader is a partner: x 1.0
+        s.power.get("c").bop = 30;
+        s.relationOrCreate("a", "c");
+        run(s, 14, ab, ac, threat("c", "b", 0.225, 0, 0.75, 0, 0, 90), threat("c", "a", 0.15, 0, 0.5, 0, 0, 30));
+        rec = s.strategies.get(StrategyRecord.key("a", "b"));
+        assertEquals(1.5, rec.score, 1e-9, "1.5 x 1 x 1.0 with partners");
+        assertEquals("balance", s.strategies.get(StrategyRecord.key("c", "b")).strategy);
+        // both balance against b: they share it as a common threat (its threat to each, 0.225), so a pact is worth more
+        assertEquals(0.225, StrategyEffects.sharedThreat(s, "a", "c"), 1e-9);
+        assertEquals(0.225, StrategyEffects.sharedThreats(s).get(com.aexm.colonynations.diplomacy.Relation.key("a", "c")), 1e-9);
+        assertEquals(0, StrategyEffects.sharedThreat(s, "a", "b"), 1e-9, "the leader shares nothing with its balancers");
+        // they balance against the same faction, so a defensive pact or an alliance between them needs one standing tier
+        // less (Cordial, Friendly); other treaties do not
+        assertTrue(StrategyEffects.commonBalance(s, "a", "c"));
+        assertFalse(StrategyEffects.commonBalance(s, "a", "b"));
+        final com.aexm.colonynations.diplomacy.ProposalEvaluator.Context common = new com.aexm.colonynations.diplomacy.ProposalEvaluator.Context()
+        {
+            @Override
+            public boolean hasTreaty(final String type)
+            {
+                return false;
+            }
+
+            @Override
+            public boolean modLoaded(final String modId)
+            {
+                return true;
+            }
+
+            @Override
+            public double neediest()
+            {
+                return 0;
+            }
+
+            @Override
+            public boolean commonBalance()
+            {
+                return StrategyEffects.commonBalance(s, "a", "c");
+            }
+        };
+        assertEquals(com.aexm.colonynations.diplomacy.Standing.CORDIAL,
+            com.aexm.colonynations.diplomacy.ProposalEvaluator.required(C.treaties.get("defensive_pact"), C, common));
+        assertEquals(com.aexm.colonynations.diplomacy.Standing.FRIENDLY,
+            com.aexm.colonynations.diplomacy.ProposalEvaluator.required(C.treaties.get("alliance"), C, common));
+        assertEquals(com.aexm.colonynations.diplomacy.Standing.NEUTRAL,
+            com.aexm.colonynations.diplomacy.ProposalEvaluator.required(C.treaties.get("non_aggression"), C, common), "not a coalition treaty");
+        // with a defensive pact between them, they form a coalition against b
+        treaty(s, "defensive_pact", "a", "c");
+        Coalitions.run(s, C, 14);
+        assertEquals(1, Coalitions.against(s, "b").size());
+        assertEquals(List.of("a", "c"), Coalitions.against(s, "b").get(0).members);
+        // a strong peaceful player is balanced against the same way
+        lead.kind = com.aexm.colonynations.nation.NationKind.PLAYER;
+        run(s, 15, ab, ac);
+        assertEquals("balance", s.strategies.get(StrategyRecord.key("a", "b")).strategy);
+        // the rule switched off (runawayFrom 0): nothing toward a distant, peaceful leader
+        final double from = S.runawayFrom;
+        try
+        {
+            S.runawayFrom = 0;
+            s.strategies.clear();
+            run(s, 16, ab, ac);
+            assertTrue(s.strategies.isEmpty());
+        }
+        finally
+        {
+            S.runawayFrom = from;
+        }
+    }
+
     /** Design section 12.5: every AI faction's pairs each dawn, after the threats, for 60 factions. */
     @Test
     void sixtyFactionsCostLittle()

@@ -71,6 +71,8 @@
     "lowBop": 40,
     "hegemonyFrom": 1.5,
     "hegemonyFull": 3.0,
+    "runawayFrom": 1.5,
+    "runawayFull": 2.5,
     "neighbour": 0.3,
     "opportunityMin": 0.25,
     "partnerShare": 0.4,
@@ -132,7 +134,11 @@
       "tributeMax": 20
     },
     "coalition": {
-      "minMembers": 2
+      "minMembers": 2,
+      "relief": [
+        "defensive_pact",
+        "alliance"
+      ]
     }
   }
 }

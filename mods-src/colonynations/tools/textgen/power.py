@@ -57,6 +57,9 @@ THREAT = {
         "holdDays": 30, "sharpChange": 0.15, "switchMargin": 1.10,
         "weakFrom": 0.75, "weakFull": 0.90, "lowBop": 40,
         "hegemonyFrom": 1.5, "hegemonyFull": 3.0,
+        # D-P40 (Scott 2026-12-07: "Add a runaway-leader rule"; spec 04 section 4 table): the 1.5x onset and 2.5x full
+        # pull are game balance.
+        "runawayFrom": 1.5, "runawayFull": 2.5,
         "neighbour": 0.30, "opportunityMin": 0.25, "partnerShare": 0.4, "falling": 0.5,
         "leaderMin": 0.6, "leaderMax": 1.6,
         # Phase 3b: spec 04 section 3 names the Raiding goal as a driver of Opportunist and the Hegemony goal of
@@ -74,7 +77,8 @@ THREAT = {
                      "unpaidStability": -3},
         "drive": {"offensive": 0.15, "seclusion": -0.15, "aligned": -0.05, "min": 0.8, "max": 1.2},
         "bandwagon": {"legitimacy": -5, "tributeDays": 30, "tributeShare": 0.05, "tributeMax": 20},
-        "coalition": {"minMembers": 2},
+        # D-P40: factions balancing against the same target sign these one standing tier sooner (game balance).
+        "coalition": {"minMembers": 2, "relief": ["defensive_pact", "alliance"]},
     },
 }
 
@@ -280,6 +284,7 @@ LANG = {
     "colonynations.command.power.submission": "  lord: %1$s; vassals: %2$s; tribute treaties as lord: %3$s, as payer: %4$s",
     "colonynations.command.power.pair_threat": "a threat",
     "colonynations.command.power.pair_opportunity": "an opportunity",
+    "colonynations.command.power.pair_runaway": "a runaway leader",
 }
 
 

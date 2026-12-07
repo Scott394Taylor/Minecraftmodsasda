@@ -455,6 +455,9 @@ public final class DiplomacyGameTests
                 // Balance of Power Phase 3c (docs/power/design.md section 14.2): a treaty of submission adds the lord's
                 // or the payer's value
                 terms += Subordination.value(state, content, ai, self, def);
+                // ... and goals, shared threats and strategies (Phase 3b, design 13.3; a runaway leader, D-P40) as Diplomacy.evaluate adds them
+                terms += com.aexm.colonynations.faction.Goals.treatyValue(state, content, ai, self)
+                    + com.aexm.colonynations.power.strategy.StrategyEffects.treatyValue(state, content, ai, self, def);
                 final GovernmentDef gov = content.governments.get(ai.government);
                 final double threshold = (gov == null ? 6.0 : gov.acceptanceThreshold) * NationsConfig.AGGRESSIVENESS.get();
                 final double relation = 0.25 * v.opinion() + 0.15 * (v.trust() - 50);

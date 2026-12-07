@@ -111,6 +111,14 @@ public final class ThreatDef
         public double hegemonyFrom = 1.5;
         /** ... and at which it is full. */
         public double hegemonyFull = 3.0;
+        /**
+         * Runaway leader (spec 04 section 4: "A runaway leader (BoP far above others): Balancing coalition forms against
+         * it"; Scott's decision D-P40, docs/power/design.md section 12.6): a faction whose estimated BoP is at least
+         * runawayFrom times the strongest other faction the observer knows (the observer included) draws Balance even when
+         * it is distant and peaceful; the pull grows to full at runawayFull times. runawayFrom 0 switches the rule off.
+         */
+        public double runawayFrom = 1.5;
+        public double runawayFull = 2.5;
         /** Proximity from which a weaker or distracted faction that is no threat is still a target (opportunity). */
         public double neighbour = 0.30;
         /** Score an opportunity (Opportunist or Hegemonic toward a faction that is no threat) needs to be chosen. */
@@ -224,6 +232,11 @@ public final class ThreatDef
     {
         /** Factions balancing against the same target, linked by alliances or defensive pacts. */
         public int minMembers = 2;
+        /**
+         * D-P40 (spec 04 section 4: "more Defensive Pacts and Alliances among others"): treaties whose required standing is
+         * one tier lower between two factions that balance against the same third faction. Empty: off.
+         */
+        public java.util.List<String> relief = new java.util.ArrayList<>(java.util.List.of("defensive_pact", "alliance"));
     }
 
     public double coefficient(final String term)
@@ -290,6 +303,7 @@ public final class ThreatDef
         if (strategy.holdDays < 0) strategy.holdDays = 30;
         if (strategy.weakFull <= strategy.weakFrom) strategy.weakFull = strategy.weakFrom + 0.15;
         if (strategy.hegemonyFull <= strategy.hegemonyFrom) strategy.hegemonyFull = strategy.hegemonyFrom + 1.5;
+        if (strategy.runawayFrom > 0 && strategy.runawayFull <= strategy.runawayFrom) strategy.runawayFull = strategy.runawayFrom + 1.0;
         if (strategy.leaderMax < strategy.leaderMin) strategy.leaderMax = strategy.leaderMin;
         if (strategy.goals == null) strategy.goals = new LinkedHashMap<>();
         if (effects == null) effects = new Effects();
@@ -310,6 +324,7 @@ public final class ThreatDef
         if (effects.bandwagon == null) effects.bandwagon = new Bandwagon();
         if (effects.coalition == null) effects.coalition = new Coalition();
         if (effects.coalition.minMembers < 2) effects.coalition.minMembers = 2;
+        if (effects.coalition.relief == null) effects.coalition.relief = new java.util.ArrayList<>();
         if (effects.bandwagon.tributeDays < 1) effects.bandwagon.tributeDays = 30;
         if (effects.drive.max < effects.drive.min) effects.drive.max = effects.drive.min;
     }
