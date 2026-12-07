@@ -299,7 +299,7 @@ public final class CapitalHutDay
         for (final HutEffects.Hut h : huts)
         {
             final double s0 = HutEffects.share(h.hut(), h.level(), h.workers());
-            rows.add(Row.line(Component.translatable("colonynations.capital.huts.hut", Component.translatable("block.colonynations." + CapitalHuts.block(h.hut())),
+            rows.add(Row.line(Component.translatable("colonynations.capital.huts.hut", Component.translatable(CapitalHuts.nameKey(h.hut(), n.government)),
                 String.valueOf(h.level()), String.valueOf(h.workers()), String.valueOf(CapitalHuts.workers(h.hut(), h.level())),
                 String.valueOf(Math.round(s0 * 100)), Component.translatable("colonynations.capital.huts.effect." + h.hut())),
                 s0 > 0 ? NationsViewPayload.PLAIN : NationsViewPayload.WARN));
@@ -332,12 +332,14 @@ public final class CapitalHutDay
             if (f != null)
             {
                 rows.add(Row.button(Component.translatable("colonynations.capital.festival.line", String.valueOf(f.food()), fmt(f.legitimacy()),
-                    fmt(f.influence())), "gov:capital_festival", Component.translatable("colonynations.capital.festival.button")));
+                    fmt(f.influence()), Component.translatable(CapitalHuts.nameKey(CapitalHuts.FEAST_HALL, n.government))), "gov:capital_festival",
+                    Component.translatable("colonynations.capital.festival.button")));
             }
             else if (share > 0)
             {
                 rows.add(Row.line(Component.translatable("colonynations.capital.festival.next",
-                    String.valueOf(Math.max(0, lastDay + HutEffects.FESTIVAL_DAYS - svc.state().day)))));
+                    String.valueOf(Math.max(0, lastDay + HutEffects.FESTIVAL_DAYS - svc.state().day)),
+                    Component.translatable(CapitalHuts.nameKey(CapitalHuts.FEAST_HALL, n.government)))));
             }
         }
     }

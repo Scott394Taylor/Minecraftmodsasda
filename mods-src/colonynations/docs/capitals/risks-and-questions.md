@@ -67,6 +67,8 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | D-C49 | "Envoys arrive 10% x L x s sooner" = travel days x (1 - 0.1 x L x s), capped at half, rounded up, at least 1 day; only for envoys sent from the capital | Reading | design 15.9 |
 | D-C50 | A level-5 Palace's extra policy slot belongs to the building, not to the day's staffing, so a policy is never dropped for one unstaffed day; it goes when the Palace or the module goes | Reading | design 15.9 |
 | D-C51 | The Palace's and Envoy Hall's housing is MineColonies' living module (with `getModuleMax` = 2 x L or L) plus the `BED` module in the same building as the worker module, the living module listed first so the sleep AI finds residents' beds (`EntityAISleep.java:167`) | Reading (ground truth) | design 15.10 |
+| D-C52 | Per-government hut names: a culture name only where the HB 21 capital-hut row names the institution, building type or office in a quote or bold term tied to a source; type terms before place names; nothing translated by us; otherwise the generic name (28 of 78 named). The generator checks each name's quoted text is still in the historical basis | Reading (Rule 1) | design 15.11 |
+| D-C53 | Four supportable names left generic: Mining Free Town Palace ("town hall" clashes with MineColonies' Town Hall hut), Shogunate Feast Hall (Hama Goten not shown as a feasting place), Merchant Republic Treasury (offices undated), Holy Lordship Palace (popol nah contested) | Reading | design 15.11 |
 
 ---
 
@@ -126,6 +128,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | R-C51 | AI factions' capitals get no hut effects: they are simulated towns with no real buildings (and a materialized AI capital has no capital huts) | accepted for Phase 4; AI governments keep their own numbers. A simulated-hut rule for AI capitals would be a new decision |
 | R-C52 | The festival reads only the capital's warehouses: food in racks elsewhere or in citizens' inventories does not count, and a capital without a warehouse cannot hold one | the refusal names the count wanted and the count found; documented on the check list (design 15.8) |
 | R-C53 | No MineColonies hut both employs and houses; a later MineColonies version could read a building's FIRST assigned-citizen module somewhere new and pick the worker list for residents, or the reverse | design 15.10 lists every reader at 1.1.1420; the GameTest checks the order on a real building; recheck when the pack updates MineColonies |
+| R-C54 | Per-government names show only on Colony Nations' pages: MineColonies' windows, the build tool and the hut items name a building by its type, and a custom name is the player's own rename field | labeled departure from design 6.1's wording; a name per government in MineColonies' windows would need the building's custom name, which the player owns |
 
 ### Generator and content
 

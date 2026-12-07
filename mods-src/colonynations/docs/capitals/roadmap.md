@@ -113,9 +113,13 @@ Split into parts (D-C37, D-C44).
 - Palace (2 x L) and Envoy Hall (L) housing: `CapitalLivingModule` and `BED` before the worker module (D-C51, R-C53).
 - GameTest 6 extended: a pasted Envoy Hall houses a resident, raises the citizen cap and hires a herald.
 
-### Phase 4 part 5
+### Phase 4 part 5 (built, VERSION, design 15.11)
 
-- `capital_huts/` data with per-government names (HB 21) shown on Colony Nations' own pages.
+- Per-government hut names from HB 21 (D-C52, D-C53) as generated lang keys, shown on Colony Nations' own pages
+  (R-C54). The rest of the `capital_huts/` data (effects, jobs, beds as data) stays in code until a datapack needs it.
+
+### Phase 4 review
+
 - Scott reviews the huts in a test world (Q-C8, design 15.8).
 
 ## Phase 5: core building system
