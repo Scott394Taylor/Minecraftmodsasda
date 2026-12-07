@@ -802,7 +802,9 @@ public final class Wars
             w.score = clampScore(w.score + OCCUPATION_PER_DAY * (w.occupied.size() - w.occupiedByDefender.size()
                 + Sieges.held(state, w, w.attacker) - Sieges.held(state, w, w.defender)));
             final long age = day - w.startDay;
-            if (age > 0 && age % s.battleInterval() == 0)
+            // Outposts Phase 3b (docs/outposts/design.md 10.3): an outpost near the defender stages the campaign.
+            final int every = com.aexm.colonynations.outpost.Staging.interval(state, content, w, s.battleInterval());
+            if (age > 0 && age % every == 0)
             {
                 out.add(engage(state, content, w, a, d, day, rng, raider));
             }
@@ -839,8 +841,9 @@ public final class Wars
 
     /**
      * An AI faction's war review: its best plan against each rival (Unfriendly or Hostile, or up to Neutral when it
-     * follows Opportunist or Hegemonic toward it; capitals in the same dimension within {@code warDistance}); the best
-     * one with D at the threshold goes ahead, first as an ultimatum.
+     * follows Opportunist or Hegemonic toward it; capitals in the same dimension within {@code warDistance}, measured
+     * from the capital or, Outposts 10.3, one of its standing outposts); the best one with D at the threshold goes ahead,
+     * first as an ultimatum.
      */
     public static News review(final WorldState state, final Content content, final Nation n, final long day, final Settings s,
                               final Diplomacy.Hostility hostility)
@@ -869,7 +872,7 @@ public final class Wars
             final Nation d = state.nation(r.other(n.id));
             final Settlement there = d == null ? null : state.settlement(d.capital);
             if (there == null || d.ended() || !d.isAi() && !s.againstPlayers() || demand(state, n.id, d.id) != null
-                || !home.dimension.equals(there.dimension) || Math.hypot(home.x - there.x, home.z - there.z) > s.warDistance())
+                || !home.dimension.equals(there.dimension) || com.aexm.colonynations.outpost.Staging.reach(state, n, home, there) > s.warDistance())
             {
                 continue;
             }

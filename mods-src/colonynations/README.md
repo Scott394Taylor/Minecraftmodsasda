@@ -301,7 +301,7 @@ AI nations of MineColonies settlements on unexplored land, with diplomacy, trade
   `congregationInfluence`, `congregationEmeralds`, `missionReviewDays`, `missionRadius`; admin commands
   `/colonynations religion missions`, `religion mission <faction> <settlement>`, `religion congregation <faction>
   <settlement>`.
-  Phase 4b (design section 19, version 0.66.0-religion4b): conquest and policies. A town occupied in a war or gained by a
+  Phase 4b (design section 19, version 0.68.0-religion4b): conquest and policies. A town occupied in a war or gained by a
   peace term counts as taken: the holder's religion and policy then decide its conversions. Under conquest conversion
   (Military Order State, optionally an Ecclesiastical Principality) conversion to the holder's religion is 4x as likely
   for 100 days (then 2x), and for those 100 days the town may rise (0.002 x the share outside the holder's faith a day,

@@ -122,7 +122,8 @@ public final class TerritoryAdjacency
     {
         final Adjacency.Counts c = counts(a, b);
         final double dist = capitalDistance.getOrDefault(BorderDay.key(a, b), CapitalPath.INFINITY);
-        final int outposts = 0; // module 05 (Outposts) is not built yet
+        // Outposts Phase 3b (design 10.2): b's standing outposts within pressureChunks of a chunk a owns.
+        final int outposts = com.aexm.colonynations.outpost.Pressure.near(svc.state(), svc.content(), b, a);
         final long day = svc.state().day;
         return new View(c, dist, outposts, traffic.perDay(a, b, day), BorderEffects.proximity(NationsConfig.adjacencyParams(), c, dist, outposts));
     }

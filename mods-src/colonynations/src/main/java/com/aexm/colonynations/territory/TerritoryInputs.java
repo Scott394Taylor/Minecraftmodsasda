@@ -135,6 +135,19 @@ public final class TerritoryInputs
         return false;
     }
 
+    /**
+     * Outposts Phase 3b (design 10.1): S = effects.influence (0.8) x the faction's drive strength for a standing outpost
+     * while the module is on; -1 for any other settlement (the tier formula applies).
+     */
+    public static double outpostStrength(final Content content, final Settlement s, final double driveStrength)
+    {
+        if (content == null || !com.aexm.colonynations.outpost.Outposts.settings.enabled() || !com.aexm.colonynations.outpost.Outposts.isOutpost(s))
+        {
+            return -1;
+        }
+        return content.outpostRules().effects.influence * driveStrength;
+    }
+
     public static List<Influence.FactionInput> build(final WorldState state, final Content content, final Influence.Params p,
                                                      final String dimension, final long day)
     {
@@ -163,7 +176,10 @@ public final class TerritoryInputs
                 {
                     continue;
                 }
-                final double strength = Influence.strength(p, s.tier.ordinal(), sid.equals(n.capital), s.population, driveStrength, stability);
+                // Outposts Phase 3b (design 10.1): an outpost is a fixed, smaller source (no tier, population or Stability term).
+                final double fixed = outpostStrength(content, s, driveStrength);
+                final double strength = fixed >= 0 ? fixed
+                    : Influence.strength(p, s.tier.ordinal(), sid.equals(n.capital), s.population, driveStrength, stability);
                 f.sources.add(new Influence.Source(sid, s.x >> 4, s.z >> 4, strength));
                 if (s.colonyId >= 0)
                 {

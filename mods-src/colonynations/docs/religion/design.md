@@ -1206,7 +1206,7 @@ off (the difference also holds the extra conversion chances the channels add). A
   every faction with an ethnic or mixed state religion is refused `no_row`). `ConversionGameTests` now also checks that
   no mission or congregation pulls on its town.
 
-## 19. Phase 4b as built (0.66.0-religion4b)
+## 19. Phase 4b as built (0.68.0-religion4b)
 
 Phase 4b finishes Phase 4: the conquest factors and the rising of 6.4, policy changes with their cost (6.3), the
 institutions `conquest_conversion` (Military Order State, S3) and `communal_autonomy` (Sultanate, S8 corrected by F231),

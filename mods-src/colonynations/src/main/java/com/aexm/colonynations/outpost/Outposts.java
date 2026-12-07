@@ -63,16 +63,24 @@ public final class Outposts
 
     /** Server config section {@code outposts} (design section 16): the spec's headline numbers. */
     public record Settings(boolean enabled, int buildingCap, int populationCap, int footprintChunks, int hubMaxLevel, double maxDistanceChunks,
-                           double minForeignChunks, int perSettlement, int extra)
+                           double minForeignChunks, int perSettlement, int extra, boolean supply, int pressureChunks)
     {
+        /** Phase 1a to 2b shape: supply on, pressure 16 chunks (design 16). */
+        public Settings(final boolean enabled, final int buildingCap, final int populationCap, final int footprintChunks, final int hubMaxLevel,
+                        final double maxDistanceChunks, final double minForeignChunks, final int perSettlement, final int extra)
+        {
+            this(enabled, buildingCap, populationCap, footprintChunks, hubMaxLevel, maxDistanceChunks, minForeignChunks, perSettlement, extra, true, 16);
+        }
+
         public static Settings defaults()
         {
-            return new Settings(true, 3, 8, 2, 3, 30, 12, 1, 1);
+            return new Settings(true, 3, 8, 2, 3, 30, 12, 1, 1, true, 16);
         }
 
         public Settings withEnabled(final boolean on)
         {
-            return new Settings(on, buildingCap, populationCap, footprintChunks, hubMaxLevel, maxDistanceChunks, minForeignChunks, perSettlement, extra);
+            return new Settings(on, buildingCap, populationCap, footprintChunks, hubMaxLevel, maxDistanceChunks, minForeignChunks, perSettlement, extra,
+                supply, pressureChunks);
         }
     }
 

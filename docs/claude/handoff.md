@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.63.0-religion4a (Religion Phase 4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 3a (0.64.0-outposts3a, PR #81, CI pending) | Spec 05 Phase 3b (effects), then 3c, 4, 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.65.0-capitals4a (Capitals Phase 4 part 1, PR #84, merge 9adf627; Outposts Phase 3a, 0.64.0-outposts3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 3b (0.67.0-outposts3b, PR #86, CI pending) | Spec 05 Phase 3c (Outpost window, panel type and icon, map marker, payload GameTest), then 4, 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -362,16 +362,23 @@ check every addon still needs.
   (4,072). `WallRepairTest` 4; pure suite 628 of 628 (sandbox 2026-12-07); the build GameTest gains survey and repair
   stages. In-game check list for Scott in outposts design 18.1. D-O61 to D-O63, R-O42, R-O43. With it Phase 2b is
   complete.
-- Open: PR #81, Outposts Phase 3a (0.64.0-outposts3a, CI pending). Supply and isolation (outposts design 8.4): pure
+- Merged: PR #81, Outposts Phase 3a (0.64.0-outposts3a, merge d98a5c2, CI green, 41 of 41 GameTests). Supply and isolation (outposts design 8.4): pure
   `outpost/Supply` runs the daily supply rule at dawn for every outpost; an outpost is cut off by the faction network or
   by 3 or more enemy chunks on the road to its parent; `OutpostCutOffEvent` when the state flips; a player faction's
   members are told. Supply line on the Government page and in `outpost info`. `SupplyTest` 5 (design 8.3 exactly); pure
   suite 633 of 633 (sandbox 2026-12-07); GameTest `OutpostSupplyGameTests#theSupplyCutOffTriggersDecline`. Roadmap row 3
   split into 3a, 3b, 3c (D-O64). D-O64 to D-O68, R-O44, R-O45.
+- Open: PR #86, Outposts Phase 3b (0.67.0-outposts3b, CI pending; 0.65.0 and 0.66.0 are Capitals PR #84 and Religion
+  PR #85, both open). Effects (outposts design 10.1, 10.2, 10.3, 10.5): an outpost is a fixed influence source (0.8 x
+  drive strength); outposts within 16 chunks of another faction's chunks fill the outposts term of its threat (offense)
+  and border proximity (pure `outpost/Pressure`); war reach is measured from the nearest outpost and an outpost within
+  30 chunks of the defender makes engagements every 4 days instead of 5 (pure `outpost/Staging`); the Faction panel
+  shows the outpost count. `EffectsTest` 6 (design 10.2 worked example); pure suite 664 of 664 (sandbox 2026-12-07); no
+  new GameTest. D-O70 to D-O74, R-O46, R-O47.
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): no thread reserves version numbers any more;
   each PR takes the next free minor on `main` when it merges `main` before its final CI.
 - Next in this thread ("Build faction government modules", branch `claude/project-thread-y3grm8`): spec 05 Outposts
-  Phase 3b (effects), then 3c, 4, 5a and 5b. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the
+  Phase 3c (Outpost window, panel type and icon, map marker, payload GameTest, design 6 step 3), then 4, 5a and 5b. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the
   repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread
   "Build Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package
@@ -494,7 +501,7 @@ check every addon still needs.
   `missionReviewDays`, `missionRadius`; commands `religion missions|mission|congregation`. `ReligionService.applySettings`
   now takes the `NationsService`. Tests `MissionsTest` (10; missions step 0.19 to 0.26 ms a day for 60 factions);
   GameTests `MissionGameTests` (batch `colonynations_mission`, X 292000). D-R38, R-R37..R-R40.
-- Religion Phase 4b (0.66.0-religion4b; religion design section 19): pure `religion/Conquests`: taken settlements in
+- Religion Phase 4b (0.68.0-religion4b; religion design section 19): pure `religion/Conquests`: taken settlements in
   `ReligionRecord.conquests` (occupation seen daily from running wars, cession through `Cession.LISTENERS`, first day of
   the same holder kept, dropped when no longer held), the holder (occupier, else the faction) decides the religion and
   policy of conversions (`ReligionDay.Conversion` carries them), `conquest_conversion` P_to 4.0 for `conquestDays` (100)
