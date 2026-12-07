@@ -439,7 +439,7 @@ check every addon still needs.
   Tests `ServicesTest` (6), pure suite 603/603; GameTest `ServiceGameTests` (batch `colonynations_service`, X 286000
   Z 50000). New D-R34..D-R36, R-R30, R-R31; R-R32 (a 10-hour festival kept the toolsandplanting farmer at the service all
   day; that test pins its village to no services through `ServiceKeeper.testToday`).
-- Religion Phase 3 (0.54.0-religion3; religion design section 17): pure `religion/Spread`: p = min(1, base 0.01 x K x
+- Religion Phase 3 (0.58.0-religion3; religion design section 17): pure `religion/Spread`: p = min(1, base 0.01 x K x
   (1 - d/100) x C x H x P), K = x_b u_b + border pull max over foreign factions of 0.5 u_b sigma e^(-dist/300) (within 600
   blocks or a shared Territory border), policy P table, one draw over all targets; `simulated` (stochastic rounding per
   pair, converts join at 30), `migrated` (hook in `faction/Network.migrate`, weighted draw). `ReligionDay.convertReal`:

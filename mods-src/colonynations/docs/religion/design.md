@@ -984,7 +984,7 @@ the institution or without a temple. Example (`ServicesTest`): a Pharaonic town 
   ends nobody is left in a service state within 600 ticks, every factor is back to 1 and the clergy keeps the job.
   Only unemployed citizens walk in this test (R-R31).
 
-## 17. Phase 3 as built (0.54.0-religion3)
+## 17. Phase 3 as built (0.58.0-religion3)
 
 Phase 3 makes people change religion: contact inside a town, the pull of a neighbouring faction across the border, and
 migrants who take their religion with them (sections 7.1 and 7.4). Missions, congregations, the conquest factors of 6.4,

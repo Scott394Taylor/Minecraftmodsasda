@@ -667,7 +667,7 @@ paths:
   GameTest `ServiceGameTests` (batch `colonynations_service`, X 286000 Z 50000). R-R30 (MineColonies update risk), R-R31.
   R-R32: a 10-hour festival keeps adherents at the service nearly all day; GameTests that wait on real workers over a day
   pin their colony to no services (`ServiceKeeper.testToday = Map.of(id, Services.Today.NONE)`, null at the end).
-- Religion Phase 3 (0.54.0-religion3; religion design section 17): pure `religion/Spread` (p = min(1, base x K x
+- Religion Phase 3 (0.58.0-religion3; religion design section 17): pure `religion/Spread` (p = min(1, base x K x
   (1 - d/100) x C x H x P); K = share x u + border pull, max over foreign factions of 0.5 u sigma e^(-dist/300) within
   `conversionBorderRadius` 600 or across a shared Territory border; policy table design 17.1; one draw over all targets),
   simulated towns by stochastic rounding (converts join at 30), migrants via one line in `faction/Network.migrate`
