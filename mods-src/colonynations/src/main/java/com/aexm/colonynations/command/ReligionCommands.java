@@ -3,12 +3,15 @@ package com.aexm.colonynations.command;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.DiplomacyService;
 import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.core.RealColonies;
 import com.aexm.colonynations.core.ReligionService;
+import com.aexm.colonynations.core.ServiceKeeper;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
 import com.aexm.colonynations.religion.ReligionRecord;
+import com.aexm.colonynations.religion.Services;
 import com.aexm.colonynations.settlement.Settlement;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -148,6 +151,39 @@ public final class ReligionCommands
             say(ctx, v.clergy().isEmpty() ? "colonynations.command.religion.temple_empty" : "colonynations.command.religion.temple",
                 v.level(), who);
         }
+        // Phase 2b part 2: a real colony's services today and its adherents' happiness factor (design section 16).
+        final Services.Today today = Services.today(svc.state(), svc.content(), Religion.settings, s);
+        if (today.religion() != null && s.state == com.aexm.colonynations.settlement.SettlementState.REAL && !ServiceKeeper.hookActive())
+        {
+            say(ctx, "colonynations.command.religion.services_unhooked");
+        }
+        else if (today.religion() != null)
+        {
+            final Services.Window w = today.window();
+            final String plain = String.format(Locale.ROOT, "%.2f", Services.factor(today, false));
+            final String relief = String.format(Locale.ROOT, "%.2f", Services.factor(today, true));
+            if (w.share() > 0)
+            {
+                say(ctx, "colonynations.command.religion.services", clock(w.start()), clock(w.end()), r1(w.share() * 100), plain, relief);
+            }
+            else
+            {
+                say(ctx, "colonynations.command.religion.services_none", plain, relief);
+            }
+            final com.minecolonies.api.colony.IColony colony = RealColonies.colony(s);
+            if (colony != null)
+            {
+                final int[] a = ServiceKeeper.attending(svc, colony);
+                say(ctx, "colonynations.command.religion.attending", a[0], a[1]);
+            }
+        }
+    }
+
+    /** A tick of MineColonies' day as a clock time: tick 0 is 06:00. */
+    private static String clock(final long tick)
+    {
+        final long t = Math.floorMod(tick, Services.DAY_TICKS);
+        return String.format(Locale.ROOT, "%02d:%02d", (6 + t / 1000) % 24, t % 1000 * 60 / 1000);
     }
 
     private static int town(final CommandContext<CommandSourceStack> ctx)

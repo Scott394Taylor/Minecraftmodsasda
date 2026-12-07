@@ -26,7 +26,7 @@ as c4b405e; PR #60 (Outposts Phase 1a, 0.37.0-outposts1a) merged as 0993bcc; PR 
 0.39.0-outposts1b) merged as 77e67d2; PR #62 (Outposts Phase 1b part 2, 0.40.0-outposts1b2) merged as 9d88cee; PR #67 (Outposts Phase 2a,
 0.43.0-outposts2a) merged as 5b2dbc1 (CI green, 24 of 24 GameTests). PR #71 (Outposts Phase 2b part 1, 0.48.0-outposts2b1,
 wall blueprints, styles and pure build rules) merged as 44bd3c7 (CI green, 32 of 32 GameTests). Outposts Phase 2b part 2
-(0.51.0-outposts2b2, simulated AI wall building) is ready on the same branch, PR pending, CI pending. Next in this thread:
+(0.55.0-outposts2b2, simulated AI wall building) is ready on the same branch, PR pending, CI pending. Next in this thread:
 Outposts Phase 2b part 3, then 3 to 5b. Since 2026-12-07 02:14, 02:16
 and 02:37 UTC (Scott) spec 06 (Emerald Economy) runs in its own cloud thread on branch `claude/project-thread-o6p7lf`,
 spec 07 (Religion) on branch `claude/project-thread-f56kkx`, and spec 08 (Capital Settlements) in its own thread "Build
@@ -64,7 +64,7 @@ them. Ask Scott whether to close or update them.
 | colonytrade | PR #8 build | 2026-12-05 | PR #8 CI | Not on `main` | Trading tested OK |
 | colonyminds | 0.0.1-design | 2026-12-05 | run 47508542570 (be9a265) | No: `main` adds the switch-off when Colony Relations is loaded | No |
 | colonyrelations | 0.4.0-phase4 | 2026-12-05 | run 47614313586 (6b19fe3) | No: `main` is 0.5.0-unfree (0.4.1 keys: Talk on mouse 4, Journal on Shift+Left Alt; 0.5.0 romance veto for Colony Nations captives) | Not on 0.4.0 |
-| colonynations | 0.36.0-power4 | 2026-12-07 ~01:47 UTC (backup `colonynations-update-20261206-1840`: full `saves\TEST`, the 0.6.1 jar, the instance's `config\colonynations-server.toml` and its .bak files) | `main` CI run 47730345096 (jar 1,593,690 bytes, SHA-256 EAB7379903657BC782A615D8B17C1475DBD509BC58A374FFC4E59038DAC1B40C) | No: `main` has 0.48.0-outposts2b1 (PR #71); PR pending brings 0.51.0-outposts2b2. The first load converts TEST to save schema 2 (one-way). Server config: the instance's `config\colonynations-server.toml`, not `saves\TEST\serverconfig` | No |
+| colonynations | 0.36.0-power4 | 2026-12-07 ~01:47 UTC (backup `colonynations-update-20261206-1840`: full `saves\TEST`, the 0.6.1 jar, the instance's `config\colonynations-server.toml` and its .bak files) | `main` CI run 47730345096 (jar 1,593,690 bytes, SHA-256 EAB7379903657BC782A615D8B17C1475DBD509BC58A374FFC4E59038DAC1B40C) | No: `main` has 0.48.0-outposts2b1 (PR #71); PR pending brings 0.55.0-outposts2b2. The first load converts TEST to save schema 2 (one-way). Server config: the instance's `config\colonynations-server.toml`, not `saves\TEST\serverconfig` | No |
 | colonyfreight | 0.6.0-phase6 | 2026-12-05 | run 47585802392 (59318bb) | Gameplay yes; `main` adds benchmark counters | No |
 
 ## Waiting on Scott

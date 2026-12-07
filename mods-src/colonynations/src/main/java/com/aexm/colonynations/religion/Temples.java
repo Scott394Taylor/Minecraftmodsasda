@@ -2,6 +2,9 @@ package com.aexm.colonynations.religion;
 
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.TraditionDef;
+import com.aexm.colonynations.government.Institutions;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.settlement.Settlement;
 
 import java.util.List;
 import java.util.Map;
@@ -41,6 +44,29 @@ public final class Temples
 
     private Temples()
     {
+    }
+
+    /** The Pharaonic institution (Historical Basis F125, F127; Pharaonic S5): temple servants are exempt from the corvee. */
+    public static final String EXEMPTION = "temple_exemption";
+
+    /**
+     * Religion Phase 2b part 2 (design 16.5): a town's share of war strength under the temple exemption. Its clergy (the
+     * workers of its recorded temples, {@link #workers}) are not levied, so the town counts 1 - clergy / population;
+     * 1 for a faction without the institution, while Religion is off, or for a town without a temple.
+     */
+    public static double levyFactor(final Content content, final Nation n, final Settlement s)
+    {
+        if (content == null || n == null || s == null || s.population <= 0 || !Religion.settings.enabled()
+            || !Institutions.has(content, n, EXEMPTION))
+        {
+            return 1;
+        }
+        int clergy = 0;
+        for (final ReligionDay.Temple t : ReligionDay.recordedTemples(s))
+        {
+            clergy += t.clergy();
+        }
+        return clergy <= 0 ? 1 : Math.max(0, 1 - Math.min(clergy, s.population) / (double) s.population);
     }
 
     public static int workers(final int level)
