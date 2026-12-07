@@ -115,8 +115,12 @@ public final class Wars
     public static final String WHITE_PEACE = "white_peace";
     public static final String HUMILIATION = "humiliation";
     public static final String REPARATIONS = "reparations";
-    /** Goals a war without a casus belli may be fought for (design 18.2). */
-    public static final List<String> NO_CB_GOALS = List.of("tribute", HUMILIATION);
+    /**
+     * Goals a war without a casus belli may be fought for (design 18.2). Capitals D-C28, decided by Scott on 2026-12-07:
+     * also the capture of the capital, as a war of conquest at the usual price of a war without a casus belli; only
+     * between AI factions and only where a capital could change hands ({@link Cession#target}).
+     */
+    public static final List<String> NO_CB_GOALS = List.of("tribute", HUMILIATION, Cession.CAPTURE_CAPITAL);
     public static final String VASSALIZATION = "vassalization";
     public static final String RELEASE_VASSAL = "release_vassal";
     /**

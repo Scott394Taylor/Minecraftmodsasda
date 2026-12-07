@@ -841,14 +841,17 @@ Built (sections 4.2 and 13, D-C19), as agreed with the Outposts thread on 2026-1
   `claim` grievance there); the server posts the queued faction changes (`Cession.drain`) from `WarService.announce`.
 - **War data.** `capture_capital` (value 80, score 60) and `cede_settlement` (cost 40) are `available`;
   `border_settlement` stays unavailable until Outposts Phase 5a. `capture_capital` is justified by the casus belli
-  `claim` only, as in the data since Government Phase 4 (D-C28, a question for Scott); `claim` has no source until
-  Outposts Phase 5a raises it from `settlement_lost`, so until then no AI declares for a capital, and a capital changes
-  faction only in a war already under way with that goal (admin, GameTests).
+  `claim` (as in the data since Government Phase 4; no source until Outposts Phase 5a raises it from `settlement_lost`)
+  and, decided by Scott on 2026-12-07 (D-C28), also without any casus belli, as a war of conquest
+  (`Wars.NO_CB_GOALS`): justification 0.5, penalty 15, the Legitimacy shock and the aggression opinion of every war
+  without a casus belli (Government design 18.4). An honor-bound government still never declares without one. With
+  value 80 the capture is now the AI's usual goal of a war of conquest wherever a capital can change hands, so AI wars
+  between AI factions come more often and are fought for more.
 - **Only where it can happen.** `Wars.check` refuses `capture_capital` (reason `goal`) and `Wars.best` skips it when
   `Cession.target` finds nothing to cede. `Wars.feasible` (used by peace talks) turns a `cede_settlement` with nothing
   to cede into humiliation where the lead reaches it, else a white peace. An AI that gives in to an ultimatum for a
   capital hands its capital over (`Cession.atUltimatum`), or is humiliated when nothing can change hands.
-- **Tests.** `CessionTest` (6), `CapitalsTest#aCapitalAnEnemyHoldsPassesToAFreeTownOnly`; pure suite 588/588.
+- **Tests.** `CessionTest` (7, the war of conquest included), `CapitalsTest#aCapitalAnEnemyHoldsPassesToAFreeTownOnly`; pure suite 589/589.
   GameTest 10 `aCapitalIsCapturedAndCededButAPlayerColonyIsNot`: on the live server an AI capital is held and passes
   on (`CapitalLostEvent` cause `captured`, record names the captor), the peace through `WarService.peace` cedes it; a
   real player colony (created with `IColonyManager#createColony`) held by an AI keeps its faction, its MineColonies

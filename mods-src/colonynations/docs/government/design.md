@@ -754,7 +754,8 @@ A grievance is a casus belli one faction holds against another until a set day. 
 The incidents are the ones Colony Nations' AI diplomacy already rolls between rivals (`AiDiplomacy.BAD`); a
 `trade_quarrel` is not a casus belli. A second grievance of the same kind renews the first. A grievance is spent
 when a war fought on it ends or an ultimatum on it is met. Without any casus belli a faction may still declare for
-tribute or humiliation, at a price (18.4).
+tribute or humiliation, at a price (18.4), and since Capital Settlements Phase 2 part 1 (Scott's decision D-C28) for
+the capture of the capital, between AI factions only (see [../capitals/design.md](../capitals/design.md) section 15.3).
 
 ### 18.2 War goals and peace terms
 
@@ -1030,7 +1031,8 @@ buttons are taken (D-G16). It shows, for the viewer's faction against that one:
 - a peace offer with **Accept** and **Decline**, or the viewer's own offer waiting;
 - the proposal composer (white peace; each term for us or for them);
 - with no war: truces, and the declarations the rules allow (`Wars.declarable`: each casus belli held with each goal
-  it justifies, then tribute and humiliation without one; at most 6), or why none is possible.
+  it justifies, then tribute and humiliation without one, and the capture of the capital where it could happen, which
+  for a player's faction is never; at most 6), or why none is possible.
 
 Only the Sovereign gets the buttons (spec 01 section 4: war declarations always need the player; D-G16). Every action
 (`war:meet:<id>`, `war:refuse:<id>`, `war:accept:<war>`, `war:decline:<war>`, `war:propose:<war>:<term>:<us|them|none>`,

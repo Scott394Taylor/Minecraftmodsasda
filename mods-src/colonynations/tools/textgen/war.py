@@ -18,7 +18,8 @@ CASUS_BELLI = {
     "raid": ("Raid", "Raiders from their lands struck ours.", 90, 0.7,
              ["tribute", "resource_concession", "humiliation"], ["incident:raid_blamed"]),
     # No source yet: Outposts Phase 5a raises it from settlement_lost (a settlement ceded in a peace, war/Cession).
-    # Capitals Phase 2 (D-C28, a default Scott may change): capture_capital is justified by this claim only.
+    # Capitals Phase 2: capture_capital is justified by this claim, and (D-C28, Scott 2026-12-07) also without any
+    # casus belli as a war of conquest (war/Wars.NO_CB_GOALS).
     "claim": ("Claim", "They hold a settlement that was ours.", 365, 0.8, ["border_settlement", "capture_capital"], ["settlement_lost"]),
 }
 

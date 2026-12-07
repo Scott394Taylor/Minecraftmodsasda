@@ -675,8 +675,9 @@ paths:
   humiliation, `Wars.check`/`best` skip an uncedable capital; `WarService.announce` posts `Cession.drain()` and checks
   capitals after siege/capture/liberation/peace/ultimatum; `WarService.peace(w, term, winner)` for GameTests and admins.
   `tools/textgen/war.py`: `capture_capital` and `cede_settlement` available, `border_settlement` still not;
-  `capture_capital` justified by `claim` only (no source until Outposts 5a; D-C28 asked on a card). `CessionTest` (6),
-  pure 588/588; GameTest 10 `aCapitalIsCapturedAndCededButAPlayerColonyIsNot` (real player colony keeps owner and rank).
+  `capture_capital` justified by `claim` (no source until Outposts 5a) and, by Scott's D-C28 (card, 2026-12-07), also
+  without a casus belli as a war of conquest (`Wars.NO_CB_GOALS`; AI wars come more often). `CessionTest` (7),
+  pure 589/589; GameTest 10 `aCapitalIsCapturedAndCededButAPlayerColonyIsNot` (real player colony keeps owner and rank).
   D-C28, D-C29, R-C42, R-C43. Next: Phase 2 part 2 (mitma, D-C18).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

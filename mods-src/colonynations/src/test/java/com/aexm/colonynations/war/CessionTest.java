@@ -201,4 +201,32 @@ class CessionTest
         final Wars.Plan p = Wars.best(state, C, a, d, DAY);
         assertTrue(p == null || !Cession.CAPTURE_CAPITAL.equals(p.goal()), "its last standing settlement: not a goal");
     }
+
+    @Test
+    void aCapitalMayAlsoBeFoughtForAsAWarOfConquest()
+    {
+        // D-C28 (Scott, 2026-12-07): no casus belli needed, at the usual price of a war without one.
+        final WorldState state = world();
+        final Nation a = faction(state, "a", 3, 0);
+        final Nation d = faction(state, "d", 2, 2000);
+        assertTrue(Wars.goalsFor(C, null).contains(Cession.CAPTURE_CAPITAL));
+        assertNull(Wars.check(state, C, a, d, null, Cession.CAPTURE_CAPITAL, DAY, S, (k, x, y) -> true), "between AI factions, without a grievance");
+        final Wars.Plan conquest = Wars.plan(state, C, a, d, null, Cession.CAPTURE_CAPITAL, DAY);
+        assertEquals(Wars.NO_CB_JUSTIFICATION, conquest.justification());
+        assertEquals(Wars.NO_CB_PENALTY, conquest.penalties());
+        final Wars.Plan best = Wars.best(state, C, a, d, DAY);
+        assertEquals(Cession.CAPTURE_CAPITAL, best.goal(), "value 80 outweighs tribute (40) and humiliation (30)");
+        assertNull(best.casusBelli());
+        Wars.addGrievance(state, C, a.id, d.id, "claim", DAY);
+        assertTrue(Wars.plan(state, C, a, d, "claim", Cession.CAPTURE_CAPITAL, DAY).score() > conquest.score(), "a claim justifies it better");
+        assertEquals("claim", Wars.best(state, C, a, d, DAY).casusBelli());
+
+        final Nation one = faction(state, "o", 1, 4000);
+        assertEquals("goal", Wars.check(state, C, a, one, null, Cession.CAPTURE_CAPITAL, DAY, S, (k, x, y) -> true), "never a last settlement");
+        one.kind = NationKind.PLAYER;
+        assertEquals("goal", Wars.check(state, C, a, one, null, Cession.CAPTURE_CAPITAL, DAY, S.withPlayers(true, false, false), (k, x, y) -> true),
+            "never a player's faction (D-C6)");
+        assertTrue(Wars.declarable(state, C, a, one, DAY, S.withPlayers(true, false, false), 6).stream()
+            .noneMatch(x -> Cession.CAPTURE_CAPITAL.equals(x.goal())));
+    }
 }
