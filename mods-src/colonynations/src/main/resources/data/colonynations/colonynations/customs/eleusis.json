@@ -1,0 +1,19 @@
+{
+  "tradition": "greek",
+  "kind": "pilgrimage",
+  "schedule": {
+    "times": 1,
+    "days": 2,
+    "offset": 90
+  },
+  "hours": 10,
+  "benefits": {
+    "devotion": 4
+  },
+  "costs": {
+    "pause": 0.02
+  },
+  "basis": "basis-religion-greek F157 F165",
+  "name": "colonynations.religion.custom.eleusis",
+  "desc": "colonynations.religion.custom.eleusis.desc"
+}

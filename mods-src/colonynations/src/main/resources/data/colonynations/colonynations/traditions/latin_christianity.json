@@ -65,5 +65,30 @@
   },
   "name": "colonynations.religion.latin_christianity",
   "generic": "colonynations.religion.latin_christianity.generic",
-  "codex": "colonynations.codex.religion.latin_christianity.note"
+  "codex": "colonynations.codex.religion.latin_christianity.note",
+  "holyWar": {
+    "monarchy": {
+      "basis": "basis-religion-latin_christianity F25 F26"
+    },
+    "merchant_republic": {
+      "basis": "basis-religion-latin_christianity F36 F37"
+    },
+    "ecclesiastical_principality": {
+      "basis": "basis-religion-latin_christianity F8 F43"
+    },
+    "military_order_state": {
+      "basis": "basis-religion-latin_christianity F59 F61 F62"
+    }
+  },
+  "rites": {
+    "wedding": {
+      "basis": "basis-religion-latin_christianity F3 F12",
+      "except": {
+        "clan_chiefdom": "basis-religion-latin_christianity F47"
+      }
+    },
+    "funeral": {
+      "basis": "basis-religion-latin_christianity F18"
+    }
+  }
 }

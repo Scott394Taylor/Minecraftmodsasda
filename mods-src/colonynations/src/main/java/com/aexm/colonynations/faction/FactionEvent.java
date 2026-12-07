@@ -68,6 +68,12 @@ public final class FactionEvent
     /** Outposts (spec 05): an outpost was founded. a = the outpost's name, b = its parent's name. */
     public static final String OUTPOST = "outpost";
 
+    /**
+     * Religion Phase 5a (spec 07, docs/religion/design.md section 21): the state religion. a = tradition id, b = proposed,
+     * rejected, reformed, converted or abandoned.
+     */
+    public static final String RELIGION = "religion";
+
     public long day;
     public String type;
     public String a;

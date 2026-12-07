@@ -392,8 +392,14 @@ public final class Goals
                     one(out, d, gx, true);
                     one(out, d, gy, true);
                 }
+                case "other_religion" -> {
+                    // Religion Phase 5a (design 8.2): the two factions' state religions differ.
+                    final boolean differ = com.aexm.colonynations.religion.FaithRelations.differ(state, x, y);
+                    one(out, d, gx, differ);
+                    one(out, d, gy, differ);
+                }
                 default -> {
-                    // "other_religion": no state religions until spec 07; never matches.
+                    // An unknown target never matches.
                 }
             }
         }

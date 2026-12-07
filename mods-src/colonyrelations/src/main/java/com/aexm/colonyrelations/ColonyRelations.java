@@ -56,6 +56,7 @@ public final class ColonyRelations
         modBus.addListener(ColonyRelations::onCommonSetup);
         // Romance vetoes from other mods (Colony Nations' war captives) over IMC.
         modBus.addListener(com.aexm.colonyrelations.integration.Vetoes::process);
+        modBus.addListener(com.aexm.colonyrelations.integration.Faiths::process);
 
         NeoForge.EVENT_BUS.addListener(SocialScheduler::onServerTick);
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, DataLoader::register);

@@ -8,13 +8,19 @@ import com.aexm.colonynations.core.ReligionService;
 import com.aexm.colonynations.core.ServiceKeeper;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.religion.Conquests;
+import com.aexm.colonynations.religion.FaithRelations;
+import com.aexm.colonynations.religion.HolyWars;
 import com.aexm.colonynations.religion.Missions;
+import com.aexm.colonynations.religion.Pilgrimages;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
 import com.aexm.colonynations.religion.ReligionPolicies;
 import com.aexm.colonynations.religion.ReligionRecord;
 import com.aexm.colonynations.religion.Services;
+import com.aexm.colonynations.religion.StateReligions;
+import com.aexm.colonynations.war.Grievance;
 import com.aexm.colonynations.settlement.Settlement;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -31,7 +37,8 @@ import java.util.Map;
  * {@code /colonynations religion ...} (Religion, spec 07, Phase 1; admin, docs/religion/design.md section 9.3): a
  * faction's state religion, policy, share and Stability term with its settlements' make-up; one settlement; the number
  * of citizens with a record; run today's religion day now; set a faction's state religion; Phase 4a: list missions and
- * congregations, send a mission or found a congregation for a faction.
+ * congregations, send a mission or found a congregation for a faction; Phase 4b: taken settlements and policy changes;
+ * Phase 5a: religion between factions (friction, incidents, the bloc).
  */
 public final class ReligionCommands
 {
@@ -54,8 +61,104 @@ public final class ReligionCommands
             .then(Commands.literal("congregation").then(Commands.argument("faction", StringArgumentType.word())
                 .then(Commands.argument("settlement", StringArgumentType.word()).executes(ctx -> send(ctx, true)))))
             .then(Commands.literal("conquests").executes(ReligionCommands::conquests))
+            .then(Commands.literal("relations").executes(ctx -> relations(ctx, false))
+                .then(Commands.argument("faction", StringArgumentType.word()).executes(ctx -> relations(ctx, true))))
             .then(Commands.literal("policy").then(Commands.argument("faction", StringArgumentType.word()).executes(ReligionCommands::policies)
-                .then(Commands.argument("policy", StringArgumentType.word()).executes(ReligionCommands::policy))));
+                .then(Commands.argument("policy", StringArgumentType.word()).executes(ReligionCommands::policy))))
+            .then(Commands.literal("pilgrimages").executes(ReligionCommands::pilgrimages))
+            .then(Commands.literal("holywar").executes(ctx -> holyWars(ctx, false))
+                .then(Commands.argument("faction", StringArgumentType.word()).executes(ctx -> holyWars(ctx, true))))
+            .then(Commands.literal("reform").then(Commands.argument("faction", StringArgumentType.word()).executes(ReligionCommands::reformInfo)
+                .then(Commands.argument("tradition", StringArgumentType.word()).executes(ReligionCommands::reform))));
+    }
+
+    /** Phase 5a part 3 (design 22): each tradition's pilgrimage centres (weight, holder) and who goes there. */
+    private static int pilgrimages(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        say(ctx, "colonynations.command.religion.pilgrimages", String.join(", ", Pilgrimages.providers()));
+        for (final String t : new java.util.TreeSet<>(svc.content().traditions.keySet()))
+        {
+            for (final Pilgrimages.Destination d : Pilgrimages.destinations(svc.state(), t))
+            {
+                final Settlement s = svc.state().settlement(d.settlementId());
+                final java.util.List<String> who = Pilgrimages.visitors(svc.state(), d.settlementId());
+                final StringBuilder names = new StringBuilder();
+                for (final String f : who)
+                {
+                    names.append(names.length() == 0 ? "" : ", ").append(svc.state().nation(f) == null ? f : svc.state().nation(f).name);
+                }
+                say(ctx, "colonynations.command.religion.pilgrimage_line", ReligionService.name(svc, t), s == null ? d.settlementId() : s.name,
+                    nationName(svc, d.factionId()), r1(d.weight()), names.length() == 0 ? "-" : names.toString());
+            }
+        }
+        return 1;
+    }
+
+    /** Phase 5a part 2 (design 8.3, 21.1): the holy wars held today (all, or those a faction holds or faces). */
+    private static int holyWars(final CommandContext<CommandSourceStack> ctx, final boolean one)
+    {
+        final NationsService svc = service(ctx);
+        final Nation n = svc == null || !one ? null : nation(ctx, svc);
+        if (svc == null || one && n == null)
+        {
+            return 0;
+        }
+        final java.util.List<Grievance> list = HolyWars.of(svc.state(), n == null ? null : n.id, svc.state().day);
+        say(ctx, "colonynations.command.religion.holy_wars", list.size());
+        for (final Grievance g : list)
+        {
+            say(ctx, "colonynations.command.religion.holy_war_line", nationName(svc, g.holder), nationName(svc, g.target), g.until);
+        }
+        return 1;
+    }
+
+    /** Phase 5a part 2 (design 9.4, 21.2): the faction's state religion, a running reform, the cost and the chance. */
+    private static int reformInfo(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final Nation n = svc == null ? null : nation(ctx, svc);
+        if (n == null)
+        {
+            return 0;
+        }
+        final ReligionRecord.State st = svc.state().religion.state(n.id);
+        final double approval = StateReligions.approval(svc.content(), n);
+        say(ctx, "colonynations.command.religion.reform", DiplomacyService.name(n),
+            st == null || st.religion == null ? Component.literal("-") : ReligionService.name(svc, st.religion),
+            r1(StateReligions.settings.reformInfluence()), approval >= 1 ? Component.translatable("colonynations.gov.policies.decree")
+                : Component.translatable("colonynations.gov.policies.vote", r1(approval * 100)), StateReligions.TRANSITION_DAYS);
+        if (st != null && st.reformTo != null)
+        {
+            say(ctx, "colonynations.command.religion.reform_pending", DiplomacyService.name(n), ReligionService.name(svc, st.reformTo), st.reformEnd);
+        }
+        return 1;
+    }
+
+    /** Phase 5a part 2 (admin, until the Phase 5b tab): a player faction puts a change of state religion to its leader or council. */
+    private static int reform(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        final Nation n = svc == null ? null : nation(ctx, svc);
+        if (n == null)
+        {
+            return 0;
+        }
+        final String t = StringArgumentType.getString(ctx, "tradition");
+        final StateReligions.Result r = ReligionService.reform(svc, n, t);
+        final Component name = svc.content().traditions.containsKey(t) ? ReligionService.name(svc, t) : Component.literal(t);
+        if (r.failure() != null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.religion.reform.fail." + r.failure().id(), DiplomacyService.name(n), name));
+            return 0;
+        }
+        say(ctx, "colonynations.religion.reform." + r.outcome().id(), DiplomacyService.name(n), name, r1(100 * r.approval()),
+            StateReligions.TRANSITION_DAYS);
+        return r.passed() ? 1 : 0;
     }
 
     private static NationsService service(final CommandContext<CommandSourceStack> ctx)
@@ -340,6 +443,53 @@ public final class ReligionCommands
             say(ctx, c.occupied ? "colonynations.command.religion.conquest_occupied" : "colonynations.command.religion.conquest_ceded",
                 t == null ? c.settlement : t.name, nationName(svc, c.holder), c.from == null ? "-" : nationName(svc, c.from), day - c.day,
                 Component.translatable("colonynations.religion.policy." + policyOf(rec, c.holder)), c.risings);
+        }
+        return 1;
+    }
+
+    /**
+     * Phase 5a: pairs with religious friction or a shared-faith or friction modifier, the incidents remembered for the
+     * religious casus belli, and with a faction its religious bloc (design 8, 20).
+     */
+    private static int relations(final CommandContext<CommandSourceStack> ctx, final boolean one)
+    {
+        final NationsService svc = service(ctx);
+        final Nation n = svc == null || !one ? null : nation(ctx, svc);
+        if (svc == null || one && n == null)
+        {
+            return 0;
+        }
+        final ReligionRecord rec = svc.state().religion;
+        final long day = svc.state().day;
+        say(ctx, "colonynations.command.religion.relations", rec.friction.size(), rec.incidents.size());
+        for (final Relation r : svc.state().relations.values())
+        {
+            if (n != null && !n.id.equals(r.a) && !n.id.equals(r.b))
+            {
+                continue;
+            }
+            final double f = rec.friction.getOrDefault(r.key(), 0.0);
+            final double shared = FaithRelations.modifier(r, FaithRelations.SHARED_FAITH);
+            final double friction = FaithRelations.modifier(r, FaithRelations.FRICTION);
+            if (f != 0 || shared != 0 || friction != 0)
+            {
+                say(ctx, "colonynations.command.religion.relation_line", nationName(svc, r.a), nationName(svc, r.b), r1(f), r1(shared), r1(friction));
+            }
+        }
+        for (final ReligionRecord.Incident i : rec.incidents)
+        {
+            if (n != null && !n.id.equals(i.a) && !n.id.equals(i.b))
+            {
+                continue;
+            }
+            final Settlement t = i.settlement == null ? null : svc.state().settlement(i.settlement);
+            say(ctx, "colonynations.command.religion.incident_line", i.day,
+                Component.translatable("colonynations.religion.incident." + i.kind), nationName(svc, i.a), nationName(svc, i.b),
+                t == null ? "" : " (" + t.name + ")");
+        }
+        if (n != null)
+        {
+            say(ctx, "colonynations.command.religion.bloc", DiplomacyService.name(n), r1(FaithRelations.bloc(svc.state(), n.id, day)));
         }
         return 1;
     }

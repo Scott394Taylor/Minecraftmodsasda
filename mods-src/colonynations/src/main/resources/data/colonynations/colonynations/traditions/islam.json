@@ -27,5 +27,19 @@
   "name": "colonynations.religion.islam",
   "generic": "colonynations.religion.islam.generic",
   "codex": "colonynations.codex.religion.islam.note",
-  "scope": "own_and_conquered"
+  "scope": "own_and_conquered",
+  "holyWar": {
+    "sultanate": {
+      "needs": "spiritual_seat",
+      "basis": "basis-religion-islam F237 F242 F243"
+    }
+  },
+  "rites": {
+    "wedding": {
+      "basis": "basis-religion-islam F247 F207"
+    },
+    "funeral": {
+      "basis": "basis-religion-islam F207 F208"
+    }
+  }
 }

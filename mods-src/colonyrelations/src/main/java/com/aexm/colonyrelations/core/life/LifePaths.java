@@ -18,6 +18,7 @@ import com.aexm.colonyrelations.core.RelationshipRecord;
 import com.aexm.colonyrelations.core.life.LifeView.Person;
 import com.aexm.colonyrelations.events.Effects;
 import com.aexm.colonyrelations.events.EventService;
+import com.aexm.colonyrelations.integration.Faiths;
 import com.google.gson.JsonObject;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
@@ -941,6 +942,12 @@ public final class LifePaths
         }
     }
 
+    /** The faith a couple marries in: the one both share, else null (a mixed couple marries as before; nothing forbids it). */
+    static String weddingFaith(final String a, final String b)
+    {
+        return a != null && a.equals(b) ? a : null;
+    }
+
     private static boolean marry(final RelationsService svc, final int a, final int b, final boolean ceremony)
     {
         final ICitizenData ca = svc.citizen(a);
@@ -967,15 +974,25 @@ public final class LifePaths
                 pair[0].setPartner(pair[1].getId());
             }
         }
-        say(svc, ceremony ? "colonyrelations.life.wedding" : "colonyrelations.life.eloped", ca.getName(), cb.getName());
+        // Phase 5: clergy of the couple's shared faith officiate where their tradition's sources say so (Colony Nations).
+        final Faiths.Officiant by = ceremony && RelationsConfig.CLERGY_RITES.get()
+            ? Faiths.officiant(svc.colony(), Faiths.WEDDING, weddingFaith(Faiths.faith(ca.getUUID()), Faiths.faith(cb.getUUID()))) : null;
+        if (by != null)
+        {
+            say(svc, "colonyrelations.life.wedding_officiated", ca.getName(), cb.getName(), Component.translatable(by.title()), by.name());
+        }
+        else
+        {
+            say(svc, ceremony ? "colonyrelations.life.wedding" : "colonyrelations.life.eloped", ca.getName(), cb.getName());
+        }
         if (ceremony)
         {
             particles(svc, a, ParticleTypes.HEART, 12);
             particles(svc, b, ParticleTypes.HEART, 12);
             final IBuilding townHall = svc.colony().getServerBuildingManager().getTownHall();
-            if (townHall != null && svc.colony().getWorld() instanceof ServerLevel level)
+            final BlockPos pos = by != null && by.pos() != null ? by.pos() : townHall == null ? null : townHall.getPosition();
+            if (pos != null && svc.colony().getWorld() instanceof ServerLevel level)
             {
-                final BlockPos pos = townHall.getPosition();
                 level.sendParticles(ParticleTypes.CHERRY_LEAVES, pos.getX() + 0.5, pos.getY() + 3.0, pos.getZ() + 0.5, 60, 3.0, 1.5, 3.0, 0.0);
             }
         }
@@ -1154,7 +1171,15 @@ public final class LifePaths
             roles.put("confidant", best.to().key());
         }
         svc.markDirty();
-        EventService.fire(svc, ColonyRelations.MOD_ID + ":grief", roles, Map.of("name", dead.getName()), day);
+        // Phase 5: the dead citizen's faith, read now while Colony Nations still knows them, for the funeral's officiant.
+        final Map<String, String> data = new HashMap<>();
+        data.put("name", dead.getName());
+        final String faith = Faiths.faith(dead.getUUID());
+        if (faith != null)
+        {
+            data.put("faith", faith);
+        }
+        EventService.fire(svc, ColonyRelations.MOD_ID + ":grief", roles, data, day);
         inheritance(svc, dead, widowed, day);
     }
 

@@ -53,6 +53,12 @@ check every addon still needs.
 - 0.5.0-unfree (PR #43, merged 8c75010 with Colony Nations 0.23.0): other mods may name unfree citizens over IMC
   (`romance_veto`, `integration/Vetoes`); RomanceGate rule 1b refuses them (Colony Nations' war captives). Ground
   truth correction: MineColonies reuses citizen ids (R25).
+- 0.6.0-faith (built with Colony Nations' Religion 5a, same PR): `integration/Faiths` reads Colony Nations' IMC
+  `citizen_faith`, `faith_affinity`, `rite_officiant`; the affinity baseline adds `faithAffinity` (5, config `faith`)
+  x the faith factor (`Compatibility.withFaith`); weddings and the grief event's "Hold a funeral" name the clergy
+  officiant where Colony Nations says that tradition's clergy officiated (`clergyRites`). `Vetoes` now reads only its
+  own IMC method (FML's IMC stream removes every message it passes). Effect type `rite`; `Effects.Context` carries the
+  event's data. `CompatibilityTest` (3).
 - Next: Phase 5 "Content and balance": dialogue library to target, balance pass, complete translations,
   compatibility checks with popular MineColonies addons. Exit: no event fails the balance validator; tick cost
   < 0.5 ms. The spec expects play-testing before balancing (Q9 waits on play).
@@ -522,6 +528,48 @@ check every addon still needs.
   [<policy>]`. `ConquestTest` (10; worked example 3 corrected to 17 Norse x 0.0036). D-R39, R-R41..R-R43. Next: Phase 5a
   (relations, friction, holy war, incidents, Jarldom conversion event, player state-religion reform, pilgrimages: message
   Capitals first).
+- Religion Phase 5a part 1 (0.72.0-religion5a; religion design section 20): pure `religion/FaithRelations`, run in
+  `ReligionDay` after conversion: FIXED opinion modifiers `colonynations.modifier.shared_faith` (toward +10 by 0.5 a day
+  for one state religion) and `religious_friction` (toward -8 f plus each pious leader's `otherFaithOpinion` -5, only for
+  pairs in contact: Territory border or a mission/congregation between them), f = F_type (1.0 / 0.4 / 0) x (1 + 0.5 x
+  mission) kept in `ReligionRecord.friction` for `ThreatDay.facts` (intent.religion 0.10 in `power.py`); treaty value +5
+  in `Diplomacy.evaluate` and `AiDiplomacy.value`; Goals' `other_religion` case; religious bloc min(3, sum BoP_j / 100)
+  over co-religionists at opinion >= 25, registered by `ReligionService` through `PowerService.register` as
+  `diplomacy.latent.ext_religious_bloc`; incidents (`mission_refused` at most once a pair in 60 days, `congregation_closed`
+  by a registration ban, `festival_dispute` 0.01 a festival day on a border): DECAY -10 for 60 days, at most 3,
+  `ReligionRecord.incidents` kept 120 days, `ReligiousIncidentEvent`, ledger news. Config `religion.relations`; command
+  `religion relations [<faction>]`. `FrictionTest` (14; 60 factions all bordering 0.66-0.79 ms a day); `ThreatTest`
+  expects 0.10. D-R40, R-R44..R-R46. Next: Phase 5a part 2 (`holy_war` in `war.py`, Jarldom conversion event, player
+  state-religion reform, pilgrimages: message Capitals first, Colony Relations IMC, BoP soak).
+- Religion Phase 5a part 2 (0.72.0-religion5a; religion design section 21): pure `religion/HolyWars` grants the casus
+  belli `holy_war` (tools/textgen/war.py, 30 days, no source) from the tradition data's `holyWar` rows (each with its
+  basis; validator checks them) when the target has another state religion, a relation, and an incident in 120 days
+  (either way) or 30% co-religionists in one of its settlements; the Sultanate's row needs the Spiritual seat (AI: a
+  councillor named; player: `GovernmentService.playerContext(n).staffed()`). Renewed daily, removed when the grounds
+  lapse or `religion.holyWar` / Religion is off; news to the holder's and target's players. Pure
+  `religion/StateReligions`: the player's reform (`religion reform <faction> <tradition>`, 60 Influence, reform approval,
+  half back and 30-day cooldown on rejection, 20-day transition adding -20 to `GovState.religion` stability, then
+  Legitimacy -10, policy reset, `chosen`) and the AI Jarldom's conversion (review day, 0.02, x2 with a Latin mission or
+  congregation in its towns). New `ReligionRecord.State` fields reformTo/reformStart/reformEnd/reformCooldown; faction
+  history type `religion`. `HolyWarTest` (15). D-R41, R-R45 closed, R-R47..R-R49. Next: Phase 5a part 3 (pilgrimages via
+  `Pilgrimages.registerDestinations`, agreed with Capitals; Colony Relations IMC), then 5b.
+- Religion Phase 5a part 3 (0.72.0-religion5a; religion design section 22): pure `religion/Pilgrimages` (registry
+  `registerDestinations(id, Provider)`, `Destination(settlementId, factionId, weight)`; Religion's capital-temple centres at
+  temple level 3, weight 1; Capitals registers `great_temple` weight 2 in its Phase 5). Four customs of kind `pilgrimage`
+  (Latin pilgrimage, Ise, Eleusis, Hajj; devotion +3/+3/+4/+5, Hajj Legitimacy +1 and treasury -5, 2% of adherents away
+  for the working day) are listed by `Customs.kept` only while their tradition has a centre. Each faction's centre is
+  `ReligionRecord.State.pilgrimageTo`; `Town.temple` keeps the highest temple level. News when pilgrims set out/arrive.
+  Config `religion.pilgrimages`; admin `religion pilgrimages`. `PilgrimageTest` (9). D-R42, R-R50 (trade +5% not built:
+  no caravan hook), R-R51.
+- Religion Phase 5a part 4 (same PR, 0.72.0-religion5a; design section 23), the Colony Relations link, with Colony
+  Relations 0.6.0-faith: `integration/FaithLink` sends IMC `citizen_faith` (UUID -> tradition), `faith_affinity`
+  (`Rites.affinity`: +1 same, -1/C different, 0 unknown) and `rite_officiant` (colony, rite, tradition -> clergy name,
+  title key, temple pos). Pure `religion/Rites`; tradition data `rites` (wedding/funeral, each with a basis and
+  government exceptions): Latin both (not the Clan Chiefdom's weddings, F47), Utraquism weddings (F248), Tokugawa
+  funerals (F95), Islam both (funerals a labelled simplification); everything else stays the household's. Officiant =
+  first-hired clergy of the colony's highest temple, only for adherents of the faction's state religion; shrine priests
+  never. Config `religion.relationsLink`. `RitesTest` (7). Historical Basis F247-F248. D-R43, R-R13 done, R-R52..R-R53.
+  Next: 5b (UI tab, codex, 200-day soak), then install on the PC with a backup.
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through
@@ -622,7 +670,7 @@ check every addon still needs.
   `GovStats.target`/`influencePerDay`, `Policies.slots(Nation, int)`, an `Envoys.send` overload, `WarehouseStore`
   count/extract by predicate. Tests `HutEffectsTest` (5); GameTest 6 gained a stage (dawn run reads a staffed Feast
   Hall; festival refusals). Next: Phase 4 part 3 with the Economy thread's player treasury, or Phase 5 (core buildings).
-- Capital Settlements (spec 08) Phase 4 part 4, housing (0.72.0-capitals4d, PR #92; capitals design 15.10, D-C51, R-C53):
+- Capital Settlements (spec 08) Phase 4 part 4, housing (0.73.0-capitals4d, PR #92; capitals design 15.10, D-C51, R-C53):
   the Palace houses 2 x L and the Envoy Hall L residents through `capitalhut/CapitalLivingModule` (MineColonies'
   living module, `getModuleMax` = `CapitalHuts.beds`) and `BED`, listed before the worker module so the sleep AI finds
   residents' beds. GameTest 6 pastes an Envoy Hall that houses, raises the citizen cap and hires a herald. Part 3 (player

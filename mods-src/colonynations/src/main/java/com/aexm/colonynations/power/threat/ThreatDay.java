@@ -325,8 +325,9 @@ public final class ThreatDay
         final int others = com.aexm.colonynations.power.strategy.StrategyEffects.enabled
             ? w.predatoryCount.getOrDefault(b.id, 0) - (designs ? 1 : 0) : 0;
         return new Threat.Facts(atWar, goals, onYou, Math.max(0, started - onYou), w.grievances.getOrDefault(a.id + ">" + b.id, 0),
-            rel == null ? 50 : rel.trust, rel == null ? 0 : Relations.opinion(rel, w.day), w.ultimatums.contains(b.id + ">" + a.id), 0,
-            predatory, Math.max(0, others));
+            rel == null ? 50 : rel.trust, rel == null ? 0 : Relations.opinion(rel, w.day), w.ultimatums.contains(b.id + ">" + a.id),
+            // Religion Phase 5a (docs/religion/design.md 8.2): today's religious friction f (Threat takes min(1, f)).
+            com.aexm.colonynations.religion.FaithRelations.friction(w.state, a.id, b.id), predatory, Math.max(0, others));
     }
 
     private static void addGoal(final World w, final List<Threat.Goal> goals, final Nation a, final Nation b, final String goal, final double weight)
