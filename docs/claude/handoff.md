@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.74.0-outposts3c2 (merge 6316c5a, Outposts PR #91; Emerald Economy Phase 1b, 0.73.0-economy1b, PR #90, merge 3a8f15e; Religion Phase 5a, 0.72.0-religion5a, PR #89, merge fd88312; Capitals Phase 4 part 2, 0.71.0-capitals4b, PR #87, merge 5773094; Outposts Phase 3c part 1, 0.70.0-outposts3c1, PR #88, merge ac7874c; Religion Phase 4b, 0.68.0-religion4b, PR #85, merge 81c7f72; Outposts Phase 3b, 0.67.0-outposts3b, PR #86, merge 386e31e; Capitals Phase 4 part 1, 0.65.0-capitals4a, PR #84, merge 9adf627; Outposts Phase 3a, 0.64.0-outposts3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 4 part 1 (0.75.0-outposts4a, PR #95, CI pending) | Spec 05 Phase 4 part 2 (soak and measured tick cost, outposts design 11), then 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.75.0-capitals4d (merge 1fb3206, Capitals PR #92; Outposts Phase 3c part 2, 0.74.0-outposts3c2, PR #91, merge 6316c5a; Emerald Economy Phase 1b, 0.73.0-economy1b, PR #90, merge 3a8f15e; Religion Phase 5a, 0.72.0-religion5a, PR #89, merge fd88312; Capitals Phase 4 part 2, 0.71.0-capitals4b, PR #87, merge 5773094; Outposts Phase 3c part 1, 0.70.0-outposts3c1, PR #88, merge ac7874c; Religion Phase 4b, 0.68.0-religion4b, PR #85, merge 81c7f72; Outposts Phase 3b, 0.67.0-outposts3b, PR #86, merge 386e31e; Capitals Phase 4 part 1, 0.65.0-capitals4a, PR #84, merge 9adf627; Outposts Phase 3a, 0.64.0-outposts3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 4 part 1 (0.76.0-outposts4a, PR #95, CI pending) | Spec 05 Phase 4 part 2 (soak and measured tick cost, outposts design 11), then 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -392,9 +392,9 @@ check every addon still needs.
   Halls show it comes from the new `OutpostColoniesPayload` (the player's own faction's real outposts only); the page
   reuses `NationsViewPayload` (outposts design 13 and 18.1). Lang keys 4,224 (19 new); pure suite 686 of 686.
   D-O78 to D-O81, R-O50, R-O51.
-- Open: PR #95, Outposts Phase 4 part 1 (0.75.0-outposts4a, CI pending; `main` before it is 0.74.0-outposts3c2, merge
-  6316c5a; the number may change at merge, because Capitals PR #92, Religion PR #93 and Economy PR #94 also claim
-  0.75). AI site selection: pure `SiteScore` (outposts design 11.2, 11.3), `SiteSearch` (ring 12 to 30 chunks, 4-chunk
+- Open: PR #95, Outposts Phase 4 part 1 (0.76.0-outposts4a, CI pending; `main` before it is 0.75.0-capitals4d, merge
+  1fb3206 (Capitals PR #92); the number may change at merge, because Religion PR #93 and Economy PR #94 are also
+  open). AI site selection: pure `SiteScore` (outposts design 11.2, 11.3), `SiteSearch` (ring 12 to 30 chunks, 4-chunk
   grid, time-sliced) and `AiSites` (gate); server `core/OutpostSites` searches on each AI faction's council day within
   `outposts.siteSearchMicros` (200) microseconds per tick, never loading a chunk, and founds at the best of up to 3
   sites with score >= 0.40. A simulated outpost's first hut follows its purpose and resource. Config
@@ -681,7 +681,7 @@ check every addon still needs.
   (batch `colonynations_capitalhut`, X 380000 Z -20000: all 390 blueprints load from the jar; GameTest 6 refusals,
   net, paste of a Feast Hall that registers and hires). Risks R-C47 (no effect yet), R-C48, R-C49, R-C50. Phase 4
   part 2 followed.
-- Capital Settlements (spec 08) Phase 4 part 2, the huts' government effects (0.71.0-capitals4b, PR #87; capitals design
+- Capital Settlements (spec 08) Phase 4 part 2, the huts' government effects (0.71.0-capitals4b, PR #87 merged 5773094; capitals design
   15.9, decisions D-C44 to D-C50, risks R-C51, R-C52; Phase 4 re-split: part 3 the player Treasury, Treasury and
   Exchange effects, luxury goods and charged upkeep with spec 06; part 4 housing, per-government names, Q-C8 review).
   Pure `capital/HutEffects` (staffing share from the worker module, Palace Authority and Legitimacy, level-5 policy
@@ -692,6 +692,17 @@ check every addon still needs.
   `GovStats.target`/`influencePerDay`, `Policies.slots(Nation, int)`, an `Envoys.send` overload, `WarehouseStore`
   count/extract by predicate. Tests `HutEffectsTest` (5); GameTest 6 gained a stage (dawn run reads a staffed Feast
   Hall; festival refusals). Next: Phase 4 part 3 with the Economy thread's player treasury, or Phase 5 (core buildings).
+- Capital Settlements (spec 08) Phase 4 part 4, housing (0.75.0-capitals4d, PR #92; capitals design 15.10, D-C51, R-C53):
+  the Palace houses 2 x L and the Envoy Hall L residents through `capitalhut/CapitalLivingModule` (MineColonies'
+  living module, `getModuleMax` = `CapitalHuts.beds`) and `BED`, listed before the worker module so the sleep AI finds
+  residents' beds. GameTest 6 pastes an Envoy Hall that houses, raises the citizen cap and hires a herald. Part 3 (player
+  Treasury) builds on Economy PR #90 (merged, 0.73.0); part 5 = per-government names.
+- Capital Settlements (spec 08) Phase 4 part 5, the huts' names per government (same PR #92; capitals design 15.11,
+  D-C52, D-C53, R-C54): 28 of 78 government and hut pairs take a culture name from HB 21 (Exchequer, Okanegura, Tholos,
+  Divan, Remter...), each with its source in `tools/textgen/capitals.py` `HUT_NAMES`, which fails if a name's quoted
+  text leaves the historical basis; the rest keep the generic names. `CapitalHuts.nameKey`; shown on the Government page
+  only (MineColonies' windows name a building by its type). Next: Phase 4 part 3 with Economy 1b's `TreasuryStorage`
+  and dues (on main since PR #90), then Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

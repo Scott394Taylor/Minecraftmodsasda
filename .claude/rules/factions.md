@@ -773,7 +773,7 @@ paths:
   merging main (sandbox 2026-12-07). D-O78 (no `OutpostViewPayload`; the page reuses `NationsViewPayload`), D-O79 (no
   charter or abandon buttons until 5a), D-O80 (food sent is an upper bound), D-O81 (influence line in cost units);
   R-O50 (window unseen in game; in-game check design 18.1 step 10), R-O51 (bookmark up to 10 s late; at most 256).
-- Outposts Phase 4 part 1 (0.75.0-outposts4a, PR #95, open, CI pending; branch `claude/project-thread-y3grm8`, commits
+- Outposts Phase 4 part 1 (0.76.0-outposts4a, PR #95, open, CI pending; branch `claude/project-thread-y3grm8`, commits
   9689c2b feature and 67db326 (a `start()` failure is logged, not thrown); main before it 0.74.0-outposts3c2 (merge
   6316c5a); the number may change at merge, because Capitals PR #92, Religion PR #93 and Economy PR #94 also claim
   0.75): AI site selection; as-built notes in outposts design 11 and 18. Roadmap row 4 split (D-O82): part 1 score,
@@ -1048,7 +1048,7 @@ paths:
   (batch `colonynations_capitalhut`, X 380000 Z -20000: all 390 blueprints load from the jar; GameTest 6 refusals,
   net, paste of a Feast Hall that registers and hires). Risks R-C47 (no effect yet), R-C48, R-C49, R-C50. Phase 4
   part 2 followed.
-- Capital Settlements (spec 08) Phase 4 part 2, the huts' government effects (0.71.0-capitals4b, PR #87; capitals design
+- Capital Settlements (spec 08) Phase 4 part 2, the huts' government effects (0.71.0-capitals4b, PR #87 merged 5773094; capitals design
   15.9, decisions D-C44 to D-C50, risks R-C51, R-C52; Phase 4 re-split: part 3 the player Treasury, Treasury and
   Exchange effects, luxury goods and charged upkeep with spec 06; part 4 housing, per-government names, Q-C8 review).
   Pure `capital/HutEffects` (staffing share from the worker module, Palace Authority and Legitimacy, level-5 policy
@@ -1059,5 +1059,16 @@ paths:
   `GovStats.target`/`influencePerDay`, `Policies.slots(Nation, int)`, an `Envoys.send` overload, `WarehouseStore`
   count/extract by predicate. Tests `HutEffectsTest` (5); GameTest 6 gained a stage (dawn run reads a staffed Feast
   Hall; festival refusals). Next: Phase 4 part 3 with the Economy thread's player treasury, or Phase 5 (core buildings).
+- Capital Settlements (spec 08) Phase 4 part 4, housing (0.75.0-capitals4d, PR #92; capitals design 15.10, D-C51, R-C53):
+  the Palace houses 2 x L and the Envoy Hall L residents through `capitalhut/CapitalLivingModule` (MineColonies'
+  living module, `getModuleMax` = `CapitalHuts.beds`) and `BED`, listed before the worker module so the sleep AI finds
+  residents' beds. GameTest 6 pastes an Envoy Hall that houses, raises the citizen cap and hires a herald. Part 3 (player
+  Treasury) builds on Economy PR #90 (merged, 0.73.0); part 5 = per-government names.
+- Capital Settlements (spec 08) Phase 4 part 5, the huts' names per government (same PR #92; capitals design 15.11,
+  D-C52, D-C53, R-C54): 28 of 78 government and hut pairs take a culture name from HB 21 (Exchequer, Okanegura, Tholos,
+  Divan, Remter...), each with its source in `tools/textgen/capitals.py` `HUT_NAMES`, which fails if a name's quoted
+  text leaves the historical basis; the rest keep the generic names. `CapitalHuts.nameKey`; shown on the Government page
+  only (MineColonies' windows name a building by its type). Next: Phase 4 part 3 with Economy 1b's `TreasuryStorage`
+  and dues (on main since PR #90), then Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

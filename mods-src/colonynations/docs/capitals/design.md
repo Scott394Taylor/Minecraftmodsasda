@@ -282,7 +282,8 @@ exile) is Q-C3.
 Each is a MineColonies hut registered by the addon (GT 1): own `AbstractBlockHut` block, `BuildingEntry`, building
 class, one or two jobs with a minimal AI (a job with no AI logs errors, GT 1; the council seats' `EntityAICouncillor` is
 the model), levels 1-5. Job names are game names; the hut's display name is the government's culture name from HB 21
-(lang key `colonynations.capital_hut.<hut>.<gov>`), or the generic name where HB marks it `UNVERIFIED`.
+(lang key `colonynations.capital_hut.<hut>.<gov>`), or the generic name where HB marks it `UNVERIFIED`. As built
+(15.11): shown on Colony Nations' own pages; MineColonies' windows and the build tool keep the generic name (R-C54).
 
 | Hut (id) | Jobs (game) | Effect per level L, staffed share s (6.2) | Upkeep (emeralds/day) |
 |---|---|---|---|
@@ -1176,3 +1177,67 @@ follow. Treasury and Exchange have no effect and no upkeep yet.
   GameTest `capitalHutsStandOnlyInTheCapital` gained a stage: the dawn run reads the pasted, staffed Feast Hall
   (level 1, share 1) and gives nothing for the unbuilt Palace; the festival is refused without warehouse food, inside
   its 30 days and for a member of another faction.
+
+### 15.10 Phase 4 part 4: housing in the Palace and the Envoy Hall (0.75.0-capitals4d, 2026-12-07)
+
+The Palace houses 2 x L residents and the Envoy Hall L (5.2, 6.1; game balance), so a level-5 pair adds 15 to the
+capital's citizen cap. Part 3 (the player Treasury with spec 06) waits for the Economy thread's treasury; per-government
+names and Scott's review (Q-C8) move to part 5.
+
+- **Modules.** Each housing hut's building entry lists `capitalhut/CapitalLivingModule` first (MineColonies'
+  `LivingBuildingModule` with `getModuleMax` = `CapitalHuts.beds(hut, level)`, as the Tavern's
+  `TavernLivingBuildingModule.java:15-18` changes only that; key `colonynations_<hut>_living`, view
+  `LivingBuildingModuleView`), then `BuildingModules.BED` (R-C3), then the hut's worker module. No MineColonies hut both
+  employs and houses (D-C37), so the order was checked against every place MineColonies reads a building's assigned
+  citizens: all loop over every module (`CitizenManager.java:388`, `AbstractBuilding.java:623`, `:1281`,
+  `StationRequestResolver.java:76`) except the sleep AI, which picks a resident's bed by its index in the building's
+  FIRST assigned-citizen module (`EntityAISleep.java:167`; an index of -1 makes the citizen sleep at the hut block
+  instead, `:169`, `:192`). With the living module first, residents find their beds (D-C51, R-C53).
+- **What MineColonies does with it.** `CitizenManager#calculateMaxCitizens` adds `getModuleMax()` of a building at level
+  1 or more with a living module (`CitizenManager.java:434-445`); the colony's auto-housing fills it
+  (`LivingBuildingModule#onColonyTick`), new citizens may be born into it (`ReproductionManager.java:99` ->
+  `RegisteredStructureManager#getHouseWithSpareBed`, `:491-505`), and the hut window's assign button works as for a
+  house. Beds register as the builder places them;
+  raiders keep a little more distance from it, as from any house (`RaidManager.java:665-668`).
+- **Workers and residents are separate.** A steward or herald works there through the worker module; who lives there is
+  the living module's list. A worker may also live there if housed there, like anyone.
+- **Unchanged:** the effects of 15.9, the blueprints (they always carried `CapitalHuts.beds` beds, 15.6), the other four
+  huts. Huts placed before this version gain the two modules on load (MineColonies reads modules by key; a new key
+  starts empty).
+- **Tests.** `CapitalHutsTest` checks `beds` per level. GameTest `capitalHutsStandOnlyInTheCapital` gained a stage: an
+  Envoy Hall (default form, level 1) pasted whole into the capital has the living module first, a registered bed after
+  the builder's registration step, a citizen cap one higher, a resident whose home it is at bed index 0, and a herald
+  hired at the same time; the next dawn run then reads Influence + 0.1 and envoy haste 0.1 from it (15.9).
+
+### 15.11 Phase 4 part 5: the huts' names per government (0.75.0-capitals4d, 2026-12-07)
+
+- **Rule** (D-C52). A hut takes a culture name only where its row in the government's HB 21 capital-hut table (verdict
+  supported, partial or corrected) names the institution, building type or office in a quote or bold term tied to a
+  source; a type term comes before a unique place name; nothing is translated by us (a gloss only where the row prints
+  one); the first letter is capitalised. Every other pair keeps the generic name (Palace, Envoy Hall, Treasury,
+  Exchange, Luxury Workshop, Feast Hall). Result: 28 named pairs of 78 (26 culture names, the two storehouse
+  administrations of 6.1), 50 generic.
+- **Names.** Monarchy Treasury: Exchequer (C1). Jarldom Palace: Royal Manor (C55); Feast Hall: Gildehall (feast hall)
+  (C69, the row's translation). Shogunate Palace: Honmaru Goten (C166); Treasury: Okanegura (C175); Luxury Workshop:
+  Maki-e Workshop (C192). Pharaonic Throne Palace: Xnw (royal residence) (S1); Treasury: pr-HD (White House) (C141);
+  Exchange: Storehouse Administration (6.1). Sapa Empire Exchange: Storehouse Administration (6.1); Luxury Workshop:
+  Aqllawasi (C199, C219). Polis Palace: Tholos (C115, corrected); Envoy Hall: Prutaneion (city hall) (C116); Treasury:
+  Apodectae (C127); Exchange: Metronomoi (C115). Merchant Republic Palace: Palazzo Ducale (C94, a place: the row
+  names no type); Luxury Workshop: Glassworks (C106). Clan Chiefdom Palace: Tower House (C86). Ecclesiastical
+  Principality Treasury: Hofkammer (C23). Military Order State Palace: Grand Master's Palace (C40); Treasury: Tressler
+  (C42, C52); Exchange: Großschäffer (C43); Feast Hall: Remter (C40). Sultanate Palace: Topkapı (C149); Envoy Hall:
+  Divan (S7: extraordinary Divan sessions "for the formal reception of foreign ambassadors"); Exchange: Bedesten
+  (C154); Luxury Workshop: Nakkaşhane (C159).
+- **Left generic on purpose** (D-C53): Mining Free Town Palace (the row's "town hall", C34, would read as MineColonies'
+  own Town Hall hut); Shogunate Feast Hall (Hama Goten, C195, is not shown as a place of feasts); Merchant Republic
+  Treasury (the offices of C100 are undated); Holy Lordship Palace (the popol nah is contested in its row).
+- **Where they show.** `tools/textgen/capitals.py` (`HUT_NAMES`) writes `colonynations.capital_hut.<hut>.<gov>` for
+  all 13 governments x 6 huts and fails if a name's quoted text is no longer in `historical-basis.md` (or design 6.1
+  for the two corrections). `CapitalHuts.nameKey(hut, government)` gives that key, or the hut block's generic name for a
+  faction without a government; the capital's Government page rows (15.9) and the festival lines use it. MineColonies
+  names a building by its type's key (`AbstractBuilding.java:241-248`, `IBuildingView.java:83-87`) and keeps a player's
+  rename as the building's custom name (`AbstractBuilding.java:756`), so its windows, the build tool and the hut items
+  keep the generic names (R-C54).
+- **Tests.** `CapitalHutsTest.everyGovernmentNamesEveryHut`: every government file in the datapack has a key for every
+  hut, the Exchequer and a generic row as examples, and the fallback without a government.
+
