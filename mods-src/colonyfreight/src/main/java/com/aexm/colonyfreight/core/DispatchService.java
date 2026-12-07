@@ -60,9 +60,11 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -154,378 +156,651 @@ public final class DispatchService
         return b.build();
     }
 
+    /** Start-to-finish age after which an unfinished pass is dropped and a fresh one starts (colony unloaded mid-pass). */
+    static final long MAX_PASS_AGE_TICKS = 200;
+
     /**
+     * Starts one Dispatcher scan of a colony. Nothing runs until {@link Pass#run}; the scheduler runs its steps within
+     * the per-tick budget and resumes it on the next tick (spec: hard per-tick time budget; docs/06 R4).
+     *
      * @param plan true when the Dispatcher's interval is reached (a Dispatcher is seated, the office exists and the
      *             colony is not in vanilla mode)
-     * @return number of Warehouse queues reordered
      */
-    public static int scan(final IColony colony, final ColonyFreightData data, final long now, final boolean plan)
+    public static Pass start(final IColony colony, final ColonyFreightData data, final long now, final boolean plan)
     {
-        final IRequestManager rm = colony.getRequestManager();
-        final PriorityRules rules = rules(data);
-        final AgingModel aging = FreightConfig.aging();
-        final boolean raid = colony.getRaiderManager().isRaided();
-        final int starving = countStarving(colony);
-        final DispatcherProfile profile = plan ? profile(colony, data) : null;
-        final boolean mayReorder = plan && profile != null && data.enabled && FreightConfig.ENABLED.get();
-        final boolean assign = mayReorder && FreightConfig.ASSIGN_COURIERS.get();
-        // Vanilla mode, no Dispatcher or assignment switched off: hand back what we queued and did not start.
-        final boolean release = !assign && !data.assignedTokens.isEmpty();
-        final int colonyDay = colony.getDay();
-        // Phase 3: reservations against Warehouse rack stock.
-        final boolean reserve = assign && FreightConfig.RESERVE_STOCK.get();
-        final Set<BlockPos> containers = StockService.warehouseContainers(colony);
-        // Phase 4: Depot racks are reserved the same way (deliveries out of a Depot start at its rack).
-        final Set<BlockPos> stockContainers = new HashSet<>(containers);
-        stockContainers.addAll(DepotService.containers(colony));
-        final Map<RackKey, Integer> rackCounts = new HashMap<>();
-        PassProfile.mark(PassProfile.Section.SETUP);
-        final ReservationBook<RackKey> book = reserve ? reservations(colony, data, rm, stockContainers, rackCounts, now) : null;
-        PassProfile.mark(PassProfile.Section.RESERVATIONS);
-        final long shortHold = FreightConfig.SHORT_HOLD_TICKS.get();
+        return new Pass(colony, data, now, plan);
+    }
 
-        final List<TaskBoard.Observed> observed = new ArrayList<>();
-        final Map<String, IToken<?>> tokens = new HashMap<>();
-        final Map<String, Classification> classified = new HashMap<>();
-        int reordered = 0;
-        int assignedNow = 0;
-        boolean requestSystemChanged = false;
+    /**
+     * One scan, cut into steps: setup, then per Warehouse couriers, classify, stock check, plan, apply, reorder and
+     * observe, then board, KPIs and events. Steps run in the same tick behave exactly like one scan. When a pass
+     * spans ticks, the world can change between steps, so apply skips a courier that took work by itself since the
+     * plan and tokens that left the Warehouse queue, and reorder classifies tokens that arrived after classify.
+     */
+    public static final class Pass
+    {
+        private final IColony colony;
+        private final ColonyFreightData data;
+        private final long now;
+        private final boolean plan;
+        private final Deque<Runnable> steps = new ArrayDeque<>();
 
-        for (final IWareHouse wh : colony.getServerBuildingManager().getWareHouses())
+        private IRequestManager rm;
+        private PriorityRules rules;
+        private AgingModel aging;
+        private boolean raid;
+        private int starving;
+        private DispatcherProfile profile;
+        private boolean mayReorder;
+        private boolean assign;
+        private boolean release;
+        private int colonyDay;
+        private boolean reserve;
+        private Set<BlockPos> containers;
+        private Set<BlockPos> stockContainers;
+        private final Map<RackKey, Integer> rackCounts = new HashMap<>();
+        private ReservationBook<RackKey> book;
+        private long shortHold;
+
+        private final List<TaskBoard.Observed> observed = new ArrayList<>();
+        private final Map<String, IToken<?>> tokens = new HashMap<>();
+        private final Map<String, Classification> classified = new HashMap<>();
+        private int reordered;
+        private int assignedNow;
+        private boolean requestSystemChanged;
+        private long workNanos;
+        private int ticks;
+        /** Value of {@link #ticks} when setup ran: a later step with another value runs in a later tick. */
+        private int setupTick;
+
+        private Pass(final IColony colony, final ColonyFreightData data, final long now, final boolean plan)
         {
-            final WarehouseRequestQueueModule queueModule = wh.getModule(WarehouseRequestQueueModule.class);
-            if (queueModule == null)
+            this.colony = colony;
+            this.data = data;
+            this.now = now;
+            this.plan = plan;
+            steps.add(this::setup);
+        }
+
+        /**
+         * Runs the next step, then more while {@code deadline} ({@link System#nanoTime}) is not reached.
+         *
+         * @return true when the pass is finished
+         */
+        public boolean run(final long deadline)
+        {
+            if (steps.isEmpty())
             {
-                continue;
+                return true;
             }
-            final List<IToken<?>> queue = queueModule.getMutableRequestList();
-            final boolean office = canDispatch(wh);
-            final Pos whPos = pos(wh.getPosition());
-            boolean queueChanged = false;
+            final long t0 = System.nanoTime();
+            try
+            {
+                do
+                {
+                    steps.pollFirst().run();
+                }
+                while (!steps.isEmpty() && System.nanoTime() < deadline);
+            }
+            finally
+            {
+                workNanos += System.nanoTime() - t0;
+                ticks++;
+            }
+            return steps.isEmpty();
+        }
+
+        /** Game tick the pass started. */
+        public long startTick()
+        {
+            return now;
+        }
+
+        /** Warehouse queues reordered (valid once finished). */
+        public int reordered()
+        {
+            return reordered;
+        }
+
+        /** Time spent in the pass so far, over all ticks. */
+        public long workNanos()
+        {
+            return workNanos;
+        }
+
+        /** Ticks the pass has run in. */
+        public int ticks()
+        {
+            return ticks;
+        }
+
+        private void setup()
+        {
+            rm = colony.getRequestManager();
+            rules = rules(data);
+            aging = FreightConfig.aging();
+            raid = colony.getRaiderManager().isRaided();
+            starving = countStarving(colony);
+            profile = plan ? profile(colony, data) : null;
+            mayReorder = plan && profile != null && data.enabled && FreightConfig.ENABLED.get();
+            assign = mayReorder && FreightConfig.ASSIGN_COURIERS.get();
+            // Vanilla mode, no Dispatcher or assignment switched off: hand back what we queued and did not start.
+            release = !assign && !data.assignedTokens.isEmpty();
+            colonyDay = colony.getDay();
+            // Phase 3: reservations against Warehouse rack stock.
+            reserve = assign && FreightConfig.RESERVE_STOCK.get();
+            containers = StockService.warehouseContainers(colony);
+            // Phase 4: Depot racks are reserved the same way (deliveries out of a Depot start at its rack).
+            stockContainers = new HashSet<>(containers);
+            stockContainers.addAll(DepotService.containers(colony));
+            shortHold = FreightConfig.SHORT_HOLD_TICKS.get();
+            setupTick = ticks;
+            PassProfile.mark(PassProfile.Section.SETUP);
+            book = reserve ? reservations(colony, data, rm, stockContainers, rackCounts, now) : null;
+            PassProfile.mark(PassProfile.Section.RESERVATIONS);
+
+            for (final IWareHouse wh : colony.getServerBuildingManager().getWareHouses())
+            {
+                final WarehouseRequestQueueModule queueModule = wh.getModule(WarehouseRequestQueueModule.class);
+                if (queueModule == null)
+                {
+                    continue;
+                }
+                final Wh w = new Wh(wh, queueModule);
+                steps.add(() -> w.step(w::couriers));
+                steps.add(() -> w.step(w::classify));
+                steps.add(() -> w.step(w::shortStock));
+                steps.add(() -> w.step(w::plan));
+                steps.add(() -> w.step(w::apply));
+                steps.add(() -> w.step(w::reorder));
+                steps.add(() -> w.step(w::observe));
+            }
+            steps.add(this::board);
+            steps.add(this::kpis);
+            steps.add(this::post);
+        }
+
+        /** Effective priority of a Warehouse queue task (dead tokens sort last). */
+        private int effectiveOf(final String id, final Classification c)
+        {
+            final TaskBoard.Record existing = data.board.get(id);
+            final long firstSeen = existing == null ? now : existing.firstSeen;
+            return aging.effective(c.priorityClass(), now - firstSeen) + (data.pinned.contains(id) ? FreightConfig.PIN_BONUS.get() : 0);
+        }
+
+        /** The state of one Warehouse across its steps. */
+        private final class Wh
+        {
+            private final IWareHouse wh;
+            private final WarehouseRequestQueueModule queueModule;
+            private final List<IToken<?>> queue;
+            private final boolean office;
+            private final Pos whPos;
+            private boolean queueChanged;
+            private boolean gone;
+
+            private final List<CourierState> states = new ArrayList<>();
+            private final Map<Integer, IRequestSystemDeliveryManJobDataStore> stores = new HashMap<>();
+            private final Map<Integer, ICitizenData> citizens = new HashMap<>();
+            /** Tasks waiting (not being gathered) in each planned courier's queue when the plan was made. */
+            private final Map<Integer, Integer> waitingAtPlan = new HashMap<>();
+            private final Map<Pos, Integer> inFlight = new HashMap<>();
+            private int batchCap = 1;
+            @Nullable
+            private CourierAssignmentModule couriers;
+
+            private final Map<String, IToken<?>> byId = new HashMap<>();
+            private final Map<String, Integer> effective = new HashMap<>();
+            private final List<PlanTask> planTasks = new ArrayList<>();
+            private final Map<String, Need> needs = new HashMap<>();
+            @Nullable
+            private Solver.Result result;
+
+            private Wh(final IWareHouse wh, final WarehouseRequestQueueModule queueModule)
+            {
+                this.wh = wh;
+                this.queueModule = queueModule;
+                this.queue = queueModule.getMutableRequestList();
+                this.office = canDispatch(wh);
+                this.whPos = pos(wh.getPosition());
+            }
+
+            /** Runs a step unless the Warehouse was removed since the pass started. */
+            private void step(final Runnable body)
+            {
+                if (!gone && colony.getServerBuildingManager().getBuilding(wh.getPosition()) != wh)
+                {
+                    gone = true;
+                }
+                if (!gone)
+                {
+                    body.run();
+                }
+            }
 
             // 1. Couriers: clean dead tokens, hand back work of resting couriers, collect planner state.
-            final List<CourierState> states = new ArrayList<>();
-            final Map<Integer, IRequestSystemDeliveryManJobDataStore> stores = new HashMap<>();
-            final Map<Pos, Integer> inFlight = new HashMap<>();
-            int batchCap = 1;
-            final CourierAssignmentModule couriers = wh.getModule(CourierAssignmentModule.class);
-            if (couriers != null && (assign || release))
+            private void couriers()
             {
-                for (final ICitizenData c : couriers.getAssignedCitizen())
+                couriers = wh.getModule(CourierAssignmentModule.class);
+                if (couriers != null && (assign || release))
                 {
-                    if (!(c.getJob() instanceof JobDeliveryman job))
+                    for (final ICitizenData c : couriers.getAssignedCitizen())
                     {
+                        if (!(c.getJob() instanceof JobDeliveryman job))
+                        {
+                            continue;
+                        }
+                        final IRequestSystemDeliveryManJobDataStore store = CourierQueues.store(colony, c.getId(), job);
+                        if (store == null)
+                        {
+                            continue;
+                        }
+                        final LinkedList<IToken<?>> cq = store.getQueue();
+                        if (cq.removeIf(t -> rm.getRequestForToken(t) == null))
+                        {
+                            requestSystemChanged = true;
+                        }
+                        final boolean resting = !c.isWorking() || c.isAsleep();
+                        if (release || (resting && FreightConfig.PULL_BACK_RESTING.get()))
+                        {
+                            if (handBack(cq, store.getOngoingDeliveries(), queue, release ? data.assignedTokens : null, data) > 0)
+                            {
+                                queueChanged = true;
+                                requestSystemChanged = true;
+                            }
+                        }
+                        if (!assign)
+                        {
+                            continue;
+                        }
+                        stores.put(c.getId(), store);
+                        citizens.put(c.getId(), c);
+                        final Set<Pos> serving = new HashSet<>();
+                        for (final IToken<?> t : cq)
+                        {
+                            final IRequest<?> r = rm.getRequestForToken(t);
+                            if (r != null && r.getRequest() instanceof Delivery d)
+                            {
+                                final Pos to = pos(d.getTarget().getInDimensionLocation());
+                                inFlight.merge(to, 1, Integer::sum);
+                                serving.add(to);
+                            }
+                        }
+                        if (!resting)
+                        {
+                            final int maxParallel = job.getMaxParallelDeliveries();
+                            batchCap = Math.max(batchCap, maxParallel);
+                            // Phase 6 benchmark: filling queues ahead left tasks waiting behind one busy courier while
+                            // others stood idle (+75% mean lead time). Without fillAhead a courier with tasks still
+                            // waiting (not in hand yet) shows a full queue, so it gets no new batch; Critical
+                            // preemption ignores this.
+                            final int waiting = waiting(cq, store.getOngoingDeliveries());
+                            waitingAtPlan.put(c.getId(), waiting);
+                            int queued = cq.size();
+                            if (!FreightConfig.FILL_AHEAD.get() && waiting > 0)
+                            {
+                                queued = Math.max(queued, CourierState.fullDepth(maxParallel, FreightConfig.BACKHAUL_MAX.get()));
+                            }
+                            states.add(new CourierState(c.getId(), data.specializations.getOrDefault(c.getId(), Specialization.GENERALIST),
+                                c.getEntity().map(e -> pos(e.blockPosition())).orElse(whPos), queued, maxParallel, c.getSaturation(),
+                                c.getCitizenSkillHandler().getLevel(Skill.Agility), c.getCitizenSkillHandler().getLevel(Skill.Adaptability),
+                                c.getCitizenSkillHandler().getLevel(Skill.Strength), serving));
+                        }
+                    }
+                }
+                PassProfile.mark(PassProfile.Section.COURIERS);
+            }
+
+            // 2. Classify the Warehouse queue.
+            private void classify()
+            {
+                for (int idx = 0; idx < queue.size(); idx++)
+                {
+                    final IToken<?> token = queue.get(idx);
+                    final String id = token.toString();
+                    byId.put(id, token);
+                    final IRequest<?> req = rm.getRequestForToken(token);
+                    if (req == null)
+                    {
+                        effective.put(id, DEAD_TOKEN_PRIORITY);
                         continue;
                     }
-                    final IRequestSystemDeliveryManJobDataStore store = CourierQueues.store(colony, c.getId(), job);
+                    final TaskFacts facts = facts(colony, req, raid, starving);
+                    final Classification c = rules.classify(facts);
+                    classified.put(id, c);
+                    final int eff = effectiveOf(id, c);
+                    effective.put(id, eff);
+                    if (assign && office && facts.hutPos() != 0)
+                    {
+                        final BlockPos target = BlockPos.of(facts.hutPos());
+                        if (WorldUtil.isBlockLoaded(colony.getWorld(), target))
+                        {
+                            final boolean due = !(req.getRequest() instanceof Pickup p) || p.getDay() <= colonyDay;
+                            planTasks.add(new PlanTask(id, req.getRequest() instanceof Delivery, pos(target), eff, c.priorityClass(), due, idx));
+                            if (reserve && req.getRequest() instanceof Delivery d && stockContainers.contains(d.getStart().getInDimensionLocation()))
+                            {
+                                needs.put(id, new Need(new RackKey(d.getStart().getInDimensionLocation().asLong(), new ItemStorage(d.getStack())),
+                                    d.getStack().getCount()));
+                            }
+                        }
+                    }
+                }
+                PassProfile.mark(PassProfile.Section.CLASSIFY);
+            }
+
+            // 3a. Phase 3: deliveries out of a rack are planned only while the rack still covers them after every
+            //     earlier reservation (most urgent first). Short ones stay in the Warehouse queue.
+            private void shortStock()
+            {
+                if (reserve && office && !states.isEmpty() && !needs.isEmpty())
+                {
+                    final List<PlanTask> urgent = new ArrayList<>(planTasks);
+                    urgent.sort(Comparator.comparingInt((PlanTask t) -> -t.effective()).thenComparingInt(PlanTask::queueIndex));
+                    final Set<String> shortIds = new HashSet<>();
+                    for (final PlanTask t : urgent)
+                    {
+                        final Need need = needs.get(t.id());
+                        if (need == null)
+                        {
+                            continue;
+                        }
+                        final int onHand = rackCount(colony, need.key(), rackCounts);
+                        if (onHand < 0 || book.tryReserve(need.key(), need.qty(), onHand))
+                        {
+                            data.shortSince.remove(t.id());
+                        }
+                        else
+                        {
+                            shortIds.add(t.id());
+                            data.shortSince.putIfAbsent(t.id(), now);
+                        }
+                    }
+                    planTasks.removeIf(t -> shortIds.contains(t.id()));
+                }
+                PassProfile.mark(PassProfile.Section.SHORT_STOCK);
+            }
+
+            // 3. Phase 2: batch and assign (pure computation on what steps 1-3a collected).
+            private void plan()
+            {
+                if (assign && office && !states.isEmpty() && !planTasks.isEmpty())
+                {
+                    final Batcher.Result batches = Batcher.build(planTasks, inFlight, FreightConfig.batching(batchCap));
+                    PassProfile.mark(PassProfile.Section.BATCH);
+                    // Phase 5: companion route costs and crew affinity (straight lines / MineColonies partners without companions).
+                    final AssignmentScorer scorer = new AssignmentScorer(FreightConfig.weights(), FreightConfig.BACKHAUL_MAX.get(),
+                        Companions.routeMetric(colony), Companions.crew(colony));
+                    result = Solver.solve(states, batches.batches(), whPos, scorer, profile.managedCouriers(), FreightConfig.SWAP_PASSES.get());
+                    PassProfile.mark(PassProfile.Section.SOLVE);
+                }
+            }
+
+            /** The courier's store if it may still take the planned work now, else null. */
+            @Nullable
+            private IRequestSystemDeliveryManJobDataStore ready(final int courierId, final boolean preempt)
+            {
+                final ICitizenData c = citizens.get(courierId);
+                final IRequestSystemDeliveryManJobDataStore store = stores.get(courierId);
+                if (c == null || store == null || !(c.getJob() instanceof JobDeliveryman) || !c.isWorking() || c.isAsleep())
+                {
+                    return null;
+                }
+                // Took work from the Warehouse queue by itself since the plan (only possible across ticks).
+                if (!preempt && waiting(store.getQueue(), store.getOngoingDeliveries()) > waitingAtPlan.getOrDefault(courierId, 0))
+                {
+                    return null;
+                }
+                return store;
+            }
+
+            /** True unless {@code live} is set and the task's rack no longer covers it after what is already reserved. */
+            private boolean covered(@Nullable final ReservationBook<RackKey> live, final Map<RackKey, Integer> counts, final String id)
+            {
+                final Need need = needs.get(id);
+                if (live == null || need == null)
+                {
+                    return true;
+                }
+                final int onHand = rackCount(colony, need.key(), counts);
+                if (onHand < 0 || live.tryReserve(need.key(), need.qty(), onHand))
+                {
+                    return true;
+                }
+                data.shortSince.putIfAbsent(id, now);
+                return false;
+            }
+
+            // 3. Phase 2: move the planned tokens into couriers' queues.
+            private void apply()
+            {
+                if (result == null)
+                {
+                    PassProfile.mark(PassProfile.Section.MOVE);
+                    return;
+                }
+                final Map<Integer, IRequestSystemDeliveryManJobDataStore> ready = new HashMap<>();
+                for (final Solver.Assignment a : result.assignments())
+                {
+                    ready.computeIfAbsent(a.courier().id(), id -> ready(id, false));
+                }
+                // Phase 3 across ticks: couriers may have taken rack stock by themselves since the stock check, so
+                // check every rack delivery again against what the racks hold and what couriers are sent for now.
+                final Map<RackKey, Integer> liveCounts = new HashMap<>();
+                final ReservationBook<RackKey> live = reserve && ticks != setupTick && !needs.isEmpty()
+                    ? reservations(colony, data, rm, stockContainers, liveCounts, now) : null;
+                boolean moved = false;
+                for (final Solver.Assignment a : result.assignments())
+                {
+                    final IRequestSystemDeliveryManJobDataStore store = ready.get(a.courier().id());
                     if (store == null)
                     {
                         continue;
                     }
                     final LinkedList<IToken<?>> cq = store.getQueue();
-                    if (cq.removeIf(t -> rm.getRequestForToken(t) == null))
-                    {
-                        requestSystemChanged = true;
-                    }
-                    final boolean resting = !c.isWorking() || c.isAsleep();
-                    if (release || (resting && FreightConfig.PULL_BACK_RESTING.get()))
-                    {
-                        if (handBack(cq, store.getOngoingDeliveries(), queue, release ? data.assignedTokens : null, data) > 0)
-                        {
-                            queueChanged = true;
-                            requestSystemChanged = true;
-                        }
-                    }
-                    if (!assign)
-                    {
-                        continue;
-                    }
-                    stores.put(c.getId(), store);
-                    final Set<Pos> serving = new HashSet<>();
-                    for (final IToken<?> t : cq)
-                    {
-                        final IRequest<?> r = rm.getRequestForToken(t);
-                        if (r != null && r.getRequest() instanceof Delivery d)
-                        {
-                            final Pos to = pos(d.getTarget().getInDimensionLocation());
-                            inFlight.merge(to, 1, Integer::sum);
-                            serving.add(to);
-                        }
-                    }
-                    if (!resting)
-                    {
-                        final int maxParallel = job.getMaxParallelDeliveries();
-                        batchCap = Math.max(batchCap, maxParallel);
-                        // Phase 6 benchmark: filling queues ahead left tasks waiting behind one busy courier while others
-                        // stood idle (+75% mean lead time). Without fillAhead a courier with tasks still waiting (not in
-                        // hand yet) shows a full queue, so it gets no new batch; Critical preemption ignores this.
-                        int queued = cq.size();
-                        if (!FreightConfig.FILL_AHEAD.get() && waiting(cq, store.getOngoingDeliveries()) > 0)
-                        {
-                            queued = Math.max(queued, CourierState.fullDepth(maxParallel, FreightConfig.BACKHAUL_MAX.get()));
-                        }
-                        states.add(new CourierState(c.getId(), data.specializations.getOrDefault(c.getId(), Specialization.GENERALIST),
-                            c.getEntity().map(e -> pos(e.blockPosition())).orElse(whPos), queued, maxParallel, c.getSaturation(),
-                            c.getCitizenSkillHandler().getLevel(Skill.Agility), c.getCitizenSkillHandler().getLevel(Skill.Adaptability),
-                            c.getCitizenSkillHandler().getLevel(Skill.Strength), serving));
-                    }
-                }
-            }
-
-            PassProfile.mark(PassProfile.Section.COURIERS);
-
-            // 2. Classify the Warehouse queue.
-            final Map<String, IToken<?>> byId = new HashMap<>();
-            final Map<String, Integer> effective = new HashMap<>();
-            final List<PlanTask> planTasks = new ArrayList<>();
-            final Map<String, Need> needs = new HashMap<>();
-            for (int idx = 0; idx < queue.size(); idx++)
-            {
-                final IToken<?> token = queue.get(idx);
-                final String id = token.toString();
-                byId.put(id, token);
-                final IRequest<?> req = rm.getRequestForToken(token);
-                if (req == null)
-                {
-                    effective.put(id, DEAD_TOKEN_PRIORITY);
-                    continue;
-                }
-                final TaskFacts facts = facts(colony, req, raid, starving);
-                final Classification c = rules.classify(facts);
-                classified.put(id, c);
-                final TaskBoard.Record existing = data.board.get(id);
-                final long firstSeen = existing == null ? now : existing.firstSeen;
-                final int eff = aging.effective(c.priorityClass(), now - firstSeen) + (data.pinned.contains(id) ? FreightConfig.PIN_BONUS.get() : 0);
-                effective.put(id, eff);
-                if (assign && office && facts.hutPos() != 0)
-                {
-                    final BlockPos target = BlockPos.of(facts.hutPos());
-                    if (WorldUtil.isBlockLoaded(colony.getWorld(), target))
-                    {
-                        final boolean due = !(req.getRequest() instanceof Pickup p) || p.getDay() <= colonyDay;
-                        planTasks.add(new PlanTask(id, req.getRequest() instanceof Delivery, pos(target), eff, c.priorityClass(), due, idx));
-                        if (reserve && req.getRequest() instanceof Delivery d && stockContainers.contains(d.getStart().getInDimensionLocation()))
-                        {
-                            needs.put(id, new Need(new RackKey(d.getStart().getInDimensionLocation().asLong(), new ItemStorage(d.getStack())),
-                                d.getStack().getCount()));
-                        }
-                    }
-                }
-            }
-
-            PassProfile.mark(PassProfile.Section.CLASSIFY);
-
-            // 3a. Phase 3: deliveries out of a rack are planned only while the rack still covers them after every
-            //     earlier reservation (most urgent first). Short ones stay in the Warehouse queue.
-            if (reserve && office && !states.isEmpty() && !needs.isEmpty())
-            {
-                final List<PlanTask> urgent = new ArrayList<>(planTasks);
-                urgent.sort(Comparator.comparingInt((PlanTask t) -> -t.effective()).thenComparingInt(PlanTask::queueIndex));
-                final Set<String> shortIds = new HashSet<>();
-                for (final PlanTask t : urgent)
-                {
-                    final Need need = needs.get(t.id());
-                    if (need == null)
-                    {
-                        continue;
-                    }
-                    final int onHand = rackCount(colony, need.key(), rackCounts);
-                    if (onHand < 0 || book.tryReserve(need.key(), need.qty(), onHand))
-                    {
-                        data.shortSince.remove(t.id());
-                    }
-                    else
-                    {
-                        shortIds.add(t.id());
-                        data.shortSince.putIfAbsent(t.id(), now);
-                    }
-                }
-                planTasks.removeIf(t -> shortIds.contains(t.id()));
-            }
-
-            PassProfile.mark(PassProfile.Section.SHORT_STOCK);
-
-            // 3. Phase 2: put batches straight into couriers' queues.
-            if (assign && office && !states.isEmpty() && !planTasks.isEmpty())
-            {
-                final Batcher.Result batches = Batcher.build(planTasks, inFlight, FreightConfig.batching(batchCap));
-                PassProfile.mark(PassProfile.Section.BATCH);
-                // Phase 5: companion route costs and crew affinity (straight lines / MineColonies partners without companions).
-                final AssignmentScorer scorer = new AssignmentScorer(FreightConfig.weights(), FreightConfig.BACKHAUL_MAX.get(),
-                    Companions.routeMetric(colony), Companions.crew(colony));
-                final Solver.Result result = Solver.solve(states, batches.batches(), whPos, scorer, profile.managedCouriers(), FreightConfig.SWAP_PASSES.get());
-                PassProfile.mark(PassProfile.Section.SOLVE);
-                for (final Solver.Assignment a : result.assignments())
-                {
-                    final LinkedList<IToken<?>> cq = stores.get(a.courier().id()).getQueue();
                     final int stops = a.scored().taken().size();
                     for (final PlanTask t : a.scored().taken())
                     {
                         final IToken<?> token = byId.get(t.id());
-                        if (token != null && queue.remove(token))
+                        if (token != null && covered(live, liveCounts, t.id()) && queue.remove(token))
                         {
                             cq.addLast(token);
                             data.assignedTokens.add(t.id());
                             data.assignNotes.put(t.id(), note(a.courier().spec(), stops, a.scored().route(), false));
                             assignedNow++;
+                            moved = true;
                         }
                     }
                 }
                 for (final Solver.Preemption p : result.preemptions())
                 {
+                    final IRequestSystemDeliveryManJobDataStore store = ready(p.courier().id(), true);
                     final IToken<?> token = byId.get(p.task().id());
-                    if (token != null && queue.remove(token))
+                    if (store != null && token != null && covered(live, liveCounts, p.task().id()) && queue.remove(token))
                     {
-                        final LinkedList<IToken<?>> cq = stores.get(p.courier().id()).getQueue();
+                        final LinkedList<IToken<?>> cq = store.getQueue();
                         // Never in front of the task the courier is doing now.
                         cq.add(Math.min(1, cq.size()), token);
                         data.assignedTokens.add(p.task().id());
                         data.assignNotes.put(p.task().id(), note(p.courier().spec(), 1, p.route(), true));
                         assignedNow++;
+                        moved = true;
                     }
                 }
-                if (!result.assignments().isEmpty() || !result.preemptions().isEmpty())
+                if (moved)
                 {
                     queueChanged = true;
                     requestSystemChanged = true;
                 }
+                PassProfile.mark(PassProfile.Section.MOVE);
             }
-
-            PassProfile.mark(PassProfile.Section.MOVE);
 
             // 4. Phase 1 ordering for whatever is still waiting (couriers that empty their queue between passes).
-            if (mayReorder && office && queue.size() > 1)
+            private void reorder()
             {
-                final List<QueuePlanner.Item> items = new ArrayList<>(queue.size());
-                for (int idx = 0; idx < queue.size(); idx++)
+                if (mayReorder && office && queue.size() > 1)
                 {
-                    final String id = queue.get(idx).toString();
-                    final Classification c = classified.get(id);
-                    final TaskBoard.Record existing = data.board.get(id);
-                    final Long shortAt = data.shortSince.get(id);
-                    // A short delivery waits behind the rest for a while (its rack may refill), then is left to MineColonies.
-                    final int demote = shortAt != null && now - shortAt < shortHold ? SHORT_DEMOTION : 0;
-                    items.add(new QueuePlanner.Item(id, idx, effective.getOrDefault(id, DEAD_TOKEN_PRIORITY) - demote,
-                        existing == null ? now : existing.firstSeen, c == null ? PriorityClass.LOW : c.priorityClass()));
-                }
-                final QueuePlanner.Plan p = QueuePlanner.plan(items, profile.lookahead());
-                if (p.changed())
-                {
-                    final List<IToken<?>> newOrder = new ArrayList<>(queue.size());
-                    for (final String id : p.order())
+                    final List<QueuePlanner.Item> items = new ArrayList<>(queue.size());
+                    for (int idx = 0; idx < queue.size(); idx++)
                     {
-                        newOrder.add(byId.get(id));
+                        final IToken<?> token = queue.get(idx);
+                        final String id = token.toString();
+                        if (!effective.containsKey(id))
+                        {
+                            // Arrived after classify (the pass spans ticks): classify it now so it keeps its place.
+                            byId.put(id, token);
+                            final IRequest<?> req = rm.getRequestForToken(token);
+                            if (req == null)
+                            {
+                                effective.put(id, DEAD_TOKEN_PRIORITY);
+                            }
+                            else
+                            {
+                                final Classification c = rules.classify(facts(colony, req, raid, starving));
+                                classified.put(id, c);
+                                effective.put(id, effectiveOf(id, c));
+                            }
+                        }
+                        final Classification c = classified.get(id);
+                        final TaskBoard.Record existing = data.board.get(id);
+                        final Long shortAt = data.shortSince.get(id);
+                        // A short delivery waits behind the rest for a while (its rack may refill), then is left to MineColonies.
+                        final int demote = shortAt != null && now - shortAt < shortHold ? SHORT_DEMOTION : 0;
+                        items.add(new QueuePlanner.Item(id, idx, effective.get(id) - demote,
+                            existing == null ? now : existing.firstSeen, c == null ? PriorityClass.LOW : c.priorityClass()));
                     }
-                    queue.clear();
-                    queue.addAll(newOrder);
-                    queueChanged = true;
-                    reordered++;
+                    final QueuePlanner.Plan p = QueuePlanner.plan(items, profile.lookahead());
+                    if (p.changed())
+                    {
+                        final List<IToken<?>> newOrder = new ArrayList<>(queue.size());
+                        for (final String id : p.order())
+                        {
+                            newOrder.add(byId.get(id));
+                        }
+                        queue.clear();
+                        queue.addAll(newOrder);
+                        queueChanged = true;
+                        reordered++;
+                    }
+                    if (FreightConfig.BOOST_CRITICAL.get())
+                    {
+                        boost(rm, byId, p.boost());
+                    }
                 }
-                if (FreightConfig.BOOST_CRITICAL.get())
+                if (queueChanged)
                 {
-                    boost(rm, byId, p.boost());
+                    queueModule.markDirty();
                 }
+                PassProfile.mark(PassProfile.Section.REORDER);
             }
-            if (queueChanged)
-            {
-                queueModule.markDirty();
-            }
-
-            PassProfile.mark(PassProfile.Section.REORDER);
 
             // 5. Observe both queues for the board.
-            for (final IToken<?> token : queue)
+            private void observe()
             {
-                final IRequest<?> req = rm.getRequestForToken(token);
-                if (req == null)
+                for (final IToken<?> token : queue)
                 {
-                    continue;
-                }
-                final String id = token.toString();
-                final TaskFacts facts = facts(colony, req, raid, starving);
-                observed.add(observe(id, facts, classified.computeIfAbsent(id, k -> rules.classify(facts)), TaskBoard.Status.QUEUED, -1, req));
-                tokens.put(id, token);
-                rememberMove(data, id, req, containers);
-            }
-            if (couriers != null)
-            {
-                for (final ICitizenData courier : couriers.getAssignedCitizen())
-                {
-                    if (!(courier.getJob() instanceof JobDeliveryman job))
+                    final IRequest<?> req = rm.getRequestForToken(token);
+                    if (req == null)
                     {
                         continue;
                     }
-                    for (final IToken<?> token : job.getTaskQueue())
+                    final String id = token.toString();
+                    final TaskFacts facts = facts(colony, req, raid, starving);
+                    observed.add(DispatchService.observe(id, facts, classified.computeIfAbsent(id, k -> rules.classify(facts)), TaskBoard.Status.QUEUED, -1, req));
+                    tokens.put(id, token);
+                    rememberMove(data, id, req, containers);
+                }
+                if (couriers != null)
+                {
+                    for (final ICitizenData courier : couriers.getAssignedCitizen())
                     {
-                        final IRequest<?> req = rm.getRequestForToken(token);
-                        if (req == null)
+                        if (!(courier.getJob() instanceof JobDeliveryman job))
                         {
                             continue;
                         }
-                        final String id = token.toString();
-                        final TaskFacts facts = facts(colony, req, raid, starving);
-                        observed.add(observe(id, facts, rules.classify(facts), TaskBoard.Status.ASSIGNED, courier.getId(), req));
-                        tokens.put(id, token);
-                        rememberMove(data, id, req, containers);
+                        for (final IToken<?> token : job.getTaskQueue())
+                        {
+                            final IRequest<?> req = rm.getRequestForToken(token);
+                            if (req == null)
+                            {
+                                continue;
+                            }
+                            final String id = token.toString();
+                            final TaskFacts facts = facts(colony, req, raid, starving);
+                            observed.add(DispatchService.observe(id, facts, rules.classify(facts), TaskBoard.Status.ASSIGNED, courier.getId(), req));
+                            tokens.put(id, token);
+                            rememberMove(data, id, req, containers);
+                        }
                     }
                 }
+                PassProfile.mark(PassProfile.Section.OBSERVE);
             }
-            PassProfile.mark(PassProfile.Section.OBSERVE);
         }
 
-        if (release)
-        {
-            data.assignedTokens.clear();
-        }
-        data.assignedTokens.retainAll(tokens.keySet());
-        data.assignNotes.keySet().retainAll(tokens.keySet());
-        if (data.pinned.retainAll(tokens.keySet()))
-        {
-            FreightState.markDirty();
-        }
-        data.lastAssignments = assignedNow;
-        if (requestSystemChanged)
-        {
-            rm.markDirty();
-        }
+        private List<TaskBoard.Event> events = List.of();
 
-        // Tasks that vanished: failed if MineColonies still knows them in a failed/cancelled state.
-        final Set<String> failed = new HashSet<>();
-        final String key = FreightState.key(colony);
-        final Map<String, IToken<?>> previous = LAST_TOKENS.getOrDefault(key, Map.of());
-        for (final Map.Entry<String, IToken<?>> e : previous.entrySet())
+        private void board()
         {
-            if (tokens.containsKey(e.getKey()))
+            if (release)
             {
-                continue;
+                data.assignedTokens.clear();
             }
-            final IRequest<?> req = rm.getRequestForToken(e.getValue());
-            if (req != null && (req.getState() == RequestState.FAILED || req.getState() == RequestState.CANCELLED))
+            data.assignedTokens.retainAll(tokens.keySet());
+            data.assignNotes.keySet().retainAll(tokens.keySet());
+            if (data.pinned.retainAll(tokens.keySet()))
             {
-                failed.add(e.getKey());
+                FreightState.markDirty();
             }
-        }
-        LAST_TOKENS.put(key, tokens);
+            data.lastAssignments = assignedNow;
+            if (requestSystemChanged)
+            {
+                rm.markDirty();
+            }
 
-        final List<TaskBoard.Event> events = data.board.update(observed, failed, now);
-        logFinishedMoves(data, events, now);
-        data.moves.keySet().retainAll(tokens.keySet());
-        data.shortSince.keySet().retainAll(tokens.keySet());
-        final int pinBonus = FreightConfig.PIN_BONUS.get();
-        for (final TaskBoard.Record r : data.board.records())
-        {
-            r.effective = aging.effective(r.classification.priorityClass(), now - r.firstSeen) + (data.pinned.contains(r.id) ? pinBonus : 0);
+            // Tasks that vanished: failed if MineColonies still knows them in a failed/cancelled state.
+            final Set<String> failed = new HashSet<>();
+            final String key = FreightState.key(colony);
+            final Map<String, IToken<?>> previous = LAST_TOKENS.getOrDefault(key, Map.of());
+            for (final Map.Entry<String, IToken<?>> e : previous.entrySet())
+            {
+                if (tokens.containsKey(e.getKey()))
+                {
+                    continue;
+                }
+                final IRequest<?> req = rm.getRequestForToken(e.getValue());
+                if (req != null && (req.getState() == RequestState.FAILED || req.getState() == RequestState.CANCELLED))
+                {
+                    failed.add(e.getKey());
+                }
+            }
+            LAST_TOKENS.put(key, tokens);
+
+            events = data.board.update(observed, failed, now);
+            logFinishedMoves(data, events, now);
+            data.moves.keySet().retainAll(tokens.keySet());
+            data.shortSince.keySet().retainAll(tokens.keySet());
+            final int pinBonus = FreightConfig.PIN_BONUS.get();
+            for (final TaskBoard.Record r : data.board.records())
+            {
+                r.effective = aging.effective(r.classification.priorityClass(), now - r.firstSeen) + (data.pinned.contains(r.id) ? pinBonus : 0);
+            }
+            PassProfile.mark(PassProfile.Section.BOARD);
         }
-        PassProfile.mark(PassProfile.Section.BOARD);
-        sampleKpis(colony, data, rm, now);
-        PassProfile.mark(PassProfile.Section.KPIS);
-        post(colony, events);
-        PassProfile.mark(PassProfile.Section.POST);
-        if (!events.isEmpty() || reordered > 0 || assignedNow > 0)
+
+        private void kpis()
         {
-            FreightState.markDirty();
+            sampleKpis(colony, data, rm, now);
+            PassProfile.mark(PassProfile.Section.KPIS);
         }
-        return reordered;
+
+        private void post()
+        {
+            DispatchService.post(colony, events);
+            if (!events.isEmpty() || reordered > 0 || assignedNow > 0)
+            {
+                FreightState.markDirty();
+            }
+            PassProfile.mark(PassProfile.Section.POST);
+        }
     }
 
     /** A (rack position, item) pair; ItemStorage matches items the way the courier AI checks the rack. */

@@ -9,8 +9,9 @@ paths:
 
 - Spec: `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (Scott's upload, 2026-12-05), Phase 0 plus
   roadmap phases 1 to 6. The spec has no Phase 7.
-- Source: `mods-src/colonyfreight`, 0.6.0-phase6 on `main` (PRs #12 to #17 merged). PR #18 (branch
-  `claude/project-thread-7dtlq4`, ready) is the Dispatcher fix. Researched against MineColonies 1.1.1420. Zero Mixins.
+- Source: `mods-src/colonyfreight`, 0.6.0-phase6 on `main` (PRs #12 to #18 merged; #18, the Dispatcher fix, merged
+  by Scott 2026-12-07 as 57b79d6). Next work (R4, tick budget) on branch `claude/project-thread-7dtlq4`. Researched
+  against MineColonies 1.1.1420. Zero Mixins.
 - Scott's answers (`docs/09`): Q1 the Dispatcher is a seat; Q2 the Dispatch Center is a tab inside the Warehouse
   window; Q4 player rules may override Critical; Q5 Claude decides blueprints (generator script); Q6 keep the name;
   Q7 research pack animals/carts (result: no cart mod in the pack, would need a courier AI patch, not built);
@@ -27,7 +28,8 @@ paths:
     5.4% more orders done, builder -57.3%, p90 +22.5%. Slowest Colony Freight tick up to 40.8 ms (next fix: split the
     Dispatcher pass across ticks).
   - PR #18 adds `assignment.fillAhead` (default false) and raises waveStacks 8 -> 16.
-  - Scott was told not to seat a Dispatcher in his world until the fix lands.
+  - Scott was told not to seat a Dispatcher in his world until the fix lands. It landed (PR #18) but is not installed:
+    the PC still has the pre-fix 0.6.0-phase6 jar.
 - Harness facts: a colony needs a packet-dropping ServerPlayer as important player (QuietPlayer) and force-loaded
   chunks to stay ACTIVE. MineColonies disease hits colonies bigger than the initial size, so the harness cures every
   20 ticks. Couriers sleep at night, so scenarios start at dawn. Idle couriers self-pick Warehouse tasks

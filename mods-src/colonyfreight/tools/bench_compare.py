@@ -33,6 +33,9 @@ ROWS = [
     ("Colony Freight time per tick, mean", "colonyFreightMeanMsPerTick", "ms"),
     ("Colony Freight slowest tick", "colonyFreightMaxMs", "ms"),
     ("Colony Freight ticks over its budget", "colonyFreightTicksOverBudget", ""),
+    ("Colony Freight per busy tick, median", "cfVisitP50Ms", "ms"),
+    ("Colony Freight per busy tick, 99th percentile", "cfVisitP99Ms", "ms"),
+    ("Colony Freight slowest tick after warm-up", "cfVisitMaxAfterWarmupMs", "ms"),
     ("Server ticks measured", "serverTicks", ""),
     ("Wall-clock time", "wallSeconds", "s"),
 ]
@@ -134,6 +137,12 @@ def main():
     reports = {}
     for p in sorted(root.rglob("bench-*.json")):
         data = json.loads(p.read_text(encoding="utf-8"))
+        # A "busy tick" is a tick in which Colony Freight did work for the colony (colonyFreightProfile, R4).
+        prof = data.get("colonyFreightProfile") or {}
+        if prof.get("visits"):
+            data["cfVisitP50Ms"] = prof.get("p50Ms")
+            data["cfVisitP99Ms"] = prof.get("p99Ms")
+            data["cfVisitMaxAfterWarmupMs"] = prof.get("maxAfterWarmupMs")
         reports.setdefault((data.get("load", "heavy"), data.get("mode", p.stem)), []).append(data)
     print("## Colony Freight benchmark\n")
     if not reports:
