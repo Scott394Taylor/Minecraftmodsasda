@@ -120,6 +120,11 @@ public final class Settlement
     /** Last values of the economy tick, for the UI and for trade prices. */
     public Map<String, Double> lastNeed = new LinkedHashMap<>();
     public Map<String, Double> lastSurplus = new LinkedHashMap<>();
+    /** Emerald Economy (design 9.1): the last simulated day's output per resource, and today's price factor. */
+    public Map<String, Double> lastOutput = new LinkedHashMap<>();
+    public Map<String, Double> priceFactor = new LinkedHashMap<>();
+    /** The {@code price_rules/} id the town was priced by at dawn. */
+    public String priceRules;
 
     public double stock(final Resource r)
     {
@@ -139,6 +144,11 @@ public final class Settlement
     public double surplus(final Resource r)
     {
         return lastSurplus.getOrDefault(r.id(), 0.0);
+    }
+
+    public double output(final Resource r)
+    {
+        return lastOutput == null ? 0 : lastOutput.getOrDefault(r.id(), 0.0);
     }
 
     public int levelOf(final String type)
