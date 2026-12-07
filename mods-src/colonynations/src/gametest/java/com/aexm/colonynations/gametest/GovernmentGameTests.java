@@ -549,10 +549,14 @@ public final class GovernmentGameTests
             if (ransom)
             {
                 aiNation.treasury.put("currency", 100.0);
+                // Emerald Economy Phase 1b (docs/economy/design.md 2.5): ransom paid to a player's faction becomes a
+                // payout, delivered as emerald items at dawn (GovState.ransomDue is only read for older saves).
+                final double before = com.aexm.colonynations.economy.treasury.MoneyLedger.record(svc.state()).payouts.getOrDefault(player.id, 0.0);
                 said = gov.view(colony, player, "gov:captive_ransom:" + aiNation.id).status().getString();
                 check(com.aexm.colonynations.war.Captives.held(svc.state(), player.id) == 0, "not ransomed: " + said);
-                check(player.gov.ransomDue == 3 * com.aexm.colonynations.war.Captives.RANSOM_PRICE, "ransom owed " + player.gov.ransomDue);
-                player.gov.ransomDue = 0;
+                final double ransomed = svc.state().economy.payouts.getOrDefault(player.id, 0.0) - before;
+                check(Math.abs(ransomed - 3 * com.aexm.colonynations.war.Captives.RANSOM_PRICE) < 1e-6, "ransom owed " + ransomed);
+                check(player.gov.ransomDue == 0, "ransom also owed the old way: " + player.gov.ransomDue);
                 com.aexm.colonynations.war.Captives.add(svc.state(), player.id, aiNation.id, null, 2, svc.state().day);
             }
             final String released = gov.view(colony, player, "gov:captive_release:" + aiNation.id).status().getString();

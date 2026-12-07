@@ -785,7 +785,7 @@ paths:
   the books (D-P9 retired). Conservation (total = baseline + created - destroyed + pending purse refills) is asserted
   every day of the faction soaks. `/colonynations economy treasury|supply|log|give|take`, config section `economy`,
   API `treasury`, `moneySupply`, `transfer`. Next: Phase 1b (player treasury, dues, Treasury window).
-- Emerald Economy (spec 06) Phase 1b (0.69.0-economy1b, design 20.2): a player's faction keeps no abstract emeralds.
+- Emerald Economy (spec 06) Phase 1b (0.73.0-economy1b, design 20.2): a player's faction keeps no abstract emeralds.
   Money paid to it is delivered as emerald items (PAY caravan) to the capital; what it owes is a `Due` the player pays
   from the Government bookmark's Treasury page (inventory, then the capital Warehouse). Its emeralds are counted every
   100 ticks only where the chunks are loaded (`core/TreasuryStorage`, default `WarehouseTreasury`; spec 08's Treasury

@@ -806,7 +806,7 @@ write-off after 60 days, the save round trip and an old save), the conservation 
 `bankruptcytriggersitsevents` (batch `colonynations_economy`). Existing tests that pinned the old peace `tribute` (a fifth
 of the treasury only) now expect a fifth of the funds.
 
-### 20.2 Phase 1b (0.69.0-economy1b)
+### 20.2 Phase 1b (0.73.0-economy1b)
 
 Code: `economy/treasury/Due`, `Dues`, `EconomyRecord` (dues, payouts, counts), `core/TreasuryStorage`,
 `core/WarehouseTreasury`, `core/EconomyPages` (the Government bookmark's Treasury page), additions to
