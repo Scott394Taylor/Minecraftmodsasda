@@ -19,5 +19,10 @@
   "treatiesAllow": [
     "alliance",
     "vassal_treaty"
+  ],
+  "wallCell": 5,
+  "towerSpacing": 8,
+  "roadBlocks": [
+    "minecraft:dirt_path"
   ]
 }

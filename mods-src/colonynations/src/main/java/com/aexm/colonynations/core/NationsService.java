@@ -101,6 +101,7 @@ public final class NationsService
         com.aexm.colonynations.outpost.Outposts.settings = com.aexm.colonynations.outpost.Outposts.Settings.defaults();
         com.aexm.colonynations.economy.EconomySettings.reset();
         OutpostColonies.clear();
+        OutpostWalls.clear();
         com.aexm.colonynations.religion.Religion.reset();
         com.aexm.colonynations.clergy.ClergyLook.reset();
         if (s != null)
@@ -283,6 +284,8 @@ public final class NationsService
         ReligionService.applySettings();
         // Outposts Phase 1b: real outpost colonies held to their hut and population caps (design 5.2, 5.3, 6)
         OutpostColonies.tick(this);
+        // Outposts Phase 2a: wall plans, inside a time budget per tick (design 7.1 to 7.4)
+        OutpostWalls.tick(this);
         // Balance of Power: one stage of a pending dawn run, before the clock moves (never on the dawn tick itself)
         power.tick();
         advanceClock(overworld.getDayTime() / 24000L);

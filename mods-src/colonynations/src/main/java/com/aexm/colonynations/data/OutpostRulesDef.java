@@ -18,6 +18,12 @@ public final class OutpostRulesDef
     public Supply supply = new Supply();
     /** Treaties with a territory's owner that let a faction found an outpost there (design 3.1 rule 4; D-O11). */
     public List<String> treatiesAllow = new ArrayList<>(List.of("alliance", "vassal_treaty"));
+    /** Wall cell (segment module) in blocks (design 7.1); the 80-block footprint holds 80 / wallCell cells a side. */
+    public int wallCell = 5;
+    /** One tower slot in every this many cells along a straight run longer than it (design 7.4). */
+    public int towerSpacing = 8;
+    /** Blocks read as a road when choosing where the gate goes (design 7.3; which blocks players use is a guess). */
+    public List<String> roadBlocks = new ArrayList<>(List.of("minecraft:dirt_path"));
 
     /** emeralds = base + perChunk x cost distance + perOutpost x outposts held (design 3.4). */
     public static final class Cost
@@ -69,5 +75,8 @@ public final class OutpostRulesDef
         if (treatiesAllow == null) treatiesAllow = new ArrayList<>();
         settlers.parentKeeps = Math.max(0, settlers.parentKeeps);
         supply.start = Math.max(0, supply.start);
+        wallCell = Math.max(4, Math.min(8, wallCell));
+        towerSpacing = Math.max(1, towerSpacing);
+        if (roadBlocks == null) roadBlocks = new ArrayList<>();
     }
 }

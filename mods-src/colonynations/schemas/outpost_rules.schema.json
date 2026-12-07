@@ -42,6 +42,9 @@
         "start": {"type": "number", "minimum": 0}
       }
     },
-    "treatiesAllow": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+    "treatiesAllow": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "wallCell": {"type": "integer", "minimum": 4, "maximum": 8},
+    "towerSpacing": {"type": "integer", "minimum": 1},
+    "roadBlocks": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"}, "uniqueItems": true}
   }
 }
