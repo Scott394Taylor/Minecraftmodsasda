@@ -16,6 +16,7 @@ import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.government.Governments;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.PlayerNations;
+import com.aexm.colonynations.network.NationsViewPayload;
 import com.aexm.colonynations.outpost.Fates;
 import com.aexm.colonynations.outpost.OutpostRecord;
 import com.aexm.colonynations.outpost.Outposts;
@@ -31,11 +32,15 @@ import com.minecolonies.api.blocks.ModBlocks;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
+import com.minecolonies.api.colony.permissions.Action;
 import com.minecolonies.api.colony.permissions.IPermissions;
+import com.minecolonies.api.colony.permissions.Rank;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -53,8 +58,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Outposts Phase 5a part 2 in-game tests (docs/outposts/design.md 9.1 and 9.3), the two tests spec 05 asks for. In both,
- * a player faction (a {@link QuietPlayer} Sovereign and their real colony with 8 people) first founds a real outpost 20
+ * Outposts Phase 5a part 2 and 3 in-game tests (docs/outposts/design.md 9.1, 9.3 and 9.4): the two tests spec 05 asks
+ * for, and the charter of a real outpost (part 3, D-O99). In each, a player faction (a {@link QuietPlayer} Sovereign and their real colony with 8 people) first founds a real outpost 20
  * chunks away through {@link OutpostService#foundForPlayer}, as {@code OutpostCharterGameTests} does.
  * <ol>
  *   <li>"Capture transfers ownership": the player's Sovereign declares war on an AI faction (config
@@ -66,10 +71,17 @@ import java.util.List;
  *       again: owner the player faction's FakePlayer (as at the charter, design 3.5), the founder an Officer through the
  *       rank sync, the bookmark list has it again, nobody of the 3 settlers lost.</li>
  *   <li>"Abandonment returns citizens and loses no items": a chest with 10 bread stands in the outpost, a settler carries
- *       5 bread; {@link Fates#abandon} (what part 3's button will call) makes it a ruin; on the next tick its 3 citizens
+ *       5 bread; the founder presses the Outposts page's "Abandon" (nothing happens yet; a "Confirm" button appears),
+ *       then "Confirm" (part 3), which makes it a ruin; on the next tick its 3 citizens
  *       live in the parent colony again with their names and the bread they carried, the outpost's colony is still there
  *       ({@code abandonMode} RUINS, the default) with the Town Hall and the chest and its 10 bread in place, "move in" is
  *       off, the founder keeps their rank to empty it, and no item lies on the ground.</li>
+ *   <li>"Charter lifts the outpost cap" (part 3): the Outposts page's "Charter" is refused while the outpost has been held
+ *       less than 10 days and while the founder carries fewer than 100 emeralds; with the days back-dated and 100
+ *       emeralds it charters: the emeralds are taken, the settlement is no longer an outpost (its record kept with the
+ *       charter day), and on the next tick its colony has "move in" on and the {@code PLACE_HUTS} the cap had taken (here
+ *       the Officer rank's, taken by the test as the cap does at 3 huts) back, while the owner stays the faction's
+ *       FakePlayer and the founder an Officer (D-O101).</li>
  * </ol>
  * Everything added is removed again, the config value and the id counter restored. Lines starting with
  * {@code [colonynations-test] outpost fate} in the log tell what happened.
@@ -81,6 +93,7 @@ public final class OutpostFateGameTests
     private static final int X = 440_000;
     private static final int CAPTURE_Z = 60_000;
     private static final int ABANDON_Z = 100_000;
+    private static final int CHARTER_Z = 140_000;
     /** The outpost: 20 chunks east of the parent (60 emeralds, design 3.4). */
     private static final int SITE_DX = 20 * 16;
     /** The AI faction's abstract capital, 600 blocks beyond the outpost. */
@@ -98,7 +111,8 @@ public final class OutpostFateGameTests
     private enum Mode
     {
         CAPTURE,
-        ABANDON
+        ABANDON,
+        CHARTER
     }
 
     private enum Stage
@@ -112,6 +126,8 @@ public final class OutpostFateGameTests
         STOCK,
         ABANDON,
         ABANDONED,
+        CHARTER,
+        CHARTERED,
         DONE,
         FAILED
     }
@@ -143,7 +159,12 @@ public final class OutpostFateGameTests
         {
             this.level = level;
             this.mode = mode;
-            this.z = mode == Mode.CAPTURE ? CAPTURE_Z : ABANDON_Z;
+            this.z = switch (mode)
+            {
+                case CAPTURE -> CAPTURE_Z;
+                case ABANDON -> ABANDON_Z;
+                case CHARTER -> CHARTER_Z;
+            };
         }
 
         void note(final String line)
@@ -185,6 +206,8 @@ public final class OutpostFateGameTests
                     case STOCK -> stock(svc);
                     case ABANDON -> abandon(svc);
                     case ABANDONED -> abandoned(svc);
+                    case CHARTER -> charter(svc);
+                    case CHARTERED -> chartered(svc);
                     default -> {
                     }
                 }
@@ -216,9 +239,19 @@ public final class OutpostFateGameTests
             nextId = state.nextId;
             forceLoad(X, z, 2);
             forceLoad(X + SITE_DX, z, 2);
-            founder = QuietPlayer.create(level, mode == Mode.CAPTURE ? "CNFateHolder" : "CNFateLeaver");
+            founder = QuietPlayer.create(level, switch (mode)
+            {
+                case CAPTURE -> "CNFateHolder";
+                case ABANDON -> "CNFateLeaver";
+                case CHARTER -> "CNFateCharter";
+            });
             final BlockPos home = new BlockPos(X, TerrainProbe.baseHeight(level, X, z), z);
-            parentColony = IColonyManager.getInstance().createColony(level, home, founder, mode == Mode.CAPTURE ? "Fate Hold" : "Fate Home", "Caledonia");
+            parentColony = IColonyManager.getInstance().createColony(level, home, founder, switch (mode)
+            {
+                case CAPTURE -> "Fate Hold";
+                case ABANDON -> "Fate Home";
+                case CHARTER -> "Fate Charter";
+            }, "Caledonia");
             check(parentColony != null, "the parent colony was not created");
             // createColony posts no "colony created" event (only MineColonies' own UI does), so record it as the hook would.
             MineColoniesHooks.registerPlayerColony(svc, parentColony);
@@ -272,7 +305,12 @@ public final class OutpostFateGameTests
             key = outpost.dimension + "|" + outpostColony.getID();
             check(Outposts.colonyKeys(state, founder.getStringUUID()).contains(key), "the founder's bookmark list lacks " + key);
             note("founded " + outpost.name + " (colony " + outpostColony.getID() + ") at " + hub.toShortString() + ", settlers " + names);
-            stage = mode == Mode.CAPTURE ? Stage.TAKE : Stage.STOCK;
+            stage = switch (mode)
+            {
+                case CAPTURE -> Stage.TAKE;
+                case ABANDON -> Stage.STOCK;
+                case CHARTER -> Stage.CHARTER;
+            };
             wait = 2;
         }
 
@@ -397,7 +435,14 @@ public final class OutpostFateGameTests
         {
             final WorldState state = svc.state();
             check(NationsConfig.OUTPOST_ABANDON_MODE.get() == NationsConfig.Removal.RUINS, "abandonMode is not the default RUINS");
-            check(Fates.abandon(state, outpost, "abandoned", state.day), "the outpost could not be abandoned");
+            final Nation pf = state.nation(nation);
+            // Part 3 (D-O99): the Outposts page's "Abandon" only asks; "Confirm" abandons.
+            final NationsViewPayload asked = svc.governments().view(founder, parentColony, pf, "gov:outpost_abandon:" + outpost.id);
+            check("colonynations.gov.outposts.abandon_asked".equals(key(asked.status())), "Abandon answered " + key(asked.status()));
+            check(outpost.state == SettlementState.REAL, "Abandon alone abandoned the outpost");
+            check(asked.right().stream().anyMatch(row -> ("gov:outpost_abandon_confirm:" + outpost.id).equals(row.action())), "no Confirm button");
+            final NationsViewPayload done = svc.governments().view(founder, parentColony, pf, "gov:outpost_abandon_confirm:" + outpost.id);
+            check("colonynations.gov.outposts.abandoned".equals(key(done.status())), "Confirm answered " + key(done.status()));
             check(outpost.state == SettlementState.RUIN, "the outpost is " + outpost.state + ", not a ruin");
             stage = Stage.ABANDONED;
             wait = 2;
@@ -438,7 +483,74 @@ public final class OutpostFateGameTests
             stage = Stage.DONE;
         }
 
+        // -------------------------------------------------------------------------------------------- charter
+
+        private void charter(final NationsService svc)
+        {
+            final WorldState state = svc.state();
+            final Nation pf = state.nation(nation);
+            final OutpostRecord rec = Outposts.record(state, outpost);
+            check(rec != null && OutpostColonies.moveInIsOff(outpostColony), "the outpost has no record or \"move in\" is on");
+            final int items = Fates.charterItems();
+            final String press = "gov:outpost_charter:" + outpost.id;
+            // Held 0 of 10 days: refused.
+            NationsViewPayload page = svc.governments().view(founder, parentColony, pf, press);
+            check("colonynations.gov.outposts.charter_block.days".equals(key(page.status())), "Charter on the founding day answered " + key(page.status()));
+            rec.heldSince = state.day - Math.max(0, Fates.settings.charterDays());
+            // Held 10 days, but the founder carries what the founding left (fewer than 100 emeralds): refused.
+            final int left = founder.getInventory().countItem(Items.EMERALD);
+            check(left < items, "the founder already carries " + left + " emeralds");
+            page = svc.governments().view(founder, parentColony, pf, press);
+            check("colonynations.gov.outposts.charter_block.emeralds".equals(key(page.status())), "Charter with " + left + " emeralds answered "
+                + key(page.status()));
+            check(Outposts.isOutpost(outpost) && founder.getInventory().countItem(Items.EMERALD) == left, "a refused charter changed something");
+            // As the cap does at 3 huts: the Officer rank loses PLACE_HUTS and the record remembers it.
+            final IPermissions perms = outpostColony.getPermissions();
+            final Rank officer = perms.getRankOfficer();
+            perms.setPermission(officer, Action.PLACE_HUTS, false);
+            rec.placeHutsOff = new ArrayList<>(List.of(officer.getId()));
+            founder.getInventory().add(new ItemStack(Items.EMERALD, items - left));
+            check(founder.getInventory().countItem(Items.EMERALD) == items, "the founder carries " + founder.getInventory().countItem(Items.EMERALD));
+            page = svc.governments().view(founder, parentColony, pf, press);
+            check("colonynations.gov.outposts.chartered".equals(key(page.status())), "Charter answered " + key(page.status()));
+            check(founder.getInventory().countItem(Items.EMERALD) == 0, founder.getInventory().countItem(Items.EMERALD) + " emeralds left, expected 0");
+            check(!Outposts.isOutpost(outpost) && Outposts.record(state, outpost) == null, "still an outpost after the charter");
+            final OutpostRecord kept = Outposts.chartered(state, outpost);
+            check(kept != null && kept.charteredDay == state.day, "the record was not kept with the charter day");
+            note("chartered " + outpost.name + " for " + items + " emeralds on day " + state.day + " (refused at 0 days and with " + left + " emeralds)");
+            stage = Stage.CHARTERED;
+            wait = 2;
+        }
+
+        private void chartered(final NationsService svc)
+        {
+            final WorldState state = svc.state();
+            final IPermissions perms = outpostColony.getPermissions();
+            final OutpostRecord kept = Outposts.chartered(state, outpost);
+            check(kept != null && kept.placeHutsOff.isEmpty(), "the kept record still remembers ranks without PLACE_HUTS: " + (kept == null ? null : kept.placeHutsOff));
+            check(perms.hasPermission(perms.getRankOfficer(), Action.PLACE_HUTS), "the Officer rank did not get PLACE_HUTS back");
+            check(!OutpostColonies.moveInIsOff(outpostColony), "\"move in\" is still off");
+            check(OutpostColonies.outpostOf(state, outpostColony) == null, "the colony is still held to the outpost rules");
+            check(!Outposts.colonyKeys(state, founder.getStringUUID()).contains(key), "the settlement still gets an Outpost bookmark");
+            // D-O101: the owner stays the faction's FakePlayer; the founder stays an Officer.
+            check(FakeOwners.uuid(nation).equals(perms.getOwner()), "the colony's owner changed to " + perms.getOwner());
+            check(perms.getRank(founder.getUUID()).getId() == perms.getRankOfficer().getId(), "the founder is no longer an Officer");
+            final Nation pf = state.nation(nation);
+            check(pf.settlements.contains(outpost.id) && Factions.holdings(state, pf).contains(outpost), "the settlement is not a holding of the faction");
+            check(pf.history.stream().anyMatch(e -> FactionEvent.OUTPOST_CHARTERED.equals(e.type) && outpost.name.equals(e.a)), "no history line");
+            check(outpostColony.getCitizenManager().getCurrentCitizenCount() == SETTLERS, "the settlement has "
+                + outpostColony.getCitizenManager().getCurrentCitizenCount() + " people");
+            note("cap lifted: place huts back for the Officer rank, move in on, owner " + perms.getOwner() + ", founder an Officer");
+            stage = Stage.DONE;
+        }
+
         // -------------------------------------------------------------------------------------------- helpers
+
+        /** The translation key of a status line, or its text. */
+        private static String key(final Component c)
+        {
+            return c != null && c.getContents() instanceof TranslatableContents t ? t.getKey() : c == null ? null : c.getString();
+        }
 
         /** Bread in the inventories of {@code colony}'s citizens. */
         private static int carried(final IColony colony)
@@ -625,10 +737,17 @@ public final class OutpostFateGameTests
         drive(helper, new Scenario(helper.getLevel(), Mode.CAPTURE));
     }
 
-    /** Spec 05 test "abandonment returns citizens and loses no items" (design 9.3, abandonMode RUINS). */
+    /** Spec 05 test "abandonment returns citizens and loses no items" (design 9.3, abandonMode RUINS; part 3's buttons). */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "colonynations_outpostfate")
     public static void abandonmentReturnsCitizensAndLosesNoItems(final GameTestHelper helper)
     {
         drive(helper, new Scenario(helper.getLevel(), Mode.ABANDON));
+    }
+
+    /** Phase 5a part 3 (design 9.4, D-O99): the player's "Charter" button lifts a real outpost's cap. */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "colonynations_outpostfate")
+    public static void charterLiftsTheOutpostCap(final GameTestHelper helper)
+    {
+        drive(helper, new Scenario(helper.getLevel(), Mode.CHARTER));
     }
 }

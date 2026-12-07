@@ -4,7 +4,11 @@ import com.aexm.colonynations.TestContent;
 import com.aexm.colonynations.capital.Capitals;
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.diplomacy.Diplomacy;
+import com.aexm.colonynations.economy.treasury.Category;
+import com.aexm.colonynations.faction.FactionEvent;
+import com.aexm.colonynations.faction.FactionRoad;
 import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.government.Treasury;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.outpost.Fates;
 import com.aexm.colonynations.outpost.OutpostRecord;
@@ -31,8 +35,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Outposts Phase 5a part 2 (docs/outposts/design.md 9.1 to 9.3): the faction-record side for outposts with a real
- * colony. The colony side (owner, ranks, citizens) runs on the server ({@code core/OutpostFates}) and is covered by
+ * Outposts Phase 5a part 2 (docs/outposts/design.md 9.1 to 9.3) and part 3 (9.4, D-O99): the faction-record side for
+ * outposts with a real colony. The colony side (owner, ranks, citizens) runs on the server ({@code core/OutpostFates}) and is covered by
  * GameTests.
  */
 class OutpostFatesRealTest
@@ -224,5 +228,82 @@ class OutpostFatesRealTest
         assertTrue(Fates.givesUp(C.outpostRules(), a, r));
         Fates.settings = new Fates.Settings(true, true, 10, 100, true, true, true);
         assertTrue(Fates.givesUp(C.outpostRules(), p, r));
+    }
+
+    @Test
+    void aRealOutpostIsCharteredOnlyWhereTheServerLiftsItsCap()
+    {
+        final WorldState state = world();
+        final Nation d = faction(state, "d", 2, 2000);
+        final Settlement o = realOutpost(state, d, "o", 2500, "d1", 11);
+        d.roads.add(new FactionRoad("d1", "o", DAY - 30, DAY - 15));
+        Treasury.income(state, d, 250, DAY, Category.ADMIN);
+        assertEquals("real", Fates.charterBlock(state, d, o, DAY), "without a server that lifts the cap, a real one stays an outpost");
+        Fates.settings = REAL;
+        o.state = SettlementState.MATERIALIZING;
+        assertEquals("materializing", Fates.charterBlock(state, d, o, DAY));
+        o.state = SettlementState.REAL;
+        assertNull(Fates.charterBlock(state, d, o, DAY));
+        assertSame(o, Fates.aiCharter(state, C.outpostRules(), d, DAY), "11.4: 250 is at least 2 x 100");
+        assertFalse(Outposts.isOutpost(o));
+        assertEquals(11, o.colonyId, "the colony stays; the server lifts its cap");
+        assertEquals(DAY, Outposts.chartered(state, o).charteredDay);
+        assertEquals(List.of(new Fates.Change("chartered", "o", "d", "d", null, 100, DAY)), Fates.drain());
+    }
+
+    @Test
+    void aSovereignChartersAPlayersOutpostWithEmeraldItems()
+    {
+        final WorldState state = world();
+        final Nation p = PlayerWarsTest.player(state, "p", 0, 1);
+        final Nation a = faction(state, "a", 1, 3000);
+        final Settlement o = realOutpost(state, p, "o", 600, "p0", 2);
+        final String sovereign = p.ownerUuid;
+        Fates.settings = REAL;
+        assertEquals(100, Fates.charterItems());
+        assertEquals("off", Fates.playerCharterBlock(state, a, sovereign, o, DAY, 500), "an AI faction charters on its council day");
+        assertEquals("off", Fates.playerCharterBlock(state, p, sovereign, state.settlement("a0"), DAY, 500), "not the faction's outpost");
+        assertEquals("rank", Fates.playerCharterBlock(state, p, "00000000-0000-0000-0000-000000000099", o, DAY, 500));
+        o.cutOff = true;
+        assertEquals("road", Fates.playerCharterBlock(state, p, sovereign, o, DAY, 500), "a player's faction needs only not to be cut off");
+        o.cutOff = false;
+        Outposts.record(state, o).heldSince = DAY - 9;
+        assertEquals("days", Fates.playerCharterBlock(state, p, sovereign, o, DAY, 500), "held 9 of 10 days");
+        Outposts.record(state, o).heldSince = DAY - 10;
+        assertEquals("emeralds", Fates.playerCharterBlock(state, p, sovereign, o, DAY, 99));
+        assertNull(Fates.playerCharterBlock(state, p, sovereign, o, DAY, 100));
+        final double funds = Treasury.funds(state, p, DAY);
+        assertTrue(Fates.completeCharter(state, p, o, DAY, 100));
+        assertEquals(funds, Treasury.funds(state, p, DAY), 1e-9, "the player pays in emerald items, not from an abstract treasury");
+        assertFalse(Outposts.isOutpost(o));
+        assertTrue(o.playerOwned);
+        assertEquals(FactionEvent.OUTPOST_CHARTERED, p.history.get(p.history.size() - 1).type);
+        assertEquals(List.of(new Fates.Change("chartered", "o", "p", "p", null, 100, DAY)), Fates.drain());
+        assertFalse(Fates.completeCharter(state, p, o, DAY, 100), "a settlement is not chartered twice");
+        assertEquals("off", Fates.playerCharterBlock(state, p, sovereign, o, DAY, 500));
+    }
+
+    @Test
+    void aSovereignAbandonsAPlayersOutpostOnlyWhereItsPeopleHaveAHome()
+    {
+        final WorldState state = world();
+        final Nation p = PlayerWarsTest.player(state, "p", 0, 1);
+        final Settlement o = realOutpost(state, p, "o", 600, "p0", 2);
+        final String sovereign = p.ownerUuid;
+        Fates.settings = REAL;
+        assertEquals("rank", Fates.playerAbandonBlock(state, p, "00000000-0000-0000-0000-000000000099", o));
+        o.state = SettlementState.MATERIALIZING;
+        assertEquals("materializing", Fates.playerAbandonBlock(state, p, sovereign, o));
+        o.state = SettlementState.REAL;
+        assertNull(Fates.playerAbandonBlock(state, p, sovereign, o));
+        assertSame(state.settlement("p0"), Fates.home(state, o));
+        // With its home colony gone, nobody would take the people in: the button refuses rather than leave them behind.
+        state.settlement("p0").state = SettlementState.RUIN;
+        assertNull(Fates.home(state, o));
+        assertEquals("no_home", Fates.playerAbandonBlock(state, p, sovereign, o));
+        state.settlement("p0").state = SettlementState.REAL;
+        assertTrue(Fates.abandon(state, o, "abandoned", DAY));
+        assertEquals("ruin", Fates.playerAbandonBlock(state, p, sovereign, o));
+        assertEquals(List.of(new Fates.Change("abandoned", "o", "p", null, "abandoned", 0, DAY)), Fates.drain());
     }
 }
