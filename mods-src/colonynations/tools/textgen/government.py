@@ -534,7 +534,7 @@ INSTITUTION_STATUS = {
     "pharaonic_throne": {"inundation_corvee": M, "crown_estate_captives": M, "vizier": "office",
                          "ration_economy": ("waits", "06"), "temple_exemption": M,
                          "nome_governors": M, "flood_measure": M},
-    "sapa_empire": {"labour_tribute": M, "no_internal_market": ("waits", "06"), "mitma": ("waits", "08"),
+    "sapa_empire": {"labour_tribute": M, "no_internal_market": ("waits", "06"), "mitma": M,
                     "storehouse_network": M, "relay_runners": M, "quipu_keeper": M, "inspectors": M},
     "polis": {"elected_generals": M, "ostracism": M, "liturgies": M, "laurion_mines": M,
               "assembly": M, "sortition": M, "metics": M},

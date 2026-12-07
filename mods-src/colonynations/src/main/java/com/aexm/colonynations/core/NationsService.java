@@ -108,6 +108,7 @@ public final class NationsService
         com.aexm.colonynations.religion.Religion.reset();
         com.aexm.colonynations.capital.Capitals.reset();
         com.aexm.colonynations.war.Cession.reset();
+        CapitalService.stop();
         com.aexm.colonynations.clergy.ClergyLook.reset();
         ServiceKeeper.clear();
         if (s != null)
