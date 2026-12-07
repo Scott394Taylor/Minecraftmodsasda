@@ -400,6 +400,29 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   siege's +15 but no daily occupation points, and a lost battle cannot "liberate" it; taking it back needs another
   siege or a peace term. Design 9.1, 9.5.
 
+## Phase 5a part 2 readings and defaults (ours, flagged)
+
+- **D-O97 Who may take a real outpost.** `Fates.mayTake`: module on, `capture` on, captor standing, an outpost that is
+  not a RUIN and not MATERIALIZING; a real colony only with `realColonies`; a player's faction takes only a real outpost
+  (it holds no simulated settlements); an AI takes a player's outpost only with `aiTakesPlayers`. A colony still being
+  pasted (MATERIALIZING) never changes hands. `realColonies` is not a config key: only the server turns it on, because
+  it hands colonies over; pure tests and soaks keep part 1's rule. Design 9.6.
+- **D-O98 Hand-over.** The colony's owner becomes the new faction's FakePlayer, also for a player's faction (as at the
+  charter, design 3.5); every other player is removed from the colony, the rank sync gives the new faction's members
+  their ranks again, and `WarService.syncHostile` gives the war's Hostile ranks again while it runs. Players a member
+  added by hand lose their rank: a reading, since the spec says only that holding the hub "transfers the outpost to the
+  captor". Design 9.1, 9.6.
+- **D-O99 Phase 5a part 3.** Phase 5a is now three parts: part 1 is outposts without a real colony (PR #103, merged);
+  part 2 is outposts with a real colony; part 3 is the player's charter and abandon buttons (Outpost window and
+  Government page) and the charter of a real outpost (lifting the cap: `PLACE_HUTS` back to MineColonies' defaults,
+  "move in" restored). Then 5b. Reason: part 2 already changes the war rules and the colony side, and the buttons need
+  their own window rows and lang. Roadmap; design 9.6.
+- **D-O100 AI sieges of a player's outpost.** Only when the AI is ahead and no joint project is left to besiege; the
+  outpost nearest the AI; never the player's last settlement; the settlement siege numbers (government design 18.5); a
+  won siege gives +15 (+25 for the player's capital) and the player's colony loses no people; a lost one gives -8, AI
+  casualties and captives for the player. A player's faction takes an AI outpost only by holding its Town Hall area
+  (`captureStep`, `captureSeconds` 300), never by an abstract siege. Design 9.1, 9.6.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -605,8 +628,30 @@ against its 2184 us limit and passed on the one rerun at 661 us).
 - **R-O59 Part 1 runs on a server only through the CI build.** The dawn run (`OutpostService.fateDay`), the cession
   listener and the events are not exercised by a GameTest in part 1 (the GameTests of design 9 need real colonies,
   part 2); the pure rules are unit-tested (`OutpostFatesTest`). Design 9.5.
+  2026-12-07, Phase 5a part 2: resolved by the two GameTests `OutpostFateGameTests#captureTransfersOwnership` and
+  `#abandonmentReturnsCitizensAndLosesNoItems` (not run yet, CI pending). Design 9.6, 18.
 - **R-O60 The history line of an abandoned outpost does not say why.** The reason (abandoned, surrendered, unpaid) is in
   the event and the server log only. Design 9.5.
+- **R-O61 The founding was counted in the site search's worst tick (fixed).** After PR #103 merged, main's push run
+  47934916108 (merge b064bbf) failed one GameTest, `anaifactionfindsandfoundsanoutpostsite`: "worst tick 2.811 ms is
+  over 2.000 ms" (runner calibration x1.00 for that test, x2.30 for the events test in the same run); Capitals PR
+  #102's run then passed it (45 of 45). The tick that finished the search also founded the outpost (R-O57). Fixed with
+  Phase 5a part 2: `core/OutpostSites.tick` founds on the next tick, measured apart (`OutpostSites.worstFoundNanos()`),
+  and the GameTest holds search ticks below 2 ms x `RunnerSpeed.factor` and the founding tick below 10 ms x factor.
+  Earlier measurements with the founding counted in: 1.611 ms (PR #95, run 47896103969) and 1.493 ms (PR #103, run
+  47903234232). Design 11.6.
+- **R-O62 A moved citizen is a new citizen.** The citizen-move fallback of ground-truth section 7 makes a new citizen in
+  the home colony: name, gender, skills, saturation, inventory, child flag and captive mark go with it; job, home,
+  happiness history and Colony Relations' relationships (kept by citizen) do not. What else MineColonies would carry
+  over is `UNVERIFIED`; an in-game check. Design 9.6.
+- **R-O63 REMOVE mode is not GameTested.** In REMOVE mode the hut inventories drop as item entities, which vanilla
+  removes after 6,000 ticks (5 minutes) unless picked up. Design 9.3, 9.6.
+- **R-O64 The AI's choice to besiege is unit-tested only.** The GameTest fixes the AI's siege roll (u = 0) and calls
+  `besiegeOutpost` directly; the choice inside `Wars.engage` (AI ahead, no joint project) is covered by the pure test
+  only. Design 9.6.
+- **R-O65 An AI faction runs a former player outpost.** An AI faction that holds a former player outpost runs it as one
+  of its real towns (TownKeeper, Provisioner, build planner over huts a player built); behaviour beyond the hand-over is
+  not tested in game. Design 9.6.
 
 ## `UNVERIFIED` items
 
@@ -615,7 +660,7 @@ against its 2184 us limit and passed on the one rerun at 661 us).
 | English text of MineColonies' "no permission" message | show "n of 3" in Colony Nations' own UI | design 5.2 |
 | How a player's hub Town Hall gets into a colony created in code | paste a level-0 hut, or the player's build tool; Phase 1b part 2 GameTest | design 3.5, R-O13 (2026-12-07, Phase 1b part 2: path (a) built, GameTest CI pending) |
 | Stopping an upgrade past a level cap; reading a work order's target level | remove the work order; else advice only | design 5.5, R-O11 (2026-12-07, Phase 1b part 2: resolved, `IWorkOrder#getTargetLevel`) |
-| Moving a citizen between colonies | remove, re-create with the same name, move the inventory | design 3.5, 6, 9.3, D-O36 |
+| Moving a citizen between colonies | remove, re-create with the same name, move the inventory | design 3.5, 6, 9.3, 9.6, D-O36, R-O62 |
 | In-game effect of trimming claims | not needed: claims are not trimmed (D-O1) | D-O1, R-O2 |
 | Client rendering of a pack generated at runtime | one shipped blueprint set per style | D-O14, R-O12 |
 | Palette Swap's data format | not used | D-O14 |

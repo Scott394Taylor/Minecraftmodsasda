@@ -1080,7 +1080,88 @@ Outposts without a real colony (never materialized; part 2 does real colonies, D
   settlement; surrender to the enemy at war, not the larger neighbour; abandonment returns 4 people and 12 food to the
   parent; 30 unpaid days; charter needs a finished road chain, 10 days and 2 x 100 emeralds, pays 100, and keeps the
   record. `WallDayTest#aCharteredOutpostKeepsItsWallAndItsTermInDefense`: a guard tower with wall level 1 rates 4.05
-  before and after the charter. Pure suite 782 of 782 (sandbox 2026-12-07). No GameTest in part 1 (R-O59).
+  before and after the charter. Pure suite 782 of 782 (sandbox 2026-12-07). No GameTest in part 1 (R-O59); part 2's
+  GameTests cover it (9.6).
+
+### 9.6 Phase 5a part 2 as built
+
+Outposts with a real colony (part 1 did those without one, 9.5). Version 0.86.0-outposts5a2 (provisional), CI pending.
+Phase 5a is now in three parts (D-O99): part 3 brings the player's charter and abandon buttons (Outpost window and
+Government page) and the charter of a real outpost (lifting the cap: `PLACE_HUTS` back to MineColonies' defaults, "move
+in" restored). Part 2 already changes the war rules and the colony side, and the buttons need their own window rows and
+lang.
+- Pure `outpost/Fates`: `Settings(capture, charter, charterDays, charterEmeralds, aiTakesPlayers, playerSurrender,
+  realColonies)`, defaults true, true, 10, 100, true, false, false, and `withRealColonies(boolean)`. `realColonies` is
+  not a config key: the server (`OutpostService.applySettings`) turns it on because it hands colonies over; pure tests
+  and soaks keep part 1's rule. `mayTake(outpost, captor)`: module on, `capture` on, captor standing, an outpost, not
+  RUIN, not MATERIALIZING; a real colony only with `realColonies`; a player's faction takes only a real outpost (it
+  holds no simulated settlements); an AI takes a player's outpost only with `aiTakesPlayers` (D-O97). `transfer(state,
+  content, outpost, from, to, how, day, changes)`: `Factions.moveSettlement`, then `Factions.checkCapitals` (an outpost
+  that was its faction's capital passes the capital on, as a cession does; agreed with the Capitals thread
+  2026-12-07), the loser gets the casus belli of source `settlement_lost` (`claim`), `playerOwned` = the new faction is
+  a player's, `ownerUuid` = that faction's `ownerUuid` (its Sovereign) or null, then `taken`. An overload without
+  `changes` queues them for `Fates.drainFactions()` (for callers inside the war rules). `surrender(...)` is now a
+  `transfer` with how "surrendered". `capturedInWar(state, content, w, captor, loser, s, day)`: after a player's
+  faction held an AI outpost's Town Hall area (`Sieges.captured` already gave +15, +25 for a capital), the outpost
+  changes hands instead of staying occupied: it is removed from `w.heldBy(captor)` and goes through `transfer(...,
+  "captured")`. It returns false (the outpost stays occupied) when `mayTake` refuses or it is the loser's last
+  settlement. `givesUp`: an AI owner, or a player's with `playerSurrender`, and `lowMoraleDays` >= 3. `home(state,
+  outpost)`: the parent while it is a standing non-outpost settlement of the same faction, else the owner's nearest
+  standing non-outpost settlement (`Outposts.nearestParent`), else null. `abandon(...)` refuses a non-outpost, a RUIN
+  and a MATERIALIZING colony (in part 1 it refused any real colony); a real colony's people are not moved here (the
+  server does it), and a simulated outpost's people and stocks go `home` as in part 1.
+- War rules: `war/Sieges.outpostTarget(state, besieger, player)`: an AI besieger and a player target with more than one
+  holding; of the player's outposts that `Fates.mayTake` lets the AI take, the one nearest (straight chunks, same
+  dimension) any of the AI's standing settlements, ties by id; null when there is none.
+  `war/Sieges.besiegeOutpost(state, content, w, besieger, player, o, sb, so, u, day)`: `w.sieges++`; local =
+  `Wars.power(o)` x `Wars.factor(content, player)`; held = 1.25 x local + 0.5 x max(0, so - local) (the settlement
+  siege numbers, government design 18.5); P = `Wars.chance(sb, held)`. Won (u < P): +15 for the AI's side (+25 if it is
+  the player's capital), `Fates.transfer(..., "captured")` (queued), log "outpost_taken", news SIEGE_WON; the player's
+  colony loses no people. Lost: -8 for the AI's side, the AI loses people (`Wars.casualties` of its largest
+  settlement, `LOSER_CASUALTIES`) and the player takes captives (`Captives.take`), log "outpost_held", news SIEGE_LOST.
+  `war/Wars.engage`, AI-against-player branch: after the joint-project objective (unchanged), an AI besieger that is
+  ahead (p >= 0.5 for it) besieges `outpostTarget` when there is one, else it fights a battle as before; raids still
+  alternate (D-O100). `war/Cession.allowed`: for an outpost the REAL and MATERIALIZING refusals are left to
+  `Cession.outpostRule` (`Fates.RULE` = `mayTake`); other settlements are unchanged (R-C42 still holds for them);
+  agreed with the Capitals thread 2026-12-07. `core/WarService`: the CAPTURED case calls `Fates.capturedInWar` after
+  `Sieges.captured`; `announce` posts `Fates.drainFactions()` right after `Cession.drain()`.
+- Server `core/OutpostService`: `applySettings` sets `Fates.settings =
+  NationsConfig.fateSettings().withRealColonies(true)`. `postFates` (each tick) first posts `Fates.drainFactions()`
+  through `svc.factions().post`, then for each `Fates.Change` calls `OutpostFates.apply` before the event, the log line
+  and the messages; `clear()` also drains it. `fateDay` (dawn) now also covers outposts with a real colony (it skips
+  non-outposts, RUIN and MATERIALIZING); the unpaid rule stays AI only (`Fates.unpaid`), giving up follows `givesUp`,
+  and the surrender path no longer adds `checkCapitals` itself (`transfer` does).
+- Server `core/OutpostFates` (new): `apply(svc, change)` acts only on a settlement with `colonyId >= 0`; captured, ceded
+  and surrendered go to `handOver(svc, s, newFaction)`, abandoned goes to `leave(svc, s, abandonMode)`; a
+  RuntimeException is logged. `handOver` (D-O98): the owner becomes `FakeOwners.get(level, to)`, the new faction's
+  FakePlayer, also for a player's faction (as at the charter: a player's outpost colony is owned by its faction's
+  FakePlayer, `OutpostService.foundForPlayer`, 3.5); `IPermissions#setOwner` when it differs (MineColonies
+  `Permissions.java:498-511`: removes the old owner from the player list, sets owner name and UUID, `fullyAbandoned`
+  false; needs only `getName` and `getUUID`); the FakePlayer is removed from the colony's important players and close
+  subscribers; every other player in `getPlayers()` is removed (`removePlayer`: the loser's members, the founder,
+  Hostile ranks, players added by hand); `Settlement.grantedRanks` and `Settlement.hostileTo` are cleared;
+  `FactionService.syncRanks()` gives the new faction's members their ranks (Sovereign and Lords Officer, Members
+  Friend); `WarService.syncHostile` gives the war's Hostile ranks again while it runs; `OutpostColonies.apply`
+  re-applies the hut cap; log "[colonynations] outpost <name>: colony <id> handed to <faction> (<n> rank(s) taken
+  away)". `leave(svc, s, mode)` (9.3): with no colony the outcome is "no_colony". The home is `Fates.home`. A REAL home
+  colony: every citizen moves there through `OutpostColonies.moveAll` (all citizens sorted by id, children and captives
+  too; each is the citizen-move fallback of ground-truth section 7: a new citizen in the home colony with the old one's
+  name, gender, skills, saturation and inventory, spawned at the home's Town Hall (or centre); with a home id its child
+  flag and its captive mark go with it (mark settlement, citizen id and UUID updated); items that do not fit are
+  dropped at the home's hall). A simulated home: the people are added to its population. Then `Removal.emptyOut` (now
+  public: any citizen left is removed without dying, "move in" off), population 0. RUINS (default): the colony stays
+  with its buildings and containers, and members keep their ranks to empty it; outcome "ruins". REMOVE: `colonyId` -1
+  and `deleteColonyByDimension(id, false, dim)` (hut blocks removed, their inventories drop as items); outcome
+  "removed".
+- Config (section 16): `abandonMode` (RUINS or REMOVE, default RUINS), `playerSurrender` (false) and
+  `aiCapturesPlayerOutposts` (true). No new lang keys.
+- The same PR moves the site search's founding to a tick of its own (R-O61, 11.6).
+- Tests: pure `war/OutpostFatesRealTest` (6); `war/OutpostFatesTest` (6) now builds `Settings` with 7 arguments, and
+  its unpaid test ends on "never while its colony is being pasted". Pure suite 788 of 788 before merging main b72a50a
+  (sandbox 2026-12-07); the count after the merge goes in the PR. GameTests `OutpostFateGameTests` (batch
+  `colonynations_outpostfate`): `captureTransfersOwnership` and `abandonmentReturnsCitizensAndLosesNoItems` (section
+  18), not run yet (CI pending). REMOVE mode is not GameTested (R-O63).
+- Decisions D-O97 to D-O100; risks R-O61 to R-O65; R-O59 is resolved by the two GameTests.
 
 ## 10. Effects on other modules (spec 4.2)
 
@@ -1348,6 +1429,16 @@ version 0.79.0-outposts4 for all of Phase 4. CI pending.
   worst tick.
 
 Pure suite 746 of 746 (sandbox 2026-12-07). The GameTest has not run yet (CI blocked, R-O53).
+
+**R-O61 fix (with Phase 5a part 2):** `core/OutpostSites.tick` no longer founds in the tick that finishes a search.
+It sets `Running.searched`, and the next tick runs `finish` alone (3.1's check through `OutpostService.found`, the
+path cost, the new settlement), measured apart as `OutpostSites.worstFoundNanos()` (new public getter, reset by
+`queueForTest` and `clear`). `worstTickNanos` now counts search ticks only, and the report's `nanos` is the search time
+only. The GameTest `OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite` holds the search ticks below 2 ms x
+`RunnerSpeed.factor`, and it logs the founding tick and holds it above 0 and below 10 ms x factor (a game choice: a
+fifth of a 50 ms tick, at most once per council day). Earlier measurements, with the founding counted in the worst
+tick: 1.611 ms (PR #95, run 47896103969) and 1.493 ms (PR #103, run 47903234232); main's push run 47934916108 (merge
+b064bbf) measured 2.811 ms and failed the 2 ms limit (R-O61).
 
 ## 12. Government forms and wall materials (Historical Basis section 18, `basis-outposts`)
 
@@ -1693,6 +1784,11 @@ are on. With it off, existing outposts stay outposts and keep their hut and popu
 
 **Phase 2a as built:** `wallPlanning` (true) and `wallPlannerMicros` (300, 50 to 5000).
 
+**Phase 5a part 2 as built:** `abandonMode` (`RUINS` or `REMOVE`, default `RUINS`; it uses the existing
+`NationsConfig.Removal` enum; 9.3), `playerSurrender` (false: whether a player faction's real outpost can surrender or
+be abandoned by the supply rule) and `aiCapturesPlayerOutposts` (true: an AI's won siege of a player's outpost transfers
+it; AI wars against players need `government.war.againstPlayers`, default off). No new lang keys.
+
 ## 17. Commands
 
 `/colonynations outpost` (`command/OutpostCommands`, op level as the existing admin commands): `list <faction>`,
@@ -1738,8 +1834,8 @@ wait.
 | The wall closes around all buildings on rough terrain | 2a | unit tests of the planner (cliff used, water avoided, no building cut). Built in 2a as `OutpostWallGameTests#theWallClosesAroundAllBuildingsAndTheGateAlignsWithTheRoad`, green in CI (PR 67 merged, 24 of 24 GameTests): plan ok, 38 loop cells, cost 51.4, 2 changes |
 | The gate aligns with the road | 2a | the same GameTest: gate at z 40008..40012 facing west, road at z 40007 |
 | The supply cut-off triggers decline | 3 | unit test of 8.3 |
-| Capture transfers ownership | 5a | MineColonies owner and ranks checked |
-| Abandonment returns citizens and loses no items | 5a | container contents counted before and after |
+| Capture transfers ownership | 5a part 2 | MineColonies owner and ranks checked. Built in 5a part 2 as `OutpostFateGameTests#captureTransfersOwnership` (CI pending) |
+| Abandonment returns citizens and loses no items | 5a part 2 | container contents counted before and after. Built in 5a part 2 as `OutpostFateGameTests#abandonmentReturnsCitizensAndLosesNoItems` (CI pending) |
 
 Unit tests for every formula and worked example in this document (3.2, 3.3, 3.4, 7.5, 7.7, 7.8, 8.3, 9.4, 10.1, 10.2,
 11.5), a save round trip with outposts, and a check that with `outposts.enabled` off nothing changes.
@@ -1803,6 +1899,34 @@ site: outcome founded, one outpost, record purpose resource / wood, parent the c
 lumberjack, worst tick < 2 ms x `RunnerSpeed.factor`. It cleans up afterwards. Pure suite 746 of 746 (sandbox
 2026-12-07). Same PR #95; the first CI run scored the best forest site 0.390 (wood need 0), so the test sets the
 capital's wood need to 0.8 (R-O53).
+
+**Phase 5a part 2 as built:** new pure `war/OutpostFatesRealTest` (6):
+`aRealOutpostChangesHandsBetweenAiFactionsOnlyWhereTheServerHandsItOver`,
+`aPlayersFactionTakesTheAiOutpostWhoseTownHallItHeld`, `anAiBesiegesAPlayersOutpostAndTakesIt`,
+`anOutpostThatWasItsFactionsCapitalPassesTheCapitalOn`, `aRealOutpostIsAbandonedAsARuinAndItsPeopleAreLeftToTheServer`
+and `aPlayersOutpostGivesUpOnlyWithPlayerSurrender`. `OutpostFatesTest` (6): `Settings` now takes 7 arguments, and the
+unpaid test ends on "never while its colony is being pasted". Pure suite 788 of 788 before merging main b72a50a
+(sandbox 2026-12-07); the count after the merge goes in the PR. New GameTest class `OutpostFateGameTests` (batch
+`colonynations_outpostfate`, X 440000, timeout 600 each), the spec's last two GameTests.
+`captureTransfersOwnership` (Z 60000): a QuietPlayer "CNFateHolder" and a real colony of 8 found an outpost 20 chunks
+east (as the charter test), and the outpost's colony is owned by the player faction's FakePlayer; AI faction "cnf_ai"
+(monarchy, abstract capital 600 blocks beyond); `government.war.againstPlayers` is set on for the test and restored;
+the player declares war; `Sieges.outpostTarget(ai, player)` is the outpost; `Sieges.besiegeOutpost` with a fixed roll
+u = 0 wins: the record moves to the AI, `playerOwned` is false and the war score falls (the AI defends). On the next
+ticks the colony's owner is the AI's FakePlayer, the founder holds no Officer or Owner rank, `grantedRanks` is empty,
+the record's `capturedFrom` is the player faction and its parent the AI capital, the founder has no bookmark, the
+player's faction holds `claim` against the AI, and the outpost has 3 people. Then the founder stands in the Town Hall
+area and `captureStep(60 s)` is repeated until the outpost is the player's faction's again: `playerOwned`, `ownerUuid`
+= the faction's Sovereign, not occupied, and the war score rises; on the next ticks the owner is the player faction's
+FakePlayer, the founder is an Officer recorded in `grantedRanks`, `capturedFrom` is the AI and the parent the player's
+colony, the bookmark is back, and the outpost has 3 people. `abandonmentReturnsCitizensAndLosesNoItems` (Z 100000):
+"CNFateLeaver" founds the same way; a chest with 10 bread stands 3 blocks east of the hub and a settler carries 5
+bread; `Fates.abandon(..., "abandoned")` (what part 3's button will call) makes the outpost a RUIN. On the next ticks
+the ruin has 0 people and the parent 8 again, with every settler's name and the 5 bread; the colony still exists
+(RUINS), the Town Hall block stands, the chest holds 10 bread, no item entity lies within 48 blocks of the hub or the
+parent, "move in" is off, the founder is still a member, the ruin is not a holding, there is no bookmark, and the
+history has `outpost_abandoned`. Not run yet (CI pending). REMOVE mode is not GameTested (R-O63). The site search
+GameTest now measures the founding tick apart (R-O61, 11.6).
 
 ### 18.1 In-game checks for Scott (Phase 2b)
 
