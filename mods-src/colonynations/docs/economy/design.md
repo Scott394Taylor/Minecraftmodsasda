@@ -981,7 +981,9 @@ models with MineColonies' tavern hut as parent, recipe, loot table, axe tag); `t
   blueprints match the generator". Layout and materials are game choices (R-E22).
 - **Closed rule** (D-E20): `MarketHut.closedReason` = economy off, `no_internal_market` (Sapa), or an exchange mode
   without an internal market (redistribution; rations without local barter), else open. Nothing trades at stalls
-  before Phase 3, so in 2b the rule is shown, not enforced.
+  before Phase 3, so in 2b the rule is shown, not enforced. The Sapa institution `no_internal_market` is now
+  `mechanic` in the government data (it was `waits 06`, so `Institutions.has` ignored it and the first CI run of PR #101
+  saw the Sapa Market closed by its mode instead; institution audit updated).
 - **Markets page** (D-E21): Government bookmark row "Markets and prices (n towns)"; the page states open or the
   closed reason, then per town of the faction the best Market hut (`MarketPages.marketLevel`, from the colony's
   buildings; none for simulated towns) and each resource's price today against the previous 7 days' mean, a spike

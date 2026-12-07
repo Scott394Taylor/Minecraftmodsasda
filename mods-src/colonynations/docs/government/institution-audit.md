@@ -13,10 +13,10 @@ this table and the data disagree. The source column is the label in the governme
 
 | Status | Meaning | Count |
 |---|---|---|
-| `mechanic` | It has a rule of its own in play: a policy, a succession rule, a government event, captives, the Sultanate's institutions or (since part 3c) a rule in `government/Institutions.java`; since Religion Phase 2b part 2 also the temple exemption, since Capital Settlements Phase 2 part 2 mitma (`capital/Mitma.java`), and since Religion Phase 4b conquest conversion and communal autonomy (`religion/Conquests.java`). | 65 |
+| `mechanic` | It has a rule of its own in play: a policy, a succession rule, a government event, captives, the Sultanate's institutions or (since part 3c) a rule in `government/Institutions.java`; since Religion Phase 2b part 2 also the temple exemption, since Capital Settlements Phase 2 part 2 mitma (`capital/Mitma.java`), and since Religion Phase 4b conquest conversion and communal autonomy (`religion/Conquests.java`), and since Emerald Economy Phase 2b the Sapa Empire's closed markets. | 66 |
 | `office` | It is a council seat (design section 6): the seat carries the institution's historical name, and its holder's effectiveness E drives that ministry's results (design section 16.1). The institution adds no rule beyond the seat. | 7 |
 | `planned` | Not in play yet. Part 3b found 33; part 3c built them all. | 0 |
-| `waits NN` | It needs Factions module NN: vassals (04) or the Emerald Economy's exchange modes, wages and mint (06). | 5 |
+| `waits NN` | It needs Factions module NN: vassals (04) or the Emerald Economy's exchange modes, wages and mint (06). | 4 |
 
 ## The table
 
@@ -52,7 +52,7 @@ this table and the data disagree. The source column is the label in the governme
 | sapa_empire | storehouse_network | S1 | mechanic | AI: a famished simulated town gets food from the best-stocked town, min(25%, 3 days of need) (design 27); event `storehouse_shortfall` |  |
 | sapa_empire | relay_runners | S1 | mechanic | Envoys to the faction travel as on a trade road: speed x1.5, risk x0.25 (design 27) | Messages other than envoys have no travel time to change. |
 | sapa_empire | quipu_keeper | S3 | mechanic | Food use -5% in simulated towns (design 27); steward seat "Quipu-keeper" | Labeled simplification: better accounts stand for less waste. |
-| sapa_empire | no_internal_market | S1 | waits 06 | | State redistribution instead of markets is the Sapa exchange mode of module 06 (spec 06 section 3). |
+| sapa_empire | no_internal_market | S1 | mechanic | Emerald Economy Phase 2b (0.81.0-economy2b): the Sapa Empire's Market huts stay closed and its citizens never buy at stalls (`economy/market/MarketHut.closedReason`, D-E17, D-E20) | State redistribution instead of markets is the Sapa exchange mode of module 06 (spec 06 section 3). |
 | sapa_empire | inspectors | S2 | mechanic | Authority target +2; event `corruption_scandal` half as likely (design 27) |  |
 | sapa_empire | mitma | S4 | mechanic | AI factions: a simulated town gained by a peace treaty gives up a quarter of its people to the faction's towns of the same climate, farthest first, and as many settlers come from its most populous towns; nobody returns (docs/capitals/design.md 15.4) | The documented aims (breaking up groups likely to rebel, settlers set over the local people, local competition) have no town-level rule; only the moves are modelled. The share is game balance. |
 | polis | assembly | S1 | mechanic | An AI Polis below Popular Support 40 declares no war and signs no treaty (design 27); event `ostracism_vote`; franchise (design 25.6) | Peace is not put to the vote (a war must be able to end). |

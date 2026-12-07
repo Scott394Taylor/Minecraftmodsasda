@@ -55,8 +55,7 @@
     {
       "id": "no_internal_market",
       "source": "S1",
-      "status": "waits",
-      "module": "06"
+      "status": "mechanic"
     },
     {
       "id": "inspectors",
