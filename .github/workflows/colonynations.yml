@@ -112,16 +112,19 @@ jobs:
         with:
           gradle-version: "8.14.3"
       - name: Run GameTests
-        run: gradle --no-daemon --stacktrace runGameTestServer
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace runGameTestServer 2>&1 | tee gametest-console.log
       # The GameTest server can exit 0 when mod loading fails (no test runs at all), so the run only counts when the
-      # server's own summary line says every required test passed (seen on PR #84's first run).
+      # server's own summary line in the console says every required test passed (seen on PR #84's first run).
       - name: Check that the GameTests ran and passed
         run: |
-          if grep -rhE "All [0-9]+ required tests passed" run/logs/; then
+          if grep -hE "All [0-9]+ required tests passed" gametest-console.log; then
             exit 0
           fi
           echo "::error::The GameTest server did not report 'All N required tests passed' (mod loading failed or no test ran)."
-          grep -rhE "ERROR|FATAL|required tests" run/logs/latest.log | head -n 40 || true
+          grep -hE "ERROR|FATAL|required tests" gametest-console.log | head -n 40 || true
           exit 1
       - name: Show test log lines
         if: always()

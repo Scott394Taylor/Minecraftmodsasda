@@ -470,7 +470,12 @@ public final class CapitalHutGameTests
             check(b instanceof BuildingCapital c && CapitalHuts.FEAST_HALL.equals(c.hut()), "no feast hall building at " + feastPos.toShortString() + ": " + b);
             check(b.getBuildingLevel() == 1, "feast hall level " + b.getBuildingLevel());
             check(CapitalHuts.PACKS.get(THEME).equals(b.getStructurePack()), "feast hall pack " + b.getStructurePack());
-            check(CapitalHuts.path(CapitalHuts.FEAST_HALL, "default", 1).equals(b.getBlueprintPath()), "feast hall path " + b.getBlueprintPath());
+            // A creative paste stores the centre hut's path without ".blueprint": MineColonies sets it from the blueprint's
+            // file name (core/placementhandlers/HutPlacementHandler.java:73-74), which Structurize keeps without the
+            // extension (storage/StructurePacks.java:432). The build tool's path keeps it.
+            final String expected = CapitalHuts.path(CapitalHuts.FEAST_HALL, "default", 1);
+            final String stored = b.getBlueprintPath();
+            check(expected.equals(stored) || expected.equals(stored + ".blueprint"), "feast hall path " + stored);
             check(CapitalHutKeeper.takenDownCount() == takenBefore, "the net took down a hut pasted in the capital");
             final WorkerBuildingModule work = b.getModule(CapitalHutModules.work(CapitalHuts.FEAST_HALL));
             check(work != null, "no worker module");
