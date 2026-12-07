@@ -862,7 +862,7 @@ Not built in part 1: mitma (D-C18, part 2, section 15.4), captured core building
 Phase 5), a player faction ceding or gaining a settlement (a later decision; MineColonies ownership is never moved,
 D-C6).
 
-### 15.4 Phase 2 part 2: mitma (0.57.0-capitals2b, 2026-12-07)
+### 15.4 Phase 2 part 2: mitma (0.60.0-capitals2b, 2026-12-07)
 
 The Sapa Empire's institution `mitma` ("Resettlement (Mitma)", government data since Government v2: "Conquered
 communities are moved among loyal settlements", source S4 of `basis-sapa_empire`) was the one institution in the
@@ -903,7 +903,7 @@ audit waiting on spec 08. It is now a mechanic (`capital/Mitma.java`, institutio
 - **Config.** `capitals.mitma` (true) and `capitals.mitmaShare` (0.25, 0 to 1).
 - **Tests.** `MitmaTest` (4): the worked example; another climate when none shares it, and a donor's floor; only AI
   factions with the institution and only simulated towns, with each switch off; a cession to the Sapa Empire runs it
-  through the listener. Pure suite 628/628 (after merging main with Religion 2b part 2 and Outposts 2b parts 2 and 3a). GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (batch
+  through the listener. Pure suite 632/632 (after merging main with Religion 2b part 2 and Outposts 2b parts 2, 3a and 3b). GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (batch
   `colonynations_capital`): on the live server, a war of conquest for a capital (no casus belli, D-C28) ends in a peace
   through `WarService.peace` that cedes it to a Sapa Empire faction, and the live listener moves the same numbers as the
   worked example.

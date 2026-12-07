@@ -39,6 +39,10 @@ public final class OutpostRecord
     public int wallOrder;
     public int wallOrderCell = -1;
     public int wallOrderLevel;
+    /** Phase 2b part 3b (design 7.9): the order puts back a damaged piece (no raise under way needs it). */
+    public boolean wallOrderRepair;
+    /** Phase 2b part 3b (design 7.9): pieces found damaged by the last wall check; -1 = never checked. */
+    public int wallDamaged = -1;
     /**
      * Phase 2b part 3: why raising the wall stopped (a lang key suffix: {@code removed}, {@code refused},
      * {@code blueprint}), or null while it goes on. A stopped raise is resumed without a new fee.
@@ -96,6 +100,8 @@ public final class OutpostRecord
         wallOrderCell = wallOrder == 0 ? -1 : Math.max(-1, wallOrderCell);
         wallOrderLevel = Math.max(0, Math.min(3, wallOrderLevel));
         guards = Math.max(-1, guards);
+        wallDamaged = Math.max(-1, wallDamaged);
+        wallOrderRepair = wallOrderRepair && wallOrder != 0;
         if (placeHutsOff == null)
         {
             placeHutsOff = new ArrayList<>();

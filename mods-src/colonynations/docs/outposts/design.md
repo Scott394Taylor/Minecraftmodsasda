@@ -129,6 +129,11 @@ when the record was made on load from the role, 2.3). `purpose` can also be `unk
 `guards` (int, -1 = not counted); `repair()` clamps them. `WallPlan.Cell` gains `placed` (int; repair clamps it to
 0..built). Record version 1, save schema 2 unchanged.
 
+**Phase 2b part 3b as built:** `OutpostRecord` gains `wallOrderRepair` (boolean: the current work order puts back a
+damaged piece) and `wallDamaged` (int: pieces found damaged by the last check, -1 never checked). `repair()` keeps
+`wallDamaged` at -1 or more and `wallOrderRepair` true only while `wallOrder` is not 0. An older record loads unchecked
+(-1) with no repair order. Record version 1, save schema 2 unchanged.
+
 ### 2.3 Save
 
 - **Additive.** `WorldState.outposts` is a new map and `Settlement.kind` a new field; older saves load with the map
@@ -695,6 +700,22 @@ D-O58, D-O60). The repair action moves to part 3b.
   pieces are pasted as above. This is the "paste at materialization" (R-O37).
 - `WallDay.build` never runs for a player-owned settlement: players build with builders.
 
+PR #79 merged 2026-12-07 (merge bfd3001), CI green, 36 of 36 GameTests. Its first CI run failed: the 90% check found 9
+of 14 blocks on a pasted palisade gate, because Structurize's fancy placement keeps any `#minecraft:dirt` block where a
+blueprint has dirt (Structurize 1.0.840 `util/BlockUtils.java:369`), so the bank row stayed grass. Fix commit b4154e7:
+the count treats a blueprint dirt block over any `#minecraft:dirt` block as standing, as Structurize does (above).
+
+**Phase 2b part 3b as built:** repair work orders and the paste of repairs (checks: 7.9).
+
+- Player's outpost: `orders()` now puts back waiting pieces (built > placed) first, one work order at a time, at the
+  level the piece was built, named "Wall repair <piece>" (`wallOrderRepair` true); then raising as before. When such an
+  order is gone, the same 90% rule applies: the piece is placed again (log "damaged wall piece N put back"), else
+  `wallStop` "removed" (resume on the page, no fee). Repair costs no emeralds; the builder asks for the blueprint's
+  blocks as for any order.
+- Pastes are now for AI outposts only (`!s.playerOwned`): a player's pieces are always built by its builder.
+- AI outposts: damaged pieces are pasted again for free (no stock or treasury cost, D-O62; 7.9).
+- The count fix (dirt over `#dirt`) from b4154e7 is in `count()`.
+
 ### 7.7 Levels and cost
 
 | Level | Name (spec 3.2) | Wall term W | Emerald fee | Materials per piece (simulated) |
@@ -738,6 +759,12 @@ emeralds)` gives a verdict: `AI` (an AI faction), `RANK` (not the Sovereign or a
 `WallRaise.check`, takes the fee as emerald items from the player's inventory (D-O25: no player treasury yet) and sets
 `wallTarget` (13).
 
+**Phase 2b part 3b as built:** `WallRaise.mayResume` is now also true when nothing is being raised but pieces wait to be
+put back (`WallPlace.toPlace` not empty), so a stopped repair resumes without a fee. New `mayCheck(n, uuid, r)`: a
+player faction (not AI), the Sovereign or a Lord (`Outposts.mayCharter`), plan ok, cell 5, at least one standing piece.
+New `adminCheck(r)`: `NO_PLAN`, `CELL`, `BUILDING`, `TOP` or `OK` (no fee, no rank, AI outposts too), used by the admin
+line `outpost wall <id> raise` (17). Repair costs no emeralds (D-O61).
+
 ### 7.8 Defense rating (abstract)
 
 MineColonies has no block hit points; vanilla blocks have only hardness (ground-truth section 6). Wall and gate hit points
@@ -780,6 +807,9 @@ simulated count; `rate()` uses it. `WallDay.recorded(state, s)` is `OutpostRecor
 `WarService.syncPlayerColonies` sets a player's settlement defense to `Economy.defense` + `WallDay.recorded` (the
 outpost's rating).
 
+**Phase 2b part 3b as built:** a damaged piece keeps its built level, so the wall level and the rating do not drop while
+it waits to be put back (D-O63, a simplification). R-O6 stays: damage is not read into the rating.
+
 ### 7.9 Raids
 
 MineColonies raiders path with doors enabled; when stuck they place ladders and, with `raidersbreakblocks` (default true),
@@ -793,6 +823,30 @@ decoration order skips blocks already in place is `UNVERIFIED`; if not, the buil
 **Phase 2b part 3a as built:** no repair yet. The repair action (re-queue a damaged piece's order) moves to part 3b, with
 the `outpost wall <id> raise|repair` admin lines and the in-game check list. `WallPlan.Cell.placed` exists already
 (repair clamps it to 0..built).
+
+**Phase 2b part 3b as built:** wall checks and repair (D-O61 to D-O63).
+
+- Pure `outpost/wall/WallRepair`: `toCheck(p, skip)` = cells with placed > 0 in build order except `skip` (the cell a
+  work order has, -1 none); `standing(p)` = their count; `damage(p, i)` sets placed = 0 (built kept) and returns true
+  when the piece was standing. A damaged piece waits in `WallPlace.toPlace` (built > placed) and keeps its level (D-O63).
+- Wall check ("survey") in `core/OutpostWallWorks`: `requestCheck(svc, settlementId, limit)` queues a check of a REAL
+  outpost with a 5-block plan and at least one standing piece. It returns false if a check is already queued for that
+  outpost or nothing stands; `checking(id)` tells whether one is queued or running. One check runs at a time. Each tick
+  it reads one standing piece's blueprint again (`StructurePacks.getBlueprintFuture`, a fresh `Blueprint` each time:
+  `StructurePacks.java:149-152`, `430-431`), rotates it and counts it with the same 90% rule as a finished work order
+  (7.6). Pieces below 90% are marked damaged (`WallRepair.damage`), at most `limit` of them. Cells whose chunks are not
+  loaded are skipped (it never loads a chunk); the cell a work order has is skipped; a blueprint not read within 2400
+  ticks is skipped. A replan meanwhile ends the check. At the end `OutpostRecord.wallDamaged` = the damaged count, and a
+  log line reads "[colonynations] outpost <name>: wall check: N pieces read, D damaged, S not loaded".
+- Player's outpost (D-O61): the Sovereign or a Lord presses "Check wall" on the Government page (13), no fee, no limit.
+  Damaged pieces get builder work orders before any raise ("Wall repair <piece>", 7.6); the builder asks for the
+  blueprint's blocks. Whether a MineColonies builder skips blocks already in place is still `UNVERIFIED`; if not, it
+  rebuilds the whole piece (R-O42). The in-game check list (18) asks Scott to watch it.
+- AI outposts (D-O62): REAL outposts whose plan was made on real terrain queue a check at dawn with limit
+  `outpost_rules.wallPiecesPerDay` (2). Up to 2 damaged pieces a day are marked and then pasted again for free (no stock
+  or treasury cost; a simplification).
+- Admin: `/colonynations outpost wall <id> repair` checks now, with no limit (17).
+- Damage is still not read into the defense rating (R-O6, D-O63).
 
 ## 8. Supply and isolation (spec 4.3)
 
@@ -1171,6 +1225,22 @@ shows the fee in emeralds, the number of pieces the builder will ask blocks for,
 server re-checks every action (`WallRaise.check`, 7.7). 22 new lang keys `colonynations.gov.outposts.wall.*` in
 `tools/textgen/outposts.py`.
 
+**Phase 2b part 3b as built:** per outpost, after the wall line:
+
+- while raising: the raising line, as before;
+- if pieces wait to be put back: "<outpost>'s builder is putting back N damaged wall pieces, one work order at a time.";
+- if raising or repairs: the no-Builder's-Hut warning, the stop reason and the "Resume" button, as before, now also for
+  repairs;
+- "<outpost>'s wall is being checked for damage." while a check is queued or runs; else, when nothing waits and the
+  player may check (`WallRaise.mayCheck`), a "Check wall" button (`gov:outpost_wall_check:<id>`) with the line "Check
+  <outpost>'s wall for damage (last check: N damaged pieces); damaged pieces are put back by the builder, no fee"
+  (without the last-check part before the first check);
+- then the "Raise wall" button as before (not while raising).
+
+Action `checkWall`: the Sovereign or a Lord only; `requestCheck` with no limit; answers check_started, check_refused or
+rank. The stop texts now say "Wall work stopped: ..." (they cover repairs too), and resume says "Resume work on
+<outpost>'s wall (nothing more to pay)" and "Work on <outpost>'s wall goes on.".
+
 ## 14. Data (datapack folders)
 
 Under `data/colonynations/colonynations/`, generated by a new `tools/textgen/outposts.py` and checked by
@@ -1226,6 +1296,12 @@ labelled `wallPiecesPerDay` D-O48 now says D-O52. `OutpostRecord.wallTarget` (in
 (`OutpostRecord` `wallOrder`, `wallOrderCell`, `wallOrderLevel`, `wallStop`, `guards`; `WallPlan.Cell.placed`); record
 version 1, schema 2 unchanged. `tools/textgen/outposts.py` adds 22 lang keys `colonynations.gov.outposts.wall.*` (lang
 keys 4,060 after merging main 0.52.0).
+
+**Phase 2b part 3b as built:** no new data folder or `outpost_rules` key; AI repairs use `wallPiecesPerDay` (7.9). New
+save fields `OutpostRecord.wallOrderRepair` and `wallDamaged` (2.2); record version 1, schema 2 unchanged.
+`tools/textgen/outposts.py` adds 12 lang keys (`gov.outposts.wall.repairs`, `checking`, `check_line`,
+`check_line_never`, `check`, `check_started`, `check_refused`; `command.outpost.wall.raised`, `refused`,
+`check_started`, `check_refused`, `damaged`); lang keys 4,072.
 
 ## 15. API and events
 
@@ -1324,6 +1400,12 @@ next level's rating uses the guards. Lang keys now 3,981.
 outpost shows its dawn count. At level 3 the "Being raised to" line shows towers built of tower slots. The admin lines
 `outpost wall <id> raise|repair` move to part 3b.
 
+**Phase 2b part 3b as built:** `/colonynations outpost wall <id> raise` (admin, op 2): `WallRaise.adminCheck`, then
+raise, no fee. An AI outpost's simulation then builds it at `wallPiecesPerDay` from its stocks; a player's builder gets
+work orders. `/colonynations outpost wall <id> repair` checks the wall now, with no limit (7.9). `outpost wall <id>`
+adds a line "Last wall check: N damaged pieces; M pieces waiting to be put back." once the wall was checked or pieces
+wait.
+
 ## 18. Tests by phase
 
 | Spec GameTest (deliverable 6) | Phase | Also |
@@ -1365,14 +1447,50 @@ planned on real terrain, raised to palisade; a work order at the gate's anchor w
 1, the wall row solid along the facing and the cell's NW corner empty; the next piece gets an order; removing that order
 with nothing built gives `wallStop` "removed"; resume gives an order again; a piece marked built, as the simulation
 does, is pasted by itself; at dawn guards 0 and `wallLevel` = level). No real builder works in the test: a builder
-finishing orders is an in-game check (R-O39). CI pending.
+finishing orders is an in-game check (R-O39). PR #79 merged 2026-12-07 (merge bfd3001), CI green, 36 of 36
+GameTests. The first CI run failed (9 of 14 blocks on a pasted palisade gate: grass kept under the dirt bank); fix
+commit b4154e7 counts a blueprint dirt block over any `#minecraft:dirt` block as standing (7.6, R-O41).
+
+**Phase 2b part 3b as built:** new pure `WallRepairTest` (4): `aDamagedPieceWaitsAgainAndKeepsItsLevel`,
+`theSovereignChecksAndResumesAStoppedRepairButAMemberMayNot`, `theAdminRaiseNeedsNoFeeButOneLevelAtATime`,
+`anOldRecordLoadsUncheckedWithNoRepairOrder`. `WallRaiseTest` 2 and `WallPlaceTest` 5 still pass (11 of 11 together).
+Pure suite 628 of 628 (sandbox 2026-12-07). GameTest
+`OutpostWallBuildGameTests#aRaisedWallIsBuiltPieceByPieceThroughWorkOrders` (timeout 4000 -> 6000 ticks) gains stages
+SECOND, SURVEY, REPAIR, REPAIR_PASTE and REPAIRED: the second piece is pasted (builder stood in for) while the gate's
+wall row above the ground is broken (9 of 14 blocks), and "Check wall" is requested (a second request is refused). The
+check finds 1 damaged piece (the gate: built 1, placed 0; the second piece built 1, placed 1). The builder's next order
+is a repair order for the gate at its anchor, level 1. After the paste and the order's removal the gate is placed again
+and nothing waits. Then the simulated-piece paste (AUTOPASTE) runs through the GameTest hook `testPasteFor` (static
+volatile String, null in play), which pastes a player outpost's waiting pieces as an AI outpost's. Hook
+`repairedCount()`. A real builder is still not in CI (R-O39). PR #80, CI pending.
+
+### 18.1 In-game checks for Scott (Phase 2b)
+
+Prerequisite: this build (0.59.0-outposts2b4) installed with a backup; a player faction with an outpost founded by
+"Found outpost here"; the outpost has a Builder's Hut (level 1 is enough) and a builder.
+
+1. Government page -> Outposts: the outpost shows its wall line and, once planned, a "Raise wall" button with fee,
+   pieces and rating. Press it with the fee in emeralds in the inventory.
+2. Watch the builder: it takes the first work order ("Wall gate ..."), asks for logs and dirt, and builds the gate at the
+   wall line (R-O39). Note how long one piece takes and whether the builder handles the footing rows.
+3. The pieces follow one at a time; the page counts "k of n pieces built". When all are built the wall reaches Palisade
+   and the rating rises at the next dawn.
+4. Look at the wall from outside: pieces meet at the cell edges, gates face the road or the parent, no gaps at corners
+   (R-O35, R-O36).
+5. Break a few blocks of one piece (more than 1 in 10 of its blocks), then press "Check wall": the page says the
+   builder is putting back 1 damaged piece, a "Wall repair ..." order appears and the builder rebuilds it. Note whether
+   it rebuilds only the missing blocks or the whole piece (R-O42).
+6. Remove a wall work order in the Town Hall's work order list: the page says work stopped; "Resume" continues it
+   without a fee.
+7. Optional: `/colonynations outpost wall <id>` shows plan, level, rating, last check; `... repair` and `... raise`
+   do the same as the buttons without fee or rank.
 
 ## 19. Rules check
 
 - **Rule 3 (addon):** no Mixin, no reflection; MineColonies is touched through `createColony`, permissions, work orders,
   the citizen manager and the claim data, all in ground truth. Of the core classes used, `BuildingTownHall.MOVE_IN` is
-  already listed in [../00-ground-truth.md](../00-ground-truth.md) section 7; `WorkOrderDecoration` is added there in
-  Phase 2b.
+  already listed in [../00-ground-truth.md](../00-ground-truth.md) section 7; `WorkOrderDecoration` is listed there since
+  Phase 2b part 3b.
 - **Rule 5 (server, performance):** all simulation on the server; planner and site search time-sliced (section 16); the
   daily supply run is a loop over outposts; no chunk is loaded or force-loaded.
 - **Rule 6 (save):** additive save (2.3); no new block or item; ruins keep every item (9.3). Removing the addon leaves the
