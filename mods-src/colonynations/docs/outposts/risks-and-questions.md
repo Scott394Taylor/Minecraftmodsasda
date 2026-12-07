@@ -317,6 +317,23 @@ PR #86 merged (merge 386e31e), CI green, 43 of 43 GameTests.
 - **D-O77 A capital outpost keeps the capital's marker.** An outpost that is its faction's capital keeps the capital's
   map marker and kind; the outpost mark row still shows. A reading. Design 13.
 
+PR #88 merged (merge ac7874c), CI green, 43 of 43 GameTests.
+
+## Phase 3c part 2 readings and defaults (ours, flagged)
+
+- **D-O78 No Outpost view payload.** There is no `OutpostViewPayload` or `RequestOutpostPayload`. The bookmark comes from
+  a small list of the player's own faction's outpost colonies (`OutpostColoniesPayload`), and the page reuses the
+  Nations window's request and `NationsViewPayload`, served only to colony managers of the owning faction (design 13's
+  "payloads" bullet kept: no foreign outpost's numbers are sent). Every member of the faction gets the bookmark list;
+  MineColonies' colony rank still decides who may open the page. A reading. Design 13.
+- **D-O79 No charter or abandon on the page yet.** The page has no charter progress and no charter or abandon buttons;
+  those come with Phase 5a (design 9). "Repair" is the existing "Check wall" button (design 7.9: the check finds
+  damaged pieces, the builder puts them back). A reading. Design 13.
+- **D-O80 Food sent shown as an upper bound.** Food sent a day is shown as sendCap x C / 100; a simulated parent short
+  of food sends less (`Supply.day`), a real parent pays nothing (D-O16). A reading. Design 13.
+- **D-O81 Influence line in cost units.** The influence line is Dmax in cost units (chunks over open land, twice that
+  along roads), not a measured radius of the drawn territory. A reading. Design 10.1, 13.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -479,6 +496,11 @@ PR #86 merged (merge 386e31e), CI green, 43 of 43 GameTests.
   parent (design 18.1 step 8). Design 6.
 - **R-O49 Marker and glyph unseen.** The walled map marker and the outpost glyph in the Faction panel are unseen in game
   (in-game check for Scott, design 18.1 step 9). Design 13.
+- **R-O50 Outpost window unseen.** The bookmark and the page are unseen in game. CI compiles the client code and the
+  GameTest builds the page rows on the server, but no test opens the window (in-game check for Scott, design 18.1 step
+  10). Design 13.
+- **R-O51 Bookmark delay and limit.** The bookmark appears up to 10 seconds (200 ticks) after founding an outpost or
+  after logging in, and the list holds at most 256 outposts. Design 13.
 
 ## `UNVERIFIED` items
 
