@@ -417,19 +417,28 @@ check every addon still needs.
   1,854 outpost-days against secluded 19 and 1,333; with their own economies 18 and 693 against 17 and 1,054 (R-O55).
   GameTest `OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite`, passed in CI. Pure suite 746 of 746. D-O88,
   D-O89, R-O55 to R-O57; R-O53 updated (outposts design 11 and 18).
-- Open: Outposts Phase 5a part 1 (0.83.0-outposts5a, PR #103, CI pending): outposts without a real colony, on
-  faction records only (pure `outpost/Fates`; Phase 5a is split in two, D-O90). Between AI factions a won siege takes
-  such an outpost instead of occupying it, the war goal `border_settlement` cedes the loser's outpost nearest the
-  winner, and the loser gets the casus belli `claim`. An AI outpost whose garrison gives up surrenders to an enemy
-  that owns chunks within 16 chunks, else it is abandoned; one unpaid for 30 days is abandoned (people and stocks go
-  to the parent). An AI faction charters an outpost with a road link after 10 days when its funds are 2 x the cost of
-  100. Three API events; `OutpostFatesTest` (6); no GameTest (R-O59). D-O90 to D-O96, R-O58 to R-O60. Part 2 will do
-  real colonies, the player's charter and abandon buttons and the GameTests for capture and abandonment.
+- Merged: Outposts Phase 5a part 1 (0.83.0-outposts5a, PR #103, merge b064bbf, CI green, 45 of 45 GameTests): outposts
+  without a real colony, on faction records only (pure `outpost/Fates`; Phase 5a was split in two, D-O90, now three, D-O99). Between AI
+  factions a won siege takes such an outpost instead of occupying it, the war goal `border_settlement` cedes the
+  loser's outpost nearest the winner, and the loser gets the casus belli `claim`. An AI outpost whose garrison gives
+  up surrenders to an enemy that owns chunks within 16 chunks, else it is abandoned; one unpaid for 30 days is
+  abandoned (people and stocks go to the parent). An AI faction charters an outpost with a road link after 10 days
+  when its funds are 2 x the cost of 100. Three API events; `OutpostFatesTest` (6); no GameTest (R-O59). D-O90 to
+  D-O96, R-O58 to R-O60. Part 2 does real colonies and the GameTests for capture and abandonment; part 3 the player's
+  charter and abandon buttons (D-O99).
+- Open: Outposts Phase 5a part 2 (0.87.0-outposts5a2; CI pending): outposts with a real colony change
+  hands and are abandoned (outposts design 9.6; PR #105, CI pending). Phase 5a is now
+  three parts (D-O99). A player's faction that holds an AI outpost's Town Hall area takes it; an AI that is ahead
+  besieges a player's nearest outpost and takes it when it wins (`aiCapturesPlayerOutposts`; AI wars against players
+  stay off by default). New `core/OutpostFates` hands the colony to the new faction's FakePlayer and gives the ranks
+  again, or moves every citizen home and leaves a ruin (`abandonMode` RUINS, or REMOVE). With it the R-O61 fix (the
+  site search founds on a tick of its own). `OutpostFatesRealTest` (6), GameTests `OutpostFateGameTests` (2, not run
+  yet). D-O97 to D-O100, R-O61 to R-O65; R-O59 resolved.
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): no thread reserves version numbers any more;
   each PR takes the next free minor on `main` when it merges `main` before its final CI.
 - Next in this thread ("Build faction government modules", branch `claude/project-thread-y3grm8`): spec 05 Outposts
-  Phase 5a part 2, then 5b. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the
-  repo).
+  Phase 5a part 3 (the player's charter and abandon buttons, D-O99), then 5b. Phase 0 plans for 05 to 08 are in the
+  cloud project's shared notes folder (`notes/factions-plans/`; not in the repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread
   "Build Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package
   `com.aexm.colonynations.economy`); spec 07 (Religion) in "Build Religion faction module" (branch

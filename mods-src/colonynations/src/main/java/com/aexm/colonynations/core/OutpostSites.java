@@ -34,6 +34,8 @@ public final class OutpostSites
     private static long searches;
     private static long searchNanos;
     private static long worstTickNanos;
+    /** The longest tick spent founding after a search (R-O61: its own tick, not counted in {@link #worstTickNanos}). */
+    private static long worstFoundNanos;
 
     private OutpostSites()
     {
@@ -58,6 +60,8 @@ public final class OutpostSites
         final double marshal;
         /** Null until the builder has finished the context (R-O57: both are sliced). */
         SiteSearch.Job search;
+        /** The search is done; the next tick founds (R-O61). */
+        boolean searched;
         long nanos;
 
         Running(final String faction, final String dimension, final long day, final boolean act, final AiSites.ContextBuilder builder,
@@ -98,13 +102,15 @@ public final class OutpostSites
 
     /**
      * GameTests: queues a faction's search as its council day would, but without the day's roll, so the search runs in
-     * the server tick's slices; also resets the worst tick, so {@link #worstTickNanos} measures from here.
+     * the server tick's slices; also resets the worst ticks, so {@link #worstTickNanos} and {@link #worstFoundNanos} measure
+     * from here.
      */
     public static void queueForTest(final String factionId)
     {
         FORCED.add(factionId);
         QUEUE.addLast(factionId);
         worstTickNanos = 0;
+        worstFoundNanos = 0;
     }
 
     static void clear()
@@ -116,6 +122,7 @@ public final class OutpostSites
         searches = 0;
         searchNanos = 0;
         worstTickNanos = 0;
+        worstFoundNanos = 0;
     }
 
     static boolean enabled()
@@ -140,7 +147,11 @@ public final class OutpostSites
         }
     }
 
-    /** Each tick: works on the current search within the budget, starting the next queued faction when free. */
+    /**
+     * Each tick: works on the current search within the budget, starting the next queued faction when free. A finished
+     * search founds on the next tick, a tick of its own (R-O61: design 3.1's check and the founding are one step, not
+     * sliced; it was counted in the search's worst tick before and made the in-game test fail on a slow runner).
+     */
     static void tick(final NationsService svc)
     {
         if (job == null && QUEUE.isEmpty())
@@ -154,6 +165,21 @@ public final class OutpostSites
             return;
         }
         final long start = System.nanoTime();
+        if (job != null && job.searched)
+        {
+            final Running done = job;
+            job = null;
+            try
+            {
+                finish(svc, done);
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.warn("[colonynations] outpost founding after the site search for {} failed: {}", done.faction, e.toString());
+            }
+            worstFoundNanos = Math.max(worstFoundNanos, System.nanoTime() - start);
+            return;
+        }
         final long deadline = start + NationsConfig.OUTPOST_SITE_MICROS.get() * 1000L;
         while (job == null && !QUEUE.isEmpty())
         {
@@ -174,9 +200,7 @@ public final class OutpostSites
             {
                 if (job.step(deadline))
                 {
-                    job.nanos += System.nanoTime() - start;
-                    finish(svc, job);
-                    job = null;
+                    job.searched = true;
                 }
             }
             catch (final RuntimeException e)
@@ -305,6 +329,12 @@ public final class OutpostSites
     public static long worstTickNanos()
     {
         return worstTickNanos;
+    }
+
+    /** The longest founding tick after a search (R-O61). */
+    public static long worstFoundNanos()
+    {
+        return worstFoundNanos;
     }
 
     public static boolean busy()

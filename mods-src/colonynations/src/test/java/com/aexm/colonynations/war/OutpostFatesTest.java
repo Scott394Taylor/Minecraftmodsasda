@@ -124,11 +124,11 @@ class OutpostFatesTest
         Cession.outpostRule = Cession.NO_OUTPOSTS;
         assertNull(Wars.declare(state, C, a, d, "claim", Cession.BORDER_SETTLEMENT, DAY, S, (k, x, y) -> true).war(), "rule off");
         Cession.outpostRule = Fates.RULE;
-        Fates.settings = new Fates.Settings(false, true, 10, 100);
+        Fates.settings = new Fates.Settings(false, true, 10, 100, true, false, false);
         assertNull(Cession.target(state, Cession.BORDER_SETTLEMENT, DAY, a, d), "capture switched off");
         Fates.settings = Fates.Settings.defaults();
         state.settlement("near").state = SettlementState.REAL;
-        assertNull(Cession.target(state, Cession.BORDER_SETTLEMENT, DAY, a, d), "a real colony waits for part 2");
+        assertNull(Cession.target(state, Cession.BORDER_SETTLEMENT, DAY, a, d), "a real colony needs a server that hands it over");
     }
 
     @Test
@@ -212,8 +212,8 @@ class OutpostFatesTest
         d.kind = NationKind.PLAYER;
         assertFalse(Fates.unpaid(C.outpostRules(), d, r), "player factions pay no abstract upkeep");
         assertFalse(Fates.givesUp(C.outpostRules(), d, r), "player garrisons never give up (D-O68)");
-        o.colonyId = 7;
-        assertFalse(Fates.abandon(state, o, "abandoned", DAY), "a real colony waits for part 2");
+        o.state = SettlementState.MATERIALIZING;
+        assertFalse(Fates.abandon(state, o, "abandoned", DAY), "never while its colony is being pasted (part 2: a real one is)");
     }
 
     @Test
@@ -231,7 +231,7 @@ class OutpostFatesTest
         assertEquals("days", Fates.charterBlock(state, d, o, DAY), "held 9 of 10 days");
         assertEquals("road", Fates.charterBlock(state, d, o2, DAY), "its road is still being built");
         assertEquals(null, Fates.charterBlock(state, d, o, DAY + 1));
-        Fates.settings = new Fates.Settings(true, false, 10, 100);
+        Fates.settings = new Fates.Settings(true, false, 10, 100, true, false, false);
         assertEquals("off", Fates.charterBlock(state, d, o, DAY + 1));
         Fates.settings = Fates.Settings.defaults();
 
