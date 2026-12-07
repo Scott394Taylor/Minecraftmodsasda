@@ -51,6 +51,12 @@ public final class GovernmentDef
      * "exchange"); release is always possible and not listed. Ignored when {@link #captiveLabor} is set.
      */
     public List<String> captiveExits = new ArrayList<>();
+    /**
+     * Capitals (spec 08 section 1.3; docs/capitals/design.md 4.4): how hard losing the capital hits this government (band
+     * {@code low}, {@code normal}, {@code high} or {@code severe}), with its basis in Historical Basis section 21.14. Null
+     * in data written before Capitals Phase 1: the band is then "normal".
+     */
+    public CapitalLoss capitalLoss;
 
     /** One historical institution; {@code source} is the label (S1, S2, ...) in the government's Historical Basis section. */
     public static final class Institution
@@ -68,6 +74,17 @@ public final class GovernmentDef
         public String status;
         /** The Factions module ("03" to "08") a "waits" institution needs. */
         public String module;
+    }
+
+    /** One government's capital-loss band (Historical Basis 21.14, anchor {@code basis-capitals-shock}). */
+    public static final class CapitalLoss
+    {
+        /** low, normal, high or severe (game balance multipliers 0.5, 1, 1.5, 2 by default). */
+        public String band;
+        /** Anchor and source ids, e.g. "basis-capitals-shock C5", or "basis-sultanate S9". */
+        public String basis;
+        /** How well the sources carry the band: supported, partial, game_reading or game_rule. */
+        public String fit;
     }
 
     public static final class CaptiveLabor

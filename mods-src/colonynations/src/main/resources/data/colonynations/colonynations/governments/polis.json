@@ -80,5 +80,10 @@
       "ransom",
       "exchange"
     ]
+  },
+  "capitalLoss": {
+    "band": "normal",
+    "basis": "basis-capitals-shock C135 C136",
+    "fit": "partial"
   }
 }

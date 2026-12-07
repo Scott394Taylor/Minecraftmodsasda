@@ -418,6 +418,19 @@ check every addon still needs.
   Complex, Jarldom's and the Military Order's Arsenal has no shipyard, 12 sourced unlocks added (5-7 per government).
   Agreed with Religion: the Great Temple extends its temple building and clergy job. Next: Phase 1 (designation and
   transfer).
+- Capital Settlements (spec 08) Phase 1 part 1 (0.45.0-capitals1; capitals design section 15.1): pure `capital/`
+  (`CapitalRecord` version 1 in `WorldState.capitals`, schema stays 2; `Capitals`: transfer order tier, population,
+  connectivity, cost distance among tied candidates, founding day, id, outposts last; founding invariant clamps a joiner
+  to its capital in `Founding.found`; `city` template guard; selection window, player factions one change for 30 days;
+  loss causes DESTROYED/ABANDONED/CAPTURED/LEFT; shock -15 L / -10 S times the government's band; growth x1.25 for a
+  simulated capital). `core/CapitalService` (cost hook over `Outposts.pathCost`, dawn sync of player settlements from
+  their colonies, records, succession on an AI capital captured, news). `Factions.nextCapital` uses the new order (agreed
+  with Outposts). Field `capitalLoss {band, basis, fit}` in every government (`tools/textgen/capitals.py`), validator
+  `capital_checks` (anchor `basis-capitals-shock` HB 21.14). Config section `capitals` (also `syncPlayerSettlements`).
+  `/colonynations capital info|set|select|confirm`; API `capital`, `capitalInfo`; events `CapitalDesignatedEvent`,
+  `CapitalLostEvent`, `CapitalTransferredEvent`. Tests `CapitalsTest` (15), pure suite 581/581 after merging main (Outposts 2a, Religion 2a); GameTests
+  `CapitalGameTests` (batch `colonynations_capital`, X 296000 Z 60000). New D-C25, D-C26; R-C18 and R-C24 resolved.
+  Next: Phase 1 part 2 (crown marks, selection in the Faction panel, clickable news).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

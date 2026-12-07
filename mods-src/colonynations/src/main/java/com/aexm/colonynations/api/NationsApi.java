@@ -95,6 +95,32 @@ public final class NationsApi implements INationsApi
     }
 
     @Override
+    public Optional<String> capital(final String factionId)
+    {
+        return state().map(s -> s.nation(factionId)).filter(n -> n.capital != null && !n.ended()).map(n -> n.capital);
+    }
+
+    @Override
+    public Optional<CapitalInfo> capitalInfo(final String factionId)
+    {
+        return state().flatMap(s -> {
+            final com.aexm.colonynations.nation.Nation n = s.nation(factionId);
+            if (n == null || n.capital == null || n.ended())
+            {
+                return Optional.empty();
+            }
+            final com.aexm.colonynations.capital.CapitalRecord r = s.capitals.get(n.id);
+            if (r == null)
+            {
+                return Optional.of(new CapitalInfo(n.capital, com.aexm.colonynations.capital.Capitals.CONFIRMED, 0, n.foundedDay,
+                    com.aexm.colonynations.capital.Capitals.FOUNDED));
+            }
+            final com.aexm.colonynations.capital.CapitalRecord.Entry last = r.last();
+            return Optional.of(new CapitalInfo(n.capital, r.selection, r.changesLeft, r.designatedDay, last == null ? null : last.cause));
+        });
+    }
+
+    @Override
     public Optional<String> stateReligion(final String factionId)
     {
         if (!com.aexm.colonynations.religion.Religion.settings.enabled())

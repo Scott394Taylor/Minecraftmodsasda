@@ -5,6 +5,8 @@ labels there (S1, S2, ...). GovernmentContentTest fails if an anchor is missing 
 gen_content.py; never edit the generated JSON.
 """
 
+from capitals import capital_loss  # Capitals (spec 08): each government's capital-loss band
+
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
 
 MINISTRY_NAMES = {
@@ -697,6 +699,10 @@ def write(data, lang, write_json):
             body["captiveLabor"] = g["captiveLabor"]
         else:
             body["captiveExits"] = CAPTIVE_EXITS.get(gid, DEFAULT_CAPTIVE_EXITS)
+        # Capitals (spec 08 section 1.3): the capital-loss band, cited in Historical Basis 21.14 (tools/textgen/capitals.py).
+        loss = capital_loss(gid)
+        if loss:
+            body["capitalLoss"] = loss
         write_json(os.path.join(data, "governments", gid + ".json"), body)
         p = f"colonynations.government.{gid}"
         lang[p] = g["name"]

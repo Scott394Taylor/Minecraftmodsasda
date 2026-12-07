@@ -62,13 +62,18 @@ public final class WorldSim
             + Institutions.town(content, nation, s, "morale", state.day);
         // Government Phase 6 (design section 21): a revolution's disorder lowers output for 30 days.
         // Government Phase 7 part 3c (design section 27): the faction's institutions (estates, flood, mines, arsenal, ...).
+        // Capitals (spec 08 section 2.1, docs/capitals/design.md 5.1): the capital grows faster (x capitalGrowthBonus);
+        // other towns keep exactly the institutions' growth term.
+        final double ownGrowth = Institutions.town(content, nation, s, "growth", state.day);
+        final double capitalFactor = com.aexm.colonynations.capital.Capitals.growthFactor(nation, s, com.aexm.colonynations.capital.Capitals.settings);
+        final double growth = capitalFactor == 1.0 ? ownGrowth : (1 + ownGrowth) * capitalFactor - 1;
         final Economy.Mods mods = new Economy.Mods(Policies.effect(content, gov, "production") + Ministries.effect(gov, "production")
             + com.aexm.colonynations.government.Reforms.output(gov, state.day) + com.aexm.colonynations.government.GovEvents.effect(gov, "production")
             + Institutions.town(content, nation, s, "production", state.day),
             Policies.effect(content, gov, "build") + Ministries.effect(gov, "build") + Institutions.town(content, nation, s, "build", state.day),
             Policies.effect(content, gov, "consumption") + Ministries.effect(gov, "consumption")
                 + Institutions.town(content, nation, s, "consumption", state.day),
-            Institutions.town(content, nation, s, "growth", state.day));
+            growth);
         final double defense = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "defense") + Ministries.effect(gov, "defense");
         // Commanderies: a share of the town's own building defence on top (design section 27).
         final double ownDefence = Institutions.town(content, nation, s, "defence", state.day);
