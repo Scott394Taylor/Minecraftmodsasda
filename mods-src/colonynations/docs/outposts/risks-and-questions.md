@@ -365,6 +365,40 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   materials, food and 3 x the cost of a founding. This is a test choice to isolate the founding decision, not a game
   rule. Design 11.6.
 
+## Phase 5a part 1 readings and defaults (ours, flagged)
+
+- **D-O90 Phase 5a split.** Part 1: outposts without a real colony (never materialized): capture in a siege between AI
+  factions, the war goal `border_settlement`, surrender, abandonment and AI charters, all on the faction records.
+  Part 2: outposts with a real colony (`IPermissions#setOwner`, ranks, citizens home, `captureStep` for players,
+  outposts as siege objectives, `abandonMode` RUINS / REMOVE, `aiCapturesPlayerOutposts`, `playerSurrender`), the
+  player's charter and abandon buttons, and the GameTests "capture transfers ownership" and "abandonment returns
+  citizens and loses no items". Design 9.5.
+- **D-O91 Which governments may take an outpost.** Every government may hold outposts until Phase 5b's forms give a
+  datapack `allowsOutposts: false` (D-O22), so "if the captor's government allows outposts" is, for now, the module and
+  the new config switch `outposts.capture` (default true). Design 9.1, 9.5.
+- **D-O92 The captor's parent.** A taken outpost's parent is the captor's nearest standing non-outpost settlement by
+  straight distance (as `Outposts.refresh` already does at dawn); design 9.1's "within 30 cost chunks, else cut off" is
+  left to section 8: the faction network cuts off an outpost it cannot reach. Design 9.5.
+- **D-O93 Abandoning an outpost without a colony.** Its people and stores go to its parent (else the owner's nearest
+  standing non-outpost settlement; with none they stay in the ruin), it becomes a RUIN and leaves the count; the record
+  stays. `abandonMode` matters only for a real colony (part 2). Abandoning a faction's last settlement ends the
+  faction, as any lost last settlement does. Design 9.3, 9.5.
+- **D-O94 Whom a garrison surrenders to.** Of the factions at war with the owner that own chunks within 16 chunks of the
+  outpost, the one with the most chunks, then the smaller id; without the Territory module, factions with a standing
+  settlement within 16 chunks (one each). A besieger (siege objectives) joins in part 2. A surrender also needs the
+  owner to keep another settlement (as every cession, `Cession`); otherwise the garrison abandons the outpost.
+  Design 9.2, 9.5.
+- **D-O95 Charter readings.** An AI faction's road: any chain of finished faction roads from the outpost to one of its
+  standing non-outpost settlements (also through its other outposts). Days held count from `heldSince`, so a captured
+  outpost starts again. The cost is paid from the treasury as `Category.OUTPOST`. The chartered settlement's role is
+  cleared (the ministries give it one), its record is dropped and the faction history keeps the day
+  (`outpost_chartered`). An AI faction charters at most one outpost per council day, the lowest id first. Design 9.4,
+  9.5.
+- **D-O96 A siege takes an outpost at once.** Between AI factions a won siege of an outpost changes its faction then
+  and there (`Cession.capture`, goal `siege`), instead of adding it to the war's occupied list: the war score gets the
+  siege's +15 but no daily occupation points, and a lost battle cannot "liberate" it; taking it back needs another
+  siege or a peace term. Design 9.1, 9.5.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -559,7 +593,19 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   so `start()` now does only the gate, the roll and the builder's constructor (rings, homes, roads). The soak slices
   the same way. Measured in the pure soak (this sandbox, one run): the first search of a cold JVM still has slices of
   about 2.6 ms (754 us of it the builder's constructor, the rest first-time class loading and compiling); after
-  that, worst slice 0.39 ms in the second soak run. The GameTest result for the fix is in the PR's CI. Design 11.6.
+  that, worst slice 0.39 ms in the second soak run. CI run 47896103969 on the fix (commit eb3f353, green, 44 of 44):
+  154 points scored in 4.50 ms, the sliced search founded after 16 ticks, 3.47 ms in all, worst tick 1.611 ms against
+  the 2 ms limit (calibration 1275 us, x 1.00). The worst tick is still 8 times the slice budget; the tick that
+  founds the outpost (`finish`, which creates the settlement and its record) is counted in it, which most likely
+  explains it, but the founding tick was not measured on its own. Design 11.6.
+
+- **R-O58 Outposts as the first siege target.** `Wars.siegeTarget` picks the defender's weakest free settlement, which
+  is usually an outpost, so AI wars may now trade outposts often. Unmeasured until the Phase 5b soak. Design 9.5.
+- **R-O59 Part 1 runs on a server only through the CI build.** The dawn run (`OutpostService.fateDay`), the cession
+  listener and the events are not exercised by a GameTest in part 1 (the GameTests of design 9 need real colonies,
+  part 2); the pure rules are unit-tested (`OutpostFatesTest`). Design 9.5.
+- **R-O60 The history line of an abandoned outpost does not say why.** The reason (abandoned, surrendered, unpaid) is in
+  the event and the server log only. Design 9.5.
 
 ## `UNVERIFIED` items
 

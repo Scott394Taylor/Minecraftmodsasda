@@ -118,6 +118,16 @@
         "resources": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "enum": ["food", "wood", "stone", "ore"]}}},
         "firstHut": {"type": "object", "additionalProperties": {"type": "string"}}
       }
+    },
+    "fate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "surrenderDays": {"type": "integer", "minimum": 1},
+        "surrenderChunks": {"type": "integer", "minimum": 1, "maximum": 64},
+        "abandonUnpaidDays": {"type": "integer", "minimum": 1},
+        "charterFunds": {"type": "number", "minimum": 1}
+      }
     }
   }
 }

@@ -63,6 +63,11 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue OUTPOST_PRESSURE_CHUNKS;
     public static final ModConfigSpec.BooleanValue OUTPOST_AI_FOUNDING;
     public static final ModConfigSpec.IntValue OUTPOST_SITE_MICROS;
+    // Outposts Phase 5a (docs/outposts/design.md section 9 and 16)
+    public static final ModConfigSpec.BooleanValue OUTPOST_CAPTURE;
+    public static final ModConfigSpec.BooleanValue OUTPOST_CHARTER;
+    public static final ModConfigSpec.IntValue OUTPOST_CHARTER_DAYS;
+    public static final ModConfigSpec.DoubleValue OUTPOST_CHARTER_EMERALDS;
     // Emerald Economy (Factions module 06; docs/economy/design.md section 17)
     public static final ModConfigSpec.BooleanValue ECONOMY;
     public static final ModConfigSpec.IntValue ECONOMY_LOG_SIZE;
@@ -800,6 +805,14 @@ public final class NationsConfig
             .define("aiFounding", true);
         OUTPOST_SITE_MICROS = b.comment("Server time the AI site search may use per tick, in microseconds (design 11.6).")
             .defineInRange("siteSearchMicros", 200, 50, 5000);
+        OUTPOST_CAPTURE = b.comment("Phase 5a (design 9.1, 9.2): an outpost won in a siege or by surrender, or ceded at peace (war goal",
+                "border_settlement), changes hands; off: a siege only occupies it, a starving garrison abandons it.").define("capture", true);
+        OUTPOST_CHARTER = b.comment("Phase 5a (design 9.4): an outpost held charterDays days with a road to its faction's settlements may be",
+                "chartered into a full settlement for charterEmeralds (AI factions on their council day with twice the cost).")
+            .define("charter", true);
+        OUTPOST_CHARTER_DAYS = b.comment("Days an outpost must be held before a charter (spec 05: 10).").defineInRange("charterDays", 10, 0, 365);
+        OUTPOST_CHARTER_EMERALDS = b.comment("Emeralds a charter costs (game balance; the spec gives no number).")
+            .defineInRange("charterEmeralds", 100.0, 0.0, 100000.0);
         b.pop();
 
         b.push("economy");
@@ -1225,6 +1238,17 @@ public final class NationsConfig
         return new com.aexm.colonynations.outpost.Outposts.Settings(ENABLED.get() && OUTPOSTS.get(), OUTPOST_BUILDING_CAP.get(),
             OUTPOST_POPULATION_CAP.get(), OUTPOST_FOOTPRINT.get(), OUTPOST_HUB_MAX_LEVEL.get(), OUTPOST_MAX_DISTANCE.get(), OUTPOST_MIN_FOREIGN.get(),
             OUTPOST_PER_SETTLEMENT.get(), OUTPOST_EXTRA.get(), OUTPOST_SUPPLY.get(), OUTPOST_PRESSURE_CHUNKS.get());
+    }
+
+    /** Outposts Phase 5a: capture and charter switches, charter days and cost (design 16). */
+    public static com.aexm.colonynations.outpost.Fates.Settings fateSettings()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.outpost.Fates.Settings.defaults();
+        }
+        return new com.aexm.colonynations.outpost.Fates.Settings(OUTPOST_CAPTURE.get(), OUTPOST_CHARTER.get(), OUTPOST_CHARTER_DAYS.get(),
+            OUTPOST_CHARTER_EMERALDS.get());
     }
 
     public static com.aexm.colonynations.territory.BorderEffects.Params adjacencyParams()

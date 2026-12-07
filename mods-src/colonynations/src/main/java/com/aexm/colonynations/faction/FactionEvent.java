@@ -68,6 +68,12 @@ public final class FactionEvent
     /** Outposts (spec 05): an outpost was founded. a = the outpost's name, b = its parent's name. */
     public static final String OUTPOST = "outpost";
 
+    /** Outposts Phase 5a (design 9.3): an outpost was abandoned. a = its name, b = why (abandoned, surrendered, unpaid). */
+    public static final String OUTPOST_ABANDONED = "outpost_abandoned";
+
+    /** Outposts Phase 5a (design 9.4): an outpost was chartered into a full settlement. a = its name. */
+    public static final String OUTPOST_CHARTERED = "outpost_chartered";
+
     /**
      * Religion Phase 5a (spec 07, docs/religion/design.md section 21): the state religion. a = tradition id, b = proposed,
      * rejected, reformed, converted or abandoned.

@@ -88,6 +88,18 @@ public final class OutpostService
     static void applySettings(final NationsService svc)
     {
         Outposts.settings = NationsConfig.outpostSettings();
+        // Phase 5a (design 9, 10.4): capture and charter settings, the cession rule and listener, fate events.
+        com.aexm.colonynations.outpost.Fates.settings = NationsConfig.fateSettings();
+        com.aexm.colonynations.war.Cession.outpostRule = Outposts.settings.enabled() ? com.aexm.colonynations.outpost.Fates.RULE
+            : com.aexm.colonynations.war.Cession.NO_OUTPOSTS;
+        if (fateListenerFor != svc)
+        {
+            clear();
+            fateListener = com.aexm.colonynations.outpost.Fates.listener(svc::content);
+            com.aexm.colonynations.war.Cession.LISTENERS.add(fateListener);
+            fateListenerFor = svc;
+        }
+        postFates(svc);
         // Phase 3b (design 10.2): territory owners for the outposts' pressure, while the territory module runs.
         final boolean territory = NationsConfig.territory();
         if (territory != (Pressure.owners != null) || territory && ownersFor != svc)
@@ -101,6 +113,148 @@ public final class OutpostService
     }
 
     private static NationsService ownersFor;
+    private static NationsService fateListenerFor;
+    private static com.aexm.colonynations.war.Cession.Listener fateListener;
+
+    /** Server stop: the cession listener goes; {@code Cession.reset()} puts the rule back. */
+    static void clear()
+    {
+        if (fateListener != null)
+        {
+            com.aexm.colonynations.war.Cession.LISTENERS.remove(fateListener);
+        }
+        fateListener = null;
+        fateListenerFor = null;
+        com.aexm.colonynations.outpost.Fates.drain();
+        com.aexm.colonynations.outpost.Fates.settings = com.aexm.colonynations.outpost.Fates.Settings.defaults();
+    }
+
+    /** Posts the fate changes (capture, cession, surrender, abandonment, charter) since the last tick: events, log, members told. */
+    static void postFates(final NationsService svc)
+    {
+        for (final com.aexm.colonynations.outpost.Fates.Change c : com.aexm.colonynations.outpost.Fates.drain())
+        {
+            final Settlement s = svc.state().settlement(c.settlement());
+            final String name = s == null ? c.settlement() : s.name;
+            switch (c.kind())
+            {
+                case "abandoned" -> NeoForge.EVENT_BUS.post(new com.aexm.colonynations.api.event.OutpostAbandonedEvent(c.settlement(), c.from(), c.reason()));
+                case "chartered" -> NeoForge.EVENT_BUS.post(new com.aexm.colonynations.api.event.OutpostCharteredEvent(c.settlement(), c.from(), c.paid()));
+                default -> NeoForge.EVENT_BUS.post(new com.aexm.colonynations.api.event.OutpostCapturedEvent(c.settlement(), c.from(), c.to(), c.kind()));
+            }
+            ColonyNations.LOGGER.info("[colonynations] outpost {}: {} (from {}, to {}{}{})", name, c.kind(), c.from(), c.to(),
+                c.reason() == null ? "" : ", " + c.reason(), c.paid() > 0 ? ", paid " + c.paid() : "");
+            for (final String id : new String[] {c.from(), c.to()})
+            {
+                final Nation n = id == null ? null : svc.state().nation(id);
+                if (n != null)
+                {
+                    tellMembers(svc, n, Component.translatable("colonynations.outpost.fate." + c.kind(), name));
+                }
+            }
+            svc.markDirty();
+        }
+    }
+
+    /**
+     * Phase 5a part 1 (design 9.2, 9.3, 11.4), each dawn after supply: an AI outpost unpaid for 30 days is abandoned; an AI
+     * garrison below morale 20 for 3 days surrenders to a faction at war with its owner whose territory lies within 16
+     * chunks, else abandons the outpost; AI factions on their council day charter an outpost whose conditions hold.
+     * Outposts with a real colony wait for part 2.
+     */
+    static void fateDay(final NationsService svc)
+    {
+        final WorldState state = svc.state();
+        final OutpostRulesDef rules = svc.content().outpostRules();
+        final long day = state.day;
+        boolean ruined = false;
+        for (final Settlement s : new java.util.ArrayList<>(state.settlements.values()))
+        {
+            if (!Outposts.isOutpost(s) || s.state == SettlementState.RUIN || com.aexm.colonynations.outpost.Fates.real(s))
+            {
+                continue;
+            }
+            final OutpostRecord r = Outposts.record(state, s);
+            final Nation n = state.nation(s.nation);
+            if (r == null || n == null || n.ended() || !n.isAi())
+            {
+                continue;
+            }
+            if (com.aexm.colonynations.outpost.Fates.unpaid(rules, n, r))
+            {
+                ruined |= com.aexm.colonynations.outpost.Fates.abandon(state, s, "unpaid", day);
+            }
+            else if (com.aexm.colonynations.outpost.Fates.givesUp(rules, n, r))
+            {
+                final Nation captor = com.aexm.colonynations.outpost.Fates.surrenderTo(state, s, n, nearChunks(svc, s, rules.fate.surrenderChunks));
+                if (captor != null && Factions.holdings(state, n).size() > 1)
+                {
+                    final List<Factions.Change> changes = new java.util.ArrayList<>();
+                    com.aexm.colonynations.outpost.Fates.surrender(state, svc.content(), s, n, captor, day, changes);
+                    changes.addAll(Factions.checkCapitals(state, day));
+                    svc.factions().post(changes);
+                }
+                else
+                {
+                    ruined |= com.aexm.colonynations.outpost.Fates.abandon(state, s, "surrendered", day);
+                }
+            }
+        }
+        if (ruined)
+        {
+            // An outpost that was its faction's capital (D-O19) passes the capital on (spec 08 section 1.3).
+            svc.factions().post(Factions.checkCapitals(state, day));
+        }
+        for (final Nation n : new java.util.ArrayList<>(state.nations.values()))
+        {
+            if (n.isAi() && !n.ended() && com.aexm.colonynations.government.Ministries.councilDay(n, day))
+            {
+                com.aexm.colonynations.outpost.Fates.aiCharter(state, rules, n, day);
+            }
+        }
+        postFates(svc);
+    }
+
+    /**
+     * Design 9.2: factions owning territory within {@code radius} chunks of the outpost (Euclidean circle), with their chunk
+     * counts; without the territory module, factions with a standing settlement that close (1 each).
+     */
+    static java.util.Map<String, Integer> nearChunks(final NationsService svc, final Settlement s, final int radius)
+    {
+        final java.util.Map<String, Integer> out = new java.util.TreeMap<>();
+        final TerritoryService.Dim d = NationsConfig.territory() ? svc.territory().dim(s.dimension) : null;
+        final TerritoryEngine e = d == null ? null : d.engine;
+        final int cx = s.x >> 4;
+        final int cz = s.z >> 4;
+        if (e != null)
+        {
+            for (int dx = -radius; dx <= radius; dx++)
+            {
+                for (int dz = -radius; dz <= radius; dz++)
+                {
+                    if (dx * dx + dz * dz > radius * radius)
+                    {
+                        continue;
+                    }
+                    final String owner = e.map.ownerAt(cx + dx, cz + dz);
+                    if (owner != null && !owner.equals(s.nation))
+                    {
+                        out.merge(owner, 1, Integer::sum);
+                    }
+                }
+            }
+            return out;
+        }
+        for (final Settlement o : svc.state().settlements.values())
+        {
+            if (o.nation != null && !o.nation.equals(s.nation) && o.state != SettlementState.RUIN && s.dimension.equals(o.dimension)
+                && Outposts.chunkDistance(s.x, s.z, o.x, o.z) <= radius)
+            {
+                out.merge(o.nation, 1, Integer::sum);
+            }
+        }
+        return out;
+    }
 
     /**
      * GameTest hook (Phase 3): outposts treated as cut off whatever the network and the road say. Null in play.
@@ -117,6 +271,10 @@ public final class OutpostService
         if (Outposts.settings.enabled() && Outposts.settings.supply())
         {
             supplyDay(svc);
+        }
+        if (Outposts.settings.enabled())
+        {
+            fateDay(svc);
         }
         // Phase 4 (design 11): AI factions whose council sits today look for a site.
         OutpostSites.onNewDay(svc);
