@@ -2,14 +2,18 @@ package com.aexm.colonynations.gametest;
 
 import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.capital.CapitalHuts;
+import com.aexm.colonynations.capital.CapitalRecord;
+import com.aexm.colonynations.capital.HutEffects;
 import com.aexm.colonynations.capitalhut.BlockHutCapital;
 import com.aexm.colonynations.capitalhut.BuildingCapital;
 import com.aexm.colonynations.capitalhut.CapitalHutBuildings;
 import com.aexm.colonynations.capitalhut.CapitalHutModules;
 import com.aexm.colonynations.capitalhut.JobCapital;
+import com.aexm.colonynations.core.CapitalHutDay;
 import com.aexm.colonynations.core.CapitalHutKeeper;
 import com.aexm.colonynations.core.MineColoniesHooks;
 import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.government.Governments;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.PlayerNations;
 import com.aexm.colonynations.persist.WorldState;
@@ -35,6 +39,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -63,7 +69,9 @@ import java.util.concurrent.CompletableFuture;
  *       it is placed in the capital, a second of the same kind is refused; a creative placement outside the capital is
  *       taken down one tick later by the net while the hut already standing stays. Then one generated blueprint (Feast
  *       Hall, default form, level 1, Medieval Oak) is pasted whole through Structurize into the capital: the building
- *       registers at level 1 with its pack and path, keeps standing, and its worker module gives a citizen the host job.</li>
+ *       registers at level 1 with its pack and path, keeps standing, and its worker module gives a citizen the host job.
+ *       Phase 4 part 2 (design 15.9): the dawn run reads the staffed Feast Hall (share 1) and gives nothing for the
+ *       unbuilt Palace; a festival is refused without warehouse food, inside its 30 days and for a stranger.</li>
  * </ol>
  */
 @GameTestHolder(ColonyNations.MOD_ID)
@@ -180,6 +188,7 @@ public final class CapitalHutGameTests
         PASTE,
         PASTE_WAIT,
         PASTE_CHECK,
+        EFFECTS,
         DONE,
         FAILED
     }
@@ -268,6 +277,7 @@ public final class CapitalHutGameTests
                     case PASTE -> paste();
                     case PASTE_WAIT -> pasteWait();
                     case PASTE_CHECK -> pasteCheck();
+                    case EFFECTS -> effects(svc);
                     default -> {
                     }
                 }
@@ -486,7 +496,47 @@ public final class CapitalHutGameTests
             check(c.getJob() instanceof JobCapital j && CapitalHuts.FEAST_HALL.equals(j.hut()), "the citizen's job is " + c.getJob());
             note("pasted feast hall registered at level 1 from " + b.getStructurePack() + " " + b.getBlueprintPath() + ", job "
                 + c.getJob().getJobRegistryEntry().getKey() + ", model " + c.getJob().getModel());
+            stage = Stage.EFFECTS;
+        }
+
+        /**
+         * Phase 4 part 2 (design 15.9): the dawn run reads the staffed Feast Hall (level 1, its one host slot filled, so
+         * s = 1) and the unbuilt Palace (level 0, so nothing); the festival is refused without warehouse food, and
+         * refused again inside its 30 days.
+         */
+        private void effects(final NationsService svc)
+        {
+            final Nation n = faction(svc);
+            // A new player faction has no government state until it chooses one on the Government page, and the huts act
+            // on that state, so choose one the way GovernmentService#adopt does.
+            if (n.gov == null)
+            {
+                n.government = "monarchy";
+                Governments.setUp(n, svc.content(), null, "temperate", null, 7L, svc.state().day, false);
+                n.gov.chosen = true;
+            }
+            CapitalHutDay.run(svc);
+            final HutEffects.Effects e = CapitalHutDay.last(nation);
+            check(e != null, "the dawn run read no capital huts");
+            check(e.feastLevel() == 1 && e.feastShare() == 1.0, "feast hall level " + e.feastLevel() + ", share " + e.feastShare());
+            check(n.gov.capital.getOrDefault(HutEffects.AUTHORITY, 0.0) == 0.0, "an unbuilt palace gave authority " + n.gov.capital);
+            check(e.happiness() == 1.0, "happiness without a luxury workshop is " + e.happiness());
+            final String noFood = key(CapitalHutDay.holdFestival(svc, founder, n));
+            check("colonynations.capital.festival.no_food".equals(noFood), "a festival without a warehouse gave " + noFood);
+            final CapitalRecord rec = svc.state().capitals.computeIfAbsent(nation, k -> new CapitalRecord());
+            rec.lastFeastDay = svc.state().day;
+            final String wait = key(CapitalHutDay.holdFestival(svc, founder, n));
+            check("colonynations.capital.festival.wait".equals(wait), "a second festival the same day gave " + wait);
+            rec.lastFeastDay = -1;
+            final String rank = key(CapitalHutDay.holdFestival(svc, stranger, n));
+            check("colonynations.capital.festival.rank".equals(rank), "a stranger's festival gave " + rank);
+            note("dawn run: " + e.shares() + " -> " + n.gov.capital + "; festival refusals " + noFood + ", " + wait + ", " + rank);
             stage = Stage.DONE;
+        }
+
+        private static String key(final Component c)
+        {
+            return c.getContents() instanceof TranslatableContents t ? t.getKey() : c.getString();
         }
 
         // ---------------------------------------------------------------------------------------- clean up

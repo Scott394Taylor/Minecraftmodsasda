@@ -870,13 +870,13 @@ paths:
   a reform). Occupied towns count as the sender's own for missions. Both institutions `mechanic`. Config
   `religion.conquest`, `conquestDays`, `policyChangeInfluence`; admin `religion conquests|policy`. `ConquestTest` (10).
   D-R39, R-R41..R-R43. Next: 5a.
-- Religion Phase 5a part 1 (0.71.0-religion5a; religion design section 20): pure `religion/FaithRelations` (Shared faith
+- Religion Phase 5a part 1 (0.72.0-religion5a; religion design section 20): pure `religion/FaithRelations` (Shared faith
   +10, Religious friction -8 f for pairs in contact by border or mission, pious leader -5 added, f in
   `ReligionRecord.friction` for `ThreatDay.facts`, intent.religion 0.10; treaty value +5 in `Diplomacy.evaluate` and
   `AiDiplomacy.value`; Goals `other_religion`; bloc provider `diplomacy.latent.ext_religious_bloc`; incidents -10 fading
   60 days, kept 120 days, `ReligiousIncidentEvent`). Config `religion.relations`; admin `religion relations`.
   `FrictionTest` (14). D-R40, R-R44..R-R46. Next: 5a part 2.
-- Religion Phase 5a part 2 (0.71.0-religion5a; religion design section 21): pure `religion/HolyWars` (casus belli
+- Religion Phase 5a part 2 (0.72.0-religion5a; religion design section 21): pure `religion/HolyWars` (casus belli
   `holy_war` in `war.py`, no source; tradition data `holyWar` rows with basis: Latin monarchy, merchant_republic,
   ecclesiastical_principality, military_order_state; Islam sultanate needs `spiritual_seat`; needs a relation, a
   different state religion and an incident in 120 days (both ways) or 30% co-religionists in a target settlement; renewed
@@ -887,7 +887,7 @@ paths:
   history type `religion`. Config `religion.holyWar`, `reform`, `reformInfluence`, `jarldomConversion`; admin `religion
   holywar [<faction>]`, `religion reform <faction> [<tradition>]`. `HolyWarTest` (15; 60 factions 0.75-0.97 ms a day).
   D-R41, R-R45 closed, R-R47..R-R49. Next: 5a part 3 (pilgrimages: message Capitals first; Colony Relations IMC).
-- Religion Phase 5a part 3 (0.71.0-religion5a; religion design section 22): pure `religion/Pilgrimages`: static registry
+- Religion Phase 5a part 3 (0.72.0-religion5a; religion design section 22): pure `religion/Pilgrimages`: static registry
   `registerDestinations(id, Provider)` (`Provider.destinations(WorldState, tradition)` -> `Destination(settlementId,
   factionId, weight)`; agreed with Capitals, keep stable), own provider `colonynations:capital_temple` (capital's highest
   temple >= 3 from `ReligionRecord.Town.temple`, weight 1), a centre must be standing, held by the named faction of that
@@ -986,7 +986,18 @@ paths:
   `src/main/resources/blueprints/colonynations/capitals_<theme>/` (`--check` covers them). `/colonynations capital
   preview <hut> <form> <level> <pos> [theme]` (op 2). Tests `CapitalHutsTest` (4); GameTests `CapitalHutGameTests`
   (batch `colonynations_capitalhut`, X 380000 Z -20000: all 390 blueprints load from the jar; GameTest 6 refusals,
-  net, paste of a Feast Hall that registers and hires). Risks R-C47 (no effect yet), R-C48, R-C49, R-C50. Next: Phase
-  4 part 2.
+  net, paste of a Feast Hall that registers and hires). Risks R-C47 (no effect yet), R-C48, R-C49, R-C50. Phase 4
+  part 2 followed.
+- Capital Settlements (spec 08) Phase 4 part 2, the huts' government effects (0.71.0-capitals4b, PR #87; capitals design
+  15.9, decisions D-C44 to D-C50, risks R-C51, R-C52; Phase 4 re-split: part 3 the player Treasury, Treasury and
+  Exchange effects, luxury goods and charged upkeep with spec 06; part 4 housing, per-government names, Q-C8 review).
+  Pure `capital/HutEffects` (staffing share from the worker module, Palace Authority and Legitimacy, level-5 policy
+  slot, Envoy Hall Influence and envoy haste, Luxury Workshop happiness factor, Feast Hall festival every 30 days,
+  upkeep figures) and `core/CapitalHutDay` (dawn run into `GovState.capital` for player factions only, happiness
+  modifier `colonynations_capital` once a minute, "Hold a festival" on the Government page with 10 x L warehouse food,
+  page rows; upkeep shown, not charged, D-C46). Shared, additive: `GovState.capital`, one term each in
+  `GovStats.target`/`influencePerDay`, `Policies.slots(Nation, int)`, an `Envoys.send` overload, `WarehouseStore`
+  count/extract by predicate. Tests `HutEffectsTest` (5); GameTest 6 gained a stage (dawn run reads a staffed Feast
+  Hall; festival refusals). Next: Phase 4 part 3 with the Economy thread's player treasury, or Phase 5 (core buildings).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

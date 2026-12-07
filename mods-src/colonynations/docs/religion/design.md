@@ -1314,7 +1314,7 @@ window, another policy); policy changes (refusals, decree, vote, refund, cooldow
 reset on a reform; communal autonomy (37.5 for a 25% community, 20 for 5%, 20 with the institutions off); dervishes in an
 occupied town and missions into a held town at war; the save.
 
-## 20. Phase 5a part 1 as built (0.71.0-religion5a)
+## 20. Phase 5a part 1 as built (0.72.0-religion5a)
 
 Phase 5a part 1 builds section 8's relations except the casus belli: shared faith (8.1), friction (8.2), the religious
 bloc (8.1), incidents (8.4) and Goals' `other_religion` (8.2). Part 2 adds `holy_war` (8.3), the Jarldom's conversion and
@@ -1408,7 +1408,7 @@ memory, one refusal a pair in 60 days, off); a congregation closed by a registra
 the Shogunate who then goes on to the next town; a festival dispute; Goals' `other_religion`; cost; lang lines; save and
 repair. `ThreatTest` now expects intent 0.10 for the religion fact.
 
-## 21. Phase 5a part 2 as built (0.71.0-religion5a)
+## 21. Phase 5a part 2 as built (0.72.0-religion5a)
 
 Phase 5a part 2 builds the religious casus belli (8.3) and the two ways a state religion changes besides the government
 (9.4): the player's reform and the Jarldom's conversion. Pilgrimages and the Colony Relations message are part 3.
@@ -1494,7 +1494,7 @@ the change, Legitimacy -10, the policy, chosen); a rejected reform (half back, 3
 checks; a reform switched off; the Jarldom's chance (0.02, 0.04 with a mission, 0 without a Latin relation); its
 conversion on a review day and its choice kept; cost; save and repair.
 
-## 22. Phase 5a part 3 as built (0.71.0-religion5a)
+## 22. Phase 5a part 3 as built (0.72.0-religion5a)
 
 Phase 5a part 3 brings pilgrimage centres, the hook spec 08 asked for (its Great Temple is "a pilgrimage destination",
 `docs/capitals/design.md` 13), and the four pilgrimages of 5.3. Readings are D-R42. Pure `religion/Pilgrimages` does the
@@ -1564,7 +1564,7 @@ skipped, removal; nearest of equal weight, not a ruin; the Hajj's departures on 
 lost and standing Legitimacy, and their end when the centre's temple goes; off (switch, customs, Religion); cost; save.
 `CustomsTest` now counts 29 customs.
 
-## 23. Phase 5a part 4 as built (0.71.0-religion5a): the Colony Relations link
+## 23. Phase 5a part 4 as built (0.72.0-religion5a): the Colony Relations link
 
 Spec 07 asks, under "Relationship to other modules", that "Religion is one factor in compatibility" and "Clergy can
 officiate weddings"; its life-events row asks "Clergy officiate weddings and funerals (Relationship module)" with
