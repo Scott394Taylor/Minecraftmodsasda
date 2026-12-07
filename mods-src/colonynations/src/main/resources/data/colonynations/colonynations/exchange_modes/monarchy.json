@@ -1,0 +1,27 @@
+{
+  "mode": "mixed",
+  "coinShare": {
+    "hamlet": 0.5,
+    "village": 0.6,
+    "town": 0.85,
+    "city": 0.9
+  },
+  "mint": true,
+  "wages": "coin_kind",
+  "tax": [
+    "coin",
+    "kind"
+  ],
+  "storehouse": false,
+  "priceRules": true,
+  "foreignCitizenTrade": true,
+  "basis": {
+    "mode": "basis-economy X40 X44 X45",
+    "mint": "basis-economy X41 X42",
+    "wages": "basis-economy X44",
+    "tax": "basis-economy S4 X46",
+    "storehouse": "UNVERIFIED",
+    "priceRules": "basis-economy X40",
+    "foreignCitizenTrade": "basis-economy X46"
+  }
+}

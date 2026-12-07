@@ -69,6 +69,8 @@ public final class NationsConfig
     public static final ModConfigSpec.DoubleValue ECONOMY_BANKRUPT_STABILITY;
     public static final ModConfigSpec.DoubleValue ECONOMY_WRITE_OFF_LEGITIMACY;
     public static final ModConfigSpec.BooleanValue ECONOMY_LEDGER_INCOME;
+    public static final ModConfigSpec.IntValue ECONOMY_REFORM_DAYS;
+    public static final ModConfigSpec.DoubleValue ECONOMY_REFORM_STABILITY;
     /** Factions module 07 (Religion, docs/religion/design.md section 9.5): section {@code religion}. */
     public static final ModConfigSpec.BooleanValue RELIGION;
     public static final ModConfigSpec.BooleanValue RELIGION_GENERIC_LABELS;
@@ -113,6 +115,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue CAPITAL_MITMA;
     public static final ModConfigSpec.DoubleValue CAPITAL_MITMA_SHARE;
     public static final ModConfigSpec.BooleanValue CAPITAL_HUTS;
+    public static final ModConfigSpec.IntValue CAPITAL_HUT_GRACE;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -804,6 +807,10 @@ public final class NationsConfig
         ECONOMY_WRITE_OFF_LEGITIMACY = b.comment("Legitimacy lost when arrears are written off.").defineInRange("writeOffLegitimacy", 5.0, 0.0, 100.0);
         ECONOMY_LEDGER_INCOME = b.comment("Balance of Power's income input reads the ledger (design 2.8). Off: the change in funds (D-P9).")
             .define("ledgerIncome", true);
+        ECONOMY_REFORM_DAYS = b.comment("Phase 2a (design 7.4): days a reform's change of exchange mode takes; the coin share moves linearly.")
+            .defineInRange("reformTransitionDays", 30, 1, 3650);
+        ECONOMY_REFORM_STABILITY = b.comment("Stability target lost while a faction's exchange mode changes after a reform.")
+            .defineInRange("reformStability", 5.0, 0.0, 100.0);
         b.pop();
 
         b.push("religion");
@@ -918,6 +925,10 @@ public final class NationsConfig
                 "Feast Hall) may be placed and upgraded only in your faction's capital, one of each; a creative placement elsewhere is",
                 "taken down. Off: no new capital hut is placed or upgraded; huts already standing stay and nothing is taken down.")
             .define("capitalHuts", true);
+        CAPITAL_HUT_GRACE = b.comment("Phase 4 part 3 (design 15.12): with the Emerald Economy on, a player faction's capital huts charge their upkeep",
+                "as a due on the Treasury page; once the faction's upkeep due has been owed for more than this many days, its capital huts",
+                "work at a staffed share of 0 until it is paid (game balance).")
+            .defineInRange("hutUpkeepGraceDays", 7, 0, 365);
         b.pop();
 
         SPEC = b.build();
@@ -1001,6 +1012,12 @@ public final class NationsConfig
         return SPEC.isLoaded() && ENABLED.get() && GOVERNMENT.get();
     }
 
+    /** Religion module (spec 07) on (also false while the config is not loaded yet); the client reads it for the bookmark. */
+    public static boolean religion()
+    {
+        return SPEC.isLoaded() && ENABLED.get() && RELIGION.get();
+    }
+
     /** Government Phase 7: war captives are taken and held ({@code government.captives.enabled}). */
     public static boolean captives()
     {
@@ -1082,7 +1099,8 @@ public final class NationsConfig
             return com.aexm.colonynations.economy.EconomySettings.DEFAULT;
         }
         return new com.aexm.colonynations.economy.EconomySettings(ENABLED.get() && ECONOMY.get(), ECONOMY_LOG_SIZE.get(), ECONOMY_SOLVENT_DAYS.get(),
-            ECONOMY_WRITE_OFF_DAYS.get(), ECONOMY_BANKRUPT_STABILITY.get(), ECONOMY_WRITE_OFF_LEGITIMACY.get(), ECONOMY_LEDGER_INCOME.get());
+            ECONOMY_WRITE_OFF_DAYS.get(), ECONOMY_BANKRUPT_STABILITY.get(), ECONOMY_WRITE_OFF_LEGITIMACY.get(), ECONOMY_LEDGER_INCOME.get(),
+            ECONOMY_REFORM_DAYS.get(), ECONOMY_REFORM_STABILITY.get());
     }
 
     /** Outposts (spec 05) settings; the defaults while the config is not loaded. */

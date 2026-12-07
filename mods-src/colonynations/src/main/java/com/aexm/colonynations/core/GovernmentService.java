@@ -1191,7 +1191,7 @@ public final class GovernmentService
             }
             case EconomyPages.PAGE -> {
                 title = Component.translatable("colonynations.economy.title");
-                EconomyPages.page(right, state(), self);
+                EconomyPages.page(right, state(), content(), self);
             }
             case "outposts" -> {
                 title = Component.translatable("colonynations.gov.title.outposts");

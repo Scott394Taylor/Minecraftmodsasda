@@ -46,7 +46,7 @@ class HutEffectsTest
         assertEquals(1.0, HutEffects.share(CapitalHuts.FEAST_HALL, 2, 3), 1e-9, "more workers than slots count as full");
     }
 
-    /** Design 6.1 at level 5, fully staffed, and the parts that do nothing yet (D-C44). */
+    /** Design 6.1 at level 5, fully staffed (Treasury and Exchange numbers since Phase 4 part 3, D-C56). */
     @Test
     void eachHutGivesItsShare()
     {
@@ -54,8 +54,10 @@ class HutEffectsTest
             hut(CapitalHuts.TREASURY, 5, 1), hut(CapitalHuts.EXCHANGE, 5, 1), hut(CapitalHuts.LUXURY_WORKSHOP, 5, 2),
             hut(CapitalHuts.FEAST_HALL, 4, 1), hut(CapitalHuts.PALACE, 1, 0)), null);
         assertEquals(Map.of(HutEffects.AUTHORITY, 5.0, HutEffects.LEGITIMACY, 2.5, HutEffects.POLICY_SLOTS, 1.0, HutEffects.INFLUENCE, 0.5,
-            HutEffects.ENVOY_HASTE, 0.5), e.gov(), "a second Palace is ignored; Treasury and Exchange give nothing yet");
+            HutEffects.ENVOY_HASTE, 0.5, HutEffects.TAX, 0.1, HutEffects.TRADE, 0.2, HutEffects.PRICE_DRIFT, 0.4), e.gov(),
+            "a second Palace is ignored");
         assertEquals(1.5, e.happiness(), 1e-9);
+        assertEquals(2.5, e.luxury(), 1e-9, "0.5 x 5 x 1 luxury units a day");
         assertEquals(4, e.feastLevel());
         assertEquals(1.0, e.feastShare(), 1e-9);
 
@@ -68,8 +70,58 @@ class HutEffectsTest
         assertEquals(0.3, HutEffects.upkeep(CapitalHuts.PALACE, 3), 1e-9);
         assertEquals(0.5, HutEffects.upkeep(CapitalHuts.LUXURY_WORKSHOP, 5), 1e-9);
         assertEquals(0.1, HutEffects.upkeep(CapitalHuts.FEAST_HALL, 2), 1e-9);
-        assertEquals(0.0, HutEffects.upkeep(CapitalHuts.TREASURY, 5), 1e-9, "no upkeep before its effects (D-C44)");
+        assertEquals(0.25, HutEffects.upkeep(CapitalHuts.TREASURY, 5), 1e-9, "the Treasury holds the emeralds since part 3");
+        assertEquals(0.0, HutEffects.upkeep(CapitalHuts.EXCHANGE, 5), 1e-9, "no upkeep before anything reads its numbers (D-C44, D-C56)");
         assertEquals(0.0, HutEffects.upkeep(CapitalHuts.ENVOY_HALL, 0), 1e-9);
+    }
+
+    /**
+     * Phase 4 part 3 (design 15.12): a level-2 Treasury and a level-3 Exchange, each with its one worker; a storehouse administration
+     * for the redistribution governments instead of trade income.
+     */
+    @Test
+    void theTreasuryAndTheExchangeGiveTheirNumbers()
+    {
+        final List<HutEffects.Hut> huts = List.of(hut(CapitalHuts.TREASURY, 2, 1), hut(CapitalHuts.EXCHANGE, 3, 1));
+        final HutEffects.Effects market = HutEffects.effects(huts, null, false);
+        assertEquals(Map.of(HutEffects.TAX, 0.04, HutEffects.TRADE, 0.12, HutEffects.PRICE_DRIFT, 0.24), market.gov());
+        final HutEffects.Effects store = HutEffects.effects(huts, null, true);
+        assertEquals(Map.of(HutEffects.TAX, 0.04, HutEffects.STOREHOUSE, 0.12), store.gov());
+        assertTrue(CapitalHuts.REDISTRIBUTION.contains("sapa_empire") && CapitalHuts.REDISTRIBUTION.contains("pharaonic_throne"));
+        assertEquals(2, CapitalHuts.REDISTRIBUTION.size());
+        final HutEffects.Effects unpaid = HutEffects.effects(huts, Map.of(CapitalHuts.TREASURY, false, CapitalHuts.EXCHANGE, false), false);
+        assertTrue(unpaid.gov().isEmpty(), "unpaid huts give nothing");
+    }
+
+    /** D-C55: the huts stop once the upkeep due is older than the grace days. */
+    @Test
+    void unpaidUpkeepIdlesTheHutsAfterTheGraceDays()
+    {
+        assertFalse(HutEffects.unpaid(-1, 100, 7), "nothing owed");
+        assertFalse(HutEffects.unpaid(10, 17, 7), "seven days owed");
+        assertTrue(HutEffects.unpaid(10, 18, 7), "eight days owed");
+        assertTrue(HutEffects.unpaid(10, 11, 0), "no grace");
+        assertFalse(HutEffects.unpaid(10, 10, 0), "owed today");
+    }
+
+    /** D-C57: the Luxury Workshop's units wait for at most seven days of output, and the goods take turns. */
+    @Test
+    void luxuryUnitsWaitAndTheGoodsTakeTurns()
+    {
+        assertEquals(0.5, HutEffects.luxuryCarry(0, 0.5), 1e-9);
+        assertEquals(3.5, HutEffects.luxuryCarry(3.4, 0.5), 1e-9, "at most 7 days of 0.5");
+        assertEquals(3.4, HutEffects.luxuryCarry(3.4, 0), 1e-9, "a day without output keeps what waits");
+        assertEquals(0.0, HutEffects.luxuryCarry(-2, 0), 1e-9);
+        final List<String> goods = HutEffects.luxuryGoods(C.tradeGoods);
+        assertFalse(goods.isEmpty(), "the data has luxury trade goods");
+        for (final String id : goods)
+        {
+            assertEquals("luxury", C.tradeGoods.get(id).resource, id);
+        }
+        final List<String> sorted = new ArrayList<>(goods);
+        java.util.Collections.sort(sorted);
+        assertEquals(sorted, goods, "in id order");
+        assertTrue(HutEffects.luxuryGoods(null).isEmpty());
     }
 
     /** Design 6.1: a festival every 30 days while the hall has a host. */

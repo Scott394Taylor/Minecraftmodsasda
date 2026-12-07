@@ -68,6 +68,18 @@ public final class CapitalHuts
      */
     public static volatile boolean enabled = true;
 
+    /**
+     * Phase 4 part 3 (design 15.12, D-C55): days a player faction's upkeep due may stay unpaid before its capital huts work
+     * at s = 0. Set by the server each tick from {@code capitals.hutUpkeepGraceDays}.
+     */
+    public static volatile int upkeepGraceDays = 7;
+
+    /**
+     * Governments whose Exchange is a storehouse administration (design 6.1: redistribution and rations, Historical Basis
+     * 21.4 and 21.5), so it raises storehouse adequacy instead of trade income.
+     */
+    public static final Set<String> REDISTRIBUTION = Set.of("pharaonic_throne", "sapa_empire");
+
     private CapitalHuts()
     {
     }

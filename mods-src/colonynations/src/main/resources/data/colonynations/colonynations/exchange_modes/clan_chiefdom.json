@@ -1,0 +1,26 @@
+{
+  "mode": "barter",
+  "coinShare": {
+    "hamlet": 0,
+    "village": 0,
+    "town": 0,
+    "city": 0
+  },
+  "mint": false,
+  "wages": "none",
+  "tax": [
+    "kind"
+  ],
+  "storehouse": false,
+  "priceRules": false,
+  "foreignCitizenTrade": true,
+  "basis": {
+    "mode": "basis-economy X56 X57 X60",
+    "mint": "basis-economy X56 X57",
+    "wages": "basis-economy X58",
+    "tax": "basis-economy X59",
+    "storehouse": "UNVERIFIED",
+    "priceRules": "UNVERIFIED",
+    "foreignCitizenTrade": "basis-economy X58"
+  }
+}

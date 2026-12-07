@@ -1,0 +1,10 @@
+<!-- The Religion bookmark (Factions module 07, Phase 5b) added to every MineColonies town hall page, below the
+     Government bookmark. Positions are re-laid out in code (ui/TownHallTabs). Stock MineColonies textures only. -->
+<window>
+    <image id="colonynations_rel0" pos="56 289" size="31 14" source="minecolonies:textures/gui/bookmark_short_ribbon_05.png"/>
+    <button id="colonynations_relExt" pos="-17 289" size="104 14" source="minecolonies:textures/gui/bookmark_medium_ribbon_05.png" visible="false"
+            label="$(colonynations.rel.tab)"
+            textalign="MIDDLE_LEFT" textcolor="White" textoffset="8 1"/>
+    <button id="colonynations_rel" size="17 17" pos="62 287" onHoverId="colonynations_relExt"
+            source="minecolonies:textures/gui/red_wax_blank.png"/>
+</window>
