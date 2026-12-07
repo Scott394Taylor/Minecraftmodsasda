@@ -78,6 +78,10 @@ public final class EconomyQueries
                 final Settlement s = state.settlement(a.id());
                 yield s != null && s.playerOwned;
             }
+            case HOUSEHOLD, PAYROLL -> {
+                final Settlement s = state.settlement(a.settlementId());
+                yield s != null && s.playerOwned;
+            }
             case WORLD -> false;
         };
     }

@@ -1059,6 +1059,12 @@ paths:
   dawn `MarketDay` sets a simulated town's purchasing power (food, goods and luxury output per person over the needs
   basket at its dawn prices, D-E23) and morale term 10 x h, which `WorldSim` adds; sharing formula ready for 3b.
   `FactionSoakTest` runs the economy dawn (exchange modes, prices) as the server does. R-E24. Next: 3b, citizen trade.
+- Emerald Economy (spec 06) Phase 3b (0.88.0-economy3b, design 20.7): ledger accounts HOUSEHOLD (`h:<sid>|<citizen>`) and
+  PAYROLL (`p:<sid>`) in `MoneySupply.total`; `EconomyRecord.households/payroll/citizens/paydays`;
+  `core/CitizenTradeService.tick` (after `EconomyService.tick`) runs `CitizenTrade.due` batches (8 adults, L slots a
+  minute, per-settlement phase), stalls = `BuildingMarket.getContainers` racks in loaded chunks, seller = payroll
+  (player town) or purse (AI town); `colonynations_economy` happiness once a minute; tags `colonynations:clothing`,
+  `colonynations:luxury` from `tools/textgen/economy.py`. GameTest TradeGameTests stage 6c `citizenTrade`.
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,

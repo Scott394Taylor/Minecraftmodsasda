@@ -155,3 +155,31 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
   `economy/citizen/Purchasing`.
 - **R-E24 PP is shown nowhere yet.** `Settlement.purchasing` and `economyMorale` are saved but no page or command line
   shows them; the Markets page gets them with Phase 3b.
+
+## Added in Phase 3b
+
+- **D-E24 Citizen needs, intervals and wages.** Design 10.2 names the needs (food variety, clothing, tools, luxury) but
+  not how often; built: food 1 day, clothing 10, tools 10, luxury 5; clothing = `colonynations:clothing` (wool, leather
+  armour, leather), luxury = `colonynations:luxury` (cake, cookie, pumpkin pie, honey bottle, candles, painting, flower
+  pot, book); tools = any digging tool or shears. Wage = 1.0 x C a day for an adult with a job (PP 1 when fully paid).
+  Game balance, in `CitizenTrade.Need` and `CitizenTradeService.WAGE_LEVEL`.
+- **D-E25 Barter modes still pay from purses.** Design 10.2 says that in barter modes a citizen's spending power is a
+  share of the colony's output; built: every mode pays from the citizen's emerald purse, and `TradeCompletedEvent`
+  carries `barter` = coin share below one half. Reversible when 4a brings taxes and wages in kind.
+- **D-E26 Constants, not config yet; players selling at AI stalls deferred.** The batch minute, 8 citizens a batch,
+  the wage level and the deposit step are constants (design 17 lists `economy.citizenTrade.batchSeconds`); they move to
+  config with Phase 5 tuning. Players selling to an AI town's stalls at Friendly or better (D-E3) needs a player-facing
+  stall window and moves to Phase 4a.
+- **R-E25 A Market commits the player to wages.** Once a player colony has an open Market, a worker with no wages and
+  every adult without a job has PP 0, so its happiness factor is 0.5 (weight 2), on top of MineColonies' own
+  unemployment modifier. The Markets page shows the payroll and the number priced out. In-game check for Scott: build a
+  Market, see happiness fall, pay wages, see it recover; say if jobless adults should be spared.
+- **R-E26 Stalls are the Market's racks.** Citizens buy only what the player puts in the Market's racks; the Merchant
+  does not request stock yet, and racks in unloaded chunks are skipped. Unseen in game beyond stage 6c.
+- **R-E27 Colony Relations friends and traits are not read.** Sharing (10.4) uses MineColonies families only
+  (partners, `isRelatedTo`). Friends and Warm or Gentle traits need an IMC function from Colony Relations (it has
+  `IRelationshipManager.tier` and `traits`), a change to that addon; so the roadmap's "a sharing Warm friend lifts it"
+  GameTest is not built.
+- **R-E24** (PP shown nowhere) is closed for real colonies: the Markets page shows the average PP and the number priced
+  out. Simulated towns' PP is still shown nowhere.
+

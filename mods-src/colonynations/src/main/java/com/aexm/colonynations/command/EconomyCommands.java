@@ -2,6 +2,7 @@ package com.aexm.colonynations.command;
 
 import com.aexm.colonynations.api.INationsApi;
 import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.core.CitizenTradeService;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.economy.EconomyQueries;
 import com.aexm.colonynations.economy.EconomyRecord;
@@ -40,6 +41,7 @@ public final class EconomyCommands
         return Commands.literal("economy").requires(s -> s.hasPermission(2))
             .then(Commands.literal("treasury").then(Commands.argument("faction", StringArgumentType.word()).executes(EconomyCommands::treasury)))
             .then(Commands.literal("supply").executes(EconomyCommands::supply))
+            .then(Commands.literal("citizens").executes(EconomyCommands::citizens))
             .then(Commands.literal("log").executes(c -> log(c, 10))
                 .then(Commands.argument("count", IntegerArgumentType.integer(1, 200)).executes(c -> log(c, IntegerArgumentType.getInteger(c, "count")))))
             .then(Commands.literal("give").then(Commands.argument("faction", StringArgumentType.word())
@@ -108,6 +110,20 @@ public final class EconomyCommands
             Component.translatable(t.bankrupt() ? "colonynations.command.economy.yes" : "colonynations.command.economy.no"), r2(t.incomePerDay()));
         say(ctx, "colonynations.command.economy.in", t.days(), map(t.income()));
         say(ctx, "colonynations.command.economy.out", t.days(), map(t.expense()));
+        return 1;
+    }
+
+    /** Citizen trade (Phase 3b): citizens with a purse, batches run and their measured cost (design 18.3). */
+    private static int citizens(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final long[] c = CitizenTradeService.cost();
+        say(ctx, "colonynations.command.economy.citizens", MoneyLedger.record(svc.state()).citizens.size(),
+            c[0], c[1], c[2], c[3]);
         return 1;
     }
 
