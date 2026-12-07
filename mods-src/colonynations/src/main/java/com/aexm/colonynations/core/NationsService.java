@@ -99,6 +99,7 @@ public final class NationsService
         com.aexm.colonynations.power.strategy.StrategyEffects.enabled = true;
         com.aexm.colonynations.diplomacy.Subordination.enabled = true;
         com.aexm.colonynations.outpost.Outposts.settings = com.aexm.colonynations.outpost.Outposts.Settings.defaults();
+        com.aexm.colonynations.economy.EconomySettings.reset();
         OutpostColonies.clear();
         com.aexm.colonynations.religion.Religion.reset();
         if (s != null)
@@ -276,6 +277,8 @@ public final class NationsService
 
         // Outposts (spec 05): the config's caps and founding numbers for the pure rules
         OutpostService.applySettings();
+        // Emerald Economy (spec 06): the config's settings for the ledger and bankruptcy
+        EconomyService.applySettings();
         ReligionService.applySettings();
         // Outposts Phase 1b: real outpost colonies held to their hut and population caps (design 5.2, 5.3, 6)
         OutpostColonies.tick(this);
@@ -303,6 +306,8 @@ public final class NationsService
         wars.tick(ticks);
         factions.tick(ticks);
         territory.tick(ticks);
+        // Emerald Economy: TreasuryChangedEvent and BankruptcyEvent for what the ledger recorded this tick
+        EconomyService.postEvents(this);
         if (NationsConfig.SPAWNING.get())
         {
             if (ticks % 40 == 0)
@@ -371,6 +376,8 @@ public final class NationsService
     private void newDay()
     {
         final WorldState state = state();
+        // Emerald Economy (spec 06): purse refills booked, arrears paid, bankruptcies cleared, before anything spends
+        EconomyService.onNewDay(this);
         final List<String> ids = state.settlements.values().stream().filter(s -> WorldSim.simulated(s, awake.contains(s.id))).map(s -> s.id).toList();
         slicer.enqueueAll(ids);
         for (final Relation r : state.relations.values())

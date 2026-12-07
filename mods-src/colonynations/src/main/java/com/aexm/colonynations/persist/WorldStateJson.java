@@ -211,6 +211,8 @@ public final class WorldStateJson
         if (s.outposts == null) s.outposts = d.outposts;
         s.outposts.values().removeIf(java.util.Objects::isNull);
         s.outposts.values().forEach(com.aexm.colonynations.outpost.OutpostRecord::repair);
+        if (s.economy == null) s.economy = d.economy;
+        s.economy.repair();
         // Outposts design 2.3 "Downgrade": a settlement with role outpost and no record (saved by an older build) gets one.
         com.aexm.colonynations.outpost.Outposts.refresh(s);
         if (s.religion == null) s.religion = d.religion;

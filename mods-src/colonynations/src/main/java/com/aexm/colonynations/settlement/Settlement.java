@@ -105,6 +105,11 @@ public final class Settlement
      */
     public double purse = -1;
     public long purseDay = -1;
+    /**
+     * Emerald Economy Phase 1a: everything the purse ever refilled by itself ({@code Market.purse}), so the ledger can
+     * book it as created money once a day (docs/economy/design.md 4.3). Additive.
+     */
+    public double purseAccrued;
 
     public long foundedDay;
     public long lastSimDay = -1;

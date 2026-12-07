@@ -57,6 +57,14 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue OUTPOST_EXTRA;
     public static final ModConfigSpec.BooleanValue OUTPOST_CAP_ENFORCEMENT;
     public static final ModConfigSpec.BooleanValue OUTPOST_UNDO_EXTRA_HUTS;
+    // Emerald Economy (Factions module 06; docs/economy/design.md section 17)
+    public static final ModConfigSpec.BooleanValue ECONOMY;
+    public static final ModConfigSpec.IntValue ECONOMY_LOG_SIZE;
+    public static final ModConfigSpec.IntValue ECONOMY_SOLVENT_DAYS;
+    public static final ModConfigSpec.IntValue ECONOMY_WRITE_OFF_DAYS;
+    public static final ModConfigSpec.DoubleValue ECONOMY_BANKRUPT_STABILITY;
+    public static final ModConfigSpec.DoubleValue ECONOMY_WRITE_OFF_LEGITIMACY;
+    public static final ModConfigSpec.BooleanValue ECONOMY_LEDGER_INCOME;
     /** Factions module 07 (Religion, docs/religion/design.md section 9.5): section {@code religion}. */
     public static final ModConfigSpec.BooleanValue RELIGION;
     public static final ModConfigSpec.BooleanValue RELIGION_GENERIC_LABELS;
@@ -733,6 +741,21 @@ public final class NationsConfig
             .define("undoExtraHuts", true);
         b.pop();
 
+        b.push("economy");
+        ECONOMY = b.comment("Factions module 06 (Emerald Economy, docs/economy/design.md): every emerald a faction or town gains or spends",
+                "is a logged transfer. Off: bankruptcy has no effects and Balance of Power reads income as before; the log still runs.")
+            .define("enabled", true);
+        ECONOMY_LOG_SIZE = b.comment("Transfers kept in the overall log (/colonynations economy log).").defineInRange("logSize", 2000, 50, 100000);
+        ECONOMY_SOLVENT_DAYS = b.comment("Bankruptcy (design 2.7): days without being bankrupt before a new bankruptcy posts its event again.")
+            .defineInRange("solventDays", 10, 0, 3650);
+        ECONOMY_WRITE_OFF_DAYS = b.comment("Unpaid upkeep (arrears) older than this many days is written off, costing Legitimacy.")
+            .defineInRange("writeOffDays", 60, 1, 3650);
+        ECONOMY_BANKRUPT_STABILITY = b.comment("Stability target lost while a faction is bankrupt.").defineInRange("bankruptStability", 5.0, 0.0, 100.0);
+        ECONOMY_WRITE_OFF_LEGITIMACY = b.comment("Legitimacy lost when arrears are written off.").defineInRange("writeOffLegitimacy", 5.0, 0.0, 100.0);
+        ECONOMY_LEDGER_INCOME = b.comment("Balance of Power's income input reads the ledger (design 2.8). Off: the change in funds (D-P9).")
+            .define("ledgerIncome", true);
+        b.pop();
+
         b.push("religion");
         RELIGION = b.comment("Factions module 07 (Religion, docs/religion/design.md): each faction has a state religion that follows its government,",
                 "every settlement a religious make-up and every person a devotion; a faction whose people do not share its state religion",
@@ -905,6 +928,17 @@ public final class NationsConfig
 
     /** Factions module 03: the tunable numbers of the border algorithm ({@code territory.*}). */
     /** Border adjacency settings (territory Phase 4); the defaults while the config is not loaded. */
+    /** Emerald Economy (spec 06) settings; the defaults while the config is not loaded. */
+    public static com.aexm.colonynations.economy.EconomySettings economySettings()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.economy.EconomySettings.DEFAULT;
+        }
+        return new com.aexm.colonynations.economy.EconomySettings(ENABLED.get() && ECONOMY.get(), ECONOMY_LOG_SIZE.get(), ECONOMY_SOLVENT_DAYS.get(),
+            ECONOMY_WRITE_OFF_DAYS.get(), ECONOMY_BANKRUPT_STABILITY.get(), ECONOMY_WRITE_OFF_LEGITIMACY.get(), ECONOMY_LEDGER_INCOME.get());
+    }
+
     /** Outposts (spec 05) settings; the defaults while the config is not loaded. */
     public static com.aexm.colonynations.religion.Religion.Settings religionSettings()
     {

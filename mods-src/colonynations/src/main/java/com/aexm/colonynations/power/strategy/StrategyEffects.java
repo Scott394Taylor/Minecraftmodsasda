@@ -205,7 +205,7 @@ public final class StrategyEffects
                 if (charge)
                 {
                     final double due = MathUtil.round2(e.armament.upkeep * a * Math.max(1, Factions.holdings(state, n).size()));
-                    final double paid = Treasury.spend(state, n, due, day);
+                    final double paid = Treasury.upkeep(state, n, due, day, com.aexm.colonynations.economy.treasury.Category.UPKEEP);
                     upkeep.add(new Upkeep(n.id, a, due, paid));
                     if (paid + 1e-6 < due)
                     {
@@ -243,10 +243,10 @@ public final class StrategyEffects
                             continue;
                         }
                         final double amount = MathUtil.round2(Math.min(e.bandwagon.tributeMax, Treasury.funds(state, n, day) * e.bandwagon.tributeShare));
-                        final double paid = Treasury.spend(state, n, amount, day);
+                        final double paid = Treasury.pay(state, n, com.aexm.colonynations.economy.treasury.Account.faction(lord.id), amount, day,
+                            com.aexm.colonynations.economy.treasury.Category.TRIBUTE);
                         if (paid > 0)
                         {
-                            Treasury.income(lord, paid);
                             tributes.add(new Tribute(n.id, lord.id, MathUtil.round2(paid)));
                         }
                     }

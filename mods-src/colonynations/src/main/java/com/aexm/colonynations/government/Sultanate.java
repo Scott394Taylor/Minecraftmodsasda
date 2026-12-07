@@ -240,7 +240,7 @@ public final class Sultanate
             st.donativeFor = n.leaderSince;
         }
         st.jizyaToday = jizya(state, content, n);
-        Treasury.income(n, st.jizyaToday);
+        Treasury.income(state, n, st.jizyaToday, day, com.aexm.colonynations.economy.treasury.Category.TAX);
         if (has(content, n, DEVSHIRME) && levyDay(n, day))
         {
             final News levy = levy(state, content, n, day);
@@ -257,7 +257,9 @@ public final class Sultanate
                 out.add(donative(state, n, day));
             }
             final double due = pay(st);
-            final double paid = Treasury.spend(state, n, due, day);
+            final double paid = Treasury.spend(state, n, due, day, com.aexm.colonynations.economy.treasury.Category.JANISSARIES);
+            // the corps keeps its own arrears (janissaryArrears); Bankruptcy counts them and only learns that pay was due
+            com.aexm.colonynations.economy.treasury.Bankruptcy.due(state, n.id, due, 0, day);
             final double share = due <= 0 ? 1 : paid / due;
             st.janissaryArrears = MathUtil.round2(st.janissaryArrears + due - paid);
             st.janissaryLoyalty = MathUtil.round2(MathUtil.clamp(st.janissaryLoyalty + LOYALTY_PAID * share - LOYALTY_UNPAID * (1 - share), 0, 100));
@@ -368,7 +370,7 @@ public final class Sultanate
         final GovState st = n.gov;
         st.donativeFor = n.leaderSince;
         final double due = MathUtil.round2(st.janissaries * DONATIVE);
-        final double paid = Treasury.spend(state, n, due, day);
+        final double paid = Treasury.spend(state, n, due, day, com.aexm.colonynations.economy.treasury.Category.JANISSARIES);
         final double unpaid = due <= 0 ? 0 : 1 - paid / due;
         if (unpaid > 0)
         {
@@ -387,7 +389,7 @@ public final class Sultanate
         GovStats.shock(st, "stability", REVOLT_STABILITY);
         GovStats.shock(st, "authority", REVOLT_AUTHORITY);
         GovStats.shock(st, "legitimacy", REVOLT_LEGITIMACY);
-        final double paid = Treasury.spend(state, n, st.janissaryArrears, day);
+        final double paid = Treasury.spend(state, n, st.janissaryArrears, day, com.aexm.colonynations.economy.treasury.Category.JANISSARIES);
         st.janissaryArrears = 0;
         st.janissaryLoyalty = AFTER_REVOLT_LOYALTY;
         st.janissaryRevolts++;

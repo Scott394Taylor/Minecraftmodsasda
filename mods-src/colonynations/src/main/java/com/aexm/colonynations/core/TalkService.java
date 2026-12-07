@@ -714,6 +714,24 @@ public final class TalkService
         {
             service.markDirty();
         }
+        // Emerald Economy (docs/economy/design.md 3.3): emeralds handed over reach the town's purse; a supply reward is
+        // paid from the purse, and what the purse lacks is logged as town income that leaves at once.
+        final com.aexm.colonynations.persist.WorldState st = service.state();
+        final com.aexm.colonynations.economy.treasury.Account purse = com.aexm.colonynations.economy.treasury.Account.town(s.id);
+        final com.aexm.colonynations.economy.treasury.Category quest = com.aexm.colonynations.economy.treasury.Category.QUEST;
+        if (kind == Quest.Kind.TRIBUTE && wanted == item(currency()))
+        {
+            com.aexm.colonynations.economy.treasury.MoneyLedger.credit(st, purse, q.amount, quest, day, "tribute");
+            service.markDirty();
+        }
+        else if (kind != Quest.Kind.TRIBUTE && reward > 0)
+        {
+            final double paid = com.aexm.colonynations.economy.treasury.MoneyLedger.transferUpTo(st, purse,
+                com.aexm.colonynations.economy.treasury.Account.WORLD, reward, quest, day, null);
+            com.aexm.colonynations.economy.treasury.MoneyLedger.passThrough(st, reward - paid,
+                com.aexm.colonynations.economy.treasury.Category.TOWN_INCOME, quest, day, s.id);
+            service.markDirty();
+        }
         if (kind == Quest.Kind.TRIBUTE)
         {
             player.sendSystemMessage(Component.translatable("colonynations.quest.tribute_paid", s.name).withStyle(ChatFormatting.GREEN));

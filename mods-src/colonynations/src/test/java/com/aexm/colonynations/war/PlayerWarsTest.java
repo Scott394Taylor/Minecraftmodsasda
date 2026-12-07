@@ -93,10 +93,11 @@ class PlayerWarsTest
         assertEquals("colonynations.ledger.news.demand", ledger.get(ledger.size() - 1).key);
         assertNull(Wars.review(state, C, a, DAY + 1, S, ALLOW), "no second ultimatum while one waits");
         // The player meets it: the term as after a lost war, a truce, the casus belli spent.
+        final double fifth = Math.round(com.aexm.colonynations.government.Treasury.funds(state, p, DAY + 1) * 0.2 * 100) / 100.0;
         final Wars.News met = Wars.meetDemand(state, C, x, DAY + 1, S);
         assertEquals(Wars.Kind.DEMAND_MET, met.kind());
-        assertEquals(10.0, a.treasury.get("currency"), 1e-9, "tribute: a fifth of 50");
-        assertEquals(40.0, p.treasury.get("currency"), 1e-9);
+        assertEquals(fifth, a.treasury.get("currency"), 1e-9, "tribute: a fifth of the funds (Emerald Economy design 3.3)");
+        assertEquals(50 - fifth, p.treasury.get("currency"), 1e-9);
         assertTrue(Wars.truce(state, a.id, p.id, DAY + 2));
         assertTrue(state.demands.isEmpty());
         assertFalse(Wars.hasCasusBelli(state, a.id, p.id, "broken_treaty", DAY + 1));
@@ -323,11 +324,12 @@ class PlayerWarsTest
         Wars.talks(state, C, w, a, p, DAY + 12, S);
         assertNull(Wars.acceptOffer(state, C, w, p, DAY + 17, S), "an offer runs out before the next talks (battleInterval 5 - 1 days)");
         Wars.talks(state, C, w, a, p, DAY + 17, S);
+        final double fifth = Math.round(com.aexm.colonynations.government.Treasury.funds(state, p, DAY + 18) * 0.2 * 100) / 100.0;
         final Wars.News peace = Wars.acceptOffer(state, C, w, p, DAY + 18, S);
         assertEquals(Wars.Kind.PEACE, peace.kind());
         assertEquals("tribute", peace.detail());
         assertEquals(a.id, w.winner);
-        assertEquals(20.0, a.treasury.get("currency"), 1e-9);
+        assertEquals(fifth, a.treasury.get("currency"), 1e-9);
         assertFalse(w.hasOffer(DAY + 18));
 
         // An AI behind by more than 15 offers to give in only when its acceptance is 0 or more.

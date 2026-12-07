@@ -25,6 +25,7 @@ import institutions as IN  # noqa: E402
 import territory as TE  # noqa: E402
 import power as PW  # noqa: E402
 import outposts as OP  # noqa: E402
+import economy as EC  # noqa: E402
 import religion as RE  # noqa: E402
 
 STATIC_LANG = {
@@ -829,6 +830,7 @@ def main(mod_dir):
     TE.write(data, lang, write_json)
     PW.write(data, lang, write_json)
     OP.write(data, lang, write_json)
+    EC.write(data, lang, write_json)
     RE.write(data, lang, write_json)
     for pid, p in C.PERSONALITIES.items():
         write_json(os.path.join(data, "personalities", pid + ".json"), {k: v for k, v in p.items() if k != "name"})

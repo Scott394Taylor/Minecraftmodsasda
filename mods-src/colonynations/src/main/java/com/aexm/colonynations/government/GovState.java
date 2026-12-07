@@ -130,6 +130,8 @@ public final class GovState
     public long tributeDay = -1;
     /** Balance of Power Phase 3c: player factions' tribute owed to them under a treaty, delivered like ransom. Additive. */
     public double tributeDue;
+    /** Emerald Economy Phase 1a (docs/economy/design.md 2.7): bankrupt since the last dawn. Additive. */
+    public boolean bankrupt;
     /**
      * Religion (spec 07; docs/religion/design.md section 3.3): stat-target shifts from the faction's religious make-up,
      * rewritten each dawn by {@code religion/ReligionDay} ("stability"). Additive.

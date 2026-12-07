@@ -164,6 +164,7 @@ public final class Market
     public static double purse(final Settlement s, final long day)
     {
         final double cap = purseCap(s);
+        final double before = Math.max(0, s.purse);
         if (s.purse < 0)
         {
             s.purse = cap / 2;
@@ -178,6 +179,11 @@ public final class Market
             s.purseDay = day;
         }
         s.purse = MathUtil.round2(s.purse);
+        // Emerald Economy: what the refill created, booked by the ledger at the next dawn (EconomyDay)
+        if (s.purse > before)
+        {
+            s.purseAccrued = MathUtil.round2(s.purseAccrued + s.purse - before);
+        }
         return s.purse;
     }
 
@@ -265,6 +271,27 @@ public final class Market
     {
         purse(s, day);
         s.purse = MathUtil.round2(Math.max(0, s.purse - total));
+    }
+
+    /**
+     * Emerald Economy: the same sale with the price logged (a player paid it: category trade, from the world). The town's
+     * purse gains it through the ledger instead of directly.
+     */
+    public static void sold(final com.aexm.colonynations.persist.WorldState state, final Settlement s, final TradeGoodDef good, final Quote q,
+                            final long day)
+    {
+        final Resource r = Resource.byId(good.resource);
+        com.aexm.colonynations.economy.treasury.MoneyLedger.credit(state, com.aexm.colonynations.economy.treasury.Account.town(s.id), q.total(),
+            com.aexm.colonynations.economy.treasury.Category.TRADE, day, good.resource);
+        s.setStock(r, MathUtil.round2(Math.max(0, s.stock(r) - q.units())));
+        refresh(s, r);
+    }
+
+    /** Emerald Economy: the same payment, logged (the money leaves the abstract world as items for a player). */
+    public static void paid(final com.aexm.colonynations.persist.WorldState state, final Settlement s, final int total, final long day)
+    {
+        com.aexm.colonynations.economy.treasury.MoneyLedger.transferUpTo(state, com.aexm.colonynations.economy.treasury.Account.town(s.id),
+            com.aexm.colonynations.economy.treasury.Account.WORLD, total, com.aexm.colonynations.economy.treasury.Category.TRADE, day, null);
     }
 
     /** Goods reach the town's stores (capped by storage, like production). */

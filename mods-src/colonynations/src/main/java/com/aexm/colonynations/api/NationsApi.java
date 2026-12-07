@@ -363,6 +363,35 @@ public final class NationsApi implements INationsApi
     }
 
     @Override
+    public Optional<TreasuryInfo> treasury(final String factionId)
+    {
+        return NationsService.current().flatMap(svc -> {
+            final Nation n = factionId == null ? null : svc.state().nation(factionId);
+            return n == null ? Optional.empty()
+                : Optional.of(com.aexm.colonynations.economy.EconomyQueries.treasury(svc.state(), n, svc.state().day));
+        });
+    }
+
+    @Override
+    public Optional<MoneySupplyInfo> moneySupply()
+    {
+        return NationsService.current().map(svc -> com.aexm.colonynations.economy.EconomyQueries.moneySupply(svc.state(), svc.state().day));
+    }
+
+    @Override
+    public String transfer(final String from, final String to, final double amount, final String category, final String note)
+    {
+        return NationsService.current().map(svc -> {
+            final var r = com.aexm.colonynations.economy.EconomyQueries.transfer(svc.state(), from, to, amount, category, note, svc.state().day);
+            if (r == com.aexm.colonynations.economy.treasury.MoneyLedger.Result.OK)
+            {
+                svc.markDirty();
+            }
+            return r.name();
+        }).orElse(com.aexm.colonynations.economy.treasury.MoneyLedger.Result.INVALID.name());
+    }
+
+    @Override
     public List<PowerInfo> powerRanking()
     {
         final List<PowerInfo> out = new java.util.ArrayList<>();

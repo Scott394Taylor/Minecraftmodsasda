@@ -306,6 +306,12 @@ public final class Diplomacy
         }
         final double applied = Math.max(value, current);
         Relations.addModifier(r, new OpinionModifier(GIFT_REASON, applied, day, day + GIFT_DAYS, OpinionModifier.Mode.DECAY));
+        // Emerald Economy (design 3.3): the emeralds a player gave reach the recipient's treasury instead of vanishing.
+        if (amount > 0)
+        {
+            com.aexm.colonynations.economy.treasury.MoneyLedger.credit(state, com.aexm.colonynations.economy.treasury.Account.faction(to.id),
+                amount, com.aexm.colonynations.economy.treasury.Category.GIFT, day, from.id);
+        }
         state.log(new LedgerEntry(day, from.id, to.id, "colonynations.ledger.gift",
             List.of(Ledger.nation(from.id), Ledger.nation(to.id), String.valueOf(amount), fmt(value))), ledgerCap);
         return value;
