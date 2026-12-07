@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.35.0-power3c (BoP Phase 3c, tribute and vassal treaties, PR #57) | 0.6.1-tools (no Government yet) | #58: BoP Phase 4 soak plus D-P40 runaway-leader rule and coalition-treaty relief (0.36.0-power4; spec 04 complete once it merges) | Spec 05 Outposts, then 06-08, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.36.0-power4 (BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete) | 0.6.1-tools (no Government yet); Scott asked 2026-12-07 for the spec 04 build to be installed | Spec 05 Outposts Phase 0 (docs only) | Spec 05 Phase 1a, then 06-08, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -280,8 +280,15 @@ check every addon still needs.
   third faction need one standing tier less for a defensive pact or alliance; a reading Scott may reverse). After
   (design 15.7): Balance toward the distant leader 0 -> 283 strategy-days, still no coalition against it (its lead
   fades before the pact ladder); coalition-days against the threatening sultanate 20 -> 77, up to 3 members.
-  Historical Basis section 16 gains "Balancing a runaway leader (D-P40)" (B19, B20). Spec 04 is complete once PR #58
-  merges.
+  Historical Basis section 16 gains "Balancing a runaway leader (D-P40)" (B19, B20). PR #58 merged 2026-12-07 (479fa32,
+  CI green); spec 04 is complete.
+- Outposts (spec 05) Phase 0 (docs only, version unchanged): `mods-src/colonynations/docs/outposts/` (ground-truth at
+  MineColonies 1.1.1420 / Structurize 1.0.840, design, roadmap 0-5b, risks R-O1..R-O24 and decisions D-O1..D-O28) and
+  Historical Basis section 18 `basis-outposts` (O1-O32). D-O1 Scott (decision card 2026-12-07 01:19 UTC): outposts keep
+  MineColonies' normal initial claim (9 x 9 chunks by default); the spec's 2 chunks are Colony Nations' own footprint
+  (wall, influence); hub capped at Town Hall 3; no claim trimming. D-O2: a real colony with a FakePlayer owner, cap
+  through `PLACE_HUTS` plus an undo safety net, no Mixin. Open for Scott (defaults kept): D-O8 (Builder's Hut counts
+  toward the 3-hut cap), D-O23 (Shogunate one-castle rule). Next: Phase 1a (pure record and rules).
 - Next: spec 05 Outposts, then 06 to 08, from the Phase 0 plans in the cloud project's shared notes folder
   (`notes/factions-plans/`: 05 outposts, 06 emerald economy, 07 religion, 08 capitals; not in the repo).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the

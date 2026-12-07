@@ -1,0 +1,224 @@
+# Outposts (spec 05): risks, readings and open decisions
+
+Design: [design.md](design.md). Ground truth: [ground-truth.md](ground-truth.md). Roadmap: [roadmap.md](roadmap.md).
+Spec 00 Rule 11: every open decision uses the stated default and is flagged here; where the spec states none, the default
+chosen is said to be ours. Numbers are game balance unless marked as the spec's.
+
+## Scott's decision
+
+- **D-O1 The claim.** Scott's decision (decision card, 2026-12-07 01:19:03 UTC): question "How should an outpost's land
+  claim work, given MineColonies can't fix it at 2 chunks?", chosen option "Keep MineColonies' normal claim" ("Outposts
+  claim like a new colony (9 x 9 chunks by default); the 2-chunk size applies to the wall and influence only. Simple and
+  reliable."). So outposts keep MineColonies' normal initial claim (`initialColonySize`, default 4 = 9 x 9 chunks), the
+  spec's 2 chunks are Colony Nations' own footprint (wall, influence), and the hub is capped at Town Hall 3. Trimming
+  claims to 2 chunks through the claim API (spec-faithful, fragile) is not built.
+  - Spec: "Small fixed radius (default 2 chunks); does not grow with buildings" (section 1).
+  - Why it is a decision: MineColonies has no per-colony claim setting; trimming must be repeated after every re-claim
+    (upgrade completion, backup restore, `/mc colony reclaimchunks`, world load if the centre ring is lost), and the
+    in-game effect of `removeColony` is `UNVERIFIED` (ground-truth section 3; R-O2).
+  - In the design: section 4 (no config switch).
+
+## The spec's open decisions (defaults kept, flagged)
+
+- **D-O3 Charter into a full settlement.** Spec default: "yes, with conditions (section 4.4)", which are "a connected
+  road, 10 days held, emerald cost". Kept. Readings (ours, flagged): the emerald cost is 100 (the spec gives no number);
+  AI factions pay through `Treasury`, players with emerald items until spec 06 (D-O25); "a connected road" for a player
+  faction is "not cut off", because player factions build no roads yet (Q-F13 in
+  [../factions/risks-and-questions.md](../factions/risks-and-questions.md)); when Q-F13 gives players roads, the player
+  condition becomes a finished road. Design 9.4.
+- **D-O4 Population cap.** Spec default: "default 8". Kept, in config (`outposts.populationCap`). MineColonies cannot cap a
+  colony's people as a number, so it is enforced indirectly (move-in off, no tavern, Colony Nations brings people, extras
+  sent home); design section 6, R-O10.
+- **D-O5 Do the hub, wall, gates and towers count toward the cap?** Spec default: "Default: no." Kept. Design 5.1.
+- **D-O6 Maximum outposts per faction.** Spec default: "scales with settlements (one per settlement plus one)". Kept, with
+  one reading: only non-outpost settlements count as "settlements" (the capital included), or each outpost would raise
+  the limit for the next. Config `perSettlement` 1, `extra` 1. Design 3.3.
+- **D-O7 Abandoned buildings: ruins or removed.** Spec: "its buildings become ruins or are removed (config)", no default.
+  Ours: RUINS (`CN: settlement/Removal` RUINS mode: the colony, its blocks and containers stay; no item is lost, Rule 6).
+  REMOVE deletes the colony with `canDestroy = false` (structures stay, hut blocks go, their contents drop). Design 9.3.
+
+## Phase 0 decisions (no spec default; ours, flagged)
+
+- **D-O2 Colony type.** A real MineColonies colony created with `createColony`, owned by the faction's FakePlayer (one per
+  faction, `CN: core/FakeOwners`), with the faction's players as members (Sovereign and Lords Officer, Members Friend).
+  No Mixin is needed (ground-truth sections 1, 2, 8.1): the plan's "ask Scott if a Mixin is the only way" does not arise.
+  A sub-claim of the parent colony was rejected (one Town Hall per colony, `maxColonySize`, shared work orders, raids and
+  citizens). Design 2.1.
+- **D-O8 Does a Builder's Hut count toward the 3?** The wall's work orders need a builder of the outpost's own colony
+  (ground-truth section 4), so an outpost that builds its wall needs a Builder's Hut. The spec exempts only the hub, wall,
+  gates and towers ("Exactly three huts may exist"). Ours: it **counts** (literal reading), leaving two huts for the
+  outpost's purpose. Alternative for Scott: exempt one Builder's Hut. AI outposts that materialize get their wall pasted,
+  so only players pay this slot. Design 5.1, 7.6.
+- **D-O9 Post box and stash.** Ours (proposed in ground truth): they do not count; they are request-system helpers, not
+  functional huts. Design 5.1.
+- **D-O10 How the fourth hut is refused.** `PLACE_HUTS` switched off for every rank of a full outpost (checked before
+  placement on every player path), plus an undo one tick after `BuildingAddedModEvent` as the safety net. The refusal shows
+  MineColonies' generic "no permission" message (its English text `UNVERIFIED`); "Outpost: n of 3 buildings" is shown in
+  the Outpost window, on entering and after each change, because the build tool has no hook for Colony Nations' text.
+  Showing it in the build tool would need a Mixin: not proposed. Design 5.2, 5.3.
+- **D-O11 Founding distances and permissions.** Readings: the 30 chunks are a cost distance (spec: "maximum cost
+  distance"), computed with `territory/CapitalPath` over sampled chunks, falling back to straight chunks when the corridor
+  was never sampled or territory is off (a simplification); the 12 chunks are straight (spec: "minimum distance") and
+  count foreign outposts as well as settlements; "a treaty allows it" = an alliance, or the founder is the lord of a
+  vassal treaty with the land's owner (data `treatiesAllow`). Colony Nations' own `minColonyDistance` (500 blocks) is not
+  applied to outposts (ground-truth section 1). Design 3.1, 3.2.
+- **D-O12 Hub and charter.** The hub is MineColonies' Town Hall capped at level 3; there is no new hub block and no
+  charter item (both would break on removal, Rule 6). The "Outpost Charter" is an action on the Government bookmark.
+  Design 3.5, 5.5.
+- **D-O13 Wall style keyed by culture or government.** The spec keys wall styles by culture; Historical Basis section 18
+  notes that keying by government follows Rule 1 more closely where a culture hosts several models (sunreach, jadecourt).
+  Ours: a government's form may name its own style, otherwise the culture's style, otherwise a generic labeled one. First
+  content: valeborn, northfolk, stonehold. Design 12.2.
+- **D-O14 No palette swap.** Structurize 1.0.840 has none and Palette Swap is not in the pack (ground-truth section 4).
+  Ours: one complete blueprint set per wall style, shipped in the jar. Runtime copies with other materials are possible
+  but their client rendering is `UNVERIFIED`. Adding Palette Swap would be Scott's decision (a new mod). Design 7.6.
+- **D-O15 Defense rating, no hit points.** MineColonies has no block hit points (ground-truth section 6). The wall gives an
+  abstract value (spec 3.3 allows it): DR = (W + 1.5 x towers + 0.5 x garrison) x (0.5 + 0.5 x morale / 100) x readiness,
+  added to `Settlement.defense`. Design 7.8.
+- **D-O16 Supply model.** Readings: supply sent scales with connectivity (`sendCap` 3 x C / 100), so an outpost with C below
+  33.3 slowly runs down its stores even when not cut off (a game rule beyond the spec's cut-off case); real parent colonies
+  supply abstractly (no items taken) until Logistics freight can be called; for real outposts the supply days, morale and
+  readiness are Colony Nations' numbers and MineColonies' happiness and food are untouched; a player's real outpost never
+  surrenders or is abandoned by the supply rule (`playerSurrender` false), only its defense rating falls. Design 8.2.
+- **D-O17 Towers.** Spec 3.1 places towers in the plan; spec 3.2 adds them at the third level. Reading: tower slots are
+  planned from the start (outer corners and one every 8 cells on longer runs) and built at level 3. Design 7.4.
+- **D-O18 `cede_settlement` scope.** Made available for outposts only; ceding a full settlement or a capital waits for spec
+  08, which shares the term and owns capital rules. `capture_capital` stays unavailable. Design 10.4.
+- **D-O19 Outposts as capitals.** Spec 08's default, which owns the rule: "Outposts as capitals: default only when no full
+  settlement remains." The Phase 0 plan said outposts are never capitals; spec 08 wins on its topic. Design 10.5.
+- **D-O20 Influence strength.** Spec 03: "fixed smaller strength with a long reach along roads". Ours: S = 0.8 x the
+  government's drive strength, with no tier, population or Stability term; the long reach along roads comes from the road's
+  terrain cost (0.5 against 1.0 for plains). Design 10.1.
+- **D-O21 "Outposts near" for threat and proximity.** B's outposts within 16 chunks of a chunk A owns (within 30 chunks of
+  one of A's settlements when territory is off). Counted in both proximity and offense, as spec 04 lists them under both
+  and the existing formulas already do. No separate Balance of Power input: an outpost's people and defense reach the
+  host through `Wars.strength`. Design 10.2, 10.5.
+- **D-O22 Who may hold outposts.** All 13 governments may found and hold outposts (spec 05 makes outposts every faction's
+  tool of forward expansion). Clan Chiefdom, Holy Lordship, Ecclesiastical Principality and Mining Free Town have no
+  documented form (Historical Basis section 18): their outposts are a generic game form, labeled, with no special
+  building. A datapack can set `allowsOutposts: false`; a capture by such a government only occupies. Design 9.1, 12.1.
+- **D-O23 Shogunate walled outposts.** The shogunate banned new castles and limited daimyo to one (O17); its documented
+  form is a sekisho, a pair of wooden gates on a highway (O15). A walled outpost is a departure for this model. Ours: kept,
+  labeled as a departure in the data and codex. Question for Scott: limit Shogunate outposts (for example to the palisade
+  level, or gates only)? The spec's "seclusion bonus" is a game link (Historical Basis section 18) and is not built.
+  Design 12.3.
+- **D-O24 Upgrade levels per culture.** Palisade, stone, towers is documented in that order only for valeborn and, with
+  brick for stone, for stonehold (O18; O1, O3). Elsewhere the order is a game progression. Stonehold's second level is
+  brick on a stone footing (the spec's "stone curtain walls" for a Military Order, corrected by O1 and O2). Design 12.2.
+- **D-O25 Emeralds for players until spec 06.** Players pay founding and charter costs with `minecraft:emerald` items from
+  their inventory; player outposts pay no emerald upkeep. Spec 06 replaces both with the player faction's treasury.
+  Design 3.4.
+- **D-O26 Staging.** Spec 4.2: "shortens war campaigns and raids launched from the outpost". Reading: the war review's
+  `warDistance` is measured from the nearest of the capital and its outposts, and a war where the attacker holds an
+  outpost within 30 chunks of the defender's nearest settlement has its engagement interval x 0.75 (5 days becomes 4).
+  Design 10.3.
+- **D-O27 AI captures of a player's outpost.** The spec says capture "transfers the outpost to the captor". Ours: on
+  (`aiCapturesPlayerOutposts` true), as the spec says; AI wars against players are already off by default
+  (`government.war.againstPlayers`). The player's members lose their granted ranks, so the outpost's containers are out of
+  reach until it is retaken (R-O20). Design 9.1.
+- **D-O28 Where the numbers live.** The plan put the spec's headline numbers (cap, claim, people, distances, per-faction
+  maximum, charter) in `outpost_rules/default.json`. Ours: those are server config keys (Rule 8, "key numbers are
+  configurable" in server config), and `outpost_rules/` keeps the balance coefficients (costs, supply, defense, site
+  weights). Design 14, 16.
+
+## Risks
+
+- **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
+  chunk (ground-truth section 1). If any chunk of the outpost's claim square is owned, the hub could join the neighbour.
+  Mitigation: founding rule 6 checks every chunk of the square through `getClaimData` (no chunk loaded). Under the default
+  claim this is a 9 x 9 square, so outposts need more room than the spec's 2 chunks suggest.
+- **R-O2 Re-claims (closed by D-O1).** Trimming claims would have to be repeated whenever MineColonies claims again
+  (upgrade completion, backup restore, `/mc colony reclaimchunks`, world load if the centre chunk lost its claim), and
+  `removeColony` does not update the colony's loaded-chunk set (effect `UNVERIFIED`). Scott chose to keep MineColonies'
+  normal claim (D-O1), so nothing is trimmed.
+- **R-O3 The cap's undo.** The safety net must wait a tick (undoing inside `BuildingAddedModEvent` loses the item), finds no
+  player in the event, and returns the item to the nearest permitted player or drops it. A hut placed by another mod or
+  an op is undone; a hut reactivated from an old block (checks `MANAGE_HUTS`) is undone too. A full inventory means the
+  item drops on the ground (not lost).
+- **R-O4 `PLACE_HUTS` after removal of the addon.** The flag is stored in MineColonies' colony save and stays off in full
+  outposts. Fix for an admin: MineColonies' change-owner command to a real player, who can switch it on. Goes in the
+  uninstall notes.
+- **R-O5 Players are Officers, not owners.** A player's outpost is owned by the faction's FakePlayer, so MineColonies'
+  owner-only actions (permissions page, some settings) are not available to the player; `getColonyByOwner` returns the
+  first colony found, which matters only for the FakePlayer. Officers have most rights, including `PLACE_HUTS` while the
+  outpost is not full.
+- **R-O6 Raids and walls.** With MineColonies' defaults (`raidersbreakblocks`, `raidersbreakdoors` true) raiders climb or
+  break a wall without an open gate path. Wall damage is not read back into the defense rating; a repair action re-queues a
+  segment's work order, and whether a decoration order skips blocks already in place is `UNVERIFIED`. Raids need an
+  important player online, so outposts are not raided while their members are away.
+- **R-O7 Unloaded simulation.** A real outpost's builders work only while it is loaded, so its wall grows only then; supply
+  and morale run on the records every dawn whether loaded or not. Unloaded AI outposts plan their wall on estimated heights
+  and are re-planned with real terrain at materialization (nothing was built in the world before that). No chunk is
+  loaded for any of it.
+- **R-O8 Save downgrade.** An older build reads outposts as plain settlements and drops `WorldState.outposts` and
+  `Settlement.kind` when it saves; it also lets a simulated outpost grow past 3 buildings. The role `outpost` survives, so
+  the next new build rebuilds the record (design 2.3). Huts built meanwhile above the cap stay (the safety net does not
+  remove existing buildings on load; the "n of 3" line shows the excess).
+- **R-O9 Performance.** Planner and site search are time-sliced (300 and 200 microseconds a tick, config); the planner is
+  bounded (16 x 16 cells, at most 200 changes); the site search reads only the territory cache; the daily supply run is
+  one loop over outposts. Budgets are measured with the profiler in Phases 2a and 4 (Rule 5).
+- **R-O10 Population cap leaks.** Citizens can still arrive through resurrection or commands, and moving a citizen between
+  colonies is `UNVERIFIED` (ground-truth sections 5 and 7). Fallback: remove and re-create the citizen with the same name at
+  the parent and move its inventory; the safety net on `CitizenAddedModEvent` sends extras home.
+- **R-O11 Level caps.** Stopping a Town Hall upgrade past level 3 (and a Guard Tower past its whitelist cap) has no verified
+  hook; the fallback removes the work order, and reading its target level is `UNVERIFIED`. If neither works, the cap is
+  shown as advice only and the claim grows by at most the Town Hall's level-4 and level-5 radius (3 and 5).
+- **R-O12 Blueprints.** Segment blueprints must be original or licensed and checked in game (charter). Hub levels come from
+  installed style packs, read at runtime (Rule 4); a style without a Town Hall blueprint cannot host an outpost hub.
+  Packs generated at runtime may not reach clients (`UNVERIFIED`), so they are not used by default.
+- **R-O13 Placing a player's hub.** How the Town Hall gets into a colony created in code for a player is `UNVERIFIED`
+  (design 3.5: paste a level-0 hut, or the player's build tool inside the new claim). Phase 1b's GameTest decides.
+- **R-O14 No `ColonyCreatedModEvent`.** Colonies created in code do not post it, so other addons do not hear of outposts, and
+  a player faction's FakePlayer-owned outpost needs its settlement record at founding or the next start registers it as a
+  player colony (ground-truth section 8.3). The record is written before the colony is created.
+- **R-O15 Long-inactive colonies.** Whether MineColonies removes or abandons colonies that stay inactive for long is
+  `UNVERIFIED` (not in this module's or the earlier ground truth). It would affect ruins and outposts whose members are
+  rarely near, as it would AI settlements.
+- **R-O16 The wall's space.** Work orders must lie inside the colony's claim, and the loop must fit the 5 x 5-chunk footprint
+  (80 x 80 blocks). Huts spread over more than that cannot be walled; the founding page and the "Plan wall" action say so
+  and the planner leaves the outpost unwalled (DR wall term 0).
+- **R-O17 Historical sources.** Several forms are partial or corrected and some materials are `UNVERIFIED` (design 12.3):
+  the Jarldom ship camp for Norway and Iceland, the Old Kingdom wall material (sunreach), and the Military Order's
+  "commandery" wording in section 12's S1, which the copy read for section 18 does not show. Every such row is labeled in
+  the data and the codex; a form that cannot cite is `available: false`.
+- **R-O18 Balance.** Four outposts near a neighbour add about 0.045 to its threat (design 10.2), which can tip it into
+  Balancing; the founding chance (0.45 per council day for a Military Order) may found too many. The Phase 4 soak reports
+  outposts per government and threat changes; tuning is listed there with before and after.
+- **R-O19 Exempt buildings in a full outpost.** `PLACE_HUTS` covers every hut, so a full outpost cannot get a post box or
+  stash placed by a player either. Mitigation: place them before the third counted hut; an admin can still place them.
+- **R-O20 Loss of access after capture.** A captured player outpost keeps its containers, but the former owners lose their
+  ranks; nothing is deleted, and retaking or a peace term (`cede_settlement`) can return it. The capture and the war rules
+  say so in chat.
+- **R-O21 Ruins stay claimed.** RUINS keeps the colony, its FakePlayer owner and its claim, so the land stays protected
+  forever unless an admin deletes the colony. Re-founding an outpost on its own ruin is not designed yet.
+- **R-O22 Territory forces claims.** The territory module forces every claimed chunk of a faction's colonies into its
+  territory. With MineColonies' normal claim (D-O1) an outpost owns at least its 81 claimed chunks, which can push into contested land; its
+  influence (Dmax about 14 chunks on plains) usually covers them anyway.
+- **R-O23 Gates and real roads.** The gate looks for road blocks (`minecraft:dirt_path` by default); which blocks players
+  use for roads is a guess, and AI roads are abstract (no blocks), so most gates aim at the abstract road or the parent.
+- **R-O24 Shared terms and modules.** `cede_settlement` is shared with spec 08; the Trading Post (06), the missionary
+  building (07) and Logistics freight are named but do not exist; their parts stay off until those modules provide them.
+
+## `UNVERIFIED` items
+
+| Item | Fallback | Where |
+|---|---|---|
+| English text of MineColonies' "no permission" message | show "n of 3" in Colony Nations' own UI | design 5.2 |
+| How a player's hub Town Hall gets into a colony created in code | paste a level-0 hut, or the player's build tool; Phase 1b GameTest | design 3.5, R-O13 |
+| Stopping an upgrade past a level cap; reading a work order's target level | remove the work order; else advice only | design 5.5, R-O11 |
+| Moving a citizen between colonies | remove, re-create with the same name, move the inventory | design 3.5, 6, 9.3 |
+| In-game effect of trimming claims | not needed: claims are not trimmed (D-O1) | D-O1, R-O2 |
+| Client rendering of a pack generated at runtime | one shipped blueprint set per style | D-O14, R-O12 |
+| Palette Swap's data format | not used | D-O14 |
+| Whether a decoration work order skips blocks already in place (repair) | re-queue the whole segment | R-O6 |
+| `colonyfreight` API for cross-colony freight | abstract supply | D-O16 |
+| MineColonies removing long-inactive colonies | none needed unless it exists | R-O15 |
+| Whitelist ids for the Trading Post, missionary building, Logistics Depot | entries off until the modules exist | design 5.4 |
+| Historical: Jarldom ship camp in Norway and Iceland; Old Kingdom wall material; S1 "commandery" wording | labeled transplant, generic style, form cites O1 | design 12.3, R-O17 |
+
+## Questions for Scott
+
+1. D-O8 whether a Builder's Hut is exempt from the 3-hut cap.
+2. D-O23 whether Shogunate outposts should be limited because of the one-castle rule.
+
+None blocks Phase 1a.
