@@ -19,7 +19,8 @@ Facts below are dated. Treat them as a starting point and check anything that ma
 - Instance folder on Scott's Windows PC: `C:\Users\Scott\curseforge\minecraft\Instances\Arcanus Ex Machina`
   (mods in `mods\`, test world `saves\TEST`). Backups: `C:\Users\Scott\curseforge\backups\Arcanus Ex Machina\`.
 - Repo: `Scott394Taylor/Minecraftmodsasda`, default branch `main`. Public since 2026-12-07 (Scott's choice, so GitHub
-  Actions' standard runners are free; before that the private repo's minutes ran out). Everything pushed is public.
+  Actions' standard runners are free; on the private repo, Actions had stopped starting jobs with a billing message).
+  Everything pushed is public.
 - Every addon is pinned to MineColonies 1.1.1420 (git tag `v1.21.1-1.1.1420`) and compiles against the pack's
   exact CurseForge files through CurseMaven: MineColonies 9624268, BlockUI 7541336, Structurize 9680037,
   Domum Ornamentum 7789217 (see each mod's `gradle.properties`). Bump these when the pack updates MineColonies.
