@@ -475,6 +475,20 @@ check every addon still needs.
   `religion town`. Tests `ConversionTest` (8; spread 1.07 to 2.01 ms a day for 60 factions over three sandbox runs, budget 2 ms); GameTest `ConversionGameTests`
   (batch `colonynations_conversion`, X 289000 Z 50000). D-R37, R-R33..R-R36. Next: Phase 4 (missions, congregations,
   policies, conquest).
+- Religion Phase 4a (0.63.0-religion4a; religion design section 18): pure `religion/Missions`: rows by government from
+  `traditions/` (ethnic never; apostles universalizing only), temple slots (missionaries 0,1,1,2,2; apostles 0,0,0,1,2),
+  refusals `colonynations.religion.mission.fail.<id>` (off, ended, no_religion, no_row, no_slot, unknown_target, own_town,
+  scope, at_war, hostile, banned, nothing_to_do, influence, share, exists, host_religion, funds), mission 5 Influence 30
+  days K_m = 1 - 0.5^n, congregation 20 Influence + 10 emeralds (`Treasury.spend`, RELIGION) K_g 0.5, channels added to the
+  pull (`ReligionDay.withChannels`), missionaries out lower their temple's coverage (`lessAway`), AI review once a day
+  (`ReligionRecord.missionsDay`) when `Goals.action(send_missionaries)` x free slots > 1 within `missionRadius`.
+  `ReligionRecord.missions`, `congregations`, `nextId`, `missionsDay`. `Spread.Veto` -> `ConversionEvent` (per real
+  citizen, per simulated town and day); `CongregationFoundedEvent`; news to the host player's members. Config
+  `religion.missions`, `missionDays`, `missionInfluence`, `congregations`, `congregationInfluence`, `congregationEmeralds`,
+  `missionReviewDays`, `missionRadius`; commands `religion missions|mission|congregation`. `ReligionService.applySettings`
+  now takes the `NationsService`. Tests `MissionsTest` (10; missions step 0.19 to 0.26 ms a day for 60 factions);
+  GameTests `MissionGameTests` (batch `colonynations_mission`, X 292000). D-R38, R-R37..R-R40. Next: Phase 4b (policies
+  with costs and exits, policy changes, conquest, `conquest_conversion`, `communal_autonomy`, example 3).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

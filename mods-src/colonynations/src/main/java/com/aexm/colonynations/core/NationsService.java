@@ -290,7 +290,7 @@ public final class NationsService
         OutpostService.applySettings();
         // Emerald Economy (spec 06): the config's settings for the ledger and bankruptcy
         EconomyService.applySettings();
-        ReligionService.applySettings();
+        ReligionService.applySettings(this);
         // Capitals (spec 08): the config's settings, and once per world the cost hook and the capital records
         CapitalService.applySettings();
         if (!capitalsStarted)

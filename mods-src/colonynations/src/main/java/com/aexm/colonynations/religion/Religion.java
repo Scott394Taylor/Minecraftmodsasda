@@ -71,6 +71,7 @@ public final class Religion
         settings = Settings.defaults();
         minorities = Map.of();
         Spread.reset();
+        Missions.reset();
     }
 
     /**

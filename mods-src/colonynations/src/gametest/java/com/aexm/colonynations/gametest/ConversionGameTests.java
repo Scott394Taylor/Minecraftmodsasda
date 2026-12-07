@@ -10,6 +10,7 @@ import com.aexm.colonynations.data.CultureDef;
 import com.aexm.colonynations.government.Governments;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.religion.Missions;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionRecord;
 import com.aexm.colonynations.religion.Spread;
@@ -187,6 +188,7 @@ public final class ConversionGameTests
             check(readBack != null && readBack.getId() == latinSpouse.getId(), "MineColonies did not read the partner back: " + readBack);
             final Map<String, Double> pull = Spread.borderPull(state, content, configured, null).get(TOWN);
             check(pull == null || pull.isEmpty(), "another faction pulls on the test town: " + pull);
+            check(!Missions.channels(rec, day).containsKey(TOWN), "a mission or congregation pulls on the test town (Phase 4a)");
 
             // Round A: the married citizen's roll sits between their chance without and with the spouse.
             final String key = norseSpouse.getUUID().toString();

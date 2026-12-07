@@ -80,6 +80,14 @@ public final class NationsConfig
     public static final ModConfigSpec.DoubleValue RELIGION_CONVERSION_BASE;
     public static final ModConfigSpec.DoubleValue RELIGION_BORDER_RADIUS;
     public static final ModConfigSpec.DoubleValue RELIGION_BORDER_DECAY;
+    public static final ModConfigSpec.BooleanValue RELIGION_MISSIONS;
+    public static final ModConfigSpec.IntValue RELIGION_MISSION_DAYS;
+    public static final ModConfigSpec.DoubleValue RELIGION_MISSION_INFLUENCE;
+    public static final ModConfigSpec.BooleanValue RELIGION_CONGREGATIONS;
+    public static final ModConfigSpec.DoubleValue RELIGION_CONGREGATION_INFLUENCE;
+    public static final ModConfigSpec.DoubleValue RELIGION_CONGREGATION_EMERALDS;
+    public static final ModConfigSpec.IntValue RELIGION_MISSION_REVIEW_DAYS;
+    public static final ModConfigSpec.DoubleValue RELIGION_MISSION_RADIUS;
     public static final ModConfigSpec.BooleanValue CAPITALS;
     public static final ModConfigSpec.IntValue CAPITAL_SELECTION_DAYS;
     public static final ModConfigSpec.DoubleValue CAPITAL_LOSS_LEGITIMACY;
@@ -811,6 +819,23 @@ public final class NationsConfig
                 "blocks (design 7.1).").defineInRange("conversionBorderRadius", 600.0, 0.0, 10000.0);
         RELIGION_BORDER_DECAY = b.comment("Blocks over which the pull across a border falls to 1/e (design 7.1: e^(-distance / 300)).")
             .defineInRange("conversionBorderDecay", 300.0, 10.0, 10000.0);
+        RELIGION_MISSIONS = b.comment("Phase 4a missions (design 6.2 and 18): a faction whose state religion and government have a missionary",
+                "sends one from a temple's missionary slot to another faction's settlement; the target gets channel strength",
+                "1 - 0.5^n for n missions there. Off: no mission is sent and none counts.").define("missions", true);
+        RELIGION_MISSION_DAYS = b.comment("Days a mission lasts (design 6.2).").defineInRange("missionDays", 30, 1, 3650);
+        RELIGION_MISSION_INFLUENCE = b.comment("Influence a mission costs the sender (design 6.2).")
+            .defineInRange("missionInfluence", 5.0, 0.0, 1000.0);
+        RELIGION_CONGREGATIONS = b.comment("Phase 4a congregations (design 6.2 and 18): an apostle (a universalizing tradition's, with a level 4 or",
+                "5 temple) founds a lasting congregation where the tradition already has 10%; channel strength 0.5 while it",
+                "stands. Off: none is founded and none counts.").define("congregations", true);
+        RELIGION_CONGREGATION_INFLUENCE = b.comment("Influence a congregation costs (design 6.2).")
+            .defineInRange("congregationInfluence", 20.0, 0.0, 1000.0);
+        RELIGION_CONGREGATION_EMERALDS = b.comment("Emeralds a congregation costs, from the treasury (design 6.2).")
+            .defineInRange("congregationEmeralds", 10.0, 0.0, 100000.0);
+        RELIGION_MISSION_REVIEW_DAYS = b.comment("An AI faction considers a mission or a congregation every this many days (design 6.2).")
+            .defineInRange("missionReviewDays", 10, 1, 365);
+        RELIGION_MISSION_RADIUS = b.comment("An AI faction sends missionaries only to settlements within this many blocks of one of its own",
+                "(design 6.2).").defineInRange("missionRadius", 600.0, 0.0, 100000.0);
         b.pop();
 
         b.push("capitals");
@@ -1033,6 +1058,18 @@ public final class NationsConfig
         }
         return new com.aexm.colonynations.religion.Spread.Settings(RELIGION_CONVERSION.get(), RELIGION_CONVERSION_BASE.get(),
             RELIGION_BORDER_RADIUS.get(), RELIGION_BORDER_DECAY.get());
+    }
+
+    /** Religion Phase 4a missions and congregations; the defaults while the config is not loaded. */
+    public static com.aexm.colonynations.religion.Missions.Settings missionSettings()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.religion.Missions.Settings.defaults();
+        }
+        return new com.aexm.colonynations.religion.Missions.Settings(RELIGION_MISSIONS.get(), RELIGION_CONGREGATIONS.get(),
+            RELIGION_MISSION_DAYS.get(), RELIGION_MISSION_INFLUENCE.get(), RELIGION_CONGREGATION_INFLUENCE.get(),
+            RELIGION_CONGREGATION_EMERALDS.get(), RELIGION_MISSION_REVIEW_DAYS.get(), RELIGION_MISSION_RADIUS.get());
     }
 
     /** Capitals (spec 08) settings; the defaults while the config is not loaded. */

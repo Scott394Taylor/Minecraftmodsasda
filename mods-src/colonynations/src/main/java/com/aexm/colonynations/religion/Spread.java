@@ -92,9 +92,22 @@ public final class Spread
     {
     }
 
+    /**
+     * Phase 4a (design 7.2, 18): the server's {@code ConversionEvent}, asked before conversions apply: once per real
+     * citizen (its UUID and its one move) and once per simulated town and day (citizen null, all the town's moves:
+     * from -> to -> people). True cancels them. Null (pure tests, no server) cancels nothing.
+     */
+    public interface Veto
+    {
+        boolean cancels(String settlement, String citizen, Map<String, Map<String, Integer>> moves);
+    }
+
+    public static volatile Veto veto;
+
     public static void reset()
     {
         settings = Settings.defaults();
+        veto = null;
     }
 
     /** Contact strength u of a tradition (design 7.1): universalizing 1, mixed 0.6, ethnic 0.2. */
@@ -377,6 +390,11 @@ public final class Spread
                 }
             }
         }
+        final Veto v = veto;
+        if (moves.isEmpty() || v != null && v.cancels(settlement, null, java.util.Collections.unmodifiableMap(moves)))
+        {
+            return Moves.NONE;
+        }
         for (final Map.Entry<String, Map<String, Integer>> e : moves.entrySet())
         {
             for (final Map.Entry<String, Integer> m : e.getValue().entrySet())
@@ -384,7 +402,7 @@ public final class Spread
                 move(town, e.getKey(), m.getKey(), m.getValue(), CONVERT_DEVOTION);
             }
         }
-        return moves.isEmpty() ? Moves.NONE : new Moves(moves);
+        return new Moves(moves);
     }
 
     /** Moves {@code k} people from group {@code from} to {@code to}, who arrive at {@code devotion} (mean of {@code to} updated). */
