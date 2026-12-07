@@ -843,8 +843,8 @@ paths:
   0.390 < 0.40 with wood need 0. Pure suite after the fix: 763 of 763 (sandbox 2026-12-07).
 - Outposts Phase 5a part 1 (0.83.0-outposts5a, PR #103, CI pending; branch `claude/project-thread-y3grm8`):
   outposts without a real colony change hands, are abandoned and chartered; as-built notes in outposts design 9.5.
-  Feature commit on main b50dac1, then a merge of main de69aea (0.80.0-capitals5a); 0.81.0 is Economy PR #101 and 0.82.0 Capitals PR #102 (both
-  open), so the number may change at merge.
+  Feature commit on main b50dac1, then a merge of main de69aea (0.80.0-capitals5a); Economy PR #101 took 0.85.0-economy2b when it merged main at
+  0.83.0, leaving 0.84.0 to Capitals PR #102, whose CI was already running.
   Phase 5a split (D-O90): part 1 is outposts without a real colony (never materialized), on faction records only; part
   2 is real colonies (`IPermissions#setOwner`, ranks, citizens home, `captureStep` for players, outposts as siege
   objectives, `abandonMode` RUINS/REMOVE, `aiCapturesPlayerOutposts`, `playerSurrender`), the player's charter and
@@ -957,6 +957,21 @@ paths:
   transition of the coin share with a Stability cost, barter at the Town Hall market when both factions' modes barter,
   the Faction panel's sixth tab "Economy", plunder delivered to a player's faction. `no_internal_market` moves to 2b and
   `ration_economy` to 4b (D-E17). Next: Phase 2b (Market hut, prices).
+- Emerald Economy (spec 06) Phase 2b part 1 (0.85.0-economy2b, design 20.4): `economy/market/PriceFormula` and
+  `MarketDay` price every resource in every town each dawn (design 9.1; `controlled` rules for governments with price
+  rules), keep a 30-day history in `EconomyRecord.priceHistory` and post `PriceSpikeEvent`; `trade/Prices` reads
+  `Settlement.priceFactor`, and `Market.refresh` re-prices after a trade. Economy off = the old need/surplus formula.
+  D-E18 (demand floor 0.1, open orders 0), D-E19 (2b in two parts, one PR), R-E20, R-E21.
+- Emerald Economy (spec 06) Phase 2b part 2 (0.85.0-economy2b, design 20.5): Market hut `colonynations:blockhutmarket`
+  (building `cn_market`, max level 3, job `merchant`, package `markethut/`, registered like the temple), stalls 2/4/6
+  racks, three jar packs "Colony Nations Markets: Valeborn/Northfolk/Sunreach" from `tools/blueprints/gen_markets.py`
+  (CI `--check`), the Markets page on the Government bookmark (prices against last week, spikes), closed rule
+  `MarketHut.closedReason` (economy off, Sapa `no_internal_market`, modes without an internal market). D-E20..D-E22,
+  R-E22, R-E23. GameTests `MarketGameTests`, TradeGameTests stage 6c. Next: Phase 3, citizen trade.
+- Emerald Economy (spec 06) Phase 3a (0.85.0-economy2b, same PR as 2b, design 20.6): `economy/citizen/Purchasing`; each
+  dawn `MarketDay` sets a simulated town's purchasing power (food, goods and luxury output per person over the needs
+  basket at its dawn prices, D-E23) and morale term 10 x h, which `WorldSim` adds; sharing formula ready for 3b.
+  `FactionSoakTest` runs the economy dawn (exchange modes, prices) as the server does. R-E24. Next: 3b, citizen trade.
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,

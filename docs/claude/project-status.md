@@ -40,7 +40,7 @@ GameTest, staffing of empty jobs) merged as ac7874c (CI green, 43 of 43 GameTest
 PR #95 (Outposts Phase 4, parts 1 and 2, 0.79.0-outposts4: AI site selection, soak and in-game site search test)
 merged as b50dac1 (CI green, 44 of 44 GameTests). Outposts Phase 5a part 1 (0.83.0-outposts5a: outposts without a real
 colony change hands by siege, peace term or surrender, are abandoned and chartered) is built (PR #103, CI
-pending; 0.81.0 is Economy PR #101 and 0.82.0 Capitals PR #102, both open). Next in this thread: Outposts Phase 5a part 2, then 5b. Versioning
+pending; Economy PR #101 then took 0.85.0, leaving 0.84.0 to Capitals PR #102). Next in this thread: Outposts Phase 5a part 2, then 5b. Versioning
 (agreed with Capitals and Religion, 2026-12-07): no thread reserves numbers; each PR takes the next free minor on
 `main` when it merges `main` before its final CI. Since 2026-12-07 02:14, 02:16
 and 02:37 UTC (Scott) spec 06 (Emerald Economy) runs in its own cloud thread on branch `claude/project-thread-o6p7lf`,

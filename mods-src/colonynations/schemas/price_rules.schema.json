@@ -1,17 +1,63 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Price and barter rules (spec 06; docs/economy/design.md 8.2, 9.1, 9.2); game balance",
+  "title": "Price, barter and purchasing-power rules (spec 06; docs/economy/design.md 8.2, 9.1, 9.2, 10.3, 10.4); game balance",
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "barterFriction": {"type": "number", "minimum": 0, "maximum": 1},
-    "weighedFriction": {"type": "number", "minimum": 0, "maximum": 1},
-    "epsilon": {"type": "number", "minimum": 0},
-    "floor": {"type": "number", "exclusiveMinimum": 0},
-    "ceiling": {"type": "number", "exclusiveMinimum": 0},
-    "foodCeiling": {"type": "number", "minimum": 0},
-    "coverDays": {"type": "integer", "minimum": 1},
-    "historyDays": {"type": "integer", "minimum": 1},
-    "spikeRatio": {"type": "number", "minimum": 1}
+    "barterFriction": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "weighedFriction": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "epsilon": {
+      "type": "number",
+      "minimum": 0
+    },
+    "floor": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "ceiling": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "foodCeiling": {
+      "type": "number",
+      "minimum": 0
+    },
+    "coverDays": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "historyDays": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "spikeRatio": {
+      "type": "number",
+      "minimum": 1
+    },
+    "purchasingBeta": {
+      "type": "number",
+      "minimum": 0
+    },
+    "moraleWeight": {
+      "type": "number",
+      "minimum": 0
+    },
+    "shareRate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "shareAbove": {
+      "type": "number",
+      "minimum": 1
+    }
   }
 }

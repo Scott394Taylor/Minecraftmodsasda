@@ -6,5 +6,9 @@
   "ceiling": 2.0,
   "coverDays": 7,
   "historyDays": 30,
-  "spikeRatio": 1.5
+  "spikeRatio": 1.5,
+  "purchasingBeta": 1.5,
+  "moraleWeight": 10,
+  "shareRate": 0.5,
+  "shareAbove": 1.2
 }

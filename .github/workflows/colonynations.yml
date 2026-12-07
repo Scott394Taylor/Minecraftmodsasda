@@ -35,6 +35,9 @@ jobs:
         run: python -I tools/blueprints/gen_walls.py . --check
       - name: Check generated temple blueprints match the generator
         run: python3 -I tools/blueprints/gen_temples.py . --check
+      - name: Check generated Market blueprints match the generator
+        # Emerald Economy Phase 2b part 2 (docs/economy/design.md 13): the three markets_* packs.
+        run: python3 -I tools/blueprints/gen_markets.py . --check
       - name: Capital generator self-tests, shared vectors, blueprint digests and the shipped capital packs
         # Capitals Phase 3 (docs/capitals/design.md section 8, 15.6): tools/capitalgen; --check generates every capital
         # blueprint, fails on a blueprint that fails V1 to V7 and on a stale vectors.json or digests.json. Phase 4 (15.7):
