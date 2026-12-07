@@ -54,10 +54,10 @@ import java.util.UUID;
  */
 public final class FactionPanelService
 {
-    public static final List<String> FOREIGN_TABS = List.of("overview", "settlements", "statistics", "relations", "diplomacy");
+    public static final List<String> FOREIGN_TABS = List.of("overview", "settlements", "statistics", "economy", "relations", "diplomacy");
     /** Action prefix of the audience's buttons on the Diplomacy tab. */
     private static final String AUDIENCE = "audience:";
-    public static final List<String> OWN_TABS = List.of("overview", "settlements", "statistics", "relations", "members");
+    public static final List<String> OWN_TABS = List.of("overview", "settlements", "statistics", "economy", "relations", "members");
     private static final int HISTORY_ROWS = 6;
 
     private final NationsService service;
@@ -286,6 +286,7 @@ public final class FactionPanelService
             {
                 case "settlements" -> settlements(rows, uuid, n, mine);
                 case "statistics" -> statistics(rows, uuid, own, n, mine);
+                case "economy" -> economy(rows, own, n, mine, insight);
                 case "relations" -> relations(rows, uuid, own, n, mine);
                 case "diplomacy" -> diplomacy(rows, player, uuid, own, n);
                 case "members" -> members(rows, n);
@@ -483,7 +484,8 @@ public final class FactionPanelService
         rows.add(Row.line(Component.translatable("colonynations.panel.stat_settlements", String.valueOf(Factions.holdings(state, n).size()),
             String.valueOf(com.aexm.colonynations.outpost.Outposts.outposts(state, n).size()))));
         rows.add(Row.line(Component.translatable("colonynations.panel.stat_territory", unknown())));
-        rows.add(Row.line(Component.translatable("colonynations.panel.stat_treasury", unknown())));
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_treasury", funds(n, mine,
+            mine ? Diplomacy.TRUSTED : FactionDirectory.insight(state, n, uuid)))));
         if (!mine)
         {
             final Relation r = own == null ? null : state.relation(own.id, n.id);
@@ -1264,6 +1266,116 @@ public final class FactionPanelService
         final com.aexm.colonynations.data.TraditionDef.Role role = com.aexm.colonynations.religion.Temples.clergyTitle(
             service.content().traditions.get(st.religion), n.government, 1, false, 0, false);
         return role == null || role.title == null ? null : Component.translatable(role.title);
+    }
+
+    // ------------------------------------------------------------------------------------------------ economy
+
+    /**
+     * Emerald Economy Phase 2a (docs/economy/design.md 7.1, 7.4, 14; D-E14): the Economy tab. The faction's exchange mode
+     * and how its people are paid, taxed and supplied (each part that Historical Basis section 19 could not confirm says
+     * so), any change of mode under way, its emeralds as far as the player may know them, and whether the two factions
+     * can barter goods for goods.
+     */
+    private void economy(final List<Row> rows, final Nation own, final Nation n, final boolean mine, final int insight)
+    {
+        final WorldState state = state();
+        final com.aexm.colonynations.data.Content content = service.content();
+        final com.aexm.colonynations.data.ExchangeModeDef mode = com.aexm.colonynations.economy.mode.ExchangeModes.of(content, n);
+        final Settlement cap = state.settlement(n.capital);
+        final double share = com.aexm.colonynations.economy.mode.ExchangeModes.coinShare(state, content, n,
+            cap == null ? com.aexm.colonynations.settlement.SettlementTier.VILLAGE : cap.tier, state.day);
+        rows.add(Row.line(Component.translatable("colonynations.economy.mode_line",
+            Component.translatable("colonynations.economy.mode." + mode.mode), String.valueOf(Math.round(share * 100))), NationsViewPayload.HEADER));
+        final long left = com.aexm.colonynations.economy.mode.ExchangeModes.daysLeft(state, n, state.day);
+        if (left > 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.economy.mode_changing", String.valueOf(left)), NationsViewPayload.WARN));
+        }
+        rows.add(Row.line(fact(mode, "mint", Component.translatable(mode.mint ? "colonynations.economy.fact.mint_yes" : "colonynations.economy.fact.mint_no"))));
+        rows.add(Row.line(fact(mode, "wages", Component.translatable("colonynations.economy.fact.wages",
+            Component.translatable("colonynations.economy.wages." + mode.wages)))));
+        final MutableComponent tax = Component.empty();
+        for (int i = 0; i < mode.tax.size(); i++)
+        {
+            if (i > 0)
+            {
+                tax.append(", ");
+            }
+            tax.append(Component.translatable("colonynations.economy.tax." + mode.tax.get(i)));
+        }
+        rows.add(Row.line(fact(mode, "tax", Component.translatable("colonynations.economy.fact.tax", tax))));
+        rows.add(Row.line(fact(mode, "storehouse", Component.translatable(mode.storehouse ? "colonynations.economy.fact.storehouse_yes"
+            : "colonynations.economy.fact.storehouse_no"))));
+        rows.add(Row.line(fact(mode, "priceRules", Component.translatable(mode.priceRules ? "colonynations.economy.fact.prices_yes"
+            : "colonynations.economy.fact.prices_no"))));
+        rows.add(Row.line(fact(mode, "foreignCitizenTrade", Component.translatable(mode.foreignCitizenTrade ? "colonynations.economy.fact.abroad_yes"
+            : "colonynations.economy.fact.abroad_no"))));
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_treasury", funds(n, mine, insight)), NationsViewPayload.HEADER));
+        if (mine || insight >= Diplomacy.TRUSTED)
+        {
+            final com.aexm.colonynations.economy.treasury.FactionBook book = state.economy == null ? null : state.economy.books.get(n.id);
+            final int days = com.aexm.colonynations.economy.treasury.FactionBook.DAYS;
+            rows.add(Row.line(Component.translatable("colonynations.economy.panel.in_out", String.valueOf(days),
+                DiplomacyService.fmt(book == null ? 0 : sum(book.total(true, state.day, days))),
+                DiplomacyService.fmt(book == null ? 0 : sum(book.total(false, state.day, days))))));
+        }
+        if (mine)
+        {
+            final double owed = com.aexm.colonynations.economy.treasury.Dues.total(state, n.id);
+            if (owed > 0)
+            {
+                rows.add(Row.line(Component.translatable("colonynations.economy.panel.owed", DiplomacyService.fmt(owed)), NationsViewPayload.WARN));
+            }
+        }
+        else if (own != null)
+        {
+            final com.aexm.colonynations.data.ExchangeModeDef ours = com.aexm.colonynations.economy.mode.ExchangeModes.of(content, own);
+            rows.add(Row.line(Component.translatable(com.aexm.colonynations.economy.barter.Barter.allowed(ours, mode)
+                ? "colonynations.economy.panel.barter_yes" : "colonynations.economy.panel.barter_no")));
+        }
+    }
+
+    /** A line of the mode's table, marked when Historical Basis section 19 found no source for it. */
+    private static Component fact(final com.aexm.colonynations.data.ExchangeModeDef mode, final String field, final Component text)
+    {
+        return "UNVERIFIED".equals(mode.basis.get(field))
+            ? Component.translatable("colonynations.economy.fact.unverified", text) : text;
+    }
+
+    /** A faction's emeralds as far as the player may know them (design 2.5, 2.6). */
+    private Component funds(final Nation n, final boolean mine, final int insight)
+    {
+        final WorldState state = state();
+        if (!n.isAi())
+        {
+            if (!mine)
+            {
+                return unknown();
+            }
+            final com.aexm.colonynations.economy.EconomyRecord.PlayerCount c = state.economy == null ? null : state.economy.counts.get(n.id);
+            return c == null ? Component.translatable("colonynations.economy.panel.not_counted")
+                : Component.translatable("colonynations.economy.panel.counted", String.valueOf(c.emeralds), String.valueOf(c.day));
+        }
+        if (insight >= Diplomacy.TRUSTED)
+        {
+            return Component.literal(DiplomacyService.fmt(com.aexm.colonynations.government.Treasury.funds(state, n, state.day)));
+        }
+        if (insight >= Diplomacy.DEALT)
+        {
+            final long about = Math.round(com.aexm.colonynations.government.Treasury.funds(state, n, state.day) / 10.0) * 10;
+            return Component.translatable("colonynations.panel.about", String.valueOf(about));
+        }
+        return unknown();
+    }
+
+    private static double sum(final java.util.Map<String, Double> m)
+    {
+        double t = 0;
+        for (final double v : m.values())
+        {
+            t += v;
+        }
+        return t;
     }
 
     private static Component unknown()

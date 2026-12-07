@@ -59,6 +59,11 @@ public final class GovStats
             {
                 t -= com.aexm.colonynations.economy.EconomySettings.get().stabilityCost();
             }
+            // Emerald Economy Phase 2a (design 7.4): a reform that changes the exchange mode unsettles order for a while.
+            if (st.modeTransition)
+            {
+                t -= com.aexm.colonynations.economy.EconomySettings.get().reformStabilityCost();
+            }
         }
         else if ("warSupport".equals(stat))
         {

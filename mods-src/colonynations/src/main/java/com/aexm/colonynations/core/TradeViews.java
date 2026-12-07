@@ -208,6 +208,7 @@ final class TradeViews
         {
             rows.add(Row.line(Component.translatable("colonynations.gui.market_sell_nothing")));
         }
+        barterSection(rows, self, ai, town, store, lots);
         if (Contracts.allowed(state, service.content(), self.id, ai.id, day))
         {
             rows.add(Row.button(Component.translatable("colonynations.gui.market_contracts"), "contracts:" + town.id + ":" + lots,
@@ -219,6 +220,40 @@ final class TradeViews
         }
         rows.add(Row.button(Component.translatable("colonynations.gui.board_open"), "board", Component.translatable("colonynations.gui.open")));
         back(rows, ai);
+    }
+
+    /**
+     * Emerald Economy Phase 2a part 2 (docs/economy/design.md 3.4, 8.2): when both factions' exchange modes barter, one
+     * swap per good the town spares, for the good the player keeps most of beyond what the swap takes.
+     */
+    private void barterSection(final List<Row> rows, final Nation self, final Nation ai, final Settlement town, final WarehouseStore store,
+                               final int lots)
+    {
+        if (!trade.barters(self, ai))
+        {
+            return;
+        }
+        rows.add(Row.line(Component.translatable("colonynations.gui.market_barter_header"), NationsViewPayload.HEADER));
+        if (store == null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gui.market_no_warehouse"), NationsViewPayload.WARN));
+            return;
+        }
+        final com.aexm.colonynations.data.Content content = service.content();
+        final List<com.aexm.colonynations.economy.barter.BarterOffers.Offer> offers = com.aexm.colonynations.economy.barter.BarterOffers.offers(content,
+            com.aexm.colonynations.economy.barter.Valuation.of(content), com.aexm.colonynations.economy.barter.Barter.rules(content), town,
+            trade.warehouseGoods(store), lots, trade.goods());
+        if (offers.isEmpty())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gui.market_barter_nothing")));
+            return;
+        }
+        for (final com.aexm.colonynations.economy.barter.BarterOffers.Offer o : offers)
+        {
+            rows.add(Row.button(Component.translatable("colonynations.gui.market_barter_line", String.valueOf(o.wantItems()), TradeService.itemName(o.wantItem()),
+                String.valueOf(o.giveItems()), TradeService.itemName(o.giveItem())), "barter:" + town.id + ":" + o.want() + ":" + o.give() + ":" + lots,
+                Component.translatable("colonynations.gui.barter")));
+        }
     }
 
     /** "x1.10 (Neutral)" style multiplier text of the standing and agreement. */
