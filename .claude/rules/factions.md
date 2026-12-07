@@ -1033,7 +1033,7 @@ paths:
   `GovStats.target`/`influencePerDay`, `Policies.slots(Nation, int)`, an `Envoys.send` overload, `WarehouseStore`
   count/extract by predicate. Tests `HutEffectsTest` (5); GameTest 6 gained a stage (dawn run reads a staffed Feast
   Hall; festival refusals). Next: Phase 4 part 3 with the Economy thread's player treasury, or Phase 5 (core buildings).
-- Capital Settlements (spec 08) Phase 4 part 4, housing (0.75.0-capitals4d, PR #92; capitals design 15.10, D-C51, R-C53):
+- Capital Settlements (spec 08) Phase 4 part 4, housing (0.75.0-capitals4d, PR #92 merged 1fb3206; capitals design 15.10, D-C51, R-C53):
   the Palace houses 2 x L and the Envoy Hall L residents through `capitalhut/CapitalLivingModule` (MineColonies'
   living module, `getModuleMax` = `CapitalHuts.beds`) and `BED`, listed before the worker module so the sleep AI finds
   residents' beds. GameTest 6 pastes an Envoy Hall that houses, raises the citizen cap and hires a herald. Part 3 (player
@@ -1044,5 +1044,13 @@ paths:
   text leaves the historical basis; the rest keep the generic names. `CapitalHuts.nameKey`; shown on the Government page
   only (MineColonies' windows name a building by its type). Next: Phase 4 part 3 with Economy 1b's `TreasuryStorage`
   and dues (on main since PR #90), then Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
+- Capital Settlements (spec 08) Phase 4 part 3, the player Treasury (0.77.0-capitals4c, PR #96; capitals design 15.12, D-C54 to
+  D-C57, R-C55 to R-C57): `core/TreasuryHutStorage` (Economy's `TreasuryStorage`, id `treasury_hut`) counts a player
+  faction's emeralds in its capital Treasury's racks once the Treasury is built (never the hut block; the warehouse
+  before that), and the Treasury keeps emeralds against courier pickups. Hut upkeep is a due (`Treasury.upkeep`,
+  category upkeep) once a day; owed more than `capitals.hutUpkeepGraceDays` (7) days, every hut works at s = 0. Tax,
+  trade, price drift and storehouse numbers go into `GovState.capital` for Economy 2b, 4a and 4b. The Luxury Workshop
+  makes 0.5 x L x s units a day of the luxury trade goods as items in its racks. GameTest 6 gained three stages. Next:
+  Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

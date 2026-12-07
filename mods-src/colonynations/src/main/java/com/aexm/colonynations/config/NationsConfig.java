@@ -113,6 +113,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue CAPITAL_MITMA;
     public static final ModConfigSpec.DoubleValue CAPITAL_MITMA_SHARE;
     public static final ModConfigSpec.BooleanValue CAPITAL_HUTS;
+    public static final ModConfigSpec.IntValue CAPITAL_HUT_GRACE;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -918,6 +919,10 @@ public final class NationsConfig
                 "Feast Hall) may be placed and upgraded only in your faction's capital, one of each; a creative placement elsewhere is",
                 "taken down. Off: no new capital hut is placed or upgraded; huts already standing stay and nothing is taken down.")
             .define("capitalHuts", true);
+        CAPITAL_HUT_GRACE = b.comment("Phase 4 part 3 (design 15.12): with the Emerald Economy on, a player faction's capital huts charge their upkeep",
+                "as a due on the Treasury page; once the faction's upkeep due has been owed for more than this many days, its capital huts",
+                "work at a staffed share of 0 until it is paid (game balance).")
+            .defineInRange("hutUpkeepGraceDays", 7, 0, 365);
         b.pop();
 
         SPEC = b.build();

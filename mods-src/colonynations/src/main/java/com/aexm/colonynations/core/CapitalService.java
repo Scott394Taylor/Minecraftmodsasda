@@ -92,6 +92,7 @@ public final class CapitalService
             mitma = null;
         }
         com.aexm.colonynations.capital.Mitma.settings = com.aexm.colonynations.capital.Mitma.Settings.defaults();
+        CapitalHutKeeper.treasuryStorage(false);
     }
 
     /** Dawn, before the faction day: player settlements read from their colonies, the records refreshed, the capital huts read. */

@@ -310,6 +310,8 @@ Corrections from the research (D-C11, D-C12):
     s = assigned workers / job slots at this level        (0..1)
 
 An unstaffed hut gives nothing; an unpaid day (upkeep not covered by `Treasury.spend`) counts as s = 0 for that day.
+As built for player factions (15.12, D-C55): the upkeep is a due paid from the Treasury page, and every capital hut
+counts s = 0 on each dawn while the faction's upkeep due has been owed for more than `capitals.hutUpkeepGraceDays` (7).
 *Worked example:* a level-3 Palace has 2 steward slots, 1 filled: s = 0.5; Authority + 3 x 0.5 = +1.5, Legitimacy target
 + 0.75.
 
@@ -1128,6 +1130,12 @@ thread is told first). Part 1 changes no number of any other module.
 7. Part 2 (15.9): with a built and staffed Palace, Envoy Hall, Luxury Workshop or Feast Hall in the capital, the
    capital's Government page lists what each gives after the next dawn; the Authority and Legitimacy targets and
    Influence per day rise; with food in a warehouse, "Hold a festival" takes it and raises Legitimacy and Stability.
+8. Part 3 (15.12): build a Treasury in the capital and put emeralds in its racks: the Government bookmark's Treasury
+   page counts those emeralds (and no longer the warehouse's); emeralds put in the hut block itself do not count. A
+   courier never carries them off. The next dawn adds the huts' upkeep to the Treasury page's dues; leave it unpaid
+   for 8 days and the capital's Government page says the huts give nothing until it is paid. A staffed Luxury Workshop
+   fills its racks with luxury goods (books, cakes, honey bottles, pumpkin pies in turn), 16 items per unit, while the
+   capital is loaded.
 
 ### 15.9 Phase 4 part 2: the huts' government effects (0.71.0-capitals4b, 2026-12-07)
 
@@ -1240,4 +1248,55 @@ names and Scott's review (Q-C8) move to part 5.
   keep the generic names (R-C54).
 - **Tests.** `CapitalHutsTest.everyGovernmentNamesEveryHut`: every government file in the datapack has a key for every
   hut, the Exchequer and a generic row as examples, and the fallback without a government.
+
+### 15.12 Phase 4 part 3: the player Treasury, upkeep, the Treasury's and Exchange's numbers, luxury goods (0.77.0-capitals4c, 2026-12-07)
+
+Built on the Emerald Economy's Phase 1b (its design 2.5 and 20.2: `TreasuryStorage`, dues), agreed with the Economy
+thread before building (2026-12-07). Spec 06's numbers are unchanged.
+
+- **The faction's emeralds live in the Treasury** (6.4, D-C54). `core/TreasuryHutStorage` implements Economy's
+  `TreasuryStorage` (id `treasury_hut`). For a capital with a Treasury hut at level 1 or more, `count` and `take` use
+  the emeralds in the racks the Treasury registered (`IBuilding#getContainers()` without the hut's own position,
+  MineColonies `AbstractBuildingContainer.java:139-144`); the hut block's own inventory never counts (R-C13). A capital
+  without a built Treasury keeps the storage it had (Economy's `WarehouseTreasury`), so nothing changes for a faction
+  until it builds one. Counting checks every rack is in a loaded chunk first (`WarehouseTreasury.countAt`, never loads);
+  taking is the player's Pay button and may load. `CapitalHutKeeper.applySettings` wraps Economy's storage while
+  `capitals.capitalHuts` is on and puts it back when it is off or the server stops. The Treasury building keeps every
+  emerald against courier pickups: a courier takes from a building only what `buildingRequiresCertainAmountOfItem` does
+  not keep (`EntityAIWorkDeliveryman.java:244`, `AbstractBuilding.java:1053-1096`), and `BuildingCapital` adds emeralds
+  to `getRequiredItemsAndAmount` (`AbstractBuilding.java:1105`) for the Treasury. Players (and anyone else who can open
+  the racks) can still take them: the spec's "can be stolen".
+- **Upkeep is charged** (D-C55, retires D-C46). With `economy.enabled`, each dawn's first run adds the huts' upkeep (6.1;
+  `HutEffects.ACTIVE` now includes the Treasury) through `Treasury.upkeep(..., Category.UPKEEP)`, which for a player's
+  faction is a due on the Treasury page, paid by the player; nothing is taken from storage here. `CapitalRecord.hutDay`
+  keeps a second run on the same day from charging again. The faction's upkeep due to the world (one due per category,
+  so it also holds any other upkeep of the faction, R-C56) first owed more than `capitals.hutUpkeepGraceDays` (7) days
+  ago sets every hut's s to 0 at dawn (`HutEffects.unpaid`), the festival is refused, and the page says so. With the
+  Emerald Economy off the upkeep is shown and not charged, as before.
+  *Worked example:* level-1 Envoy Hall 0.10, Treasury 0.05, Luxury Workshop 0.10, Feast Hall 0.05 = 0.30 a day; owed
+  since day 10, the huts still work on day 17 and stop on day 18 until the due is paid.
+- **The Treasury's and the Exchange's numbers** (6.1, D-C56) go into `GovState.capital`: `tax` = 0.02 x L x s
+  (Treasury), `trade` = 0.04 x L x s and `priceDrift` = 0.08 x L x s (Exchange, market governments), `storehouse` = 0.04 x
+  L x s (Exchange of `CapitalHuts.REDISTRIBUTION`: sapa_empire, pharaonic_throne, HB 21.4 and 21.5). Nothing reads them
+  yet: the Emerald Economy reads `tax` and `trade` in its Phase 4a, `storehouse` in 4b, and decides in 2b part 2 how
+  `priceDrift` applies (its message, 2026-12-07). The page shows them as waiting. The Exchange still costs no upkeep
+  until one is read (D-C44). The Treasury does not host the Mint stand-in yet: Economy's Mint is its Phase 4a.
+  *Worked example:* a level-2 Treasury and a level-3 Exchange, each with its one worker: tax + 4%, trade + 12%, price
+  drift 24% smaller; for the Sapa Empire storehouse adequacy + 0.12 instead of trade and drift.
+- **Luxury goods** (6.1, D-C57): the workshop makes 0.5 x L x s units a day (`Effects.luxury`), counted once a day into
+  `CapitalRecord.luxuryCarry` (kept for at most 7 days of output, `HutEffects.luxuryCarry`). Whole units become items
+  of Colony Nations' luxury trade goods (`trade_goods` with resource `luxury`: book, cake, honey bottle, pumpkin pie,
+  in id order, taking turns; `perUnit` 16 items each) in the workshop's racks and hut block, only while all of them are
+  in loaded chunks; what does not fit waits, and the same good continues next time. These are game stand-ins, not the
+  culture's documented crafts (R-C55).
+- **Page rows.** The Treasury's rack count (or a warning when none is registered), tax, trade and storehouse lines,
+  luxury units a day and waiting, upkeep "owed on the Treasury page" (or "not charged while the Emerald Economy is
+  off"), the unpaid warning. Effect texts of the Treasury, Exchange (storehouse form for the two redistribution
+  governments) and Luxury Workshop updated. Config `capitals.hutUpkeepGraceDays` (7, 0..365).
+- **Tests.** `HutEffectsTest` (8): the Treasury and Exchange numbers and the storehouse form, the grace rule, the
+  luxury carry and goods order, the Treasury's upkeep. GameTest 6 gains three stages: a Treasury and a Luxury Workshop
+  pasted at level 1; 5 emeralds in a Treasury rack and 7 in its hut block count 5; a pickup would take none; the Pay
+  path takes 3; the dawn adds exactly the huts' upkeep to the due once a day; tax 0.02 and luxury 0.5 reach the
+  government; a carry of 1.6 units becomes 16 items in the workshop; a due owed past the grace days idles the huts and
+  refuses the festival, and paying it brings them back.
 
