@@ -1,0 +1,19 @@
+{
+  "tradition": "greek",
+  "kind": "festival",
+  "schedule": {
+    "times": 2,
+    "days": 1
+  },
+  "hours": 10,
+  "benefits": {
+    "happiness": 0.2
+  },
+  "costs": {
+    "treasury": -3,
+    "pause": 0.4
+  },
+  "basis": "basis-religion-greek F159 F160 F161 F162",
+  "name": "colonynations.religion.custom.greek_festivals",
+  "desc": "colonynations.religion.custom.greek_festivals.desc"
+}

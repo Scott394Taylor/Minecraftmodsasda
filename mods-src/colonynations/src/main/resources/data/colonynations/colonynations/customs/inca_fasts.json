@@ -1,0 +1,19 @@
+{
+  "tradition": "inca",
+  "kind": "fasting",
+  "schedule": {
+    "times": 2,
+    "days": 3,
+    "offset": -3
+  },
+  "hours": 0,
+  "benefits": {
+    "devotion": 3
+  },
+  "costs": {
+    "happiness": -0.05
+  },
+  "basis": "basis-religion-inca F143 F144",
+  "name": "colonynations.religion.custom.inca_fasts",
+  "desc": "colonynations.religion.custom.inca_fasts.desc"
+}

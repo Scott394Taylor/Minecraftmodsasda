@@ -57,9 +57,12 @@ public final class WorldSim
         // Government Phase 2: the faction's policies (docs/government/design.md section 11).
         // Government Phase 3: the ministers' effectiveness and the council's focus (design section 16).
         // Government Phase 6 part 2: lasting effects of government events (design section 22).
+        // Religion Phase 2b (docs/religion/design.md section 15.3): the state religion's customs kept today (the day's
+        // calendar stands for every day of a catch-up).
+        final com.aexm.colonynations.religion.Customs.TownMods rites = com.aexm.colonynations.religion.Customs.townMods(state, content, nation, s, state.day);
         final double morale = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "morale") + Policies.effect(content, gov, "morale")
             + Ministries.effect(gov, "morale") + com.aexm.colonynations.government.GovEvents.effect(gov, "morale")
-            + Institutions.town(content, nation, s, "morale", state.day);
+            + Institutions.town(content, nation, s, "morale", state.day) + rites.morale();
         // Government Phase 6 (design section 21): a revolution's disorder lowers output for 30 days.
         // Government Phase 7 part 3c (design section 27): the faction's institutions (estates, flood, mines, arsenal, ...).
         // Capitals (spec 08 section 2.1, docs/capitals/design.md 5.1): the capital grows faster (x capitalGrowthBonus);
@@ -69,10 +72,10 @@ public final class WorldSim
         final double growth = capitalFactor == 1.0 ? ownGrowth : (1 + ownGrowth) * capitalFactor - 1;
         final Economy.Mods mods = new Economy.Mods(Policies.effect(content, gov, "production") + Ministries.effect(gov, "production")
             + com.aexm.colonynations.government.Reforms.output(gov, state.day) + com.aexm.colonynations.government.GovEvents.effect(gov, "production")
-            + Institutions.town(content, nation, s, "production", state.day),
+            + Institutions.town(content, nation, s, "production", state.day) + rites.production(),
             Policies.effect(content, gov, "build") + Ministries.effect(gov, "build") + Institutions.town(content, nation, s, "build", state.day),
             Policies.effect(content, gov, "consumption") + Ministries.effect(gov, "consumption")
-                + Institutions.town(content, nation, s, "consumption", state.day),
+                + Institutions.town(content, nation, s, "consumption", state.day) + rites.consumption(),
             growth);
         final double defense = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "defense") + Ministries.effect(gov, "defense");
         // Commanderies: a share of the town's own building defence on top (design section 27).

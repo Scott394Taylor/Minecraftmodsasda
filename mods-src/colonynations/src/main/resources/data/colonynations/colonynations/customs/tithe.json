@@ -1,0 +1,18 @@
+{
+  "tradition": "latin_christianity",
+  "kind": "temple_economy",
+  "schedule": {
+    "daily": true
+  },
+  "hours": 0,
+  "benefits": {
+    "relief": 1
+  },
+  "costs": {
+    "output": -0.02,
+    "income_share": -0.02
+  },
+  "basis": "basis-religion-latin_christianity F13",
+  "name": "colonynations.religion.custom.tithe",
+  "desc": "colonynations.religion.custom.tithe.desc"
+}

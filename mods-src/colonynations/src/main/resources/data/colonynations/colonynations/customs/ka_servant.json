@@ -1,0 +1,17 @@
+{
+  "tradition": "egyptian",
+  "kind": "memorial",
+  "schedule": {
+    "daily": true
+  },
+  "hours": 0,
+  "benefits": {
+    "legitimacy": 0.5
+  },
+  "costs": {
+    "treasury": -1
+  },
+  "basis": "basis-religion-egyptian F115",
+  "name": "colonynations.religion.custom.ka_servant",
+  "desc": "colonynations.religion.custom.ka_servant.desc"
+}

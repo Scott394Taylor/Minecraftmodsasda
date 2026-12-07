@@ -647,7 +647,15 @@ paths:
   (`building_profiles/cn_temple.json` from `religion.py`, D-R30; `BuildPlanner` skips it unless `Temples.plannable`),
   build it from the temple packs (`Materializer.templeBlueprint`, used by `Construction` too) and staff it by
   MineColonies' auto-hiring. Titles via `Temples.clergyTitle` on the panel and in `religion town`; MineColonies' windows
-  keep "Clergy" (D-R29). `gen_temples.py --check` only scans `temples_*` (Outposts owns `walls/`). Next: 2b.
+  keep "Clergy" (D-R29). `gen_temples.py --check` only scans `temples_*` (Outposts owns `walls/`). Merged as PR #69
+  (merge dbe21c1, CI green, 26/26 GameTests).
+- Religion Phase 2b part 1 (0.49.0-religion2b1; religion design section 15): 25 customs (`customs/`, Rule 9, sourced
+  F ids, pilgrimages wait for 5a) on a 120-day year (`religion.yearDays`); pure `religion/Customs` (calendar, m = 0.5 +
+  D/100, paid shares, `Overlap` with festival_calendar/almonry/church_estates: larger applies, `townMods` read by
+  `WorldSim`). `ReligionDay` for AI factions only (D-R32): money through `Treasury` under `Category.RELIGION` (sink
+  `treasury`; `treasury_per_50` and `income_share` paid to town purses), `B_customs`, `GovState.religion` stability
+  (share term + customs) and legitimacy. `CustomsTest` (9, money conserved). D-R31..D-R33, R-R27..R-R29. Next: part 2
+  (D-R1 Mixin, happiness modifier, relief, leisure, `temple_exemption`, player factions, deadlock GameTest).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

@@ -1,0 +1,18 @@
+{
+  "tradition": "islam",
+  "kind": "memorial",
+  "schedule": {
+    "times": 2,
+    "days": 1
+  },
+  "hours": 1,
+  "benefits": {
+    "happiness": 0.05
+  },
+  "costs": {
+    "pause": 0.1
+  },
+  "basis": "basis-religion-islam F228",
+  "name": "colonynations.religion.custom.grave_visits",
+  "desc": "colonynations.religion.custom.grave_visits.desc"
+}

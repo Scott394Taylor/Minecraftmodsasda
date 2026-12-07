@@ -1,0 +1,18 @@
+{
+  "tradition": "classic_maya",
+  "kind": "memorial",
+  "schedule": {
+    "times": 1,
+    "days": 1
+  },
+  "hours": 1,
+  "benefits": {
+    "stability": 1
+  },
+  "costs": {
+    "pause": 0.2
+  },
+  "basis": "basis-religion-classic_maya F185 F186 F187",
+  "name": "colonynations.religion.custom.ancestor_rites",
+  "desc": "colonynations.religion.custom.ancestor_rites.desc"
+}

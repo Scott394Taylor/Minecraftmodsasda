@@ -1,0 +1,17 @@
+{
+  "tradition": "latin_christianity",
+  "kind": "alms",
+  "schedule": {
+    "daily": true
+  },
+  "hours": 0,
+  "benefits": {
+    "relief": 1
+  },
+  "costs": {
+    "treasury_per_50": -1
+  },
+  "basis": "basis-religion-latin_christianity F13 F29 F30 F31",
+  "name": "colonynations.religion.custom.alms",
+  "desc": "colonynations.religion.custom.alms.desc"
+}
