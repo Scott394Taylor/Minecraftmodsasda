@@ -861,7 +861,15 @@ paths:
   within 600 blocks). Saved `ReligionRecord.missions`, `congregations`, `nextId`, `missionsDay`. `ConversionEvent` via
   `Spread.Veto` (per real citizen, per simulated town and day), `CongregationFoundedEvent`. Config `religion.missions*`,
   `congregation*`, `missionReviewDays`, `missionRadius`; admin `religion missions|mission|congregation`. `MissionsTest`
-  (10), GameTests `MissionGameTests` (batch `colonynations_mission`, X 292000). D-R38, R-R37..R-R40. Next: 4b.
+  (10), GameTests `MissionGameTests` (batch `colonynations_mission`, X 292000). D-R38, R-R37..R-R40.
+- Religion Phase 4b (0.68.0-religion4b; religion design section 19): pure `religion/Conquests` (taken settlements by
+  occupation and cession in `ReligionRecord.conquests`; the occupier's religion and policy decide conversions there;
+  `conquest_conversion` 4.0 for 100 days then 2.0, `incorporation` 1.5; risings 0.002 x minority, Stability -5, stop below
+  20%; `communal_autonomy` devotion for protected communities >= 10%) and `religion/ReligionPolicies` (allowed per
+  government, 25 Influence, `Policies.approval(.., "religion_policy")`, half back + 10-day cooldown on rejection, reset on
+  a reform). Occupied towns count as the sender's own for missions. Both institutions `mechanic`. Config
+  `religion.conquest`, `conquestDays`, `policyChangeInfluence`; admin `religion conquests|policy`. `ConquestTest` (10).
+  D-R39, R-R41..R-R43. Next: 5a.
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

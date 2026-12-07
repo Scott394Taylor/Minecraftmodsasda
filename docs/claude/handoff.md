@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.67.0-outposts3b (Outposts Phase 3b, PR #86, merge 386e31e; Capitals Phase 4 part 1, 0.65.0-capitals4a, PR #84, merge 9adf627; Outposts Phase 3a, 0.64.0-outposts3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 3c part 1 (0.70.0-outposts3c1, PR #88, CI pending) | Spec 05 Phase 3c part 2 (the Outpost window and `OutpostViewPayload`), then 4, 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.68.0-religion4b (Religion Phase 4b, PR #85, merge 81c7f72; Outposts Phase 3b, 0.67.0-outposts3b, PR #86, merge 386e31e; Capitals Phase 4 part 1, 0.65.0-capitals4a, PR #84, merge 9adf627; Outposts Phase 3a, 0.64.0-outposts3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 3c part 1 (0.70.0-outposts3c1, PR #88, CI pending) | Spec 05 Phase 3c part 2 (the Outpost window and `OutpostViewPayload`), then 4, 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -504,8 +504,24 @@ check every addon still needs.
   `religion.missions`, `missionDays`, `missionInfluence`, `congregations`, `congregationInfluence`, `congregationEmeralds`,
   `missionReviewDays`, `missionRadius`; commands `religion missions|mission|congregation`. `ReligionService.applySettings`
   now takes the `NationsService`. Tests `MissionsTest` (10; missions step 0.19 to 0.26 ms a day for 60 factions);
-  GameTests `MissionGameTests` (batch `colonynations_mission`, X 292000). D-R38, R-R37..R-R40. Next: Phase 4b (policies
-  with costs and exits, policy changes, conquest, `conquest_conversion`, `communal_autonomy`, example 3).
+  GameTests `MissionGameTests` (batch `colonynations_mission`, X 292000). D-R38, R-R37..R-R40.
+- Religion Phase 4b (0.68.0-religion4b; religion design section 19): pure `religion/Conquests`: taken settlements in
+  `ReligionRecord.conquests` (occupation seen daily from running wars, cession through `Cession.LISTENERS`, first day of
+  the same holder kept, dropped when no longer held), the holder (occupier, else the faction) decides the religion and
+  policy of conversions (`ReligionDay.Conversion` carries them), `conquest_conversion` P_to 4.0 for `conquestDays` (100)
+  then 2.0, `incorporation` 1.5 while held, risings 0.002 x minority a day for 100 days (holder Stability -5 =
+  `Reforms.RISING_SHOCK`, history `FactionEvent.INSTITUTION` a=`conquest_conversion`) stopping below 20% minority,
+  `communal_autonomy` (protected community >= 10% under the minority tax: devotion target as if half served; via
+  `ReligionDay.Service.autonomy`). Pure `religion/ReligionPolicies`: allowed per government (only Monarchy and
+  Ecclesiastical Principality can choose), 25 Influence, `Policies.approval(content, n, "religion_policy")`, rejection
+  refunds half + 10-day `State.policyCooldown`, history `FactionEvent.POLICY` a=`religion.<id>`; a reform resets a
+  policy the new government may not hold. `Missions.common`: a town the sender occupies counts as its own (dervishes in
+  occupied towns, R-R40 closed). Institutions `conquest_conversion` and `communal_autonomy` now `mechanic`
+  (`government.py`, institution-audit, `GovernmentService` shows their effect via `Conquests.INSTITUTIONS`). Config
+  `religion.conquest`, `conquestDays`, `policyChangeInfluence`; commands `religion conquests`, `religion policy <faction>
+  [<policy>]`. `ConquestTest` (10; worked example 3 corrected to 17 Norse x 0.0036). D-R39, R-R41..R-R43. Next: Phase 5a
+  (relations, friction, holy war, incidents, Jarldom conversion event, player state-religion reform, pilgrimages: message
+  Capitals first).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

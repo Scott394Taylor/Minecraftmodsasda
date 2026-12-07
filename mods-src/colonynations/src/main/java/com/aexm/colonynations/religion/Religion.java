@@ -72,6 +72,7 @@ public final class Religion
         minorities = Map.of();
         Spread.reset();
         Missions.reset();
+        Conquests.reset();
     }
 
     /**

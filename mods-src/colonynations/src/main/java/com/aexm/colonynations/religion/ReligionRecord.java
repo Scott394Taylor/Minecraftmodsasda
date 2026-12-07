@@ -31,6 +31,8 @@ public final class ReligionRecord
     public long nextId = 1;
     /** Day the AI factions last reviewed missions (-1: never), so a second run on the same day sends nobody twice. */
     public long missionsDay = -1;
+    /** Phase 4b (design 6.4, 19): settlement id -> who took it, when, and the risings since. */
+    public Map<String, Conquest> conquests = new LinkedHashMap<>();
 
     public static final class Faith
     {
@@ -82,6 +84,23 @@ public final class ReligionRecord
         public java.util.List<String> today = new java.util.ArrayList<>();
         /** Phase 2b (design 15.2): custom id -> share of its money cost paid when it last fell due (missing = 1). */
         public Map<String, Double> paid = new LinkedHashMap<>();
+        /** Phase 4b (design 19.4): the council turned a policy change down; none is heard again before this day. */
+        public long policyCooldown = -1;
+    }
+
+    /**
+     * Phase 4b (design 6.4, 19.1): {@code holder} took {@code settlement} from {@code from} on {@code day}, by occupation
+     * in a war ({@code occupied}) or by a peace term or ultimatum (the settlement is the holder's).
+     */
+    public static final class Conquest
+    {
+        public String settlement;
+        public String holder;
+        public String from;
+        public long day;
+        public boolean occupied;
+        /** Risings rolled under {@code conquest_conversion} (design 6.4). */
+        public int risings;
     }
 
     /** Phase 4a (design 6.2, 18): one missionary sent from {@code from} to {@code target} for days start to end - 1. */
@@ -126,6 +145,9 @@ public final class ReligionRecord
         if (states == null) states = new LinkedHashMap<>();
         if (missions == null) missions = new java.util.ArrayList<>();
         if (congregations == null) congregations = new java.util.ArrayList<>();
+        if (conquests == null) conquests = new LinkedHashMap<>();
+        conquests.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue().holder == null);
+        conquests.forEach((k, c) -> c.settlement = k);
         missions.removeIf(m -> m == null || m.id == null || m.tradition == null || m.faction == null || m.target == null);
         congregations.removeIf(g -> g == null || g.id == null || g.tradition == null || g.faction == null || g.settlement == null);
         if (nextId < 1) nextId = 1;
