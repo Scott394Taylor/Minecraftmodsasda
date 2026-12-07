@@ -1,0 +1,94 @@
+"""Capitals module (spec 08; docs/capitals/design.md): capital-loss bands per government and the module's lang text.
+
+Every band cites Historical Basis section 21.14 (docs/capitals/historical-basis.md, anchor basis-capitals-shock) as
+"basis-capitals-shock C<n>", or for the Sultanate the government's own section ("basis-sultanate S9", reused, not
+reopened). tools/validate_data.py (capital_checks) fails on an anchor or source id that does not exist there. The bands
+are a game reading of the sources (no source quantifies a shock); the multipliers behind them are game balance in the
+config section "capitals".
+"""
+
+# Historical Basis 21.14: government -> (band, basis, fit). "fit" says how well the sources carry the band:
+# supported, partial, game_reading (a labeled reading with no in-period case) or game_rule (no case at all).
+CAPITAL_LOSS = {
+    "monarchy": ("high", "basis-capitals-shock C5", "supported"),
+    "jarldom": ("low", "basis-capitals-shock C62", "game_reading"),
+    "shogunate": ("normal", "basis-capitals-shock C164 C165", "game_rule"),
+    "pharaonic_throne": ("normal", "basis-capitals-shock C138 C139", "game_rule"),
+    "sapa_empire": ("severe", "basis-capitals-shock C213 C214 C215", "partial"),
+    "polis": ("normal", "basis-capitals-shock C135 C136", "partial"),
+    "merchant_republic": ("severe", "basis-capitals-shock C108", "game_reading"),
+    "clan_chiefdom": ("low", "basis-capitals-shock C74", "game_reading"),
+    "holy_lordship": ("high", "basis-capitals-shock C246 C247", "partial"),
+    "ecclesiastical_principality": ("normal", "basis-capitals-shock C29 C30 C31", "partial"),
+    "mining_free_town": ("severe", "basis-capitals-shock C34 C35 C36", "supported"),
+    "military_order_state": ("high", "basis-capitals-shock C40", "supported"),
+    "sultanate": ("high", "basis-sultanate S9", "partial"),
+}
+
+
+def capital_loss(gid):
+    """The government's capitalLoss body for its data file, or None for a government without a band."""
+    if gid not in CAPITAL_LOSS:
+        return None
+    band, basis, fit = CAPITAL_LOSS[gid]
+    return {"band": band, "basis": basis, "fit": fit}
+
+
+CAUSES = {
+    "founded": "founded",
+    "selected": "chosen by the Sovereign",
+    "captured": "captured",
+    "destroyed": "destroyed",
+    "abandoned": "abandoned",
+    "left": "its owner left the faction",
+    "transferred": "capital status moved here",
+    "admin": "set by an admin",
+}
+
+BANDS = {"low": "low", "normal": "normal", "high": "high", "severe": "severe"}
+
+LANG = {
+    # Selection window (design 3.2)
+    "colonynations.capital.select.ok": "%1$s is now the capital of %2$s. It stays the capital until it is lost.",
+    "colonynations.capital.select.confirmed": "%1$s is confirmed as the capital of %2$s. It stays the capital until it is lost.",
+    "colonynations.capital.select.disabled": "Capitals are turned off in this server's settings.",
+    "colonynations.capital.select.no_faction": "You are not in a faction.",
+    "colonynations.capital.select.ai_faction": "That faction is not led by a player.",
+    "colonynations.capital.select.not_sovereign": "Only your faction's Sovereign can choose the capital.",
+    "colonynations.capital.select.closed": "The capital is already confirmed. It changes only when the capital is lost.",
+    "colonynations.capital.select.unknown_settlement": "Your faction has no settlement with that id.",
+    "colonynations.capital.select.not_own": "Choose one of your own settlements in your faction.",
+    "colonynations.capital.select.outpost": "An outpost cannot be chosen as the capital.",
+    "colonynations.capital.select.ruin": "That settlement is in ruins.",
+    "colonynations.capital.select.already_capital": "That settlement is already your capital.",
+    "colonynations.capital.window": "%1$s is your faction's capital. As Sovereign you may make another of your own settlements the capital once in the next %2$s days (/colonynations capital select <id>), or confirm it now (/colonynations capital confirm). Your government's Town Hall level and council seats come from the capital's colony.",
+    "colonynations.capital.selection.open": "open, %1$s change(s) left, %2$s day(s) left",
+    "colonynations.capital.selection.confirmed": "confirmed",
+    # News (design 4.4, 9.4): a political event, no depiction of violence (Rule 1)
+    "colonynations.news.capital.lost": "%1$s lost its capital %2$s (%3$s). Its capital is now %4$s.",
+    "colonynations.news.capital.lost_last": "%1$s lost its capital %2$s (%3$s) and holds no settlement any more.",
+    "colonynations.news.capital.selected": "%1$s made %2$s its capital.",
+    "colonynations.news.capital.set": "%1$s's capital is now %2$s.",
+    "colonynations.news.capital.shock": "Legitimacy %1$s, Stability %2$s (capital loss: %3$s).",
+    "colonynations.news.capital.succession": "Its ruler was taken with the capital; a successor now leads %1$s.",
+    "colonynations.news.capital.footing": "Your government's Town Hall level and council seats now come from %1$s.",
+    # Admin command /colonynations capital ... (design 10.4)
+    "colonynations.command.capital.off": "Capitals are turned off in the server config.",
+    "colonynations.command.capital.info": "%1$s: capital %2$s (%3$s) since day %4$s; selection %5$s; capital-loss band %6$s.",
+    "colonynations.command.capital.next": "  Next in line if it is lost: %1$s",
+    "colonynations.command.capital.none": "%1$s has no capital.",
+    "colonynations.command.capital.history": "  Day %1$s: %2$s, %3$s%4$s",
+    "colonynations.command.capital.by": " (by %1$s)",
+    "colonynations.command.capital.set": "%1$s is now the capital of %2$s.",
+    "colonynations.command.capital.set_failed": "%1$s cannot become the capital of %2$s: it must be one of its standing settlements and not already its capital.",
+    "colonynations.command.capital.nobody": "-",
+}
+
+
+def write(data, lang, write_json):
+    """Writes the module's lang keys (called by gen_content). The bands go into the government files (government.py)."""
+    for cid, text in CAUSES.items():
+        lang[f"colonynations.capital.cause.{cid}"] = text
+    for bid, text in BANDS.items():
+        lang[f"colonynations.capital.band.{bid}"] = text
+    lang.update(LANG)

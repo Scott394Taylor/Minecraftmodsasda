@@ -98,6 +98,11 @@ public final class WorldState
      * each faction's state religion. Record version 1; the schema stays 2 (an additive field, as {@link #outposts}).
      */
     public com.aexm.colonynations.religion.ReligionRecord religion = new com.aexm.colonynations.religion.ReligionRecord();
+    /**
+     * Capitals (spec 08; docs/capitals/design.md section 2): each faction's capital record, by faction id. Record version 1;
+     * the schema stays 2 (an additive field, as {@link #outposts}). A missing record is rebuilt from {@code Nation.capital}.
+     */
+    public java.util.Map<String, com.aexm.colonynations.capital.CapitalRecord> capitals = new java.util.LinkedHashMap<>();
 
     public String newId(final String prefix)
     {

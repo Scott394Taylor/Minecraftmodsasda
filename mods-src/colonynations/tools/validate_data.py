@@ -719,6 +719,44 @@ def religion_checks(mod_dir, data, lang, need):
             need(not bad, f"lang {key}: {bad} (design 11.3: describe, never quote scripture)")
 
 
+def capital_checks(mod_dir, data, lang, need):
+    """Capitals (spec 08; docs/capitals/design.md 4.4): every government has a capital-loss band whose basis names an
+    anchor of Historical Basis section 21 (docs/capitals/historical-basis.md) or of the government's own section, and
+    source ids that this anchor's section cites and the source list holds; lang for every band and history cause."""
+    path = os.path.join(mod_dir, "docs", "capitals", "historical-basis.md")
+    basis = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+    need(basis, "capitals: docs/capitals/historical-basis.md missing")
+    gov_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
+    gov_basis = open(gov_path, encoding="utf-8").read() if os.path.exists(gov_path) else ""
+    sources = set(re.findall(r"^- (C\d+) ", basis, re.M))
+    for gid, g in data["governments"].items():
+        loss = g.get("capitalLoss")
+        need(loss is not None, f"government {gid}: no capitalLoss band (Capitals, Historical Basis 21.14)")
+        if not loss:
+            continue
+        need(f"colonynations.capital.band.{loss['band']}" in lang, f"government {gid}: no lang for band {loss['band']}")
+        parts = loss["basis"].split(" ")
+        anchor, ids = parts[0], parts[1:]
+        if anchor.startswith("basis-capitals"):
+            mark = f'<a id="{anchor}"></a>'
+            need(mark in basis, f"government {gid}: capitalLoss anchor {anchor} not in docs/capitals/historical-basis.md")
+            section = basis.split(mark, 1)[1].split('<a id="basis-', 1)[0].split("\n## Sources", 1)[0] if mark in basis else ""
+            for c in ids:
+                need(c in sources, f"government {gid}: capitalLoss cites {c}, not in section 21's source list")
+                need(re.search(rf"\b{c}\b", section), f"government {gid}: {anchor} does not cite {c}")
+            # The 21.14 table row of this government names the same band.
+            row = [ln for ln in section.splitlines() if ln.startswith(f"| {gid} |")]
+            need(row and f"| {loss['band']} |" in row[0], f"government {gid}: band {loss['band']} differs from its 21.14 row")
+        else:
+            need(anchor == g.get("basis"), f"government {gid}: capitalLoss cites {anchor}, not its own section or section 21")
+            mark = f'<a id="{anchor}"></a>'
+            section = gov_basis.split(mark, 1)[1].split('<a id="basis-', 1)[0] if mark in gov_basis else ""
+            for sid in ids:
+                need(f"\n- {sid} " in section, f"government {gid}: capitalLoss cites {sid}, not a source of {anchor}")
+    for cause in ("founded", "selected", "captured", "destroyed", "abandoned", "left", "transferred", "admin"):
+        need(f"colonynations.capital.cause.{cause}" in lang, f"capitals: no lang for history cause {cause}")
+
+
 def scripture_selftest():
     assert scripture_like("see John 3:16") is not None
     assert scripture_like('he said "one two three four five six seven eight nine ten eleven twelve thirteen"') is not None
@@ -774,6 +812,7 @@ def main(mod_dir):
     outpost_checks(data, lang, need)
     wall_style_checks(mod_dir, data, lang, need)
     religion_checks(mod_dir, data, lang, need)
+    capital_checks(mod_dir, data, lang, need)
     content_rule_checks(data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):
