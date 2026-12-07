@@ -1,0 +1,379 @@
+"""Capitals Phase 3 part 2, generator step 2 (docs/capitals/design.md 8.2): archetypes.
+
+An archetype is the plan of a hut's five levels as grammar parts. It is keyed by government (D-C21) and used only
+where Historical Basis section 21 ("Forms" paragraphs, docs/capitals/historical-basis.md) documents a form for that
+building; every other government uses the hut's `default` archetype, and its codex note says so (no invented history).
+
+What each form takes from its source, and what is a game choice, is in FORMS[...]["basis"] and ["note"]; sizes,
+proportions in blocks, roofs where the source names none, and the order parts are added in are game choices
+(design 15.6). Materials come from the style pack (palettes/), except a documented material named in "materials"
+(used only when MineColonies' own blueprints attest it as a plain full block, blocks.py).
+"""
+
+from grammar import Part
+
+GOVERNMENTS = ("monarchy", "jarldom", "shogunate", "pharaonic_throne", "sapa_empire", "polis", "merchant_republic",
+               "clan_chiefdom", "holy_lordship", "ecclesiastical_principality", "mining_free_town",
+               "military_order_state", "sultanate")
+
+
+# Default (every hut; every government without a documented form) ---------------------------------------------------
+
+def default(hut):
+    big = hut == "palace"
+    living = hut in ("palace", "envoy_hall")
+    hw, hd = (13, 9) if big else (11, 7)
+    sh = 5 if big else 4
+    return [
+        Part("hall", 1, 0, 0, hw, hd, storey_h=sh, roof="gable", door="south", living=living),
+        Part("rear", 2, 0, -6, hw, 7, storey_h=sh, roof="gable", living=living),
+        Part("east", 3, hw - 1, 0, 7, hd, storey_h=sh, roof="gable", living=living),
+        Part("west", 4, -6, 0, 7, hd, storey_h=sh, roof="gable", living=living),
+        Part("tower", 5, hw - 1, -6, 7, 7, storeys=3, storey_h=4, roof="hip"),
+    ]
+
+
+# Palaces (HB 21 "Forms" paragraph of each government) ---------------------------------------------------------------
+
+def monarchy_palace(hut):
+    # Great hall in the "double cube" proportion of Winchester's Great Hall (C18): 17 x 9 cells, walls 9 high.
+    return [
+        Part("hall", 1, 0, 0, 17, 9, storey_h=9, roof="gable", door="south", living=True),
+        Part("chamber", 2, 0, -6, 9, 7, storeys=2, storey_h=4, roof="gable", living=True),
+        Part("service", 3, 16, 0, 7, 9, storey_h=5, roof="gable"),
+        # Keep after the White Tower (C9): a square tower of three storeys.
+        Part("keep", 4, -8, -2, 9, 9, storeys=3, storey_h=5, roof="hip", living=True),
+        Part("range", 5, -8, 6, 9, 7, storey_h=5, roof="gable", living=True),
+    ]
+
+
+def jarldom_palace(hut):
+    # Longhouse after Borg (C70: 83 x 12 m, near 7:1): one hall 7 cells wide that each level lengthens by 8 cells.
+    return [
+        Part("longhouse", 1, 0, 0, 19, 7, roof="gable", door="south", living=True),
+        Part("east1", 2, 18, 0, 9, 7, roof="gable", living=True),
+        Part("west1", 3, -8, 0, 9, 7, roof="gable", living=True),
+        Part("east2", 4, 26, 0, 9, 7, roof="gable", living=True),
+        Part("west2", 5, -16, 0, 9, 7, roof="gable", living=True),
+    ]
+
+
+def shogunate_palace(hut):
+    # Goten hall (Honmaru Goten, C166; its massing is not described: a hip-roofed hall is a game choice) and, at level 4,
+    # a keep of five storeys with a roof at every storey (C166: "a five-story building").
+    return [
+        Part("goten", 1, 0, 0, 17, 11, storey_h=5, roof="hip", door="south", living=True),
+        Part("rear", 2, 0, -8, 17, 9, storey_h=5, roof="hip", living=True),
+        Part("east", 3, 16, -4, 9, 15, storey_h=5, roof="hip", living=True),
+        Part("keep", 4, -8, -8, 9, 9, storeys=5, storey_h=4, roof="tiers"),
+        Part("west", 5, -8, 0, 9, 11, storey_h=5, roof="hip", living=True),
+    ]
+
+
+def sapa_palace(hut):
+    # Royal buildings with "multiple-jammed doors" in a compound of several buildings (C204) around a court (Coricancha,
+    # C210); sizes and the order of the buildings are game choices.
+    return [
+        Part("hall", 1, 5, 0, 15, 7, roof="gable", door="south", jamb=True, living=True),
+        Part("court", 2, 0, 6, 25, 17, kind="yard", gate="south"),
+        Part("west", 3, 2, 10, 7, 9, roof="gable", door="east", jamb=True, living=True),
+        Part("east", 4, 16, 10, 7, 9, roof="gable", door="west", jamb=True, living=True),
+        Part("north", 5, 5, -6, 15, 7, roof="gable", living=True),
+    ]
+
+
+def polis_palace(hut):
+    # No palace (HB 21.6): the civic seat is the Tholos, "Circular building", 18 m across, "one entrance, a cone-shaped
+    # roof and an interior collonade" (C120): 17 cells across, one door. The Bouleuterion's form is UNVERIFIED, so the
+    # buildings added later are neutral halls around an enclosure (game choices).
+    return [
+        Part("tholos", 1, 6, 3, 17, 17, kind="round", roof="cone", door="south", colonnade=True, living=True),
+        Part("enclosure", 2, 0, 0, 29, 23, kind="yard", gate="south"),
+        Part("hall", 3, 4, -8, 21, 9, roof="gable", door="south", living=True),
+        Part("west", 4, -8, 4, 9, 17, roof="gable", door="east", living=True),
+        Part("east", 5, 28, 4, 9, 17, roof="gable", door="west", living=True),
+    ]
+
+
+def merchant_palace(hut):
+    # Doge's Palace (C96): a ground-floor arcade, a diamond pattern on the upper storey; the Great Council chamber in its
+    # proportion (C95: 53 x 25 m, about 2:1) at level 5. Roofs and the other wings are game choices.
+    return [
+        Part("range", 1, 0, 0, 19, 11, storeys=2, storey_h=5, roof="hip", arcade="south", pattern="diamond",
+             living=True),
+        Part("east", 2, 18, 0, 9, 11, storeys=2, storey_h=5, roof="hip", living=True),
+        Part("rear", 3, 0, -8, 19, 9, storey_h=5, roof="hip", living=True),
+        Part("west", 4, -8, 0, 9, 11, storey_h=5, roof="hip", living=True),
+        Part("council", 5, -2, -18, 23, 11, storey_h=7, roof="hip"),
+    ]
+
+
+def clan_palace(hut):
+    # Tower house (C86): "a square tower with a vaulted ground floor and perhaps three upper floors" (four storeys here;
+    # the vault is not modelled) and its bawn, an attached enclosure (C86). The hall and the houses are game choices.
+    return [
+        Part("tower", 1, 0, 0, 9, 9, storeys=4, storey_h=4, roof="gable", door="south", living=True),
+        Part("bawn", 2, -6, 8, 21, 13, kind="yard", gate="south"),
+        Part("hall", 3, 8, 1, 11, 7, roof="gable", living=True),
+        Part("house", 4, 7, 12, 7, 7, roof="gable", door="west", living=True),
+        Part("range", 5, -6, 0, 7, 9, roof="gable", living=True),
+    ]
+
+
+def holy_palace(hut):
+    # Classic palace (S1): "a large upper frontal platform accessed by broad stairs", "small interior spaces"; roofs
+    # "upon which pierced crestings emphasized its height" (C236). Flat roofs stand in for the vaults (game choice).
+    return [
+        Part("platform", 1, 0, 0, 23, 15, kind="platform", storey_h=3, door="south", windows=7),
+        Part("b1", 1, 6, 1, 11, 7, y=2, roof="flat", crest=True, door="south", living=True),
+        Part("b2", 2, 0, 1, 7, 7, y=2, roof="flat", door="south", living=True),
+        Part("b3", 3, 16, 1, 7, 7, y=2, roof="flat", door="south", living=True),
+        Part("b4", 4, 0, 9, 7, 5, y=2, roof="flat", door="east", living=True),
+        Part("b5", 5, 16, 9, 7, 5, y=2, roof="flat", door="west", living=True),
+    ]
+
+
+def ecclesiastical_palace(hut):
+    # Marienberg (C24): a hill castle with a tall keep, "the well house with a cistern" and the round Marienkapelle.
+    # The hall, the court and the order of the parts are game choices.
+    return [
+        Part("hall", 1, 0, 0, 15, 9, storey_h=5, roof="gable", door="south", living=True),
+        Part("court", 2, -2, 8, 19, 15, kind="yard", gate="south"),
+        Part("wellhouse", 3, 1, 14, 7, 7, roof="gable", door="east", well=True),
+        Part("keep", 4, 14, 0, 9, 9, storeys=4, storey_h=5, roof="hip", living=True),
+        Part("chapel", 5, -10, 0, 9, 9, kind="round", roof="cone", door="south"),
+    ]
+
+
+def mining_palace(hut):
+    # Italian Court (C35): "a two-storey, four-winged building with an elongated inner courtyard", an east wing with a
+    # tower. The south side is the court wall with its gate (the grammar has no gate passage; game choice).
+    return [
+        Part("north", 1, 0, 0, 23, 9, storeys=2, storey_h=4, roof="gable", door="south", living=True),
+        Part("court", 2, 0, 8, 23, 13, kind="yard", gate="south"),
+        Part("west", 3, 0, 8, 7, 13, storeys=2, storey_h=4, roof="gable", door="east", living=True),
+        Part("east", 4, 16, 8, 7, 13, storeys=2, storey_h=4, roof="gable", door="west", living=True),
+        Part("tower", 5, 22, 8, 5, 5, storeys=4, storey_h=4, roof="hip"),
+    ]
+
+
+def military_palace(hut):
+    # Marienburg (C41): a brick castle; the High Castle's quadrilateral of ranges round a court; the Grand Master's
+    # Palace "modelled on a residential keep" (C40); the Dansker tower (C41; its bridge is not modelled).
+    return [
+        Part("north", 1, 0, 0, 23, 9, storeys=2, storey_h=4, roof="gable", door="south", living=True),
+        Part("court", 2, 0, 8, 23, 15, kind="yard", gate="south"),
+        Part("west", 3, 0, 8, 7, 15, roof="gable", door="east", living=True),
+        Part("east", 3, 16, 8, 7, 15, roof="gable", door="west", living=True),
+        Part("masters", 4, 22, 0, 9, 9, storeys=3, storey_h=5, roof="hip", living=True),
+        Part("dansker", 5, -4, 2, 5, 5, storeys=4, storey_h=4, roof="hip"),
+    ]
+
+
+def sultanate_palace(hut):
+    # Topkapi (C149, S7): the council chamber "under the dome" in the Second Court; buildings round two courts; the
+    # First Court entered through the Imperial Gate. The ranges are game choices.
+    return [
+        Part("divan", 1, 0, 0, 11, 11, storey_h=5, roof="dome", door="south", living=True),
+        Part("second", 2, -6, 10, 23, 17, kind="yard", gate="south"),
+        Part("west", 3, -6, 10, 7, 17, roof="gable", door="east", living=True),
+        Part("east", 4, 10, 10, 7, 17, roof="gable", door="west", living=True),
+        Part("first", 5, -6, 26, 23, 15, kind="yard", gate="south"),
+    ]
+
+
+# Other huts with a documented form ---------------------------------------------------------------------------------
+
+def sultanate_envoy(hut):
+    # Envoys were received at the Divan (HB 21.13), whose chamber is "under the dome" (S7).
+    return [
+        Part("chamber", 1, 0, 0, 11, 11, storey_h=5, roof="dome", door="south", living=True),
+        Part("rear", 2, 0, -6, 11, 7, roof="gable", living=True),
+        Part("east", 3, 10, 0, 7, 11, roof="gable", living=True),
+        Part("west", 4, -6, 0, 7, 11, roof="gable", living=True),
+        Part("lodging", 5, 10, -6, 7, 7, storeys=2, storey_h=4, roof="hip", living=True),
+    ]
+
+
+def sapa_exchange(hut):
+    # Qollqa (C197): walls of stones set in mud mortar, roofs of wood and straw, round and rectangular plans.
+    return [
+        Part("store", 1, 0, 0, 11, 7, roof="gable", door="south"),
+        Part("yard", 2, -2, 6, 15, 13, kind="yard", gate="south"),
+        Part("qollqa1", 3, 0, 9, 5, 5, kind="round", roof="cone", door="east", items=False),
+        Part("qollqa2", 4, 8, 9, 5, 5, kind="round", roof="cone", door="west", items=False),
+        Part("store2", 5, 0, -6, 11, 7, roof="gable"),
+    ]
+
+
+def pharaonic_exchange(hut):
+    # Giza (C146): buildings of "timbers and mudbricks"; "ten massive Old Kingdom grain silos at the Royal Administrative
+    # Building" (four round silos here; their domed tops are a game choice).
+    return [
+        Part("admin", 1, 0, 0, 13, 9, roof="flat", door="south"),
+        Part("yard", 2, -2, 8, 17, 13, kind="yard", gate="south"),
+        Part("silo1", 3, 0, 11, 5, 5, kind="round", roof="dome", door="east", items=False),
+        Part("silo2", 3, 8, 11, 5, 5, kind="round", roof="dome", door="west", items=False),
+        Part("silo3", 4, -8, 0, 5, 5, kind="round", roof="dome", door="south", items=False),
+        Part("silo4", 5, 14, 0, 5, 5, kind="round", roof="dome", door="south", items=False),
+    ]
+
+
+def merchant_exchange(hut):
+    # Fondaco dei Tedeschi before 1505 (C102): many rooms on two floors (56 in the source); ranges of two storeys round
+    # a court here, the rooms undivided (game choice).
+    return [
+        Part("range", 1, 0, 0, 15, 9, storeys=2, storey_h=4, roof="hip", door="south"),
+        Part("court", 2, 0, 8, 15, 15, kind="yard", gate="south"),
+        Part("west", 3, 0, 8, 7, 15, storeys=2, storey_h=4, roof="hip", door="east"),
+        Part("east", 4, 8, 8, 7, 15, storeys=2, storey_h=4, roof="hip", door="west"),
+        Part("rear", 5, 0, -6, 15, 7, storeys=2, storey_h=4, roof="hip"),
+    ]
+
+
+def sultanate_exchange(hut):
+    # Bedesten (C154): "a brick dome sitting on 8 pedestals". Shop rows round a court are a game choice.
+    return [
+        Part("bedesten", 1, 0, 0, 13, 13, storey_h=5, roof="dome", door="south", colonnade=True),
+        Part("court", 2, -4, 12, 21, 11, kind="yard", gate="south"),
+        Part("row_w", 3, -4, 12, 7, 11, roof="gable", door="east"),
+        Part("row_e", 4, 10, 12, 7, 11, roof="gable", door="west"),
+        Part("bay", 5, 12, 0, 9, 13, storey_h=5, roof="dome"),
+    ]
+
+
+def holy_exchange(hut):
+    # Markets (C230): open plazas lined with "single-room arcade-like buildings".
+    return [
+        Part("hall1", 1, 0, 0, 11, 9, roof="flat", arcade="south"),
+        Part("plaza", 2, -2, 8, 19, 13, kind="yard", wall_h=0),
+        Part("hall2", 3, -10, 9, 9, 11, roof="flat", arcade="east"),
+        Part("hall3", 4, 16, 9, 9, 11, roof="flat", arcade="west"),
+        Part("hall4", 5, 12, 0, 9, 9, roof="flat", arcade="south"),
+    ]
+
+
+def clan_feast(hut):
+    # Feast (C91): "a temporary town of wattled huts" beside the castle, one street per profession: a hall, a street
+    # and small huts along it (sizes are game choices).
+    return [
+        Part("hall", 1, 0, 0, 13, 7, roof="gable", door="south"),
+        Part("street", 2, -2, 6, 17, 9, kind="yard", wall_h=0),
+        Part("hut1", 3, -2, 10, 5, 5, roof="gable", door="north"),
+        Part("hut2", 3, 4, 10, 5, 5, roof="gable", door="north"),
+        Part("hut3", 4, 10, 10, 5, 5, roof="gable", door="north"),
+        Part("hut4", 5, 16, 10, 5, 5, roof="gable", door="north"),
+    ]
+
+
+def shogunate_feast(hut):
+    # Hama Goten (C195): a villa where "a large pond was constructed"; the pavilions are game choices.
+    return [
+        Part("villa", 1, 0, 0, 13, 9, storey_h=4, roof="hip", door="south"),
+        Part("garden", 2, -4, 8, 21, 17, kind="yard", gate="south"),
+        Part("pond", 3, 0, 12, 9, 7, kind="pond"),
+        Part("pavilion", 4, 10, 12, 7, 7, roof="hip", door="west"),
+        Part("pond2", 5, 1, 19, 13, 5, kind="pond"),
+    ]
+
+
+def _form(build, basis, note, materials=None):
+    out = {"build": build, "basis": basis, "note": note}
+    if materials:
+        out["materials"] = materials
+    return out
+
+
+FORMS = {
+    ("default", "palace"): _form(default, None, "No form documented for this government's seat; a neutral hall that "
+                                                "grows by rooms and wings, with a tower at level 5 (game choices)."),
+    ("monarchy", "palace"): _form(monarchy_palace, ["C18", "C9"],
+                                  "Great hall in Winchester's double-cube proportion (C18); a square keep of three "
+                                  "storeys after the White Tower (C9). Chamber, service wing and range: game choices."),
+    ("jarldom", "palace"): _form(jarldom_palace, ["C70"],
+                                 "Chieftain's longhouse after Borg (C70), lengthened at each level toward its 7:1 "
+                                 "proportion; the outer turf wall (C69) is not modelled."),
+    ("shogunate", "palace"): _form(shogunate_palace, ["C166"],
+                                   "Goten hall (C166; massing not described, hip roofs a game choice) with a keep of "
+                                   "five storeys (C166) at level 4."),
+    ("sapa_empire", "palace"): _form(sapa_palace, ["C204", "C210"],
+                                     "Compound of buildings with framed (multiple-jamb) doors (C204) round a court "
+                                     "(C210). Sizes and order: game choices."),
+    ("polis", "palace"): _form(polis_palace, ["C120", "C115"],
+                               "The Tholos (C120): round, 17 cells across, one door, cone roof, inner colonnade. The "
+                               "Bouleuterion's form is UNVERIFIED, so the later halls are neutral (game choices)."),
+    ("merchant_republic", "palace"): _form(merchant_palace, ["C96", "C95"],
+                                           "Doge's Palace: ground-floor arcade and diamond-patterned upper storey "
+                                           "(C96); a council chamber in the Great Council hall's 2:1 proportion (C95). "
+                                           "Other wings: game choices."),
+    ("clan_chiefdom", "palace"): _form(clan_palace, ["C86"],
+                                       "Tower house of four storeys (C86, 'perhaps three upper floors') with its bawn "
+                                       "(C86). Hall, house and range: game choices."),
+    ("holy_lordship", "palace"): _form(holy_palace, ["S1", "C236"],
+                                       "Raised platform with broad stairs and small rooms (S1); pierced roof crest "
+                                       "(C236). Flat roofs stand in for vaults (game choice)."),
+    ("ecclesiastical_principality", "palace"): _form(ecclesiastical_palace, ["C24"],
+                                                     "Marienberg (C24): well house, tall keep and a round chapel; hall "
+                                                     "and court are game choices."),
+    ("mining_free_town", "palace"): _form(mining_palace, ["C35"],
+                                          "Italian Court (C35): two-storey wings round an elongated court, a tower by "
+                                          "the east wing; the south side is a wall with a gate (game choice)."),
+    ("military_order_state", "palace"): _form(military_palace, ["C41", "C40"],
+                                              "Brick castle (C41): ranges round a court, the Grand Master's residential "
+                                              "keep (C40), the Dansker tower (C41).",
+                                              {"wall": "minecraft:bricks"}),
+    ("sultanate", "palace"): _form(sultanate_palace, ["C149", "S7"],
+                                   "Topkapi: the domed council chamber (S7), buildings round two courts, the First "
+                                   "Court with its gate (C149). Ranges: game choices."),
+    ("sultanate", "envoy_hall"): _form(sultanate_envoy, ["S7"],
+                                       "Envoys were received at the Divan, whose chamber is under a dome (S7); the rest "
+                                       "is the neutral growth."),
+    ("sapa_empire", "exchange"): _form(sapa_exchange, ["C197"],
+                                       "Qollqa storehouses (C197): stone walls, straw roofs (hay blocks stand in for "
+                                       "thatch), round and rectangular plans.",
+                                       {"wall": "minecraft:cobblestone", "roof": "minecraft:hay_block"}),
+    ("pharaonic_throne", "exchange"): _form(pharaonic_exchange, ["C146"],
+                                            "Administrative building of mud brick with round grain silos (C146; ten in "
+                                            "the source, four here).", {"wall": "minecraft:mud_bricks"}),
+    ("merchant_republic", "exchange"): _form(merchant_exchange, ["C102"],
+                                             "Fondaco: many rooms on two floors (C102); the court and the undivided "
+                                             "rooms are game choices."),
+    ("sultanate", "exchange"): _form(sultanate_exchange, ["C154"],
+                                     "Bedesten: a brick dome on eight piers (C154). Shop rows: game choices.",
+                                     {"roof": "minecraft:bricks"}),
+    ("holy_lordship", "exchange"): _form(holy_exchange, ["C230"],
+                                         "Market plaza lined with single-room arcaded buildings (C230)."),
+    ("clan_chiefdom", "feast_hall"): _form(clan_feast, ["C91"],
+                                           "A hall with a street of small huts beside it, after the feast town of "
+                                           "wattled huts (C91)."),
+    ("shogunate", "feast_hall"): _form(shogunate_feast, ["C195"],
+                                       "Hama Goten (C195): a villa by a large pond; the pavilion is a game choice."),
+}
+for _hut in ("envoy_hall", "treasury", "exchange", "luxury_workshop", "feast_hall"):
+    FORMS[("default", _hut)] = _form(default, None, "Neutral hall that grows by rooms and wings (game choices).")
+
+
+def forms_of(hut):
+    """Form ids with an archetype for this hut, default first."""
+    out = ["default"] + sorted(f for (f, h) in FORMS if h == hut and f != "default")
+    return out
+
+
+def form_for(government, hut):
+    return government if (government, hut) in FORMS else "default"
+
+
+def parts(form, hut):
+    return FORMS[(form, hut)]["build"](hut)
+
+
+def materials(form, hut):
+    return FORMS[(form, hut)].get("materials", {})
+
+
+def main_part(parts_list):
+    """The part that holds the hut: the first level-1 building with a door or an arcade."""
+    for p in parts_list:
+        if p.level == 1 and p.kind in ("box", "round") and (p.door or p.arcade):
+            return p
+    raise ValueError("no main part")
