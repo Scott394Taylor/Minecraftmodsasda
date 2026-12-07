@@ -559,8 +559,8 @@ paths:
   cell away rarely reached), R-O32 (fences read rough), R-O33 (`getBlockEntitiesPos` checked only by the CI compile).
   D-O47 (after the first CI run: a 2-cell pond and stacked chests trapped the single-cell climb at cost 3041.1): the
   climb also tries taking in a whole 4-connected patch of forbidden cells (plus holes) as one change.
-- Outposts Phase 2b part 1 (0.46.0-outposts2b1, PR pending; branch `claude/project-thread-y3grm8`, commit f36bf0d on
-  main 5b2dbc1; 0.44.0 Religion 2a PR #69 and 0.45.0 Capitals 1 PR #70 are reserved): wall content and pure build rules,
+- Outposts Phase 2b part 1 (0.48.0-outposts2b1, PR pending; branch `claude/project-thread-y3grm8`, commit f36bf0d on
+  main 5b2dbc1; 0.44.0 to 0.47.0 went to Religion 2a and Capitals 1): wall content and pure build rules,
   no block placed; as-built notes in outposts design 7.6 to 7.8, 12.2, 14, 17, 18. Jar pack "Colony Nations Walls" at
   `blueprints/colonynations/walls/` (62 files: 4 styles generic/valeborn/northfolk/stonehold x 2 levels palisade/stone x
   7 pieces + `<style>/towers/tower.blueprint`) from `tools/blueprints/gen_walls.py` (deterministic, `--check|--paths`,
@@ -675,5 +675,13 @@ paths:
   `CapitalLostEvent`, `CapitalTransferredEvent`. Tests `CapitalsTest` (15), pure suite 581/581 after merging main (Outposts 2a, Religion 2a); GameTests
   `CapitalGameTests` (batch `colonynations_capital`, X 296000 Z 60000). New D-C25, D-C26; R-C18 and R-C24 resolved.
   Next: Phase 1 part 2 (crown marks, selection in the Faction panel, clickable news).
+- Capital Settlements (spec 08) Phase 1 part 2 (0.47.0-capitals1b; capitals design section 15.2): own 8x8 crown glyph
+  (`tools/art/crown.py` -> `textures/font/crown.png`, font `colonynations:icons` U+E000, `CapitalService.crown()`), shown
+  on the Faction panel's capital line, in a short row under the capital in the settlements tab and on the capital's Town
+  Hall Government page (only in short rows: `WindowNations.fit` flattens rows longer than three lines, R-C40). Own
+  faction's Settlements tab: the Sovereign's "Make capital" / "Confirm" while the window is open (panel actions
+  `cap:select:<id>`, `cap:confirm`, D-C27). Capital news ends with "[Show]" -> `/colonynations capital show <faction>` ->
+  `OpenFactionPanelPayload` -> the client opens the Faction panel on that faction's settlements. GameTest 6
+  `theFactionPanelOffersTheCapitalChoice`. Next: Phase 2 (capture and cession; message Outposts before `cede_settlement`).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

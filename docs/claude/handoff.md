@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.41.0-economy1a (Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 2b part 1 (0.46.0-outposts2b1, PR pending) | Spec 05 Phase 2b part 2 to 5b, then 08 in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.41.0-economy1a (Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 2b part 1 (0.48.0-outposts2b1, PR pending) | Spec 05 Phase 2b part 2 to 5b, then 08 in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -332,8 +332,8 @@ check every addon still needs.
   tower slots, command `/colonynations outpost wall <id> [replan]`. `wall_styles/` moved to Phase 2b (D-O46).
   `WallPlannerTest` (20, design 7.5 exactly), `WallSiteTest` (7); pure suite 541 of 541. D-O41 to D-O46, R-O30 to R-O33.
   GameTest `OutpostWallGameTests`: plan ok, 38 loop cells, cost 51.4, 2 changes; gate at z 40008..40012 facing west.
-- PR pending: Outposts Phase 2b part 1 (0.46.0-outposts2b1; 0.44.0 and 0.45.0 are reserved by Religion 2a PR #69 and
-  Capitals 1 PR #70). Wall content and pure build rules, no block placed yet: the jar structure pack "Colony Nations
+- PR pending: Outposts Phase 2b part 1 (0.48.0-outposts2b1; 0.44.0 to 0.47.0 went to Religion 2a and
+  Capitals 1). Wall content and pure build rules, no block placed yet: the jar structure pack "Colony Nations
   Walls" (62 generated segment blueprints, 4 styles), `wall_styles/` data, `outpost_rules` wall fees and defense, pure
   `outpost/wall/WallBuild` (levels, build order, cost, rating, simulated day), two new lines in `outpost wall <id>`.
   `WallBuildTest` 7 of 7; pure suite 563 of 563; CI pending. D-O48 to D-O53, R-O34 to R-O36. Part 2 (work orders,
@@ -439,6 +439,14 @@ check every addon still needs.
   `CapitalLostEvent`, `CapitalTransferredEvent`. Tests `CapitalsTest` (15), pure suite 581/581 after merging main (Outposts 2a, Religion 2a); GameTests
   `CapitalGameTests` (batch `colonynations_capital`, X 296000 Z 60000). New D-C25, D-C26; R-C18 and R-C24 resolved.
   Next: Phase 1 part 2 (crown marks, selection in the Faction panel, clickable news).
+- Capital Settlements (spec 08) Phase 1 part 2 (0.47.0-capitals1b; capitals design section 15.2): own 8x8 crown glyph
+  (`tools/art/crown.py` -> `textures/font/crown.png`, font `colonynations:icons` U+E000, `CapitalService.crown()`), shown
+  on the Faction panel's capital line, in a short row under the capital in the settlements tab and on the capital's Town
+  Hall Government page (only in short rows: `WindowNations.fit` flattens rows longer than three lines, R-C40). Own
+  faction's Settlements tab: the Sovereign's "Make capital" / "Confirm" while the window is open (panel actions
+  `cap:select:<id>`, `cap:confirm`, D-C27). Capital news ends with "[Show]" -> `/colonynations capital show <faction>` ->
+  `OpenFactionPanelPayload` -> the client opens the Faction panel on that faction's settlements. GameTest 6
+  `theFactionPanelOffersTheCapitalChoice`. Next: Phase 2 (capture and cession; message Outposts before `cede_settlement`).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability
