@@ -434,6 +434,9 @@ public final class TradeGameTests
             note("market page x4: " + view.right().size() + " rows, " + bytes + " bytes; board: "
                 + dip.view(player, home.getID(), dim, "board").right().size() + " rows");
 
+            // 6b. Emerald Economy Phase 2a part 2 (docs/economy/design.md 3.4, 8.2): barter between two barter modes.
+            barter(svc, state, content, player, self, ai, home, town, dim);
+
             // 7. Embargo.
             dip.adminSet(player, self, ai, -100.0, 0.0);
             svc.advanceDays(1);
@@ -499,6 +502,84 @@ public final class TradeGameTests
             advance(svc, 2);
             check(store.count(emerald) == racks1 + 7, "a delivery arrived twice: " + store.count(emerald));
             note("economy: 7 emeralds paid to the faction arrived once in the warehouse");
+        }
+
+        /**
+         * Spec 06 GameTest "Barter valuation is symmetric": the player's faction and the town's both barter, so the market
+         * offers swaps valued by the shared table; a swap takes the player's goods from the warehouse at once and the
+         * town's from its stock, moves no emeralds, and the town's goods arrive by caravan. The valuation gives the same
+         * verdict whichever side offers. The governments are set for the swap only and put back before any day passes.
+         */
+        private void barter(final NationsService svc, final WorldState state, final Content content, final ServerPlayer player, final Nation self,
+                            final Nation ai, final IColony home, final Settlement town, final ResourceLocation dim)
+        {
+            final DiplomacyService dip = svc.diplomacy();
+            final WarehouseStore store = svc.trade().warehouse(home);
+            final String selfGov = self.government;
+            final String aiGov = ai.government;
+            self.government = "jarldom";
+            ai.government = "clan_chiefdom";
+            final Caravan in;
+            final com.aexm.colonynations.economy.barter.BarterOffers.Offer offer;
+            final int iron0;
+            try
+            {
+                town.setStock(Resource.ORE, Math.max(town.stock(Resource.ORE), 60));
+                Market.refresh(town, Resource.ORE);
+                // Room for the cod (9 food units).
+                town.setStock(Resource.FOOD, Math.min(town.stock(Resource.FOOD), Math.max(0, com.aexm.colonynations.sim.Economy.storageCap(town) - 20)));
+                Market.refresh(town, Resource.FOOD);
+                store.insert(new ItemStack(Items.COD, 64));
+                store.insert(new ItemStack(Items.COD, 64));
+                store.insert(new ItemStack(Items.COD, 64));
+                NationsViewPayload view = dip.view(player, home.getID(), dim, "market:" + town.id + ":1");
+                check(actions(view.right()).stream().anyMatch(a -> a.startsWith("barter:" + town.id + ":")), "the market offers no barter: "
+                    + actions(view.right()));
+                final com.aexm.colonynations.economy.barter.Valuation table = com.aexm.colonynations.economy.barter.Valuation.of(content);
+                offer = com.aexm.colonynations.economy.barter.BarterOffers.offer(content, table,
+                    com.aexm.colonynations.economy.barter.Barter.rules(content), town, svc.trade().warehouseGoods(store), 1, "iron_ingot", "cod");
+                check(offer != null && offer.giveItems() == 144 && offer.wantItems() == 16, "the iron for cod swap is " + offer);
+                final int cod0 = store.count(new ItemStack(Items.COD));
+                iron0 = store.count(new ItemStack(Items.IRON_INGOT));
+                final double ore0 = town.stock(Resource.ORE);
+                final double purse0 = town.purse;
+                final int emeralds0 = store.count(new ItemStack(Items.EMERALD));
+                final List<Caravan> before = List.copyOf(caravans(state, self));
+                final String said = dip.view(player, home.getID(), dim, "barter:" + town.id + ":iron_ingot:cod:1").status().getString();
+                check(store.count(new ItemStack(Items.COD)) == cod0 - 144, "the swap took " + (cod0 - store.count(new ItemStack(Items.COD)))
+                    + " cod: " + said);
+                check(Math.abs(town.stock(Resource.ORE) - (ore0 - 1)) < 1e-6, "the town's ore went from " + ore0 + " to " + town.stock(Resource.ORE));
+                check(town.purse == purse0 && store.count(new ItemStack(Items.EMERALD)) == emeralds0, "emeralds moved in a barter");
+                final List<Caravan> fresh = caravans(state, self).stream().filter(c -> !before.contains(c)
+                    || c.cargo.stream().anyMatch(k -> "iron_ingot".equals(k.good) || "cod".equals(k.good))).toList();
+                in = fresh.stream().filter(c -> c.kind == Caravan.Kind.BUY && c.cargo.stream().anyMatch(k -> "iron_ingot".equals(k.good) && k.count >= 16))
+                    .findFirst().orElse(null);
+                check(in != null, "no caravan brings the iron");
+                check(fresh.stream().anyMatch(c -> c.kind == Caravan.Kind.SELL && c.cargo.stream().anyMatch(k -> "cod".equals(k.good) && k.count >= 144)),
+                    "no caravan takes the cod");
+                // Symmetry: the same bundles judged from either side give the same verdict and gap.
+                final java.util.Map<String, Integer> cod = java.util.Map.of("minecraft:cod", 144);
+                final java.util.Map<String, Integer> iron = java.util.Map.of("minecraft:iron_ingot", 16);
+                final var ab = com.aexm.colonynations.economy.barter.Barter.judge(table, com.aexm.colonynations.economy.barter.Barter.rules(content),
+                    cod, iron, false);
+                final var ba = com.aexm.colonynations.economy.barter.Barter.judge(table, com.aexm.colonynations.economy.barter.Barter.rules(content),
+                    iron, cod, false);
+                check(ab.fair() && ba.fair() && Math.abs(ab.gap() - ba.gap()) < 1e-9, "the valuation is not symmetric: " + ab + " / " + ba);
+                note("barter: " + said);
+            }
+            finally
+            {
+                self.government = selfGov;
+                ai.government = aiGov;
+            }
+            in.lost = false;
+            for (int i = 0; i < 12 && state.caravans.contains(in); i++)
+            {
+                in.lost = false;
+                svc.advanceDays(1);
+            }
+            check(store.count(new ItemStack(Items.IRON_INGOT)) >= iron0 + 16, "the iron did not arrive: " + store.count(new ItemStack(Items.IRON_INGOT)));
+            note("barter: 16 iron ingots arrived for 144 cod; no emeralds moved");
         }
 
         private static List<Caravan> caravans(final WorldState state, final Nation self)

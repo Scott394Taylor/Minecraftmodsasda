@@ -181,6 +181,11 @@ public final class EconomyService
     {
         final WorldState state = svc.state();
         final EconomyDay.Result r = EconomyDay.dawn(state, state.day);
+        // Phase 2a (design 7.4): reforms start a change of exchange mode.
+        for (final String f : com.aexm.colonynations.economy.mode.ExchangeModes.dawn(state, svc.content(), state.day))
+        {
+            ColonyNations.LOGGER.info("Colony Nations economy: faction {} changes its exchange mode from day {}", f, state.day);
+        }
         deliver(svc, state.day);
         for (final String f : r.writtenOff())
         {

@@ -87,3 +87,24 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
   after 30 days the creditor gains a grievance (casus belli "broken_treaty") and opinion -10. Not built until checked
   against the spec's war and diplomacy rules.
 
+
+## Added in Phase 2a
+
+- **D-E15 Resource unit value from a reference item.** Design 8.1 said a unit is worth 16 x the median value of the
+  resource's goods. Built instead: 16 x the value of one reference item per resource (the goods joint projects always
+  used), because the medians would have made every joint project cost 2 to 5.4 times as many items. Reversible by
+  changing `resources` in `valuations/default.json` (generated from `tools/textgen/economy.py`).
+- **D-E16 Phase 2a in two parts.** Part 1 (data, rules, transition) and part 2 (in-game barter, Economy tab,
+  deliveries); both were ready together and ship in one PR.
+- **D-E17 The two institutions move to the phases that build what they act on.** `no_internal_market` (Sapa) stops
+  Market hut stalls, so it lands with the Market hut in Phase 2b, together with the GameTest "The Sapa Empire never
+  runs an internal market"; `ration_economy` (Pharaonic) makes wages the storehouse's ration issue, so it lands with
+  the storehouses in Phase 4b. Their exchange modes (redistribution, rations) are in the data from 2a part 1.
+- **R-E17 A datapack government without an exchange mode runs the coin mode.** The validator refuses this for the
+  shipped data; another datapack's government is not checked. Logged as a game default, no historical claim.
+- **R-E18 Money paid to a faction id that is not in the world state is lost.** `MoneyLedger.transfer` to a faction
+  account whose nation is missing books the transfer but no balance holds it (found by the government GameTest, whose
+  test faction was not registered). No live flow pays a missing faction; a check that refuses such a transfer is a
+  candidate for Phase 5's soak.
+- **R-E19 Barter ignores standing prices.** Swaps are valued by the shared table only (design 8.2), while sales carry
+  the standing and agreement multipliers. A player at Cordial gets the same swap as one at Neutral. Left as designed.

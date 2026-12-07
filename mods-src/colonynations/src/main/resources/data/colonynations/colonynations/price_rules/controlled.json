@@ -1,0 +1,11 @@
+{
+  "barterFriction": 0.1,
+  "weighedFriction": 0.02,
+  "epsilon": 0.6,
+  "floor": 0.5,
+  "ceiling": 2.0,
+  "foodCeiling": 1.25,
+  "coverDays": 7,
+  "historyDays": 30,
+  "spikeRatio": 1.5
+}
