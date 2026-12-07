@@ -42,6 +42,10 @@
           "days": 1
         },
         {
+          "type": "rite",
+          "rite": "funeral"
+        },
+        {
           "type": "reputation",
           "profile": "merciful",
           "add": 2

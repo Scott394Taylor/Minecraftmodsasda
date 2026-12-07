@@ -110,7 +110,9 @@ EVENTS = {
              "effects": [{"type": "scale_mood", "id": "grief", "targets": ["a", "kin"], "scale": 0.5},
                          stat("loyalty", **{"from": ["a"], "to": "leader", "add": 8}),
                          happy(["colony"], 2, 3, "funeral"),
-                         {"type": "work_speed", "targets": ["colony"], "percent": -10, "days": 1}]},
+                         {"type": "work_speed", "targets": ["colony"], "percent": -10, "days": 1},
+                         # Phase 5: clergy of the dead citizen's faith lead it where their tradition's sources say so.
+                         {"type": "rite", "rite": "funeral"}]},
             {"id": "leave",
              "effects": [{"type": "scale_mood", "id": "grief", "targets": ["a"], "scale": 0.7},
                          {"type": "leave_day", "targets": ["a"], "days": 3}]},
@@ -126,7 +128,7 @@ EVENTS = {
         ]}, {
         "title": "A colony in mourning",
         "text": "{x} has died. {a} is grieving and the colony looks to you.",
-        "funeral": ("Hold a funeral", "Grief is halved, {a} +8 Loyalty, colony +2 happiness for 3 days. Everyone works slower for a day."),
+        "funeral": ("Hold a funeral", "Grief is halved, {a} +8 Loyalty, colony +2 happiness for 3 days. Everyone works slower for a day. Clergy of {x}'s faith lead it where their tradition has that rite."),
         "leave": ("Grant 3 days of leave", "Grief eases by 30%. {a} does not work for 3 days."),
         "confidant": ("Ask a close friend to stay near", "Needs a close friend. Grief eases by 40% and the two grow closer (+10 Affinity). The friend works slower for 3 days."),
         "keep_working": ("Ask them to keep working", "No work is lost. {a} -20 Loyalty and a 25% chance of leaving the colony once the grief has passed."),
@@ -184,6 +186,8 @@ LIFE_UI = {
     "colonyrelations.life.engaged": "%1$s proposed and %2$s said yes. They are engaged!",
     "colonyrelations.life.engaged_no_ring": "%1$s proposed without a ring, and %2$s said yes anyway. They are engaged!",
     "colonyrelations.life.wedding": "%1$s and %2$s were married at the Town Hall today.",
+    "colonyrelations.life.wedding_officiated": "%1$s and %2$s were married today. %3$s %4$s officiated.",
+    "colonyrelations.life.funeral_officiated": "%1$s was laid to rest. %2$s %3$s led the funeral.",
     "colonyrelations.life.eloped": "%1$s and %2$s did not wait for a blessing. They married on their own.",
     "colonyrelations.life.moved_in": "%1$s and %2$s now share a home.",
     "colonyrelations.life.separated": "%1$s and %2$s have separated.",

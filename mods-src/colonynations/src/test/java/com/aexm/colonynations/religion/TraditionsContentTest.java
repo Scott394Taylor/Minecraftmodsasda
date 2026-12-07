@@ -103,7 +103,7 @@ class TraditionsContentTest
         {
             sources.add(m.group(1));
         }
-        assertEquals(246, sources.size(), "F1-F246");
+        assertEquals(248, sources.size(), "F1-F248");
         int checked = 0;
         for (final TraditionDef t : content.traditions.values())
         {
@@ -117,6 +117,15 @@ class TraditionsContentTest
                 for (final TraditionDef.Role r : group.values())
                 {
                     checked += cites(basis, sources, t.id, r.basis);
+                }
+            }
+            // Phase 5a part 4 (design 23): the rites the clergy officiate, and each government's exception.
+            for (final TraditionDef.RiteRow r : t.rites.values())
+            {
+                checked += cites(basis, sources, t.id, r.basis);
+                for (final String b : r.except.values())
+                {
+                    checked += cites(basis, sources, t.id, b);
                 }
             }
         }

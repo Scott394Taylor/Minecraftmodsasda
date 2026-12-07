@@ -20,5 +20,10 @@
   "compatibility": {},
   "name": "colonynations.religion.shinbutsu",
   "generic": "colonynations.religion.shinbutsu.generic",
-  "codex": "colonynations.codex.religion.shinbutsu.note"
+  "codex": "colonynations.codex.religion.shinbutsu.note",
+  "rites": {
+    "funeral": {
+      "basis": "basis-religion-shinbutsu F95"
+    }
+  }
 }

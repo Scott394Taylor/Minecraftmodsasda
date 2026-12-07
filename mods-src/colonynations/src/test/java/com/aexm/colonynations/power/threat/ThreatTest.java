@@ -85,8 +85,10 @@ class ThreatTest
         assertEquals(List.of("distrust", "hostile_opinion"), hate.reasons());
         // nothing hostile
         assertEquals(0, Threat.intent(D, Threat.Facts.none()).value(), 1e-12);
-        // religion counts only once module 07 gives it a weight (0 shipped)
-        assertEquals(0, Threat.intent(D, new Threat.Facts(false, List.of(), 0, 0, 0, 50, 0, false, 1)).value(), 1e-12);
+        // religion: Religion Phase 5a ships intent.religion 0.10 (religion design 8.2), times min(1, friction f)
+        assertEquals(0.10, Threat.intent(D, new Threat.Facts(false, List.of(), 0, 0, 0, 50, 0, false, 1)).value(), 1e-12);
+        assertEquals(0.10, Threat.intent(D, new Threat.Facts(false, List.of(), 0, 0, 0, 50, 0, false, 1.5)).value(), 1e-12);
+        assertEquals(0.04, Threat.intent(D, new Threat.Facts(false, List.of(), 0, 0, 0, 50, 0, false, 0.4)).value(), 1e-12);
     }
 
     private static Threat.Facts facts(final Threat.Goal g)

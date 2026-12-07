@@ -3,7 +3,7 @@
 Friendship, courtship, marriage and family for MineColonies citizens, with player relationships and
 player-resolved colony events. Personal build for the Arcanus Ex Machina pack (MC 1.21.1, NeoForge, MineColonies 1.1.1420).
 
-**Status: Phase 4 (full events and colony view), version 0.5.0 (unfree citizens: Colony Nations' war captives never court, love or marry; 0.4.1 set the default keys Talk = mouse button 4, Journal = Shift + Left Alt).** Built from Scott's spec, phase by phase. See `docs/`.
+**Status: Phase 4 (full events and colony view), version 0.6.0 (faith from Colony Nations' Religion: a mild compatibility factor, clergy at weddings and funerals; 0.5.0 unfree citizens: Colony Nations' war captives never court, love or marry; 0.4.1 set the default keys Talk = mouse button 4, Journal = Shift + Left Alt).** Built from Scott's spec, phase by phase. See `docs/`.
 
 | Doc | What |
 |---|---|
@@ -84,6 +84,11 @@ player-resolved colony events. Personal build for the Arcanus Ex Machina pack (M
   its war captives (its Factions spec 01 section 1.5). The gate refuses them right after the child check, whatever the
   settings, and the same re-check on every read parts any couple one of them is in. A veto that throws is logged and
   switched off until restart.
+* Faith (0.6.0): with Colony Nations' Religion (its design section 23), a shared faith raises the affinity baseline by
+  `faithAffinity` (5) and a different faith lowers it a little; nothing is forbidden. Where that faith's clergy
+  officiated weddings or funerals in history (Colony Nations' cited data), a clergy worker of the colony's temple leads
+  the wedding and the "Hold a funeral" choice, and the chat names them. IMC methods `citizen_faith`, `faith_affinity`,
+  `rite_officiant`, read by `integration/Faiths`; config section `faith` (`faithAffinity`, `clergyRites`).
 * No Mixins. Its own save file per colony (`<world>/<dimension>/data/colonyrelations_<id>.dat`): removing the mod leaves
   MineColonies' colonies untouched.
 

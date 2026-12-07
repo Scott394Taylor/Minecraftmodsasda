@@ -708,6 +708,20 @@ def religion_checks(mod_dir, data, lang, need):
                 need(ok, f"{where}: {group} row for {gov}, which does not follow it")
                 need(role["title"] in lang, f"{where}: no lang text for {role['title']}")
                 cites(f"{where} {group} {gov}", role["basis"])
+        # Phase 5a part 2 (design 8.3): holy war only for a government that follows the tradition, with a cited basis.
+        for gov, row in t.get("holyWar", {}).items():
+            need(spreads, f"{where}: holyWar row for an ethnic tradition")
+            need(gov in t["governments"], f"{where}: holyWar row for {gov}, which does not follow it")
+            need(row.get("needs") in (None, "spiritual_seat"), f"{where}: holyWar {gov}: unknown condition {row.get('needs')}")
+            cites(f"{where} holyWar {gov}", row["basis"])
+        # Phase 5a part 4 (design 23): rites the clergy officiate in Colony Relations, each with a cited basis; an
+        # exception names a government that follows the tradition, with its own basis.
+        for rite, row in t.get("rites", {}).items():
+            need(rite in ("wedding", "funeral"), f"{where}: unknown rite {rite}")
+            cites(f"{where} rite {rite}", row["basis"])
+            for gov, b in row.get("except", {}).items():
+                need(gov in t["governments"], f"{where}: rite {rite} exception for {gov}, which does not follow it")
+                cites(f"{where} rite {rite} except {gov}", b)
         for other in t["compatibility"]:
             need(other in data["traditions"] and other != tid, f"{where}: compatibility with unknown tradition {other}")
         for key in (t["name"], t["generic"], t["codex"], f"colonynations.religion.type.{t['type']}"):

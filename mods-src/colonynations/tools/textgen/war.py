@@ -21,6 +21,10 @@ CASUS_BELLI = {
     # Capitals Phase 2: capture_capital is justified by this claim, and (D-C28, Scott 2026-12-07) also without any
     # casus belli as a war of conquest (war/Wars.NO_CB_GOALS).
     "claim": ("Claim", "They hold a settlement that was ours.", 365, 0.8, ["border_settlement", "capture_capital"], ["settlement_lost"]),
+    # Religion Phase 5a part 2 (docs/religion/design.md 8.3 and 21): no source; granted by religion/HolyWars only, renewed
+    # each day while it holds, for the governments whose model documents religiously sanctioned war (tradition data holyWar).
+    "holy_war": ("Holy war", "Their faith differs from ours, and a religious incident or our co-religionists under their "
+                 "rule give religious sanction for war.", 30, 0.8, ["humiliation", "tribute", "border_settlement"], []),
 }
 
 # id: (name, description, value V, war score needed in peace, peace term, available, module that brings it)

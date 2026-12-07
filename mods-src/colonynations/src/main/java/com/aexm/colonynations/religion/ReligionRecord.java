@@ -33,6 +33,10 @@ public final class ReligionRecord
     public long missionsDay = -1;
     /** Phase 4b (design 6.4, 19): settlement id -> who took it, when, and the risings since. */
     public Map<String, Conquest> conquests = new LinkedHashMap<>();
+    /** Phase 5a (design 8.2, 20): today's friction f per pair of factions in contact (relation key), for the threat intent. */
+    public Map<String, Double> friction = new LinkedHashMap<>();
+    /** Phase 5a (design 8.4, 20): religious incidents of the last 120 days, oldest first. */
+    public java.util.List<Incident> incidents = new java.util.ArrayList<>();
 
     public static final class Faith
     {
@@ -59,6 +63,8 @@ public final class ReligionRecord
         public boolean real;
         /** Phase 3 (design 17): conversions at the last run, "from>to" -> people. */
         public Map<String, Integer> converts = new LinkedHashMap<>();
+        /** Phase 5a part 3 (design 22): the highest level of the settlement's built temples at the last run (0: none). */
+        public int temple;
     }
 
     public static final class State
@@ -86,6 +92,15 @@ public final class ReligionRecord
         public Map<String, Double> paid = new LinkedHashMap<>();
         /** Phase 4b (design 19.4): the council turned a policy change down; none is heard again before this day. */
         public long policyCooldown = -1;
+        /** Phase 5a (design 21.2): the state religion a passed player reform moves to, or null. */
+        public String reformTo;
+        /** Phase 5a: first and end day of that reform's transition (-1 without one). */
+        public long reformStart = -1;
+        public long reformEnd = -1;
+        /** Phase 5a: the leader or council turned a state-religion reform down; none is heard again before this day. */
+        public long reformCooldown = -1;
+        /** Phase 5a part 3 (design 22): the settlement this faction's pilgrims go to, or null. */
+        public String pilgrimageTo;
     }
 
     /**
@@ -127,6 +142,18 @@ public final class ReligionRecord
         public long day;
     }
 
+    /** Phase 5a (design 8.4): a religious incident between factions {@code a} and {@code b}. */
+    public static final class Incident
+    {
+        /** mission_refused, congregation_closed or festival_dispute. */
+        public String kind;
+        public String a;
+        public String b;
+        /** The settlement concerned, or null. */
+        public String settlement;
+        public long day;
+    }
+
     public State state(final String faction)
     {
         return faction == null ? null : states.get(faction);
@@ -146,6 +173,10 @@ public final class ReligionRecord
         if (missions == null) missions = new java.util.ArrayList<>();
         if (congregations == null) congregations = new java.util.ArrayList<>();
         if (conquests == null) conquests = new LinkedHashMap<>();
+        if (friction == null) friction = new LinkedHashMap<>();
+        if (incidents == null) incidents = new java.util.ArrayList<>();
+        friction.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !Double.isFinite(e.getValue()));
+        incidents.removeIf(i -> i == null || i.kind == null || i.a == null || i.b == null);
         conquests.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue().holder == null);
         conquests.forEach((k, c) -> c.settlement = k);
         missions.removeIf(m -> m == null || m.id == null || m.tradition == null || m.faction == null || m.target == null);
@@ -169,6 +200,12 @@ public final class ReligionRecord
             if (s.paid == null) s.paid = new LinkedHashMap<>();
             s.paid.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !Double.isFinite(e.getValue()));
             if (!Double.isFinite(s.devotion)) s.devotion = Devotion.START;
+            if (s.reformTo != null && (s.reformStart < 0 || s.reformEnd < s.reformStart))
+            {
+                s.reformTo = null;
+                s.reformStart = -1;
+                s.reformEnd = -1;
+            }
         }
         if (version <= 0) version = VERSION;
     }

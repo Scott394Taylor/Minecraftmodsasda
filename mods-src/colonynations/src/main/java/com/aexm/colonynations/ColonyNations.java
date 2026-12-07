@@ -48,6 +48,7 @@ public final class ColonyNations
         modBus.addListener(NationsNetwork::register);
         // Government Phase 7 part 3: Colony Relations refuses romance to captive citizens (design section 25.2).
         modBus.addListener(com.aexm.colonynations.integration.RelationsLink::enqueue);
+        modBus.addListener(com.aexm.colonynations.integration.FaithLink::enqueue);
         CouncilJobs.register(modBus);
         // Religion (spec 07) Phase 2a: the temple hut and the clergy job (docs/religion/design.md section 4).
         com.aexm.colonynations.clergy.ClergyBuildings.register(modBus);

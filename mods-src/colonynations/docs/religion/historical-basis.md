@@ -15,7 +15,8 @@ tradition by tradition, for the model's place and period. Matching a source to a
 form, a custom) is a reading of the source, not the source's own words; where the research notes suggest one, it is
 listed under "Game reading (not history)".
 
-Sources F1-F246 were opened and read for this section in December 2026 (five research passes of 2026-12-07). Several
+Sources F1-F246 were opened and read for this section in December 2026 (five research passes of 2026-12-07); F247-F248
+were read for Phase 5a part 4 (life events, design 23) the same day. Several
 are abstracts, extracts or publisher's pages; the source list says what was read. No F source is Wikipedia. Quotes
 are copied from the pages as the fetch tools returned them: a quote in another language is given as written, with the
 research pass's gloss in [brackets]; "[…]" and "..." inside a quote mark text left out, as the notes recorded them;
@@ -352,6 +353,8 @@ Czech lands).
 | Program | Four Articles (1420): free preaching, both kinds, give up church property, punish sin | Confirmed | F53 | "this program demanded: (1) complete freedom to preach the word of God" (p. 45) |
 | Clergy | Utraquists elected their own archbishop (Rokycana, 1435) | Confirmed | F53 | "Jan Rokycana's election as archbishop of Prague in 1435 solidified their position." (pp. 49-50) |
 | Clergy and sacred site | Hussite priests preached outdoors on hilltops | Confirmed | F53 | "Hussite priests held services outside, especially on hilltops" (p. 44) |
+| Customs: life events | The Utraquist church kept the seven sacraments (late medieval tradition), matrimony among them (F12, 20.1) | Confirmed (abstract; the article's subject is 1575, the tradition it names is late medieval) | F248, F12 | "that preserved the traditional liturgy (including the seven sacraments)" (F248); "The seventh sacrament is matrimony" (F12) |
+| Customs: life events | Utraquist clergy at funerals | `UNVERIFIED` | – | Not found in sources read (Phase 5a part 4 search, 2026-12-07). |
 | Missionary | Missions or churches founded abroad | `UNVERIFIED` (none found) | – | free preaching was a Hussite demand (F53), no mission abroad found |
 | Customs: memorial | Utraquist memorial: Hus's day for all martyrs; local cult of the Kutná Hora martyrs | Confirmed | F57 | "an umbrella institution for the commemoration of all the martyrs of the Bohemian Reformation." |
 | Policy toward others | Compactata 1436 (toleration of Utraquist practice) | Confirmed | F72 | "the council granted the Czechs the Communion in both kinds but under vaguely defined conditions." |
@@ -372,7 +375,7 @@ Corrections to the spec:
 
 `UNVERIFIED`: a universalizing or ethnic classification of the confession; the town's Utraquist majority after 1421
 (20.1); the term of the 1485 peace (often given as 32 years); missions or churches founded abroad (none found; free
-preaching was a Hussite demand, F53).
+preaching was a Hussite demand, F53); Utraquist clergy at funerals.
 
 Game reading (not history): communion in both kinds as the Utraquist observance; the martyrs' memorial day; clergy =
 Utraquist priest (preaching); conversion pressure and crusade before 1436, toleration after 1485. Disendowment (F53)
@@ -711,6 +714,7 @@ reading" are game mapping, not history.
 | Clergy | Imam leads prayer; müezzin calls it from the minaret; hatib preaches the Friday sermon from the minber | Confirmed | F204, F205, F206 | "where a leader in prayer (imam) guides the congregation" (F204); "announced in a human voice by the muezzin (prayer announcer) from the minaret" (F205) |
 | Clergy | Ottoman imams and hatibs held posts by the sultan's berat and were paid from their mosque's vakıf | Confirmed | F207 | "İmamlar, hizmet verdikleri mescid ve camilerin vakıflarından maaş (vazife) almaktaydılar." [imams drew salaries from the vakıfs of their mosques] |
 | Clergy and life events | **Local observance and life events: the neighbourhood/village imam** (nikâh, burials, birth/death records); in towns the kadı or naib; kadı registers kept marriages | Confirmed; evidence 17th-19th c., 15th-16th c. `UNVERIFIED` | F207, F208 | "nikâh akdi ve boşanma işlemleri imamlar tarafından yürütülür" (F207) [imams handled marriage contracts and divorces] |
+| Customs: life events | Early Ottoman nikâh: concluded by kadıs, or by imams on a kadı's permission; kadı marriage permits traced from Süleyman's reign (1520-1566); a permit was not a condition of validity | Confirmed (secondary; "early times", no century given) | F247 | "Osmanlılarda ilk zamanlarda nikâh akdinin kadılar veya kadıların verdikleri izine istinaden imamlar tarafından kıyıldığı" [in early Ottoman times the marriage contract was concluded by kadıs, or by imams on the strength of the permission the kadıs gave]; "kadıların evlilik izinnamesi vermesi usulünün izlerine rastlanmaktadır" [traces are found of the practice of kadıs issuing marriage permits] |
 | Clergy: alms | Imam-kept neighbourhood fund (avârız vakfı) paid for the poor, their funerals, needy marriages | Confirmed (period not stated) | F207 | "fakirlerin cenazelerinin kaldırılmasına" [for the funerals of the poor] |
 | Clergy: Sufi orders | Tekke (Sufi lodge) run by a şeyh; zaviye = small tekke; some rural zaviyes were colonization centres | Confirmed | F209 | "Genelde bir şeyh ile dervişlerinin yaşadığı küçük kapsamlı tekkeler" [small tekkes where a şeyh lived with his dervishes] |
 | Clergy: Sufi orders | Bektashi order: Hacı Bektaş was patron of the Janissaries; Balım Sultan (head from 1501, by tradition) reorganized the order | Confirmed | F210, F211 | "Ḥājī Bektāš was regarded as the patron (pīr) of the Janissary corps" (F210) |
@@ -766,7 +770,8 @@ Corrections to the spec and to section 13:
 - **Kisve bahası** (cash and clothes for converts): **removed**, 1670s-1730s, out of period (F233).
 - **Missionary and apostle**: no Ottoman office or organized mission found: `UNVERIFIED`.
 
-`UNVERIFIED`: the imam's role in life events in the 15th-16th century; a missionary office and an apostle equivalent;
+`UNVERIFIED`: the imam's role in funerals in the 15th-16th century (F207 and F208 are 17th-19th-century evidence; the
+game's imam officiating funerals is a **labelled simplification**, design 23 and D-R43; the early nikâh is F247); a missionary office and an apostle equivalent;
 founding a zaviye in a foreign polity; the 1585 Debar cizye revolt and the 1686 fugitives (Sultanate S2, Wikipedia
 only; not re-sourced).
 
@@ -1053,6 +1058,8 @@ Denmark.
 - F244 Abdurrahman Atçıl, "The Safavid Threat and Juristic Authority in the Ottoman Empire during the 16th Century", IJMES 49:2 (2017) (abs.). https://www.cambridge.org/core/journals/international-journal-of-middle-east-studies/article/abs/safavid-threat-and-juristic-authority-in-the-ottoman-empire-during-the-16th-century/6D114CE07383B013375D9B0E94AB328A
 - F245 "ʿId al-Aḍḥā", Oxford Dict. of Islam (Oxford Ref.) (abs.). https://www.oxfordreference.com/display/10.1093/oi/authority.20110803095956446
 - F246 natmus, "What happened in the magnate's hall?" (Full) (listed by the research pass; no row or note above cites it). https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-magnate-dynasty-at-tissoe/what-happened-in-the-magnates-hall/
+- F247 Mustafa Çakıcı, "Osmanlı Devleti'nde Nikâh Muameleleri (1876-1922)", *Hazine-i Evrak Arşiv ve Tarih Araştırmaları Dergisi* 4:4 (2022) (ext.; read for its background on early Ottoman practice). https://dergipark.org.tr/en/download/article-file/2789665
+- F248 Zdeněk V. David, "Utraquists, Lutherans, and the Bohemian Confession of 1575", *Church History* 68:2 (June 1999), pp. 294-337 (abs.). https://www.cambridge.org/core/journals/church-history/article/utraquists-lutherans-and-the-bohemian-confession-of-1575/C911A91E7FEC249F92138C785DA6253A
 
 Opened but not cited, or could not be opened (from the research notes):
 - Britannica "Edward I" (site error), Britannica "Pius II" (site error / intro only), UW-Madison digital *A History of
