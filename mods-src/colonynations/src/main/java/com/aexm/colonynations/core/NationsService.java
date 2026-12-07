@@ -100,6 +100,7 @@ public final class NationsService
         com.aexm.colonynations.diplomacy.Subordination.enabled = true;
         com.aexm.colonynations.outpost.Outposts.settings = com.aexm.colonynations.outpost.Outposts.Settings.defaults();
         OutpostColonies.clear();
+        com.aexm.colonynations.religion.Religion.reset();
         if (s != null)
         {
             s.territory.close();
@@ -275,6 +276,7 @@ public final class NationsService
 
         // Outposts (spec 05): the config's caps and founding numbers for the pure rules
         OutpostService.applySettings();
+        ReligionService.applySettings();
         // Outposts Phase 1b: real outpost colonies held to their hut and population caps (design 5.2, 5.3, 6)
         OutpostColonies.tick(this);
         // Balance of Power: one stage of a pending dawn run, before the clock moves (never on the dawn tick itself)
@@ -391,6 +393,8 @@ public final class NationsService
         events.onNewDay(state.day);
         factions.onNewDay(state.day);
         governments.onNewDay(state.day);
+        // Religion (spec 07, docs/religion/design.md section 10.1): after the government day, before the Balance of Power.
+        ReligionService.onNewDay(this);
         power.onNewDay(state.day);
         OutpostService.onNewDay(this);
         markDirty();

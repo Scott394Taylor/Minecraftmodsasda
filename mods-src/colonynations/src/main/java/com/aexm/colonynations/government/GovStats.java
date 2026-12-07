@@ -44,7 +44,9 @@ public final class GovStats
         double t = Governments.resting(st, def, content, stat) + Policies.effect(content, st, stat) + Ministries.effect(st, stat)
             + GovEvents.effect(st, stat) + Institutions.stat(content, n, stat)
             // Balance of Power Phase 3b (docs/power/design.md section 13.5): bandwagoning and unpaid armament upkeep.
-            + (st.stance == null ? 0 : st.stance.getOrDefault(stat, 0.0));
+            + (st.stance == null ? 0 : st.stance.getOrDefault(stat, 0.0))
+            // Religion (docs/religion/design.md section 3.3): the state religion's share.
+            + (st.religion == null ? 0 : st.religion.getOrDefault(stat, 0.0));
         if ("stability".equals(stat))
         {
             t += (support - 50) * SUPPORT_WEIGHT;

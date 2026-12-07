@@ -25,6 +25,7 @@ import institutions as IN  # noqa: E402
 import territory as TE  # noqa: E402
 import power as PW  # noqa: E402
 import outposts as OP  # noqa: E402
+import religion as RE  # noqa: E402
 
 STATIC_LANG = {
     # Standings and tiers
@@ -739,7 +740,7 @@ STATIC_LANG.update({
     "colonynations.panel.leader_header": "Leader",
     "colonynations.panel.government": "Government: %1$s",
     "colonynations.panel.culture": "Culture: %1$s",
-    "colonynations.panel.religion": "State religion: none yet (religions come with a later module)",
+    "colonynations.panel.religion": "State religion: %1$s",
     "colonynations.panel.capital": "Capital: %1$s. Founded on day %2$s.",
     "colonynations.panel.bop_header": "Balance of Power",
     "colonynations.panel.bop_military": "Military: %1$s",
@@ -828,6 +829,7 @@ def main(mod_dir):
     TE.write(data, lang, write_json)
     PW.write(data, lang, write_json)
     OP.write(data, lang, write_json)
+    RE.write(data, lang, write_json)
     for pid, p in C.PERSONALITIES.items():
         write_json(os.path.join(data, "personalities", pid + ".json"), {k: v for k, v in p.items() if k != "name"})
         lang[f"colonynations.personality.{pid}"] = p["name"]

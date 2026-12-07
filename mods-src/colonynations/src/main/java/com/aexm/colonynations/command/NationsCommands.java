@@ -189,6 +189,7 @@ public final class NationsCommands
         root.then(TerritoryCommands.node());
         root.then(PowerCommands.node());
         root.then(OutpostCommands.node());
+        root.then(ReligionCommands.node());
         event.getDispatcher().register(root);
     }
 

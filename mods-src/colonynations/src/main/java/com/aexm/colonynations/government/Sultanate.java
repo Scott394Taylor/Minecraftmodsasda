@@ -128,10 +128,19 @@ public final class Sultanate
         return s != null && s.state != SettlementState.REAL && !s.playerOwned;
     }
 
-    /** People of a protected religion in a simulated town (stand-in share until module 07). */
+    /**
+     * People of a protected religion in a simulated town. With Religion (spec 07) on, the town's people outside the state
+     * religion at the last daily run (docs/religion/design.md section 6.3 {@code protected_minority_tax}); before its
+     * first count, or with Religion off, the stand-in share {@link #protectedShare}.
+     */
     public static double protectedPeople(final Settlement s)
     {
-        return simulated(s) ? Math.max(0, s.population) * MathUtil.clamp(protectedShare, 0, 1) : 0;
+        if (!simulated(s))
+        {
+            return 0;
+        }
+        final int counted = com.aexm.colonynations.religion.Religion.minority(s.id);
+        return counted >= 0 ? Math.min(counted, Math.max(0, s.population)) : Math.max(0, s.population) * MathUtil.clamp(protectedShare, 0, 1);
     }
 
     /** Jizya payers in a town: adult men of means stand in as a quarter of the protected people. */

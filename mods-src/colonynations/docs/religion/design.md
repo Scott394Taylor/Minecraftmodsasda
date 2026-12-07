@@ -647,3 +647,58 @@ save without the record).
 
 `FactionSoakTest#twoHundredDaysWithReligion`: 10 AI factions, 200 days, 3 seeds; reports composition changes per
 faction, congregations, missions, incidents, holy wars, Stability range and the daily run's cost.
+
+## 12. Phase 1 as built (0.42.0-religion1)
+
+What Phase 1 built, and where it differs from sections 2 to 11 (each difference is a reading, flagged in
+[risks-and-questions.md](risks-and-questions.md)).
+
+- **Data.** `traditions/<id>.json` (nine files) from `tools/textgen/religion.py`, schema `schemas/tradition.schema.json`,
+  `data/TraditionDef` in `Content.traditions`. `Content` drops a government row of a second tradition and compatibility
+  with an unknown tradition. Clergy rows may carry variants that are not government ids (`senior`, `female`, `high`,
+  `shrine`: titles for Phase 2a). The `customs` list and missionary `reading`/`scope` per row of section 2.3 come with
+  Phases 2b and 4; the tradition-level `scope` (`own_and_conquered` for Islam) is in.
+- **Validator** `religion_checks` (section 11.3): basis anchors, F ids in the source list and cited in the tradition's own
+  subsection, one state religion per government, missionary and apostle rows only for universalizing or mixed traditions
+  and only for their own governments, lang keys, and the scripture heuristic (chapter-and-verse, quotation over 12 words)
+  on every `colonynations.religion.*` and `colonynations.codex.religion.*` value, with a self-test.
+- **Record.** `religion/ReligionRecord` in `WorldState.religion` (version 1, schema stays 2): `faiths` by citizen UUID
+  (tradition, devotion, `sinceDay`, settlement, `seenDay`, captive), `towns` by settlement id (counts, devotion per
+  tradition, people, real), `states` by faction id (religion, policy, government it was set for, `chosen`, `changedDay`,
+  share, Stability term), `day`. An older save gets an empty record (`WorldStateJson.repair`).
+- **Daily run** `religion/ReligionDay` (pure), called by `core/ReligionService` between the government day and the
+  Balance of Power: (1) each live faction's state religion: the tradition that lists its government; a player faction
+  without a government takes `religion.playerDefault`; a new government moves it (a `StateReligionChangedEvent` and news
+  to players who know the faction) unless it was `chosen` (admin command); the policy resets to the government's default.
+  (2) Each standing settlement: a real colony (state REAL, colony found) counts its citizens' faiths; any other settlement
+  keeps counts that scale with its population (largest remainder). (3) The faction's share and Stability term.
+- **Who believes what at the start (section 3.4).** AI factions: the state religion at devotion 50, except the Mining
+  Free Town (`religion.startUtraquistShare` 0.3 Utraquists) and the Sultanate (`government.sultanate.protectedShare` 0.3,
+  the Government Phase 7 stand-in, in a group `other`, shown as "Other faiths"). Real citizens of those two take the
+  minority when a stable number from their UUID is below the share, so a split never changes between runs. A child takes
+  a parent's tradition at the parent's devotion - 10: MineColonies keeps the parents' names
+  (`ICitizenData#getParents()`, `api/colony/ICitizenData.java:304`, `core/colony/CitizenData.java:1993`), matched to a
+  citizen of the same colony; a parent elsewhere is not found, and the child follows the state religion. A captive
+  (`WorldState.captiveCitizens`) takes its home faction's state religion and is left out of the holder's counts. A
+  faith unseen for 30 days is dropped.
+- **Devotion.** Section 3.2 as written; Phase 1 has no clergy hut (2a) and no customs (2b), so `c = L = B_customs = 0`
+  and devotion moves from 50 toward 20 + traits. `B_traits`: leader trait `pious_leader` +5 and government trait `pious`
+  +3 (the "pious personality" of 3.2: no personality of that id exists, the government trait does).
+- **Stability.** Section 3.3 as written, in `GovState.religion` (`"stability"`) and added by `GovStats.target`.
+  Policies are used only for `k` in Phase 1; their defaults are in `Religion.defaultPolicy` (D-R23).
+- **Sultanate.** `Sultanate.protectedPeople` = the town's people outside the state religion at the last run (all of
+  them, D-R24), else the stand-in share; so the jizya and the levy read the composition.
+- **Config** `religion`: `enabled`, `genericLabels`, `stabilityEnabled` (section 9.5's `stability.enabled`, flat),
+  `devotionRate`, `startUtraquistShare`, `playerDefault`. The other keys of 9.5 come with the phases that read them.
+  Off: no run, the Stability term goes at the next dawn, the Sultanate goes back to its stand-in, the record is kept.
+- **API** (section 9.1): `stateReligion(faction)`, `religiousComposition(settlement)`,
+  `factionReligiousComposition(faction)`, `devotion(settlement)`, `citizenFaith(UUID)` (by UUID, since MineColonies
+  reuses citizen ids). New traditions register as datapack files in `traditions/`, like all other content; the register
+  calls for customs, spread channels and policies come with Phases 2b to 4. Event `StateReligionChangedEvent`.
+- **Panel and commands.** The Faction panel's overview row reads "State religion: <name>" (generic name with
+  `genericLabels`). Admin `/colonynations religion faction <id> | town <id> | citizens | now | set <faction> <tradition>`.
+- **Tests.** `TraditionsContentTest` (4), `ReligionTest` (10: the worked examples of 3.2 and 3.3, scaling, first run,
+  `GovStats.target`, reform and chosen religion, real citizens, the stable split, switched off, save and an old save).
+  GameTests `ReligionGameTests` (batch `colonynations_religion`, X 280000, Z 50000): spec tests 5 (no deity entity) and 6
+  (no scripture in the codex) and the daily run over an AI Mining Free Town with a real colony of six citizens.
+

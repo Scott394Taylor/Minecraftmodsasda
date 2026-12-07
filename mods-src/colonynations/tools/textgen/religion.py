@@ -1,0 +1,291 @@
+"""Religion module (spec 07; docs/religion/design.md section 2): the nine traditions, their state-religion governments,
+clergy, missionary and apostle titles, building forms and codex text.
+
+Every historical claim cites docs/religion/historical-basis.md (section 20 of the Historical Basis appendix) as
+"basis-religion-<tradition> F<n>". tools/validate_data.py (religion_checks) and TraditionsContentTest fail on an anchor
+or F id that does not exist there, on a missionary or apostle row for an ethnic tradition, and on a government without
+exactly one state religion. Generic labels are invented display names (design 2.1), not history.
+"""
+
+import os
+
+TYPES = ("universalizing", "ethnic", "mixed")
+
+
+def _b(tradition, *ids):
+    return f"basis-religion-{tradition} " + " ".join(ids)
+
+
+TRADITIONS = {
+    "latin_christianity": {
+        "type": "universalizing",
+        "name": "Latin Christianity",
+        "generic": "the Western Church",
+        "governments": {
+            "monarchy": _b("latin_christianity", "F18", "F23"),
+            "merchant_republic": _b("latin_christianity", "F27", "F28"),
+            "ecclesiastical_principality": _b("latin_christianity", "F38", "F39"),
+            "clan_chiefdom": _b("latin_christianity", "F44", "F45"),
+            "mining_free_town": _b("latin_christianity", "F53"),
+            "military_order_state": _b("latin_christianity", "F58", "F60"),
+        },
+        "clergy": {
+            "default": ("parish_priest", "Parish priest", _b("latin_christianity", "F18")),
+            "ecclesiastical_principality": ("canon", "Canon", _b("latin_christianity", "F39")),
+            "military_order_state": ("priest_brother", "Priest-brother", _b("latin_christianity", "F60")),
+        },
+        "missionary": {
+            "monarchy": ("friar", "Friar", _b("latin_christianity", "F7", "F8")),
+            "merchant_republic": ("friar", "Friar", _b("latin_christianity", "F7", "F8")),
+            "ecclesiastical_principality": ("friar", "Friar", _b("latin_christianity", "F7", "F8")),
+            "clan_chiefdom": ("friar", "Friar", _b("latin_christianity", "F49")),
+            "military_order_state": ("missionary_bishop", "Missionary bishop", _b("latin_christianity", "F61")),
+        },
+        "apostle": {
+            "monarchy": ("apostle", "Apostle", _b("latin_christianity", "F5", "F6", "F8")),
+            "merchant_republic": ("apostle", "Apostle", _b("latin_christianity", "F5", "F6", "F8")),
+            "ecclesiastical_principality": ("mission_bishop", "Mission bishop", _b("latin_christianity", "F8")),
+        },
+        "buildingForm": "parish_church",
+        "compatibility": {"utraquism": 1.5},
+        "codex": (
+            "The Church of the Latin West in the high and late Middle Ages. Parish priests led the services, and after 1215 "
+            "every adult had to confess once a year to their own parish priest and take communion at least at Easter (F3). "
+            "Feast days of obligation meant Mass and no servile work (F9, F10); Lent was a 40-day fast (F11); a tenth of "
+            "income was owed as tithe (F13). Six governments of this game practise it, each through its own institutions: "
+            "the parish (England), the doge's chapel and the scuole (Venice), the cathedral chapter (prince-bishoprics), "
+            "erenagh families and friaries (Gaelic Ireland), two confessions side by side (Kutná Hora) and the priest-brothers "
+            "of a crusading order (Prussia). Friars and mission bishops carried it to new lands (F7, F8); 'apostle of' a "
+            "people was an honour given afterwards to such founders, not an office (F5, F6). Sources: Historical Basis "
+            "section 20.1."
+        ),
+    },
+    "utraquism": {
+        "type": "universalizing",
+        "family": "latin_christianity",
+        "name": "Utraquist (Hussite) confession",
+        "generic": "the Chalice Church",
+        "governments": {},
+        "clergy": {"default": ("utraquist_priest", "Utraquist priest", _b("utraquism", "F53"))},
+        "missionary": {},
+        "apostle": {},
+        "buildingForm": "parish_church",
+        "compatibility": {"latin_christianity": 1.5},
+        "codex": (
+            "The Utraquists of Bohemia gave communion in both kinds, bread and wine, to lay people (F53). The Compacts of "
+            "Basel (1436) allowed it (F72), Rome declared them invalid in 1462, and the religious peace agreed at Kutná Hora "
+            "in 1485 made them law there (F53). In this game it is the second confession of Mining Free Towns; how large the "
+            "Utraquist share of Kutná Hora was after 1421 is not confirmed, so the starting share is a game number. "
+            "Sources: Historical Basis section 20.2."
+        ),
+    },
+    "norse": {
+        "type": "ethnic",
+        "name": "Pre-Christian Norse religion",
+        "generic": "the Northern Faith",
+        "governments": {"jarldom": _b("norse", "F73", "F75")},
+        "clergy": {"default": ("godi", "Goði", _b("norse", "F76", "F77", "F78"))},
+        "missionary": {},
+        "apostle": {},
+        "buildingForm": "hall_and_cult_house",
+        "compatibility": {},
+        "codex": (
+            "The religion of Viking-Age Scandinavia had no separate priesthood: chieftains, the goðar, and householders led "
+            "the rites (F76, F77, F78). Communal feasts, blót, were held at magnates' halls, sometimes beside a small fenced "
+            "cult house (F77, F79, F82); whether a 'hof' was a temple is debated (F83). It did not seek converts (F75). "
+            "Blót included animal sacrifice, and some sources report human sacrifice; this game records them here only "
+            "(F76, F77, F89). The game's period ends with the conversion: Norway was converted by its kings from about 995, "
+            "and Iceland's Althing chose baptism about 1000 (F73, F74). Sources: Historical Basis section 20.3."
+        ),
+    },
+    "shinbutsu": {
+        "type": "mixed",
+        "name": "Buddhism and Shinto (Tokugawa Japan)",
+        "generic": "the Temple and Shrine Way",
+        "governments": {"shogunate": _b("shinbutsu", "F90", "F91", "F92")},
+        "clergy": {"default": ("buddhist_parish_priest", "Buddhist parish priest", _b("shinbutsu", "F95")),
+                   "shrine": ("negi", "Shrine priest (negi)", _b("shinbutsu", "F96"))},
+        "missionary": {},
+        "apostle": {},
+        "buildingForm": "temple_and_shrine",
+        "compatibility": {},
+        "codex": (
+            "In Edo-period Japan Buddhist temples and Shinto shrines were bound together: Buddhist monks served at most "
+            "shrines, and major shrines had attached temples (F90, F91, F92). Every household was registered with a "
+            "Buddhist temple, which performed its funerals and memorial rites, and changing sect was virtually impossible "
+            "(F95). Christianity was banned and registration served to prove it (F95, F96). Buddhism is a universalizing "
+            "religion and Shinto an ethnic one (F1), but the Tokugawa state sent no missionaries and banned travel abroad "
+            "(F93, F94), so this game gives it none. Sources: Historical Basis section 20.4."
+        ),
+    },
+    "egyptian": {
+        "type": "ethnic",
+        "name": "Ancient Egyptian religion (Old Kingdom)",
+        "generic": "the Faith of the River",
+        "governments": {"pharaonic_throne": _b("egyptian", "F111", "F116")},
+        "clergy": {"default": ("wab_priest", "wꜥb priest", _b("egyptian", "F111", "F112")),
+                   "senior": ("hem_netjer", "ḥm-nṯr (god's servant)", _b("egyptian", "F113"))},
+        "missionary": {},
+        "apostle": {},
+        "buildingForm": "mud_brick_shrine",
+        "compatibility": {},
+        "codex": (
+            "Old Kingdom Egypt served its gods through part-time priests: wꜥb priests and 'god's servants', with lector "
+            "priests and ka-servants who kept the offering cult of the dead (F111-F115). Local shrines were small mud-brick "
+            "buildings; walled precincts belonged to the royal sun and pyramid temples (F116-F119). Festivals such as the Wag "
+            "and Sokar feasts are recorded (F120, F121), and royal decrees exempted temple staff from state labour (F125). "
+            "Cattle were offered (F128); the retainer burials of the First Dynasty are outside this game's period (F129, "
+            "F130). Whether it sought converts is not confirmed, so the game gives it no missionaries. Sources: Historical "
+            "Basis section 20.5."
+        ),
+    },
+    "inca": {
+        "type": "ethnic",
+        "imposed": True,
+        "name": "Inca state religion",
+        "generic": "the Sun Cult",
+        "governments": {"sapa_empire": _b("inca", "F133", "F134")},
+        "clergy": {"default": ("priest_of_the_sun", "Priest of the Sun", _b("inca", "F135")),
+                   "high": ("villac_umu", "Villac umu", _b("inca", "F135", "F136"))},
+        "missionary": {},
+        "apostle": {},
+        "buildingForm": "sun_temple",
+        "compatibility": {},
+        "codex": (
+            "The Inca state cult of the Sun centred on a temple in Cusco built around a courtyard (F131, F132, F140), with a "
+            "high priest the Spanish chroniclers call the villac umu (F135, F136). The empire imposed its gods on conquered "
+            "peoples, brought their sacred objects (huacas) to Cusco and incorporated or suppressed their cults (F131, F133, "
+            "F134, F148); no missionaries are described. The year was marked by festivals such as Inti Raymi and Capac Raymi "
+            "(F143), and shrines were arranged on lines (ceques) around Cusco (F141, F142). The capacocha, which involved the "
+            "killing of children, and llama offerings are recorded here only (F131, F149, F150). The local title of ordinary "
+            "priests is not confirmed; 'Priest of the Sun' is a description. Sources: Historical Basis section 20.6."
+        ),
+    },
+    "greek": {
+        "type": "ethnic",
+        "name": "Greek religion (Classical Athens)",
+        "generic": "the Civic Gods",
+        "governments": {"polis": _b("greek", "F151", "F153")},
+        "clergy": {"default": ("hiereus", "Hiereus (priest)", _b("greek", "F153", "F154")),
+                   "female": ("hiereia", "Hiereia (priestess)", _b("greek", "F153", "F154"))},
+        "missionary": {},
+        "apostle": {},
+        "buildingForm": "temenos",
+        "compatibility": {},
+        "codex": (
+            "In Classical Athens priests and priestesses served particular cults of the city (F153, F154); a temple stood in "
+            "a sacred precinct with its altar outside (F158). The calendar was full of festivals, funded in part by wealthy "
+            "citizens' liturgies (F159-F162), and the Mysteries at Eleusis initiated people from across the Greek world "
+            "(F157, F165). New gods were admitted by decree (F167, F168), and impiety could be prosecuted (F169). It did not "
+            "seek converts (F151). Animal sacrifice, shared as a meal, is recorded here only (F158, F164). Sources: "
+            "Historical Basis section 20.7."
+        ),
+    },
+    "classic_maya": {
+        "type": "ethnic",
+        "name": "Classic Maya religion",
+        "generic": "the Lords' Rites",
+        "governments": {"holy_lordship": _b("classic_maya", "F176", "F177")},
+        "clergy": {"default": ("ajkuhuun", "Ajk'uhuun", _b("classic_maya", "F177"))},
+        "missionary": {},
+        "apostle": {},
+        "buildingForm": "pyramid_and_plaza",
+        "compatibility": {},
+        "codex": (
+            "Classic Maya kings held sacred office, and courts had ritual specialists such as the ajk'uhuun (F177). "
+            "Temple-pyramids, stelae and plazas framed the rites (F178, F180), period endings of the calendar were "
+            "celebrated (F181-F184), the ballgame had religious meaning (F179) and ancestors were honoured (F185-F187). It "
+            "did not seek converts (F176). Bloodletting and the sacrifice of captives are recorded here only (F180, F183, "
+            "F190). The idea of wars timed by Venus is no longer accepted (F188). Sources: Historical Basis section 20.8."
+        ),
+    },
+    "islam": {
+        "type": "universalizing",
+        "name": "Islam (Ottoman practice)",
+        "generic": "the Faith of the Crescent",
+        "governments": {"sultanate": _b("islam", "F192", "F229")},
+        "clergy": {"default": ("imam", "Imam", _b("islam", "F204", "F207"))},
+        "missionary": {"sultanate": ("dervish", "Dervish", _b("islam", "F194"))},
+        "apostle": {"sultanate": ("lodge_founder", "Lodge founder", _b("islam", "F212", "F214"))},
+        "scope": "own_and_conquered",
+        "buildingForm": "mosque",
+        "compatibility": {},
+        "codex": (
+            "In the Ottoman Empire the imam led prayer in the mosque, which had a mihrab and a minbar; great mosques stood in "
+            "complexes funded by pious endowments (waqf) with schools and soup kitchens (F204, F206, F207, F216, F218, F224). "
+            "Muslims pray five times a day and gather on Fridays, fast in Ramadan and give alms (F204, F205, F221, F223). "
+            "Islam has no ordained clergy (F196). Christians and Jews were protected subjects who paid the cizye, and a "
+            "convert stopped paying it (F229, F230); conversion was mostly voluntary, the devşirme being the exception "
+            "(F192, F193). The state had no missionary office: dervishes who founded lodges on newly conquered land are the "
+            "nearest match, a reading this game labels as such (F194, F212, F214). The sacrifice of Kurban Bayramı is "
+            "recorded here only (F245). Sources: Historical Basis section 20.9."
+        ),
+    },
+}
+
+# Display names of the tradition types (design 2.1).
+TYPE_NAMES = {"universalizing": "Universalizing", "ethnic": "Ethnic", "mixed": "Mixed"}
+
+# Policies toward other religions (design 6.3; Phase 1 uses them only for the Stability factor k).
+POLICY_NAMES = {
+    "protected_minority_tax": "Protected minorities pay a tax",
+    "toleration": "Toleration",
+    "conversion_pressure": "Pressure to convert",
+    "conquest_conversion": "Conversion of the conquered",
+    "registration_ban": "Registration and a ban",
+    "incorporation": "Incorporation of local cults",
+}
+
+LANG = {
+    "colonynations.religion.none": "None",
+    "colonynations.religion.unknown": "Unknown",
+    "colonynations.religion.other": "Other faiths",
+    "colonynations.command.religion.off": "The Religion module is off (religion.enabled).",
+    "colonynations.command.religion.faction": "%1$s: state religion %2$s (%3$s), policy %4$s, share %5$s%%, Stability term %6$s",
+    "colonynations.command.religion.town": "  %1$s, %2$s people: %3$s; devotion %4$s",
+    "colonynations.command.religion.none": "%1$s has no state religion.",
+    "colonynations.command.religion.citizens": "Citizens with a religion record: %1$s",
+    "colonynations.command.religion.ran": "Religion day ran: %1$s settlements, %2$s real citizens, %3$s state religions changed.",
+    "colonynations.command.religion.set": "%1$s now has the state religion %2$s (set by command; it no longer follows its government).",
+    "colonynations.command.religion.unknown_tradition": "No tradition with id %1$s.",
+    "colonynations.news.religion.changed": "%1$s has a new state religion: %2$s.",
+}
+
+
+def _role(key, title, basis):
+    return {"title": f"colonynations.religion.title.{key}", "basis": basis}
+
+
+def write(data, lang, write_json):
+    for tid, t in TRADITIONS.items():
+        body = {
+            "type": t["type"],
+            "basis": f"basis-religion-{tid}",
+            "governments": t["governments"],
+            "clergy": {k: _role(*v) for k, v in t["clergy"].items()},
+            "missionary": {k: _role(*v) for k, v in t["missionary"].items()},
+            "apostle": {k: _role(*v) for k, v in t["apostle"].items()},
+            "buildingForm": t["buildingForm"],
+            "compatibility": t["compatibility"],
+            "name": f"colonynations.religion.{tid}",
+            "generic": f"colonynations.religion.{tid}.generic",
+            "codex": f"colonynations.codex.religion.{tid}.note",
+        }
+        if t.get("family"):
+            body["family"] = t["family"]
+        if t.get("imposed"):
+            body["imposed"] = True
+        if t.get("scope"):
+            body["scope"] = t["scope"]
+        write_json(os.path.join(data, "traditions", tid + ".json"), body)
+        lang[f"colonynations.religion.{tid}"] = t["name"]
+        lang[f"colonynations.religion.{tid}.generic"] = t["generic"][0].upper() + t["generic"][1:]
+        lang[f"colonynations.codex.religion.{tid}.note"] = t["codex"]
+        for group in ("clergy", "missionary", "apostle"):
+            for key, title, _basis in t[group].values():
+                lang[f"colonynations.religion.title.{key}"] = title
+    for k, v in TYPE_NAMES.items():
+        lang[f"colonynations.religion.type.{k}"] = v
+    for k, v in POLICY_NAMES.items():
+        lang[f"colonynations.religion.policy.{k}"] = v
+    lang.update(LANG)

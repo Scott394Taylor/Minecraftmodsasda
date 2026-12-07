@@ -352,7 +352,22 @@ check every addon still needs.
   Latin Christianity (Gaelic Irish church), Jarldom's period spans the conversion (c. 995-1000), Inca is an ethnic core
   with an imposed state cult, Shogunate sent no missionaries, Ottoman Islam had no missionary office (dervishes as a
   reading), Mining Free Town had two confessions (Catholic, Utraquist). Open for Scott: D-R1 (a Mixin so citizens walk
-  to services; default no Mixin: clergy AI, MineColonies' pause, leisure controller). Next: Phase 1.
+  to services; default no Mixin: clergy AI, MineColonies' pause, leisure controller).
+- Religion Phase 1 (0.42.0-religion1; religion design section 12): data `traditions/` (nine) from
+  `tools/textgen/religion.py`, schema `tradition.schema.json`, `data/TraditionDef` in `Content.traditions`, validator
+  `religion_checks` (anchors and F ids of section 20, one state religion per government, missionary/apostle only for
+  universalizing or mixed traditions, scripture heuristic). Pure `religion/` (`Religion` settings, policies' k and
+  defaults, `minority` hook; `Devotion`; `Composition`; `ReligionDay`; `ReligionRecord` in `WorldState.religion`,
+  version 1, schema stays 2). `core/ReligionService` runs at dawn between governments and power; real colonies' citizens
+  by UUID (children take a parent's tradition by name via `ICitizenData#getParents()`; captives keep their home
+  religion, not counted). Stability term clamp(25 (share - 0.8), -10, 5), a loss times k, in `GovState.religion`, added
+  by `GovStats.target`. Sultanate: `protectedPeople` reads the counted non-Muslims (group `other`, start =
+  `protectedShare`, D-R24); Mining Free Town starts 30% Utraquist. Config `religion` (`enabled`, `genericLabels`,
+  `stabilityEnabled`, `devotionRate`, `startUtraquistShare`, `playerDefault`); API `stateReligion`,
+  `religiousComposition`, `factionReligiousComposition`, `devotion`, `citizenFaith`; `StateReligionChangedEvent`; panel
+  row "State religion"; `/colonynations religion faction|town|citizens|now|set`. Tests `TraditionsContentTest` (4),
+  `ReligionTest` (10), pure suite 520/520; GameTests `ReligionGameTests` (batch `colonynations_religion`, X 280000).
+  New D-R23..D-R25, R-R22, R-R23; R-R21 resolved. Next: Phase 2a (temple hut and clergy job).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

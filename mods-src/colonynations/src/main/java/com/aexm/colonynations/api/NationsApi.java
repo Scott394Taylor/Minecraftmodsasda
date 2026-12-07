@@ -95,6 +95,72 @@ public final class NationsApi implements INationsApi
     }
 
     @Override
+    public Optional<String> stateReligion(final String factionId)
+    {
+        if (!com.aexm.colonynations.religion.Religion.settings.enabled())
+        {
+            return Optional.empty();
+        }
+        return state().map(s -> s.religion.state(factionId)).map(st -> st.religion);
+    }
+
+    @Override
+    public java.util.Map<String, Integer> religiousComposition(final String settlementId)
+    {
+        if (!com.aexm.colonynations.religion.Religion.settings.enabled())
+        {
+            return java.util.Map.of();
+        }
+        return state().map(s -> s.religion.town(settlementId)).map(t -> java.util.Map.copyOf(t.counts)).orElse(java.util.Map.of());
+    }
+
+    @Override
+    public java.util.Map<String, Integer> factionReligiousComposition(final String factionId)
+    {
+        if (!com.aexm.colonynations.religion.Religion.settings.enabled())
+        {
+            return java.util.Map.of();
+        }
+        return state().map(s -> {
+            final com.aexm.colonynations.nation.Nation n = s.nation(factionId);
+            final java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
+            if (n != null)
+            {
+                for (final com.aexm.colonynations.settlement.Settlement t : com.aexm.colonynations.faction.Factions.holdings(s, n))
+                {
+                    final com.aexm.colonynations.religion.ReligionRecord.Town town = s.religion.town(t.id);
+                    if (town != null)
+                    {
+                        town.counts.forEach((k, v) -> out.merge(k, v, Integer::sum));
+                    }
+                }
+            }
+            return java.util.Map.copyOf(out);
+        }).orElse(java.util.Map.of());
+    }
+
+    @Override
+    public java.util.Map<String, Double> devotion(final String settlementId)
+    {
+        if (!com.aexm.colonynations.religion.Religion.settings.enabled())
+        {
+            return java.util.Map.of();
+        }
+        return state().map(s -> s.religion.town(settlementId)).map(t -> java.util.Map.copyOf(t.devotion)).orElse(java.util.Map.of());
+    }
+
+    @Override
+    public Optional<FaithInfo> citizenFaith(final java.util.UUID citizen)
+    {
+        if (citizen == null || !com.aexm.colonynations.religion.Religion.settings.enabled())
+        {
+            return Optional.empty();
+        }
+        return state().map(s -> s.religion.faiths.get(citizen.toString()))
+            .map(f -> new FaithInfo(f.tradition, f.devotion, f.sinceDay, f.settlement, f.captive));
+    }
+
+    @Override
     public Optional<OutpostInfo> outpost(final String settlementId)
     {
         return state().flatMap(s -> {

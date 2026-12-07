@@ -20,7 +20,7 @@ import java.util.function.Consumer;
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
  * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
  * government_events, terrain_costs, expansion_drive, bop_weights, threat_coefficients, trait_modifiers, strategy_weights,
- * outpost_rules, outpost_buildings.
+ * outpost_rules, outpost_buildings, traditions.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -30,7 +30,7 @@ public final class Content
         "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
         "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines", "casus_belli", "war_goals", "peace_terms",
         "government_events", "terrain_costs", "expansion_drive", "bop_weights", "threat_coefficients",
-        "trait_modifiers", "strategy_weights", "outpost_rules", "outpost_buildings");
+        "trait_modifiers", "strategy_weights", "outpost_rules", "outpost_buildings", "traditions");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -78,6 +78,8 @@ public final class Content
     /** Outposts (spec 05): balance sets by id ({@link #outpostRules()} is the one used) and allowed huts by government id. */
     public final Map<String, OutpostRulesDef> outpostRuleSets;
     public final Map<String, OutpostBuildingsDef> outpostBuildings;
+    /** Religion (spec 07): the traditions by id (docs/religion/design.md section 2). */
+    public final Map<String, TraditionDef> traditions;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -116,6 +118,7 @@ public final class Content
         strategyWeights = Collections.unmodifiableMap(b.strategyWeights);
         outpostRuleSets = Collections.unmodifiableMap(b.outpostRules);
         outpostBuildings = Collections.unmodifiableMap(b.outpostBuildings);
+        traditions = Collections.unmodifiableMap(b.traditions);
         problems = List.copyOf(b.problems);
     }
 
@@ -197,6 +200,7 @@ public final class Content
         final Map<String, StrategyWeightsDef> strategyWeights = new LinkedHashMap<>();
         final Map<String, OutpostRulesDef> outpostRules = new LinkedHashMap<>();
         final Map<String, OutpostBuildingsDef> outpostBuildings = new LinkedHashMap<>();
+        final Map<String, TraditionDef> traditions = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -317,6 +321,10 @@ public final class Content
                         d.repair();
                     });
                     case "outpost_buildings" -> put(outpostBuildings, id, GSON.fromJson(json, OutpostBuildingsDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "traditions" -> put(traditions, id, GSON.fromJson(json, TraditionDef.class), d -> {
                         d.id = id;
                         d.repair();
                     });
@@ -532,6 +540,31 @@ public final class Content
             }
         }
 
+        /**
+         * Religion (docs/religion/design.md section 2.3): a tradition's government rows name governments that exist, and
+         * no government has two state religions (the first by id order wins, the other row is dropped).
+         */
+        private void traditionChecks()
+        {
+            final Map<String, String> owner = new java.util.HashMap<>();
+            for (final TraditionDef t : new java.util.TreeMap<>(traditions).values())
+            {
+                t.governments.keySet().removeIf(g -> {
+                    final boolean bad = !governments.containsKey(g) || owner.containsKey(g);
+                    if (bad)
+                    {
+                        problems.add("tradition " + t.id + ": unknown government or a second state religion for " + g);
+                    }
+                    else
+                    {
+                        owner.put(g, t.id);
+                    }
+                    return bad;
+                });
+                t.compatibility.keySet().removeIf(o -> !traditions.containsKey(o));
+            }
+        }
+
         /** Drops definitions that point at things that do not exist, so the simulation never meets a dangling id. */
         private void crossCheck()
         {
@@ -574,6 +607,7 @@ public final class Content
             leaderLineChecks();
             warChecks();
             govEventChecks();
+            traditionChecks();
             policies.values().removeIf(d -> {
                 final boolean bad = d.unique() && !governments.containsKey(d.government);
                 if (bad)

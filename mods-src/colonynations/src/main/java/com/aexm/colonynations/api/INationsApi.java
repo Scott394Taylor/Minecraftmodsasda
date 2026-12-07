@@ -1,6 +1,7 @@
 package com.aexm.colonynations.api;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -219,6 +220,34 @@ public interface INationsApi
 
     /** Outposts: true when the settlement is an outpost. */
     boolean isOutpost(String settlementId);
+
+    /**
+     * Religion (spec 07 Public API "query"; docs/religion/design.md section 9.1): the faction's state religion, a
+     * tradition id from {@code traditions/} ({@code latin_christianity}, {@code norse}, ...). Empty for an unknown faction,
+     * one without a state religion, or while Religion is off. New traditions come as datapack files
+     * {@code data/<namespace>/colonynations/traditions/<id>.json} (same format as the built-in ones).
+     */
+    Optional<String> stateReligion(String factionId);
+
+    /**
+     * Religion: people per tradition in a settlement at the last daily run ({@code other} = a religion the game does not
+     * model). Captives are not counted. Empty when unknown or while Religion is off.
+     */
+    Map<String, Integer> religiousComposition(String settlementId);
+
+    /** Religion: people per tradition over all the faction's standing settlements. */
+    Map<String, Integer> factionReligiousComposition(String factionId);
+
+    /** Religion: mean devotion (0-100) per tradition in a settlement at the last daily run. */
+    Map<String, Double> devotion(String settlementId);
+
+    /** Religion: a real citizen's tradition and devotion, by the citizen's UUID. */
+    Optional<FaithInfo> citizenFaith(java.util.UUID citizen);
+
+    /** One real citizen's faith: tradition id, devotion 0-100, the day it was recorded, the settlement last counted in. */
+    record FaithInfo(String tradition, double devotion, long sinceDay, String settlementId, boolean captive)
+    {
+    }
 
     /**
      * One outpost: its faction and parent settlement (the one that supplies it), the huts that count toward the cap and
