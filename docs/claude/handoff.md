@@ -742,8 +742,14 @@ check every addon still needs.
   D-C65, R-C61, R-C62): the 15 core buildings as players' huts (19 jobs; the Great Temple is Religion's temple building
   with its clergy), placed only in the capital when unlocked and a slot is free (the fourth refused, GameTest 7
   `CoreHutGameTests`), fees per level and the replacement cost as dues, an unbuilt hut free to remove. No blueprints
-  until Phase 6, so a player's core hut cannot be built yet (R-C61). Next: part 3 (the Core Buildings window, Demolish
-  button), then Phase 6 (the buildings' blueprints).
+  until Phase 6, so a player's core hut cannot be built yet (R-C61).
+- Capital Settlements (spec 08) Phase 5 part 3, the Core Buildings page and "Demolish" (0.81.0-capitals5b; capitals
+  design 15.15, check list 15.16, D-C66 to D-C69, R-C63): the own faction's capital page of the Faction panel (the
+  capital's crown row has a "Core" button; slots, staff, strength, upkeep, effects now, cooling days, buildings outside
+  the slots, the government's unlocks with fee, upkeep, today's check and the historical note), the Sovereign's
+  two-press "Demolish" (the hut is taken down, the cooldown and the replacement cost follow), and a read-only "Core
+  Buildings" tab on the Palace and every core hut that opens the page. Phase 5 is complete. Next: Phase 6 (the 15 core
+  buildings' blueprints through `tools/capitalgen`).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

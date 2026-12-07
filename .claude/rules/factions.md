@@ -1077,6 +1077,19 @@ paths:
   on `BuildingRemovedModEvent`, dawn sync of level and workers; fees per level and the replacement cost are dues; an
   unbuilt hut is free to remove). Assets, recipes and names from `capitals_core.py` `write_huts`. `CoreHutsTest` (4),
   GameTest 7 `CoreHutGameTests` (batch `colonynations_corehut`, X 400000 Z -20000). No blueprints until Phase 6
-  (R-C61). Next: part 3 (Core Buildings window, payload, Demolish button), then Phase 6.
+  (R-C61).
+- Capital Settlements (spec 08) Phase 5 part 3 (0.81.0-capitals5b; capitals design 15.15, check list 15.16, D-C66 to
+  D-C69, R-C63): no new window or payload (D-C66). Pure `capital/CoreView` (slots, elsewhere, unlocks with
+  `CoreBuildings.check`, `demolish` rules, `value` format, `PERCENT` keys) and `core/CoreViews` (rows; page `capital` =
+  `CoreViews.TAB`, own faction only, not a tab button: `FactionPanelService.detail` accepts it and routes
+  `cap:core:...` actions back to it through `CapitalService.panelAction(svc, player, uuid, action)` / `panelTab`; the
+  capital's crown row (`CapitalService.settlementRows(..., mine)`) has the "Core" button; selection rows on the page use
+  prefix `cap:core:`). "Demolish" = Sovereign only (D-C67), two presses `cap:core:ask:<slot>:<type>` then
+  `cap:core:demolish:<slot>:<type>` (memory map `CoreViews.ASKING`, cleared with `CapitalHutKeeper.clear`, D-C68);
+  `CoreHutKeeper.demolish` -> `CapitalHutKeeper.takeDown` -> `BuildingRemovedModEvent` -> `gone` (D-C69). Hut tab
+  `capitalhut/CoreInfoModule` (no NBT; writes faction id + rows) + `ui/CoreInfoModuleView` + `ui/WindowCoreInfo`
+  (`gui/core_info.xml`; "Open in the Faction panel" -> `WindowFactions.openOn(faction, "capital")`), producer
+  `CapitalHutModules.CORE_INFO` (key `colonynations_core_info`, after the housing modules) on the Palace and every core
+  hut. `CoreViewTest` (3); GameTest 7 stages PAGE and DEMOLISHED. Phase 5 complete; next Phase 6 (blueprints).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
