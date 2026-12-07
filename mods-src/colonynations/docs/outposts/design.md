@@ -1085,7 +1085,7 @@ Outposts without a real colony (never materialized; part 2 does real colonies, D
 
 ### 9.6 Phase 5a part 2 as built
 
-Outposts with a real colony (part 1 did those without one, 9.5). Version 0.86.0-outposts5a2 (provisional), CI pending.
+Outposts with a real colony (part 1 did those without one, 9.5). Version 0.87.0-outposts5a2 (0.86.0 went to Capitals PR #104), CI pending.
 Phase 5a is now in three parts (D-O99): part 3 brings the player's charter and abandon buttons (Outpost window and
 Government page) and the charter of a real outpost (lifting the cap: `PLACE_HUTS` back to MineColonies' defaults, "move
 in" restored). Part 2 already changes the war rules and the colony side, and the buttons need their own window rows and

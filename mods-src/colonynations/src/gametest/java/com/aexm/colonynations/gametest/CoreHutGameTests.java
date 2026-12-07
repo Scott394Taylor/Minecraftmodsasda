@@ -1,6 +1,7 @@
 package com.aexm.colonynations.gametest;
 
 import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.capital.CapitalHuts;
 import com.aexm.colonynations.capital.CapitalRecord;
 import com.aexm.colonynations.capital.CoreBuildings;
 import com.aexm.colonynations.capital.CoreHuts;
@@ -21,6 +22,9 @@ import com.aexm.colonynations.nation.PlayerNations;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.worldgen.TerrainProbe;
+import com.ldtteam.structurize.blueprints.v1.Blueprint;
+import com.ldtteam.structurize.storage.StructurePacks;
+import com.ldtteam.structurize.util.BlockInfo;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
@@ -40,7 +44,10 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Capitals Phase 5 part 2 (docs/capitals/design.md 7.1, 7.5, 15.14), GameTest 7 of the roadmap: in a player faction's
@@ -406,6 +413,83 @@ public final class CoreHutGameTests
                 }
             }
         }
+    }
+
+    /**
+     * Phase 6 (design 15.17, 15.19): every core building blueprint (default plans and documented forms) loads from the jar's packs with its own hut block and
+     * the block-entity data at the primary offset, so a builder has something to build at each of the five levels (R-C61).
+     */
+    @GameTest(template = "empty", timeoutTicks = 2400, batch = "colonynations_coreblueprints")
+    public static void theCoreBlueprintsLoadFromTheJar(final GameTestHelper helper)
+    {
+        final ServerLevel level = helper.getLevel();
+        final Map<String, CompletableFuture<Blueprint>> futures = new LinkedHashMap<>();
+        final Map<String, String> coreOf = new LinkedHashMap<>();
+        final String[] failure = {null};
+        helper.succeedWhen(() -> {
+            if (failure[0] != null)
+            {
+                throw new GameTestAssertException(failure[0]);
+            }
+            if (futures.isEmpty())
+            {
+                for (final String pack : CapitalHuts.PACKS.values())
+                {
+                    if (!StructurePacks.hasPack(pack))
+                    {
+                        throw new GameTestAssertException("waiting for pack " + pack);
+                    }
+                }
+                for (final Map.Entry<String, String> p : CapitalHuts.PACKS.entrySet())
+                {
+                    for (final String core : CoreHuts.TYPES)
+                    {
+                        for (final String form : CoreHuts.FORMS.get(core))
+                        {
+                            for (int l = 1; l <= CoreHuts.MAX_LEVEL; l++)
+                            {
+                                final String path = CoreHuts.path(core, form, l);
+                                final String key = p.getValue() + " | " + path;
+                                futures.put(key, StructurePacks.getBlueprintFuture(p.getValue(), path, level.registryAccess()));
+                                coreOf.put(key, core);
+                            }
+                        }
+                    }
+                }
+            }
+            for (final CompletableFuture<Blueprint> f : futures.values())
+            {
+                if (!f.isDone())
+                {
+                    throw new GameTestAssertException("waiting for blueprints");
+                }
+            }
+            for (final Map.Entry<String, CompletableFuture<Blueprint>> e : futures.entrySet())
+            {
+                final Blueprint bp = e.getValue().getNow(null);
+                if (bp == null)
+                {
+                    failure[0] = e.getKey() + " did not load";
+                    note("FAILED " + failure[0]);
+                    throw new GameTestAssertException(failure[0]);
+                }
+                final BlockInfo info = bp.getBlockInfoAsMap().get(bp.getPrimaryBlockOffset());
+                final BlockHutCore expected = CoreHutBuildings.BLOCK.get(coreOf.get(e.getKey())).get();
+                if (info == null || info.getState().getBlock() != expected || !info.hasTileEntityData())
+                {
+                    failure[0] = e.getKey() + ": primary block " + (info == null ? null : info.getState()) + ", block entity data "
+                        + (info != null && info.hasTileEntityData());
+                    note("FAILED " + failure[0]);
+                    throw new GameTestAssertException(failure[0]);
+                }
+            }
+            if (futures.size() != 540)
+            {
+                failure[0] = futures.size() + " core building blueprints, 540 expected";
+                throw new GameTestAssertException(failure[0]);
+            }
+            note(futures.size() + " core building blueprints loaded from " + CapitalHuts.PACKS.size() + " packs, hut at each primary offset; PASSED");
+        });
     }
 
     /** GameTest 7 (roadmap Phase 5): a fourth core building is refused. */
