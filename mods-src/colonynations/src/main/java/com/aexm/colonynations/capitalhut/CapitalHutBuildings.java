@@ -6,6 +6,7 @@ import com.minecolonies.api.colony.buildings.registry.BuildingEntry;
 import com.minecolonies.api.colony.jobs.registry.JobEntry;
 import com.minecolonies.api.creativetab.ModCreativeTabs;
 import com.minecolonies.api.items.ItemBlockHut;
+import com.minecolonies.core.colony.buildings.modules.BuildingModules;
 import com.minecolonies.core.colony.buildings.views.EmptyView;
 import com.minecolonies.core.colony.jobs.views.DefaultJobView;
 import com.minecolonies.core.tileentities.TileEntityColonyBuilding;
@@ -72,18 +73,31 @@ public final class CapitalHutBuildings
             BLOCK_ENTITY.put(hut, BLOCK_ENTITIES.register(CapitalHuts.type(hut),
                 () -> BlockEntityType.Builder.<TileEntityColonyBuilding>of((pos, state) -> new TileEntityColonyBuilding(blockEntity(hut), pos, state),
                     block.get()).build(null)));
-            BUILDING.put(hut, BUILDINGS.register(CapitalHuts.type(hut), () -> new BuildingEntry.Builder()
-                .setBuildingBlock(block.get())
-                .setBuildingProducer((colony, pos) -> new BuildingCapital(colony, pos, hut))
-                .setBuildingViewProducer(() -> EmptyView::new)
-                .setRegistryName(ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, CapitalHuts.type(hut)))
-                .addBuildingModuleProducer(CapitalHutModules.work(hut))
-                .createBuildingEntry()));
+            BUILDING.put(hut, BUILDINGS.register(CapitalHuts.type(hut), () -> entry(hut, block.get())));
         }
     }
 
     private CapitalHutBuildings()
     {
+    }
+
+    /**
+     * The hut's building entry. A housing hut lists its living module first, then {@code BED}, then the worker module:
+     * a sleeping citizen's bed is picked by its index in the building's FIRST assigned-citizen module
+     * ({@code EntityAISleep.java:167}), so the residents' module must come before the workers' (design 15.10, R-C53).
+     */
+    private static BuildingEntry entry(final String hut, final BlockHutCapital block)
+    {
+        final BuildingEntry.Builder b = new BuildingEntry.Builder()
+            .setBuildingBlock(block)
+            .setBuildingProducer((colony, pos) -> new BuildingCapital(colony, pos, hut))
+            .setBuildingViewProducer(() -> EmptyView::new)
+            .setRegistryName(ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, CapitalHuts.type(hut)));
+        if (CapitalHuts.houses(hut))
+        {
+            b.addBuildingModuleProducer(CapitalHutModules.living(hut)).addBuildingModuleProducer(BuildingModules.BED);
+        }
+        return b.addBuildingModuleProducer(CapitalHutModules.work(hut)).createBuildingEntry();
     }
 
     public static BlockEntityType<TileEntityColonyBuilding> blockEntity(final String hut)
