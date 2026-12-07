@@ -817,12 +817,12 @@ paths:
   transition of the coin share with a Stability cost, barter at the Town Hall market when both factions' modes barter,
   the Faction panel's sixth tab "Economy", plunder delivered to a player's faction. `no_internal_market` moves to 2b and
   `ration_economy` to 4b (D-E17). Next: Phase 2b (Market hut, prices).
-- Emerald Economy (spec 06) Phase 2b part 1 (0.76.0-economy2b, design 20.4): `economy/market/PriceFormula` and
+- Emerald Economy (spec 06) Phase 2b part 1 (0.77.0-economy2b, design 20.4): `economy/market/PriceFormula` and
   `MarketDay` price every resource in every town each dawn (design 9.1; `controlled` rules for governments with price
   rules), keep a 30-day history in `EconomyRecord.priceHistory` and post `PriceSpikeEvent`; `trade/Prices` reads
   `Settlement.priceFactor`, and `Market.refresh` re-prices after a trade. Economy off = the old need/surplus formula.
   D-E18 (demand floor 0.1, open orders 0), D-E19 (2b in two parts, one PR), R-E20, R-E21.
-- Emerald Economy (spec 06) Phase 2b part 2 (0.76.0-economy2b, design 20.5): Market hut `colonynations:blockhutmarket`
+- Emerald Economy (spec 06) Phase 2b part 2 (0.77.0-economy2b, design 20.5): Market hut `colonynations:blockhutmarket`
   (building `cn_market`, max level 3, job `merchant`, package `markethut/`, registered like the temple), stalls 2/4/6
   racks, three jar packs "Colony Nations Markets: Valeborn/Northfolk/Sunreach" from `tools/blueprints/gen_markets.py`
   (CI `--check`), the Markets page on the Government bookmark (prices against last week, spikes), closed rule
