@@ -1,0 +1,33 @@
+{
+  "category": "economics",
+  "jobs": [
+    "master_artisan"
+  ],
+  "slots": [
+    1,
+    1,
+    2,
+    2,
+    3
+  ],
+  "fee": 15,
+  "upkeep": 0.2,
+  "pillar": "economics",
+  "latent": false,
+  "power": 1.5,
+  "ministry": "works",
+  "fits": {
+    "civic_prestige": 0.5,
+    "self_sufficient_seclusion": 0.5
+  },
+  "effects": [
+    {
+      "key": "out",
+      "rate": 3
+    }
+  ],
+  "choices": [
+    "goods",
+    "luxury"
+  ]
+}

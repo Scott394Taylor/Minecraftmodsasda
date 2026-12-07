@@ -1,0 +1,33 @@
+{
+  "category": "economics",
+  "jobs": [
+    "miner",
+    "smelter"
+  ],
+  "slots": [
+    1,
+    1,
+    2,
+    2,
+    3
+  ],
+  "fee": 18,
+  "upkeep": 0.25,
+  "pillar": "economics",
+  "latent": false,
+  "power": 2,
+  "ministry": "works",
+  "fits": {
+    "mineral_wealth": 1
+  },
+  "effects": [
+    {
+      "key": "out",
+      "rate": 4
+    }
+  ],
+  "choices": [
+    "ore",
+    "stone"
+  ]
+}

@@ -64,6 +64,7 @@ public final class CapitalService
         Capitals.settings = NationsConfig.capitalSettings();
         com.aexm.colonynations.capital.Mitma.settings = NationsConfig.mitmaSettings();
         CapitalHutKeeper.applySettings();
+        CoreBuildingKeeper.applySettings();
     }
 
     /** First tick of a world: the cost hook, the mitma listener and the records (silently: no event for existing factions). */
@@ -76,6 +77,7 @@ public final class CapitalService
         }
         mitma = com.aexm.colonynations.capital.Mitma.listener(svc::content);
         com.aexm.colonynations.war.Cession.LISTENERS.add(mitma);
+        CoreBuildingKeeper.start(svc);
         final Capitals.Refresh r = Capitals.refresh(svc.state(), svc.state().day, Capitals.settings);
         if (!r.created().isEmpty() || !r.closed().isEmpty() || !r.mismatched().isEmpty())
         {
@@ -93,6 +95,7 @@ public final class CapitalService
         }
         com.aexm.colonynations.capital.Mitma.settings = com.aexm.colonynations.capital.Mitma.Settings.defaults();
         CapitalHutKeeper.treasuryStorage(false);
+        CoreBuildingKeeper.stop();
     }
 
     /** Dawn, before the faction day: player settlements read from their colonies, the records refreshed, the capital huts read. */

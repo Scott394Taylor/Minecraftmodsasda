@@ -1300,3 +1300,113 @@ thread before building (2026-12-07). Spec 06's numbers are unchanged.
   government; a carry of 1.6 units becomes 16 items in the workshop; a due owed past the grace days idles the huts and
   refuses the festival, and paying it brings them back.
 
+
+### 15.13 Phase 5 part 1: core building rules, the AI's core buildings and their effects (0.80.0-capitals5a, 2026-12-07)
+
+Phase 5 is split (D-C58): part 1 builds everything that does not need a block in the world (data, rules, the AI side,
+effects, Balance of Power inputs, the pilgrimage destination, events, command); part 2 the 15 huts a player places, the
+Core Buildings window and its payload, demolition from the window, the Great Temple's building on Religion's temple,
+and GameTest 7 (a fourth core building refused). Phase 6 then generates their blueprints.
+
+- **Data** (10.1). `tools/textgen/capitals_core.py` (imported by `capitals.py`) writes `core_buildings/<id>.json` (15:
+  jobs, workers 1, 1, 2, 2, 3, fee f, upkeep u, pillar and half, power p, ministry, goal fits, effects, choices, module)
+  and `core_unlocks/<gov>.json` (13 files, 77 unlocks). The unlocks are HB 21's tables row by row: the generator reads
+  every government's "Core-building unlocks" table and fails when a row's sources differ, a kept row is missing, or a
+  DROPPED / REPLACED row is unlocked (D-C59). Each entry has `status` (supported, partial, corrected), `basis`
+  (`basis-capitals C<n>` or `basis-<gov> S<n>`), the name key and a codex note key; the note is the HB row's "culture
+  name and form" cell. Jarldom's and the Military Order's Arsenal `drop` the `naval` effect (7.2). Schemas
+  `core_building.schema.json`, `core_unlocks.schema.json`; validator `core_checks` (sources in section 21's list or the
+  government's own section, 5 to 7 per government, known buildings and goals, lang, Rule 9). Java
+  `data/CoreBuildingDef`, `data/CoreUnlockDef` in `Content.coreBuildings` / `coreUnlocks`.
+- **Rules** (pure `capital/CoreBuildings`): the 7.3 frame (s, k, `rate x k` with caps, floors and "from level"
+  switches; upkeep u x L; fee f x L, x 0.5 for the first 3 buildings within 120 days of a transfer, 4.5; pillar p x k),
+  `check` (NOT_CAPITAL, LOCKED, BUILT, NO_SLOT, COOLDOWN, MODULE, FUNDS, in that order; lang `colonynations.core.check.*`),
+  `build` (lowest free slot), `demolish` (slot shut for `replaceCooldownDays`, levels lost), the 7.4 score and the 1.5 x
+  replacement rule. Saved in `CapitalRecord.core` (type, settlement, slot, level, workers, choice, built day, today's k,
+  use, user), `slotFree`, `coreReview`, `coreDay`, `coreUnpaidDay` (additive; record version 1, schema 2).
+- **The day** (pure `capital/CoreDay`, run from `CapitalHutDay.run` after the huts through `core/CoreBuildingKeeper`):
+  1. use: in its builder's capital `slot`; in a settlement the builder still holds that is no longer its capital
+     `idle` (4.5: it stays, its slot is free there); in another faction's settlement `held` by that faction when its
+     government unlocks the type, else `disabled` (7.7); a builder's building its government no longer unlocks (after a
+     reform) `disabled` (D-C62). Changes to held or disabled post `CoreBuildingEvent`.
+  2. AI review every `coreReviewDays` (10): one action (D-C60): build the best-scoring unbuilt unlocked type into a free
+     slot if its score is above 0 and the fee can be paid (Treasury.spend, category construction); else raise the
+     lowest building one level (fee f x (L + 1)); else, with every slot full, demolish the weakest when the best unbuilt
+     type scores 1.5 times it (30 emeralds; the slot then waits 20 days). Needs from `Ministries.need`, E from
+     `Ministries.e`, goals primary 1.0 and secondary 0.5. Not in an outpost or player capital.
+  3. upkeep once a day (`coreDay`), only with the Emerald Economy on: the sum of u x L of every building the faction
+     uses (held ones included) times (1 - the Treasury and Mint's cut), through `Treasury.upkeep(..., UPKEEP)`. An AI
+     faction that cannot pay it all works its buildings at s = 0 that day; a player's faction owes a due and idles after
+     `capitals.hutUpkeepGraceDays`, like the huts. Then k = L x s (AI: s = 1, D-C60; player: workers / W(L), set by
+     part 2's huts).
+  4. effects: faction keys are added into `GovState.capital` after the huts' (which `CapitalHutDay.run` clears first
+     each dawn); town keys (`out.<resource>`, `defense`, `farmOut`) are read by `WorldSim` for the town the building
+     stands in. Which keys act now (D-C61): `legitimacy`, `stability` (targets, `GovStats.target`), `influence`
+     (`GovStats.influencePerDay`), `envoyHaste` (with the Envoy Hall's; still at most 50%), `warStrength`
+     (`Wars.factor` x (1 + w)), `council` (added to every seat's E in `Ministries.e`), `upkeepCut` (the capital's own
+     upkeep: core buildings and huts), and in a simulated town defence + k, `out.<resource>` units into its stock within
+     the storage cap, `farmOut` x its food output. Exposed for other modules (R-C58): `trade`, `priceDrift`,
+     `traderVisits`, `mintCap`, `seaTrade`, `caravanCapacity`, `tradingPost`, `famineReserve`, `stockoutCut`,
+     `caravanSpeed`, `interception`, `naval`, `garrisonTraining`.
+- **Balance of Power** (7.6): `CoreBuildingKeeper` registers 15 providers `capital_<type>` through
+  `PowerService.register` (the `registerPowerInput` path), pillar and half from the data, value = sum of p x k.
+- **Pilgrimage** (13, agreed with Religion): provider `colonynations:great_temple` through
+  `Pilgrimages.registerDestinations`, weight 2, every Great Temple at work (k >= 1) of the faction using it; Religion
+  keeps those whose faction holds the town and has the pilgrims' state religion.
+- **Config** `capitals`: `coreBuildings` (true), `slots` (3), `citySlots` (0, not used yet), `replaceCost` (30),
+  `replaceCooldownDays` (20), `coreReviewDays` (10). **Command** `/colonynations capital core <faction> [review]` (op 2):
+  slots used, each building (slot, level, k, held / idle / disabled / unpaid), shut slots, the government's unlocks and,
+  for an AI faction, every unlocked type's score; `review` runs its review now. **Event** `CoreBuildingEvent`.
+
+*Worked example (tests).* The 7.3 frame (a level-4 Grand Market with 1 of 2 merchants: s 0.5, k 2, trade + 0.10, price
+drift cut 0.16, upkeep 0.8, pillar 4, fee 60, 30 with the discount) and the 7.4 choice (Merchant Harbor 1.635, Grand
+Market 1.195) are `CoreBuildingsTest`. In `CoreDayTest` a Merchant Republic AI with 500 emeralds builds its best type on
+day 0 (fee 15 and the day's upkeep paid), another on days 10 and 20, then raises the first to level 2 on day 30 (k 2);
+a Monarchy with an empty purse cannot pay its Garrison Fortress's 0.3 upkeep, so k = 0 and no war strength, and with 10
+emeralds the next day war strength + 0.04; a Garrison Fortress left behind when the capital moves idles, ceded to the
+Sultanate (which unlocks it) is held (+0.04 war strength for the Sultanate), then ceded to the Polis (which does not) is
+disabled; a level-2 Great Mine adds 8 ore a day to the simulated capital; a Great Temple at work is a pilgrimage
+destination of weight 2.
+
+### 15.14 Phase 5 part 2: the core buildings as players' huts (0.80.0-capitals5a, 2026-12-07)
+
+Part 2 split again (D-C64): the huts, their rules in the world and GameTest 7 here; the Core Buildings window, its
+payload and "Demolish" from the window in part 3. Phase 6 generates the 15 buildings' blueprints, so until then a core
+hut can be placed and holds a slot at level 0 but the builder has nothing to build (R-C61).
+
+- **Huts** (`capitalhut/CoreHutBuildings`, the capital huts' pattern): per type a hut block and item
+  `colonynations:blockhut<type>` (`BlockHutCore`), its own block-entity type and building entry
+  `colonynations:cn_<type>` (`BuildingCore`, max level 5, schematic `cn_<type>`), one worker module per job
+  (`CoreHutModules`, keys `colonynations_core_<job>_work`, built in one fixed order on both sides) and 19 jobs
+  `colonynations:core_<job>` (`JobCore`, the office AI `EntityAICore` as the capital huts'; skills and stock citizen
+  models in pure `capital/CoreHuts`, game choices). W(L) = 1, 1, 2, 2, 3 is shared out among a building's jobs, the
+  first job taking the odd one. The jobs are fixed in Java because the registries close before the datapack loads;
+  `CoreHutsTest` fails when `CoreHuts.JOBS` and `core_buildings/*.json` drift apart. The **Great Temple** is
+  `BuildingGreatTemple extends clergy.BuildingTemple` with the Religion module's `ClergyModules.CLERGY_WORK`, so its
+  clergy count wherever Religion looks for a temple (agreed with that thread, 13). Assets, recipes (planks, a golden
+  scepter and one vanilla item per building that no MineColonies or Colony Nations hut recipe uses), loot tables and
+  names come from `tools/textgen/capitals_core.py` (`write_huts`); models borrow MineColonies' hut models.
+- **Placement** (7.1, 7.5): `BlockHutCore#canPlaceAt` -> `CoreHutKeeper.mayPlace` -> pure `CoreHuts.place`: the
+  capital huts' rule (a member of the colony's player faction, its capital, not an outpost; any refusal reads
+  `NOT_CAPITAL`), then `CoreBuildings.check` (unlocked by the government, one of each, a free slot that is not cooling
+  down, the module); new `DISABLED` while `capitals.coreBuildings` is off. Funds are not checked: a player's faction
+  pays fees as dues (D-C64). One tick after a core hut's building entered a colony (`BuildingAddedModEvent`) it is
+  admitted again without the player (`CoreHuts.admit`; creative placements skip `canPlaceAt`): admitted, it takes the
+  lowest open slot at its level (`CoreHuts.bind`, `CapitalRecord.Core.pos` = the hut's position); refused, the capital
+  huts' take-down net removes it and gives the item back. Upgrades (`requestUpgrade`) need the capital and the unlock
+  (`CoreHuts.standing`).
+- **Levels and fees**: at dawn, before the core day, `CoreHutKeeper.sync` reads each bound hut's level and the citizens
+  in its worker modules (`Core.workers`, so k = L x workers / W(L) in part 1's day); each level reached costs fee(L) =
+  f x L as a due (category construction; the first level less the rebuild discount of 4.5); a lower level gives
+  nothing back. No dues while the Emerald Economy is off.
+- **Removal** (7.5): `BuildingRemovedModEvent` (MineColonies 1.1.1420
+  `core/colony/managers/RegisteredStructureManager.java:672`) of a bound hut, or a bound hut missing at dawn: the slot
+  shuts for `replaceCooldownDays` (20) and `replaceCost` (30) is owed as a due; members online are told. A hut removed
+  before it reached level 1 frees its slot at once and costs nothing (D-C65).
+- Lang (from `capitals_core.py`): block, building, building description and job names; `colonynations.core.check.*`
+  are now sentences (also the take-down reason); `upgrade_refused`, `fee_owed`, `demolished`, `removed_unbuilt`.
+- **Tests**: `CoreHutsTest` (4: names and jobs against the data, job slots, a fourth refused with fees, removal,
+  cooldown and dues, standing). GameTest 7 `CoreHutGameTests#aFourthCoreBuildingIsRefused` (batch
+  `colonynations_corehut`, X 400000 Z -20000): in a Monarchy player capital three huts placed by hand take slots 0-2; the
+  fourth (a Great Temple, whose building is a `BuildingTemple`) is refused `NO_SLOT` by `canPlaceAt` and a creative
+  placement of it is taken down; removing an unbuilt hut frees its slot at once and the fourth then fits.

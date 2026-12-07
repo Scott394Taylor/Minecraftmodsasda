@@ -118,6 +118,12 @@ public final class NationsConfig
     public static final ModConfigSpec.DoubleValue CAPITAL_MITMA_SHARE;
     public static final ModConfigSpec.BooleanValue CAPITAL_HUTS;
     public static final ModConfigSpec.IntValue CAPITAL_HUT_GRACE;
+    public static final ModConfigSpec.BooleanValue CAPITAL_CORE;
+    public static final ModConfigSpec.IntValue CAPITAL_SLOTS;
+    public static final ModConfigSpec.IntValue CAPITAL_CITY_SLOTS;
+    public static final ModConfigSpec.DoubleValue CAPITAL_REPLACE_COST;
+    public static final ModConfigSpec.IntValue CAPITAL_REPLACE_COOLDOWN;
+    public static final ModConfigSpec.IntValue CAPITAL_CORE_REVIEW;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -937,6 +943,19 @@ public final class NationsConfig
                 "as a due on the Treasury page; once the faction's upkeep due has been owed for more than this many days, its capital huts",
                 "work at a staffed share of 0 until it is paid (game balance).")
             .defineInRange("hutUpkeepGraceDays", 7, 0, 365);
+        CAPITAL_CORE = b.comment("Phase 5 (design 7): core buildings (the 15 of spec 08 section 3) in faction capitals: AI factions choose, build,",
+                "raise and replace them; their effects, upkeep and Balance of Power inputs apply. Off: nothing is built and none acts;",
+                "records stay.").define("coreBuildings", true);
+        CAPITAL_SLOTS = b.comment("Core building slots of a capital (spec 08 section 3: three); one of each type, the next one refused.")
+            .defineInRange("slots", 3, 0, 15);
+        CAPITAL_CITY_SLOTS = b.comment("Core building slots of a City-tier settlement that is not the capital (D-C1: 0; the spec's alternative is 1, Q-C1).",
+                "Not used yet: no city builds core buildings in Phase 5.").defineInRange("citySlots", 0, 0, 3);
+        CAPITAL_REPLACE_COST = b.comment("Emeralds to demolish a core building and free its slot (design 7.5, game balance).")
+            .defineInRange("replaceCost", 30.0, 0.0, 10000.0);
+        CAPITAL_REPLACE_COOLDOWN = b.comment("Days a freed slot stays shut after a demolition (design 7.5, game balance).")
+            .defineInRange("replaceCooldownDays", 20, 0, 3650);
+        CAPITAL_CORE_REVIEW = b.comment("Days between an AI faction's core building reviews (design 7.4: the council review day, 10).")
+            .defineInRange("coreReviewDays", 10, 1, 365);
         b.pop();
 
         SPEC = b.build();

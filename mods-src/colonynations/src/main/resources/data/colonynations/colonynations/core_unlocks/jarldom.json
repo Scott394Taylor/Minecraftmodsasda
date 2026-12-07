@@ -1,0 +1,75 @@
+{
+  "unlocks": [
+    {
+      "building": "merchant_harbor",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C62",
+        "basis-capitals C65",
+        "basis-capitals C66"
+      ],
+      "name": "colonynations.core.merchant_harbor",
+      "note": "colonynations.core.merchant_harbor.jarldom.note"
+    },
+    {
+      "building": "arsenal",
+      "status": "corrected",
+      "basis": [
+        "basis-capitals C68",
+        "basis-capitals C54",
+        "basis-capitals C69",
+        "basis-jarldom S2"
+      ],
+      "name": "colonynations.core.arsenal",
+      "note": "colonynations.core.arsenal.jarldom.note",
+      "drop": [
+        "naval"
+      ]
+    },
+    {
+      "building": "garrison",
+      "status": "partial",
+      "basis": [
+        "basis-capitals C56",
+        "basis-capitals C66",
+        "basis-jarldom S3"
+      ],
+      "name": "colonynations.core.garrison",
+      "note": "colonynations.core.garrison.jarldom.note"
+    },
+    {
+      "building": "ritual_site",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C59",
+        "basis-capitals C58",
+        "basis-capitals C60"
+      ],
+      "name": "colonynations.core.ritual_site",
+      "note": "colonynations.core.ritual_site.jarldom.note"
+    },
+    {
+      "building": "grand_market",
+      "status": "partial",
+      "basis": [
+        "basis-capitals C63",
+        "basis-capitals C64",
+        "basis-capitals C66",
+        "basis-capitals C73"
+      ],
+      "name": "colonynations.core.grand_market",
+      "note": "colonynations.core.grand_market.jarldom.note"
+    },
+    {
+      "building": "monument",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C71",
+        "basis-capitals C72",
+        "basis-capitals C56"
+      ],
+      "name": "colonynations.core.monument",
+      "note": "colonynations.core.monument.jarldom.note"
+    }
+  ]
+}

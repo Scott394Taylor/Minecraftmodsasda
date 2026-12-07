@@ -1,0 +1,35 @@
+{
+  "category": "diplomacy",
+  "jobs": [
+    "clergy"
+  ],
+  "slots": [
+    1,
+    1,
+    2,
+    2,
+    3
+  ],
+  "fee": 15,
+  "upkeep": 0.2,
+  "pillar": "diplomacy",
+  "latent": true,
+  "power": 1,
+  "ministry": "spiritual",
+  "fits": {
+    "faith_propagation": 1,
+    "monumental_legacy": 0.5
+  },
+  "effects": [
+    {
+      "key": "legitimacy",
+      "rate": 0.4
+    },
+    {
+      "key": "pilgrimage",
+      "rate": 1,
+      "from": 1
+    }
+  ],
+  "module": "religion"
+}

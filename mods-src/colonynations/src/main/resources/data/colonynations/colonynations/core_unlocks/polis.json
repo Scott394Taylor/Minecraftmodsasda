@@ -1,0 +1,71 @@
+{
+  "unlocks": [
+    {
+      "building": "grand_market",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C132",
+        "basis-capitals C115"
+      ],
+      "name": "colonynations.core.grand_market",
+      "note": "colonynations.core.grand_market.polis.note"
+    },
+    {
+      "building": "treasury_mint",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C127",
+        "basis-capitals C126",
+        "basis-capitals C133",
+        "basis-capitals C115",
+        "basis-polis S7"
+      ],
+      "name": "colonynations.core.treasury_mint",
+      "note": "colonynations.core.treasury_mint.polis.note"
+    },
+    {
+      "building": "great_mine",
+      "status": "supported",
+      "basis": [
+        "basis-polis S7",
+        "basis-capitals C114",
+        "basis-capitals C127"
+      ],
+      "name": "colonynations.core.great_mine",
+      "note": "colonynations.core.great_mine.polis.note"
+    },
+    {
+      "building": "arsenal",
+      "status": "supported",
+      "basis": [
+        "basis-polis S7",
+        "basis-capitals C121",
+        "basis-capitals C122",
+        "basis-capitals C123",
+        "basis-capitals C125"
+      ],
+      "name": "colonynations.core.arsenal",
+      "note": "colonynations.core.arsenal.polis.note"
+    },
+    {
+      "building": "great_temple",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C126",
+        "basis-capitals C131"
+      ],
+      "name": "colonynations.core.great_temple",
+      "note": "colonynations.core.great_temple.polis.note"
+    },
+    {
+      "building": "merchant_harbor",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C132",
+        "basis-capitals C122"
+      ],
+      "name": "colonynations.core.merchant_harbor",
+      "note": "colonynations.core.merchant_harbor.polis.note"
+    }
+  ]
+}

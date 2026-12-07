@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhutcowboy",
+  "render_type": "minecraft:cutout"
+}

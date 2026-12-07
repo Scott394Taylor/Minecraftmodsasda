@@ -9,10 +9,7 @@ import com.aexm.colonynations.capitalhut.CapitalHutBuildings;
 import com.aexm.colonynations.capitalhut.CapitalHutModules;
 import com.aexm.colonynations.data.TradeGoodDef;
 import com.aexm.colonynations.economy.EconomySettings;
-import com.aexm.colonynations.economy.treasury.Account;
 import com.aexm.colonynations.economy.treasury.Category;
-import com.aexm.colonynations.economy.treasury.Due;
-import com.aexm.colonynations.economy.treasury.Dues;
 import com.aexm.colonynations.government.GovState;
 import com.aexm.colonynations.government.GovStats;
 import com.aexm.colonynations.government.Treasury;
@@ -118,7 +115,9 @@ public final class CapitalHutDay
             final boolean firstToday = rec.hutDay != state.day;
             rec.hutDay = state.day;
             final boolean unpaid = unpaid(state, n);
-            final double upkeep = upkeep(huts);
+            // Phase 5 (design 7.3): the Treasury and Mint cuts the capital's upkeep
+            final double upkeep = com.aexm.colonynations.util.MathUtil.round2(upkeep(huts)
+                * (1 - com.aexm.colonynations.capital.CoreDay.upkeepCut(state, svc.content(), n)));
             if (firstToday && upkeep > 0 && EconomySettings.get().enabled())
             {
                 // a player's faction: a due on the Treasury page, paid by the player (Economy design 2.5); never taken here
@@ -142,6 +141,8 @@ public final class CapitalHutDay
             ColonyNations.LOGGER.debug("[colonynations] capital huts of {}: {} -> {}, happiness {}, upkeep {}{}, luxury items {} ({} units waiting)",
                 n.name, huts, e.gov(), e.happiness(), upkeep, unpaid ? " (unpaid: huts idle)" : "", made, rec.luxuryCarry);
         }
+        // Phase 5 part 1 (design 7, 15.13): the core buildings of every faction, added to what the huts gave
+        CoreBuildingKeeper.day(svc);
         svc.markDirty();
         lastHappiness = Long.MIN_VALUE;
     }
@@ -187,14 +188,7 @@ public final class CapitalHutDay
      */
     public static long upkeepSince(final WorldState state, final String factionId)
     {
-        for (final Due d : Dues.of(state, factionId))
-        {
-            if (Category.UPKEEP.id().equals(d.category) && Account.WORLD.key().equals(d.creditor))
-            {
-                return d.since;
-            }
-        }
-        return -1;
+        return com.aexm.colonynations.capital.CoreDay.upkeepSince(state, factionId);
     }
 
     /** D-C55: the capital huts work at s = 0 today (the Emerald Economy is on and the upkeep due is too old). */

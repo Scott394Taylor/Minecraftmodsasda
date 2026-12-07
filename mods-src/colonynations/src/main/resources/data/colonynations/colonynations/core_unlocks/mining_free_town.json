@@ -1,0 +1,58 @@
+{
+  "unlocks": [
+    {
+      "building": "great_mine",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C33",
+        "basis-capitals C34",
+        "basis-capitals C36",
+        "basis-capitals C39",
+        "basis-mining_free_town S1"
+      ],
+      "name": "colonynations.core.great_mine",
+      "note": "colonynations.core.great_mine.mining_free_town.note"
+    },
+    {
+      "building": "treasury_mint",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C32",
+        "basis-capitals C35",
+        "basis-capitals C37"
+      ],
+      "name": "colonynations.core.treasury_mint",
+      "note": "colonynations.core.treasury_mint.mining_free_town.note"
+    },
+    {
+      "building": "grand_market",
+      "status": "partial",
+      "basis": [
+        "basis-capitals C36",
+        "basis-capitals C34"
+      ],
+      "name": "colonynations.core.grand_market",
+      "note": "colonynations.core.grand_market.mining_free_town.note"
+    },
+    {
+      "building": "great_temple",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C34",
+        "basis-capitals C33"
+      ],
+      "name": "colonynations.core.great_temple",
+      "note": "colonynations.core.great_temple.mining_free_town.note"
+    },
+    {
+      "building": "monument",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C34",
+        "basis-capitals C36"
+      ],
+      "name": "colonynations.core.monument",
+      "note": "colonynations.core.monument.mining_free_town.note"
+    }
+  ]
+}

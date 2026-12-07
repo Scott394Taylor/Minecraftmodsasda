@@ -1,0 +1,75 @@
+{
+  "unlocks": [
+    {
+      "building": "grand_market",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C101",
+        "basis-capitals C102"
+      ],
+      "name": "colonynations.core.grand_market",
+      "note": "colonynations.core.grand_market.merchant_republic.note"
+    },
+    {
+      "building": "merchant_harbor",
+      "status": "supported",
+      "basis": [
+        "basis-merchant_republic S5",
+        "basis-capitals C99"
+      ],
+      "name": "colonynations.core.merchant_harbor",
+      "note": "colonynations.core.merchant_harbor.merchant_republic.note"
+    },
+    {
+      "building": "arsenal",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C97",
+        "basis-capitals C98",
+        "basis-capitals C99",
+        "basis-merchant_republic S4"
+      ],
+      "name": "colonynations.core.arsenal",
+      "note": "colonynations.core.arsenal.merchant_republic.note"
+    },
+    {
+      "building": "treasury_mint",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C100"
+      ],
+      "name": "colonynations.core.treasury_mint",
+      "note": "colonynations.core.treasury_mint.merchant_republic.note"
+    },
+    {
+      "building": "great_temple",
+      "status": "corrected",
+      "basis": [
+        "basis-capitals C108",
+        "basis-capitals C109",
+        "basis-capitals C110"
+      ],
+      "name": "colonynations.core.great_temple",
+      "note": "colonynations.core.great_temple.merchant_republic.note"
+    },
+    {
+      "building": "royal_storehouse",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C101"
+      ],
+      "name": "colonynations.core.royal_storehouse",
+      "note": "colonynations.core.royal_storehouse.merchant_republic.note"
+    },
+    {
+      "building": "craft_quarter",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C107",
+        "basis-capitals C106"
+      ],
+      "name": "colonynations.core.craft_quarter",
+      "note": "colonynations.core.craft_quarter.merchant_republic.note"
+    }
+  ]
+}

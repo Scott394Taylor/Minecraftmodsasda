@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "colonynations:block/blockhutmonasteryschool",
+      "y": 0
+    },
+    "facing=south": {
+      "model": "colonynations:block/blockhutmonasteryschool",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "colonynations:block/blockhutmonasteryschool",
+      "y": 180
+    },
+    "facing=north": {
+      "model": "colonynations:block/blockhutmonasteryschool",
+      "y": 270
+    }
+  }
+}

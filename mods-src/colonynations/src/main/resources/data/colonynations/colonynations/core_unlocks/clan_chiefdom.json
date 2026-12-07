@@ -1,0 +1,61 @@
+{
+  "unlocks": [
+    {
+      "building": "agricultural_works",
+      "status": "supported",
+      "basis": [
+        "basis-clan_chiefdom S4",
+        "basis-capitals C79",
+        "basis-capitals C80",
+        "basis-capitals C83"
+      ],
+      "name": "colonynations.core.agricultural_works",
+      "note": "colonynations.core.agricultural_works.clan_chiefdom.note"
+    },
+    {
+      "building": "garrison",
+      "status": "partial",
+      "basis": [
+        "basis-capitals C81",
+        "basis-capitals C82",
+        "basis-capitals C83"
+      ],
+      "name": "colonynations.core.garrison",
+      "note": "colonynations.core.garrison.clan_chiefdom.note"
+    },
+    {
+      "building": "craft_quarter",
+      "status": "partial",
+      "basis": [
+        "basis-capitals C83",
+        "basis-capitals C92",
+        "basis-capitals C93"
+      ],
+      "name": "colonynations.core.craft_quarter",
+      "note": "colonynations.core.craft_quarter.clan_chiefdom.note"
+    },
+    {
+      "building": "monastery_school",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C88",
+        "basis-capitals C89",
+        "basis-capitals C90"
+      ],
+      "name": "colonynations.core.monastery_school",
+      "note": "colonynations.core.monastery_school.clan_chiefdom.note"
+    },
+    {
+      "building": "ritual_site",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C74",
+        "basis-capitals C76",
+        "basis-capitals C77",
+        "basis-capitals C78"
+      ],
+      "name": "colonynations.core.ritual_site",
+      "note": "colonynations.core.ritual_site.clan_chiefdom.note"
+    }
+  ]
+}
