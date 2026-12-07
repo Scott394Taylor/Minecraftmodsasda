@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhuttownhall",
+  "render_type": "minecraft:cutout"
+}

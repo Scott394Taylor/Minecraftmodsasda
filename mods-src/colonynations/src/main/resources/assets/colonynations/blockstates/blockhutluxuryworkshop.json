@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "colonynations:block/blockhutluxuryworkshop",
+      "y": 0
+    },
+    "facing=south": {
+      "model": "colonynations:block/blockhutluxuryworkshop",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "colonynations:block/blockhutluxuryworkshop",
+      "y": 180
+    },
+    "facing=north": {
+      "model": "colonynations:block/blockhutluxuryworkshop",
+      "y": 270
+    }
+  }
+}

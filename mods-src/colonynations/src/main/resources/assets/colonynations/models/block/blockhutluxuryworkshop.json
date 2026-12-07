@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhutdyer",
+  "render_type": "minecraft:cutout"
+}

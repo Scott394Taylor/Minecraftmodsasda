@@ -35,9 +35,10 @@ jobs:
         run: python -I tools/blueprints/gen_walls.py . --check
       - name: Check generated temple blueprints match the generator
         run: python3 -I tools/blueprints/gen_temples.py . --check
-      - name: Capital generator self-tests, shared vectors and blueprint digests
+      - name: Capital generator self-tests, shared vectors, blueprint digests and the shipped capital packs
         # Capitals Phase 3 (docs/capitals/design.md section 8, 15.6): tools/capitalgen; --check generates every capital
-        # blueprint, fails on a blueprint that fails V1 to V7 and on a stale vectors.json or digests.json.
+        # blueprint, fails on a blueprint that fails V1 to V7 and on a stale vectors.json or digests.json. Phase 4 (15.7):
+        # also on a stale or extra file in the three packs src/main/resources/blueprints/colonynations/capitals_*.
         run: python3 -I tools/capitalgen/gen_capitals.py . --check
       - name: War 'N Taxes mod id
         # Risk R-G6: Colony Nations detects War 'N Taxes by mod id (war/WarAddons.java). This step reads the id from the
@@ -111,7 +112,20 @@ jobs:
         with:
           gradle-version: "8.14.3"
       - name: Run GameTests
-        run: gradle --no-daemon --stacktrace runGameTestServer
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace runGameTestServer 2>&1 | tee gametest-console.log
+      # The GameTest server can exit 0 when mod loading fails (no test runs at all), so the run only counts when the
+      # server's own summary line in the console says every required test passed (seen on PR #84's first run).
+      - name: Check that the GameTests ran and passed
+        run: |
+          if grep -hE "All [0-9]+ required tests passed" gametest-console.log; then
+            exit 0
+          fi
+          echo "::error::The GameTest server did not report 'All N required tests passed' (mod loading failed or no test ran)."
+          grep -hE "ERROR|FATAL|required tests" gametest-console.log | head -n 40 || true
+          exit 1
       - name: Show test log lines
         if: always()
         run: grep -h "colonynations-test\|\[colonynations\]" run/logs/latest.log | tail -n 200 || true

@@ -103,6 +103,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue CAPITAL_SYNC_PLAYERS;
     public static final ModConfigSpec.BooleanValue CAPITAL_MITMA;
     public static final ModConfigSpec.DoubleValue CAPITAL_MITMA_SHARE;
+    public static final ModConfigSpec.BooleanValue CAPITAL_HUTS;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -876,6 +877,10 @@ public final class NationsConfig
                 "towns (simulated towns only; Historical Basis section 5, S4).").define("mitma", true);
         CAPITAL_MITMA_SHARE = b.comment("Share of the gained town's people that mitma moves out (and replaces); game balance (S4: a quarter to a",
                 "third of the Andean population was resettled, numbers debated).").defineInRange("mitmaShare", 0.25, 0.0, 1.0);
+        CAPITAL_HUTS = b.comment("Phase 4 (design 6.3): the six capital-only huts (Palace, Envoy Hall, Treasury, Exchange, Luxury Workshop,",
+                "Feast Hall) may be placed and upgraded only in your faction's capital, one of each; a creative placement elsewhere is",
+                "taken down. Off: no new capital hut is placed or upgraded; huts already standing stay and nothing is taken down.")
+            .define("capitalHuts", true);
         b.pop();
 
         SPEC = b.build();

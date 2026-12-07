@@ -60,6 +60,10 @@ public final class NationsNetwork
         registrar.playToClient(OpenFactionPanelPayload.TYPE, OpenFactionPanelPayload.CODEC, (payload, ctx) ->
             ctx.enqueueWork(() -> ClientPayloads.onOpenFactionPanel(payload)));
 
+        // Capitals Phase 4 (design 9.3): the player's capital colony, for greying the capital huts in the build tool.
+        registrar.playToClient(CapitalHutPayload.TYPE, CapitalHutPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> com.aexm.colonynations.ui.CapitalHutClient.onCapital(payload)));
+
         // Territory layer (spec 03 Phase 2): server to client only; the server sends nothing an unmet faction owns.
         registrar.playToClient(TerritoryPalettePayload.TYPE, TerritoryPalettePayload.CODEC, (payload, ctx) ->
             ctx.enqueueWork(() -> TerritoryClient.onPalette(payload)));

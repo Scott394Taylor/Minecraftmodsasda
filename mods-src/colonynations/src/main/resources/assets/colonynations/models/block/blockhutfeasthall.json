@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhutkitchen",
+  "render_type": "minecraft:cutout"
+}
