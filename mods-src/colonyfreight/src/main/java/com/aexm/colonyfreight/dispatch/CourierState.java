@@ -38,6 +38,12 @@ public record CourierState(int id, Specialization spec, Pos pos, int queued, int
      */
     public int depthLimit(final int backhaulMax)
     {
+        return fullDepth(maxParallel, backhaulMax);
+    }
+
+    /** {@link #depthLimit} for a courier that is not built yet. */
+    public static int fullDepth(final int maxParallel, final int backhaulMax)
+    {
         return 2 * Math.max(1, maxParallel) + backhaulMax;
     }
 

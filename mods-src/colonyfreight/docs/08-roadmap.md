@@ -66,7 +66,7 @@ that arrive, so both runs end with over 120 orders open and lead time is mostly 
 verdict when fewer than 95% of orders complete. The tick-cost target (stay within the 1 ms budget) is also missed on
 single ticks (docs/06), though the mean stays far below it.
 
-What the snapshots show (not yet fixed, the next step):
+What the snapshots show (the first three are addressed in the follow-up below, the tick budget is not):
 - **Queue imbalance.** The Dispatcher fills a courier's own queue up to `2 * maxParallel + backhaulMax` (6 here). One
   courier often holds 4-6 tasks while others hold 0-2 or stand idle, and a task in a busy courier's queue cannot move
   to an idle one. In vanilla mode a courier takes one trip's worth (up to 2 same-destination tasks) only when it is
@@ -77,6 +77,40 @@ What the snapshots show (not yet fixed, the next step):
   all 8 couriers carry it; builder orders waited 3.5 times longer.
 - **Tick budget.** The 1 ms budget is checked between colonies, so one Dispatcher pass can take longer (up to 19 ms
   here, docs/06).
+
+### After the follow-up fix (run 47595006568, commit bc4274a, 3 runs per mode and load)
+
+Changes: `assignment.fillAhead` false (a courier gets a new trip only when nothing waits in its own queue, docs/03
+section 4) and `waveStacks` 8 to 16 (docs/10). The same code with the addon off gave mean lead times from 248.6 s to
+353.4 s across three single runs at normal load, so each mode and load now runs 3 times (`[bench-x3]`) and the table shows the mean
+of the 3 runs.
+
+| 10 in-game days, 3 runs each | Normal: vanilla | Normal: dispatch | Heavy: vanilla | Heavy: dispatch |
+| --- | --- | --- | --- | --- |
+| Orders completed per run | 458, 458, 458 | 458, 458, 458 | 676, 654, 645 | 715, 684, 682 |
+| Mean lead time, each run | 297.4, 215.5, 292.4 s | 298.6, 237.3, 261.6 s | 2,305.6, 2,659.9, 2,545.8 s | 2,363.0, 2,611.5, 2,726.6 s |
+| Mean lead time, mean of runs | 268.4 s | 265.8 s (-1.0%) | 2,503.8 s | 2,567.0 s (+2.5%) |
+| Median lead time | 144.8 s | 137.5 s (-5.0%) | 2,695.7 s | 2,515.7 s (-6.7%) |
+| 90th percentile lead time | 882.6 s | 892.8 s (+1.2%) | 3,599.4 s | 4,409.1 s (+22.5%) |
+| Builder order mean lead time | 184.3 s | 241.7 s (+31.2%) | 2,291.4 s | 977.9 s (-57.3%) |
+| Courier blocks per stack | 271.8 | 269.4 (-0.9%) | 235.3 | 228.8 (-2.7%) |
+| Colony Freight slowest tick, worst run | 3.1 ms | 13.9 ms | 2.0 ms | 40.8 ms |
+| Ticks over the 1 ms budget, mean per run | 1.3 | 136.3 | 0.7 | 763.3 |
+
+What changed against the first results:
+- **Normal load:** dispatch went from 75% slower than vanilla (one run each) to level with it: -1.0% on the mean of 3
+  runs, and the runs of the two modes overlap (215.5-297.4 s against 237.3-298.6 s), so there is no measurable
+  difference either way. Builder orders are still slower in dispatch mode (+31.2%, against +254.8% before).
+- **Heavy load:** every dispatch run completed more orders than every vanilla run (682-715 against 645-676, +5.4% on
+  the means), and builder orders took less than half as long. Mean lead time has no verdict (under 95% of orders
+  complete in both modes), and the 90th percentile is 22.5% worse: with more orders finished, the slowest ones wait
+  longer.
+- **Target (at least 30% lower mean lead time): still missed.** My reading, not measured: at normal load 8 couriers
+  have spare time, and MineColonies' own couriers already take a task as soon as one is free, so most of the lead
+  time is the walk itself, which assignment cannot shorten; gains would have to come from fewer trips (batching,
+  backhaul) or from heavier load, where the Dispatcher does finish more work.
+- **Tick budget: worse, still open (R4).** The slowest single Colony Freight tick reached 40.8 ms at heavy load. A
+  Dispatcher pass is not split across ticks (docs/06); this is the next fix.
 
 ### Earlier runs that were not valid
 
