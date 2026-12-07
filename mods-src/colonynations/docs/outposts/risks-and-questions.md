@@ -193,6 +193,23 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
   design's single-cell changes, the climb also tries, for each forbidden loop cell, taking in the whole patch of forbidden
   cells 4-connected to it (and any hole that leaves) as one change. This is an addition to design 7.2, not in the spec.
 
+## Phase 2b part 1 readings and defaults (ours, flagged)
+
+- **D-O48 Level 3 is the towers.** Level 3 means every tower slot holds a built tower; other cells stay at the stone
+  level (2). The tower blueprint replaces the slot's corner or straight piece. Design 7.4, 7.7.
+- **D-O49 One level at a time.** The wall rises one level at a time, and a level's fee is for the whole level. The fee
+  is charged in part 2, when raising starts. Design 7.7.
+- **D-O50 Build order.** Breadth-first from the first gate over touching loop cells (cliff cells bridge the gap), so a
+  part-built wall is one arc, as design 7.6 asks ("gate first, then outward in both directions"). Design 7.6.
+- **D-O51 Slopes are deeper footings.** A slope piece is a deeper footing (1 + N rows), not a stepped top. A
+  simplification, to be checked in game. Design 7.6.
+- **D-O52 Simulated building.** A simulated outpost builds `wallPiecesPerDay` (2) pieces a day, each paid from its
+  stock with the style level's materials, and stops at the first piece it cannot pay for (game balance). Design 7.6.
+- **D-O53 The command's rating.** The rating in `/colonynations outpost wall` counts no guards until part 2 and uses
+  readiness 1 until Phase 3 (supply). Design 7.8, 17.
+
+When an AI outpost raises its wall (its rule) is part 2's decision, under the next free number.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -305,6 +322,14 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
   fences, walls and other motion-blocking blocks as ground, so a fenced field reads rough. Not tuned. Design 7.2.
 - **R-O33 `LevelChunk#getBlockEntitiesPos`.** A vanilla name not verifiable from source in the sandbox; the CI compile
   checks it. Design 7.2.
+- **R-O34 A capital that is an outpost.** It stays an outpost: `Outposts.refresh` rebuilds kind and record from the
+  settlement role, so spec 08 (Capitals) must not change an outpost-capital's role (agreed with the Capitals thread).
+  Design 2.2.
+- **R-O35 Wall blueprints not seen in game.** The 62 segment blueprints are generated and not yet seen in game (shape,
+  rotation, anchor). Part 2's GameTest pastes them; an in-game look is listed for Scott. Design 7.6.
+- **R-O36 Pack discovery.** Whether Structurize discovers a jar pack whose folder is `walls/` under
+  `blueprints/colonynations/`, next to Religion's `temples_<theme>/` packs, is checked only when part 2 pastes them (the
+  same discovery as Colony Freight's pack). Design 7.6.
 
 ## `UNVERIFIED` items
 

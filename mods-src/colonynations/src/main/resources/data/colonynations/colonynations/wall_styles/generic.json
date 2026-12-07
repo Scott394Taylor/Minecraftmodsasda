@@ -1,0 +1,54 @@
+{
+  "pack": "Colony Nations Walls",
+  "generic": true,
+  "basis": [],
+  "levels": [
+    {
+      "id": "palisade",
+      "segments": {
+        "straight": "generic/palisade/straight.blueprint",
+        "corner": "generic/palisade/corner.blueprint",
+        "inner_corner": "generic/palisade/inner_corner.blueprint",
+        "gate": "generic/palisade/gate.blueprint",
+        "slope1": "generic/palisade/slope1.blueprint",
+        "slope2": "generic/palisade/slope2.blueprint",
+        "slope3": "generic/palisade/slope3.blueprint"
+      },
+      "materials": {
+        "wood": 6
+      }
+    },
+    {
+      "id": "stone",
+      "segments": {
+        "straight": "generic/stone/straight.blueprint",
+        "corner": "generic/stone/corner.blueprint",
+        "inner_corner": "generic/stone/inner_corner.blueprint",
+        "gate": "generic/stone/gate.blueprint",
+        "slope1": "generic/stone/slope1.blueprint",
+        "slope2": "generic/stone/slope2.blueprint",
+        "slope3": "generic/stone/slope3.blueprint"
+      },
+      "materials": {
+        "stone": 12
+      }
+    },
+    {
+      "id": "towers",
+      "segments": {
+        "straight": "generic/stone/straight.blueprint",
+        "corner": "generic/stone/corner.blueprint",
+        "inner_corner": "generic/stone/inner_corner.blueprint",
+        "gate": "generic/stone/gate.blueprint",
+        "slope1": "generic/stone/slope1.blueprint",
+        "slope2": "generic/stone/slope2.blueprint",
+        "slope3": "generic/stone/slope3.blueprint",
+        "tower": "generic/towers/tower.blueprint"
+      },
+      "materials": {
+        "stone": 30,
+        "wood": 6
+      }
+    }
+  ]
+}
