@@ -92,7 +92,7 @@ public final class OutpostCommands
             final OutpostRecord r = Outposts.record(svc.state(), s);
             final Settlement parent = r == null ? null : svc.state().settlement(r.parent);
             say(ctx, "colonynations.command.outpost.row", s.id, s.name, s.x, s.z, parent == null ? "-" : parent.name,
-                Outposts.countedHuts(s), Outposts.settings.buildingCap(), s.population);
+                Outposts.huts(svc.state(), s), Outposts.settings.buildingCap(), s.population);
         }
         return outposts.size();
     }
@@ -119,7 +119,7 @@ public final class OutpostCommands
             Component.translatable("colonynations.outpost.purpose." + r.purpose), r2(r.distance), r2(r.paid));
         final StringBuilder huts = new StringBuilder();
         s.buildings.forEach(b -> huts.append(huts.length() == 0 ? "" : ", ").append(b.type).append(' ').append(b.level));
-        say(ctx, "colonynations.command.outpost.huts", Outposts.countedHuts(s), Outposts.settings.buildingCap(), huts.toString(), s.population,
+        say(ctx, "colonynations.command.outpost.huts", Outposts.huts(svc.state(), s), Outposts.settings.buildingCap(), huts.toString(), s.population,
             Outposts.populationCap(s), s.state.name().toLowerCase(Locale.ROOT));
         return 1;
     }

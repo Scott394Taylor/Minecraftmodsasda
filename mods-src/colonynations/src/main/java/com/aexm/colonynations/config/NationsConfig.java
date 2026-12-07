@@ -55,6 +55,8 @@ public final class NationsConfig
     public static final ModConfigSpec.DoubleValue OUTPOST_MIN_FOREIGN;
     public static final ModConfigSpec.IntValue OUTPOST_PER_SETTLEMENT;
     public static final ModConfigSpec.IntValue OUTPOST_EXTRA;
+    public static final ModConfigSpec.BooleanValue OUTPOST_CAP_ENFORCEMENT;
+    public static final ModConfigSpec.BooleanValue OUTPOST_UNDO_EXTRA_HUTS;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -694,8 +696,9 @@ public final class NationsConfig
 
         b.push("outposts");
         OUTPOSTS = b.comment("Factions module 05 (Outposts, docs/outposts/design.md): small forward holdings with at most a few huts, founded",
-                "near a faction's own settlement. Phase 1a: AI factions' simulated outposts (admin command '/colonynations outpost found');",
-                "players' real outposts come in Phase 1b. Off: no new outposts; existing ones are left as they are (they keep their caps).")
+                "near a faction's own settlement. AI factions found them (admin command '/colonynations outpost found'); near a player they",
+                "become real colonies like any AI town. Players' own outposts come later. Off: no new outposts; existing ones are left as",
+                "they are (they keep their caps).")
             .define("enabled", true);
         OUTPOST_BUILDING_CAP = b.comment("Huts an outpost may hold, not counting the Town Hall (its hub), the wall, child buildings, the post box",
                 "and the stash (spec 05 section 2: three).").defineInRange("buildingCap", 3, 0, 16);
@@ -712,6 +715,15 @@ public final class NationsConfig
         OUTPOST_PER_SETTLEMENT = b.comment("Most outposts a faction may hold = perSettlement x its settlements that are not outposts + extra (spec",
                 "05 section 4.1: one per settlement plus one).").defineInRange("perSettlement", 1, 0, 16);
         OUTPOST_EXTRA = b.comment("See perSettlement.").defineInRange("extra", 1, 0, 64);
+        OUTPOST_CAP_ENFORCEMENT = b.comment("Real outpost colonies (Phase 1b, design 5.2 and 6): at buildingCap counted huts every rank of the colony",
+                "loses MineColonies' 'place huts' permission (a fourth hut is refused before it is placed), below it the ranks get it back;",
+                "people above populationCap go back to the parent. Off: Colony Nations gives back every 'place huts' permission it took",
+                "and changes nothing more. To remove the addon, switch this off and load the world once first (uninstall note).")
+            .define("capEnforcement", true);
+        OUTPOST_UNDO_EXTRA_HUTS = b.comment("Safety net (design 5.3): a hut that still gets into a full outpost (an op in creative mode, a",
+                "reactivated old hut block, another mod), or one not on the government's outpost list, is taken down one tick later and",
+                "its hut item given to the nearest member (or dropped at the hut). Needs capEnforcement.")
+            .define("undoExtraHuts", true);
         b.pop();
 
         SPEC = b.build();

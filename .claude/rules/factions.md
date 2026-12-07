@@ -445,7 +445,7 @@ paths:
   (wall, influence); hub capped at Town Hall 3; no claim trimming. D-O2: a real colony with a FakePlayer owner, cap
   through `PLACE_HUTS` plus an undo safety net, no Mixin. Open for Scott (defaults kept): D-O8 (Builder's Hut counts
   toward the 3-hut cap), D-O23 (Shogunate one-castle rule). Merged as PR #59 (merge c4b405e).
-- Outposts Phase 1a (0.37.0-outposts1a, PR #60, open): pure record and rules; as-built notes in outposts design 2.2,
+- Outposts Phase 1a (0.37.0-outposts1a, PR #60, merge 0993bcc, 2026-12-07 ~02:25 UTC, CI green): pure record and rules; as-built notes in outposts design 2.2,
   3.4, 14 to 17; 3.2's worked example corrected to 24.5 and 39.5 (`CapitalPath` charges each step the mean of its two
   chunks). `Settlement.kind` ("outpost" or null); `outpost/OutpostRecord` in `WorldState.outposts` by settlement id
   (version 1, schema stays 2; no wall plan until Phase 2a). Pure `outpost/Outposts`: `Settings` = config section
@@ -468,7 +468,51 @@ paths:
   outposts keep their caps) is open for Scott, default kept; D-O31 defaults. `OutpostsTest` (14); pure suite 493 tests,
   492 passed: `FactionSoakTest#twoHundredDaysWithFiveForcedWarsAndCaptives` hit its timing limit (74.2 ms against 50 ms)
   in the full run and passed alone (worst day 26.69 ms).
-- Next: Outposts Phase 1b (real colonies, the player charter, the fourth hut refused), then 2a to 5b, then specs 06 to
-  08 (Phase 0 plans in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
+- Outposts Phase 1b part 1 (0.39.0-outposts1b, PR #61, open, commit dd52a81; 0.38.0 is reserved for the Emerald
+  Economy thread's first code PR): real AI outpost colonies; as-built notes in outposts design 3.6, 5.2 to 5.4, 6 and
+  15 to 18; roadmap row 1b split into part 1 and part 2. `settlement/Materializer`: the two 1a guards are gone
+  (`forceStart`, `candidate()`); `chooseCentre` for an outpost tries only `ALTERNATIVES` offsets with |dx|, |dz| <= 48
+  (`OUTPOST_SHIFT`), never `FAR`, and instead of `minColonyDistance` (500) needs the whole claim square free
+  (`Outposts.claimFree(OutpostService.claims(), dim, x >> 4, z >> 4)`, radius `initialColonySize` 4, in-memory
+  `getClaimData`, shared with `check` rule 6), then `OutpostColonies.afterSettle`. New `core/OutpostColonies`
+  (MineColonies public API only, no Mixin): `BuildingAddedModEvent`, `BuildingRemovedModEvent`,
+  `CitizenAddedModEvent`, `PlayerEnteringModEvent` through `guarded` in `MineColoniesHooks.register`;
+  `NationsService.tick` calls `OutpostColonies.tick` after `OutpostService.applySettings()`, `clear()` calls
+  `OutpostColonies.clear()`. `countedHuts` (over `getServerBuildingManager().getBuildings()`, `Outposts.counts`) ->
+  `OutpostRecord.realHuts`, after each building event, at server start and every 1,200 ticks. Pure `outpost/HutCap`:
+  `permissions` (at `buildingCap` 3 every rank with `PLACE_HUTS` off and remembered in `OutpostRecord.placeHutsOff`;
+  below it remembered ranks plus Officer back on; `capEnforcement` off: only remembered ranks back), `verdict` (KEEP,
+  NOT_ALLOWED, OVER_CAP), `full`, `excess`. Undo one tick after a hut entered (queue, newest first; REAL outpost,
+  `capEnforcement` and `undoExtraHuts` on; never while MATERIALIZING): `IBuilding#destroy()`, `Level#removeBlock`, a
+  fresh `ItemStack(hutBlock)` to the nearest colony member within 64 blocks, else dropped at the hut; lang
+  `colonynations.outpost.undo.over_cap`/`.not_allowed`. The undo is event-driven: the minute recount and the start
+  count never take a hut down. "Move in" (`BuildingTownHall.MOVE_IN`) off after the paste and at every count, never
+  back on. Population: one tick after `CitizenAddedModEvent` in a REAL outpost, free citizens above `populationCap` 8
+  -> the newest removed (`removeCivilian`); simulated parent +1, real parent nobody (`people_sent`, `people_left`).
+  `core/TownKeeper` moves in min(population, populationCap) for an outpost, without the beds limit. Status line
+  `colonynations.outpost.status` to members on a count change and on entering. `Outposts.huts` = `realHuts` when
+  counted, else the simulated list (API `countedHuts`, `outpost list|info`); `OutpostRecord` version stays 1, schema
+  2; `OutpostService.claims()`, `claimed(...)`. Config `outposts.capEnforcement`, `outposts.undoExtraHuts` (true,
+  true); uninstall: `capEnforcement = false`, load the world once, then remove. 5 new lang lines from
+  `tools/textgen/outposts.py`; lang keys 3,797. `HutCapTest` (8); pure suite 501 tests, 501 passed (sandbox
+  2026-12-07). GameTest `OutpostGameTests#aFourthHutIsRefused` (batch `colonynations_outpost`, X 248000, Z 30000,
+  timeout 600 ticks), CI pending at the time of writing. D-O33 (homeless staff; question for Scott: one residence per
+  outpost, counting toward the cap), D-O34 (which ranks get `PLACE_HUTS` back), D-O35 (real centre at most 48 blocks
+  off), D-O36 (extra people), R-O27 (the build tool's own refusal not exercised; in-game check for Scott), R-O28
+  (uninstall; "move in" stays off).
+- Next in this thread: Outposts Phase 1b part 2 (player charter, real-parent settlers with the citizen-move fallback,
+  emerald items, the player's hub placement path, the hub level cap, one person per empty job), then 2a to 5b
+  (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
+- Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread "Build
+  Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package `com.aexm.colonynations.economy`);
+  spec 07 (Religion) in "Build Religion faction module" (branch `claude/project-thread-f56kkx`, package
+  `com.aexm.colonynations.religion`); spec 08 (Capital Settlements) in "Build Capital Settlements faction module".
+  This thread ("Build faction government modules") does spec 05 only. Outposts touch points for spec 08:
+  `Factions.nextCapital` (two passes, D-O19) and the shared peace term `cede_settlement` (outposts design 10.4, 10.6).
+  Agreed between threads: Historical Basis sections 18 Outposts, 19 Emerald Economy, 20 Religion, 21 Capitals (in
+  `docs/government/historical-basis.md`); Phase 0 PRs are docs only with no version bump; for code PRs whoever merges
+  second rebases on main and takes the next free minor; shared files are edited additively only; each thread edits
+  only its own rows in shared docs; ask the owning thread before changing a signature (Outposts calls
+  `Treasury.funds(state, n, day)` and `Treasury.spend(state, n, cost, day)`; spec 06 keeps both).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

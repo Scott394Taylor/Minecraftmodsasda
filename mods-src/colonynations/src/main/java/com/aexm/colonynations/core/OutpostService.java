@@ -81,8 +81,37 @@ public final class OutpostService
             @Override
             public boolean claimed(final String dim, final int chunkX, final int chunkZ)
             {
-                final IChunkClaimData c = IColonyManager.getInstance().getClaimData(RealColonies.dimension(dim), new ChunkPos(chunkX, chunkZ));
-                return c != null && c.getOwningColony() != ColonyManagerConstants.NO_COLONY_ID;
+                return OutpostService.claimed(dim, chunkX, chunkZ);
+            }
+
+            @Override
+            public int claimRadius()
+            {
+                return claimRadius;
+            }
+        };
+    }
+
+    /** True when MineColonies records an owning colony for the chunk (in-memory claim data, no chunk is loaded). */
+    static boolean claimed(final String dim, final int chunkX, final int chunkZ)
+    {
+        final IChunkClaimData c = IColonyManager.getInstance().getClaimData(RealColonies.dimension(dim), new ChunkPos(chunkX, chunkZ));
+        return c != null && c.getOwningColony() != ColonyManagerConstants.NO_COLONY_ID;
+    }
+
+    /**
+     * Phase 1b: MineColonies' claims only (design 3.1 rule 6), for the {@code Materializer} when it picks an AI outpost's
+     * real centre: {@link Outposts#claimFree} over this replaces the 500-block {@code minColonyDistance} check there.
+     */
+    public static Outposts.World claims()
+    {
+        final int claimRadius = IMinecoloniesAPI.getInstance().getConfig().getServer().initialColonySize.get();
+        return new Outposts.World()
+        {
+            @Override
+            public boolean claimed(final String dim, final int chunkX, final int chunkZ)
+            {
+                return OutpostService.claimed(dim, chunkX, chunkZ);
             }
 
             @Override

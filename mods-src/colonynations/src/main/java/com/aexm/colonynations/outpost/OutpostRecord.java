@@ -1,5 +1,8 @@
 package com.aexm.colonynations.outpost;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * One outpost's saved state (spec 05 "Data, persistence": versioned records; docs/outposts/design.md section 2.2), kept in
  * {@code WorldState.outposts} by settlement id. Plain data so it saves as JSON with the rest of the world state. Phase 1a
@@ -42,6 +45,16 @@ public final class OutpostRecord
     public double charterPaid;
     /** True when the record was rebuilt on load from the settlement's role (design 2.3 "Downgrade"). */
     public boolean rebuilt;
+    /**
+     * Phase 1b (design 5.2): counted huts of the real colony at the last count, -1 while it has none or was never counted
+     * (level-0 huts count, so this can be above the simulated building list).
+     */
+    public int realHuts = -1;
+    /**
+     * Phase 1b (design 5.2): ids of the colony ranks whose {@code PLACE_HUTS} Colony Nations switched off at the cap, so
+     * exactly those are switched back on below it (or when cap enforcement is switched off).
+     */
+    public List<Integer> placeHutsOff = new ArrayList<>();
 
     public void repair()
     {
@@ -54,5 +67,11 @@ public final class OutpostRecord
             purpose = "player";
         }
         wallLevel = Math.max(0, Math.min(3, wallLevel));
+        if (placeHutsOff == null)
+        {
+            placeHutsOff = new ArrayList<>();
+        }
+        placeHutsOff.removeIf(java.util.Objects::isNull);
+        realHuts = Math.max(-1, realHuts);
     }
 }

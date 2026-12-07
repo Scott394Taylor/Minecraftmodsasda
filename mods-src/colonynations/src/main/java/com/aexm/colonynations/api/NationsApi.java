@@ -105,7 +105,7 @@ public final class NationsApi implements INationsApi
                 return Optional.empty();
             }
             final com.aexm.colonynations.outpost.Outposts.Settings set = com.aexm.colonynations.outpost.Outposts.settings;
-            return Optional.of(new OutpostInfo(t.id, t.nation, r.parent, com.aexm.colonynations.outpost.Outposts.countedHuts(t), set.buildingCap(),
+            return Optional.of(new OutpostInfo(t.id, t.nation, r.parent, com.aexm.colonynations.outpost.Outposts.huts(s, t), set.buildingCap(),
                 t.population, set.populationCap(), r.foundedDay, r.heldSince, r.purpose));
         });
     }

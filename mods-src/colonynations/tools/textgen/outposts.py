@@ -75,6 +75,12 @@ LANG = {
                                              "outposts %8$s of %9$s",
     "colonynations.command.outpost.straight": "straight line: the terrain on the way was never sampled",
     "colonynations.command.outpost.path": "over the terrain",
+    # Phase 1b: real outpost colonies (design 5.2, 5.3, 6)
+    "colonynations.outpost.status": "%1$s (outpost): %2$s of %3$s buildings, %4$s of %5$s people.",
+    "colonynations.outpost.undo.over_cap": "%1$s is a full outpost (%2$s of %3$s buildings): the %4$s was taken down and its hut given back.",
+    "colonynations.outpost.undo.not_allowed": "%1$s is an outpost and its government's list has no %2$s: it was taken down and its hut given back.",
+    "colonynations.outpost.people_sent": "%1$s keeps at most %2$s people: %3$s went back to %4$s.",
+    "colonynations.outpost.people_left": "%1$s keeps at most %2$s people: %3$s left.",
 }
 
 
