@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "colonynations:block/blockhutgreattemple",
+      "y": 0
+    },
+    "facing=south": {
+      "model": "colonynations:block/blockhutgreattemple",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "colonynations:block/blockhutgreattemple",
+      "y": 180
+    },
+    "facing=north": {
+      "model": "colonynations:block/blockhutgreattemple",
+      "y": 270
+    }
+  }
+}

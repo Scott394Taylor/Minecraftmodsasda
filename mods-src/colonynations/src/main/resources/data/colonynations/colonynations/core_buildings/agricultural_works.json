@@ -1,0 +1,33 @@
+{
+  "category": "economics",
+  "jobs": [
+    "farmer",
+    "herder"
+  ],
+  "slots": [
+    1,
+    1,
+    2,
+    2,
+    3
+  ],
+  "fee": 12,
+  "upkeep": 0.15,
+  "pillar": "economics",
+  "latent": true,
+  "power": 1.5,
+  "ministry": "works",
+  "fits": {
+    "self_sufficient_seclusion": 1,
+    "provisioning_and_infrastructure": 0.5
+  },
+  "effects": [
+    {
+      "key": "out",
+      "rate": 6
+    }
+  ],
+  "choices": [
+    "food"
+  ]
+}

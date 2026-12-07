@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhutstonemason",
+  "render_type": "minecraft:cutout"
+}

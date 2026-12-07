@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhutfisherman",
+  "render_type": "minecraft:cutout"
+}

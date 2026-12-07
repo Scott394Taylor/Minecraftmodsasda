@@ -748,6 +748,18 @@ check every addon still needs.
   trade, price drift and storehouse numbers go into `GovState.capital` for Economy 2b, 4a and 4b. The Luxury Workshop
   makes 0.5 x L x s units a day of the luxury trade goods as items in its racks. GameTest 6 gained three stages. Next:
   Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
+- Capital Settlements (spec 08) Phase 5 part 1, core building rules and the AI side (0.80.0-capitals5a, PR #99; capitals design
+  15.13, D-C58 to D-C63, R-C58 to R-C60): 15 core buildings and 77 unlocks as data (copied from HB 21 and checked
+  against it), slots (three, one of each, the fourth refused, a demolished slot shut 20 days), the AI's review every 10
+  days (build, raise or replace), upkeep, effects (Legitimacy, Stability, Influence, envoy haste, war strength, council
+  effectiveness, the capital's upkeep cut; outputs, defence and the calendar in simulated towns; the rest as keys for the
+  Emerald Economy), Balance of Power inputs `capital_<type>`, the Great Temple as a pilgrimage destination (weight 2),
+  `CoreBuildingEvent`, `/colonynations capital core <faction> [review]`. Part 2 in the same PR (design 15.14, D-C64,
+  D-C65, R-C61, R-C62): the 15 core buildings as players' huts (19 jobs; the Great Temple is Religion's temple building
+  with its clergy), placed only in the capital when unlocked and a slot is free (the fourth refused, GameTest 7
+  `CoreHutGameTests`), fees per level and the replacement cost as dues, an unbuilt hut free to remove. No blueprints
+  until Phase 6, so a player's core hut cannot be built yet (R-C61). Next: part 3 (the Core Buildings window, Demolish
+  button), then Phase 6 (the buildings' blueprints).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

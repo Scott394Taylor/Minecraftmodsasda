@@ -62,6 +62,9 @@ public final class MineColoniesHooks
         bus.subscribe(BuildingAddedModEvent.class, e -> guarded("building added", () -> OutpostColonies.onBuildingAdded(e.getColony(), e.getBuilding())));
         // Capitals Phase 4 (docs/capitals/design.md 6.3): the take-down net for capital huts outside the capital.
         bus.subscribe(BuildingAddedModEvent.class, e -> guarded("capital hut added", () -> CapitalHutKeeper.onBuildingAdded(e.getColony(), e.getBuilding())));
+        // Capitals Phase 5 part 2 (docs/capitals/design.md 7.1, 7.5): core huts bind a slot, or are taken down; removal frees it.
+        bus.subscribe(BuildingAddedModEvent.class, e -> guarded("core hut added", () -> CoreHutKeeper.onBuildingAdded(e.getColony(), e.getBuilding())));
+        bus.subscribe(BuildingRemovedModEvent.class, e -> guarded("core hut removed", () -> CoreHutKeeper.onBuildingRemoved(e.getColony(), e.getBuilding())));
         bus.subscribe(BuildingRemovedModEvent.class, e -> guarded("building removed", () -> OutpostColonies.onBuildingRemoved(e.getColony())));
         bus.subscribe(CitizenAddedModEvent.class, e -> guarded("citizen added", () -> OutpostColonies.onCitizenAdded(e.getColony(), e.getCitizen())));
         bus.subscribe(PlayerEnteringModEvent.class, e -> guarded("player entering", () -> OutpostColonies.onPlayerEntering(e.getColony(), e.getPlayer())));

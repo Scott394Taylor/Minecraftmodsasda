@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhutbarracks",
+  "render_type": "minecraft:cutout"
+}

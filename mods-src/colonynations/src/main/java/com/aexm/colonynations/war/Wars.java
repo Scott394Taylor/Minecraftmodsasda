@@ -402,7 +402,9 @@ public final class Wars
         }
         // Balance of Power Phase 3b (docs/power/design.md section 13.4): a faction that balances or secludes arms up.
         return (0.5 + MathUtil.clamp(stability, 0, 100) / 200.0) * Ministries.e(n.gov, Council.MARSHAL) * Math.max(0.1, 1 + guard)
-            * com.aexm.colonynations.power.strategy.StrategyEffects.strengthFactor(content, n);
+            * com.aexm.colonynations.power.strategy.StrategyEffects.strengthFactor(content, n)
+            // Capitals Phase 5 (docs/capitals/design.md 7.3): the Arsenal's and the Garrison Fortress's war strength.
+            * (1 + (n.gov == null || n.gov.capital == null ? 0 : Math.max(0, n.gov.capital.getOrDefault("warStrength", 0.0))));
     }
 
     /** {@code n}'s own strength: its settlements that no enemy occupies. */

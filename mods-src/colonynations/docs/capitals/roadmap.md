@@ -126,6 +126,25 @@ Split into parts (D-C37, D-C44).
 
 ## Phase 5: core building system
 
+### Phase 5 part 1 (built, 0.80.0-capitals5a, design 15.13)
+
+- Data `core_buildings/`, `core_unlocks/` (77 unlocks from HB 21, checked by the generator and the validator), pure
+  `capital/CoreBuildings` and `capital/CoreDay`, `core/CoreBuildingKeeper`, the AI's review, upkeep, effects, Balance of
+  Power providers, the Great Temple's pilgrimage destination, `CoreBuildingEvent`, `capital core`, config. Tests
+  `CoreBuildingsTest`, `CoreDayTest`.
+
+### Phase 5 part 2 (built, 0.80.0-capitals5a, design 15.14)
+
+- The 15 huts for players (blocks, buildings, 19 jobs, `canPlaceAt`: capital, unlock, slot, one of each), binding to a
+  slot, the take-down net, levels and fees as dues, removal (replace cost and cooldown), the Great Temple on Religion's
+  `BuildingTemple` and clergy job, GameTest 7 (a fourth core building is refused). Tests `CoreHutsTest`.
+
+### Phase 5 part 3
+
+- The Core Buildings window (9.2) and its payload, "Demolish" from the window, the in-game check list (R-C62).
+
+### Phase 5 as planned in Phase 0
+
 - `core_buildings/`, `core_unlocks/` data from `TG: capitals.py` with `basis` per unlock (validator: anchors exist, no
   `UNVERIFIED` unlocked, 5-7 per government, Rule 9).
 - Slots, one of each, fourth refused, replacement cost and cooldown, rebuild discount, AI choice (design 7.4), power

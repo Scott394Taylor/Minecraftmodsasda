@@ -53,6 +53,12 @@ public final class CapitalCommands
             .then(Commands.literal("confirm").requires(CommandSourceStack::isPlayer).executes(CapitalCommands::confirm))
             .then(Commands.literal("show").requires(CommandSourceStack::isPlayer).executes(c -> show(c, null))
                 .then(Commands.argument("faction", StringArgumentType.word()).executes(c -> show(c, StringArgumentType.getString(c, "faction")))))
+            // Phase 5 (design 10.4): a faction's core buildings, slots and AI scores; "review" runs its AI review now (op 2).
+            .then(Commands.literal("core").requires(s -> s.hasPermission(2))
+                .then(Commands.argument("faction", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(
+                        NationsService.current().map(x -> List.copyOf(x.state().nations.keySet())).orElse(List.of()), b))
+                    .executes(c -> core(c, false))
+                    .then(Commands.literal("review").executes(c -> core(c, true)))))
             // Phase 4 (design 10.4): paste one generated capital hut blueprint for review (op 2).
             .then(Commands.literal("preview").requires(s -> s.hasPermission(2))
                 .then(Commands.argument("hut", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(CapitalHuts.HUTS, b))
@@ -124,6 +130,90 @@ public final class CapitalCommands
             }
         });
         return out;
+    }
+
+    /** {@code core <faction> [review]}: slots, buildings, cooldowns, unlocks and (AI) scores (design 7, 10.4). */
+    private static int core(final CommandContext<CommandSourceStack> ctx, final boolean review)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "faction");
+        final Nation n = svc.state().nation(id);
+        if (n == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.unknown", id));
+            return 0;
+        }
+        final com.aexm.colonynations.persist.WorldState state = svc.state();
+        if (review)
+        {
+            state.capitals.computeIfAbsent(n.id, k -> new CapitalRecord()).coreReview = -1;
+            com.aexm.colonynations.core.CapitalHutDay.run(svc);
+        }
+        final CapitalRecord rec = state.capitals.get(n.id);
+        final com.aexm.colonynations.capital.CoreBuildings.Settings set = com.aexm.colonynations.capital.CoreBuildings.settings;
+        final java.util.List<CapitalRecord.Core> mine = new java.util.ArrayList<>();
+        for (final CapitalRecord r : state.capitals.values())
+        {
+            for (final CapitalRecord.Core c : r.core)
+            {
+                if (r == rec || n.id.equals(c.usedBy))
+                {
+                    mine.add(c);
+                }
+            }
+        }
+        final long used = mine.stream().filter(c -> com.aexm.colonynations.capital.CoreBuildings.SLOT.equals(c.use) && n.id.equals(c.usedBy)).count();
+        ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.core.info.header", DiplomacyService.name(n), String.valueOf(used),
+            String.valueOf(set.slots())), false);
+        if (mine.isEmpty())
+        {
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.core.info.none"), false);
+        }
+        for (final CapitalRecord.Core c : mine)
+        {
+            final String use = c.use == null || c.use.isEmpty() || com.aexm.colonynations.capital.CoreBuildings.SLOT.equals(c.use) ? "" : c.use;
+            final Component suffix = use.isEmpty() ? (c.k == 0 && c.level > 0 ? Component.translatable("colonynations.core.info.unpaid") : Component.empty())
+                : Component.translatable("colonynations.core.info." + use);
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.core.info.row", Component.translatable("colonynations.core." + c.type),
+                String.valueOf(c.slot + 1), String.valueOf(c.level), String.valueOf(c.k), suffix), false);
+        }
+        if (rec != null)
+        {
+            for (int i = 0; i < rec.slotFree.size(); i++)
+            {
+                if (rec.slotFree.get(i) > state.day)
+                {
+                    final int slot = i;
+                    ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.core.info.cooldown", String.valueOf(slot + 1),
+                        String.valueOf(rec.slotFree.get(slot))), false);
+                }
+            }
+        }
+        final com.aexm.colonynations.data.CoreUnlockDef u = n.government == null ? null : svc.content().coreUnlocks.get(n.government);
+        if (u != null)
+        {
+            final net.minecraft.network.chat.MutableComponent list = Component.empty();
+            for (int i = 0; i < u.unlocks.size(); i++)
+            {
+                list.append(i == 0 ? Component.empty() : Component.literal(", ")).append(Component.translatable("colonynations.core." + u.unlocks.get(i).building));
+            }
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.core.info.unlocks",
+                Component.translatable("colonynations.government." + n.government), list), false);
+        }
+        if (n.isAi() && n.gov != null)
+        {
+            for (final com.aexm.colonynations.capital.CoreBuildings.Score s : com.aexm.colonynations.capital.CoreDay.scores(state, svc.content(), n, state.day))
+            {
+                final boolean built = mine.stream().anyMatch(c -> c.type.equals(s.type()) && c.settlement.equals(n.capital));
+                ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.core.info.score", Component.translatable("colonynations.core." + s.type()),
+                    String.valueOf(s.score()), built ? Component.translatable("colonynations.core.info.built") : Component.empty()), false);
+            }
+        }
+        return 1;
     }
 
     private static int info(final CommandContext<CommandSourceStack> ctx)

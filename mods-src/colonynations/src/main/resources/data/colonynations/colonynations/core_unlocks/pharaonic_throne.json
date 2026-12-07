@@ -1,0 +1,66 @@
+{
+  "unlocks": [
+    {
+      "building": "royal_storehouse",
+      "status": "supported",
+      "basis": [
+        "basis-pharaonic_throne S1",
+        "basis-capitals C137",
+        "basis-capitals C142",
+        "basis-capitals C146"
+      ],
+      "name": "colonynations.core.royal_storehouse",
+      "note": "colonynations.core.royal_storehouse.pharaonic_throne.note"
+    },
+    {
+      "building": "agricultural_works",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C137"
+      ],
+      "name": "colonynations.core.agricultural_works",
+      "note": "colonynations.core.agricultural_works.pharaonic_throne.note"
+    },
+    {
+      "building": "monument",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C139",
+        "basis-capitals C138",
+        "basis-pharaonic_throne S1"
+      ],
+      "name": "colonynations.core.monument",
+      "note": "colonynations.core.monument.pharaonic_throne.note"
+    },
+    {
+      "building": "great_temple",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C139",
+        "basis-capitals C138",
+        "basis-capitals C140"
+      ],
+      "name": "colonynations.core.great_temple",
+      "note": "colonynations.core.great_temple.pharaonic_throne.note"
+    },
+    {
+      "building": "craft_quarter",
+      "status": "supported",
+      "basis": [
+        "basis-capitals C140",
+        "basis-capitals C146"
+      ],
+      "name": "colonynations.core.craft_quarter",
+      "note": "colonynations.core.craft_quarter.pharaonic_throne.note"
+    },
+    {
+      "building": "ritual_site",
+      "status": "partial",
+      "basis": [
+        "basis-capitals C145"
+      ],
+      "name": "colonynations.core.ritual_site",
+      "note": "colonynations.core.ritual_site.pharaonic_throne.note"
+    }
+  ]
+}

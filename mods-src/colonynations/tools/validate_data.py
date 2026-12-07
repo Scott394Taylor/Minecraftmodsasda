@@ -32,6 +32,7 @@ FOLDERS = {
     "traditions": "tradition",
     "wall_styles": "wall_style",
     "customs": "custom",
+    "core_buildings": "core_building", "core_unlocks": "core_unlocks",
     "exchange_modes": "exchange_mode", "valuations": "valuation", "price_rules": "price_rules",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
@@ -837,6 +838,46 @@ def capital_checks(mod_dir, data, lang, need):
         need(f"colonynations.capital.cause.{cause}" in lang, f"capitals: no lang for history cause {cause}")
 
 
+def core_checks(mod_dir, data, lang, need):
+    """Capitals Phase 5 (docs/capitals/design.md 7.2, 7.3, 10.1): every government has 5-7 unlocks of known core buildings,
+    one of each; each unlock cites sources that exist (section 21's source list or the government's own section); no
+    UNVERIFIED unlock (the schema admits only supported, partial, corrected); every building has an effect and a cost
+    (Rule 9); lang for names, notes and effects; goal fits name known goals."""
+    path = os.path.join(mod_dir, "docs", "capitals", "historical-basis.md")
+    basis = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+    sources = set(re.findall(r"^- (C\d+) ", basis, re.M))
+    gov_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
+    gov_basis = open(gov_path, encoding="utf-8").read() if os.path.exists(gov_path) else ""
+    for bid, b in data["core_buildings"].items():
+        need(b["effects"] and b["upkeep"] > 0 and b["fee"] > 0, f"core_buildings {bid}: an effect without a cost or a cost without an effect (Rule 9)")
+        need(f"colonynations.core.{bid}" in lang, f"core_buildings {bid}: no lang name")
+        for g in b["fits"]:
+            need(g in data["goals"], f"core_buildings {bid}: fit for unknown goal {g}")
+        for e in b["effects"]:
+            need(f"colonynations.core.effect.{e['key']}" in lang, f"core_buildings {bid}: no lang for effect {e['key']}")
+    for gid in data["governments"]:
+        need(gid in data["core_unlocks"], f"government {gid}: no core_unlocks file")
+    for gid, u in data["core_unlocks"].items():
+        need(gid in data["governments"], f"core_unlocks {gid}: unknown government")
+        seen = [e["building"] for e in u["unlocks"]]
+        need(len(seen) == len(set(seen)), f"core_unlocks {gid}: a building twice")
+        for e in u["unlocks"]:
+            need(e["building"] in data["core_buildings"], f"core_unlocks {gid}: unknown building {e['building']}")
+            need(e["name"] in lang and e["note"] in lang, f"core_unlocks {gid}/{e['building']}: no lang for name or note")
+            for one in e["basis"]:
+                anchor, label = one.split(" ")
+                if anchor == "basis-capitals":
+                    need(label in sources, f"core_unlocks {gid}/{e['building']}: cites {label}, not in section 21's source list")
+                else:
+                    need(anchor == f"basis-{gid}", f"core_unlocks {gid}/{e['building']}: cites {anchor}, another government's section")
+                    mark = f'<a id="{anchor}"></a>'
+                    section = gov_basis.split(mark, 1)[1].split('<a id="basis-', 1)[0] if mark in gov_basis else ""
+                    need(f"\n- {label} " in section, f"core_unlocks {gid}/{e['building']}: {anchor} lists no source {label}")
+            for k in e.get("drop", []):
+                need(any(x["key"] == k for x in data["core_buildings"].get(e["building"], {}).get("effects", [])),
+                     f"core_unlocks {gid}/{e['building']}: drops unknown effect {k}")
+
+
 def scripture_selftest():
     assert scripture_like("see John 3:16") is not None
     assert scripture_like('he said "one two three four five six seven eight nine ten eleven twelve thirteen"') is not None
@@ -894,6 +935,7 @@ def main(mod_dir):
     economy_checks(mod_dir, data, lang, need)
     religion_checks(mod_dir, data, lang, need)
     capital_checks(mod_dir, data, lang, need)
+    core_checks(mod_dir, data, lang, need)
     content_rule_checks(data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):

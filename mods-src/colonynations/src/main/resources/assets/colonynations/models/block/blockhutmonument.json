@@ -1,0 +1,4 @@
+{
+  "parent": "minecolonies:block/blockhutguardtower",
+  "render_type": "minecraft:cutout"
+}

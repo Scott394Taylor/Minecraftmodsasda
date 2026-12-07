@@ -1,0 +1,38 @@
+{
+  "category": "economics",
+  "jobs": [
+    "merchant"
+  ],
+  "slots": [
+    1,
+    1,
+    2,
+    2,
+    3
+  ],
+  "fee": 15,
+  "upkeep": 0.2,
+  "pillar": "economics",
+  "latent": true,
+  "power": 2,
+  "ministry": "steward",
+  "fits": {
+    "maritime_commerce": 0.5,
+    "civic_prestige": 0.5
+  },
+  "effects": [
+    {
+      "key": "trade",
+      "rate": 0.05,
+      "cap": 0.25
+    },
+    {
+      "key": "priceDrift",
+      "rate": 0.08
+    },
+    {
+      "key": "traderVisits",
+      "rate": 0.1
+    }
+  ]
+}
