@@ -925,3 +925,37 @@ by caravan, the valuation gives the same verdict from either side); FactionPanel
 Stability cost, no transition between equal shares, a reform during a transition, economy off), `BarterTest` (the
 table agrees with trade goods and projects, the examples above, symmetry over 2000 random bundle pairs and
 r_ij x r_ji = 1 for every pair, which modes barter).
+
+### 20.4 Phase 2b part 1 (0.76.0-economy2b1)
+
+Phase 2b is built in two parts (D-E19): this part is the price engine of section 9; part 2 is the Market hut.
+
+Code: `economy/market/PriceFormula`, `MarketDay`; `api/event/PriceSpikeEvent`; `Settlement.lastOutput`, `priceFactor`,
+`priceRules`; `EconomyRecord.priceHistory`, `spiking`, `lastPriceDay`; additions to `sim/Economy` (records the day's
+output), `trade/Prices` (reads the factor), `trade/Market.refresh` (re-prices), `NationsDataLoader` (loads the rules)
+and `core/EconomyService` (the dawn step, the event).
+
+- **The formula** (9.1): `p_k = v_k x clamp((D_k / S_k)^epsilon, floor, ceiling)` with `D_k = max(0.1, daily use)`
+  (citizens eat food, goods and luxury; buildings wear wood and stone: the same use the economy tick takes) and
+  `S_k = max(0.1, the day's output + stock / coverDays)`. `v_k` is the resource unit's value (D-E15). Two readings,
+  D-E18: D's floor of 0.1, and open orders counted as nothing. A faction whose exchange mode has `priceRules` (Polis,
+  Merchant Republic, Monarchy, Shogunate, Ecclesiastical Principality, Military Order State, Sultanate) prices by
+  `price_rules/controlled` (food capped at 1.25); the rest by `default`. Worked example, as in 9.1 and `PricesTest`:
+  30 people, food output 24, stock 56: S = 32, factor 0.962, price 0.77; a famine week (10, 7): 1.46, a controlled
+  town 1.00.
+- **Each dawn** (`MarketDay.dawn`, after the exchange-mode step) every town's factor per resource goes into
+  `Settlement.priceFactor` and the price into a 30-day history in `EconomyRecord.priceHistory`. The dawn runs before
+  the day's town simulation, so it prices from the day before (R-E20). Towns that are gone lose their history.
+- **One price** (9.3): `trade/Prices.marketMultiplier` returns the dawn's factor when there is one, so the market page,
+  sales, purchases and contracts all use it; relation, agreement and third-party multipliers and the 0.8 spread are
+  unchanged. A trade during the day (`Market.refresh`, which every sale, purchase, gift and project delivery already
+  calls) re-prices that resource at once, as the old need/surplus formula moved at once.
+- **Spikes** (9.2): today's price at or above `spikeRatio` (1.5) x the mean of the previous 7 days posts
+  `PriceSpikeEvent(settlement, resource, previous mean, price)` once; the pair is re-armed when the price falls below
+  that mean. No spike before 7 days of history (R-E21).
+- **Economy off**: the factors and the history are cleared and `Prices` keeps its pre-06 need/surplus formula.
+- Capitals' Treasury hut `priceDrift` effect (in `GovState.capital`) is not read yet; part 2 decides where it applies.
+
+Tests: `PricesTest` (the worked example and the famine week, the controlled ceiling, a good the town does not use,
+a dawn's history and the once-only spike with its re-arm, 30-day trim, gone towns, the save, a trade re-pricing at once,
+economy off). TradeGameTests checks, after a real dawn, that the town is priced and the market reads the price.

@@ -817,6 +817,11 @@ paths:
   transition of the coin share with a Stability cost, barter at the Town Hall market when both factions' modes barter,
   the Faction panel's sixth tab "Economy", plunder delivered to a player's faction. `no_internal_market` moves to 2b and
   `ration_economy` to 4b (D-E17). Next: Phase 2b (Market hut, prices).
+- Emerald Economy (spec 06) Phase 2b part 1 (0.76.0-economy2b1, design 20.4): `economy/market/PriceFormula` and
+  `MarketDay` price every resource in every town each dawn (design 9.1; `controlled` rules for governments with price
+  rules), keep a 30-day history in `EconomyRecord.priceHistory` and post `PriceSpikeEvent`; `trade/Prices` reads
+  `Settlement.priceFactor`, and `Market.refresh` re-prices after a trade. Economy off = the old need/surplus formula.
+  D-E18 (demand floor 0.1, open orders 0), D-E19 (2b in two parts), R-E20, R-E21. Next: 2b part 2, the Market hut.
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,
