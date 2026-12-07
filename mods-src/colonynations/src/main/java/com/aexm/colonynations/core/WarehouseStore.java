@@ -81,6 +81,49 @@ public final class WarehouseStore
         return total;
     }
 
+    /** How many stored items match (Capitals design 6.1: the festival's food). */
+    public int count(final java.util.function.Predicate<ItemStack> filter)
+    {
+        int total = 0;
+        for (final IItemHandler handler : handlers)
+        {
+            for (int slot = 0; slot < handler.getSlots(); slot++)
+            {
+                final ItemStack stack = handler.getStackInSlot(slot);
+                if (!stack.isEmpty() && filter.test(stack))
+                {
+                    total += stack.getCount();
+                }
+            }
+        }
+        return total;
+    }
+
+    /** Removes up to {@code amount} items that match, slot by slot; returns what was removed. */
+    public List<ItemStack> extract(final java.util.function.Predicate<ItemStack> filter, final int amount)
+    {
+        final List<ItemStack> out = new ArrayList<>();
+        int remaining = amount;
+        for (final IItemHandler handler : handlers)
+        {
+            for (int slot = 0; slot < handler.getSlots() && remaining > 0; slot++)
+            {
+                final ItemStack inSlot = handler.getStackInSlot(slot);
+                if (inSlot.isEmpty() || !filter.test(inSlot))
+                {
+                    continue;
+                }
+                final ItemStack taken = handler.extractItem(slot, Math.min(remaining, inSlot.getCount()), false);
+                if (!taken.isEmpty())
+                {
+                    remaining -= taken.getCount();
+                    out.add(taken);
+                }
+            }
+        }
+        return out;
+    }
+
     /** Removes up to {@code amount} of the item; returns what was removed. */
     public List<ItemStack> extract(final ItemStack template, final int amount)
     {

@@ -35,6 +35,8 @@ public final class CapitalRecord
     /** Rebuild discount after a transfer (design 4.5): it applies until this day, to this many core buildings. */
     public long discountUntil = -1;
     public int discountLeft;
+    /** Phase 4 part 2 (design 6.1): the day of the capital's last Feast Hall festival, -1 = never. Additive. */
+    public long lastFeastDay = -1;
 
     /** One line of the record's history. {@code by} is the captor's faction id, or empty. */
     public static final class Entry
