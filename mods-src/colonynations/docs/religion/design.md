@@ -1,0 +1,649 @@
+# Religion (spec 07): design
+
+Spec: `docs/specs/factions/07_Religion_System_Prompt.md`, under `00_Shared_Project_Rules.md` (00 wins; Rule 1, historical
+accuracy, outranks everything). Built inside Colony Nations as the package `religion` (plus `clergy`), switchable in
+the server config like the other faction modules.
+
+Inputs of this design:
+
+- **History:** [`historical-basis.md`](historical-basis.md) (section 20 of the Historical Basis appendix; sources
+  F1-F246). Every row below that names a title, a building form, a custom or a policy cites it as
+  `basis-religion-<tradition> F<n>`. Nothing is built on an `UNVERIFIED` row (R-R1).
+- **Code:** [`ground-truth.md`](ground-truth.md) (MineColonies 1.1.1420, Structurize 1.0.840, Colony Nations at
+  `c4b405e`), cited as GT Q1.3 and so on.
+- **Decisions and risks:** [`risks-and-questions.md`](risks-and-questions.md) (D-R*, R-R*). **Phases:**
+  [`roadmap.md`](roadmap.md).
+
+Every number in this file is a game number (balance), not a historical claim, unless a row cites an F source. Every
+formula has a worked example (Rule 10).
+
+---
+
+## 1. What the module adds
+
+| Part | What it is | Phase |
+|---|---|---|
+| Traditions | Nine datapack traditions, each with a type, clergy titles, building form, customs, codex text, all cited | 1 |
+| State religion | Each faction's tradition, from its government (section 2) | 1 |
+| Composition | Per settlement: people per tradition. Per citizen of a real colony: tradition and devotion | 1 |
+| Devotion | 0-100 per citizen (real colonies) or per settlement (simulated towns); scales every custom | 1 |
+| Stability term | The state religion's share of the faction's people moves Stability's target | 1 |
+| Clergy hut and worker | `colonynations:cn_temple` hut (levels 1-5) and `colonynations:clergy` job, titles per tradition | 2a |
+| Customs | Observance, festivals, fasting, pilgrimage, alms, monastic work, temple economy, life events, memorials; each with a benefit and a cost | 2b |
+| Spread | Contact inside a settlement and across borders, migration | 3 |
+| Missions, congregations, policies | Missionaries and apostles (only where the type and the government's documented practice allow), policies toward other religions, conquest | 4 |
+| Relations | Shared-faith and friction opinion, a religious bloc in Balance of Power, threat intent, documented holy war, incidents | 5a |
+| UI, codex, map layer, soak | Town Hall Religion tab, hut window, Faction panel row, optional map layer, codex, 200-day soak | 5b |
+
+Package layout (spec deliverable 4, mapped to this mod's layout as spec 02 Phase 5 did): `religion/` (pure records and
+rules: `Traditions`, `Composition`, `Devotion`, `Conversion`), `religion/custom/`, `religion/spread/`,
+`religion/policy/`, `clergy/` (hut block, building, job, AI), `core/ReligionService` (server), `ui/WindowReligion`
+and the hut window, payloads in `network/`, data classes in `data/`, `integration/` (Colony Relations), config section
+`religion` in `config/NationsConfig`, `/colonynations religion` in the command class, API in `api/`.
+
+## 2. Traditions and state religions
+
+### 2.1 The nine traditions
+
+| Tradition id | Name (historical label) | Type used in game | Basis | Generic label (`genericLabels`) |
+|---|---|---|---|---|
+| `latin_christianity` | Latin Christianity | universalizing | F1 (VIVA names Christianity) | the Western Church |
+| `utraquism` | Utraquist (Hussite) confession | universalizing (labeled: same family as Latin Christianity) | F53, F72; its own spread practice `UNVERIFIED` | the Chalice Church |
+| `norse` | Pre-Christian Norse religion | ethnic | F73, F75 (non-missionary; debated) | the Northern Faith |
+| `shinbutsu` | Buddhism and Shinto practised together (Tokugawa Japan) | mixed (Buddhism universalizing, Shinto ethnic) | F1, F90-F92 | the Temple and Shrine Way |
+| `egyptian` | Ancient Egyptian religion (Old Kingdom) | ethnic (labeled: non-proselytizing is `UNVERIFIED` for Egypt; no mechanic depends on it beyond having no missionaries) | section 20.5 | the Faith of the River |
+| `inca` | Inca state religion | ethnic core with a state cult imposed on conquered peoples (**corrected** from the spec's "ethnic") | F133, F134 | the Sun Cult |
+| `greek` | Greek religion (Classical Athens) | ethnic | F151 | the Civic Gods |
+| `classic_maya` | Classic Maya religion | ethnic (in substance) | F176 | the Lords' Rites |
+| `islam` | Islam (Ottoman practice) | universalizing | F1 | the Faith of the Crescent |
+
+The generic labels are invented display names for servers that switch `religion.genericLabels` on (spec respect rules);
+they are not historical. The codex always keeps the historical name and sources.
+
+### 2.2 State religion per government
+
+The state religion is set when a faction's government is set and follows it on reform, unless the faction changed it
+(section 9.4).
+
+| Government | State religion | Notes (all in section 20) |
+|---|---|---|
+| monarchy | latin_christianity | Model is Angevin England; the spec's "England, France" is **corrected** to England |
+| merchant_republic | latin_christianity | Venice; Senate appointed bishops (F27) |
+| ecclesiastical_principality | latin_christianity | Cathedral chapter (F39), prince-bishop (F38) |
+| clan_chiefdom | latin_christianity | **Corrected** from "Gaelic Christianity": in 1250-1600 Gaelic Ireland was in the Latin church (F44); its own institutions (erenagh families, termon land, Observant friaries) are kept as institution rows |
+| mining_free_town | latin_christianity, with a Utraquist community | Two confessions (F53); the town backed Sigismund in 1419-21 (F53); a Utraquist majority after 1421 is `UNVERIFIED`, so the starting Utraquist share is a game number (D-R11) |
+| military_order_state | latin_christianity | Crusading order (F58-F62) |
+| jarldom | norse | Pre-Christian only until about 995-1000 (F73, F74); the documented ruler-led conversion is an event (section 9.4, D-R9) |
+| shogunate | shinbutsu | F90-F92 |
+| pharaonic_throne | egyptian | Old Kingdom only; Opet (New Kingdom) excluded |
+| sapa_empire | inca | |
+| polis | greek | |
+| holy_lordship | classic_maya | |
+| sultanate | islam | |
+
+Several governments share Latin Christianity: they are one tradition (spec section 1), and differ through
+`institutions` in the tradition's data (parish, cathedral chapter, friary, convent chapel, erenagh family), each with its
+own F citation and its own clergy title (section 4.2).
+
+### 2.3 Data: `traditions/<id>.json`
+
+Generated by `tools/textgen/religion.py` (never hand-edited) and checked by `religion_checks` in
+`tools/validate_data.py`:
+
+```json
+{
+  "id": "islam",
+  "type": "universalizing",
+  "basis": "basis-religion-islam",
+  "governments": { "sultanate": "basis-religion-islam F229" },
+  "clergy": { "default": { "title": "colonynations.religion.title.islam.imam", "basis": "basis-religion-islam F204 F207" } },
+  "missionary": { "title": "colonynations.religion.title.islam.dervish", "scope": "own_and_conquered",
+                  "basis": "basis-religion-islam F194", "reading": true },
+  "apostle": { "title": "colonynations.religion.title.islam.lodge_founder", "scope": "own_and_conquered",
+               "basis": "basis-religion-islam F212 F214", "reading": true },
+  "buildingForm": "mosque",
+  "customs": ["islam_prayer", "islam_ramadan", "islam_zakat", "islam_waqf", "islam_hajj", "islam_graves"],
+  "compatibility": {},
+  "codex": "colonynations.codex.religion.islam"
+}
+```
+
+Rules the validator enforces:
+
+1. Every `basis` string names an anchor that exists in `docs/religion/historical-basis.md` and F ids that exist in its
+   source list (the Java content test repeats the check, like `GovernmentContentTest`).
+2. `missionary` and `apostle` only on a tradition whose type is `universalizing` or `mixed` **and** with a basis
+   (D-R5). `reading: true` marks a game reading of the source (the notes' "GR"), shown in the codex as such.
+3. A government may list a missionary or apostle `scope` only if its own row allows it (`spreadPractice` in section 6.1).
+4. Every custom listed exists and has at least one benefit and one cost (Rule 9, section 5.3).
+5. No codex or lang value contains a scripture quotation (section 11.3) or a killing rite outside a `.note` key (the
+   existing `content_rule_checks`, GT integration 12).
+
+## 3. Composition and devotion
+
+### 3.1 Records
+
+`WorldState.religion` (one new field, `ReligionRecord`, version 1; schema stays 2, D-R21):
+
+| Field | Key | Value |
+|---|---|---|
+| `faiths` | citizen UUID (as `WorldState.captiveCitizens`, GT integration 14) | tradition id, devotion (0-100), `sinceDay` |
+| `towns` | settlement id | `Map<tradition, count>` for simulated towns, devotion, temple level, festival state |
+| `states` | faction id | state religion, policy, `changedDay` |
+| `missions`, `congregations` | id | Phase 4 (section 6) |
+| `paused` | citizen UUID | why and until when Religion paused a citizen (section 5.4) |
+| `effectsDay` | | last day the daily run applied money and opinion (as `WorldState.effectsDay`) |
+
+Real colonies (AI or player) count their citizens from `faiths`; a citizen without a record gets one the first time
+Religion sees it (section 3.4). Simulated towns keep counts only. A faction's composition is the sum over its
+settlements. Captives (`WorldState.captiveCitizens`) keep their own tradition and are counted as a minority of the
+holder.
+
+### 3.2 Devotion
+
+Per citizen (real colonies) or per town (simulated), once a day:
+
+```
+T = clamp(20 + 35·c + 3·L + B_customs + B_traits, 0, 100)
+d ← d + clamp(0.05·(T − d), −2, +2)
+c = min(1, Σ_clergy (8 + 4·L_hut) / A)
+```
+
+- `c` is clergy coverage: each clergy worker of the tradition in the settlement serves `8 + 4·L` adherents (12 at
+  level 1, 28 at level 5); `A` is the number of adherents of that tradition in the settlement.
+- `L` is the settlement's highest clergy hut level of that tradition (0 without one).
+- `B_customs` is the sum of the active customs' devotion effects (section 5); `B_traits` is +5 for a pious leader
+  (trait `pious_leader`) and +3 for the `pious` personality (existing trait keys).
+- A minority tradition with no clergy in the settlement has `c = 0`, `L = 0`: its target is 20 plus customs it can
+  still keep (observance only, D-R20).
+
+**Worked example.** A town of 40: 30 follow its state religion, with one level-2 hut and one clergy worker. `c =
+min(1, (8 + 8) / 30) = 0.533`; `T = 20 + 35·0.533 + 3·2 = 44.7`. A citizen at d = 30 gains `0.05·14.7 = 0.73` a day; after
+30 days d ≈ 41.5. With a second clergy worker, `c = 1`, `T = 61`.
+
+Converts start at d = 30. Children of a real colony take a parent's tradition (MineColonies' citizen data names
+parents: `UNVERIFIED`, checked in Phase 1; fallback: the settlement's majority) at the parent's devotion − 10.
+
+### 3.3 The state religion's share and Stability
+
+```
+σ = adherents of the state religion / all people of the faction (captives excluded)
+ΔS = clamp(25·(σ − 0.8), −10, +5)     and, when ΔS < 0, ΔS ·= k_policy
+```
+
+`ΔS` is added to Stability's target in `GovStats.target` through a static hook (as `StrategyEffects` adds its stance,
+`.claude/rules/factions.md` Phase 3b), so no government signature changes. `k_policy` (section 6.3): protected
+minority 0.5, toleration 0.75, incorporation 0.75, conversion pressure 1.0, registration ban 1.25, conquest conversion
+1.5.
+
+**Worked example.** A Sultanate with 70% Muslims: `ΔS = 25·(−0.1) = −2.5`, times 0.5 (protected minority) = −1.25. A
+Military Order State with 60% Latin Christians after a conquest: `25·(−0.2) = −5`, times 1.5 = −7.5. A Jarldom of only
+Norse: `25·0.2 = +5`.
+
+### 3.4 First run and new citizens
+
+On the first day Religion is enabled in a save, and for every new citizen or simulated town after that:
+
+- AI factions: all people take the state religion at d = 50, except Mining Free Town settlements, which start with
+  `religion.startUtraquistShare` (0.3) Utraquists (D-R11, game number).
+- Player colonies: citizens take the player faction's state religion if it has one; a player faction without a
+  government takes `religion.playerDefault` (`latin_christianity`, game default; the player can change it once for free
+  in the first 30 days, then only by reform).
+- Citizens who arrive by migration or as visitors-turned-citizens keep the tradition of their origin if Colony
+  Nations knows it (migration between simulated towns, section 7.4), else the settlement's majority.
+
+## 4. Clergy hut and worker
+
+### 4.1 Hut and job (GT Q1)
+
+- Building `colonynations:cn_temple` (path `cn_temple`, unique among MineColonies paths, GT unverified 9) with its own
+  `BlockHutTemple`, item, block-entity type (the shared type only accepts MineColonies' huts, GT Q1.9), a
+  `BuildingTemple` (extends `AbstractBuilding`; not the Mystical Site, D-R22) and a `WorkerBuildingModule` for
+  `colonynations:clergy`: primary skill Mana, secondary Knowledge (GT Q1.6). Max level 5.
+- Workers per level (clergy): 1, 1, 2, 2, 3. Missionary slots (section 6): 0, 1, 1, 2, 2. Apostle slots: level 4+ one,
+  level 5 two. Only where the tradition and government allow them (section 6.1).
+- Job `colonynations:clergy`: AI extends `AbstractEntityAIInteract` like the researcher (GT Q1.5), states
+  `IDLE → START_WORKING → PREPARE → SERVICE → TEACH`. The clergy worker is the only citizen whose own AI runs services
+  (GT Q2.8 a): on observance and festival days it stands at the hut's work position during service hours (checked by
+  the AI itself from `WorldUtil`, GT unverified 8); on other days it teaches (section 5, monastic work) where the
+  tradition allows, else idles at the hut.
+- Model: MineColonies has no priest model (GT Q1.4). The worker reuses an existing model id (`teacher` for most
+  traditions, `noble` for the Military Order's priest-brothers); no new textures (D-R18).
+- Removal of the mod: hut blocks vanish, MineColonies skips the unknown building and loads the citizen jobless (GT
+  Q1.12), and Religion's save record is ignored by older builds (R-R6).
+
+### 4.2 Titles
+
+The worker's name in the hut window, the citizen window line and the Religion tab come from the tradition and the
+faction's government:
+
+| Government | Clergy title | Basis | Missionary title | Apostle title |
+|---|---|---|---|---|
+| monarchy | Parish priest | F18 | Friar (reading) | Apostle (labeled, D-R6) |
+| merchant_republic | Parish priest (Venetian title `UNVERIFIED`, generic kept) | F18 | Friar (reading) | Apostle (labeled) |
+| ecclesiastical_principality | Canon (level 5 hut in the capital), Parish priest elsewhere | F39, F18 | Friar (reading) | Mission bishop (F8) |
+| clan_chiefdom | Parish priest (from an erenagh family) | F45 | Friar | none (`UNVERIFIED`) |
+| mining_free_town | Parish priest; Utraquist priest for `utraquism` | F18, F53 | none | none |
+| military_order_state | Priest-brother | F60 | Missionary bishop | none (`UNVERIFIED`) |
+| jarldom | Goði | F76-F78 | none | none |
+| shogunate | Buddhist parish priest; Shinto priest (negi) for a level-3+ hut's second worker | F95, F96 | none (F93, F94) | none |
+| pharaonic_throne | wꜥb priest; ḥm-nṯr ("god's servant") at level 4+ | F111-F115 | none | none |
+| sapa_empire | Priest of the Sun (generic; local title `UNVERIFIED`); villac umu for the capital's level-5 hut | F135, F136 | none | none |
+| polis | Hiereus (priest) or hiereia (priestess), by the citizen's sex | F153, F154 | none | none |
+| holy_lordship | Ajk'uhuun | F177 (**corrected** from "temple priest") | none | none |
+| sultanate | Imam | F204, F207 | Dervish (reading; own and conquered settlements only) | Lodge founder (reading; own and conquered settlements only) |
+
+"Reading" = the notes' game reading of a source (the source documents the people, not a game role); the codex says so.
+
+### 4.3 Building forms and blueprints (GT Q4)
+
+A jar cannot add blueprints to another style pack (GT Q4.7), so the module ships its own packs, one per culture
+theme, generated by a script in `tools/blueprints/` like Colony Freight's (`"mods": ["minecolonies", "colonynations"]`):
+
+| Form (tradition) | Documented layout used | Basis | Culture themes it appears in |
+|---|---|---|---|
+| Parish church (Latin) | Nave and chancel; level 5 cathedral-like for Ecclesiastical capitals; convent-castle chapel for the Military Order | F18, F20, F21, F40, F58 | northfolk, stonehold, sunreach (Venice), valeborn |
+| Hall and cult house (Norse) | Hall with a small fenced cult house beside it (Danish parallel) | F77, F79, F82 | northfolk |
+| Temple and shrine (Tokugawa) | Buddhist main hall (hondō) and priests' quarters (kuri); shrine honden, haiden, torii | F100-F104 | jadecourt |
+| Mud-brick shrine to walled temple (Egyptian) | Small mud-brick shrine at levels 1-3; walled precinct only at level 4-5 (royal temples) | F116-F119 | sunreach |
+| Sun temple (Inca) | Courtyard temple | F131, F132, F140 | jadecourt |
+| Temenos (Greek) | Temple in a precinct, altar outside | F158 | sunreach |
+| Pyramid and plaza (Maya) | Temple-pyramid, plaza, stelae | F178, F180 | jadecourt |
+| Mosque (Ottoman) | Prayer hall with mihrab and minbar; külliye pieces at level 5 | F206, F216, F218 | sunreach |
+
+11 form-and-theme pairs × 5 levels = 55 blueprints (spec deliverable 5 asks for at least five styles: the five
+culture themes). Materials come from each culture's packs (northfolk spruce, stonehold stone, sunreach sandstone,
+valeborn oak, jadecourt jungle wood), vanilla blocks only (GT unverified 5). Each blueprint carries a `leisure`
+Decoration Controller so idle citizens visit it (GT Q2.6), and each pack's description names the historical form and
+its F sources. Mosque decoration is aniconic (R-R14). AI towns build it through `BuildPlanner` and `Materializer`
+(section 10.1).
+
+## 5. Customs
+
+### 5.1 Effects vocabulary
+
+Every custom is data (`customs/<id>.json`) with `kind`, `schedule`, `benefits` and `costs` (both non-empty, Rule 9) and
+a `basis`. Effects come from a fixed list; the module applies each where it can, and the table says where:
+
+| Effect | Real colonies | Simulated towns | Faction |
+|---|---|---|---|
+| `happiness` | Modifier `colonynations_religion` (re-applied every minute, GT Q3.5), factor 1 + x | morale | |
+| `devotion` | `B_customs` in section 3.2 | same | |
+| `stability`, `legitimacy` | | | `GovStats.target` hook |
+| `pause` | Share of adherents paused (section 5.4): real lost work time | output × (1 − x) | |
+| `output` | | output × (1 + x) | |
+| `food` | not applied (R-R20) | consumption × (1 + x) | |
+| `treasury` | | | emeralds through `Treasury` (spec 06 when it lands) |
+| `influence` | | | Influence |
+| `relief` | Happiness floor raised for the least happy citizens | morale floor | |
+| `knowledge` | Knowledge XP for citizens taught by clergy (`addXpToSkill`, GT Q1.5) | | |
+| `trade` | | caravan value along routes to the pilgrimage centre | |
+
+### 5.2 Devotion scales every custom
+
+```
+m = 0.5 + D/100            (0.5 at D = 0, 1.5 at D = 100)
+effect = base × m          for every benefit and every cost of the custom
+```
+
+`D` is the mean devotion of the custom's adherents in the settlement. **Worked example:** a festival with happiness
++0.15 and pause 0.4 in a town at D = 70 gives happiness +0.18 and pauses 48% of adherents for the festival hours.
+
+### 5.3 Customs per tradition (data in Phase 2b; each row cites section 20)
+
+| Tradition | Custom (kind, schedule) | Benefit | Cost | Basis |
+|---|---|---|---|---|
+| latin | Mass (observance, every 7 days: Sundays and holy days of obligation) | stability +1, happiness +0.05 | pause 0.25 for 1 hour | F9, F10; yearly confession F3 |
+| latin | Holy days (festival, 4 a year) | happiness +0.15, legitimacy +1 | pause 0.4 for the day, food +10% (simulated) | F9, F10; Ecclesiastical "Holy Days" (section 10 institution) |
+| latin | Lent (fasting, 40 days) | devotion +5, food −15% (simulated) | happiness −0.05, output −3% | F11 |
+| latin | Pilgrimage (Canterbury for monarchy; Jerusalem port for Venice) | devotion +3, trade +5% (Venice) | 1 adherent in 50 paused for 2 days | F22, F32 |
+| latin | Tithe (temple economy) | treasury +2% of income to the temple's town, relief | output −2% | F13 |
+| latin | Alms (scuole for Venice) | relief | treasury −1/day per 50 people | F13, F29-F31 |
+| latin | All Souls, chantries (memorial, yearly) | happiness +0.05 | pause 0.2 for 1 hour | F16, F17 |
+| norse | Blót feasts (festival, seasonal; the sacrifice is codex only) | happiness +0.2, legitimacy +1 (the goði is a chieftain) | food +20% for the day, pause 0.5 | F76, F77 |
+| norse | Rune stones, mounds (memorial) | legitimacy +0.5 | treasury −2 per stone | F85, F86 |
+| shinbutsu | Temple dues (temple economy, danka) | relief, devotion +3 | treasury −1% of income | F95 |
+| shinbutsu | Obon (festival and memorial) | happiness +0.15 | pause 0.4, 3 days | F95, F105 |
+| shinbutsu | Ise pilgrimage | devotion +3, trade +5% | pilgrims paused 3 days | F99 |
+| egyptian | Wag, Sokar, Min festivals | happiness +0.15, legitimacy +1 | pause 0.4, food +10% | F120, F121 |
+| egyptian | Offerings reversion (temple economy) | clergy fed; relief | food −5% of stores (simulated) | F112 |
+| egyptian | Ka-servant mortuary cult (memorial) | legitimacy +0.5 | treasury −1/day | F115 |
+| inca | Inti Raymi, Capac Raymi (festival) | legitimacy +2, happiness +0.1 | pause 0.4, food +15% | F143 |
+| inca | Fasts | devotion +3 | happiness −0.05 | F144 |
+| inca | Ceque shrines (observance) | stability +1 | pause 0.2 | F141, F142 |
+| greek | Panathenaia, Dionysia (festival) | happiness +0.2 | treasury −3 (liturgies), pause 0.4 | F159-F162 |
+| greek | Thesmophoria fast day | devotion +2 | output −2% | F163, F164 |
+| greek | Mysteries at Eleusis (pilgrimage-like initiation) | devotion +4 | initiates paused 2 days | F157, F165 |
+| classic_maya | Period endings (festival, every 20 days of the game year) | legitimacy +2 | treasury −2, pause 0.4 | F181-F184 |
+| classic_maya | Ancestor rites (memorial) | stability +1 | pause 0.2 | F185-F187 |
+| islam | Prayer, Friday prayer (observance) | stability +1, happiness +0.05 | pause 0.25 for 1 hour each 7 days | F205, F221 |
+| islam | Ramadan (fasting, 30 days) | devotion +5, food −15% (simulated) | output −3%, happiness −0.05 | F204 |
+| islam | Zakat (alms) | relief | treasury −1/day per 50 people | F223 |
+| islam | Waqf (temple economy) | relief, output +2% in the capital | treasury −2% of income | F224 |
+| islam | Hajj (pilgrimage) | devotion +5, legitimacy +1 | pilgrims paused 5 days, treasury −5 | F226, F227 |
+| islam | Visiting graves (memorial) | happiness +0.05 | pause 0.1 | F228 |
+
+The sizes are game numbers; Phase 2b may tune them, keeping every custom's benefit and cost. Monastic work (teaching,
+`knowledge`) is given only to traditions where section 20 confirms schools or teaching by clergy; until a row confirms
+it, no tradition has it (R-R1). Kurban Bayramı's sacrifice (F245), blót sacrifice (F77), capacocha (F149, F150),
+Maya bloodletting and captive sacrifice (F180, F183, F190) are codex only: no custom, no NPC act, no item (spec respect
+rules).
+
+### 5.4 Schedules and the pause
+
+MineColonies has no API for a new citizen activity (GT Q2.7). Without a Mixin (D-R1, Scott's card of 2026-12-07):
+
+- **The clergy** run services through their own AI (section 4.1).
+- **Other citizens** lose work time through MineColonies' own pause, `ICitizen#setPaused` (GT Q2.7, the switch Colony
+  Relations uses for leave days): at the start of a service or festival, `round(x · m · A)` adherents of working age
+  (not guards, not children, not already paused, not on a Colony Relations leave) are paused, and unpaused when it
+  ends. `ReligionRecord.paused` remembers exactly whom Religion paused; Religion never unpauses anyone else (R-R5). A
+  restart unpauses every recorded citizen whose time is over.
+- **Visible crowds** come from the `leisure` controller in each temple blueprint (GT Q2.6); how often citizens visit is
+  measured in Phase 2b (R-R2).
+- **Calendar:** a game year of `religion.yearDays` (120) days. Each festival has `dayOfYear` and `days`; weekly
+  observance runs every 7 days. Service hours: 1 hour (1,000 ticks) from the 2nd hour of the morning. This compression
+  is a labeled simplification.
+- **Festivals never block work:** guards, builders with an open work order, couriers and the clergy are never paused,
+  and no request or work order is cancelled (the deadlock GameTest checks it).
+
+### 5.5 Existing government policies and institutions
+
+- Government policies `tithes`, `almonry`, `church_estates` and `festival_calendar` already pay or cost money and morale.
+  When Religion is on, a custom and a policy of the same institution do not stack: the larger effect applies (R-R9).
+- `temple_exemption` (Pharaonic, waits for 07): clergy and temple workers are exempt from levies and corvée (Pharaonic
+  S5, F125, F127): they are skipped by `Wars.strength` levy counts and captive labour.
+- Ecclesiastical "Holy Days" (owned by 07): the Latin holy-days festival above, with its pause.
+- Trait keys without a reader today (GT integration): `festivalMorale` (pious) multiplies festival happiness,
+  `researchSpeed` (pious) multiplies `knowledge`, `otherFaithOpinion` (pious_leader) multiplies friction (section 8.2).
+
+## 6. Missions, congregations, policies
+
+### 6.1 Who may send missionaries
+
+The spec gates missionaries and apostles by type (universalizing). Rule 1 adds the government's documented practice
+(D-R5):
+
+| Government | Missionaries | Apostles (congregations abroad) | Basis |
+|---|---|---|---|
+| monarchy, merchant_republic, ecclesiastical_principality | yes (friars, church-wide) | yes | F7, F8 |
+| clan_chiefdom | yes (friars) | no (`UNVERIFIED`) | F49 |
+| military_order_state | yes (missionary bishops); conquest first | no | F58, F61, F62 |
+| mining_free_town | no (missions abroad `UNVERIFIED`) | no | |
+| sultanate | dervishes, own and newly conquered settlements only | lodge founding, own and conquered only | F194, F212, F214 (reading) |
+| shogunate | no: none sent, travel abroad banned | no | F93, F94 |
+| jarldom, pharaonic_throne, sapa_empire, polis, holy_lordship | no (ethnic) | no | F73, F75, F151, F176 |
+
+Player factions follow their government's row; without a government, their state religion's type alone decides.
+
+### 6.2 Missions and congregations
+
+- **Mission:** a clergy worker in a missionary slot (or, for simulated towns, an abstract one) is sent to a settlement of
+  another faction (or, for the Sultanate, one of its own or newly conquered settlements with a minority) for
+  `religion.missionDays` (30). While away the worker is paused at home (missions are abstract, D-R19), the sender pays 5
+  Influence, and the target gets channel strength `K_m` (section 7.1). Refused at war, toward a Hostile faction, or when
+  the target's policy bans the tradition (an incident, section 8.4).
+- **Congregation:** an apostle (level 4+ hut) founds one in a settlement where its tradition already has 10%, for 20
+  Influence and 10 emeralds. It is a lasting source `K_g` until the host closes it (policy, incident) or the settlement
+  ends. In an AI faction's real colony a small chapel decoration may be placed (Phase 4, `UNVERIFIED` placement path);
+  in a player's colony and in simulated towns it is abstract and places no blocks (D-R8).
+- **AI:** Goals' action `send_missionaries` (GT integration 4) is read: an AI faction with a missionary row sends one when
+  its goal weight × free slots × (a target of another religion within 600 blocks with relation not Hostile) passes 1,
+  once per review (10 days).
+
+### 6.3 Policies toward other religions
+
+| Policy | Effect on minorities | Conversion boost P_to (to the state religion) | Minority growth P_from | k (section 3.3) | Allowed for | Basis |
+|---|---|---|---|---|---|---|
+| `protected_minority_tax` | Keep religion, pay jizya (now from real composition), exempt from levy, communal autonomy | 1.0 (conversion ends the tax: F230) | 0.5 | 0.5 | sultanate | F229-F231, Sultanate S1 |
+| `toleration` | Keep religion | 1.0 | 1.0 | 0.75 | merchant_republic (charter, F33, F34), mining_free_town (F72, F53), polis (F167, F168), jarldom (F74), monarchy (protection with restrictions, F23) | as listed |
+| `conversion_pressure` | Missions and incentives at home; friction | 2.0 | 0.5 | 1.0 | ecclesiastical_principality (against heresy: the inquisition and the bishops' unrest over it, F42), monarchy (incentive: the house for converts, F24) | |
+| `conquest_conversion` | Conquered settlements face strong pressure; rights for converts | 4.0 in a settlement taken within 100 days, else 2.0 | 0.25 | 1.5 | military_order_state (F58, F63), ecclesiastical_principality (Riga, F8, F43) | |
+| `registration_ban` | One named tradition banned (Christianity); all others registered with a temple | 3.0 for the banned tradition only | 0 for the banned tradition | 1.25 | shogunate | F95, F96 |
+| `incorporation` | Conquered peoples keep their cults and add the state cult; some cults suppressed | 1.5 in conquered settlements | 1.0 | 0.75 | sapa_empire | F131, F134, F148 |
+
+Governments with no sourced policy (clan_chiefdom, pharaonic_throne, holy_lordship) get `toleration` as a game
+default with no historical claim (D-R15). Two policies are not in the spec's list (`registration_ban`,
+`incorporation`): Rule 1 requires the documented practice (D-R14).
+
+Every harsh policy carries its documented cost and exit: `conquest_conversion` has the Christburg exit (converts keep
+their own law and personal freedom, F65) and its cost (the 1260 rising, F65: the revolt chance of section 6.4);
+`registration_ban` has the exit of renunciation (F95) and its cost (unrest k = 1.25); `protected_minority_tax` has the
+exit of conversion (F230).
+
+Changing policy: 25 Influence and council approval through `Policies.approval(content, n, "religion_policy")` (spec:
+"changing policy costs Influence and may require council approval"); only to a policy allowed for the government.
+
+### 6.4 Conquest
+
+When a settlement is ceded (peace term `cede_settlement`) or occupied (`War.occupied`), its people keep their
+traditions; the new holder's policy then applies with P_to above. Under `conquest_conversion` the conquered settlement
+also rolls a revolt chance `0.002 · minority share` a day for 100 days (an existing rising or unrest event, Phase 4);
+converts under it count as "rights kept" (the Christburg exit) and stop the revolt roll once the minority share falls
+below 0.2.
+
+## 7. Spread
+
+### 7.1 Conversion probability
+
+For a person of tradition `a` in settlement `s`, the chance per day of converting to tradition `b ≠ a` (spec section
+4.2 formula):
+
+```
+p(a→b) = β · K_b · (1 − d/100) · C(a→b) · H · P
+```
+
+| Symbol | Meaning | Value |
+|---|---|---|
+| β | `religion.conversion.base` | 0.01 |
+| K_b | channel strength of `b` in `s` (sum of channels below) | |
+| d | the person's devotion (simulated towns: the town's devotion of `a`) | |
+| C | compatibility from the traditions' data | 1.0; 1.5 between `latin_christianity` and `utraquism` |
+| H | home factor: 0.5 if `a` is ethnic and is the state religion of `s`'s faction ("resists strongly at home", spec 4.2) | else 1 |
+| P | policy of `s`'s faction: P_to if `b` is its state religion, else P_from | section 6.3 |
+
+Channels (spec section 4.2):
+
+| Channel | K | Available to |
+|---|---|---|
+| Contact inside the settlement | `x_b · u_b`, x_b = share of `b` in the settlement (for a real citizen: spouse counts 3, coworkers in the same building 1 each, the rest by share; friendships from Colony Relations only if an API exists, `UNVERIFIED`) | all; u = 1 universalizing, 0.6 mixed, 0.2 ethnic |
+| Contact across borders | `0.5 · u_b · σ_A · e^(−dist/300)`, dist = blocks to the nearest settlement of faction A (state religion `b`) that shares a border with `s`'s faction (Territory adjacency) or is within 600 blocks | all |
+| Missionaries | `K_m = 1 − 0.5^n`, n = active missions in `s` | section 6.1 |
+| Congregation | `K_g = 0.5` while it stands | section 6.1 |
+| Migration | no probability: migrants carry their tradition (section 7.4) | all |
+| Conquest | no probability: P_to of the new holder (section 6.4) | all, by policy |
+
+Real colonies roll each eligible citizen once a day; simulated towns convert `n_a · p` people with stochastic rounding
+(seeded by save seed, town and day, like other daily runs).
+
+**Worked example 1 (contact).** A Venetian town (state religion Latin Christianity, `toleration`) of 40: 30 Latin
+Christians at d = 60 and 10 Norse migrants at d = 40. For a Norse citizen: K = 0.75 · 1.0 = 0.75, H = 1 (Norse is not
+Venice's state religion), P = P_to = 1.0: p = 0.01 · 0.75 · 0.6 · 1 · 1 · 1 = 0.0045 a day; the town expects
+10 · 0.0045 = 0.045 converts a day, about one every 22 days. The reverse: K = 0.25 · 0.2 = 0.05, p = 0.01 · 0.05 · 0.4 ·
+1 · 1 · 1.0 = 0.0002; 30 · 0.0002 = 0.006 a day, about one in 170 days.
+
+**Worked example 2 (mission against an ethnic home).** A friar from a Monarchy in a Jarldom town of 30 Norse at d = 50:
+K_m = 0.5 (one mission) plus contact 0 = 0.5, H = 0.5 (Norse at home), P = P_from of a Jarldom (`toleration`) = 1.0:
+p = 0.01 · 0.5 · 0.5 · 1 · 0.5 · 1 = 0.00125; 30 people expect 0.0375 a day, about 1.1 converts in a 30-day mission.
+
+**Worked example 3 (conquest).** A Military Order State takes a Norse town of 20 at d = 40. Contact from 3 garrison
+Christians (x = 0.15): K = 0.15; P = P_to 4.0; H = 1 (Norse is no longer the holder's state religion): p = 0.01 · 0.15 ·
+0.6 · 1 · 1 · 4 = 0.0036, 20 · 0.0036 = 0.072 converts a day, and revolt chance 0.002 · 0.85 = 0.0017 a day.
+
+### 7.2 Devotion after conversion
+
+A convert starts at d = 30 in the new tradition; its old record is dropped. A conversion fires `ConversionEvent`
+(cancellable) per real citizen and one aggregate per simulated town and day.
+
+### 7.3 Ethnic traditions
+
+Ethnic traditions spread through migration, conquest (their holder's policy) and weak contact (u = 0.2); they never get
+missions or congregations (validator rule 2 and the GameTest of section 11).
+
+### 7.4 Migration
+
+Colony Nations' network migration and emigration (`faction/Network`, `sim/Economy`) move people between simulated
+towns. Religion moves the same number of people from the source's composition (largest remainder) to the destination.
+Real colonies' new citizens follow section 3.4.
+
+## 8. Relations
+
+### 8.1 Same religion
+
+- Opinion modifier "Shared faith" moving toward +10 by 0.5 a day between factions with the same state religion that
+  have a relation; it fades by 0.5 a day otherwise.
+- Treaty value: `AiDiplomacy.value` and `Diplomacy.evaluate` add +5 for the same state religion (additive hook).
+- Religious bloc in the Diplomacy pillar (spec 04): a `PowerInputs.Provider` registered through
+  `INationsApi.registerPowerInput` (no Balance of Power code change) giving `bloc_i = min(3, Σ_j BoP_j / 100)` over
+  factions j with the same state religion and opinion ≥ 25. Its weight is data (`bop_weights`).
+
+### 8.2 Friction
+
+```
+f = F_type · (1 + 0.5 · [missions or congregations between them]) · t_pious
+```
+
+- `F_type`: 1.0 if both state religions are universalizing and differ; 0.4 if one is universalizing and the other
+  ethnic or mixed; 0 if both are ethnic (ethnic: "low friction abroad", spec 3.2).
+- Applies only to factions in contact: a shared border or a mission between them.
+- `t_pious`: the pious_leader trait's `otherFaithOpinion` multiplier (1 without it).
+- Opinion modifier "Religious friction" moving toward −8 · f by 0.5 a day.
+- Threat intent: `ThreatDay.facts` passes `min(1, f)` instead of the literal 0 (GT integration 2), and
+  `threat_coefficients` `intent.religion` becomes 0.10 (from `tools/textgen/power.py`).
+- Goals' `other_religion` target matches when the two state religions differ (GT integration 4).
+
+**Worked example.** A Sultanate and a Monarchy share a border, and the Monarchy runs a mission in a Sultanate town: f =
+1.0 · 1.5 = 1.5; opinion drifts toward −12; threat intent gets 0.10 · min(1, 1.5) = 0.10.
+
+### 8.3 Religious casus belli
+
+A casus belli `holy_war` (data in `tools/textgen/war.py`) only for governments whose model documents religiously
+sanctioned war in the period, and never by religion alone (spec section 5): it also needs a religious incident with
+the target in the last 120 days, or co-religionists (≥ 30% of a settlement) under the target's rule.
+
+| Government | Documented | Basis | Extra condition |
+|---|---|---|---|
+| monarchy | crusade (Third Crusade, Saladin Tithe) | F25, F26 | target's state religion differs |
+| merchant_republic | crusading fleets and holy leagues | F36, F37 | target's state religion differs |
+| ecclesiastical_principality | Livonian crusade (Riga) | F8, F43 | target is not Latin Christian |
+| military_order_state | crusading bulls | F59, F61, F62 | target is not Latin Christian |
+| mining_free_town | papal crusades against the Hussites (it was a target) | F53 | no CB granted (it did not wage them) |
+| sultanate | wars backed by a chief mufti's ruling (Safavids, Cyprus) | F237, F242, F243 | the Spiritual council seat is filled (a ruling) |
+| others | none documented (Inca: scholarly reading only; Maya: refuted; Norse, Tokugawa: none) | F131, F148, F188, F189 | none |
+
+The casus belli raises the war desire only like other casus belli in `Wars.plan`; AI-versus-player war stays governed
+by `government.war.againstPlayers` (off by default).
+
+### 8.4 Incidents
+
+`ReligiousIncidentEvent` kinds: `mission_refused` (target bans the tradition or is Hostile), `congregation_closed` (host
+switches to a pressure policy), `festival_dispute` (border settlements of two universalizing religions on festival
+days, chance 0.01 a day). Each: opinion −10 both ways, a news line to players who met both, and it counts as the
+incident for 8.3.
+
+## 9. API, events, commands, config
+
+### 9.1 API (`INationsApi`, additive)
+
+- Register: `registerTradition`, `registerCustom`, `registerSpreadChannel(id, ChannelProvider)`, `registerReligionPolicy`.
+- Query: `stateReligion(faction)`, `composition(settlement)`, `composition(faction)`, `devotion(settlement)`,
+  `citizenFaith(colony, citizenId)`.
+
+### 9.2 NeoForge events (`api/event/`, subclasses of `NationsEvent`)
+
+`ConversionEvent` (cancellable), `CongregationFoundedEvent`, `FestivalStartedEvent`, `ReligiousIncidentEvent`,
+`StateReligionChangedEvent`.
+
+### 9.3 Commands
+
+`/colonynations religion [faction <id>|town <id>|citizen <colony> <id>|now]`, `... religion festival <town> <custom>`
+(admin start), `... religion convert <town> <tradition> <count>` (admin).
+
+### 9.4 Changing a state religion
+
+- Player faction: a reform (the `government/Reforms` flow): 60 Influence, 20-day transition with Stability target −20,
+  Legitimacy −10, policy reset to the new tradition's default.
+- AI: the Jarldom's documented ruler-led conversion (F74, F87, F88) as a government event when the Jarldom has a relation
+  with a Latin Christian faction (chance on review days 0.02, × 2 with a mission from it); other AI factions do not
+  change religion.
+- Both fire `StateReligionChangedEvent`.
+
+### 9.5 Config section `religion` (Rule 8)
+
+`enabled` (true), `genericLabels` (false), `conversion.base` (0.01), `devotion.rate` (0.05), `stability.enabled`
+(true), `customs.enabled` (true), `customs.pauseCitizens` (true), `yearDays` (120), `missions.enabled` (true),
+`missionDays` (30), `congregations.enabled` (true), `relations.enabled` (true), `holyWar` (true), `startUtraquistShare`
+(0.3), `playerDefault` (`latin_christianity`). Client: `religionLayer` (false). Turning `enabled` off stops the daily
+run, removes the Stability term and the happiness modifier at the next re-application, unpauses every recorded
+citizen and keeps the record.
+
+## 10. Server, UI, network
+
+### 10.1 Server
+
+`core/ReligionService` runs in `NationsService.newDay()` after `governments` and before `power` (GT integration 10), so
+threat reads the same day's friction. Order: devotion, customs schedule, conversion, missions, relations, Stability
+hook. A keeper every 40 ticks applies pauses and the happiness modifier (like `CaptiveKeeper`). AI towns: a
+`building_profiles/cn_temple.json` with need `faith` lets `BuildPlanner` plan the hut, and `Materializer` places it
+from the culture theme pack (Phase 2a; agreed with the Outposts thread, which also changes these classes).
+
+### 10.2 UI
+
+- **Town Hall Religion tab:** a module view on the Town Hall (as the council modules, GT integration): state religion
+  and type, composition chart (bars), devotion, active customs and the next festival, clergy and missionaries, policy,
+  codex entry with sources.
+- **Hut window:** workers with titles, missions in progress, congregation sizes, upgrade path (MineColonies' worker
+  window plus one module tab, GT Q1.10).
+- **Faction panel:** the existing religion row (GT integration 7) shows the state religion of any listed faction and,
+  for met factions with trade intel or better, the composition rounded to 10%.
+- **Map layer (optional, client toggle):** majority religion per territory chunk, sent with the territory palette's
+  rules (only factions the player has met).
+
+### 10.3 Network
+
+Payloads sent only where the channel exists (`NetworkRegistry.hasChannel`, as Territory): `ReligionTabPayload` (on
+opening the tab), `ReligionLayerPayload` (one byte per region cell, palette index; only with the layer on).
+
+### 10.4 Performance (Rule 5)
+
+The daily run is O(people + settlement pairs within 600 blocks). Budget: 2 ms per dawn for 60 factions and 3,000
+citizens, measured by a unit perf test (Phase 3) and the soak; if over, the run splits over the three ticks after
+dawn like `PowerService`. The keeper touches only citizens with a pending pause change.
+
+## 11. Tests
+
+### 11.1 Unit (pure, `src/test`)
+
+`TraditionsTest` (data loads, every government has a state religion, anchors exist), `DevotionTest` (section 3.2
+example), `ConversionTest` (examples 1-3 of section 7.1), `PoliciesTest` (6.3 table, k values), `FrictionTest`
+(8.2 example), `CustomsTest` (Rule 9: every custom has benefit and cost; m(D)), `ReligionSaveTest` (round trip, old
+save without the record).
+
+### 11.2 GameTests (`src/gametest`, batch `colonynations_religion`), the spec's six
+
+1. **Ethnic traditions never send missionaries:** 100 simulated days with AI factions of every ethnic tradition and the
+   Shogunate next to towns of other religions: zero missions.
+2. **Apostles found congregations only for universalizing traditions with a basis:** congregations exist only for rows
+   of section 6.1.
+3. **Conversion math:** the real server's daily run gives the worked example's expected counts within tolerance over a
+   seeded 500-day run of a test town.
+4. **Festival without deadlock:** a real colony with a temple and workers; a festival pauses then releases its share;
+   no citizen stays paused, work orders and requests progress, no citizen Religion did not pause is touched.
+5. **No deity entity:** Colony Nations registers no `EntityType`, and no entity in the world after a festival has a
+   name or type from the deity word list.
+6. **Codex has no scripture text:** the content validator (section 11.3) runs in CI; the GameTest repeats its Java
+   twin on the loaded lang.
+
+### 11.3 Content validator additions (`religion_checks`)
+
+- Basis anchors and F ids exist (2.3 rule 1); missionary/apostle gate (rule 2, 3); Rule 9 for customs.
+- **No scripture:** no codex or lang value contains a quotation of more than 12 words, a chapter-and-verse reference
+  (`\b\d{1,3}:\d{1,3}\b`), or the name of a scripture followed by a quotation; this is a heuristic that cannot prove
+  absence (R-R18), and the codex is written as description, never quotation of scripture.
+- Killing rites only in `.note` keys (existing check; the RITE list already has `temple`, `priest`, `festival`, GT
+  integration 12).
+
+### 11.4 Soak (deliverable 8)
+
+`FactionSoakTest#twoHundredDaysWithReligion`: 10 AI factions, 200 days, 3 seeds; reports composition changes per
+faction, congregations, missions, incidents, holy wars, Stability range and the daily run's cost.
