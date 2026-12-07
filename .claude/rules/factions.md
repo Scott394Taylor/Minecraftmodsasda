@@ -705,6 +705,14 @@ paths:
   `capture_capital` justified by `claim` (no source until Outposts 5a) and, by Scott's D-C28 (card, 2026-12-07), also
   without a casus belli as a war of conquest (`Wars.NO_CB_GOALS`; AI wars come more often). `CessionTest` (7),
   pure 589/589; GameTest 10 `aCapitalIsCapturedAndCededButAPlayerColonyIsNot` (real player colony keeps owner and rank).
-  D-C28, D-C29, R-C42, R-C43. Next: Phase 2 part 2 (mitma, D-C18).
+  D-C28, D-C29, R-C42, R-C43. Merged as PR #74 (merge 33ae865, CI green).
+- Capital Settlements (spec 08) Phase 2 part 2 (0.52.0-capitals2b; capitals design section 15.4): the Sapa Empire's
+  institution `mitma` is a mechanic (`capital/Mitma.java`; institution audit row `mechanic`, 62 mechanic / 8 waits).
+  A `Cession` listener (`CapitalService` adds it at start, `CapitalService.stop()` removes it): when a treaty gives an
+  AI faction with `mitma` a simulated town, floor(people x `capitals.mitmaShare` 0.25) leave for its other simulated
+  non-outpost towns (same climate first, else any; farthest first, in turn) and as many settlers come from its most
+  populous towns (each keeps 5, `Mitma.DONOR_FLOOR`); history event `INSTITUTION`. Config `capitals.mitma`,
+  `capitals.mitmaShare`. Source S4 of `basis-sapa_empire` (Davidson et al., Genes 12(2):215, 2021, sections 3.1-3.3).
+  `MitmaTest` (4), pure 609/609; GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (war of conquest -> peace -> mitma). D-C18 built, D-C30, R-C44. Next: Phase 3 (generator, `tools/capitalgen/`).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

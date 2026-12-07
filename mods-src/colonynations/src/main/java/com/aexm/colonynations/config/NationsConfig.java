@@ -86,6 +86,8 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue CAPITAL_REBUILD_DISCOUNT_COUNT;
     public static final ModConfigSpec.DoubleValue CAPITAL_GROWTH_BONUS;
     public static final ModConfigSpec.BooleanValue CAPITAL_SYNC_PLAYERS;
+    public static final ModConfigSpec.BooleanValue CAPITAL_MITMA;
+    public static final ModConfigSpec.DoubleValue CAPITAL_MITMA_SHARE;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -820,6 +822,11 @@ public final class NationsConfig
         CAPITAL_SYNC_PLAYERS = b.comment("Each dawn, player settlements' tier, population and buildings are read from their colony (read only), so the",
                 "transfer order and other modules see what the colony has (design 4.3). Off: player settlements keep the last values read.")
             .define("syncPlayerSettlements", true);
+        CAPITAL_MITMA = b.comment("Phase 2 part 2 (design 15.4): an AI faction whose government has the mitma institution (Sapa Empire) resettles",
+                "part of a town it gains by treaty into its towns of the same climate and moves as many settlers in from its most populous",
+                "towns (simulated towns only; Historical Basis section 5, S4).").define("mitma", true);
+        CAPITAL_MITMA_SHARE = b.comment("Share of the gained town's people that mitma moves out (and replaces); game balance (S4: a quarter to a",
+                "third of the Andean population was resettled, numbers debated).").defineInRange("mitmaShare", 0.25, 0.0, 1.0);
         b.pop();
 
         SPEC = b.build();
@@ -1000,6 +1007,12 @@ public final class NationsConfig
     }
 
     /** Capitals (spec 08) settings; the defaults while the config is not loaded. */
+    public static com.aexm.colonynations.capital.Mitma.Settings mitmaSettings()
+    {
+        return loaded() ? new com.aexm.colonynations.capital.Mitma.Settings(CAPITAL_MITMA.get(), CAPITAL_MITMA_SHARE.get())
+            : com.aexm.colonynations.capital.Mitma.Settings.defaults();
+    }
+
     public static com.aexm.colonynations.capital.Capitals.Settings capitalSettings()
     {
         if (!loaded())

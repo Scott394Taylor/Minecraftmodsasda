@@ -13,10 +13,10 @@ this table and the data disagree. The source column is the label in the governme
 
 | Status | Meaning | Count |
 |---|---|---|
-| `mechanic` | It has a rule of its own in play: a policy, a succession rule, a government event, captives, the Sultanate's institutions or (since part 3c) a rule in `government/Institutions.java`. | 61 |
+| `mechanic` | It has a rule of its own in play: a policy, a succession rule, a government event, captives, the Sultanate's institutions or (since part 3c) a rule in `government/Institutions.java` (mitma: `capital/Mitma.java`, Capital Settlements Phase 2 part 2). | 62 |
 | `office` | It is a council seat (design section 6): the seat carries the institution's historical name, and its holder's effectiveness E drives that ministry's results (design section 16.1). The institution adds no rule beyond the seat. | 7 |
 | `planned` | Not in play yet. Part 3b found 33; part 3c built them all. | 0 |
-| `waits NN` | It needs Factions module NN: vassals (04), the Emerald Economy's exchange modes, wages and mint (06), religion (07), or settlements that change hands (08). | 9 |
+| `waits NN` | It needs Factions module NN: vassals (04), the Emerald Economy's exchange modes, wages and mint (06), or religion (07). | 8 |
 
 ## The table
 
@@ -54,7 +54,7 @@ this table and the data disagree. The source column is the label in the governme
 | sapa_empire | quipu_keeper | S3 | mechanic | Food use -5% in simulated towns (design 27); steward seat "Quipu-keeper" | Labeled simplification: better accounts stand for less waste. |
 | sapa_empire | no_internal_market | S1 | waits 06 | | State redistribution instead of markets is the Sapa exchange mode of module 06 (spec 06 section 3). |
 | sapa_empire | inspectors | S2 | mechanic | Authority target +2; event `corruption_scandal` half as likely (design 27) |  |
-| sapa_empire | mitma | S4 | waits 08 | | Resettling a conquered settlement's people needs settlements that change hands (`cede_settlement` waits for modules 05 and 08). |
+| sapa_empire | mitma | S4 | mechanic | AI factions: a simulated town gained by a peace treaty gives up a quarter of its people to the faction's towns of the same climate, farthest first, and as many settlers come from its most populous towns; nobody returns (docs/capitals/design.md 15.4) | The documented aims (breaking up groups likely to rebel, settlers set over the local people, local competition) have no town-level rule; only the moves are modelled. The share is game balance. |
 | polis | assembly | S1 | mechanic | An AI Polis below Popular Support 40 declares no war and signs no treaty (design 27); event `ostracism_vote`; franchise (design 25.6) | Peace is not put to the vote (a war must be able to end). |
 | polis | sortition | S1 | mechanic | AI councillors' skills 5..95 instead of 15..75 (design 27) |  |
 | polis | elected_generals | S2 | mechanic | Elections every `government.electionDays` (design 13) | |
@@ -113,7 +113,7 @@ this table and the data disagree. The source column is the label in the governme
 | Pharaonic Throne: inundation-season corvée paid in provisions | In the appendix (S3, S4) | Yes (policy); payment in provisions waits for 06 (ration_economy) |
 | Pharaonic Throne: war captives put to labour | POWs enslaved confirmed (S5); kind of labour an inference (S6), labeled | Yes (crown_estate_captives) |
 | Sapa Empire: labour tax (mit'a) | Confirmed (S1) | Yes (labour_tribute) |
-| Sapa Empire: resettlement (mitma) | Confirmed (S4) | Waits for 08 |
+| Sapa Empire: resettlement (mitma) | Confirmed (S4) | Yes (Capital Settlements Phase 2 part 2) |
 | Polis: enslaved workers in the Laurion mines | Confirmed (S7) | Yes (laurion_mines) |
 | Polis: metics; liturgies | Confirmed (S4–S6) | Liturgies yes; metics yes (part 3c) |
 | Merchant Republic: slave trade; state galley convoys | Convoys (mude) documented (S5); the slave trade documented (S8) and kept **codex only** (people are never items) | State convoys yes. No person is ever traded (spec 1.5 limit, validator rule of design 26.2) |
