@@ -245,6 +245,22 @@ R-O36 now wait for part 3, which holds the GameTest that pastes the blueprints.
 The repair action (design 7.9), the `outpost wall <id> raise|repair` admin lines and the in-game check list move to part
 3b.
 
+PR #79 merged 2026-12-07 (merge bfd3001), CI green, 36 of 36 GameTests, after fix commit b4154e7 (a blueprint dirt block
+over any `#minecraft:dirt` block counts as standing; R-O41).
+
+## Phase 2b part 3b readings and defaults (ours, flagged)
+
+- **D-O61 Repair of a player's outpost.** The Sovereign or a Lord asks for a check on the Government page (no fee);
+  damaged pieces (below the 90% rule) get builder work orders before any raise; the builder asks for the blocks. A
+  reading of design 7.9 ("repair action that re-queues a damaged segment's work order").
+- **D-O62 AI outposts repair themselves.** A check every dawn, at most `wallPiecesPerDay` (2) pieces re-pasted a day,
+  free of stock or treasury cost. Simplification (labelled): the materials of a repair are not charged.
+- **D-O63 A damaged piece keeps its level.** The wall level and defense rating do not drop while it waits (R-O6
+  unchanged: damage is not read into the rating).
+
+R-O39 (no real builder in CI) is still open: it is on the in-game check list (design 18.1). R-O35 and R-O36 stay
+"partly" (GameTests load and paste; Scott has not seen them in game).
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -270,6 +286,9 @@ The repair action (design 7.9), the `outpost wall <id> raise|repair` admin lines
   break a wall without an open gate path. Wall damage is not read back into the defense rating; a repair action re-queues a
   segment's work order, and whether a decoration order skips blocks already in place is `UNVERIFIED`. Raids need an
   important player online, so outposts are not raided while their members are away.
+  2026-12-07, Phase 2b part 3b: repair exists (design 7.9: "Check wall" and builder repair orders for a player's
+  outpost, dawn checks and free re-pastes for an AI one), but damage is still not read into the rating (D-O63). Whether
+  the builder skips blocks already in place: R-O42.
 - **R-O7 Unloaded simulation.** A real outpost's builders work only while it is loaded, so its wall grows only then; supply
   and morale run on the records every dawn whether loaded or not. Unloaded AI outposts plan their wall on estimated heights
   and are re-planned with real terrain at materialization (nothing was built in the world before that). No chunk is
@@ -383,6 +402,10 @@ The repair action (design 7.9), the `outpost wall <id> raise|repair` admin lines
 - **R-O41 Blocks only.** The 90% check compares blocks, not block states, so a player who rebuilt a piece by hand with
   the same blocks passes. Like Structurize's own placement (`BlockUtils.areBlockStatesEqual`, `BlockUtils.java:369`), a
   blueprint dirt block counts as standing over any `#minecraft:dirt` block (grass under the bank). Design 7.6.
+- **R-O42 Repair may cost the whole piece.** Repair costs the whole piece if a MineColonies builder does not skip blocks
+  already in place (`UNVERIFIED`; the in-game check list asks Scott to watch it, design 18.1 step 5). Design 7.9.
+- **R-O43 Simulated pieces of a player's outpost.** Pieces of a player's outpost made by the simulation before 3b (none
+  expected: player outposts never had simulated pieces) would now get builder orders instead of pastes. Design 7.6.
 
 ## `UNVERIFIED` items
 
@@ -395,7 +418,7 @@ The repair action (design 7.9), the `outpost wall <id> raise|repair` admin lines
 | In-game effect of trimming claims | not needed: claims are not trimmed (D-O1) | D-O1, R-O2 |
 | Client rendering of a pack generated at runtime | one shipped blueprint set per style | D-O14, R-O12 |
 | Palette Swap's data format | not used | D-O14 |
-| Whether a decoration work order skips blocks already in place (repair) | re-queue the whole segment | R-O6 |
+| Whether a decoration work order skips blocks already in place (repair) | re-queue the whole segment | R-O6, R-O42 (2026-12-07, Phase 2b part 3b: repair built; the in-game check list asks Scott to watch it, design 18.1) |
 | `colonyfreight` API for cross-colony freight | abstract supply | D-O16 |
 | MineColonies removing long-inactive colonies | none needed unless it exists | R-O15 |
 | Whitelist ids for the Trading Post, missionary building, Logistics Depot | entries off until the modules exist | design 5.4 |
