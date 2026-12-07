@@ -230,6 +230,8 @@
   "colonynations.command.relation_set": "Relation set: %1$s",
   "colonynations.command.religion.attending": "    Now at the service or on the way: %1$s of %2$s adherents",
   "colonynations.command.religion.citizens": "Citizens with a religion record: %1$s",
+  "colonynations.command.religion.convert": "%1$s to %2$s %3$s",
+  "colonynations.command.religion.converts": "    Converts at the last dawn: %1$s",
   "colonynations.command.religion.customs": "  Customs today: %1$s; standing Stability %2$s, Legitimacy %3$s; devotion %4$s",
   "colonynations.command.religion.customs_quiet": "  No custom kept today%1$s; standing Stability %2$s, Legitimacy %3$s; devotion %4$s",
   "colonynations.command.religion.faction": "%1$s: state religion %2$s (%3$s), policy %4$s, share %5$s%%, Stability term %6$s",

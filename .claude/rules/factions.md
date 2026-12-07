@@ -740,7 +740,7 @@ paths:
   `treasury`; `treasury_per_50` and `income_share` paid to town purses), `B_customs`, `GovState.religion` stability
   (share term + customs) and legitimacy. `CustomsTest` (9, money conserved). D-R31..D-R33, R-R27..R-R29. Next: part 2
   (D-R1 Mixin, happiness modifier, relief, leisure, `temple_exemption`, player factions, deadlock GameTest).
-- Religion Phase 2b part 2 (0.52.0-religion2b2; religion design section 16): the D-R1 Mixin is built
+- Religion Phase 2b part 2 (0.52.0-religion2b2, PR #76 merged b06c3cd, CI green, 34/34 GameTests; religion design section 16): the D-R1 Mixin is built
   (`mixin/citizen/CitizenAIServiceMixin` on MineColonies' `CitizenAI` constructor and `calculateNextState()` RETURN;
   config `colonynations.citizen.mixins.json`, not required, marker `ServiceKeeper.Hooked`). Citizens chosen by
   `religion/Services` (pure) walk to the nearest temple or the Town Hall (`clergy/EntityAIService`) instead of work or
@@ -749,6 +749,16 @@ paths:
   customs (D-R32 ended), purse customs unpaid for them (D-R35); no pause or leisure fallback, no benefit without the
   Mixin (D-R36). `temple_exemption` multiplies a Pharaonic town's levy by 1 - clergy/population. `ServicesTest` (6),
   GameTest `ServiceGameTests` (batch `colonynations_service`, X 286000 Z 50000). R-R30 (MineColonies update risk), R-R31.
+  R-R32: a 10-hour festival keeps adherents at the service nearly all day; GameTests that wait on real workers over a day
+  pin their colony to no services (`ServiceKeeper.testToday = Map.of(id, Services.Today.NONE)`, null at the end).
+- Religion Phase 3 (0.61.0-religion3; religion design section 17): pure `religion/Spread` (p = min(1, base x K x
+  (1 - d/100) x C x H x P); K = share x u + border pull, max over foreign factions of 0.5 u sigma e^(-dist/300) within
+  `conversionBorderRadius` 600 or across a shared Territory border; policy table design 17.1; one draw over all targets),
+  simulated towns by stochastic rounding (converts join at 30), migrants via one line in `faction/Network.migrate`
+  (weighted draw). Real citizens (`ReligionDay.convertReal`): free adults with a faith older than today; share weighs town
+  1, spouse 3 (`ICitizenData#getPartner`), coworkers 1 (same `getWorkBuilding` position). Config `religion.conversion`,
+  `conversionBase` 0.01, `conversionBorderRadius`, `conversionBorderDecay`; `Town.converts` saved. `ConversionTest` (8),
+  GameTest `ConversionGameTests` (batch `colonynations_conversion`, X 289000 Z 50000). D-R37, R-R33..R-R36.
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

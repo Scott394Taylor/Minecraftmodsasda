@@ -957,7 +957,7 @@ random numbers also in Java for Phase 7. No building is generated yet (part 2).
   self-tests and shared vectors"). After the Gradle build, CI reads the palettes again from the MineColonies jar the
   build used and fails when they differ (step "Capital palettes match the pinned MineColonies jar"; on a difference it
   prints the jar's palettes).
-- **Tests.** `GenRandomTest` (2: FNV-1a and SplitMix64 against `vectors.json`); pure suite 634/634 (on `main` after the mitma PR, 0.60.0); the nine generator self-tests.
+- **Tests.** `GenRandomTest` (2: FNV-1a and SplitMix64 against `vectors.json`); pure suite 642/642 (on `main` after Religion PR #78, 0.61.0); the nine generator self-tests.
 
 ### 15.6 Phase 3 part 2: the buildings of the six capital huts (0.62.0-capitals3, 2026-12-07)
 
