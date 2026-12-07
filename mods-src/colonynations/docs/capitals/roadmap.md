@@ -102,11 +102,13 @@ Split into parts (D-C37, D-C44).
   food (D-C48). Upkeep shown, not charged (D-C46). Government page rows. AI capitals get none (R-C51).
 - `HutEffectsTest`; GameTest 6 extended (dawn run reads a staffed Feast Hall; festival refusals).
 
-### Phase 4 part 3
+### Phase 4 part 3 (built, VERSION, design 15.12)
 
-- The player Treasury takes over spec 06's stand-in (design 6.4; tell the Economy thread first), with the Treasury's
-  tax and the Exchange's trade or storehouse effects, the Luxury Workshop's goods, and upkeep charged through
-  `Treasury.upkeep` (an unpaid day counts s = 0).
+- The player Treasury takes over spec 06's stand-in (design 6.4, D-C54; agreed with the Economy thread), upkeep charged
+  as a due through `Treasury.upkeep` with the grace rule (D-C55), the Treasury's tax and the Exchange's trade, price
+  drift or storehouse numbers in `GovState.capital` for the Emerald Economy to read (D-C56), the Luxury Workshop's
+  goods as items in its racks (D-C57).
+- GameTest 6 extended: Treasury count, keep rule and take; upkeep due once a day; unpaid idles the huts; luxury items.
 
 ### Phase 4 part 4 (built, 0.74.0-capitals4d, design 15.10)
 

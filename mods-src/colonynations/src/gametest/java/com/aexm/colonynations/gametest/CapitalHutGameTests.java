@@ -12,8 +12,17 @@ import com.aexm.colonynations.capitalhut.CapitalLivingModule;
 import com.aexm.colonynations.capitalhut.JobCapital;
 import com.aexm.colonynations.core.CapitalHutDay;
 import com.aexm.colonynations.core.CapitalHutKeeper;
+import com.aexm.colonynations.core.EconomyService;
 import com.aexm.colonynations.core.MineColoniesHooks;
 import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.core.TreasuryHutStorage;
+import com.aexm.colonynations.core.WarehouseStore;
+import com.aexm.colonynations.data.TradeGoodDef;
+import com.aexm.colonynations.economy.EconomySettings;
+import com.aexm.colonynations.economy.treasury.Account;
+import com.aexm.colonynations.economy.treasury.Category;
+import com.aexm.colonynations.economy.treasury.Due;
+import com.aexm.colonynations.economy.treasury.Dues;
 import com.aexm.colonynations.government.Governments;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.PlayerNations;
@@ -35,6 +44,7 @@ import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.tileentities.AbstractTileEntityRack;
 import com.minecolonies.api.util.CreativeBuildingStructureHandler;
 import com.minecolonies.core.colony.buildings.modules.AbstractAssignedCitizenModule;
 import com.minecolonies.core.colony.buildings.modules.BedHandlingModule;
@@ -42,16 +52,21 @@ import com.minecolonies.core.colony.buildings.modules.BuildingModules;
 import com.minecolonies.core.colony.buildings.modules.LivingBuildingModule;
 import com.minecolonies.core.colony.buildings.modules.WorkerBuildingModule;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -198,6 +213,9 @@ public final class CapitalHutGameTests
         HOUSE_PASTE,
         HOUSE_WAIT,
         HOUSE_CHECK,
+        TREASURY_PASTE,
+        TREASURY_WAIT,
+        TREASURY_CHECK,
         DONE,
         FAILED
     }
@@ -250,6 +268,11 @@ public final class CapitalHutGameTests
         CompletableFuture<Blueprint> palaceBp;
         CompletableFuture<Blueprint> feastBp;
         CompletableFuture<Blueprint> envoyBp;
+        CompletableFuture<Blueprint> treasuryBp;
+        CompletableFuture<Blueprint> luxuryBp;
+        BlockPos vaultPos;
+        BlockPos luxuryPos;
+        Tracked paste2;
         BlockPos envoyPos;
         int maxBefore;
         BlockPos palacePos;
@@ -293,6 +316,9 @@ public final class CapitalHutGameTests
                     case HOUSE_PASTE -> housePaste();
                     case HOUSE_WAIT -> houseWait();
                     case HOUSE_CHECK -> houseCheck(svc);
+                    case TREASURY_PASTE -> treasuryPaste();
+                    case TREASURY_WAIT -> treasuryWait();
+                    case TREASURY_CHECK -> treasuryCheck(svc);
                     default -> {
                     }
                 }
@@ -366,22 +392,27 @@ public final class CapitalHutGameTests
             palaceBp = StructurePacks.getBlueprintFuture(pack, CapitalHuts.path(CapitalHuts.PALACE, "default", 1), level.registryAccess());
             feastBp = StructurePacks.getBlueprintFuture(pack, CapitalHuts.path(CapitalHuts.FEAST_HALL, "default", 1), level.registryAccess());
             envoyBp = StructurePacks.getBlueprintFuture(pack, CapitalHuts.path(CapitalHuts.ENVOY_HALL, "default", 1), level.registryAccess());
+            treasuryBp = StructurePacks.getBlueprintFuture(pack, CapitalHuts.path(CapitalHuts.TREASURY, "default", 1), level.registryAccess());
+            luxuryBp = StructurePacks.getBlueprintFuture(pack, CapitalHuts.path(CapitalHuts.LUXURY_WORKSHOP, "default", 1), level.registryAccess());
             palacePos = home.offset(10, 0, 0);
             treasuryPos = home.offset(0, 0, 10);
             feastPos = home.offset(30, 0, 0);
             envoyPos = home.offset(0, 0, -30);
+            vaultPos = home.offset(-30, 0, 0);
+            luxuryPos = home.offset(-30, 0, -30);
             note("colony " + colony.getID() + " (" + capital.id + ") of faction " + nation + " at " + home.toShortString());
             stage = Stage.WAIT_BLUEPRINTS;
         }
 
         private void waitBlueprints()
         {
-            if (!palaceBp.isDone() || !feastBp.isDone() || !envoyBp.isDone())
+            if (!palaceBp.isDone() || !feastBp.isDone() || !envoyBp.isDone() || !treasuryBp.isDone() || !luxuryBp.isDone())
             {
                 check(++waited < 1200, "blueprints not loaded after 1200 ticks");
                 return;
             }
-            check(palaceBp.getNow(null) != null && feastBp.getNow(null) != null && envoyBp.getNow(null) != null, "a blueprint did not load");
+            check(palaceBp.getNow(null) != null && feastBp.getNow(null) != null && envoyBp.getNow(null) != null && treasuryBp.getNow(null) != null
+                && luxuryBp.getNow(null) != null, "a blueprint did not load");
             stage = Stage.REFUSE;
         }
 
@@ -633,7 +664,171 @@ public final class CapitalHutGameTests
                 "a staffed level-1 envoy hall gave " + n.gov.capital);
             note("envoy hall houses " + living.getModuleMax() + " (" + registered + " blocks registered, beds " + beds.getRegisteredBlocks().size()
                 + "), cap " + maxBefore + " -> " + maxAfter + ", resident " + resident.getName() + ", herald " + herald.getName() + " -> " + n.gov.capital);
+            stage = Stage.TREASURY_PASTE;
+        }
+
+        /** Phase 4 part 3 (design 15.12): a Treasury and a Luxury Workshop, level 1, pasted whole into the capital. */
+        private void treasuryPaste()
+        {
+            vaultPos = pastePos(treasuryBp.getNow(null), vaultPos);
+            luxuryPos = pastePos(luxuryBp.getNow(null), luxuryPos);
+            paste = queue(treasuryBp.getNow(null), vaultPos);
+            paste2 = queue(luxuryBp.getNow(null), luxuryPos);
+            waited = 0;
+            note("pasting a treasury at " + vaultPos.toShortString() + " and a luxury workshop at " + luxuryPos.toShortString());
+            stage = Stage.TREASURY_WAIT;
+        }
+
+        private BlockPos pastePos(final Blueprint bp, final BlockPos at)
+        {
+            bp.setRotationMirror(RotationMirror.NONE, level);
+            return new BlockPos(at.getX(), TerrainProbe.baseHeight(level, at.getX(), at.getZ()) + bp.getPrimaryBlockOffset().getY(), at.getZ());
+        }
+
+        private Tracked queue(final Blueprint bp, final BlockPos at)
+        {
+            final CreativeBuildingStructureHandler handler = new CreativeBuildingStructureHandler(level, at, bp, RotationMirror.NONE, true);
+            final Tracked t = new Tracked(new PlaceStructureOperation(new StructurePlacer(handler), founder));
+            Manager.addToQueue(t);
+            return t;
+        }
+
+        private void treasuryWait()
+        {
+            if (!paste.done || !paste2.done)
+            {
+                check(++waited < 2400, "the treasury and workshop pastes did not finish in 2400 ticks");
+                return;
+            }
+            wait = 3;
+            stage = Stage.TREASURY_CHECK;
+        }
+
+        /** The capital's Treasury hut, level 1 or more (else null). */
+        private static IBuilding vault(final IColony colony)
+        {
+            return TreasuryHutStorage.treasury(colony);
+        }
+
+        /** What the faction owes the world for upkeep (0 when nothing). */
+        private double upkeepOwed(final NationsService svc)
+        {
+            for (final Due d : Dues.of(svc.state(), nation))
+            {
+                if (Category.UPKEEP.id().equals(d.category) && Account.WORLD.key().equals(d.creditor))
+                {
+                    return d.amount;
+                }
+            }
+            return 0;
+        }
+
+        private Due upkeepDue(final NationsService svc)
+        {
+            for (final Due d : Dues.of(svc.state(), nation))
+            {
+                if (Category.UPKEEP.id().equals(d.category) && Account.WORLD.key().equals(d.creditor))
+                {
+                    return d;
+                }
+            }
+            return null;
+        }
+
+        /**
+         * The faction's emeralds live in the Treasury's racks (not its hut block) and stay there against pickups; the
+         * huts' upkeep becomes a due and, owed too long, idles the huts; the Treasury and the Exchange's numbers reach the
+         * government; the Luxury Workshop's units become items in its racks (D-C54 to D-C57).
+         */
+        private void treasuryCheck(final NationsService svc)
+        {
+            check(EconomySettings.get().enabled(), "the Emerald Economy is off in the test config");
+            final IBuilding b = colony.getServerBuildingManager().getBuilding(vaultPos);
+            check(b instanceof BuildingCapital c && CapitalHuts.TREASURY.equals(c.hut()) && b.getBuildingLevel() == 1,
+                "no level-1 treasury at " + vaultPos.toShortString() + ": " + b);
+            check(vault(colony) == b, "the treasury is not the colony's treasury");
+            final int registered = BlockRegistration.pasted(level, b, treasuryBp.getNow(null), vaultPos);
+            final java.util.Set<BlockPos> racks = TreasuryHutStorage.racks(colony);
+            check(racks != null && !racks.isEmpty() && !racks.contains(b.getPosition()), "treasury racks " + racks);
+            check(EconomyService.treasuryStorage() instanceof TreasuryHutStorage, "the treasury storage is " + EconomyService.treasuryStorage().id());
+
+            // 5 emeralds in a rack, 7 in the hut block's own inventory: only the rack's count (R-C13)
+            final BlockEntity rackBe = level.getBlockEntity(racks.iterator().next());
+            check(rackBe instanceof AbstractTileEntityRack, "no rack at " + racks.iterator().next().toShortString());
+            check(((AbstractTileEntityRack) rackBe).getInventory().insertItem(0, new ItemStack(Items.EMERALD, 5), false).isEmpty(), "the rack took no emeralds");
+            final BlockEntity hutBe = level.getBlockEntity(b.getPosition());
+            check(hutBe instanceof AbstractTileEntityRack, "the treasury hut block has no inventory: " + hutBe);
+            ((AbstractTileEntityRack) hutBe).getInventory().insertItem(0, new ItemStack(Items.EMERALD, 7), false);
+            final int counted = EconomyService.treasuryStorage().count(level, colony);
+            check(counted == 5, "the treasury counted " + counted + " emeralds, expected the rack's 5");
+            check(b.buildingRequiresCertainAmountOfItem(new ItemStack(Items.EMERALD, 5), new ArrayList<>(), false) == 0,
+                "a pickup would take emeralds from the treasury");
+            check(b.buildingRequiresCertainAmountOfItem(new ItemStack(Items.DIRT, 5), new ArrayList<>(), false) == 5, "the treasury keeps dirt");
+            final int taken = EconomyService.treasuryStorage().take(level, colony, 3);
+            check(taken == 3 && EconomyService.treasuryStorage().count(level, colony) == 2, "took " + taken + ", left "
+                + EconomyService.treasuryStorage().count(level, colony));
+
+            // staff the treasury and the workshop
+            final IBuilding w = colony.getServerBuildingManager().getBuilding(luxuryPos);
+            check(w instanceof BuildingCapital c && CapitalHuts.LUXURY_WORKSHOP.equals(c.hut()) && w.getBuildingLevel() == 1,
+                "no level-1 luxury workshop at " + luxuryPos.toShortString() + ": " + w);
+            BlockRegistration.pasted(level, w, luxuryBp.getNow(null), luxuryPos);
+            hire(b, CapitalHuts.TREASURY);
+            hire(w, CapitalHuts.LUXURY_WORKSHOP);
+
+            // the day's upkeep becomes a due; the numbers reach the government
+            final Nation n = faction(svc);
+            final CapitalRecord rec = svc.state().capitals.computeIfAbsent(nation, k -> new CapitalRecord());
+            final double before = upkeepOwed(svc);
+            rec.hutDay = -1;
+            CapitalHutDay.run(svc);
+            final double expected = CapitalHutDay.upkeep(CapitalHutDay.huts(colony));
+            check(Math.abs(upkeepOwed(svc) - before - expected) < 0.011, "upkeep due " + before + " -> " + upkeepOwed(svc) + ", expected + " + expected);
+            check(n.gov.capital.getOrDefault(HutEffects.TAX, 0.0) == 0.02, "a staffed level-1 treasury gave " + n.gov.capital);
+            check(CapitalHutDay.last(nation).luxury() == 0.5, "a staffed level-1 workshop makes " + CapitalHutDay.last(nation).luxury());
+            CapitalHutDay.run(svc);
+            check(Math.abs(upkeepOwed(svc) - before - expected) < 0.011, "a second run the same day charged again: " + upkeepOwed(svc));
+
+            // whole luxury units become items in the workshop's racks
+            final List<String> goods = HutEffects.luxuryGoods(svc.content().tradeGoods);
+            final TradeGoodDef good = svc.content().tradeGoods.get(goods.get(0));
+            final Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(good.item));
+            final WarehouseStore shop = WarehouseStore.of(level, w.getContainers());
+            check(shop != null, "the luxury workshop has no rack or inventory");
+            final int had = shop.count(new ItemStack(item));
+            rec.luxuryCarry = 1.6;
+            rec.luxuryNext = 0;
+            CapitalHutDay.run(svc);
+            final int made = shop.count(new ItemStack(item)) - had;
+            check(made == good.perUnit, "the workshop made " + made + " " + good.item + ", expected " + good.perUnit);
+            check(Math.abs(rec.luxuryCarry - 0.6) < 1e-6 && rec.luxuryNext == 1, "carry " + rec.luxuryCarry + ", next " + rec.luxuryNext);
+
+            // owed for longer than the grace days: the huts give nothing, no festival; paid: back
+            final Due due = upkeepDue(svc);
+            check(due != null, "no upkeep due");
+            due.since = svc.state().day - CapitalHuts.upkeepGraceDays - 1;
+            CapitalHutDay.run(svc);
+            check(CapitalHutDay.idleUnpaid(nation), "the huts are not idle with old upkeep owed");
+            check(!n.gov.capital.containsKey(HutEffects.INFLUENCE) && !n.gov.capital.containsKey(HutEffects.TAX), "unpaid huts gave " + n.gov.capital);
+            final String refused = key(CapitalHutDay.holdFestival(svc, founder, n));
+            check("colonynations.capital.festival.unpaid".equals(refused), "a festival with unpaid upkeep gave " + refused);
+            for (Due d = upkeepDue(svc); d != null; d = upkeepDue(svc))
+            {
+                Dues.settle(svc.state(), d, Dues.payable(d), svc.state().day);
+            }
+            CapitalHutDay.run(svc);
+            check(!CapitalHutDay.idleUnpaid(nation) && n.gov.capital.getOrDefault(HutEffects.INFLUENCE, 0.0) == 0.1,
+                "paid upkeep did not bring the huts back: " + n.gov.capital);
+            note("treasury: " + racks.size() + " racks (" + registered + " blocks registered), counted 5 of 12 emeralds, took 3; upkeep due + "
+                + expected + "; luxury " + made + " x " + good.item + "; unpaid idles the huts and refuses the festival -> " + n.gov.capital);
             stage = Stage.DONE;
+        }
+
+        private void hire(final IBuilding b, final String hut)
+        {
+            final WorkerBuildingModule work = b.getModule(CapitalHutModules.work(hut));
+            final ICitizenData c = colony.getCitizenManager().spawnOrCreateCivilian((ICitizenData) null, level, new ArrayList<>(List.of(home.above())), true);
+            check(c != null && work.assignCitizen(c), "the " + hut + " did not take a worker");
         }
 
         private static String key(final Component c)
@@ -684,6 +879,12 @@ public final class CapitalHutGameTests
                 state.relations.values().removeIf(r -> nation.equals(r.a) || nation.equals(r.b));
                 state.treaties.removeIf(t -> nation.equals(t.a) || nation.equals(t.b));
                 state.ledgers.remove(nation);
+                if (state.economy != null)
+                {
+                    state.economy.dues.removeIf(d -> nation.equals(d.faction));
+                    state.economy.books.remove(nation);
+                    state.economy.counts.remove(nation);
+                }
             }
             if (capital != null)
             {
@@ -723,7 +924,7 @@ public final class CapitalHutGameTests
     }
 
     /** GameTest 6 (roadmap Phase 4) and the paste test (R-C12). */
-    @GameTest(template = "empty", timeoutTicks = 4000, batch = "colonynations_capitalhut")
+    @GameTest(template = "empty", timeoutTicks = 6000, batch = "colonynations_capitalhut")
     public static void capitalHutsStandOnlyInTheCapital(final GameTestHelper helper)
     {
         final Scenario sc = new Scenario(helper.getLevel());

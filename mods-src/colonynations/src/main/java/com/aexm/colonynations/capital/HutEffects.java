@@ -18,12 +18,16 @@ import java.util.Map;
  *   Luxury Workshop    : happiness factor of the capital's citizens 1 + 0.1 x L x s
  *   Feast Hall         : a festival every 30 days (Legitimacy + 0.5 x L x s, Stability + 1, Influence + L x s once),
  *                        10 x L food from the capital's warehouses
+ *   Treasury           : holds the faction's emeralds (core/TreasuryHutStorage); tax collection + 2% x L x s
+ *   Exchange           : trade income + 4% x L x s and price drift x (1 - 0.08 x L x s); for redistribution
+ *                        governments ({@link CapitalHuts#REDISTRIBUTION}) storehouse adequacy + 0.04 x L x s instead
+ *   Luxury Workshop    : also 0.5 x L x s units a day of the luxury trade goods
  *   upkeep (emeralds/day): Palace, Envoy Hall, Luxury Workshop 0.10 x L; Treasury, Exchange, Feast Hall 0.05 x L
  * </pre>
- * The Treasury's and the Exchange's effects (tax collection, trade income, price drift, storehouse adequacy) and the
- * Luxury Workshop's goods come with the player Treasury in Phase 4 part 3; until then those two huts cost no upkeep
- * (D-C44). Worked example (design 6.2): a level-3 Palace with 2 steward slots and 1 steward: s = 0.5, Authority + 1.5,
- * Legitimacy + 0.75.
+ * Phase 4 part 3 (design 15.12): the tax, trade, price-drift and storehouse numbers go into {@code GovState.capital} for
+ * the Emerald Economy's taxes, prices and storehouses to read (its Phases 2b, 4a and 4b); nothing reads them yet, so the
+ * Exchange still costs no upkeep (D-C44, D-C56). Worked example (design 6.2): a level-3 Palace with 2 steward slots and 1
+ * steward: s = 0.5, Authority + 1.5, Legitimacy + 0.75.
  */
 public final class HutEffects
 {
@@ -33,12 +37,28 @@ public final class HutEffects
     public static final String INFLUENCE = "influence";
     public static final String ENVOY_HASTE = "envoyHaste";
     public static final String POLICY_SLOTS = "policySlots";
+    /** Phase 4 part 3 (D-C56): the Treasury's tax collection share (0.02 x L x s), for the Emerald Economy's taxes. */
+    public static final String TAX = "tax";
+    /** The Exchange's trade income share (0.04 x L x s), for the Emerald Economy's trade. */
+    public static final String TRADE = "trade";
+    /** The Exchange's cut in price drift (0.08 x L x s: drift x (1 - this)), for the Emerald Economy's prices. */
+    public static final String PRICE_DRIFT = "priceDrift";
+    /** A storehouse administration's adequacy bonus (0.04 x L x s), for the Emerald Economy's storehouses. */
+    public static final String STOREHOUSE = "storehouse";
 
     public static final int FESTIVAL_DAYS = 30;
     public static final int FOOD_PER_LEVEL = 10;
+    /** Design 6.1: luxury units a day per level at full staff. */
+    public static final double LUXURY_PER_LEVEL = 0.5;
+    /** Phase 4 part 3 (D-C57): luxury units not yet made into items are kept for at most this many days of output. */
+    public static final int LUXURY_CARRY_DAYS = 7;
 
-    /** Huts whose effects are built in this part, so their upkeep is charged (D-C44). */
-    public static final List<String> ACTIVE = List.of(CapitalHuts.PALACE, CapitalHuts.ENVOY_HALL, CapitalHuts.LUXURY_WORKSHOP, CapitalHuts.FEAST_HALL);
+    /**
+     * Huts whose effects act, so their upkeep is charged (D-C44): the Treasury since it holds the faction's emeralds
+     * (Phase 4 part 3); the Exchange once the Emerald Economy reads its numbers (D-C56).
+     */
+    public static final List<String> ACTIVE = List.of(CapitalHuts.PALACE, CapitalHuts.ENVOY_HALL, CapitalHuts.TREASURY, CapitalHuts.LUXURY_WORKSHOP,
+        CapitalHuts.FEAST_HALL);
 
     private HutEffects()
     {
@@ -71,13 +91,20 @@ public final class HutEffects
         return MathUtil.round2(perLevel * Math.min(level, CapitalHuts.MAX_LEVEL));
     }
 
+    /** What the capital's huts give today, for a government with a market Exchange. */
+    public static Effects effects(final List<Hut> huts, final Map<String, Boolean> paid)
+    {
+        return effects(huts, paid, false);
+    }
+
     /**
      * What the capital's huts give today.
      *
-     * @param huts the capital huts that stand (one of each; a second of a kind is ignored)
-     * @param paid by hut id, whether its upkeep was paid in full today (a missing entry counts as paid)
+     * @param huts           the capital huts that stand (one of each; a second of a kind is ignored)
+     * @param paid           by hut id, whether its upkeep was paid in full today (a missing entry counts as paid)
+     * @param redistribution the government's Exchange is a storehouse administration ({@link CapitalHuts#REDISTRIBUTION})
      */
-    public static Effects effects(final List<Hut> huts, final Map<String, Boolean> paid)
+    public static Effects effects(final List<Hut> huts, final Map<String, Boolean> paid, final boolean redistribution)
     {
         final Map<String, Double> gov = new LinkedHashMap<>();
         final Map<String, Double> shares = new LinkedHashMap<>();
@@ -117,8 +144,68 @@ public final class HutEffects
         {
             happiness = MathUtil.round2(1.0 + 0.1 * luxury);
         }
+        final double treasury = levels.getOrDefault(CapitalHuts.TREASURY, 0) * shares.getOrDefault(CapitalHuts.TREASURY, 0.0);
+        if (treasury > 0)
+        {
+            gov.put(TAX, MathUtil.round2(0.02 * treasury));
+        }
+        final double exchange = levels.getOrDefault(CapitalHuts.EXCHANGE, 0) * shares.getOrDefault(CapitalHuts.EXCHANGE, 0.0);
+        if (exchange > 0 && redistribution)
+        {
+            gov.put(STOREHOUSE, MathUtil.round2(0.04 * exchange));
+        }
+        else if (exchange > 0)
+        {
+            gov.put(TRADE, MathUtil.round2(0.04 * exchange));
+            gov.put(PRICE_DRIFT, MathUtil.round2(0.08 * exchange));
+        }
         return new Effects(gov, happiness, levels.getOrDefault(CapitalHuts.FEAST_HALL, 0), shares.getOrDefault(CapitalHuts.FEAST_HALL, 0.0),
-            shares);
+            shares, MathUtil.round2(LUXURY_PER_LEVEL * luxury));
+    }
+
+    /**
+     * Phase 4 part 3 (D-C55): whether the capital huts work at s = 0 today because the faction's upkeep due has been owed
+     * for more than {@code graceDays} days ({@code since} = the day it was first owed, negative = nothing owed).
+     */
+    public static boolean unpaid(final long since, final long day, final int graceDays)
+    {
+        return since >= 0 && day - since > Math.max(0, graceDays);
+    }
+
+    /**
+     * Phase 4 part 3 (D-C57): the Luxury Workshop's units not yet made into items, after today's output. Kept for at most
+     * {@value #LUXURY_CARRY_DAYS} days of today's output; a day with no output keeps what is there.
+     */
+    public static double luxuryCarry(final double carry, final double perDay)
+    {
+        final double c = Math.max(0, carry);
+        if (!(perDay > 0))
+        {
+            return MathUtil.round2(c);
+        }
+        return MathUtil.round2(Math.min(c + perDay, LUXURY_CARRY_DAYS * perDay));
+    }
+
+    /**
+     * Phase 4 part 3 (D-C57): the luxury trade goods the workshop makes, in id order: every trade good whose resource is
+     * {@code luxury} (the existing {@code trade_goods} data). They take turns, one unit ({@code perUnit} items) at a time.
+     */
+    public static List<String> luxuryGoods(final Map<String, com.aexm.colonynations.data.TradeGoodDef> goods)
+    {
+        final List<String> out = new java.util.ArrayList<>();
+        if (goods != null)
+        {
+            for (final Map.Entry<String, com.aexm.colonynations.data.TradeGoodDef> e : goods.entrySet())
+            {
+                final com.aexm.colonynations.data.TradeGoodDef d = e.getValue();
+                if (d != null && d.item != null && "luxury".equals(d.resource) && d.perUnit > 0)
+                {
+                    out.add(e.getKey());
+                }
+            }
+        }
+        java.util.Collections.sort(out);
+        return out;
     }
 
     /**
@@ -127,8 +214,9 @@ public final class HutEffects
      * @param feastLevel the Feast Hall's level (0 = none)
      * @param feastShare the Feast Hall's staffed share today
      * @param shares     every standing hut's share today
+     * @param luxury     the Luxury Workshop's luxury units today (0.5 x L x s)
      */
-    public record Effects(Map<String, Double> gov, double happiness, int feastLevel, double feastShare, Map<String, Double> shares)
+    public record Effects(Map<String, Double> gov, double happiness, int feastLevel, double feastShare, Map<String, Double> shares, double luxury)
     {
     }
 
