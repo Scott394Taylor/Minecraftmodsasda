@@ -183,3 +183,24 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
 - **R-E24** (PP shown nowhere) is closed for real colonies: the Markets page shows the average PP and the number priced
   out. Simulated towns' PP is still shown nowhere.
 
+## Added in Phase 4a part 1
+
+- **D-E27 Taxes in part 1: coin only, the refill kept, no new morale term.** Design 11.1 also has taxes in kind and
+  labour (they need the storehouses, Phase 4b), turns the jizya and the metics' tax into purse-paid tax lines (left as
+  they are: Government code, both still created at dawn), and adds a morale term -40 x tau_eff. Built: coin taxes only;
+  no extra morale term, because the Heavy and Light Taxes policies already carry morale -6 and their own effects, and a
+  base 10% tax would put a blanket -4 on every town. Rates sit in `price_rules/` (both rule sets the same) instead of a
+  `tax_rules/` folder: the form of each government's tax (coin or kind) is already its cited exchange mode's coin share,
+  and every rate is game balance. Design 4.3 says the purse refill ends in 4a; it stays on until mining exists (4b),
+  because without it every faction that cannot mint would have no income at all.
+- **R-E28 With the refill on, taxes create money.** A town's purse refills up to its cap; a tax drains it below the cap,
+  so the refill runs again. `FactionSoakTest` (3 seeds, 200 days, events on), taxes on vs off: money supply on day 200
+  8,233 / 6,403 / 5,856 vs 4,996 / 4,014 / 4,112; faction treasuries 3,576 / 2,606 / 1,956 vs 312 / 198 / 195; minted
+  620 / 705 / 660; wages paid 920 / 821 / 495 of 920 / 821 / 495 due; no faction bankrupt at the end. Wars, treaties,
+  successions and events are the same in every soak variant (government, captives, factions, power). The supply grows
+  about linearly; Phase 4b (mining replaces the refill, attrition 4.1) and the Phase 5 soak must bound it.
+- **R-E29 One unexplained failure in the pure suite.** On 2026-12-07 one full local run of the Phase 4a part 1 tree
+  reported 766 passed, 1 failed; the output was cut before the failure's name. No source changed before the next full
+  run, which passed 767 of 767. Not identified, so not known to be a timing test or a real defect. If it recurs, run
+  with the full log kept (`TAIL=3000`) and read the `Failures` block.
+
