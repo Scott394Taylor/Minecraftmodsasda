@@ -817,18 +817,18 @@ paths:
   transition of the coin share with a Stability cost, barter at the Town Hall market when both factions' modes barter,
   the Faction panel's sixth tab "Economy", plunder delivered to a player's faction. `no_internal_market` moves to 2b and
   `ration_economy` to 4b (D-E17). Next: Phase 2b (Market hut, prices).
-- Emerald Economy (spec 06) Phase 2b part 1 (0.79.0-economy2b, design 20.4): `economy/market/PriceFormula` and
+- Emerald Economy (spec 06) Phase 2b part 1 (0.81.0-economy2b, design 20.4): `economy/market/PriceFormula` and
   `MarketDay` price every resource in every town each dawn (design 9.1; `controlled` rules for governments with price
   rules), keep a 30-day history in `EconomyRecord.priceHistory` and post `PriceSpikeEvent`; `trade/Prices` reads
   `Settlement.priceFactor`, and `Market.refresh` re-prices after a trade. Economy off = the old need/surplus formula.
   D-E18 (demand floor 0.1, open orders 0), D-E19 (2b in two parts, one PR), R-E20, R-E21.
-- Emerald Economy (spec 06) Phase 2b part 2 (0.79.0-economy2b, design 20.5): Market hut `colonynations:blockhutmarket`
+- Emerald Economy (spec 06) Phase 2b part 2 (0.81.0-economy2b, design 20.5): Market hut `colonynations:blockhutmarket`
   (building `cn_market`, max level 3, job `merchant`, package `markethut/`, registered like the temple), stalls 2/4/6
   racks, three jar packs "Colony Nations Markets: Valeborn/Northfolk/Sunreach" from `tools/blueprints/gen_markets.py`
   (CI `--check`), the Markets page on the Government bookmark (prices against last week, spikes), closed rule
   `MarketHut.closedReason` (economy off, Sapa `no_internal_market`, modes without an internal market). D-E20..D-E22,
   R-E22, R-E23. GameTests `MarketGameTests`, TradeGameTests stage 6c. Next: Phase 3, citizen trade.
-- Emerald Economy (spec 06) Phase 3a (0.79.0-economy2b, same PR as 2b, design 20.6): `economy/citizen/Purchasing`; each
+- Emerald Economy (spec 06) Phase 3a (0.81.0-economy2b, same PR as 2b, design 20.6): `economy/citizen/Purchasing`; each
   dawn `MarketDay` sets a simulated town's purchasing power (food, goods and luxury output per person over the needs
   basket at its dawn prices, D-E23) and morale term 10 x h, which `WorldSim` adds; sharing formula ready for 3b.
   `FactionSoakTest` runs the economy dawn (exchange modes, prices) as the server does. R-E24. Next: 3b, citizen trade.
