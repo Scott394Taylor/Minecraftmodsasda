@@ -973,6 +973,13 @@ public final class Wars
                 return Sieges.besiege(state, content, w, besieger, besieger == a ? d : a, objective, besieger == a ? sa : sd, besieger == a ? sd : sa, u,
                     day);
             }
+            // Outposts Phase 5a part 2 (docs/outposts/design.md 9.1): an AI ahead besieges a player's outpost next.
+            final Settlement outpost = besieger.isAi() ? Sieges.outpostTarget(state, besieger, besieger == a ? d : a) : null;
+            if (outpost != null)
+            {
+                return Sieges.besiegeOutpost(state, content, w, besieger, besieger == a ? d : a, outpost, besieger == a ? sa : sd,
+                    besieger == a ? sd : sa, u, day);
+            }
         }
         final Settlement target = p >= 0.5 && player == null ? siegeTarget(state, content, d) : null;
         if (target != null)

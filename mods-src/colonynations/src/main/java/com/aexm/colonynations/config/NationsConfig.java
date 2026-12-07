@@ -68,6 +68,10 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue OUTPOST_CHARTER;
     public static final ModConfigSpec.IntValue OUTPOST_CHARTER_DAYS;
     public static final ModConfigSpec.DoubleValue OUTPOST_CHARTER_EMERALDS;
+    // Outposts Phase 5a part 2 (real colonies; design 9.1 to 9.3 and 16)
+    public static final ModConfigSpec.EnumValue<Removal> OUTPOST_ABANDON_MODE;
+    public static final ModConfigSpec.BooleanValue OUTPOST_PLAYER_SURRENDER;
+    public static final ModConfigSpec.BooleanValue OUTPOST_AI_CAPTURES_PLAYERS;
     // Emerald Economy (Factions module 06; docs/economy/design.md section 17)
     public static final ModConfigSpec.BooleanValue ECONOMY;
     public static final ModConfigSpec.IntValue ECONOMY_LOG_SIZE;
@@ -819,6 +823,14 @@ public final class NationsConfig
         OUTPOST_CHARTER_DAYS = b.comment("Days an outpost must be held before a charter (spec 05: 10).").defineInRange("charterDays", 10, 0, 365);
         OUTPOST_CHARTER_EMERALDS = b.comment("Emeralds a charter costs (game balance; the spec gives no number).")
             .defineInRange("charterEmeralds", 100.0, 0.0, 100000.0);
+        OUTPOST_ABANDON_MODE = b.comment("Phase 5a part 2 (design 9.3): what an abandoned outpost with a real colony becomes. RUINS keeps the colony,",
+                "its buildings and containers in place and protected (members keep their ranks to empty it); REMOVE deletes the colony",
+                "(buildings stay as plain blocks, hut inventories drop as items). Citizens go home to the parent first either way.")
+            .defineEnum("abandonMode", Removal.RUINS);
+        OUTPOST_PLAYER_SURRENDER = b.comment("Phase 5a part 2 (design 8.2, 9.2): whether a player faction's real outpost can surrender or be abandoned",
+                "by the supply rule (3 days of garrison morale below 20). Off: only its defense rating falls.").define("playerSurrender", false);
+        OUTPOST_AI_CAPTURES_PLAYERS = b.comment("Phase 5a part 2 (design 9.1): an AI faction's won siege of a player faction's outpost transfers it",
+                "(AI wars against players are off unless government.war.againstPlayers is on).").define("aiCapturesPlayerOutposts", true);
         b.pop();
 
         b.push("economy");
@@ -1267,7 +1279,7 @@ public final class NationsConfig
             return com.aexm.colonynations.outpost.Fates.Settings.defaults();
         }
         return new com.aexm.colonynations.outpost.Fates.Settings(OUTPOST_CAPTURE.get(), OUTPOST_CHARTER.get(), OUTPOST_CHARTER_DAYS.get(),
-            OUTPOST_CHARTER_EMERALDS.get());
+            OUTPOST_CHARTER_EMERALDS.get(), OUTPOST_AI_CAPTURES_PLAYERS.get(), OUTPOST_PLAYER_SURRENDER.get(), false);
     }
 
     public static com.aexm.colonynations.territory.BorderEffects.Params adjacencyParams()

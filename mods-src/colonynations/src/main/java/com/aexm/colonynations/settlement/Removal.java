@@ -60,8 +60,11 @@ public final class Removal
         return "ruins";
     }
 
-    /** Removes every citizen (entity discarded, data removed) and switches off moving in. Returns how many left. */
-    static int emptyOut(final IColony colony)
+    /**
+     * Removes every citizen (entity discarded, data removed) and switches off moving in. Returns how many left. Public for
+     * Outposts Phase 5a part 2 (an abandoned outpost's colony, after its citizens went home).
+     */
+    public static int emptyOut(final IColony colony)
     {
         int n = 0;
         for (final ICitizenData c : List.copyOf(colony.getCitizenManager().getCitizens()))

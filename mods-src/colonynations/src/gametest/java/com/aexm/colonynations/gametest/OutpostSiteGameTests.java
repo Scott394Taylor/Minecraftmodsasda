@@ -42,7 +42,8 @@ import java.util.Set;
  *   <li>The search is queued as a council day queues it ({@code queueForTest}, no roll) and runs in the server tick's
  *       slices of {@code outposts.siteSearchMicros}: it founds a resource outpost (wood) through
  *       {@code OutpostService.found}, whose first hut is a lumberjack; the worst tick spent searching is logged and must
- *       stay under 2 ms on the reference runner (stretched by {@link RunnerSpeed}).</li>
+ *       stay under 2 ms on the reference runner (stretched by {@link RunnerSpeed}). The founding has a tick of its own
+ *       after the search (R-O61), logged and held under 10 ms.</li>
  * </ol>
  * Everything added is removed again and the id counter restored. Lines starting with {@code [colonynations-test] sites}
  * in the log tell what happened.
@@ -176,8 +177,9 @@ public final class OutpostSiteGameTests
             }
             final WorldState state = svc.state();
             final Nation ai = state.nation(AI);
-            note(String.format(Locale.ROOT, "sliced search: outcome %s after %d ticks, %.2f ms in all, worst tick %.3f ms (budget %d us)", r.outcome(),
-                waited, r.nanos() / 1e6, OutpostSites.worstTickNanos() / 1e6, NationsConfig.OUTPOST_SITE_MICROS.get()));
+            note(String.format(Locale.ROOT, "sliced search: outcome %s after %d ticks, %.2f ms in all, worst search tick %.3f ms (budget %d us), "
+                + "founding tick %.3f ms", r.outcome(), waited, r.nanos() / 1e6, OutpostSites.worstTickNanos() / 1e6, NationsConfig.OUTPOST_SITE_MICROS.get(),
+                OutpostSites.worstFoundNanos() / 1e6));
             check("founded".equals(r.outcome()), "outcome " + r.outcome() + ", expected founded");
             final List<Settlement> held = Outposts.outposts(state, ai);
             check(held.size() == 1, held.size() + " outposts, expected 1");
@@ -192,8 +194,13 @@ public final class OutpostSiteGameTests
             final double speed = RunnerSpeed.micros();
             final double limit = 2_000_000L * RunnerSpeed.factor(speed);
             note(RunnerSpeed.describe(speed));
-            check(OutpostSites.worstTickNanos() < limit, String.format(Locale.ROOT, "worst tick %.3f ms is over %.3f ms", OutpostSites.worstTickNanos() / 1e6,
-                limit / 1e6));
+            check(OutpostSites.worstTickNanos() < limit, String.format(Locale.ROOT, "worst search tick %.3f ms is over %.3f ms",
+                OutpostSites.worstTickNanos() / 1e6, limit / 1e6));
+            // R-O61: the founding (design 3.1's check, the path cost, the new settlement) is one step on a tick of its own, once
+            // per council day at most; held to 10 ms on the reference runner (a fifth of a 50 ms tick; a game choice).
+            final double foundLimit = 10_000_000L * RunnerSpeed.factor(speed);
+            check(OutpostSites.worstFoundNanos() > 0 && OutpostSites.worstFoundNanos() < foundLimit, String.format(Locale.ROOT,
+                "founding tick %.3f ms is not between 0 and %.3f ms", OutpostSites.worstFoundNanos() / 1e6, foundLimit / 1e6));
             note("outpost " + o.name + " at " + o.x + " " + o.z + ", first hut " + first);
             stage = Stage.DONE;
             note("PASSED");

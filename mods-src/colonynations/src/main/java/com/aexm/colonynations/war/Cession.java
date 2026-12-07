@@ -23,7 +23,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *       nearest the winner's settlements;</li>
  *   <li>only a settlement record moves; nothing in the world changes hands. A player colony is never ceded and a player
  *       faction never gains one (D-C6; player cession is a later decision), and a materialized AI colony stays where it is
- *       (its MineColonies owner is the old faction's FakePlayer, R-C42);</li>
+ *       (its MineColonies owner is the old faction's FakePlayer, R-C42), except an outpost's: the Outposts module hands its
+ *       colony over (Outposts 5a part 2, {@link #outpostRule} decides);</li>
  *   <li>an outpost is ceded only if {@link #outpostRule} allows it (refuses until Outposts Phase 5a fills it in); a moved
  *       outpost keeps its role, only {@code Settlement.nation} changes (R-O34);</li>
  *   <li>the loser keeps at least one settlement: a peace never ends a faction;</li>
@@ -180,11 +181,19 @@ public final class Cession
         return null;
     }
 
-    /** The checks every cession passes (see the class comment). */
+    /**
+     * The checks every cession passes (see the class comment). Outposts Phase 5a part 2 (agreed with the Capitals thread
+     * 2026-12-07): for an outpost the REAL and MATERIALIZING refusals are left to {@link #outpostRule}, because the
+     * Outposts module hands a real outpost colony over itself (owner and ranks; R-C42 does not apply to outposts).
+     */
     static boolean allowed(final WorldState state, final Settlement s, final Nation winner, final Nation loser)
     {
-        if (s == null || !loser.id.equals(s.nation) || !loser.settlements.contains(s.id) || s.playerOwned
-            || s.state == SettlementState.RUIN || s.state == SettlementState.REAL || s.state == SettlementState.MATERIALIZING)
+        if (s == null || !loser.id.equals(s.nation) || !loser.settlements.contains(s.id) || s.playerOwned || s.state == SettlementState.RUIN)
+        {
+            return false;
+        }
+        final boolean outpost = Outposts.isOutpost(s);
+        if (!outpost && (s.state == SettlementState.REAL || s.state == SettlementState.MATERIALIZING))
         {
             return false;
         }
@@ -192,7 +201,7 @@ public final class Cession
         {
             return false;
         }
-        return !Outposts.isOutpost(s) || outpostRule.allows(state, s, winner, loser);
+        return !outpost || outpostRule.allows(state, s, winner, loser);
     }
 
     /**
