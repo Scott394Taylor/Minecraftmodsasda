@@ -774,3 +774,100 @@ adds the titles of 4.2 and AI towns that plan, place and staff temples.
   command names its title, and the record's growth to level 2 makes `Construction` upgrade the real temple from the
   level-2 blueprint.
 - The `leisure` controller stays with Phase 2b (section 13).
+
+## 15. Phase 2b part 1 as built (0.47.0-religion2b1)
+
+Phase 2b is split in two. Part 1 (this section) gives the customs their data, calendar and effects on the faction and its
+simulated towns. Part 2 brings the real-colony effects: citizens walking to services through the one Mixin Scott allowed
+(D-R1), the happiness modifier `colonynations_religion`, relief for the least happy citizens, the `leisure` controller,
+`temple_exemption` and the deadlock GameTest.
+
+### 15.1 Data
+
+`customs/<id>.json` (25 files, written by `tools/textgen/religion.py`, schema `custom.schema.json`, `data/CustomDef`,
+`Content.customs`): `tradition`, `kind` (observance, festival, fasting, temple_economy, alms, memorial), `schedule`,
+`hours` (attendance on an active day, 10 = the working day), `benefits` and `costs` (both non-empty, Rule 9),
+`basis` (an anchor of section 20 with its F ids) and lang name and description. Effect keys: `happiness`, `devotion`,
+`stability`, `legitimacy`, `pause`, `output`, `capital_output`, `food`, `relief`, `treasury` (flat emeralds),
+`treasury_per_50` (emeralds per 50 adherents) and `income_share` (a share of the faction's daily income). Costs carry
+their sign (output -0.03, treasury -2); a lower food use is a benefit (`food` -0.15 in Lent and Ramadan). The rows are
+section 5.3's, with these differences:
+
+- Pilgrimages (Latin, Ise, Eleusis, Hajj) wait for Phase 5a, which brings pilgrimage centres and the hook spec 08 asked for.
+- Counts per year where 5.3 named none: holy days 4 (a game choice: the source gives "more than 100" days in some dioceses
+  and 36 plus Sundays after 1642, F10), blót 4 (Natmus' hedged count; Snorri gives three, F76, F77), Egyptian festivals 3,
+  Inca festivals 2 (F143), Greek festivals 2, rune stones and grave visits 2, All Souls, Obon, Thesmophoria and ancestor
+  rites 1. Rune stones cost 2 emeralds each time (5.3: "per stone").
+- The validator (`religion_checks`) and `Content` also require a known tradition, one schedule kind, a basis in the
+  tradition's own subsection, lang text, and a `pause` cost wherever `hours` > 0. The killing-rite rule (design 26 of the
+  government docs) made the blót description say "the rite itself is told in the codex only".
+
+### 15.2 Calendar, sizes and money
+
+```
+year = religion.yearDays (120); weekly observance every 7 days, not scaled
+an occurrence of "times" T a year starts on floor(k · year / T) + round(offset · year / 365), k = 0..T-1
+its length = max(1, round(days · year / 365)), at most year / T
+m = 0.5 + D/100; each effect = (benefit · paid share + cost) · m
+stability, legitimacy: standing while the custom is kept (active or not); every other effect on active days only
+work lost = pause · m · min(1, hours / 10)
+```
+
+- **Offsets** (sourced): Lent (40 days, offset -40) ends as the first holy day begins, because Lent prepares for Easter
+  (F11, fetched 2026-12-07); the Inca fasts (3 days, offset -3) end as the festivals begin (F143, "three days" of fast).
+  On a 120-day year: Lent days 107-119, holy days 0, 30, 60, 90, Inca fasts 59 and 119, festivals 0 and 60, Ramadan 0-9,
+  Maya period endings every 20 days (compressed, said in the custom's text).
+- **Worked example (design 5.2)**: on day 30 a Latin town at D = 70 (m = 1.2) keeps the holy day: happiness +0.18,
+  festival happiness +0.18, work lost 0.48, food +0.12; the tithe and alms give relief 2.4 and output -0.024; Mass's
+  Stability +1.2 and the holy days' Legitimacy +1.2 stand on every day (`CustomsTest`).
+- **Money** (`ReligionDay.money`, AI factions only, from the previous run's composition and devotion, all under
+  `Category.RELIGION`, added after OTHER as agreed with the Economy thread):
+  `treasury` -> `Treasury.spend` (a sink: liturgies, rune stones, ka-servants, period endings);
+  `treasury_per_50` -> `Treasury.pay` to each town's purse, `|x| · m_town · adherents / 50` (alms, zakat);
+  `income_share` -> `|x| · m · EconomyDay.income` (the 30-day mean; none on the first day) to the purses of the
+  faction's towns with a temple, by adherents, or to all its towns when none has one (tithe, temple dues, waqf).
+  The capital's own purse is the faction's last source of funds, so a payment the capital would make to itself counts
+  as paid. Nothing is created or lost: `CustomsTest` checks `MoneySupply.drift` = 0 every day.
+- **Paid share** (`ReligionRecord.State.paid`): when a custom's money falls due, the share paid is recorded, and its
+  benefits are multiplied by that share until it next falls due (D-R33). Costs that are not money stay.
+
+### 15.3 Where the effects go
+
+| Effect | As built in part 1 |
+|---|---|
+| `devotion` | `B_customs` of the state religion's adherents, real and simulated towns, at the town's devotion before the run (`ReligionDay`); minorities keep no custom with a devotion effect (no observance has one, D-R20) |
+| `stability`, `legitimacy` | `GovState.religion` "stability" (the share term plus the customs) and "legitimacy", read by `GovStats.target`; at the faction's mean devotion |
+| `happiness` | simulated towns: morale `40 x happiness x a` (D-R31); real colonies: part 2 |
+| `relief` | simulated towns in famine or below morale 40 (the almonry's condition): morale `2.5 x relief x a` (D-R31); real colonies: part 2 |
+| `pause` | simulated towns: production `- work lost x a`; real colonies: part 2 (walking to services) |
+| `output`, `capital_output`, `food` | simulated towns: production and consumption fractions x a (`capital_output` in the capital only) |
+| `treasury`, `treasury_per_50`, `income_share` | section 15.2 |
+
+`a` is the town's share of state-religion adherents. `Customs.townMods` gives `WorldSim.catchUp` the three numbers; a
+catch-up of several days uses the calendar of the day it runs (R-R27).
+
+**No double counting (design 5.5, R-R9).** Where an existing institution or policy stands for the same practice, only
+the larger applies: the `festival_calendar` policy's morale (+6) against the festivals' morale, the `almonry`
+institution's +5 against relief, and the `church_estates` institution's capital output (+5%) against the waqf's. The
+`tithes` policy (Influence, Legitimacy, morale -2) shares no effect with the tithe custom, so both apply. The pious
+trait's `festivalMorale` (+0.2) now multiplies festival happiness in simulated towns. Ecclesiastical "Holy Days" is the
+Latin `holy_days` custom (the Ecclesiastical Principality's state religion is Latin).
+
+**Who keeps customs (D-R32).** In part 1 only AI factions with a state religion keep customs. A player's faction gets
+them in part 2, together with the real-colony effects, so it never has a benefit without its cost.
+
+### 15.4 Config, commands, save
+
+- Config `religion.customs` (true; off: no effect of any custom, and the Legitimacy shift is removed) and
+  `religion.yearDays` (120, 28-365).
+- `/colonynations religion faction <id>` adds "Customs today: ...; standing Stability, Legitimacy; devotion".
+- `ReligionRecord.State` gains `devotion`, `customs` (today's faction-wide effects), `today` (ids) and `paid`; an older
+  save gets them from `repair()`. Record version 1, schema 2.
+
+### 15.5 Tests
+
+`CustomsTest` (9): the data (25 customs, Rule 9, sources, no pilgrimage yet), the calendar, the worked example, paid
+shares, a simulated town's morale, output and food with the overlap rule, the daily run (B_customs, Stability and
+Legitimacy, customs off, D-R32), money with conservation and an empty treasury, `townMods`, and the save. Phase 1 and
+2a tests keep their numbers with `religion.customs` off. The GameTest `theDailyRunCountsARealColony` now expects the
+share term plus the customs' Stability, and a devotion target with `B_customs`.

@@ -32,7 +32,8 @@ class TemplesTest
 {
     private static final Content C = TestContent.get();
     private static final long DAY = 300;
-    private static final Religion.Settings ON = Religion.Settings.defaults();
+    /** Phase 2a's rules alone: customs (Phase 2b) are off here and tested in {@link CustomsTest}. */
+    private static final Religion.Settings ON = Religion.Settings.defaults().withCustoms(false);
 
     @AfterEach
     void reset()

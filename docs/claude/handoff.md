@@ -403,7 +403,22 @@ check every addon still needs.
   real temple, `ReligionService.templeViews`); MineColonies' windows keep "Clergy" (D-R29). `gen_temples.py --check`
   only scans `temples_*` folders (Outposts 2b adds `blueprints/colonynations/walls/` with its own `gen_walls.py`).
   Tests `TemplesTest` +2, `TemplePlanningTest` (4); GameTest `anAiTownBuildsAndStaffsItsTemple` (X 283000, Z 50000).
-  New D-R29, D-R30, R-R26. Next: 2b (customs, calendar, the D-R1 citizen-AI Mixin, the `leisure` controller).
+  New D-R29, D-R30, R-R26. Merged as PR #69 (merge dbe21c1, CI green, 26/26 GameTests).
+- Religion Phase 2b part 1 (0.47.0-religion2b1; religion design section 15): data `customs/` (25, from
+  `tools/textgen/religion.py`, schema `custom.schema.json`, `data/CustomDef`, `Content.customs`; validator: tradition,
+  Rule 9, one schedule kind, basis in the tradition's subsection, lang, `pause` when `hours` > 0). Pure
+  `religion/Customs`: calendar on `religion.yearDays` (120; `every` days unscaled, `times` a year spread evenly,
+  `days` scaled, sourced `offset`: Lent ends as the first holy day begins, Inca fasts before the festivals), m = 0.5 + D/100,
+  standing Stability/Legitimacy, `work_lost`, `festival_happiness`, paid shares, `town(...)` with `Overlap` (festival_calendar
+  policy, almonry, church estates: larger applies; pious `festivalMorale`), `townMods` for `WorldSim.catchUp` (morale,
+  production, consumption). `ReligionDay`: AI factions only (D-R32): money first (`treasury` -> `Treasury.spend`,
+  `treasury_per_50` and `income_share` -> `Treasury.pay` to town purses, `Category.RELIGION` added after OTHER as agreed
+  with the Economy thread; `State.paid`, D-R33), then `B_customs` per town, then `GovState.religion` "stability" (share
+  term + customs) and "legitimacy". `ReligionRecord.State` + `devotion`, `customs`, `today`, `paid` (repaired on load).
+  Config `religion.customs`, `religion.yearDays`; `religion faction` prints the day's customs. Tests `CustomsTest` (9,
+  conservation checked); Phase 1/2a tests run with customs off; GameTest `theDailyRunCountsARealColony` expects the
+  customs' Stability and `B_customs`. New D-R31..D-R33, R-R27..R-R29. Next: part 2 (the D-R1 Mixin, happiness modifier,
+  relief, `leisure` controller, `temple_exemption`, player factions, deadlock GameTest).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

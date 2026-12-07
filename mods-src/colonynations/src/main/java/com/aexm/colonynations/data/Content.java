@@ -20,7 +20,7 @@ import java.util.function.Consumer;
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
  * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
  * government_events, terrain_costs, expansion_drive, bop_weights, threat_coefficients, trait_modifiers, strategy_weights,
- * outpost_rules, outpost_buildings, traditions.
+ * outpost_rules, outpost_buildings, traditions, customs.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -30,7 +30,7 @@ public final class Content
         "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
         "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines", "casus_belli", "war_goals", "peace_terms",
         "government_events", "terrain_costs", "expansion_drive", "bop_weights", "threat_coefficients",
-        "trait_modifiers", "strategy_weights", "outpost_rules", "outpost_buildings", "traditions");
+        "trait_modifiers", "strategy_weights", "outpost_rules", "outpost_buildings", "traditions", "customs");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -80,6 +80,8 @@ public final class Content
     public final Map<String, OutpostBuildingsDef> outpostBuildings;
     /** Religion (spec 07): the traditions by id (docs/religion/design.md section 2). */
     public final Map<String, TraditionDef> traditions;
+    /** Religion Phase 2b: the customs by id (docs/religion/design.md sections 5.3 and 15). */
+    public final Map<String, CustomDef> customs;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -119,6 +121,7 @@ public final class Content
         outpostRuleSets = Collections.unmodifiableMap(b.outpostRules);
         outpostBuildings = Collections.unmodifiableMap(b.outpostBuildings);
         traditions = Collections.unmodifiableMap(b.traditions);
+        customs = Collections.unmodifiableMap(b.customs);
         problems = List.copyOf(b.problems);
     }
 
@@ -201,6 +204,7 @@ public final class Content
         final Map<String, OutpostRulesDef> outpostRules = new LinkedHashMap<>();
         final Map<String, OutpostBuildingsDef> outpostBuildings = new LinkedHashMap<>();
         final Map<String, TraditionDef> traditions = new LinkedHashMap<>();
+        final Map<String, CustomDef> customs = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -325,6 +329,10 @@ public final class Content
                         d.repair();
                     });
                     case "traditions" -> put(traditions, id, GSON.fromJson(json, TraditionDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "customs" -> put(customs, id, GSON.fromJson(json, CustomDef.class), d -> {
                         d.id = id;
                         d.repair();
                     });
@@ -563,6 +571,15 @@ public final class Content
                 });
                 t.compatibility.keySet().removeIf(o -> !traditions.containsKey(o));
             }
+            // Religion Phase 2b (Rule 9): a custom of an unknown tradition, or without a benefit and a cost, is dropped.
+            customs.values().removeIf(c -> {
+                final boolean bad = c.tradition == null || !traditions.containsKey(c.tradition) || c.benefits.isEmpty() || c.costs.isEmpty();
+                if (bad)
+                {
+                    problems.add("custom " + c.id + ": unknown tradition or no benefit and cost (Rule 9)");
+                }
+                return bad;
+            });
         }
 
         /** Drops definitions that point at things that do not exist, so the simulation never meets a dangling id. */

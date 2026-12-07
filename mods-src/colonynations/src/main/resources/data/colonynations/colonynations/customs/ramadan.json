@@ -1,0 +1,20 @@
+{
+  "tradition": "islam",
+  "kind": "fasting",
+  "schedule": {
+    "times": 1,
+    "days": 30
+  },
+  "hours": 0,
+  "benefits": {
+    "devotion": 5,
+    "food": -0.15
+  },
+  "costs": {
+    "output": -0.03,
+    "happiness": -0.05
+  },
+  "basis": "basis-religion-islam F204",
+  "name": "colonynations.religion.custom.ramadan",
+  "desc": "colonynations.religion.custom.ramadan.desc"
+}

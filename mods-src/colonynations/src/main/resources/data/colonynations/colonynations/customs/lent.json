@@ -1,0 +1,21 @@
+{
+  "tradition": "latin_christianity",
+  "kind": "fasting",
+  "schedule": {
+    "times": 1,
+    "days": 40,
+    "offset": -40
+  },
+  "hours": 0,
+  "benefits": {
+    "devotion": 5,
+    "food": -0.15
+  },
+  "costs": {
+    "happiness": -0.05,
+    "output": -0.03
+  },
+  "basis": "basis-religion-latin_christianity F11",
+  "name": "colonynations.religion.custom.lent",
+  "desc": "colonynations.religion.custom.lent.desc"
+}

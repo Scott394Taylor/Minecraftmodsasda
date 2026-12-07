@@ -36,7 +36,8 @@ class ReligionTest
 {
     private static final Content C = TestContent.get();
     private static final long DAY = 200;
-    private static final Religion.Settings ON = Religion.Settings.defaults();
+    /** Phase 1's rules alone: customs (Phase 2b) are off here and tested in {@link CustomsTest}. */
+    private static final Religion.Settings ON = Religion.Settings.defaults().withCustoms(false);
 
     @AfterEach
     void reset()
@@ -177,7 +178,7 @@ class ReligionTest
         final double before = GovStats.target(C, mft, "stability", 50);
         ReligionDay.run(state, C, ON, Map.of(), DAY);
         assertEquals(before - 1.875, GovStats.target(C, mft, "stability", 50), 1e-9);
-        ReligionDay.run(state, C, new Religion.Settings(true, false, 0.05, 0.3, "latin_christianity", false), Map.of(), DAY + 1);
+        ReligionDay.run(state, C, new Religion.Settings(true, false, 0.05, 0.3, "latin_christianity", false).withCustoms(false), Map.of(), DAY + 1);
         assertEquals(before, GovStats.target(C, mft, "stability", 50), 1e-9, "religion.stabilityEnabled off");
     }
 

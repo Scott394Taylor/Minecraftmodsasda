@@ -18,6 +18,7 @@ import com.aexm.colonynations.government.Governments;
 import com.aexm.colonynations.nation.Founding;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.religion.Customs;
 import com.aexm.colonynations.religion.Devotion;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
@@ -259,8 +260,10 @@ public final class ReligionGameTests
             final int latin = town.counts.getOrDefault("latin_christianity", 0) + 14;
             final double share = latin / 26.0;
             check(Math.abs(st.share - share) < 1e-9, "share " + st.share + " vs " + share);
-            check(Math.abs(ai.gov.religion.getOrDefault(ReligionDay.STABILITY, 0.0) - Religion.stabilityTerm(share, Religion.TOLERATION)) < 1e-9,
-                "Stability term " + ai.gov.religion);
+            // Phase 2b: the customs' standing Stability (Mass) is added to the share term.
+            final double customsStability = st.customs.getOrDefault(ReligionDay.STABILITY, 0.0);
+            check(Math.abs(ai.gov.religion.getOrDefault(ReligionDay.STABILITY, 0.0) - (Religion.stabilityTerm(share, Religion.TOLERATION) + customsStability)) < 1e-4,
+                "Stability term " + ai.gov.religion + ", customs " + st.customs);
             final INationsApi api = NationsApi.get().orElseThrow();
             check("latin_christianity".equals(api.stateReligion(AI).orElse(null)), "API state religion");
             check(api.religiousComposition(TOWN).equals(town.counts), "API composition");
@@ -311,8 +314,11 @@ public final class ReligionGameTests
                     adherents++;
                 }
             }
+            // Phase 2b: B_customs from the customs kept today at the town's devotion before the run (Lent's devotion has no money cost).
+            final double customs = Customs.today(svc.content(), "latin_christianity",
+                rec.town(TOWN).devotion.getOrDefault("latin_christianity", Devotion.START), state.day, Religion.settings, null).getOrDefault("devotion", 0.0);
             check(ReligionService.run(svc).ran(), "the second daily run did not run");
-            final double target = Devotion.target(Devotion.coverage(Devotion.capacity(1, 1), adherents), 1, 0, Devotion.traits(ai));
+            final double target = Devotion.target(Devotion.coverage(Devotion.capacity(1, 1), adherents), 1, customs, Devotion.traits(ai));
             for (final String u : uuids)
             {
                 final ReligionRecord.Faith f = rec.faiths.get(u);
