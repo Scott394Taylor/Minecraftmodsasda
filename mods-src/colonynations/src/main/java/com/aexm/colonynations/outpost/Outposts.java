@@ -609,7 +609,7 @@ public final class Outposts
         }
         final OutpostRulesDef rules = content.outpostRules();
         final Settlement parent = c.parent();
-        final double paid = Treasury.spend(state, n, c.cost(), day);
+        final double paid = Treasury.spend(state, n, c.cost(), day, com.aexm.colonynations.economy.treasury.Category.OUTPOST);
         final int settlers = rules.settlers.total();
         final double food = food(rules);
         parent.population -= settlers;

@@ -114,7 +114,10 @@ public final class PowerSources
             f.put(PowerInputs.CONNECTIVITY, connN == 0 ? 0 : conn / connN);
             final double funds = Treasury.funds(state, n, day);
             f.put(PowerInputs.FUNDS, funds);
-            f.put(PowerInputs.INCOME, PowerRecord.income(state.power.get(n.id), day, w.trend.days, funds));
+            // Emerald Economy (docs/economy/design.md 2.8, retires D-P9): income from the ledger once it has a day of books
+            final double ledgerIncome = com.aexm.colonynations.economy.EconomySettings.get().ledgerIncome()
+                ? com.aexm.colonynations.economy.EconomyDay.income(state, n, day) : Double.NaN;
+            f.put(PowerInputs.INCOME, Double.isNaN(ledgerIncome) ? PowerRecord.income(state.power.get(n.id), day, w.trend.days, funds) : ledgerIncome);
             f.put(PowerInputs.PRODUCTION, production);
             f.put(PowerInputs.TRADE, trade);
             for (final PowerInputs.Provider p : extras.providers())

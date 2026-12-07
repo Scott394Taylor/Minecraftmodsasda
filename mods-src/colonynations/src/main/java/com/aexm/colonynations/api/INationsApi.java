@@ -1,12 +1,14 @@
 package com.aexm.colonynations.api;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
  * Read-only query API for other mods (spec: "public API + events for war/diplomacy addons"). Obtain it with
  * {@link NationsApi#get()}. All methods are server-side and return snapshots; they never expose mutable state.
- * Writes go through the agreed mechanics only (treaties, proposals), never through this interface.
+ * Writes go through the agreed mechanics only (treaties, proposals), never through this interface, except the Emerald
+ * Economy's logged {@link #transfer} (spec 06 Public API).
  */
 public interface INationsApi
 {
@@ -100,6 +102,25 @@ public interface INationsApi
      * Alliance partners.
      */
     Optional<PowerInfo> balanceOfPower(String factionId);
+
+    /**
+     * Emerald Economy (spec 06 Public API; docs/economy/design.md section 16): a faction's money: spendable funds
+     * (treasury plus an AI faction's capital purse), arrears, whether it is bankrupt, and income and expense by category
+     * over the last 30 days. Empty if the faction is unknown or no world is loaded.
+     */
+    Optional<TreasuryInfo> treasury(String factionId);
+
+    /** Emerald Economy: every emerald in the abstract world (treasuries and purses) and what was created and destroyed. */
+    Optional<MoneySupplyInfo> moneySupply();
+
+    /**
+     * Emerald Economy: moves emeralds between accounts as a logged transfer. Accounts are written {@code f:<factionId>},
+     * {@code t:<settlementId>} or {@code w} (the world: money created or destroyed). {@code category} is a category id
+     * such as {@code gift} or {@code mercenaries} (unknown ids log as {@code other}). Returns {@code OK},
+     * {@code INSUFFICIENT} (nothing moved) or {@code INVALID}. Server thread only. A player's faction or colony can never
+     * be debited through it: a player pays by acting (design 2.5).
+     */
+    String transfer(String from, String to, double amount, String category, String note);
 
     /** Balance of Power: every ranked faction, rank 1 first. */
     List<PowerInfo> powerRanking();
@@ -237,6 +258,14 @@ public interface INationsApi
     }
 
     /** {@code stage}: negotiating, funding, building, complete, decaying. */
+    /** Emerald Economy: see {@link #treasury}. Maps are category id to emeralds over {@code days} days. */
+    record TreasuryInfo(String factionId, long day, double funds, double treasury, double purse, double arrears, boolean bankrupt,
+                        double incomePerDay, int days, Map<String, Double> income, Map<String, Double> expense) {}
+
+    /** Emerald Economy: see {@link #moneySupply}. {@code drift} is total - expected (0 when every emerald is accounted for). */
+    record MoneySupplyInfo(long day, double total, double baseline, double created, double destroyed, double pending, double drift,
+                           Map<String, Double> createdBy, Map<String, Double> destroyedBy) {}
+
     record ProjectInfo(String id, String type, String nationA, String nationB, String stage, double condition) {}
 
     record NationInfo(String id, String name, boolean ai, String culture, String government, List<String> personalities,

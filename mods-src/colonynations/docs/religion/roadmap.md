@@ -1,0 +1,25 @@
+# Religion (spec 07): roadmap
+
+Phases are the spec's (deliverable 10), with Phase 0 (deliverable 1) in front; Phases 2 and 5 are split in two so each
+PR stays reviewable. One PR per phase, each ending with green CI and a short report. "Exit" lists what must be true before
+the next phase starts. The spec's six GameTests (deliverable 7) sit in the phase that builds what they test
+([design.md](design.md) section 11).
+
+Order and dependencies: spec 04 (Balance of Power) is complete, so Phase 5a can fill its two placeholders (threat intent
+`religion`, the religious bloc). Spec 05 (Outposts) and spec 06 (Emerald Economy) are built at the same time in other
+threads: tithes and alms pay through `government/Treasury` until spec 06 lands, then through its emerald treasury.
+Spec 08 (Capitals: Great Temple, Cathedral, Grand Mosque) reads this module's API. Versions: each code PR takes the
+next free minor version on `main` at merge time (the threads agreed: whoever merges second rebases and bumps).
+
+| Phase | Scope | Exit criteria | State |
+|---|---|---|---|
+| 0 | Docs only, in `docs/religion/`: [ground-truth.md](ground-truth.md) (the spec's 5 Phase 0 questions at MineColonies 1.1.1420 and Structurize 1.0.840, plus Colony Nations' integration points), [historical-basis.md](historical-basis.md) (Historical Basis section 20, nine traditions, F1-F246), [design.md](design.md) (every formula with a worked example), this roadmap, [risks-and-questions.md](risks-and-questions.md) (R-R and D-R); stub section 20 in `../government/historical-basis.md` | Each code question has a file path or `UNVERIFIED` plus a fallback; every tradition row is sourced or `UNVERIFIED`; the Mixin question is with Scott (D-R1) | **This PR** |
+| 1 | `religion/` pure records and rules (`Traditions`, `Composition`, `Devotion`), data `traditions/` from `tools/textgen/religion.py`, `religion_checks` in the validator, `ReligionRecord` (`WorldState.religion`, version 1, schema stays 2), `core/ReligionService` (daily, between governments and power), state religion per government, citizen and town composition and devotion, the Stability term (design 3.3), Faction panel row, API query and register, `StateReligionChangedEvent`, `/colonynations religion`, config section `religion`; the Sultanate's jizya and levy read the real composition instead of `protectedShare` | Unit tests for design 3.2 and 3.3 examples; save round trip and a save without the record; validator green; GameTests "no deity entity" and "codex has no scripture text"; with `religion.enabled` off, behaviour is unchanged | Not started |
+| 2a | Clergy hut `cn_temple` (block, item, block-entity type, building, worker module), job `clergy` and its AI, titles (design 4.2), blueprints generated for 11 form-and-theme pairs × 5 levels in the jar's own packs with a `leisure` controller, hut window; AI towns plan and place it (`building_profiles/cn_temple.json`, `BuildPlanner`, `Materializer`, agreed with the Outposts thread first) | GameTest: the hut is built in an AI town and employs a clergy worker; removal behaviour documented; blueprints are our own work and checked in game (or listed for Scott) | Not started |
+| 2b | Customs (`customs/` data with benefits and costs), the calendar, the pause keeper, happiness modifier `colonynations_religion`, `WorldSim` effects, pious trait keys, `temple_exemption`, Ecclesiastical Holy Days, no double counting with existing policies | GameTest "festival schedule integrates with work without deadlocks"; Rule 9 check in the validator; leisure visit frequency measured (R-R2) | Not started |
+| 3 | Spread: contact inside settlements and across borders, migration (design 7) | `ConversionTest` (design 7.1 examples 1 and 2); GameTest "conversion math" on the real server; daily cost measured (budget 2 ms for 60 factions) | Not started |
+| 4 | Missions, apostles and congregations (design 6.1-6.2), the six policies with costs and exits (6.3), conquest (6.4), `conquest_conversion` and `communal_autonomy` institutions, AI reads `send_missionaries`, `CongregationFoundedEvent`, `ConversionEvent` | GameTests "ethnic traditions never send missionaries" and "apostles found congregations only for universalizing traditions"; example 3 as a unit test | Not started |
+| 5a | Relations: shared faith, friction, the bloc provider, threat intent `religion` (coefficient 0.10), Goals' `other_religion`, `holy_war` casus belli where documented, incidents, the Jarldom conversion event, player state-religion reform; Colony Relations IMC (faith as a mild compatibility factor, clergy officiate weddings) with a Colony Relations release | Every effect has a cost and a config switch; `FrictionTest`; Balance of Power soak before and after | Not started |
+| 5b | Town Hall Religion tab, hut window tab, map layer, codex, balance, 200-day soak with 10 factions | Soak report (composition changes, congregations, incidents, tick cost); risk register updated | Not started |
+
+Spec 08 (Capitals) is built in its own thread ("Build Capital Settlements faction module"), which is told when this API lands.

@@ -59,6 +59,14 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue OUTPOST_UNDO_EXTRA_HUTS;
     public static final ModConfigSpec.BooleanValue OUTPOST_WALL_PLANNING;
     public static final ModConfigSpec.IntValue OUTPOST_WALL_MICROS;
+    // Emerald Economy (Factions module 06; docs/economy/design.md section 17)
+    public static final ModConfigSpec.BooleanValue ECONOMY;
+    public static final ModConfigSpec.IntValue ECONOMY_LOG_SIZE;
+    public static final ModConfigSpec.IntValue ECONOMY_SOLVENT_DAYS;
+    public static final ModConfigSpec.IntValue ECONOMY_WRITE_OFF_DAYS;
+    public static final ModConfigSpec.DoubleValue ECONOMY_BANKRUPT_STABILITY;
+    public static final ModConfigSpec.DoubleValue ECONOMY_WRITE_OFF_LEGITIMACY;
+    public static final ModConfigSpec.BooleanValue ECONOMY_LEDGER_INCOME;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -733,6 +741,21 @@ public final class NationsConfig
                 "counts once per tick).").defineInRange("wallPlannerMicros", 300, 50, 5000);
         b.pop();
 
+        b.push("economy");
+        ECONOMY = b.comment("Factions module 06 (Emerald Economy, docs/economy/design.md): every emerald a faction or town gains or spends",
+                "is a logged transfer. Off: bankruptcy has no effects and Balance of Power reads income as before; the log still runs.")
+            .define("enabled", true);
+        ECONOMY_LOG_SIZE = b.comment("Transfers kept in the overall log (/colonynations economy log).").defineInRange("logSize", 2000, 50, 100000);
+        ECONOMY_SOLVENT_DAYS = b.comment("Bankruptcy (design 2.7): days without being bankrupt before a new bankruptcy posts its event again.")
+            .defineInRange("solventDays", 10, 0, 3650);
+        ECONOMY_WRITE_OFF_DAYS = b.comment("Unpaid upkeep (arrears) older than this many days is written off, costing Legitimacy.")
+            .defineInRange("writeOffDays", 60, 1, 3650);
+        ECONOMY_BANKRUPT_STABILITY = b.comment("Stability target lost while a faction is bankrupt.").defineInRange("bankruptStability", 5.0, 0.0, 100.0);
+        ECONOMY_WRITE_OFF_LEGITIMACY = b.comment("Legitimacy lost when arrears are written off.").defineInRange("writeOffLegitimacy", 5.0, 0.0, 100.0);
+        ECONOMY_LEDGER_INCOME = b.comment("Balance of Power's income input reads the ledger (design 2.8). Off: the change in funds (D-P9).")
+            .define("ledgerIncome", true);
+        b.pop();
+
         SPEC = b.build();
     }
 
@@ -887,6 +910,17 @@ public final class NationsConfig
 
     /** Factions module 03: the tunable numbers of the border algorithm ({@code territory.*}). */
     /** Border adjacency settings (territory Phase 4); the defaults while the config is not loaded. */
+    /** Emerald Economy (spec 06) settings; the defaults while the config is not loaded. */
+    public static com.aexm.colonynations.economy.EconomySettings economySettings()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.economy.EconomySettings.DEFAULT;
+        }
+        return new com.aexm.colonynations.economy.EconomySettings(ENABLED.get() && ECONOMY.get(), ECONOMY_LOG_SIZE.get(), ECONOMY_SOLVENT_DAYS.get(),
+            ECONOMY_WRITE_OFF_DAYS.get(), ECONOMY_BANKRUPT_STABILITY.get(), ECONOMY_WRITE_OFF_LEGITIMACY.get(), ECONOMY_LEDGER_INCOME.get());
+    }
+
     /** Outposts (spec 05) settings; the defaults while the config is not loaded. */
     public static com.aexm.colonynations.outpost.Outposts.Settings outpostSettings()
     {

@@ -266,11 +266,14 @@ class WarsTest
         // Acceptance = |25| + 0.5 x 10 + 0.5 x (50 - 40) - cost 20 = 15.
         assertEquals(15.0, Wars.acceptance(C, w, d, "tribute"), 1e-9);
         final double legitimacy = a.gov.legitimacy;
+        // Emerald Economy (design 3.3): a fifth of the loser's funds, its treasury first and then its capital's purse
+        final double fifth = Math.round(com.aexm.colonynations.government.Treasury.funds(state, d, DAY + 7) * 0.2 * 100) / 100.0;
         final Wars.News peace = Wars.talks(state, C, w, a, d, DAY + 7, S);
         assertNotNull(peace);
         assertEquals("tribute", peace.detail());
-        assertEquals(20.0, a.treasury.get("currency"), 1e-9, "a fifth of 100 changes hands");
-        assertEquals(80.0, d.treasury.get("currency"), 1e-9);
+        assertTrue(fifth > 20, "the purse counts too: " + fifth);
+        assertEquals(fifth, a.treasury.get("currency"), 1e-9, "a fifth of the funds changes hands");
+        assertEquals(100 - fifth, d.treasury.get("currency"), 1e-9);
         assertEquals(Math.min(100, legitimacy + 2.5), a.gov.legitimacy, 1e-9, "victory: +5 x (25 / 50)");
         assertFalse(Wars.hasCasusBelli(state, a.id, d.id, "raid", DAY + 7), "the casus belli is spent");
         assertFalse(state.relation(a.id, d.id).modifiers.stream().anyMatch(m -> Wars.AT_WAR_REASON.equals(m.reason)));
@@ -313,11 +316,12 @@ class WarsTest
         r.base = -40;
         Wars.addGrievance(state, C, a.id, d.id, "broken_treaty", DAY);
         // P = 15 / 18 = 0.83: the target's own chance 0.17 is below 0.3, so it gives in.
+        final double fifth = Math.round(com.aexm.colonynations.government.Treasury.funds(state, d, DAY) * 0.2 * 100) / 100.0;
         final Wars.News n = Wars.review(state, C, a, DAY, S, (k, x, y) -> true);
         assertNotNull(n);
         assertEquals(Wars.Kind.ULTIMATUM_ACCEPTED, n.kind());
         assertEquals("tribute", n.detail());
-        assertEquals(10.0, a.treasury.get("currency"), 1e-9);
+        assertEquals(fifth, a.treasury.get("currency"), 1e-9, "a fifth of the funds (treasury 50 and the capital's purse)");
         assertTrue(Wars.truce(state, a.id, d.id, DAY + 1));
         assertTrue(state.wars.isEmpty(), "no war was fought");
         // A rival that is not Unfriendly is left alone.

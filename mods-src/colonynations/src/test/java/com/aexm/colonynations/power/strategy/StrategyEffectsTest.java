@@ -308,10 +308,11 @@ class StrategyEffectsTest
         Wars.addGrievance(s1, C, a1.id, d1.id, "broken_treaty", DAY);
         strategy(s1, "a", "d", Strategy.HEGEMONIC, 0.1, 0.9);
         com.aexm.colonynations.diplomacy.Subordination.enabled = false;
+        final double fifth = Math.round(Treasury.funds(s1, d1, DAY) * 0.2 * 100) / 100.0;
         final Wars.News n1 = Wars.review(s1, C, a1, DAY, set, (k, x, y) -> true);
         assertNotNull(n1);
         assertEquals("tribute", n1.detail());
-        assertEquals(40.0, d1.treasury.get(Treasury.CURRENCY), 1e-9, "a fifth of 50 paid");
+        assertEquals(50 - fifth, d1.treasury.get(Treasury.CURRENCY), 1e-9, "a fifth of the funds paid (Emerald Economy design 3.3)");
         com.aexm.colonynations.diplomacy.Subordination.enabled = true;
         // switched off: left alone again
         final WorldState s2 = world();

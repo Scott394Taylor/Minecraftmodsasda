@@ -480,7 +480,7 @@ public final class Institutions
         }
         if (has(content, n, HIRED_COMPANIES) && Wars.atWar(state, n.id))
         {
-            if (Treasury.spend(state, n, COMPANIES_PAY, day) >= COMPANIES_PAY - 1e-9)
+            if (Treasury.upkeep(state, n, COMPANIES_PAY, day, com.aexm.colonynations.economy.treasury.Category.COMPANIES) >= COMPANIES_PAY - 1e-9)
             {
                 n.gov.companiesPaidDay = day;
             }
@@ -492,7 +492,7 @@ public final class Institutions
             {
                 people += simulated(s) ? Math.max(0, s.population) : 0;
             }
-            Treasury.income(n, MathUtil.round2(people * METIC_TAX));
+            Treasury.income(state, n, MathUtil.round2(people * METIC_TAX), day, com.aexm.colonynations.economy.treasury.Category.TAX);
         }
         if (GovernmentDay.reviewDay(n, day))
         {
@@ -619,8 +619,8 @@ public final class Institutions
             {
                 continue;
             }
-            final double paid = Treasury.spend(state, offender, COMPENSATION, day);
-            Treasury.income(holder, paid);
+            final double paid = Treasury.pay(state, offender, com.aexm.colonynations.economy.treasury.Account.faction(holder.id), COMPENSATION, day,
+                com.aexm.colonynations.economy.treasury.Category.COMPENSATION);
             state.grievances.remove(g);
             Relations.addModifier(state.relationOrCreate(holder.id, offender.id),
                 new OpinionModifier(COMPENSATION_REASON, COMPENSATION_OPINION, day, day + OPINION_DAYS, OpinionModifier.Mode.DECAY));
