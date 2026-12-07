@@ -559,8 +559,10 @@ paths:
   cell away rarely reached), R-O32 (fences read rough), R-O33 (`getBlockEntitiesPos` checked only by the CI compile).
   D-O47 (after the first CI run: a 2-cell pond and stacked chests trapped the single-cell climb at cost 3041.1): the
   climb also tries taking in a whole 4-connected patch of forbidden cells (plus holes) as one change.
-- Outposts Phase 2b part 1 (0.48.0-outposts2b1, PR pending; branch `claude/project-thread-y3grm8`, commit f36bf0d on
-  main 5b2dbc1; 0.44.0 to 0.47.0 went to Religion 2a and Capitals 1): wall content and pure build rules,
+- Outposts Phase 2b part 1 (0.48.0-outposts2b1, PR #71, merged 2026-12-07 (merge 44bd3c7), CI green, 32 of 32 GameTests;
+  the events soak timing check failed once on a slow runner and passed on its one re-run; branch
+  `claude/project-thread-y3grm8`, commit f36bf0d on main 5b2dbc1; renumbered from 0.46.0, 0.44.0 to 0.47.0 went to
+  Religion 2a and Capitals 1): wall content and pure build rules,
   no block placed; as-built notes in outposts design 7.6 to 7.8, 12.2, 14, 17, 18. Jar pack "Colony Nations Walls" at
   `blueprints/colonynations/walls/` (62 files: 4 styles generic/valeborn/northfolk/stonehold x 2 levels palisade/stone x
   7 pieces + `<style>/towers/tower.blueprint`) from `tools/blueprints/gen_walls.py` (deterministic, `--check|--paths`,
@@ -574,10 +576,27 @@ paths:
   2. Pure `outpost/wall/WallBuild`: `need` (level 3 = tower slots only, D-O48), `level`, `canRaise` (one level at a
   time, D-O49), `order` (gate first, breadth-first, one arc, D-O50), `cost`, `rating`, `simulateDay` (D-O52). `outpost
   wall <id>` adds level and next-level lines (guards 0, readiness 1, D-O53); lang keys 3,916. `WallBuildTest` 7 of 7
-  (design 7.7, 7.8 exactly); pure suite 563 of 563 (sandbox 2026-12-07); CI pending. R-O34 (outpost-capital keeps role
+  (design 7.7, 7.8 exactly); pure suite 563 of 563 (sandbox 2026-12-07). R-O34 (outpost-capital keeps role
   `outpost`, agreed with Capitals), R-O35 (blueprints unseen in game), R-O36 (discovery of `walls/`). Part 2: work
   orders, rotation, AI building and raising rule, paste, `Settlement.defense`, repair, window rows, GameTest.
-- Next in this thread: Outposts Phase 2b part 2, then Phases 3 to 5b
+- Outposts Phase 2b part 2 (0.51.0-outposts2b2, PR pending; branch `claude/project-thread-y3grm8`, commit 0e97686 on
+  main 44bd3c7; Religion PR 73 holds 0.49.0, Capitals PR 74 holds 0.50.0): simulated AI wall building; as-built notes in
+  outposts design 7.6 to 7.8, 14, 17, 18. Pure `outpost/WallDay`, called by `WorldSim.catchUp` once per simulated day
+  after the economy for outposts: `decide` (D-O54: AI factions only, plan ok, nothing under way (`wallTarget` <= level),
+  next level <= `wallAi.maxLevel[purpose]` (resource 2, defense 3, other 3), `canRaise`, funds >= `wallAi.reserve[next-1]`
+  x fee (1, 2, 2); fee via `Treasury.spend(..., Category.OUTPOST)`, sets `OutpostRecord.wallTarget`), `build` (D-O52,
+  D-O55: `WallBuild.simulateDay` overload with stocks [outpost, parent], parent only if it exists, is not the outpost and
+  not player-owned; 2 pieces a day, each material from the outpost first, then the parent; stocks rounded to 2 places),
+  `rate` (`wallLevel`, `defense` = round2(rating), readiness = `record.readiness` when >= 0 else 1), `guards` (D-O56: 1 per
+  guard tower of level >= 1 + a barracks' level, at most the people; `BuildingModules.java:567-580`, `:548-560`). WorldSim
+  adds the rating to `Settlement.defense`, which `Wars.power` reads. `OutpostRecord.wallTarget` (clamped 0..3; record
+  version 1, schema 2). `outpost_rules` `wallAi` {reserve [1,2,2], maxLevel {resource 2, defense 3}}, `OutpostRulesDef.WallAi`.
+  `outpost wall <id>`: "with N guards" (0 for a real outpost until part 3) and "Being raised to <level>: k of n pieces
+  built"; lang keys 3,981. `WallDayTest` 6 of 6; pure suite all pass (sandbox 2026-12-07); CI pending. R-O37 (built
+  levels not pasted at materialization until part 3), R-O38 (no soak exercises WallDay until Phase 4). Part 3: work
+  orders (`WorkOrderDecoration`, `RotationMirror.NOT_MIRRORED[facing]`), "raise wall" action, paste, real rating, repair,
+  window rows, GameTest pasting the blueprints.
+- Next in this thread: Outposts Phase 2b part 3, then Phases 3 to 5b
   (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread "Build
   Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package `com.aexm.colonynations.economy`);

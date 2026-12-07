@@ -628,6 +628,26 @@ Freight's `tools/blueprints/gen_blueprints.py`, in the format of Structurize 1.0
 - Not yet (part 2): builder work orders (`WorkOrderDecoration`), rotation by facing, simulated building wired into the
   daily run with the AI raising rule, the paste at materialization, and repair.
 
+**Phase 2b part 2 as built:** pure `outpost/WallDay` (package `com.aexm.colonynations.outpost`) runs the wall of a
+simulated outpost. `sim/WorldSim.catchUp` calls it once per simulated day, after the economy, for every settlement with
+a kind (outposts). `WallDay.day` is decide, build, rate, in that order, and returns the rating.
+
+- Decide: the AI raising rule (7.7, D-O54); it sets `OutpostRecord.wallTarget` (new, int, 0 = nothing started).
+- Build: `WallBuild.simulateDay` now has an overload with a list of stocks (the single-stock one delegates). The day
+  passes [outpost, parent]; the parent is added only if it exists, is not the outpost and is not player-owned. Up to
+  `wallPiecesPerDay` (2) pieces are built in build order. Each material is paid from the outpost's stock first, then the
+  parent's, and a piece is built only when both together cover it. Stocks are rounded to 2 places (D-O52, D-O55).
+- Rate: sets `OutpostRecord.wallLevel` and `OutpostRecord.defense` (7.8).
+- Example (`WallDayTest`): outpost wood 30 and parent wood 100 build 10 days x 2 = 20 pieces (120 wood: the outpost's
+  30, then 90 of the parent's), on day 11 one more (10 wood left, then 4), then none: 21 of 31 pieces. With more wood
+  the palisade completes. Over 20 days in `WorldSim` with funds 10 and parent wood 1000, the palisade is started and
+  finished (31 pieces in 16 days).
+- Not yet (part 3): builder work orders in real colonies (`WorkOrderDecoration`, rotation by facing through
+  `RotationMirror.NOT_MIRRORED[facing]`, Structurize `api/RotationMirror.java:22-35`, NONE/R90/R180/R270 clockwise;
+  anchor = the cell's NW block + (2, h + 1, 2), the blueprint's primary offset), the player's "raise wall" action with
+  the Rule 9 cost, the paste of built pieces when an abstract outpost materializes, the repair action, and the outpost
+  window rows.
+
 ### 7.7 Levels and cost
 
 | Level | Name (spec 3.2) | Wall term W | Emerald fee | Materials per piece (simulated) |
@@ -654,6 +674,14 @@ the plan is ok and its level is the target minus 1), and a level's fee is for th
 gives days = ceil(pieces / `wallPiecesPerDay`) and the rating before and after (Rule 9). Fees come from `outpost_rules`
 `wallFees` [10, 25, 40]; materials per piece (per tower on the towers level) from the style's `wall_styles/` file.
 
+**Phase 2b part 2 as built:** the AI raising rule (D-O54), `WallDay.decide`. Only AI factions raise. The plan must be
+ok, nothing may be under way (`wallTarget` <= level), the next level must be at most `wallAi.maxLevel[purpose]`
+(resource 2, defense 3, any other purpose 3), and `canRaise` must hold. The level starts when `Treasury.funds` >=
+`wallAi.reserve[next - 1]` x fee (reserve 1, 2, 2); the fee is paid with `Treasury.spend(..., Category.OUTPOST)` and
+`OutpostRecord.wallTarget` is set. Spec 3.1's table has the wall "Always", so the palisade needs only its fee. Examples
+(`WallDayTest`): 9 emeralds start no palisade (fee 10); 10 start it and leave funds 0. The stone wall needs 2 x 25 = 50
+on hand; with 50 it starts and 25 remain. A resource outpost stops at the stone wall; a defense outpost adds towers.
+
 ### 7.8 Defense rating (abstract)
 
 MineColonies has no block hit points; vanilla blocks have only hardness (ground-truth section 6). Wall and gate hit points
@@ -677,6 +705,17 @@ with 6 people at an average building level of 2, `Strength.of` = round(6 x 1.5) 
 {`wall` [0, 4, 8, 8], `tower` 1.5, `garrison` 0.5} (helper `Defense.wall(level)`).
 `WallBuildTest#theWorkedExampleOfDesign78` reproduces 17.1 and checks the clamps. The rating is not yet added to
 `Settlement.defense` (part 2). The command counts no guards until part 2 and readiness 1 until Phase 3 (D-O53).
+
+**Phase 2b part 2 as built:** for an abstract outpost the rating now enters `Settlement.defense`. `WallDay.rate` sets
+`OutpostRecord.wallLevel` and `OutpostRecord.defense` = round2(`WallBuild.rating`(level, towers built, guards,
+`Settlement.morale`, readiness)); readiness is `record.readiness` when it is 0 or more (Phase 3), else 1. `WorldSim`
+adds the rating to `Settlement.defense` (rounded), which `Wars.power` reads. Guards (D-O56): 1 per guard tower of level 1
+or more (MineColonies: a guard tower hires one guard, `core/colony/buildings/modules/BuildingModules.java:567-580`,
+`(b) -> 1`), plus a barracks' level (barracks towers hire their building level, `BuildingModules.java:548-560`
+`ICommonBuilding::getBuildingLevel`; the simulated list has no barracks towers, so the barracks' own level stands in, a
+reading), at most the outpost's people. Example (`WallDayTest`): palisade, 1 guard tower, morale 80: (4 + 0.5) x 0.9 =
+4.05; with a barracks at level 4, guards = min(5, 3 people) = 3; readiness 0.5 gives 2.475, saved as 2.48. A real
+outpost's rating (guards from `IJob#isGuard`) is part 3 (R-O37).
 
 ### 7.9 Raids
 
@@ -1101,6 +1140,12 @@ or government. `outpost_rules/default.json` (with `OutpostRulesDef` and its sche
 8], `tower` 1.5, `garrison` 0.5}, `wallFees` [10, 25, 40] and `wallPiecesPerDay` 2 (game balance); helpers
 `Defense.wall(level)` and `wallFee(level)`.
 
+**Phase 2b part 2 as built:** `outpost_rules/default.json` gains `wallAi` {`reserve` [1, 2, 2], `maxLevel` {`resource`
+2, `defense` 3}} (game balance; D-O54), in `tools/textgen/outposts.py`, the schema and `OutpostRulesDef.WallAi` with
+`reserve(level)` and `maxLevel(purpose)` (any other purpose 3). The part 1 comment in `tools/textgen/outposts.py` that
+labelled `wallPiecesPerDay` D-O48 now says D-O52. `OutpostRecord.wallTarget` (int, 0 = nothing started) is clamped to
+0..3 on load; the record version stays 1 and the save schema 2.
+
 ## 15. API and events
 
 Query (on `INationsApi`, names proposed): `outposts(String factionId)` (ids), `outpost(String settlementId)`
@@ -1189,6 +1234,11 @@ A re-plan is refused when part of the wall is built, and it restarts a running j
 for a simulated outpost <materials>; <k> of <n> pieces to build, about <d> days; defense rating then <r> without
 guards". Morale is `Settlement.morale`, readiness 1 and guards 0 (D-O53). Lang keys now 3,916.
 
+**Phase 2b part 2 as built:** the level line now ends "defense rating X with N guards". Guards are counted for an
+ABSTRACT outpost (D-O56) and are 0 for a real one until part 3; readiness comes from the record. While a level is under
+way, a new line "Being raised to <level>: k of n pieces built" shows, and the next-level cost line is not shown. The
+next level's rating uses the guards. Lang keys now 3,981.
+
 ## 18. Tests by phase
 
 | Spec GameTest (deliverable 6) | Phase | Also |
@@ -1209,6 +1259,13 @@ Unit tests for every formula and worked example in this document (3.2, 3.3, 3.4,
 pieces), `onlyTowerSlotsRiseToLevelThree`, `theStyleIsTheGovernmentsThenTheCulturesThenGeneric` (4 styles, all
 complete) and `aBlockedPlanHasNoLevelAndNothingToBuild`. Pure suite 563 of 563 (sandbox 2026-12-07). No GameTest in
 part 1: part 2's GameTest pastes the segments (R-O35, R-O36).
+
+**Phase 2b part 2 as built:** `WallDayTest` (6, 6 of 6): the raising rule (9 emeralds start no palisade, 10 do; the
+stone wall needs 50 on hand; a resource outpost stops at stone, a defense one adds towers), building from the outpost's
+stock then the parent's (21 of 31 pieces from 30 + 100 wood), the rating with guards (4.05; 2.48 with 3 guards and
+readiness 0.5), and `WorldSim` over 20 days (palisade started and finished in 16 days, `Settlement.defense` includes
+the rating). Pure suite all pass (sandbox 2026-12-07); CI pending. Still no GameTest: the GameTest that pastes the
+blueprints moved to part 3 with the work orders (R-O35, R-O36).
 
 ## 19. Rules check
 
