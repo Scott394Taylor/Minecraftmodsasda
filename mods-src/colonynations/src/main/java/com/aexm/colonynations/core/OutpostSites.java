@@ -51,16 +51,45 @@ public final class OutpostSites
         final String dimension;
         final long day;
         final boolean act;
-        final SiteSearch.Job search;
+        final AiSites.ContextBuilder builder;
+        final OutpostRulesDef.Sites params;
+        final SiteSearch.Terrain terrain;
+        final double works;
+        final double marshal;
+        /** Null until the builder has finished the context (R-O57: both are sliced). */
+        SiteSearch.Job search;
         long nanos;
 
-        Running(final String faction, final String dimension, final long day, final boolean act, final SiteSearch.Job search)
+        Running(final String faction, final String dimension, final long day, final boolean act, final AiSites.ContextBuilder builder,
+                final OutpostRulesDef.Sites params, final SiteSearch.Terrain terrain, final double works, final double marshal)
         {
             this.faction = faction;
             this.dimension = dimension;
             this.day = day;
             this.act = act;
-            this.search = search;
+            this.builder = builder;
+            this.params = params;
+            this.terrain = terrain;
+            this.works = works;
+            this.marshal = marshal;
+        }
+
+        /** Works until {@code deadline}: the context first, then the search; true when the search is done. */
+        boolean step(final long deadline)
+        {
+            if (search == null)
+            {
+                if (!builder.step(deadline))
+                {
+                    return false;
+                }
+                search = new SiteSearch.Job(params, terrain, builder.context(), works, marshal);
+                if (System.nanoTime() >= deadline)
+                {
+                    return false;
+                }
+            }
+            return search.step(deadline);
         }
     }
 
@@ -143,7 +172,7 @@ public final class OutpostSites
         {
             try
             {
-                if (job.search.step(deadline))
+                if (job.step(deadline))
                 {
                     job.nanos += System.nanoTime() - start;
                     finish(svc, job);
@@ -192,13 +221,8 @@ public final class OutpostSites
             remember(new Report(factionId, day, 0, 0, List.of(), null, 0, "no_territory"));
             return null;
         }
-        final SiteSearch.Context c = context(svc, n, capital.dimension, e, day);
-        return new Running(n.id, capital.dimension, day, act, new SiteSearch.Job(p, AiSites.terrain(e), c, AiSites.works(n), AiSites.marshal(n)));
-    }
-
-    static SiteSearch.Context context(final NationsService svc, final Nation n, final String dimension, final TerritoryEngine e, final long day)
-    {
-        return AiSites.context(svc.state(), svc.content(), n, dimension, e, Outposts.settings, day);
+        final AiSites.ContextBuilder b = new AiSites.ContextBuilder(state, svc.content(), n, capital.dimension, e, Outposts.settings, day);
+        return new Running(n.id, capital.dimension, day, act, b, p, AiSites.terrain(e), AiSites.works(n), AiSites.marshal(n));
     }
 
     /** 11.4: the best site that reaches minScore and passes design 3.1, at most {@code tries} of them, is founded. */
@@ -256,7 +280,7 @@ public final class OutpostSites
         {
             return null;
         }
-        r.search.step(Long.MAX_VALUE);
+        r.step(Long.MAX_VALUE);
         r.nanos = System.nanoTime() - start;
         finish(svc, r);
         return LAST.get(factionId);

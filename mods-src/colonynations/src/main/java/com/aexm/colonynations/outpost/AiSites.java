@@ -241,80 +241,149 @@ public final class AiSites
     /**
      * The faction's side of the search: homes, roads, needs, foreign territory read every 2 chunks within ringMax +
      * borderChunks of each home (a simplification: distances to it are within about 1 chunk, D-O85), and the cheap filter
-     * (3.1 rule 3 against foreign settlements, rule 4 on the hub chunk).
+     * (3.1 rule 3 against foreign settlements, rule 4 on the hub chunk). All at once; the server builds it in slices with
+     * {@link ContextBuilder}.
      */
     public static SiteSearch.Context context(final WorldState state, final Content content, final Nation n, final String dimension, final TerritoryEngine e,
                                              final Outposts.Settings set, final long day)
     {
-        final OutpostRulesDef rules = content.outpostRules();
-        final OutpostRulesDef.Sites p = rules.sites;
-        final List<SiteSearch.Home> rings = rings(state, n, dimension);
-        final List<SiteSearch.Home> homes = homes(state, content, n, dimension);
-        final Influence.FactionInput in = e.input(n.id);
-        final Set<Long> roads = in == null ? Set.of() : Set.copyOf(in.roads);
-        final int reach = p.ringMax + (int) Math.ceil(p.borderChunks);
-        final Map<String, List<int[]>> owned = new HashMap<>();
-        final Set<Long> seen = new HashSet<>();
-        for (final SiteSearch.Home h : rings)
+        final ContextBuilder b = new ContextBuilder(state, content, n, dimension, e, set, day);
+        b.step(Long.MAX_VALUE);
+        return b.context();
+    }
+
+    /**
+     * Builds {@link #context} in time slices (R-O57): the foreign-territory scan, about 3,000 owner reads per home, took
+     * about 1 ms in one piece. {@link #step} reads one row of the scan at a time and checks the clock after each row.
+     */
+    public static final class ContextBuilder
+    {
+        private final WorldState state;
+        private final OutpostRulesDef rules;
+        private final Nation n;
+        private final String dimension;
+        private final TerritoryEngine e;
+        private final Outposts.Settings set;
+        private final long day;
+        private final List<SiteSearch.Home> rings;
+        private final List<SiteSearch.Home> homes;
+        private final Set<Long> roads;
+        private final int reach;
+        private final Map<String, List<int[]>> owned = new HashMap<>();
+        private final Set<Long> seen = new HashSet<>();
+        private int ring;
+        private int dz;
+        private SiteSearch.Context result;
+
+        public ContextBuilder(final WorldState state, final Content content, final Nation n, final String dimension, final TerritoryEngine e,
+                              final Outposts.Settings set, final long day)
         {
-            for (int dz = -reach; dz <= reach; dz += 2)
+            this.state = state;
+            this.rules = content.outpostRules();
+            this.n = n;
+            this.dimension = dimension;
+            this.e = e;
+            this.set = set;
+            this.day = day;
+            this.rings = rings(state, n, dimension);
+            this.homes = homes(state, content, n, dimension);
+            final Influence.FactionInput in = e.input(n.id);
+            this.roads = in == null ? Set.of() : Set.copyOf(in.roads);
+            this.reach = rules.sites.ringMax + (int) Math.ceil(rules.sites.borderChunks);
+            this.dz = -reach;
+        }
+
+        /** Works until {@code deadline} (System.nanoTime); true when the context is ready. */
+        public boolean step(final long deadline)
+        {
+            while (result == null)
             {
-                for (int dx = -reach; dx <= reach; dx += 2)
+                if (ring >= rings.size())
                 {
-                    final int x = Math.floorDiv(h.chunkX() + dx, 2) * 2;
-                    final int z = Math.floorDiv(h.chunkZ() + dz, 2) * 2;
-                    if (!seen.add(Grid.key(x, z)))
-                    {
-                        continue;
-                    }
-                    final String owner = e.map.ownerAt(x, z);
-                    if (owner != null && !owner.equals(n.id))
-                    {
-                        owned.computeIfAbsent(owner, k -> new ArrayList<>()).add(new int[] {x, z});
-                    }
+                    result = finish();
+                    break;
+                }
+                row(rings.get(ring), dz);
+                dz += 2;
+                if (dz > reach)
+                {
+                    dz = -reach;
+                    ring++;
+                }
+                if (System.nanoTime() >= deadline)
+                {
+                    break;
+                }
+            }
+            return result != null;
+        }
+
+        public SiteSearch.Context context()
+        {
+            return result;
+        }
+
+        private void row(final SiteSearch.Home h, final int rowDz)
+        {
+            for (int dx = -reach; dx <= reach; dx += 2)
+            {
+                final int x = Math.floorDiv(h.chunkX() + dx, 2) * 2;
+                final int z = Math.floorDiv(h.chunkZ() + rowDz, 2) * 2;
+                if (!seen.add(Grid.key(x, z)))
+                {
+                    continue;
+                }
+                final String owner = e.map.ownerAt(x, z);
+                if (owner != null && !owner.equals(n.id))
+                {
+                    owned.computeIfAbsent(owner, k -> new ArrayList<>()).add(new int[] {x, z});
                 }
             }
         }
-        final List<SiteSearch.Foreign> foreign = new ArrayList<>();
-        for (final Map.Entry<String, List<int[]>> en : new java.util.TreeMap<>(owned).entrySet())
+
+        private SiteSearch.Context finish()
         {
-            final Nation f = state.nation(en.getKey());
-            if (f == null || f.ended())
+            final List<SiteSearch.Foreign> foreign = new ArrayList<>();
+            for (final Map.Entry<String, List<int[]>> en : new TreeMap<>(owned).entrySet())
             {
-                continue;
-            }
-            final int[] xs = new int[en.getValue().size()];
-            final int[] zs = new int[xs.length];
-            for (int i = 0; i < xs.length; i++)
-            {
-                xs[i] = en.getValue().get(i)[0];
-                zs[i] = en.getValue().get(i)[1];
-            }
-            foreign.add(new SiteSearch.Foreign(f.id, rel(state, n.id, f.id, day), xs, zs));
-        }
-        final List<int[]> others = new ArrayList<>();
-        for (final Settlement s : state.settlements.values())
-        {
-            if (!n.id.equals(s.nation) && s.state != SettlementState.RUIN && dimension.equals(s.dimension))
-            {
-                others.add(new int[] {s.x >> 4, s.z >> 4});
-            }
-        }
-        final double minForeign = set.minForeignChunks();
-        final SiteSearch.Filter filter = (x, z) -> {
-            for (final int[] o : others)
-            {
-                final double dx = o[0] - x;
-                final double dz = o[1] - z;
-                if (dx * dx + dz * dz < minForeign * minForeign)
+                final Nation f = state.nation(en.getKey());
+                if (f == null || f.ended())
                 {
-                    return false;
+                    continue;
+                }
+                final int[] xs = new int[en.getValue().size()];
+                final int[] zs = new int[xs.length];
+                for (int i = 0; i < xs.length; i++)
+                {
+                    xs[i] = en.getValue().get(i)[0];
+                    zs[i] = en.getValue().get(i)[1];
+                }
+                foreign.add(new SiteSearch.Foreign(f.id, rel(state, n.id, f.id, day), xs, zs));
+            }
+            final List<int[]> others = new ArrayList<>();
+            for (final Settlement s : state.settlements.values())
+            {
+                if (!n.id.equals(s.nation) && s.state != SettlementState.RUIN && dimension.equals(s.dimension))
+                {
+                    others.add(new int[] {s.x >> 4, s.z >> 4});
                 }
             }
-            final String owner = e.map.ownerAt(x, z);
-            return owner == null || owner.equals(n.id) || e.map.contested(x, z) || Outposts.mayEnter(state, rules, n.id, owner, day);
-        };
-        return new SiteSearch.Context(rings, homes, roads, need(state, n), foreign, Math.max(0, set.footprintChunks()), filter);
+            final double minForeign = set.minForeignChunks();
+            final SiteSearch.Filter filter = (x, z) -> {
+                for (final int[] o : others)
+                {
+                    final double ddx = o[0] - x;
+                    final double ddz = o[1] - z;
+                    if (ddx * ddx + ddz * ddz < minForeign * minForeign)
+                    {
+                        return false;
+                    }
+                }
+                final String owner = e.map.ownerAt(x, z);
+                return owner == null || owner.equals(n.id) || e.map.contested(x, z) || Outposts.mayEnter(state, rules, n.id, owner, day);
+            };
+            return new SiteSearch.Context(rings, homes, roads, need(state, n), foreign, Math.max(0, set.footprintChunks()), filter);
+        }
     }
 
     /** One founding try: the checks and the outpost (null when refused). */

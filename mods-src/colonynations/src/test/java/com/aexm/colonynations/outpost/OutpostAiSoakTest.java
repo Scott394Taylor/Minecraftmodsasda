@@ -206,18 +206,26 @@ class OutpostAiSoakTest
                     outcomes.merge(tier.get(n.id) + ":roll", 1, Integer::sum);
                     continue;
                 }
-                final SiteSearch.Context c = AiSites.context(state, content, n, DIM, engine, set, day);
-                final SiteSearch.Job job = new SiteSearch.Job(p, AiSites.terrain(engine), c, AiSites.works(n), AiSites.marshal(n));
+                // As core/OutpostSites does (R-O57): the context build and the search share the same slices.
+                final long s0 = System.nanoTime();
+                final AiSites.ContextBuilder builder = new AiSites.ContextBuilder(state, content, n, DIM, engine, set, day);
+                SiteSearch.Job job = null;
                 long spent = 0;
                 boolean done = false;
+                long t0 = s0;
                 while (!done)
                 {
-                    final long t0 = System.nanoTime();
-                    done = job.step(t0 + SLICE_NANOS);
+                    final long deadline = t0 + SLICE_NANOS;
+                    if (job == null && builder.step(deadline))
+                    {
+                        job = new SiteSearch.Job(p, AiSites.terrain(engine), builder.context(), AiSites.works(n), AiSites.marshal(n));
+                    }
+                    done = job != null && System.nanoTime() < deadline && job.step(deadline);
                     final long dt = System.nanoTime() - t0;
                     spent += dt;
                     worstSlice = Math.max(worstSlice, dt);
                     slices++;
+                    t0 = System.nanoTime();
                 }
                 searches++;
                 scored += job.scored();

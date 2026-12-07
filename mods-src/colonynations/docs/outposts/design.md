@@ -1283,6 +1283,10 @@ version 0.79.0-outposts4 for all of Phase 4. CI pending.
   worst slice was 1.97 ms against the 200 microsecond budget before the change; after it, 1.08 ms worst (first, cold
   run) and 0.245 ms in a warm run. With equal means: 47 searches, 2,774 sites scored, mean search 0.62 ms, worst search
   5.9 ms, worst slice 1.08 ms.
+- R-O57 fix: the site-search context (foreign-territory scan around each home) is built by `AiSites.ContextBuilder`, one
+  scan row per step with a clock check after each row, in the same slices as the search; `AiSites.context` remains as
+  the one-shot form. Before, `OutpostSites.start()` built it whole on the first tick (GameTest worst tick 3.086 ms on
+  commit 3996dd1). The soak now slices it too; slice times are in R-O57.
 - Soak `OutpostAiSoakTest` (pure, 3 tests): 24 AI factions, 4 each of military_order_state, sapa_empire and sultanate
   (tier high, founding 1.25) and of shogunate, clan_chiefdom and pharaonic_throne (low_consolidating, 0.75), valeborn
   culture, capitals 3,000 blocks apart, no goals (foundingReach printed: 1.25 and 0.75), 120 days, synthetic terrain
