@@ -846,7 +846,7 @@ paths:
   Hall (blocks `colonynations:blockhut<hut>`, block entities and buildings `colonynations:cn_<hut>`, max level 5, one
   worker module each, jobs steward, herald, treasurer, factor, artisan, host sharing `JobCapital` and a minimal AI;
   game choices D-C40). Pure `capital/CapitalHuts` (names, paths, forms, packs, workers, `check`/`standing`). Placement
-  only in the placing member's player-faction capital, one of each, through `AbstractBlockHut#canPlaceAt` (build tool,
+  only in the placing member's player-faction capital, never in an outpost (D-C43), one of each, through `AbstractBlockHut#canPlaceAt` (build tool,
   hand placement, reactivation; D-C38, D-C41); `requestUpgrade` refused outside the capital; take-down net on
   `BuildingAddedModEvent` (`core/CapitalHutKeeper`, D-C39); build tool greying from a small optional payload
   (`network/CapitalHutPayload`, `ui/CapitalHutClient`, D-C42); config `capitals.capitalHuts`. `gen_capitals.py` now

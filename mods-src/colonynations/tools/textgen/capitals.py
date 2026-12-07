@@ -102,6 +102,7 @@ LANG = {
     "colonynations.capital.place.not_settlement": "Capital huts can only be placed in a colony of a player faction.",
     "colonynations.capital.place.not_member": "Capital huts can only be placed in your own faction's capital.",
     "colonynations.capital.place.not_capital": "Capital huts can only be placed in your faction's capital, not in its other settlements.",
+    "colonynations.capital.place.outpost": "Your capital is an outpost; capital huts need a full settlement as capital.",
     "colonynations.capital.place.duplicate": "Your capital already has this hut; it can have one of each.",
     "colonynations.capital.place.only_capital": "Only in your capital",
     "colonynations.capital.place.taken_down": "%1$s was taken down: %2$s The hut item was given back.",

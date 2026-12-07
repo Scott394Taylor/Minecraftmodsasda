@@ -58,6 +58,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | D-C40 | The jobs' skills, stock models, hut block models, recipes and generic names are game choices with no historical claim | Reading | design 15.7 |
 | D-C41 | Hand placement needs no `getStateForPlacement` override: a survival right-click placement goes through `canPlaceAt` (MineColonies `EventHandler.java:582`, `:638`); creative ones are caught by the net | Reading (answers GT 6's `UNVERIFIED` item) | design 6.3, 15.7 |
 | D-C42 | Build-tool greying uses the capital colony the server last sent (every 200 ticks when it changed); until one arrives nothing is greyed, and the server decides in every case | Reading | design 15.7 |
+| D-C43 | No capital hut in an outpost, even one that became the capital (R-C24): refused up front (`outpost`) and taken down by the net. The Outposts hut list has no capital hut, so its own take-down would remove one anyway; whichever take-down runs first removes the building (`AbstractBuilding#destroy` -> `RegisteredStructureManager#removeBuilding`, `AbstractBuilding.java:404`, `RegisteredStructureManager.java:618`), the other then finds no building, so one hut item comes back (raised by the Outposts thread) | Reading | design 15.7 |
 
 ---
 

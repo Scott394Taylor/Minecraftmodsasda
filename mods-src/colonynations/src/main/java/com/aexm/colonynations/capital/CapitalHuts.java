@@ -2,6 +2,7 @@ package com.aexm.colonynations.capital;
 
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.PlayerNations;
+import com.aexm.colonynations.outpost.Outposts;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
@@ -191,6 +192,7 @@ public final class CapitalHuts
         NOT_SETTLEMENT,
         NOT_MEMBER,
         NOT_CAPITAL,
+        OUTPOST,
         DUPLICATE;
 
         public String key()
@@ -201,8 +203,9 @@ public final class CapitalHuts
 
     /**
      * Design 6.3: may player {@code uuid} have capital hut {@code hut} in the colony {@code colonyId} of {@code dimension}?
-     * It must be a Colony Nations settlement of a player faction the player belongs to, that faction's capital, and have
-     * no such hut yet ({@code existing} = the capital huts already in the colony, by hut id; one of each). Reads only.
+     * It must be a Colony Nations settlement of a player faction the player belongs to, that faction's capital but not an
+     * outpost (an outpost capital keeps its role, R-C24, and the Outposts hut list has no capital hut), and have no
+     * such hut yet ({@code existing} = the capital huts already in the colony, by hut id; one of each). Reads only.
      */
     public static Refusal check(final WorldState state, final boolean on, final String dimension, final int colonyId,
                                 final String uuid, final String hut, final Set<String> existing)
@@ -224,6 +227,10 @@ public final class CapitalHuts
         if (!s.id.equals(n.capital))
         {
             return Refusal.NOT_CAPITAL;
+        }
+        if (Outposts.isOutpost(s))
+        {
+            return Refusal.OUTPOST;
         }
         if (existing != null && existing.contains(hut))
         {
@@ -253,6 +260,10 @@ public final class CapitalHuts
         {
             return Refusal.NOT_MEMBER;
         }
-        return s.id.equals(n.capital) ? Refusal.OK : Refusal.NOT_CAPITAL;
+        if (!s.id.equals(n.capital))
+        {
+            return Refusal.NOT_CAPITAL;
+        }
+        return Outposts.isOutpost(s) ? Refusal.OUTPOST : Refusal.OK;
     }
 }

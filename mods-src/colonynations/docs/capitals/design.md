@@ -1066,7 +1066,7 @@ thread is told first). Part 1 changes no number of any other module.
   (R-C48).
 - **Placement** (6.3). `BlockHutCapital#canPlaceAt` -> `core/CapitalHutKeeper.mayPlace` -> pure `CapitalHuts.check`:
   the colony at the position must be a Colony Nations settlement (not a ruin) of a player faction (not AI, not ended)
-  that the placing player belongs to, at any rank, it must be that faction's capital, and it must not have that hut yet
+  that the placing player belongs to, at any rank, it must be that faction's capital and not an outpost (D-C43), and it must not have that hut yet
   (one of each; the building at the same position does not count, for MineColonies' reactivation). MineColonies'
   own `PLACE_HUTS` permission is checked before (D-C38). The refusal is told to the player
   (`colonynations.capital.place.<reason>`). `canPlaceAt` is reached from the build tool's survival placement
@@ -1078,7 +1078,7 @@ thread is told first). Part 1 changes no number of any other module.
   (`AbstractBlockHut.java:227`); a hut inside a pasted blueprint never asks it.
 - **Take-down net.** `CapitalHutKeeper` hears `BuildingAddedModEvent` (`RegisteredStructureManager.java:610`, posted
   only for a new building, never at load) for a capital hut and checks it one tick later: `CapitalHuts.standing` (the
-  colony is its player faction's capital) and no second hut of the kind. Otherwise the building is taken down as
+  colony is its player faction's capital and not an outpost) and no second hut of the kind. Otherwise the building is taken down as
   Outposts takes down a fourth hut (`IBuilding#destroy()`, block removed, a fresh hut item to the nearest colony member
   within 64 blocks or dropped, message `colonynations.capital.place.taken_down`, log line). Huts already standing when
   a capital moves stay (4.5) and are not upgraded (D-C39). Nothing is taken down while the huts are switched off.

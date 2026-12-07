@@ -3,6 +3,7 @@ package com.aexm.colonynations.capital;
 import com.aexm.colonynations.faction.FactionRank;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.NationKind;
+import com.aexm.colonynations.outpost.Outposts;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
@@ -176,6 +177,11 @@ class CapitalHutsTest
         town.state = SettlementState.REAL;
         p.endedDay = 5;
         assertEquals(CapitalHuts.Refusal.NOT_MEMBER, CapitalHuts.standing(st, true, DIM, 8));
+        // an outpost that became the capital (R-C24) takes none: Outposts' hut list has no capital hut
+        town.kind = Outposts.KIND;
+        p.endedDay = -1;
+        assertEquals(CapitalHuts.Refusal.OUTPOST, CapitalHuts.check(st, true, DIM, 8, "u1", h, Set.of()));
+        assertEquals(CapitalHuts.Refusal.OUTPOST, CapitalHuts.standing(st, true, DIM, 8));
         assertEquals("colonynations.capital.place.not_capital", CapitalHuts.Refusal.NOT_CAPITAL.key());
         assertNotNull(cap);
     }
