@@ -1270,7 +1270,7 @@ Lang keys 4,345. `SiteSearchTest` (6); pure suite 742 of 742 (sandbox 2026-12-07
 (Phase 4 part 2, R-O53). Flat featureless land scores below 0.40, so AI factions found no outposts there (R-O52).
 
 **Phase 4 part 2 as built:** the soak and the in-game test of the server path (D-O88, D-O89). Same PR #95 as part 1;
-version 0.78.0-outposts4 for all of Phase 4. CI pending.
+version 0.79.0-outposts4 for all of Phase 4. CI pending.
 
 - Pure `outpost/AiSites` gains `terrain(TerritoryEngine)` and `context(state, content, n, dimension, engine, settings,
   day)`, both moved from `core/OutpostSites`, and `attempt(state, sites, ranked, dimension, terrain, Founder)` with

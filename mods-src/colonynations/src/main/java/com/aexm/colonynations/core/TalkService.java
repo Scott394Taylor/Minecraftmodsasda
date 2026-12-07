@@ -724,6 +724,21 @@ public final class TalkService
             com.aexm.colonynations.economy.treasury.MoneyLedger.credit(st, purse, q.amount, quest, day, "tribute");
             service.markDirty();
         }
+        else if (kind == Quest.Kind.TRIBUTE)
+        {
+            // Emerald Economy Phase 2a part 2 (design 3.3): a tribute in goods (only with the economy off, or a legacy
+            // currency item) reaches the town's stock when it is a trade good.
+            for (final com.aexm.colonynations.data.TradeGoodDef g : service.content().tradeGoods.values())
+            {
+                final com.aexm.colonynations.settlement.Resource res = com.aexm.colonynations.settlement.Resource.byId(g.resource);
+                if (res != null && g.item != null && item(g.item) == wanted)
+                {
+                    com.aexm.colonynations.trade.Market.received(s, res, (double) q.amount / Math.max(1, g.perUnit));
+                    service.markDirty();
+                    break;
+                }
+            }
+        }
         else if (kind != Quest.Kind.TRIBUTE && reward > 0)
         {
             final double paid = com.aexm.colonynations.economy.treasury.MoneyLedger.transferUpTo(st, purse,

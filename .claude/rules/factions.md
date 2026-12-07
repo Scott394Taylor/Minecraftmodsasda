@@ -773,7 +773,7 @@ paths:
   merging main (sandbox 2026-12-07). D-O78 (no `OutpostViewPayload`; the page reuses `NationsViewPayload`), D-O79 (no
   charter or abandon buttons until 5a), D-O80 (food sent is an upper bound), D-O81 (influence line in cost units);
   R-O50 (window unseen in game; in-game check design 18.1 step 10), R-O51 (bookmark up to 10 s late; at most 256).
-- Outposts Phase 4 part 1 (0.78.0-outposts4, one version for all of Phase 4, PR #95, open, CI pending (GitHub Actions
+- Outposts Phase 4 part 1 (0.79.0-outposts4, one version for all of Phase 4, PR #95, open, CI pending (GitHub Actions
   was blocked by a billing problem from 2026-12-07 ~17:35 UTC until the repository went public at ~18:03 UTC); branch
   `claude/project-thread-y3grm8`, commits 9689c2b feature and 67db326 (a `start()` failure is logged, not thrown), docs
   48ba2d8, merge 37c4cb5 of main 0.75.0 (Capitals PR #92, merge 1fb3206); the number may change at merge, because
@@ -808,7 +808,7 @@ paths:
   D-O85 (slope per chunk centre / 16; border sampled every 2 chunks), D-O87 (AI outposts need the Territory module);
   R-O52 (flat featureless land scores about 0.24, no AI outposts there), R-O53 (server path not tested in game until
   part 2; kill switch `outposts.aiFounding = false`), R-O54 (reports memory only).
-- Outposts Phase 4 part 2 (same PR #95, 0.78.0-outposts4, CI pending; commit c52c69e): soak and in-game
+- Outposts Phase 4 part 2 (same PR #95, 0.79.0-outposts4, CI pending; commit c52c69e): soak and in-game
   site search test; as-built notes in outposts design 11 and 18. Pure `outpost/AiSites` gains `terrain(TerritoryEngine)`
   and `context(state, content, n, dimension, engine, settings, day)` (both moved from `core/OutpostSites`) and
   `attempt(state, sites, ranked, dimension, terrain, Founder)` with records `Tried(check, outpost)`, `Attempt(outpost,
@@ -871,6 +871,13 @@ paths:
   hut can replace it with `EconomyService.setTreasuryStorage`). `Treasury.wealth` (count for players) feeds the
   tribute shares; `Treasury.funds` unchanged. Currency is always the emerald while `economy.enabled`. Faction panel
   Economy tab and Trade Post coins moved to Phase 2a.
+- Emerald Economy (spec 06) Phase 2a (0.78.0-economy2a, design 20.3): `exchange_modes/` for the 13 governments (each
+  field cites Historical Basis section 19 or says UNVERIFIED; `tools/validate_data.py` economy_checks), the shared
+  valuation table `valuations/` (D-E15: a resource unit = 16 of its reference item, so joint projects cost the same),
+  `price_rules/`, `economy/barter` (fair barter within 10%, 2% for Jarldom's weighed emeralds), the 30-day reform
+  transition of the coin share with a Stability cost, barter at the Town Hall market when both factions' modes barter,
+  the Faction panel's sixth tab "Economy", plunder delivered to a player's faction. `no_internal_market` moves to 2b and
+  `ration_economy` to 4b (D-E17). Next: Phase 2b (Market hut, prices).
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,

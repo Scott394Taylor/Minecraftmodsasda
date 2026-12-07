@@ -1,0 +1,28 @@
+{
+  "mode": "rations",
+  "coinShare": {
+    "hamlet": 0,
+    "village": 0,
+    "town": 0,
+    "city": 0
+  },
+  "mint": false,
+  "wages": "rations",
+  "tax": [
+    "kind",
+    "labour"
+  ],
+  "storehouse": true,
+  "priceRules": false,
+  "foreignCitizenTrade": false,
+  "localBarter": true,
+  "basis": {
+    "mode": "basis-economy X7 X8",
+    "mint": "basis-economy X6",
+    "wages": "basis-economy X8",
+    "tax": "basis-economy S4",
+    "storehouse": "basis-economy X9",
+    "priceRules": "UNVERIFIED",
+    "foreignCitizenTrade": "basis-economy S3"
+  }
+}

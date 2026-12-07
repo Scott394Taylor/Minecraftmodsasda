@@ -49,6 +49,26 @@ public final class EconomyRecord
     /** Per player faction: its emeralds as last counted (only ever counted where the chunks were already loaded). */
     public Map<String, PlayerCount> counts = new LinkedHashMap<>();
 
+    // Phase 2a (design 7.4): exchange modes
+    /** Per faction id: the government its mode was last read for, and a reform transition while one runs. */
+    public Map<String, ModeState> modes = new LinkedHashMap<>();
+
+    /** A faction's exchange-mode state: the government seen at the last dawn and the transition it started. */
+    public static final class ModeState
+    {
+        public String government;
+        /** The government before the reform, or null when no transition runs. */
+        public String from;
+        /** Coin shares by tier (hamlet, village, town, city) when the transition started. */
+        public double[] fromShare;
+        public long start = -1;
+
+        public boolean transition()
+        {
+            return from != null && fromShare != null && fromShare.length == 4 && start >= 0;
+        }
+    }
+
     /** One count of a player faction's physical treasury. */
     public static final class PlayerCount
     {
@@ -113,5 +133,7 @@ public final class EconomyRecord
         if (payouts == null) payouts = new LinkedHashMap<>();
         if (counts == null) counts = new LinkedHashMap<>();
         counts.values().removeIf(java.util.Objects::isNull);
+        if (modes == null) modes = new LinkedHashMap<>();
+        modes.values().removeIf(m -> m == null || m.government == null);
     }
 }
