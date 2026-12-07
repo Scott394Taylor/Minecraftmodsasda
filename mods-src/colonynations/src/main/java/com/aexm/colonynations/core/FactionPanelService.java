@@ -478,7 +478,8 @@ public final class FactionPanelService
         final int pop = FactionDirectory.population(state, n);
         rows.add(Row.line(Component.translatable("colonynations.panel.stat_population", mine ? Component.literal(String.valueOf(pop))
             : Component.translatable("colonynations.panel.about", String.valueOf(FactionDirectory.shownPopulation(pop, false))))));
-        rows.add(Row.line(Component.translatable("colonynations.panel.stat_settlements", String.valueOf(Factions.holdings(state, n).size()), "0")));
+        rows.add(Row.line(Component.translatable("colonynations.panel.stat_settlements", String.valueOf(Factions.holdings(state, n).size()),
+            String.valueOf(com.aexm.colonynations.outpost.Outposts.outposts(state, n).size()))));
         rows.add(Row.line(Component.translatable("colonynations.panel.stat_territory", unknown())));
         rows.add(Row.line(Component.translatable("colonynations.panel.stat_treasury", unknown())));
         if (!mine)

@@ -105,6 +105,7 @@ public final class NationsService
         OutpostColonies.clear();
         OutpostWalls.clear();
         OutpostWallWorks.clear();
+        com.aexm.colonynations.outpost.Pressure.clear();
         com.aexm.colonynations.religion.Religion.reset();
         com.aexm.colonynations.capital.Capitals.reset();
         com.aexm.colonynations.war.Cession.reset();
@@ -285,7 +286,7 @@ public final class NationsService
         }
 
         // Outposts (spec 05): the config's caps and founding numbers for the pure rules
-        OutpostService.applySettings();
+        OutpostService.applySettings(this);
         // Emerald Economy (spec 06): the config's settings for the ledger and bankruptcy
         EconomyService.applySettings();
         ReligionService.applySettings(this);

@@ -17,6 +17,8 @@ public final class OutpostRulesDef
     public Settlers settlers = new Settlers();
     public Materials materials = new Materials();
     public Supply supply = new Supply();
+    /** Phase 3b (design 10.1 to 10.3): the outposts' effects on territory, threat and war. */
+    public Effects effects = new Effects();
     /** Treaties with a territory's owner that let a faction found an outpost there (design 3.1 rule 4; D-O11). */
     public List<String> treatiesAllow = new ArrayList<>(List.of("alliance", "vassal_treaty"));
     /** Wall cell (segment module) in blocks (design 7.1); the 80-block footprint holds 80 / wallCell cells a side. */
@@ -68,6 +70,19 @@ public final class OutpostRulesDef
      * Supply (design section 8): {@code start} days of food the settlers bring (Phase 1a); the daily rule of 8.2 (Phase 3).
      * All numbers are game balance (design 8.3).
      */
+    /** Design 10.1 to 10.3; game balance. */
+    public static final class Effects
+    {
+        /** Territory influence strength of an outpost = influence x the faction's drive strength (10.1, "fixed smaller strength"). */
+        public double influence = 0.8;
+        /** Territory off: an outpost within this many chunks of one of a faction's settlements is near it (10.2). */
+        public double fallbackChunks = 30;
+        /** An outpost within this many chunks of the defender's nearest settlement stages the attacker's war (10.3). */
+        public double stagingChunks = 30;
+        /** Engagement interval x this while a war is staged (10.3): round(5 x 0.75) = 4 days. */
+        public double stagingFactor = 0.75;
+    }
+
     public static final class Supply
     {
         public double start = 5;
@@ -158,6 +173,11 @@ public final class OutpostRulesDef
         if (settlers == null) settlers = new Settlers();
         if (materials == null) materials = new Materials();
         if (supply == null) supply = new Supply();
+        if (effects == null) effects = new Effects();
+        effects.influence = Math.max(0, effects.influence);
+        effects.fallbackChunks = Math.max(0, effects.fallbackChunks);
+        effects.stagingChunks = Math.max(0, effects.stagingChunks);
+        effects.stagingFactor = Math.max(0.1, Math.min(1, effects.stagingFactor));
         if (treatiesAllow == null) treatiesAllow = new ArrayList<>();
         settlers.parentKeeps = Math.max(0, settlers.parentKeeps);
         supply.start = Math.max(0, supply.start);
