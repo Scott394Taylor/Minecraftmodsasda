@@ -75,5 +75,10 @@
   "captiveExits": [
     "ransom",
     "exchange"
-  ]
+  ],
+  "capitalLoss": {
+    "band": "high",
+    "basis": "basis-sultanate S9",
+    "fit": "partial"
+  }
 }

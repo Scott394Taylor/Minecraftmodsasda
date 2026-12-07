@@ -167,6 +167,40 @@
         ]
       },
       "description": "Government Phase 7: how captives held by a government without captive labour leave (release is always possible)"
+    },
+    "capitalLoss": {
+      "type": "object",
+      "properties": {
+        "band": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "high",
+            "severe"
+          ]
+        },
+        "basis": {
+          "type": "string",
+          "pattern": "^basis-[a-z_-]+( [A-Z][0-9]+)+$"
+        },
+        "fit": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "partial",
+            "game_reading",
+            "game_rule"
+          ]
+        }
+      },
+      "required": [
+        "band",
+        "basis",
+        "fit"
+      ],
+      "additionalProperties": false,
+      "description": "Capitals (spec 08 section 1.3): the capital-loss shock band and its basis in Historical Basis section 21.14"
     }
   },
   "required": [

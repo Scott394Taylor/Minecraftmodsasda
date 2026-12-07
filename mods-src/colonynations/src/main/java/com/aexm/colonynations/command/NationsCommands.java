@@ -191,6 +191,7 @@ public final class NationsCommands
         root.then(OutpostCommands.node());
         root.then(EconomyCommands.node());
         root.then(ReligionCommands.node());
+        root.then(CapitalCommands.node());
         event.getDispatcher().register(root);
     }
 

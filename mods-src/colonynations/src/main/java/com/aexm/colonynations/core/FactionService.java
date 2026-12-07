@@ -336,6 +336,9 @@ public final class FactionService
                 case SETTLEMENT_LEFT -> NeoForge.EVENT_BUS.post(new SettlementFactionEvent(c.other(), c.faction(), false));
                 case CAPITAL_CHANGED -> NeoForge.EVENT_BUS.post(new CapitalChangedEvent(c.faction(), c.who(), c.other()));
             }
+            // Capitals (spec 08): the record, loss cause, shock, succession and news of a capital change (design 4), after
+            // the faction event, so CapitalChangedEvent comes before CapitalLostEvent and CapitalTransferredEvent.
+            CapitalService.onChange(service, c);
         }
         if (!changes.isEmpty())
         {

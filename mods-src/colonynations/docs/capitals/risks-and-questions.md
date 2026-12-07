@@ -40,6 +40,8 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | D-C22 | The Great Temple's building class extends the Religion module's temple building and uses its clergy job, so its clergy count for devotion; Capitals reads religion only through `INationsApi` (agreed with the Religion thread, 2026-12-07) | Agreed | design 7.1, 13 |
 | D-C23 | Leader capture is abstract: losing the capital by capture (or the leader leaving) counts as the leader captured and runs succession; destruction or abandonment moves the leader. No leader entity, no leader death | Reading | design 4.2, 4.4 |
 | D-C24 | Capital status does not return by itself when a lost capital is liberated (`capitals.liberationReturns` false). Alternative in Q-C6 | Reading | design 4.2 |
+| D-C25 | Loss cause `LEFT` (not `CAPTURED`) when the old capital is now held by a player faction its owner belongs to: leaving, joining another faction and grouping are membership moves, not captures, so they never run succession | Reading | design 15.1 |
+| D-C26 | The shock band's citation anchor is `basis-capitals-shock` (HB 21.14) plus that government's C ids, or the government's own `basis-<gov> S<n>`; the validator checks the band against the HB 21.14 row | Reading | design 15.1 |
 
 ---
 
@@ -86,14 +88,14 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | Id | Risk | Mitigation |
 |---|---|---|
 | R-C17 | No public hook found for effects inside a real colony's MineColonies internals (guard training speed, crop yields) | core-building effects apply to faction values and simulated towns; real-colony effects only when a public hook is found |
-| R-C18 | Player settlements are recorded as Hamlets and their population syncs only in war against players, so the transfer order ranks them by distance | Phase 1 daily tier and population sync from `IColony` (D-C8) |
+| R-C18 | Player settlements are recorded as Hamlets and their population syncs only in war against players, so the transfer order ranks them by distance | Built in Phase 1 part 1: daily tier, population and building sync from `IColony` (D-C8; `capitals.syncPlayerSettlements`). Side effect: territory influence of player factions now follows their real colonies |
 | R-C19 | No Xaero waypoint API is used, so "clickable to the new capital" opens the Faction panel, not a map waypoint | as built; a waypoint needs a new decision (Mixin rule) |
 | R-C20 | Today capture never moves the capital; Phase 1 makes the capital lost on capture (spec 1.2). For a player faction that only happens in war against players, which is off by default (D-G15) | as specified; Q-C6 covers liberation |
 | R-C21 | The spec's strict order means connectivity and cost distance decide only on exact ties of tier and population, which are rare | as specified (spec order); a banded comparison would be a new decision |
-| R-C22 | Village and town templates start below their tier's minimum population (8 < 10, 18 < 25) and hold the tier only through hysteresis: a capital can drop a tier after one bad day, and a missing `city` template silently falls back to the hamlet one | Phase 1 adds a capital tier floor check and a `city` template guard (no new random draw) |
+| R-C22 | Village and town templates start below their tier's minimum population (8 < 10, 18 < 25) and hold the tier only through hysteresis: a capital can drop a tier after one bad day, and a missing `city` template silently falls back to the hamlet one | `city` template guard built in Phase 1 part 1 (nearest lower tier's template, no new random draw); the capital tier floor is deferred |
 | R-C23 | A player faction's government reads the capital colony's Town Hall level and council seats, so a capital change moves the government's footing | the selection window warns; transfer news says so |
-| R-C24 | An outpost that becomes capital keeps role `outpost` and never gets the capital bonus | Phase 1 gives a capital outpost the capital role while it is capital (message the Outposts thread first) |
-| R-C25 | Two different AI "Town Hall levels" exist (from the capital's tier, and from its Town Hall building on the government screen) | Phase 1 picks one for capital rules and notes the other |
+| R-C24 | An outpost that becomes capital keeps role `outpost` and never gets the capital bonus | Resolved with the Outposts thread (2026-12-07): no capital-role guard, because `Outposts.refresh` rebuilds the role from the outpost record. An outpost capital stays an outpost and gets no growth bonus; a promotion rule may come later |
+| R-C25 | Two different AI "Town Hall levels" exist (from the capital's tier, and from its Town Hall building on the government screen) | Phase 1 part 1: capital rules use the simulated tier (`Settlement.tier`); the government screen's Town Hall level is unchanged |
 | R-C26 | `Settlement.buildQueue` and `Settlement.leaderName` are never read; the panel's "Founded on day N" is the faction's founding day | the growth priority is new code; the panel shows the capital's own designation day |
 | R-C27 | CI validates the data but never reruns the generators, so generator drift is caught only by review | Capitals' generators get a CI `--check` like Colony Freight's blueprints |
 
@@ -122,4 +124,4 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | Id | Risk | Mitigation |
 |---|---|---|
 | R-C38 | Spec 06 (Treasury, mint, upkeep) and spec 07 (temple building, pilgrimage hook) are being built in parallel threads | touch points named in design 13; message the owning thread before a shared change; Phase 5 reads whatever is on `main` |
-| R-C39 | `Factions.nextCapital` carries the Outposts rule (D-O19) | message the Outposts thread before changing it (agreed) |
+| R-C39 | `Factions.nextCapital` carries the Outposts rule (D-O19) | message the Outposts thread before changing it (agreed). Phase 1 part 1 changed it after the Outposts thread agreed (2026-12-07): same signature, outposts still last |

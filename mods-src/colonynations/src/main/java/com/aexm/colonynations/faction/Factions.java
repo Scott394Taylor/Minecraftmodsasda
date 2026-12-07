@@ -620,14 +620,16 @@ public final class Factions
     }
 
     /**
-     * Spec 08 section 1.3 order: highest tier, then highest population, then (connectivity: spec 02 Phase 3, not yet
-     * computed, so skipped) shortest distance to the old capital, then the oldest settlement, then id. Outposts (spec 05)
-     * are passed over while the faction still holds a full settlement (docs/outposts/design.md section 10.5).
+     * Spec 08 section 1.3 order (docs/capitals/design.md 4.3, D-C8): highest tier, then highest population, then highest
+     * connectivity (spec 02's network, last measured; -1 = never measured ranks lowest), then the shortest cost distance
+     * to the old capital (computed only for candidates still tied; {@code Capitals.costDistance}, straight chunks x the
+     * cheapest terrain cost as fallback), then the oldest settlement, then id. Outposts (spec 05) are passed over while
+     * the faction still holds a full settlement (docs/outposts/design.md section 10.5, D-O19).
      */
     public static Settlement nextCapital(final WorldState state, final Nation n, final Settlement old)
     {
-        Settlement best = null;
-        Settlement bestOutpost = null;
+        final List<Settlement> full = new ArrayList<>();
+        final List<Settlement> outposts = new ArrayList<>();
         for (final Settlement s : holdings(state, n))
         {
             if (!n.id.equals(s.nation) || (old != null && s.id.equals(old.id)))
@@ -636,46 +638,13 @@ public final class Factions
             }
             if (com.aexm.colonynations.outpost.Outposts.isOutpost(s))
             {
-                if (bestOutpost == null || CAPITAL_ORDER.compare(s, bestOutpost, old) < 0)
-                {
-                    bestOutpost = s;
-                }
+                outposts.add(s);
                 continue;
             }
-            if (best == null || CAPITAL_ORDER.compare(s, best, old) < 0)
-            {
-                best = s;
-            }
+            full.add(s);
         }
-        return best != null ? best : bestOutpost;
-    }
-
-    /** Comparison with the old capital as context (negative when {@code a} is the better capital). */
-    private interface CapitalOrder
-    {
-        int compare(Settlement a, Settlement b, Settlement old);
-    }
-
-    private static final CapitalOrder CAPITAL_ORDER = (a, b, old) -> {
-        int c = Integer.compare(b.tier.ordinal(), a.tier.ordinal());
-        if (c != 0) return c;
-        c = Integer.compare(b.population, a.population);
-        if (c != 0) return c;
-        c = Long.compare(distanceSq(a, old), distanceSq(b, old));
-        if (c != 0) return c;
-        c = Long.compare(a.foundedDay, b.foundedDay);
-        return c != 0 ? c : a.id.compareTo(b.id);
-    };
-
-    static long distanceSq(final Settlement s, final Settlement old)
-    {
-        if (old == null || !old.dimension.equals(s.dimension))
-        {
-            return Long.MAX_VALUE;
-        }
-        final long dx = s.x - old.x;
-        final long dz = s.z - old.z;
-        return dx * dx + dz * dz;
+        final Settlement best = com.aexm.colonynations.capital.Capitals.best(full, old);
+        return best != null ? best : com.aexm.colonynations.capital.Capitals.best(outposts, old);
     }
 
     /** The faction ends: kept on record (relations and history stay), no longer acts or appears as a live faction. */

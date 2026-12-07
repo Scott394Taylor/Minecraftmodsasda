@@ -76,6 +76,16 @@ public final class NationsConfig
     public static final ModConfigSpec.ConfigValue<String> RELIGION_PLAYER_DEFAULT;
     public static final ModConfigSpec.BooleanValue RELIGION_CUSTOMS;
     public static final ModConfigSpec.IntValue RELIGION_YEAR_DAYS;
+    public static final ModConfigSpec.BooleanValue CAPITALS;
+    public static final ModConfigSpec.IntValue CAPITAL_SELECTION_DAYS;
+    public static final ModConfigSpec.DoubleValue CAPITAL_LOSS_LEGITIMACY;
+    public static final ModConfigSpec.DoubleValue CAPITAL_LOSS_STABILITY;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends Double>> CAPITAL_SHOCK_BANDS;
+    public static final ModConfigSpec.DoubleValue CAPITAL_REBUILD_DISCOUNT;
+    public static final ModConfigSpec.IntValue CAPITAL_REBUILD_DISCOUNT_DAYS;
+    public static final ModConfigSpec.IntValue CAPITAL_REBUILD_DISCOUNT_COUNT;
+    public static final ModConfigSpec.DoubleValue CAPITAL_GROWTH_BONUS;
+    public static final ModConfigSpec.BooleanValue CAPITAL_SYNC_PLAYERS;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -787,6 +797,31 @@ public final class NationsConfig
                 "a 40-day Lent lasts 40 x yearDays / 365 days). Weekly observances stay every 7 days.").defineInRange("yearDays", 120, 28, 365);
         b.pop();
 
+        b.push("capitals");
+        CAPITALS = b.comment("Factions module 08 (Capital Settlements, docs/capitals/design.md): a faction's capital is fixed until lost; on a loss",
+                "status moves by tier, population, connectivity and cost distance (outposts last), the faction's Legitimacy and Stability",
+                "drop by its government's band, and a joining settlement never starts above its capital. Off: the capital still moves to",
+                "the next settlement, with no shock, no selection window, no growth bonus and no joiner limit; the saved records are kept.")
+            .define("enabled", true);
+        CAPITAL_SELECTION_DAYS = b.comment("Days a player faction's Sovereign has to choose another of their own settlements as capital, once (design 3.2).")
+            .defineInRange("selectionDays", 30, 0, 3650);
+        CAPITAL_LOSS_LEGITIMACY = b.comment("Legitimacy lost with the capital, times the government's band (design 4.4; game balance).")
+            .defineInRange("lossLegitimacy", 15.0, 0.0, 100.0);
+        CAPITAL_LOSS_STABILITY = b.comment("Stability lost with the capital, times the government's band (design 4.4; game balance).")
+            .defineInRange("lossStability", 10.0, 0.0, 100.0);
+        CAPITAL_SHOCK_BANDS = b.comment("Multipliers of the bands low, normal, high, severe (each government's band: Historical Basis 21.14).")
+            .defineList("shockBands", java.util.Arrays.asList(0.5, 1.0, 1.5, 2.0), o -> o instanceof Double d && d >= 0 && d <= 10);
+        CAPITAL_REBUILD_DISCOUNT = b.comment("Share taken off the emerald fee of the new capital's first core buildings after a transfer (design 4.5;",
+                "core buildings come in a later phase).").defineInRange("rebuildDiscount", 0.5, 0.0, 1.0);
+        CAPITAL_REBUILD_DISCOUNT_DAYS = b.comment("Days after a transfer that the rebuild discount lasts.").defineInRange("rebuildDiscountDays", 120, 0, 3650);
+        CAPITAL_REBUILD_DISCOUNT_COUNT = b.comment("Core buildings the rebuild discount covers.").defineInRange("rebuildDiscountCount", 3, 0, 3);
+        CAPITAL_GROWTH_BONUS = b.comment("Daily growth of a simulated capital, times this (design 5.1: the capital grows fastest; game balance).")
+            .defineInRange("capitalGrowthBonus", 1.25, 0.0, 10.0);
+        CAPITAL_SYNC_PLAYERS = b.comment("Each dawn, player settlements' tier, population and buildings are read from their colony (read only), so the",
+                "transfer order and other modules see what the colony has (design 4.3). Off: player settlements keep the last values read.")
+            .define("syncPlayerSettlements", true);
+        b.pop();
+
         SPEC = b.build();
     }
 
@@ -962,6 +997,25 @@ public final class NationsConfig
         return new com.aexm.colonynations.religion.Religion.Settings(ENABLED.get() && RELIGION.get(), RELIGION_STABILITY.get(),
             RELIGION_DEVOTION_RATE.get(), RELIGION_UTRAQUIST_SHARE.get(), RELIGION_PLAYER_DEFAULT.get(), RELIGION_GENERIC_LABELS.get(),
             RELIGION_CUSTOMS.get(), RELIGION_YEAR_DAYS.get());
+    }
+
+    /** Capitals (spec 08) settings; the defaults while the config is not loaded. */
+    public static com.aexm.colonynations.capital.Capitals.Settings capitalSettings()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.capital.Capitals.Settings.defaults();
+        }
+        final com.aexm.colonynations.capital.Capitals.Settings d = com.aexm.colonynations.capital.Capitals.Settings.defaults();
+        final java.util.List<? extends Double> bands = CAPITAL_SHOCK_BANDS.get();
+        final double[] b = {d.bandLow(), d.bandNormal(), d.bandHigh(), d.bandSevere()};
+        for (int i = 0; i < 4 && i < bands.size(); i++)
+        {
+            b[i] = bands.get(i);
+        }
+        return new com.aexm.colonynations.capital.Capitals.Settings(ENABLED.get() && FACTIONS.get() && CAPITALS.get(), CAPITAL_SELECTION_DAYS.get(),
+            CAPITAL_LOSS_LEGITIMACY.get(), CAPITAL_LOSS_STABILITY.get(), b[0], b[1], b[2], b[3], CAPITAL_REBUILD_DISCOUNT.get(),
+            CAPITAL_REBUILD_DISCOUNT_DAYS.get(), CAPITAL_REBUILD_DISCOUNT_COUNT.get(), CAPITAL_GROWTH_BONUS.get(), CAPITAL_SYNC_PLAYERS.get());
     }
 
     public static com.aexm.colonynations.outpost.Outposts.Settings outpostSettings()

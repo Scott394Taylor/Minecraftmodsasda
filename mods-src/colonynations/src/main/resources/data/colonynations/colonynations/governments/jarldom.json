@@ -83,5 +83,10 @@
       "ransom",
       "exchange"
     ]
+  },
+  "capitalLoss": {
+    "band": "low",
+    "basis": "basis-capitals-shock C62",
+    "fit": "game_reading"
   }
 }

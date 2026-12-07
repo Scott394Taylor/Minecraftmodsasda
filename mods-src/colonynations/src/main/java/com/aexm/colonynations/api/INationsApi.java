@@ -270,6 +270,25 @@ public interface INationsApi
     }
 
     /**
+     * Capitals (spec 08 Public API "query"; docs/capitals/design.md section 11): the settlement id of the faction's capital.
+     * Empty for an unknown faction or one without a capital. Events: {@code CapitalDesignatedEvent},
+     * {@code CapitalLostEvent}, {@code CapitalTransferredEvent} and {@code CapitalChangedEvent}.
+     */
+    Optional<String> capital(String factionId);
+
+    /** Capitals: the faction's capital with its selection state, designation day and the cause of its last change. */
+    Optional<CapitalInfo> capitalInfo(String factionId);
+
+    /**
+     * One faction's capital: settlement id, selection {@code open} or {@code confirmed}, changes left in the window, the day
+     * it became the capital, and the cause of the record's last entry ({@code founded}, {@code selected}, {@code captured},
+     * {@code destroyed}, {@code abandoned}, {@code left}, {@code transferred} or {@code admin}).
+     */
+    record CapitalInfo(String settlementId, String selection, int changesLeft, long designatedDay, String lastCause)
+    {
+    }
+
+    /**
      * One outpost: its faction and parent settlement (the one that supplies it), the huts that count toward the cap and
      * the cap, the people and their cap, the day founded and the day its owner took it, and its purpose (player,
      * resource, defense or unknown). Wall, supply and charter values come with later phases.

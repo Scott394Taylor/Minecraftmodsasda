@@ -146,6 +146,12 @@ public final class Founding
         {
             nation = newNation(state, content, culture, names, s, rng, settings);
         }
+        else if (com.aexm.colonynations.capital.Capitals.settings.enabled())
+        {
+            // Capitals (spec 08 section 2.1, docs/capitals/design.md 3.1, D-C9): a joiner never starts above its capital's
+            // tier, population or building count. No random draw, so the rest of the founding stream is unchanged.
+            com.aexm.colonynations.capital.Capitals.clampJoiner(s, state.settlement(nation.capital), content);
+        }
         if (s.plannedStyle == null)
         {
             // A town that joins a nation builds in a style that suits the nation's government when its culture has one.
@@ -161,6 +167,12 @@ public final class Founding
     public static void applyTemplate(final Settlement s, final Content content, final SettlementTier tier)
     {
         SettlementTemplate tpl = content.templates.get(tier.id());
+        // Capitals (docs/capitals/risks-and-questions.md R-C22): a tier without a template (no "city" one ships) takes the
+        // nearest lower tier's template instead of the hamlet one.
+        for (SettlementTier t = tier; tpl == null && t != SettlementTier.HAMLET; t = t.previous())
+        {
+            tpl = content.templates.get(t.previous().id());
+        }
         if (tpl == null)
         {
             tpl = content.templates.get(SettlementTier.HAMLET.id());

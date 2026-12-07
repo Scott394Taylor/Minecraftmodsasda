@@ -57,5 +57,10 @@
   ],
   "captiveExits": [
     "exchange"
-  ]
+  ],
+  "capitalLoss": {
+    "band": "high",
+    "basis": "basis-capitals-shock C246 C247",
+    "fit": "partial"
+  }
 }

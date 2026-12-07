@@ -27,6 +27,7 @@ import power as PW  # noqa: E402
 import outposts as OP  # noqa: E402
 import economy as EC  # noqa: E402
 import religion as RE  # noqa: E402
+import capitals as CP  # noqa: E402
 
 STATIC_LANG = {
     # Standings and tiers
@@ -832,6 +833,7 @@ def main(mod_dir):
     OP.write(data, lang, write_json)
     EC.write(data, lang, write_json)
     RE.write(data, lang, write_json)
+    CP.write(data, lang, write_json)
     for pid, p in C.PERSONALITIES.items():
         write_json(os.path.join(data, "personalities", pid + ".json"), {k: v for k, v in p.items() if k != "name"})
         lang[f"colonynations.personality.{pid}"] = p["name"]

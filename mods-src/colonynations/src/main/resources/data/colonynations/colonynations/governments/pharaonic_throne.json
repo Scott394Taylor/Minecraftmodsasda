@@ -80,5 +80,10 @@
     "exits": [
       "exchange"
     ]
+  },
+  "capitalLoss": {
+    "band": "normal",
+    "basis": "basis-capitals-shock C138 C139",
+    "fit": "game_rule"
   }
 }

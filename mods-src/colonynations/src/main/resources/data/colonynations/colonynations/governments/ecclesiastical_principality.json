@@ -60,5 +60,10 @@
   "captiveExits": [
     "ransom",
     "exchange"
-  ]
+  ],
+  "capitalLoss": {
+    "band": "normal",
+    "basis": "basis-capitals-shock C29 C30 C31",
+    "fit": "partial"
+  }
 }
