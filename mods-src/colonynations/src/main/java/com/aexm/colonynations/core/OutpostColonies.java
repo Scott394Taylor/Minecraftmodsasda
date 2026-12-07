@@ -19,6 +19,9 @@ import com.minecolonies.api.colony.buildings.modules.ICommonSettingsModule;
 import com.minecolonies.api.colony.permissions.Action;
 import com.minecolonies.api.colony.permissions.IPermissions;
 import com.minecolonies.api.colony.permissions.Rank;
+import com.minecolonies.api.colony.workorders.IServerWorkOrder;
+import com.minecolonies.api.colony.workorders.IWorkManager;
+import com.minecolonies.api.colony.workorders.WorkOrderType;
 import com.minecolonies.core.colony.buildings.modules.settings.BoolSetting;
 import com.minecolonies.core.colony.buildings.workerbuildings.BuildingTownHall;
 import net.minecraft.core.BlockPos;
@@ -33,7 +36,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -65,6 +72,8 @@ public final class OutpostColonies
     static final int RECOUNT_TICKS = 1200;
     /** Blocks within which the nearest member gets a refunded hut item. */
     static final int REFUND_RANGE = 64;
+    /** Ticks between level-cap checks of the work orders of every real outpost (design 5.5; R-O11). */
+    static final int LEVEL_TICKS = 200;
 
     private record PendingHut(ResourceKey<Level> dim, int colonyId, BlockPos pos, long due)
     {
@@ -85,6 +94,7 @@ public final class OutpostColonies
     /** Counters for the GameTest and the log. */
     private static int undone;
     private static int sentBack;
+    private static int ordersRemoved;
 
     private OutpostColonies()
     {
@@ -99,6 +109,13 @@ public final class OutpostColonies
         counted = false;
         undone = 0;
         sentBack = 0;
+        ordersRemoved = 0;
+    }
+
+    /** Work orders removed for going past a level cap (GameTest). */
+    public static int ordersRemovedCount()
+    {
+        return ordersRemoved;
     }
 
     public static int undoneCount()
@@ -204,6 +221,10 @@ public final class OutpostColonies
             counted = true; // server start, then once a minute
             recountAll(svc);
         }
+        if (now % LEVEL_TICKS == 0)
+        {
+            levelsAll(svc);
+        }
         if (!HUTS.isEmpty())
         {
             final List<PendingHut> due = new ArrayList<>();
@@ -270,6 +291,129 @@ public final class OutpostColonies
                 }
             }
         }
+    }
+
+    /** Every real outpost's work orders against the level caps (every {@value #LEVEL_TICKS} ticks). */
+    public static void levelsAll(final NationsService svc)
+    {
+        if (!enforce())
+        {
+            return;
+        }
+        for (final Settlement s : List.copyOf(svc.state().settlements.values()))
+        {
+            if (Outposts.isOutpost(s) && s.state == SettlementState.REAL)
+            {
+                final IColony colony = RealColonies.colony(s);
+                if (colony != null)
+                {
+                    levels(svc, s, colony);
+                }
+            }
+        }
+    }
+
+    /**
+     * Design 5.5 (R-O11): MineColonies has no cancellable event for an upgrade, so a build or upgrade work order whose
+     * target level ({@code IWorkOrder#getTargetLevel}) is above the building's outpost cap is removed
+     * ({@code IWorkManager#removeWorkOrder}, which also releases a builder that claimed it) and the members are told.
+     * Returns how many were removed.
+     */
+    public static int levels(final NationsService svc, final Settlement s, final IColony colony)
+    {
+        final Nation nation = svc.state().nation(s.nation);
+        final String gov = nation == null ? null : nation.government;
+        final IWorkManager work = colony.getWorkManager();
+        int removed = 0;
+        for (final IServerWorkOrder wo : List.copyOf(work.getWorkOrders().values()))
+        {
+            if (wo.getWorkOrderType() != WorkOrderType.BUILD && wo.getWorkOrderType() != WorkOrderType.UPGRADE)
+            {
+                continue;
+            }
+            final IBuilding b = colony.getServerBuildingManager().getBuilding(wo.getLocation());
+            if (b == null)
+            {
+                continue; // a decoration, not a hut
+            }
+            final String type = hut(b).type();
+            if (!HutCap.levelRefused(svc.content(), gov, type, wo.getTargetLevel(), Outposts.settings))
+            {
+                continue;
+            }
+            work.removeWorkOrder(wo);
+            removed++;
+            ordersRemoved++;
+            final Block block = b.getBuildingType() == null ? null : b.getBuildingType().getBuildingBlock();
+            tellMembers(colony, Component.translatable("colonynations.outpost.level_refused", s.name,
+                block == null ? Component.literal(String.valueOf(type)) : block.getName(),
+                String.valueOf(Outposts.levelCap(svc.content(), gov, type, Outposts.settings)), String.valueOf(wo.getTargetLevel())));
+            ColonyNations.LOGGER.info("[colonynations] outpost {}: removed the work order for {} level {} (cap {})", s.name, type,
+                wo.getTargetLevel(), Outposts.levelCap(svc.content(), gov, type, Outposts.settings));
+        }
+        return removed;
+    }
+
+    /**
+     * Design 3.5 step 4: moves up to {@code count} people from the parent's colony to the outpost's, with the
+     * citizen-move fallback of ground-truth section 7 (moving a citizen between colonies is {@code UNVERIFIED}): a new
+     * citizen in the outpost with the same name, gender, skills, saturation and inventory, spawned at the hub, and the
+     * old one removed from the parent (entity discarded, {@code removeCivilian}). Adults who are not captives are
+     * chosen, those without a job first, then the newest. Items that do not fit drop at the hub. Returns the names
+     * moved.
+     */
+    public static List<String> moveSettlers(final WorldState state, final IColony from, final IColony to, final BlockPos hub, final int count)
+    {
+        final List<ICitizenData> pick = new ArrayList<>();
+        for (final ICitizenData c : from.getCitizenManager().getCitizens())
+        {
+            if (!c.isChild() && !CaptiveCitizens.isCaptive(state, c.getUUID().toString()))
+            {
+                pick.add(c);
+            }
+        }
+        pick.sort(Comparator.comparing((ICitizenData c) -> c.getJob() != null).thenComparing(c -> -c.getId()));
+        final Level level = to.getWorld();
+        final List<String> moved = new ArrayList<>();
+        for (final ICitizenData old : pick)
+        {
+            if (moved.size() >= count)
+            {
+                break;
+            }
+            final ICitizenData fresh = to.getCitizenManager().createAndRegisterCivilianData();
+            fresh.setGender(old.isFemale());
+            fresh.setName(old.getName());
+            fresh.getCitizenSkillHandler().read(old.getCitizenSkillHandler().write());
+            fresh.setSaturation(old.getSaturation());
+            final IItemHandlerModifiable inv = old.getInventory();
+            final List<ItemStack> left = new ArrayList<>();
+            for (int i = 0; i < inv.getSlots(); i++)
+            {
+                final ItemStack st = inv.getStackInSlot(i);
+                if (st.isEmpty())
+                {
+                    continue;
+                }
+                final ItemStack rest = ItemHandlerHelper.insertItemStacked(fresh.getInventory(), st.copy(), false);
+                inv.setStackInSlot(i, ItemStack.EMPTY);
+                if (!rest.isEmpty())
+                {
+                    left.add(rest);
+                }
+            }
+            old.getEntity().ifPresent(e -> e.remove(Entity.RemovalReason.DISCARDED));
+            from.getCitizenManager().removeCivilian(old);
+            to.getCitizenManager().spawnOrCreateCivilian(fresh, level, new ArrayList<>(List.of(hub)), true);
+            for (final ItemStack st : left)
+            {
+                level.addFreshEntity(new ItemEntity(level, hub.getX() + 0.5, hub.getY() + 1.0, hub.getZ() + 0.5, st));
+            }
+            moved.add(fresh.getName());
+        }
+        from.markDirty();
+        to.markDirty();
+        return moved;
     }
 
     /** Called by the {@code Materializer} once an AI outpost's paste is done (design 3.6 and 6 step 1). */

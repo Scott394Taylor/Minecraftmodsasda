@@ -42,18 +42,20 @@ FAILURES = {
     "disabled": "Outposts are switched off in the server config (outposts.enabled).",
     "ended": "That faction has ended.",
     "no_capital": "The faction has no capital.",
-    "player_faction": "A player faction's outpost is a real colony; it is founded with the outpost charter on the Government "
-                      "bookmark (coming in the next Outposts phase).",
+    "player_faction": "A player faction founds its outposts with the charter: the Outposts page of the Government bookmark.",
+    "rank": "Only the faction's Sovereign or a Lord may found an outpost.",
     "no_parent": "The faction has no settlement in this dimension to found an outpost from.",
     "too_far": "Too far from the faction's own settlements: the nearest is %1$s chunks away by cost distance (outposts.maxDistanceChunks).",
     "too_close": "Too close to another faction's settlement or outpost (outposts.minForeignChunks).",
     "foreign_territory": "Inside another faction's territory, without a war or a treaty that allows it.",
     "limit": "The faction already holds %3$s of %4$s outposts.",
     "claimed": "A MineColonies colony already claims land within the new colony's claim square.",
-    "parent_real": "The nearest settlement is a real colony; real colonies send settlers from the next Outposts phase on.",
+    "parent_real": "The nearest settlement is a real colony; an AI faction's outpost leaves a simulated settlement only.",
+    "parent_simulated": "The nearest own settlement is not a loaded colony, so no settlers can leave it.",
     "settlers": "The nearest settlement cannot spare the settlers and keep enough people (outpost_rules settlers).",
     "materials": "The nearest settlement lacks the wood, stone or food to send (outpost_rules materials and supply).",
-    "funds": "The faction cannot pay %2$s emeralds.",
+    "hub_item": "Carry a Town Hall hut: it becomes the outpost's hub.",
+    "funds": "The cost is %2$s emeralds (a player pays emerald items from their inventory).",
 }
 
 PURPOSES = {
@@ -81,6 +83,26 @@ LANG = {
     "colonynations.outpost.undo.not_allowed": "%1$s is an outpost and its government's list has no %2$s: it was taken down and its hut given back.",
     "colonynations.outpost.people_sent": "%1$s keeps at most %2$s people: %3$s went back to %4$s.",
     "colonynations.outpost.people_left": "%1$s keeps at most %2$s people: %3$s left.",
+    # Phase 1b part 2: the hub and building level caps (design 5.5) and the player's charter (design 3.5)
+    "colonynations.outpost.level_refused": "%1$s is an outpost: the %2$s may reach level %3$s at most, so the work order for level %4$s "
+                                           "was cancelled.",
+    "colonynations.outpost.charter.no_space": "No room for the hub: stand facing open, level ground (2 to 4 blocks ahead, solid below).",
+    "colonynations.outpost.charter.no_parent_colony": "The settlement the settlers would leave has no colony right now.",
+    "colonynations.outpost.charter.no_blueprint": "The parent colony's style pack has no Town Hall blueprint (townhall1).",
+    "colonynations.outpost.charter.no_colony": "MineColonies could not create the outpost's colony; nothing was taken.",
+    "colonynations.gov.menu.outposts": "Outposts (%1$s of %2$s)",
+    "colonynations.gov.title.outposts": "Outposts",
+    "colonynations.gov.outposts.count": "The faction holds %1$s of %2$s outposts.",
+    "colonynations.gov.outposts.note": "An outpost is a small colony (by default a Town Hall up to level 3, at most 3 buildings and 8 people). "
+                                       "It takes 3 settlers from the nearest own colony, a Town Hall hut and emeralds.",
+    "colonynations.gov.outposts.row": "%1$s (from %2$s): %3$s of %4$s buildings, %5$s of %6$s people",
+    "colonynations.gov.outposts.here": "Here (hub at %1$s): from %2$s, cost distance %3$s chunks, %4$s emeralds",
+    "colonynations.gov.outposts.ready": "This spot can take an outpost: %1$s emeralds, a Town Hall hut and %2$s settlers.",
+    "colonynations.gov.outposts.found_line": "Found an outpost here, with its hub in front of you",
+    "colonynations.gov.outposts.found": "Found outpost here",
+    "colonynations.gov.outposts.founded": "Founded %1$s as an outpost of %2$s for %3$s emeralds. Settlers: %4$s. Build its Town Hall with "
+                                          "a builder.",
+    "colonynations.gov.outposts.refused": "Not founded: %1$s requirements are not met (listed below).",
 }
 
 

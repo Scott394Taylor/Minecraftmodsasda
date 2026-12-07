@@ -697,8 +697,8 @@ public final class NationsConfig
         b.push("outposts");
         OUTPOSTS = b.comment("Factions module 05 (Outposts, docs/outposts/design.md): small forward holdings with at most a few huts, founded",
                 "near a faction's own settlement. AI factions found them (admin command '/colonynations outpost found'); near a player they",
-                "become real colonies like any AI town. Players' own outposts come later. Off: no new outposts; existing ones are left as",
-                "they are (they keep their caps).")
+                "become real colonies like any AI town. A player faction's Sovereign or a Lord founds one with the Outposts page of the",
+                "Government bookmark (a real colony at once). Off: no new outposts; existing ones are left as they are (they keep their caps).")
             .define("enabled", true);
         OUTPOST_BUILDING_CAP = b.comment("Huts an outpost may hold, not counting the Town Hall (its hub), the wall, child buildings, the post box",
                 "and the stash (spec 05 section 2: three).").defineInRange("buildingCap", 3, 0, 16);
