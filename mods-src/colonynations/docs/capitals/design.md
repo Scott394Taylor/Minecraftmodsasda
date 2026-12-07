@@ -1630,3 +1630,65 @@ quote was read again in historical-basis.md on 2026-12-07 before use. The 21 for
    holy_lordship`, `royal_storehouse sapa_empire`, `garrison military_order_state`, levels 1 to 5, three themes): say
    which forms look wrong (R-C64, R-C67).
 2. Build tool: under `core/<building>/` the government forms appear next to `default`; a player may build any of them.
+
+### 15.20 Phase 7 part 1: the balance soak (tests and docs only, no version change, 2026-12-07)
+
+Roadmap Phase 7 asks for `FactionSoakTest` with capitals on, reporting shock frequency, the core-building mix per
+government and the upkeep share of income. Part 1 adds that run; it ships no game code, so the jar and its version do
+not change. Part 2 is the Java port of the generator and runtime generation.
+
+- **What the soak runs** (`FactionSoakTest.run(..., capitals, forcedGoal)`, test `twoHundredDaysWithCapitalsOn`): the
+  existing 10 AI factions (five cultures, nine governments), 200 days, government events on, three seeds, once without
+  spec 08's day and once with it. With it, spec 08's pure day runs as the server orders it: after the wars, the
+  cessions' faction changes and `Factions.checkCapitals` go through `Capitals.transferred` (loss record, shock, and for a
+  captured AI capital a new ruler, as `CapitalService.transferred`); at dawn before the government day,
+  `Capitals.refresh`, every faction's `GovState.capital` cleared, then `CoreDay.run` with the economy on (as
+  `CapitalService.beforeFactionDay` and `CapitalHutDay.run`). AI factions have no capital huts (those are real
+  MineColonies buildings of players), so the soak measures the core buildings and the capital loss path.
+- **Wars** (D-C74): the five forced wars of day 31 have the goal `capture_capital` (no casus belli needed). Because no
+  AI war reached the score that goal needs (R-C69), each of the five attackers also takes its target's capital on day
+  120 through `Cession.atUltimatum` (the same cession a won war applies; skipped where nothing can be ceded, such as a
+  faction's last settlement), in both runs, so the loss, the shock, the new ruler and the captured core buildings are
+  measured.
+- **Invariants asserted**: every day, a faction uses at most 3 core slots and only buildings in its own capital; at the
+  end, every faction's capital record names its capital; the money supply check of the economy holds every day (as
+  before); every forced capture is a capital loss and the losses lower Legitimacy; spec 08's day costs under 20 ms for
+  10 factions.
+
+**Results** (3 seeds x 200 days x 10 factions = 6,000 faction-days; the test prints all counters):
+
+| Measure | Without spec 08's day | With it |
+|---|---|---|
+| Capital losses by war | 0 | 0 (highest war score at a peace 34.5; `capture_capital` needs 60, R-C69) |
+| Capital losses by the day-120 captures | (capital moves, no shock) | 13 of 15 (2 skipped: nothing cedable); 9 in the "severe" band, 4 "normal" |
+| Shock per loss (mean) | | Legitimacy -25.4, Stability -16.9 (15 and 10 x the band factor 1.0 or 2.0) |
+| Losers' Legitimacy before / 30 days later | | 62.9 / 57.0 (the government drift closes about 5% of the gap a day, so half the shock is gone in about 14 days) |
+| Losers' Stability before / 30 days later | | 69.1 / 63.7 |
+| Captured AI rulers replaced | | 13 of 13 |
+| Lowest Stability (mean of the seeds) | 49.1 | 44.5; no faction-day below 35 (unrest) in either run |
+| Mean Legitimacy at day 200 | 61.2 | 61.1 |
+| Core buildings: built, raised a level, replaced | | 141, 332, 15; 25 disabled and 14 held by a captor after the captures (design 7.7) |
+| Core upkeep paid / income | | 7,986.9 of 27,558.1 = 29.0%; unpaid on 13 of 6,000 faction-days |
+| Construction fees (build, raise, replace) / income | | 16,377.5 = 59.4% (R-C68) |
+| Funds at day 200 (sum of 30 faction-runs) | 4,639.8 | 2,798.7; arrears 0 in both |
+| Day cost of spec 08's step | | 94 ms over 600 days, worst day 3.0 ms (worst seen in an earlier run 18.2 ms, a single day, likely a pause of the test JVM) |
+
+Core buildings standing at day 200, summed over the three seeds (levels; buildings of every builder of that
+government, including those left in a lost capital):
+
+| Government | Core buildings (summed levels) |
+|---|---|
+| Shogunate (two factions) | Agricultural Works 32, Observatory 20, Craft Quarter 19, Garrison 8 |
+| Sapa Empire | Relay Hub 21, Agricultural Works 19, Royal Storehouse 16 |
+| Pharaonic Throne | Ritual Site 17, Great Temple 12, Royal Storehouse 12, Agricultural Works 10, Monument 3, Craft Quarter 2 |
+| Mining Free Town | Treasury and Mint 18, Great Mine 17, Monument 9, Grand Market 2, Great Temple 1 |
+| Merchant Republic | Craft Quarter 15, Merchant Harbor 15, Grand Market 14, Arsenal 3, Great Temple 3 |
+| Military Order State | Arsenal 12, Craft Quarter 9, Garrison 8, Great Temple 4 |
+| Jarldom | Merchant Harbor 12, Grand Market 11, Arsenal 8 |
+| Clan Chiefdom | Agricultural Works 12, Garrison 11, Craft Quarter 10 |
+| Sultanate | Garrison 10, Arsenal 9, Grand Market 5 |
+
+Each government builds from its own unlocks (design 7.2) toward its goals; no government ends with the same set as
+another. Readings: the AI spends most of its income on core buildings while it builds them up (R-C68), but never runs
+into arrears; capital loss between AI factions is rare by the war rules (R-C43, R-C69), and its shock is felt for
+about two weeks of game days. No balance number was changed in part 1.
