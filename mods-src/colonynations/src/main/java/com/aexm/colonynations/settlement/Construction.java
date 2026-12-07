@@ -236,7 +236,10 @@ public final class Construction
                 {
                     continue;
                 }
-                w.future = Materializer.resolve(packs, 0, base + w.level, level);
+                // Religion (spec 07 Phase 2a): a temple's blueprint comes from the temple packs (Materializer.templeBlueprint).
+                w.future = com.aexm.colonynations.religion.Temples.TYPE.equals(record.type)
+                    ? Materializer.templeBlueprint(content, service.state(), nation, w.level, level)
+                    : Materializer.resolve(packs, 0, base + w.level, level);
             }
             b.work.add(w);
         }

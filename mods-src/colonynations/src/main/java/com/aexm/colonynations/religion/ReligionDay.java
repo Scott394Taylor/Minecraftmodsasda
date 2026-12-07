@@ -5,6 +5,7 @@ import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.government.Sultanate;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.BuildingRecord;
 import com.aexm.colonynations.settlement.Settlement;
 
 import java.util.ArrayList;
@@ -46,12 +47,58 @@ public final class ReligionDay
     {
     }
 
+    /** One built temple of a settlement (level 1-5) and the clergy working there (design 3.2, 4.1). */
+    public record Temple(int level, int clergy)
+    {
+    }
+
+    /** What a settlement's temples give its state religion's adherents: total capacity and the highest level. */
+    record Service(double capacity, int level)
+    {
+        static final Service NONE = new Service(0, 0);
+
+        static Service of(final List<Temple> temples)
+        {
+            if (temples == null || temples.isEmpty())
+            {
+                return NONE;
+            }
+            double cap = 0;
+            int level = 0;
+            for (final Temple t : temples)
+            {
+                if (t == null || t.level() <= 0)
+                {
+                    continue;
+                }
+                level = Math.max(level, Math.min(Temples.MAX_LEVEL, t.level()));
+                cap += Devotion.capacity(t.clergy(), Math.min(Temples.MAX_LEVEL, t.level()));
+            }
+            return new Service(cap, level);
+        }
+
+        double target(final int adherents, final double traits)
+        {
+            return Devotion.target(Devotion.coverage(capacity, adherents), level, 0, traits);
+        }
+    }
+
     private ReligionDay()
     {
     }
 
     public static Result run(final WorldState state, final Content content, final Religion.Settings set,
                              final Map<String, List<Citizen>> real, final long day)
+    {
+        return run(state, content, set, real, null, day);
+    }
+
+    /**
+     * @param temples built temples by settlement id (real colonies, read by the server); a settlement without an entry uses
+     *                its building records ({@link #recordedTemples}), so simulated towns count the temples they planned.
+     */
+    public static Result run(final WorldState state, final Content content, final Religion.Settings set,
+                             final Map<String, List<Citizen>> real, final Map<String, List<Temple>> temples, final long day)
     {
         final ReligionRecord rec = state.religion;
         if (!set.enabled())
@@ -104,13 +151,15 @@ public final class ReligionDay
                 standing.add(s.id);
                 final ReligionRecord.Town town = rec.towns.computeIfAbsent(s.id, k -> new ReligionRecord.Town());
                 final List<Citizen> list = real == null ? null : real.get(s.id);
+                final List<Temple> built = temples != null && temples.containsKey(s.id) ? temples.get(s.id) : recordedTemples(s);
+                final Service service = Service.of(built);
                 if (list != null)
                 {
-                    citizens += realTown(rec, set, n, s, town, list, religion, traits, day);
+                    citizens += realTown(rec, set, n, s, town, list, religion, traits, service, day);
                 }
                 else
                 {
-                    simulatedTown(set, n, s, town, religion, traits);
+                    simulatedTown(set, n, s, town, religion, traits, service);
                 }
                 towns++;
                 final int inFaith = religion == null ? 0 : town.counts.getOrDefault(religion, 0);
@@ -208,8 +257,32 @@ public final class ReligionDay
         return Religion.OTHER.equals(m) ? Sultanate.protectedShare : set.startUtraquistShare();
     }
 
+    /** Temples in a settlement's building records (type {@link Temples#TYPE}); a simulated town staffs each fully. */
+    static List<Temple> recordedTemples(final Settlement s)
+    {
+        if (s == null || s.buildings == null)
+        {
+            return List.of();
+        }
+        final List<Temple> out = new ArrayList<>();
+        for (final BuildingRecord b : s.buildings)
+        {
+            if (b != null && Temples.TYPE.equals(b.type) && b.level > 0)
+            {
+                out.add(new Temple(b.level, Temples.workers(b.level)));
+            }
+        }
+        return out;
+    }
+
     static void simulatedTown(final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
                               final String religion, final double traits)
+    {
+        simulatedTown(set, n, s, town, religion, traits, Service.NONE);
+    }
+
+    static void simulatedTown(final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
+                              final String religion, final double traits, final Service service)
     {
         final int people = Math.max(0, s.population);
         Map<String, Integer> counts = Composition.scale(town.counts, people);
@@ -219,10 +292,11 @@ public final class ReligionDay
         }
         town.counts = counts;
         final Map<String, Double> dev = new LinkedHashMap<>();
+        final int adherents = religion == null ? 0 : counts.getOrDefault(religion, 0);
         for (final String t : counts.keySet())
         {
             final double d = town.devotion.getOrDefault(t, Devotion.START);
-            final double target = Devotion.target(0, 0, 0, t.equals(religion) ? traits : 0);
+            final double target = t.equals(religion) ? service.target(adherents, traits) : Devotion.target(0, 0, 0, 0);
             dev.put(t, Devotion.step(d, target, set.devotionRate()));
         }
         town.devotion = dev;
@@ -232,6 +306,12 @@ public final class ReligionDay
 
     static int realTown(final ReligionRecord rec, final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
                         final List<Citizen> list, final String religion, final double traits, final long day)
+    {
+        return realTown(rec, set, n, s, town, list, religion, traits, Service.NONE, day);
+    }
+
+    static int realTown(final ReligionRecord rec, final Religion.Settings set, final Nation n, final Settlement s, final ReligionRecord.Town town,
+                        final List<Citizen> list, final String religion, final double traits, final Service service, final long day)
     {
         final Map<String, ReligionRecord.Faith> byName = new HashMap<>();
         final Map<String, Integer> existing = new LinkedHashMap<>();
@@ -302,6 +382,15 @@ public final class ReligionDay
                 byName.put(c.name(), f);
             }
         }
+        int adherents = 0;
+        for (final Citizen c : list)
+        {
+            final ReligionRecord.Faith f = rec.faiths.get(c.uuid());
+            if (f != null && !f.captive && f.tradition.equals(religion))
+            {
+                adherents++;
+            }
+        }
         final Map<String, Integer> counts = new LinkedHashMap<>();
         final Map<String, double[]> sums = new LinkedHashMap<>();
         int people = 0;
@@ -312,7 +401,8 @@ public final class ReligionDay
             {
                 continue;
             }
-            final double target = Devotion.target(0, 0, 0, !f.captive && f.tradition.equals(religion) ? traits : 0);
+            final boolean served = !f.captive && f.tradition.equals(religion);
+            final double target = served ? service.target(adherents, traits) : Devotion.target(0, 0, 0, 0);
             f.devotion = Devotion.step(f.devotion, target, set.devotionRate());
             if (f.captive)
             {
