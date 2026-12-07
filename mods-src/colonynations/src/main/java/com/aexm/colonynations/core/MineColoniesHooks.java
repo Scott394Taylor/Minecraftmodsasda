@@ -80,7 +80,7 @@ public final class MineColoniesHooks
 
     private static void onCreated(final IColony colony)
     {
-        if (colony.getWorld().isClientSide() || Materializer.isCreating())
+        if (colony.getWorld().isClientSide() || Materializer.isCreating() || OutpostService.isCreating())
         {
             return;
         }

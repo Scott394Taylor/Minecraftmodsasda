@@ -1080,7 +1080,7 @@ public final class DiplomacyService
         if (GovernmentService.isAction(action))
         {
             // The Town Hall's Government page (Factions module 01); same checks as above, own pages.
-            return service.governments().view(colony, self, action);
+            return service.governments().view(player, colony, self, action);
         }
         Component status = Component.empty();
         String page = action;

@@ -19,6 +19,8 @@ import java.util.Set;
  *       it (design 5.2). Only ranks that had it are switched off, and they are remembered so exactly those come back;
  *       below the cap Officer (MineColonies' default holder) is switched on too.</li>
  *   <li>{@link #excess}: how many people are above the population cap (design 6 step 4).</li>
+ *   <li>{@link #levelRefused}: whether a build or upgrade work order goes past the building's outpost level cap (design
+ *       5.4 and 5.5, R-O11; Phase 1b part 2).</li>
  * </ul>
  */
 public final class HutCap
@@ -123,5 +125,24 @@ public final class HutCap
     public static int excess(final int freeCitizens, final int cap)
     {
         return Math.max(0, freeCitizens - Math.max(1, cap));
+    }
+
+    /**
+     * Design 5.5 (R-O11): a build or upgrade work order whose target level is above the building's outpost cap (the hub
+     * {@code hubMaxLevel}, default 3; others their list entry, design 5.4) is removed. Buildings without a cap here (not
+     * on the list, so already taken down by {@link #verdict}; helpers and child buildings) are left alone.
+     */
+    public static boolean levelRefused(final Content content, final String government, final String type, final int targetLevel,
+                                       final Outposts.Settings set)
+    {
+        if (type == null)
+        {
+            return false;
+        }
+        if (!Outposts.HUB.equals(type) && content.outpostBuildings(government).entry(type) == null)
+        {
+            return false;
+        }
+        return targetLevel > Outposts.levelCap(content, government, type, set);
     }
 }

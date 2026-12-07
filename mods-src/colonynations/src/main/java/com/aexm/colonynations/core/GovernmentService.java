@@ -38,6 +38,9 @@ import com.aexm.colonynations.network.NationsViewPayload;
 import com.aexm.colonynations.network.NationsViewPayload.Row;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.outpost.OutpostRecord;
+import com.aexm.colonynations.outpost.Outposts;
+import net.minecraft.server.level.ServerPlayer;
 import com.aexm.colonynations.war.Captives;
 import com.aexm.colonynations.war.Wars;
 import com.aexm.colonynations.worldgen.TerrainProbe;
@@ -1035,6 +1038,15 @@ public final class GovernmentService
      */
     public NationsViewPayload view(final IColony colony, final Nation self, final String request)
     {
+        return view(null, colony, self, request);
+    }
+
+    /**
+     * As {@link #view(IColony, Nation, String)}, with the player who asked (null when unknown): the Outposts page
+     * (Factions module 05, Phase 1b part 2) checks and founds at the player's position.
+     */
+    public NationsViewPayload view(final ServerPlayer player, final IColony colony, final Nation self, final String request)
+    {
         final String[] q = request.split(":");
         final String verb = q.length > 1 ? q[1] : "overview";
         Component status = Component.empty();
@@ -1091,6 +1103,10 @@ public final class GovernmentService
                 status = captiveAction(self, verb.substring("captive_".length()), q.length > 2 ? q[2] : "");
                 page = "captives";
             }
+            case "outpost_found" -> {
+                status = foundOutpost(player, self);
+                page = "outposts";
+            }
             case "reserve" -> {
                 if (self.gov != null)
                 {
@@ -1103,7 +1119,8 @@ public final class GovernmentService
             }
         }
         final boolean chosen = self.government != null && content().governments.containsKey(self.government) && self.gov != null;
-        if (!chosen && !page.equals("choose") && !page.equals("confirm") && !page.equals("council") && !page.equals("appoint"))
+        if (!chosen && !page.equals("choose") && !page.equals("confirm") && !page.equals("council") && !page.equals("appoint")
+            && !page.equals("outposts"))
         {
             page = "choose";
         }
@@ -1153,6 +1170,10 @@ public final class GovernmentService
             case "captives" -> {
                 title = Component.translatable("colonynations.gov.title.captives");
                 captivesPage(right, self);
+            }
+            case "outposts" -> {
+                title = Component.translatable("colonynations.gov.title.outposts");
+                outpostsPage(right, player, self);
             }
             case "choose" -> {
                 title = Component.translatable("colonynations.gov.title.choose");
@@ -1225,6 +1246,12 @@ public final class GovernmentService
         }
         left.add(new Row(Component.translatable("colonynations.gov.menu.council", String.valueOf(filled), String.valueOf(openSeats)), "gov:council", open,
             NationsViewPayload.PLAIN));
+        if (NationsConfig.outpostSettings().enabled() && !self.isAi())
+        {
+            // Outposts (Factions module 05, Phase 1b part 2): the charter, design 3.5.
+            left.add(Row.button(Component.translatable("colonynations.gov.menu.outposts", String.valueOf(Outposts.outposts(state(), self).size()),
+                String.valueOf(Outposts.maxOutposts(NationsConfig.outpostSettings(), Outposts.full(state(), self).size()))), "gov:outposts", open));
+        }
         if (chosen)
         {
             if (NationsConfig.governmentDay().policies())
@@ -1248,6 +1275,83 @@ public final class GovernmentService
             left.add(Row.button(Component.translatable("colonynations.gov.menu.basis"), "gov:basis", open));
         }
         return left;
+    }
+
+    /**
+     * Outposts (Factions module 05, design 3.5): the faction's outposts with their "n of N", then the checks at the
+     * player's position, each failed requirement by name, and the "Found outpost here" button.
+     */
+    private void outpostsPage(final List<Row> rows, final ServerPlayer player, final Nation self)
+    {
+        final Outposts.Settings set = NationsConfig.outpostSettings();
+        if (!set.enabled())
+        {
+            rows.add(Row.line(Component.translatable("colonynations.outpost.fail.disabled")));
+            return;
+        }
+        final List<Settlement> held = Outposts.outposts(state(), self);
+        rows.add(Row.line(Component.translatable("colonynations.gov.outposts.count", String.valueOf(held.size()),
+            String.valueOf(Outposts.maxOutposts(set, Outposts.full(state(), self).size()))), NationsViewPayload.HEADER));
+        rows.add(Row.line(Component.translatable("colonynations.gov.outposts.note")));
+        for (final Settlement o : held)
+        {
+            final OutpostRecord r = Outposts.record(state(), o);
+            final Settlement parent = r == null ? null : state().settlement(r.parent);
+            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.row", o.name, parent == null ? "-" : parent.name,
+                String.valueOf(Outposts.huts(state(), o)), String.valueOf(set.buildingCap()), String.valueOf(o.population),
+                String.valueOf(Outposts.populationCap(o)))));
+        }
+        if (player == null)
+        {
+            return;
+        }
+        final OutpostService.Charter here = OutpostService.foundForPlayer(service, player, self, false);
+        final Outposts.Check c = here.check();
+        final int price = Outposts.emeraldItems(c.cost());
+        rows.add(Row.line(Component.translatable("colonynations.gov.outposts.here",
+            here.hub() == null ? "-" : here.hub().getX() + " " + here.hub().getZ(), c.parent() == null ? "-" : c.parent().name, distance(c.distance()),
+            String.valueOf(price)), NationsViewPayload.HEADER));
+        if (c.ok() && here.problem() == null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.ready", String.valueOf(price),
+                String.valueOf(content().outpostRules().settlers.total()))));
+        }
+        for (final Outposts.Failure f : c.failures())
+        {
+            rows.add(Row.line(Component.translatable(f.key(), distance(c.distance()), String.valueOf(price), String.valueOf(c.held()),
+                String.valueOf(c.max())), NationsViewPayload.WARN));
+        }
+        if (here.problem() != null)
+        {
+            rows.add(Row.line(Component.translatable(here.problem()), NationsViewPayload.WARN));
+        }
+        rows.add(Row.button(Component.translatable("colonynations.gov.outposts.found_line"), "gov:outpost_found",
+            Component.translatable("colonynations.gov.outposts.found")));
+    }
+
+    private static String distance(final double d)
+    {
+        return Double.isInfinite(d) || Double.isNaN(d) ? "-" : fmt2(d);
+    }
+
+    /** The "Found outpost here" button (design 3.5): founds, or says why not (the page lists each failure). */
+    private Component foundOutpost(final ServerPlayer player, final Nation self)
+    {
+        if (player == null)
+        {
+            return Component.empty();
+        }
+        final OutpostService.Charter r = OutpostService.foundForPlayer(service, player, self, true);
+        if (r.outpost() != null)
+        {
+            return Component.translatable("colonynations.gov.outposts.founded", r.outpost().name, r.check().parent().name,
+                String.valueOf(Outposts.emeraldItems(r.check().cost())), r.settlers().isEmpty() ? "-" : String.join(", ", r.settlers()));
+        }
+        if (r.problem() != null)
+        {
+            return Component.translatable(r.problem());
+        }
+        return Component.translatable("colonynations.gov.outposts.refused", String.valueOf(r.check().failures().size()));
     }
 
     private void overviewPage(final List<Row> rows, final IColony colony, final Nation self)

@@ -7,6 +7,7 @@ import com.aexm.colonynations.data.OutpostRulesDef;
 import com.aexm.colonynations.diplomacy.Treaties;
 import com.aexm.colonynations.diplomacy.Treaty;
 import com.aexm.colonynations.faction.FactionEvent;
+import com.aexm.colonynations.faction.FactionRank;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.government.Treasury;
 import com.aexm.colonynations.nation.Names;
@@ -226,18 +227,24 @@ public final class Outposts
         DISABLED,
         ENDED,
         NO_CAPITAL,
-        /** Phase 1a: a player's outpost is a real colony, founded with the charter from Phase 1b (design 3.5). */
+        /** A player faction founds with the charter on the Government bookmark (design 3.5), not with the admin command. */
         PLAYER_FACTION,
+        /** Phase 1b part 2: only the Sovereign or a Lord may found an outpost with the charter (design 3.5 step 1). */
+        RANK,
         NO_PARENT,
         TOO_FAR,
         TOO_CLOSE,
         FOREIGN_TERRITORY,
         LIMIT,
         CLAIMED,
-        /** Phase 1a: settlers can leave only a simulated parent; a real colony sends them from Phase 1b (design 3.5 step 4). */
+        /** The AI path: settlers can leave only a simulated parent (design 3.5 step 4 is the player's path). */
         PARENT_REAL,
+        /** The charter: settlers leave a real colony only (the nearest settlement is simulated). */
+        PARENT_SIMULATED,
         SETTLERS,
         MATERIALS,
+        /** The charter: the founder carries no Town Hall hut item (design 3.4: "the Town Hall hut item"). */
+        HUB_ITEM,
         FUNDS;
 
         public String id()
@@ -288,6 +295,37 @@ public final class Outposts
         {
             return 4;
         }
+
+        /** Free people (citizens minus captives) of a real colony, or -1 when its colony cannot be read. */
+        default int realPeople(final Settlement s)
+        {
+            return -1;
+        }
+    }
+
+    /**
+     * A player's charter (design 3.5, Phase 1b part 2): the founder's UUID, the emerald items they carry and whether
+     * they carry a Town Hall hut item. Players pay emerald items until spec 06 gives player factions a treasury (D-O25).
+     */
+    public record Charter(String founder, int emeralds, boolean hubItem)
+    {
+    }
+
+    /** Emerald items a player pays for a cost: the cost rounded up (design 3.4, D-O25). */
+    public static int emeraldItems(final double cost)
+    {
+        return (int) Math.ceil(Math.max(0, cost) - 1e-9);
+    }
+
+    /** True when the player may found outposts for the faction: its Sovereign or a Lord (design 3.5 step 1). */
+    public static boolean mayCharter(final Nation n, final String uuid)
+    {
+        if (n == null || uuid == null || n.isAi())
+        {
+            return false;
+        }
+        final FactionRank r = Factions.rankOf(n, uuid);
+        return r == FactionRank.SOVEREIGN || r == FactionRank.LORD || (r == null && n.members.isEmpty() && uuid.equals(n.ownerUuid));
     }
 
     /** The site: block coordinates of the hub. */
@@ -336,6 +374,17 @@ public final class Outposts
     public static Check check(final WorldState state, final Content content, final Nation n, final Site site, final Settings set, final World world,
                               final long day)
     {
+        return check(state, content, n, site, set, world, day, null);
+    }
+
+    /**
+     * Design 3.1 with a player's {@code charter} (design 3.5; null = the AI path): the founder must be the Sovereign or a
+     * Lord, the parent a real colony with {@code settlers} people to spare, the founder must carry a Town Hall hut item
+     * and the cost in emerald items. Reads only; {@link #foundReal} records an allowed founding.
+     */
+    public static Check check(final WorldState state, final Content content, final Nation n, final Site site, final Settings set, final World world,
+                              final long day, final Charter charter)
+    {
         final OutpostRulesDef rules = content.outpostRules();
         final List<Failure> f = new ArrayList<>();
         if (!set.enabled())
@@ -351,9 +400,13 @@ public final class Outposts
         {
             f.add(Failure.NO_CAPITAL);
         }
-        if (!n.isAi())
+        if (charter == null && !n.isAi())
         {
             f.add(Failure.PLAYER_FACTION);
+        }
+        if (charter != null && !mayCharter(n, charter.founder()))
+        {
+            f.add(Failure.RANK);
         }
         // Rule 2 (and 7): the cheapest own non-outpost settlement in the same dimension is the parent.
         Settlement parent = null;
@@ -439,7 +492,22 @@ public final class Outposts
         }
         // Rule 8: settlers, materials and emeralds.
         final double cost = cost(rules, Double.isInfinite(distance) ? 0 : distance, held);
-        if (parent != null)
+        if (parent != null && charter != null)
+        {
+            if (parent.state != SettlementState.REAL || parent.colonyId < 0)
+            {
+                f.add(Failure.PARENT_SIMULATED);
+            }
+            else
+            {
+                final int people = world.realPeople(parent);
+                if (people < 0 || people - rules.settlers.total() < rules.settlers.parentKeeps)
+                {
+                    f.add(Failure.SETTLERS);
+                }
+            }
+        }
+        else if (parent != null)
         {
             if (parent.state != SettlementState.ABSTRACT || parent.playerOwned)
             {
@@ -459,7 +527,18 @@ public final class Outposts
                 }
             }
         }
-        if (n.isAi() && Treasury.funds(state, n, day) + 1e-9 < cost)
+        if (charter != null)
+        {
+            if (!charter.hubItem())
+            {
+                f.add(Failure.HUB_ITEM);
+            }
+            if (charter.emeralds() < emeraldItems(cost))
+            {
+                f.add(Failure.FUNDS);
+            }
+        }
+        else if (n.isAi() && Treasury.funds(state, n, day) + 1e-9 < cost)
         {
             f.add(Failure.FUNDS);
         }
@@ -538,6 +617,66 @@ public final class Outposts
         parent.setStock(Resource.STONE, MathUtil.round2(parent.stock(Resource.STONE) - rules.materials.stone));
         parent.setStock(Resource.FOOD, MathUtil.round2(parent.stock(Resource.FOOD) - food));
 
+        final Settlement s = newOutpost(state, content, n, parent, site, day);
+        s.state = SettlementState.ABSTRACT;
+        s.population = settlers;
+        s.buildings.add(new BuildingRecord(HUB, 1));
+        s.setStock(Resource.FOOD, food);
+        s.setStock(Resource.WOOD, rules.materials.wood);
+        s.setStock(Resource.STONE, rules.materials.stone);
+        newRecord(state, s, parent, purpose == null ? (n.isAi() ? "resource" : "player") : purpose, c.distance(), paid, day);
+        Factions.record(n, day, FactionEvent.OUTPOST, s.name, parent.name);
+        return s;
+    }
+
+    /**
+     * Design 3.5 step 2: records a player's outpost after {@link #check} with a charter allowed it, before the server
+     * creates its colony (or MineColonies' "colony created" event would make it a new player colony): a REAL settlement
+     * (kind and role outpost, Hamlet, owned by the founder, the hub at level 0 until the player's builder builds it) and
+     * its record (purpose player, {@code paid} the emerald items). The server sets the colony id, takes the items, places
+     * the hub and moves the settlers; it calls {@link #unfound} if the colony cannot be made. Returns null if the check
+     * failed.
+     */
+    public static Settlement foundReal(final WorldState state, final Content content, final Nation n, final Check c, final Site site,
+                                       final Charter charter, final long day)
+    {
+        if (!c.ok() || c.parent() == null || charter == null)
+        {
+            return null;
+        }
+        final Settlement s = newOutpost(state, content, n, c.parent(), site, day);
+        if (n.culture == null || !content.cultures.containsKey(n.culture))
+        {
+            // A player faction has no culture name list (Names would give "Settlement"); the player can rename the colony.
+            s.name = c.parent().name + " Outpost";
+        }
+        s.state = SettlementState.REAL;
+        s.playerOwned = true;
+        s.ownerUuid = charter.founder();
+        s.population = 0;
+        s.buildings.add(new BuildingRecord(HUB, 0));
+        newRecord(state, s, c.parent(), "player", c.distance(), emeraldItems(c.cost()), day);
+        return s;
+    }
+
+    /** Takes back a {@link #foundReal} whose colony could not be made: the settlement and its record are removed. */
+    public static void unfound(final WorldState state, final Nation n, final Settlement s)
+    {
+        if (s == null)
+        {
+            return;
+        }
+        state.settlements.remove(s.id);
+        state.outposts.remove(s.id);
+        if (n != null)
+        {
+            n.settlements.remove(s.id);
+        }
+    }
+
+    private static Settlement newOutpost(final WorldState state, final Content content, final Nation n, final Settlement parent, final Site site,
+                                         final long day)
+    {
         final Settlement s = new Settlement();
         s.id = state.newId("s");
         s.nation = n.id;
@@ -552,12 +691,6 @@ public final class Outposts
         s.z = site.z();
         s.radius = (2 * Math.max(0, settings.footprintChunks()) + 1) * 8;
         s.tier = SettlementTier.HAMLET;
-        s.state = SettlementState.ABSTRACT;
-        s.population = settlers;
-        s.buildings.add(new BuildingRecord(HUB, 1));
-        s.setStock(Resource.FOOD, food);
-        s.setStock(Resource.WOOD, rules.materials.wood);
-        s.setStock(Resource.STONE, rules.materials.stone);
         s.stylePack = parent.stylePack;
         s.plannedStyle = parent.plannedStyle;
         s.climate = parent.climate;
@@ -566,17 +699,20 @@ public final class Outposts
         s.lastSimDay = day;
         state.settlements.put(s.id, s);
         n.settlements.add(s.id);
+        return s;
+    }
 
+    private static void newRecord(final WorldState state, final Settlement s, final Settlement parent, final String purpose, final double distance,
+                                  final double paid, final long day)
+    {
         final OutpostRecord r = new OutpostRecord();
         r.parent = parent.id;
         r.foundedDay = day;
         r.heldSince = day;
-        r.purpose = purpose == null ? (n.isAi() ? "resource" : "player") : purpose;
-        r.distance = MathUtil.round2(c.distance());
+        r.purpose = purpose;
+        r.distance = MathUtil.round2(distance);
         r.paid = paid;
         state.outposts.put(s.id, r);
-        Factions.record(n, day, FactionEvent.OUTPOST, s.name, parent.name);
-        return s;
     }
 
     // ------------------------------------------------------------------------------------------------ load and dawn
