@@ -266,6 +266,15 @@ public final class ScreenTerritoryMap extends Screen
                 continue;
             }
             final int rgb = TerritoryClient.rgbOf(TerritoryClient.STORE.faction(m.faction()));
+            if (m.outpost() && !m.capital())
+            {
+                drawOutpost(g, sx, sy, rgb, m.approx());
+                if (ppc >= 3)
+                {
+                    g.drawString(font, (m.approx() ? "~" : "") + m.name(), sx + 6, sy - 4, 0xFFEEEEEE);
+                }
+                continue;
+            }
             final int r = m.capital() ? 4 : 3;
             final int frame = m.capital() ? 0xFFFFD24A : 0xFF202020;
             g.fill(sx - r, sy - r, sx + r + 1, sy + r + 1, frame);
@@ -283,6 +292,22 @@ public final class ScreenTerritoryMap extends Screen
                 g.drawString(font, label, sx + r + 3, sy - 4, m.capital() ? 0xFFFFE9A0 : 0xFFEEEEEE);
             }
         }
+    }
+
+    /**
+     * Outposts Phase 3c (design 13): a walled-outpost marker, drawn from fills (original, no texture): a dark wall ring
+     * with four corner towers around the faction's colour (the backdrop when the position is rounded).
+     */
+    private static void drawOutpost(final GuiGraphics g, final int sx, final int sy, final int rgb, final boolean approx)
+    {
+        final int wall = 0xFF3A3A36;
+        final int tower = 0xFFB8B8B0;
+        g.fill(sx - 3, sy - 3, sx + 4, sy + 4, wall);
+        g.fill(sx - 2, sy - 2, sx + 3, sy + 3, approx ? BACKDROP : 0xFF000000 | rgb);
+        g.fill(sx - 4, sy - 4, sx - 2, sy - 2, tower);
+        g.fill(sx + 3, sy - 4, sx + 5, sy - 2, tower);
+        g.fill(sx - 4, sy + 3, sx - 2, sy + 5, tower);
+        g.fill(sx + 3, sy + 3, sx + 5, sy + 5, tower);
     }
 
     private void drawPlayer(final GuiGraphics g, final int x0, final int y0)

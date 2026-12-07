@@ -697,8 +697,8 @@ paths:
   while C > 33.3; balance with Logistics). D-O69: AI outposts pay upkeep `cost.upkeep` 0.5 a day after the supply rule
   through `Treasury.upkeep` (`Category.OUTPOST`, arrears toward bankruptcy); an unpaid day costs 1 garrison morale and
   counts in `OutpostRecord.unpaidDays` (abandonment after 30 is Phase 5a); `SupplyTest` 6 of 6.
-- Outposts Phase 3b (0.67.0-outposts3b, PR #86, CI pending; branch `claude/project-thread-y3grm8`, commit 508b152 on
-  main d98a5c2; 0.65.0 = Capitals PR #84 and 0.66.0 = Religion PR #85, both open; renumber at merge if needed): effects;
+- Outposts Phase 3b (0.67.0-outposts3b, PR #86, merged (merge 386e31e), CI green, 43 of 43 GameTests; branch
+  `claude/project-thread-y3grm8`, commit 508b152 on main d98a5c2; 0.65.0 = Capitals PR #84, 0.66.0 = Religion PR #85): effects;
   as-built notes in outposts design 10.1, 10.2, 10.3 and 10.5. Influence: `TerritoryInputs.outpostStrength(Content,
   Settlement, driveStrength)` = `effects.influence` 0.8 x driveStrength for an outpost while the module is on, else -1;
   `TerritoryInputs.build` uses it instead of `Influence.strength` (no tier, population, capital or Stability term);
@@ -725,8 +725,36 @@ paths:
   lang keys (4,109). `EffectsTest` (6, all pass; `threatWorkedExample`: offense 0.450/0.500/0.550, proximity
   0.3479/0.3979/0.4479, threat 0.3770/0.3995/0.4220 for 0/2/4 outposts, +0.045 from 4); pure suite 664 of 664 (sandbox
   2026-12-07); no new GameTest. R-O46 (balance unmeasured until Phase 4 AI site selection), R-O47.
-- Next in this thread: Outposts Phase 3c (Outpost window, panel type and icon, map marker, payload GameTest, design 6
-  step 3 one person per empty job), then 4, 5a and 5b
+- Outposts Phase 3c part 1 (0.70.0-outposts3c1, PR #88, CI pending; branch `claude/project-thread-y3grm8`, commit
+  7f23da6 on main 386e31e; 0.68.0 = Religion PR #85 and 0.69.0 = Capitals PR #87, both open; renumber at merge if
+  needed): panel, map marker, payload GameTest, staffing; as-built notes in outposts design 6, 13 and 18.1. Phase 3c
+  split in two (D-O75): part 2 is the Outpost window and `OutpostViewPayload`. Panel: in the `FactionPanelService`
+  settlements tab a non-capital outpost shows kind `colonynations.panel.kind.outpost` in
+  `colonynations.panel.settlement_row`; then `OutpostService.settlementRows(svc, rows, s)` adds a short row
+  `colonynations.outpost.panel.mark` "%1$s Outpost of %2$s" (mark, parent name or "?") while the module is on (own row
+  so the glyph survives `WindowNations.fit`, as the capital crown row). `OutpostService.mark()` = U+E001 in font
+  `colonynations:icons` (`CapitalService.ICONS`), white. Icon: original 8x8 pixel art drawn as a character grid in
+  `tools/art/outpost.py` (stone wall, dark gate, red flag), output `textures/font/outpost.png`; `font/icons.json` gains
+  a second bitmap provider (ascent 7, height 8, U+E001), the crown entry unchanged. Map:
+  `TerritoryPalettePayload.Marker` gains last field `boolean outpost` (after tier), set in `TerritorySync` by
+  `Outposts.isOutpost(s)`; `ScreenTerritoryMap.drawMarkers` -> `drawOutpost` for a non-capital outpost (dark 7 px wall
+  square, faction colour inside, backdrop when rounded, four light 2x2 corner towers, "~name" when rounded, at 3+ px
+  per chunk); a capital outpost keeps the capital marker and kind, the mark row still shows (D-O77); visibility
+  unchanged. GameTest: `TerritoryGameTests` sync step adds simulated outposts `cnt_outpost_a` (met faction, 64 blocks
+  east of its capital) and `cnt_outpost_b` (heard-of faction); only the met one's marker is seen (outpost true, palette
+  index 1); after meeting the second, its outpost is an approximate outpost marker; both removed in finally;
+  `TerritorySync.Simulation` gains `markers`. Staffing (design 6 step 3): `OutpostColonies.staff(svc, s, colony)` once
+  a minute in `recountAll` after `apply` for every REAL outpost with a colony; empty jobs = sum over counted huts of
+  `IAssignsJob` `getModuleMax()` - `getAssignedCitizen().size()`; pure `Outposts.wantsPerson(people, cap, emptyJobs,
+  idle)` = people < cap and emptyJobs > idle (D-O76); `Outposts.parentCanSend(content, parentPeople)` = parentPeople - 1
+  >= `settlers.parentKeeps` (5). AI outpost: parent population - 1, outpost population = max(population, people) + 1,
+  `TownKeeper` brings the person. Player outpost: REAL parent colony, `moveSettlers(state, parentColony, colony,
+  colony.getCenter(), 1)` (citizen-move fallback, moving citizens stays `UNVERIFIED`). Members told
+  `colonynations.outpost.staff_came` / `.staff_came_ai`. Verified against MineColonies 1.1.1420 (`IAssignsJob`,
+  `IAssignsCitizen.java:34,46`, `IModuleContainer.java:220`, `IColony.java:56`). Lang keys 4,158 (4 new).
+  `OutpostsTest#oneFromTheParentPerEmptyJob`; pure suite 669 of 669 (sandbox 2026-12-07). R-O48 (staffing not exercised
+  on a server; in-game check), R-O49 (walled marker and glyph unseen in game; in-game check).
+- Next in this thread: Outposts Phase 3c part 2 (the Outpost window and `OutpostViewPayload`), then 4, 5a and 5b
   (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): from now on no thread reserves version
   numbers; each PR takes the next free minor on `main` when it merges `main` before its final CI.

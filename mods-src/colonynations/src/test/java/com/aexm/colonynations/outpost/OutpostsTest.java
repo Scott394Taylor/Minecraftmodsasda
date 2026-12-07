@@ -609,4 +609,21 @@ class OutpostsTest
         }
         assertEquals(runs.get(true), runs.get(false));
     }
+
+    /**
+     * Design 6 step 3 worked example (Phase 3c): three huts with 4 jobs, 3 settlers fill 3 of them; the empty miner's job
+     * pulls one person from the parent (4 people, room for 4 more); nobody comes while an idle person could take the job,
+     * at the cap, or when the parent would fall below the 5 it keeps.
+     */
+    @Test
+    void oneFromTheParentPerEmptyJob()
+    {
+        assertTrue(Outposts.wantsPerson(3, 8, 1, 0), "the empty miner's job pulls one person");
+        assertFalse(Outposts.wantsPerson(4, 8, 0, 0), "every job filled");
+        assertFalse(Outposts.wantsPerson(4, 8, 1, 1), "an idle person here can take it");
+        assertTrue(Outposts.wantsPerson(4, 8, 2, 1), "two empty jobs, one idle person");
+        assertFalse(Outposts.wantsPerson(8, 8, 3, 0), "at the population cap");
+        assertTrue(Outposts.parentCanSend(content(), 6));
+        assertFalse(Outposts.parentCanSend(content(), 5), "the parent keeps 5");
+    }
 }

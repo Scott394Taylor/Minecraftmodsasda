@@ -15,6 +15,7 @@ import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.colony.buildings.modules.IAssignsJob;
 import com.minecolonies.api.colony.buildings.modules.ICommonSettingsModule;
 import com.minecolonies.api.colony.permissions.Action;
 import com.minecolonies.api.colony.permissions.IPermissions;
@@ -288,9 +289,109 @@ public final class OutpostColonies
                 if (colony != null)
                 {
                     apply(svc, s, colony, false);
+                    staff(svc, s, colony);
                 }
             }
         }
+    }
+
+    /**
+     * Design 6 step 3 (Phase 3c): once a minute, one person from the parent when a counted hut has an empty job
+     * ({@link IAssignsJob} modules: {@code getModuleMax()} minus {@code getAssignedCitizen().size()}) that no idle free
+     * adult of the outpost can take, below the population cap ({@link Outposts#wantsPerson}). The parent keeps
+     * {@code settlers.parentKeeps}. An AI outpost changes the two settlements' numbers and {@code TownKeeper} brings or
+     * takes the people; a player's outpost gets one citizen moved from its real parent colony ({@link #moveSettlers}).
+     * MineColonies' hiring then gives the newcomer the empty job. Returns true when someone came.
+     */
+    static boolean staff(final NationsService svc, final Settlement s, final IColony colony)
+    {
+        final WorldState state = svc.state();
+        final OutpostRecord r = Outposts.record(state, s);
+        if (!Outposts.settings.enabled() || r == null || r.parent == null)
+        {
+            return false;
+        }
+        int empty = 0;
+        for (final IBuilding b : colony.getServerBuildingManager().getBuildings().values())
+        {
+            final Outposts.Hut h = hut(b);
+            if (!Outposts.counts(h.type(), h.child()))
+            {
+                continue;
+            }
+            for (final IAssignsJob m : b.getModulesByType(IAssignsJob.class))
+            {
+                empty += Math.max(0, m.getModuleMax() - m.getAssignedCitizen().size());
+            }
+        }
+        int people = 0;
+        int idle = 0;
+        for (final ICitizenData c : colony.getCitizenManager().getCitizens())
+        {
+            if (CaptiveCitizens.isCaptive(state, c.getUUID().toString()))
+            {
+                continue;
+            }
+            people++;
+            if (!c.isChild() && c.getJob() == null)
+            {
+                idle++;
+            }
+        }
+        if (!Outposts.wantsPerson(people, Outposts.populationCap(s), empty, idle))
+        {
+            return false;
+        }
+        final Settlement parent = state.settlement(r.parent);
+        if (parent == null || parent.state == SettlementState.RUIN)
+        {
+            return false;
+        }
+        final String name;
+        if (!s.playerOwned)
+        {
+            // AI: the numbers move; TownKeeper spawns the newcomer here and takes one from a real parent.
+            if (!Outposts.parentCanSend(svc.content(), parent.population))
+            {
+                return false;
+            }
+            parent.population--;
+            s.population = Math.max(s.population, people) + 1;
+            name = null;
+        }
+        else
+        {
+            final IColony from = parent.state == SettlementState.REAL ? RealColonies.colony(parent) : null;
+            if (from == null || from == colony)
+            {
+                return false;
+            }
+            int free = 0;
+            for (final ICitizenData c : from.getCitizenManager().getCitizens())
+            {
+                if (!c.isChild() && !CaptiveCitizens.isCaptive(state, c.getUUID().toString()))
+                {
+                    free++;
+                }
+            }
+            if (!Outposts.parentCanSend(svc.content(), free))
+            {
+                return false;
+            }
+            final List<String> moved = moveSettlers(state, from, colony, colony.getCenter(), 1);
+            if (moved.isEmpty())
+            {
+                return false;
+            }
+            name = moved.get(0);
+            s.population = people + 1;
+        }
+        svc.markDirty();
+        ColonyNations.LOGGER.info("[colonynations] outpost {}: one person came from {} for an empty job ({} empty, {} idle, {} people)",
+            s.name, parent.name, empty, idle, people);
+        tellMembers(colony, name == null ? Component.translatable("colonynations.outpost.staff_came_ai", s.name, parent.name)
+            : Component.translatable("colonynations.outpost.staff_came", name, parent.name, s.name));
+        return true;
     }
 
     /** Every real outpost's work orders against the level caps (every {@value #LEVEL_TICKS} ticks). */
