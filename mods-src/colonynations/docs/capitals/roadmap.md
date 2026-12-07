@@ -64,7 +64,7 @@ buildings.
 
 ## Phase 3: generator
 
-One PR (VERSION_TBD, built: design 15.5 and 15.6), in two parts. **Part 1**: blueprint reader and writer, the
+One PR (0.62.0-capitals3, built: design 15.5 and 15.6), in two parts. **Part 1**: blueprint reader and writer, the
 palettes of the three Q-C4 themes with a CI check against the pinned jar, seed and random numbers in Python and Java
 with shared vectors, light, paths and the V1-V7 checks with self-tests. **Part 2**: archetypes per government (cited to
 HB 21 "Forms", else `default`), grammar, layout, light, materials limited to blocks MineColonies' own blueprints use,

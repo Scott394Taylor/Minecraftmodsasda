@@ -911,7 +911,7 @@ audit waiting on spec 08. It is now a mechanic (`capital/Mitma.java`, institutio
   through `WarService.peace` that cedes it to a Sapa Empire faction, and the live listener moves the same numbers as the
   worked example.
 
-### 15.5 Phase 3 part 1: generator foundations (VERSION_TBD, 2026-12-07)
+### 15.5 Phase 3 part 1: generator foundations (0.62.0-capitals3, 2026-12-07)
 
 The parts every generated building goes through, in `tools/capitalgen/` (Python, offline, deterministic), with the
 random numbers also in Java for Phase 7. No building is generated yet (part 2).
@@ -957,10 +957,9 @@ random numbers also in Java for Phase 7. No building is generated yet (part 2).
   self-tests and shared vectors"). After the Gradle build, CI reads the palettes again from the MineColonies jar the
   build used and fails when they differ (step "Capital palettes match the pinned MineColonies jar"; on a difference it
   prints the jar's palettes).
-- **Tests.** `GenRandomTest` (2: FNV-1a and SplitMix64 against `vectors.json`); pure suite 623/623 (after rebasing on
-  the mitma PR at 0.56.0); the nine generator self-tests.
+- **Tests.** `GenRandomTest` (2: FNV-1a and SplitMix64 against `vectors.json`); pure suite 634/634 (on `main` after the mitma PR, 0.60.0); the nine generator self-tests.
 
-### 15.6 Phase 3 part 2: the buildings of the six capital huts (VERSION_TBD, 2026-12-07)
+### 15.6 Phase 3 part 2: the buildings of the six capital huts (0.62.0-capitals3, 2026-12-07)
 
 Steps 2 to 7 of 8.2 for the six capital-only huts of 6.1, offline in `tools/capitalgen/`. `gen_capitals.py . --check`
 generates every blueprint, runs V1 to V7 on each level and V6 between levels, and compares the result with
