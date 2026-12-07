@@ -187,6 +187,11 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
   sampled, and re-planned on real terrain when its colony's footprint is loaded and nothing is built. Design 7.2.
 - **D-O46 `wall_styles/` moves to Phase 2b.** The roadmap's 2a deliverable `wall_styles/` moves to Phase 2b with the
   segment blueprints it points to; 2a stores only the plan. Design 14, roadmap.
+- **D-O47 A whole forbidden patch in one change.** One cell at a time cannot cross a pond two cells wide or two chests one
+  behind the other: each added cell puts the loop on the next forbidden cell, so no single change lowers the cost. The
+  first CI run of the Phase 2a GameTest stopped in exactly that state (cost 3041.1, 0 changes, blocked). So besides the
+  design's single-cell changes, the climb also tries, for each forbidden loop cell, taking in the whole patch of forbidden
+  cells 4-connected to it (and any hole that leaves) as one change. This is an addition to design 7.2, not in the spec.
 
 ## Risks
 

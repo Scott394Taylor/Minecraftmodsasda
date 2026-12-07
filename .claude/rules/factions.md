@@ -556,6 +556,8 @@ paths:
   margin), D-O42 (+-7 blocks), D-O43 (forbidden 1000, saved "blocked"), D-O44 (targets from the hub), D-O45
   (estimates), D-O46 (`wall_styles/` to 2b); risks R-O30 (water across the footprint blocks the plan), R-O31 (cliff one
   cell away rarely reached), R-O32 (fences read rough), R-O33 (`getBlockEntitiesPos` checked only by the CI compile).
+  D-O47 (after the first CI run: a 2-cell pond and stacked chests trapped the single-cell climb at cost 3041.1): the
+  climb also tries taking in a whole 4-connected patch of forbidden cells (plus holes) as one change.
 - Next in this thread: Outposts Phases 2b to 5b
   (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread "Build

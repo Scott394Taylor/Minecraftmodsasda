@@ -501,7 +501,8 @@ Planning places no block.
 - Need cells are the building cells plus their 1-cell margin (8-neighbourhood). A margin cell on the grid's outer edge
   blocks the plan with reason "building_edge". R starts as the bounding rectangle of the need cells (D-O41); with no
   buildings, a 3 x 3 square at the centre.
-- Each change adds a cell 4-adjacent to R (not on the grid's outer edge) or removes a cell that is not a need cell. R
+- Each change adds a cell 4-adjacent to R (not on the grid's outer edge), removes a cell that is not a need cell, or takes
+  in a whole patch of forbidden cells 4-connected to a forbidden loop cell, plus any hole that leaves (D-O47). R
   stays 4-connected without holes. The change that lowers the cost most is applied; at most 200 changes.
 - `work(deadline)` resumes the candidate scan across ticks in a fixed grid order, so any time budget gives the same
   plan. A plan that still holds a forbidden cell or a step of 4 or more is saved with status "blocked" and reason

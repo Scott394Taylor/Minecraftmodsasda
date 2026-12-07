@@ -162,6 +162,35 @@ public class WallPlannerTest
     }
 
     @Test
+    void aWidePondAndAStackOfChestsAreTakenInWhole()
+    {
+        // One cell at a time cannot cross these: each added cell puts the loop on the next forbidden cell (D-O47).
+        final WallTerrain t = example();
+        for (int z = 6; z <= 8; z++)
+        {
+            t.water[t.index(1, z)] = 3;
+            t.water[t.index(2, z)] = 3;
+        }
+        t.blocked[t.index(7, 11)] = true;
+        t.blocked[t.index(7, 12)] = true;
+        final WallPlanner w = new WallPlanner(t);
+        assertTrue(w.cost() > 4 * WallPlanner.PENALTY, "the start crosses the pond and a chest");
+        final WallPlan p = w.run().plan(0, 0, 5, bearing(200), 8);
+        assertTrue(p.ok(), p.reason + " cost " + p.cost);
+        assertTrue(p.cost < WallPlanner.PENALTY);
+        final boolean[] r = w.region();
+        for (final int[] c : new int[][] {{1, 6}, {2, 8}, {7, 11}, {7, 12}})
+        {
+            assertTrue(r[t.index(c[0], c[1])], "taken in: " + c[0] + "," + c[1]);
+        }
+        for (final WallPlan.Cell c : p.loop)
+        {
+            assertFalse(w.forbidden(t.index(c.x, c.z)), "loop on a forbidden cell at " + c.x + "," + c.z);
+        }
+        assertTrue(w.valid(r));
+    }
+
+    @Test
     void shallowWaterIsAllowed()
     {
         final WallTerrain t = example();

@@ -22,8 +22,9 @@ import java.util.TreeMap;
  * <p>
  * Start: the bounding rectangle of the building cells (every cell a building touches, plus one cell of margin; the
  * design's "grown by one cell" is that margin, as its worked example 7.5 reads it, D-O41). Improve: the single change
- * (add a cell next to R, or remove a cell of R that is not a building cell) that lowers the cost most, keeping R
- * 4-connected, without holes and with its loop inside the grid; stop when none does or after {@code maxChanges}.
+ * (add a cell next to R, remove a cell of R that is not a building cell, or take in a whole patch of forbidden cells that
+ * touches the loop, D-O47) that lowers the cost most, keeping R 4-connected, without holes and with its loop inside the
+ * grid; stop when none does or after {@code maxChanges}.
  * <p>
  * Facing: a straight piece faces away from R, 0 north, 1 east, 2 south, 3 west; a corner faces its outer diagonal, 0
  * north-east, 1 south-east, 2 south-west, 3 north-west.
@@ -53,6 +54,9 @@ public final class WallPlanner
     private int scanBest = -1;
     private double scanBestCost;
     private boolean[] trial;
+    /** The best multi-cell candidate of the scan (a swallowed patch), or null; and the loop of R at the scan's start. */
+    private boolean[] scanBestRegion;
+    private boolean[] scanLoop;
 
     public WallPlanner(final WallTerrain terrain)
     {
@@ -176,55 +180,169 @@ public final class WallPlanner
         if (scan == 0)
         {
             scanBest = -1;
+            scanBestRegion = null;
             scanBestCost = cost - 1e-9;
             trial = r.clone();
+            scanLoop = loop(r);
         }
-        while (scan < n * n)
+        final int all = 2 * n * n;
+        while (scan < all)
         {
-            final int i = scan++;
-            final int x = i % n;
-            final int z = i / n;
-            if (r[i])
+            final int k = scan++;
+            if (k < n * n)
             {
-                if (need[i])
-                {
-                    continue;
-                }
-                trial[i] = false;
+                single(k);
             }
             else
             {
-                if (x < 1 || z < 1 || x > n - 2 || z > n - 2 || !touches(r, x, z))
-                {
-                    continue;
-                }
-                trial[i] = true;
+                swallow(k - n * n);
             }
-            if (valid(trial))
-            {
-                final double c = cost(trial);
-                if (c < scanBestCost)
-                {
-                    scanBestCost = c;
-                    scanBest = i;
-                }
-            }
-            trial[i] = r[i];
-            if (scan < n * n && System.nanoTime() >= deadlineNanos)
+            if (scan < all && System.nanoTime() >= deadlineNanos)
             {
                 return false;
             }
         }
         scan = 0;
-        if (scanBest < 0)
+        if (scanBest < 0 && scanBestRegion == null)
         {
             done = true;
             return true;
         }
-        r[scanBest] = !r[scanBest];
+        if (scanBestRegion != null)
+        {
+            r = scanBestRegion;
+        }
+        else
+        {
+            r[scanBest] = !r[scanBest];
+        }
         cost = scanBestCost;
         changes++;
         return true;
+    }
+
+    /** Candidate: add or remove the single cell {@code i}. */
+    private void single(final int i)
+    {
+        final int x = i % n;
+        final int z = i / n;
+        if (r[i])
+        {
+            if (need[i])
+            {
+                return;
+            }
+            trial[i] = false;
+        }
+        else
+        {
+            if (x < 1 || z < 1 || x > n - 2 || z > n - 2 || !touches(r, x, z))
+            {
+                return;
+            }
+            trial[i] = true;
+        }
+        if (valid(trial))
+        {
+            final double c = cost(trial);
+            if (c < scanBestCost)
+            {
+                scanBestCost = c;
+                scanBest = i;
+                scanBestRegion = null;
+            }
+        }
+        trial[i] = r[i];
+    }
+
+    /**
+     * Candidate for a forbidden loop cell {@code i}: take in the whole patch of forbidden cells 4-connected to it (a pond, a
+     * row of chests) and any hole that leaves. One cell at a time cannot cross such a patch, because each added cell puts
+     * the loop on the next forbidden cell (D-O47).
+     */
+    private void swallow(final int i)
+    {
+        if (!scanLoop[i] || !forbidden(i) || cliff(i, r, scanLoop))
+        {
+            return;
+        }
+        final boolean[] grown = r.clone();
+        final int[] queue = new int[n * n];
+        int head = 0;
+        int tail = 0;
+        queue[tail++] = i;
+        final boolean[] seen = new boolean[n * n];
+        seen[i] = true;
+        while (head < tail)
+        {
+            final int j = queue[head++];
+            final int x = j % n;
+            final int z = j / n;
+            if (x < 1 || z < 1 || x > n - 2 || z > n - 2)
+            {
+                continue; // R stays off the grid's border
+            }
+            grown[j] = true;
+            for (int d = 0; d < 4; d++)
+            {
+                final int ax = x + DX[d];
+                final int az = z + DZ[d];
+                if (t.inside(ax, az) && !seen[t.index(ax, az)] && !r[t.index(ax, az)] && forbidden(t.index(ax, az)))
+                {
+                    seen[t.index(ax, az)] = true;
+                    queue[tail++] = t.index(ax, az);
+                }
+            }
+        }
+        fillHoles(grown);
+        if (java.util.Arrays.equals(grown, r) || !valid(grown))
+        {
+            return;
+        }
+        final double c = cost(grown);
+        if (c < scanBestCost)
+        {
+            scanBestCost = c;
+            scanBest = -1;
+            scanBestRegion = grown;
+        }
+    }
+
+    /** Adds to {@code region} every cell outside it that cannot reach the grid's border through cells outside it. */
+    private void fillHoles(final boolean[] region)
+    {
+        final boolean[] out = new boolean[region.length];
+        final int[] queue = new int[region.length];
+        int head = 0;
+        int tail = 0;
+        for (int j = 0; j < region.length; j++)
+        {
+            final int x = j % n;
+            final int z = j / n;
+            if (!region[j] && (x == 0 || z == 0 || x == n - 1 || z == n - 1))
+            {
+                out[j] = true;
+                queue[tail++] = j;
+            }
+        }
+        while (head < tail)
+        {
+            final int j = queue[head++];
+            for (int d = 0; d < 4; d++)
+            {
+                final int ax = j % n + DX[d];
+                final int az = j / n + DZ[d];
+                if (t.inside(ax, az) && !region[t.index(ax, az)] && !out[t.index(ax, az)])
+                {
+                    out[t.index(ax, az)] = true;
+                    queue[tail++] = t.index(ax, az);
+                }
+            }
+        }
+        for (int j = 0; j < region.length; j++)
+        {
+            region[j] |= !out[j];
+        }
     }
 
     private boolean touches(final boolean[] region, final int x, final int z)
