@@ -1414,7 +1414,7 @@ hut can be placed and holds a slot at level 0 but the builder has nothing to bui
   fourth (a Great Temple, whose building is a `BuildingTemple`) is refused `NO_SLOT` by `canPlaceAt` and a creative
   placement of it is taken down; removing an unbuilt hut frees its slot at once and the fourth then fits.
 
-### 15.15 Phase 5 part 3: the Core Buildings page and "Demolish" (0.82.0-capitals5b, 2026-12-07)
+### 15.15 Phase 5 part 3: the Core Buildings page and "Demolish" (0.84.0-capitals5b, 2026-12-07)
 
 The Core Buildings window of 9.2 is built as a page of the Faction panel and a tab on the huts, not as a new BlockUI
 window or payload (D-C66): the panel already carries server-built rows with buttons (`FactionDetailViewPayload`), and

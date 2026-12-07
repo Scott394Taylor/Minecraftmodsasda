@@ -106,6 +106,7 @@ public final class NationsService
         OutpostWalls.clear();
         OutpostWallWorks.clear();
         OutpostSites.clear();
+        OutpostService.clear();
         com.aexm.colonynations.outpost.Pressure.clear();
         com.aexm.colonynations.religion.Religion.reset();
         com.aexm.colonynations.capital.Capitals.reset();

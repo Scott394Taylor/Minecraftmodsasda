@@ -773,11 +773,10 @@ paths:
   merging main (sandbox 2026-12-07). D-O78 (no `OutpostViewPayload`; the page reuses `NationsViewPayload`), D-O79 (no
   charter or abandon buttons until 5a), D-O80 (food sent is an upper bound), D-O81 (influence line in cost units);
   R-O50 (window unseen in game; in-game check design 18.1 step 10), R-O51 (bookmark up to 10 s late; at most 256).
-- Outposts Phase 4 part 1 (0.79.0-outposts4, one version for all of Phase 4, PR #95, open, CI pending (GitHub Actions
-  was blocked by a billing problem from 2026-12-07 ~17:35 UTC until the repository went public at ~18:03 UTC); branch
-  `claude/project-thread-y3grm8`, commits 9689c2b feature and 67db326 (a `start()` failure is logged, not thrown), docs
-  48ba2d8, merge 37c4cb5 of main 0.75.0 (Capitals PR #92, merge 1fb3206); the number may change at merge, because
-  Religion PR #93 and Economy PR #94 are also open): AI site selection; as-built notes in outposts design 11 and 18. Roadmap row 4 split (D-O82): part 1 score,
+- Outposts Phase 4 part 1 (0.79.0-outposts4, one version for all of Phase 4, PR #95, merged 2026-12-07 (merge
+  b50dac1), CI green, 44 of 44 GameTests; branch `claude/project-thread-y3grm8`, commits 9689c2b feature and 67db326
+  (a `start()` failure is logged, not thrown), docs 48ba2d8, merge 37c4cb5 of main 0.75.0 (Capitals PR #92, merge
+  1fb3206)): AI site selection; as-built notes in outposts design 11 and 18. Roadmap row 4 split (D-O82): part 1 score,
   search, AI founding, first hut; part 2 soak (expansionist against secluded governments) and tick cost measured on a
   real server (GameTest); AI charters (design 11.4 last line, 9.4) move to 5a. Pure `outpost/SiteScore`: R, B, L, D per
   design 11.2, score per 11.3 = (wR E_w R + wL E_w L + wB E_m B + wD E_m D) / ((wR + wL) E_w + (wB + wD) E_m), weights
@@ -808,7 +807,7 @@ paths:
   D-O85 (slope per chunk centre / 16; border sampled every 2 chunks), D-O87 (AI outposts need the Territory module);
   R-O52 (flat featureless land scores about 0.24, no AI outposts there), R-O53 (server path not tested in game until
   part 2; kill switch `outposts.aiFounding = false`), R-O54 (reports memory only).
-- Outposts Phase 4 part 2 (same PR #95, 0.79.0-outposts4, CI pending; commit c52c69e): soak and in-game
+- Outposts Phase 4 part 2 (same PR #95, 0.79.0-outposts4, merged, CI green; commit c52c69e): soak and in-game
   site search test; as-built notes in outposts design 11 and 18. Pure `outpost/AiSites` gains `terrain(TerritoryEngine)`
   and `context(state, content, n, dimension, engine, settings, day)` (both moved from `core/OutpostSites`) and
   `attempt(state, sites, ranked, dimension, terrain, Founder)` with records `Tried(check, outpost)`, `Attempt(outpost,
@@ -831,9 +830,89 @@ paths:
   seed twice, same results. GameTest `OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite` (batch
   `colonynations_outpostsite`, X 360000 Z 100000, timeout 400; AI faction "cns_sites", forest terrain cache within 36
   chunks; `OutpostSites.searchNow(act false)`, then new public hook `OutpostSites.queueForTest`; founded, purpose
-  resource / wood, first hut lumberjack, worst tick < 2 ms x `RunnerSpeed.factor`), not yet run (CI blocked). Pure
-  suite 746 of 746 (sandbox 2026-12-07). R-O53 updated (GameTest exists, not yet run).
-- Next in this thread: Outposts Phase 5a, then 5b
+  resource / wood, first hut lumberjack, worst tick < 2 ms x `RunnerSpeed.factor`), passed in CI (run 47896103969).
+  Pure suite 746 of 746 (sandbox 2026-12-07). R-O53 updated (the GameTest ran green). R-O57: CI run 47893304391 on
+  commit 3996dd1 had failed this GameTest with "worst tick 3.086 ms is over 2.272 ms". Cause: `OutpostSites.start()`
+  built the search context (the foreign-territory scan around each home) in one tick. Fix (commit eb3f353, the last
+  before the merge): `AiSites.ContextBuilder` builds it one scan row at a time, in the same 200 us slices as the
+  search (`core/OutpostSites.Running.step`); the soak slices the same way. CI run 47896103969 on eb3f353 (green): 154
+  points scored in 4.50 ms; the sliced search founded after 16 ticks, 3.47 ms in all, worst tick 1.611 ms (limit 2 ms
+  x runner speed, calibration 1275 us, x 1.00); outpost Thalgard, first hut lumberjack. The worst tick is still 8 x
+  the 200 us budget; the founding tick is counted in it and was not measured separately. An earlier green run (commit
+  da5896c, 44 of 44) needed the test capital's wood need pinned (`lastNeed` wood 0.8), because the best score was
+  0.390 < 0.40 with wood need 0. Pure suite after the fix: 763 of 763 (sandbox 2026-12-07).
+- Outposts Phase 5a part 1 (0.83.0-outposts5a, PR #103, CI pending; branch `claude/project-thread-y3grm8`):
+  outposts without a real colony change hands, are abandoned and chartered; as-built notes in outposts design 9.5.
+  Feature commit on main b50dac1, then a merge of main de69aea (0.80.0-capitals5a); 0.81.0 is Economy PR #101 and 0.82.0 Capitals PR #102 (both
+  open), so the number may change at merge.
+  Phase 5a split (D-O90): part 1 is outposts without a real colony (never materialized), on faction records only; part
+  2 is real colonies (`IPermissions#setOwner`, ranks, citizens home, `captureStep` for players, outposts as siege
+  objectives, `abandonMode` RUINS/REMOVE, `aiCapturesPlayerOutposts`, `playerSurrender`), the player's charter and
+  abandon buttons, and the GameTests "capture transfers ownership" and "abandonment returns citizens and loses no
+  items". New pure `outpost/Fates`: `Settings(capture, charter, charterDays, charterEmeralds)`, defaults true, true,
+  10, 100 (static volatile `settings`). `mayTake(outpost, captor)`: module on, `capture` on, captor not ended, outpost
+  standing (not RUIN), no real colony; every government may hold outposts until Phase 5b's forms (`allowsOutposts`,
+  D-O91). `taken(state, outpost, from, how, day)`: the record gets `capturedFrom` and `heldSince` = day, the parent
+  becomes the new owner's nearest standing non-outpost settlement (`Outposts.nearestParent`, D-O92), charter progress,
+  `unpaidDays` and `lowMoraleDays` are reset, `wallTarget` is lowered to `wallLevel` and `wallStop` is cleared. `RULE`
+  is the `Cession.outpostRule` while the module runs; `listener(contentSupplier)` is a `Cession.Listener`: for an
+  outpost the loser gets every casus belli with source `settlement_lost` (that is `claim`) against the winner via
+  `Wars.fromSource`, and the record is `taken` ("captured" for goal `siege`, else "ceded"). Surrender (design 9.2):
+  `givesUp` = AI owner and `lowMoraleDays` >= 3; `surrenderTo(state, outpost, owner, nearChunks)` = of the factions at
+  war with the owner that own chunks within 16 chunks, the one with the most chunks, then the smaller id, that
+  `mayTake` (D-O94); `surrender(...)` moves the record with `Factions.moveSettlement`. Abandonment (9.3): `unpaid` =
+  AI owner and `unpaidDays` >= 30; `abandon(state, outpost, reason, day)`: people and stocks go to the parent (else
+  the owner's nearest standing non-outpost settlement; with none they stay), state RUIN, faction history
+  `outpost_abandoned`; false for a real colony or a ruin (D-O93); reasons abandoned, surrendered, unpaid. Charter
+  (9.4): `connected` (AI: a chain of finished `FactionRoad`s from the outpost to a standing non-outpost settlement of
+  the faction, also through its other outposts; player faction: not cut off), `charterBlock` (off, ruin, real, road,
+  days; days = day - `heldSince` >= 10), `charterCost` 100, `charter` (needs funds >= cost, pays through
+  `Treasury.spend(..., Category.OUTPOST)`, clears `kind` and `role`, keeps the record with `OutpostRecord.charteredDay`
+  (design 9.4: `Outposts.record` returns null for a non-outpost, `Outposts.chartered` gives the kept record,
+  `Outposts.refresh` keeps it, `WallDay` rates the wall without raising it, `WorldSim` keeps its term in defense),
+  history `outpost_chartered`),
+  `aiCharter` (funds >= `charterFunds` 2 x cost; at most one per council day, lowest id first) (D-O95). `Change(kind,
+  settlement, from, to, reason, paid, day)` records wait in `Fates.drain()`; kinds captured, ceded, surrendered,
+  abandoned, chartered. `war/Cession` (agreed with the Capitals thread 2026-12-07; `capture_capital` behaviour and the
+  order of `Cession.LISTENERS` unchanged; `Cession.reset()` still restores `NO_OUTPOSTS`): constants
+  `BORDER_SETTLEMENT` and `SIEGE`; `cedes(goal)` (capture_capital or border_settlement); `target(...)` for
+  `border_settlement` gives `nearestOutpost(state, winner, loser)`, the loser's outpost that `allowed` lets go,
+  nearest (straight chunks, same dimension) any standing settlement of the winner, ties by id; `capture(state, winner,
+  loser, s, day)`: AI against AI, an outpost that `allowed` lets go changes faction at once with goal `siege`; false
+  otherwise. `war/Wars`: the two `CAPTURE_CAPITAL` goal checks (in `check` and `best`) now use `Cession.cedes(goal)`;
+  at a won siege between AI factions `Cession.capture` is tried first, and only if it returns false the settlement
+  joins `w.occupied` (D-O96: +15 siege score, no daily occupation points, no liberation by battle). Data:
+  `tools/textgen/war.py` war goal `border_settlement` now `available: true` (was false, "Territory borders (03) and
+  Outposts (05)"); `outpost_rules/default.json` new block `fate` {surrenderDays 3, surrenderChunks 16,
+  abandonUnpaidDays 30, charterFunds 2} (`OutpostRulesDef.Fate`, `tools/textgen/outposts.py`,
+  `schemas/outpost_rules.schema.json`). Config section `outposts`, new keys `capture` (true), `charter` (true),
+  `charterDays` (10, 0..365), `charterEmeralds` (100.0, 0..100000); `NationsConfig.fateSettings()`. Server
+  `core/OutpostService`: `applySettings(svc)` (every tick) sets `Fates.settings`, sets `Cession.outpostRule` to
+  `Fates.RULE` while the module is on (else `NO_OUTPOSTS`), adds the listener once per server and posts pending
+  changes (`postFates`); `clear()` (called from `NationsService.clear`) removes the listener. `fateDay(svc)` runs each
+  dawn after `supplyDay` while the module is on, for AI outposts without a real colony: an unpaid one is abandoned
+  ("unpaid"); one that gives up surrenders to `surrenderTo(... nearChunks(svc, s, 16))` if the owner keeps another
+  settlement, else it is abandoned ("surrendered"); `Factions.checkCapitals` posted when an outpost became a ruin; AI
+  factions on their council day (`Ministries.councilDay`) run `Fates.aiCharter`. `nearChunks`: with the Territory
+  module, chunk owners in a Euclidean circle of the radius around the outpost's chunk (own faction left out); without
+  it, factions with a standing settlement within the radius (1 each). API events (package `api/event`):
+  `OutpostCapturedEvent(settlementId, fromFactionId, toFactionId, how)` (how: captured, ceded, surrendered),
+  `OutpostAbandonedEvent(settlementId, factionId, reason)`, `OutpostCharteredEvent(settlementId, factionId, paid)`;
+  log line `[colonynations] outpost <name>: <kind> ...`; online members of a player faction on either side are told
+  (`colonynations.outpost.fate.<kind>`). `faction/FactionEvent`: `OUTPOST_ABANDONED` "outpost_abandoned",
+  `OUTPOST_CHARTERED` "outpost_chartered". Lang keys 4,778 after merging main (7 new:
+  `colonynations.faction.history.outpost_abandoned`, `.outpost_chartered`,
+  `colonynations.outpost.fate.captured|ceded|surrendered|abandoned|chartered`). `war/OutpostFatesTest` (6, all pass):
+  `border_settlement` cedes the outpost nearest the winner; without an outpost or with the rule off
+  `border_settlement` is not offered; a siege takes an outpost instead of occupying it; a starving garrison surrenders
+  to an enemy nearby, else abandons the outpost; an AI outpost unpaid for thirty days is abandoned; an AI faction
+  charters an outpost with a road after ten days with twice the cost. Pure suite before merging main: 769 tests, 768
+  passed; the 1 failure was a mistake in the new test (wrong war goal) and passed after the fix (6 of 6); after merging main
+  and the charter fix (`WallDayTest#aCharteredOutpostKeepsItsWallAndItsTermInDefense`) 782 of 782 (sandbox 2026-12-07). No GameTest
+  in part 1 (R-O59). D-O90 to D-O96; R-O58 (outposts are usually the weakest siege target, so AI wars may trade them
+  often; unmeasured until the 5b soak), R-O59, R-O60 (the history line of an abandoned outpost does not say why); text
+  in `mods-src/colonynations/docs/outposts/risks-and-questions.md`.
+- Next in this thread: Outposts Phase 5a part 2, then 5b
   (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): from now on no thread reserves version
   numbers; each PR takes the next free minor on `main` when it merges `main` before its final CI.
@@ -1139,7 +1218,7 @@ paths:
   unbuilt hut is free to remove). Assets, recipes and names from `capitals_core.py` `write_huts`. `CoreHutsTest` (4),
   GameTest 7 `CoreHutGameTests` (batch `colonynations_corehut`, X 400000 Z -20000). No blueprints until Phase 6
   (R-C61).
-- Capital Settlements (spec 08) Phase 5 part 3 (0.82.0-capitals5b; capitals design 15.15, check list 15.16, D-C66 to
+- Capital Settlements (spec 08) Phase 5 part 3 (0.84.0-capitals5b; capitals design 15.15, check list 15.16, D-C66 to
   D-C69, R-C63): no new window or payload (D-C66). Pure `capital/CoreView` (slots, elsewhere, unlocks with
   `CoreBuildings.check`, `demolish` rules, `value` format, `PERCENT` keys) and `core/CoreViews` (rows; page `capital` =
   `CoreViews.TAB`, own faction only, not a tab button: `FactionPanelService.detail` accepts it and routes

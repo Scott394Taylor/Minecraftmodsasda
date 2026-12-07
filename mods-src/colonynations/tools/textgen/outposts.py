@@ -45,6 +45,9 @@ OUTPOST_RULES = {
                             "river": ["food"], "lake": ["food"], "ocean": ["food"]},
               "firstHut": {"defense": "guardtower", "ore": "miner", "stone": "miner", "wood": "lumberjack",
                            "food": "fisherman"}},
+    # Phase 5a (design 9.2 to 9.4): 3 days below morale 20, enemy territory within 16 chunks, 30 unpaid days, an AI
+    # charters with 2 x the cost (design 11.4). Game balance.
+    "fate": {"surrenderDays": 3, "surrenderChunks": 16, "abandonUnpaidDays": 30, "charterFunds": 2},
 }
 
 # Design 5.4 default list. Left out on purpose: tavern (recruits break the population cap) and gatehouse (claims chunks).
@@ -134,6 +137,14 @@ WALL_LEVEL_NAMES = {"none": "no wall", "palisade": "palisade", "stone": "stone w
 
 LANG = {
     "colonynations.faction.history.outpost": "%1$s was founded as an outpost of %2$s",
+    # Phase 5a (design 9.1 to 9.4): faction history and the lines a player faction's online members get.
+    "colonynations.faction.history.outpost_abandoned": "%1$s was abandoned",
+    "colonynations.faction.history.outpost_chartered": "%1$s was chartered as a settlement",
+    "colonynations.outpost.fate.captured": "The outpost %1$s was taken in a siege.",
+    "colonynations.outpost.fate.ceded": "The outpost %1$s changed hands by treaty.",
+    "colonynations.outpost.fate.surrendered": "The garrison of %1$s surrendered the outpost.",
+    "colonynations.outpost.fate.abandoned": "The outpost %1$s was abandoned; its people went home.",
+    "colonynations.outpost.fate.chartered": "%1$s is chartered: it is a settlement now, no longer an outpost.",
     "colonynations.command.outpost.off": "Colony Nations is switched off.",
     "colonynations.command.outpost.list": "%1$s holds %2$s outposts (most %3$s):",
     "colonynations.command.outpost.row": "%1$s %2$s at %3$s, %4$s from %5$s: %6$s of %7$s huts, %8$s people",
