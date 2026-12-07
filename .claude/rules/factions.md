@@ -913,11 +913,12 @@ paths:
   in part 1 (R-O59). D-O90 to D-O96; R-O58 (outposts are usually the weakest siege target, so AI wars may trade them
   often; unmeasured until the 5b soak), R-O59, R-O60 (the history line of an abandoned outpost does not say why); text
   in `mods-src/colonynations/docs/outposts/risks-and-questions.md`.
-- Outposts Phase 5a part 2 (0.87.0-outposts5a2; PR #105, CI pending; branch `claude/project-thread-y3grm8`):
+- Outposts Phase 5a part 2 (0.87.0-outposts5a2; PR #105, merged 2026-12-07 (merge 5e01593), CI green, 49 of 49
+  GameTests (run 47940814590 on head 3f589bc); branch `claude/project-thread-y3grm8`):
   outposts with a real colony change hands and are abandoned; as-built notes in outposts design 9.6 (R-O61 fix in
   11.6, config in 16, tests in 18). Commits b2d989a (fix) and d2c8f37 (feature), then merge 39a94c2 of main b72a50a
-  (Capitals PR #102, 0.84.0-capitals5b); 0.85.0 is Economy PR #101 (open), so the number may change at merge. Not yet a
-  PR. Phase 5a is now three parts (D-O99): part 3 = the player's charter and abandon buttons (Outpost window and
+  (Capitals PR #102, 0.84.0-capitals5b), merge 6732b7d of main 5b7e219 (Economy PR #101, 0.85.0-economy2b) and merge
+  3f589bc of main 52e65fe (Capitals PR #104, 0.86.0-capitals6), which took 0.87.0. Phase 5a is now three parts (D-O99): part 3 = the player's charter and abandon buttons (Outpost window and
   Government page) and the charter of a real outpost (lifting the cap: `PLACE_HUTS` back to MineColonies' defaults,
   "move in" restored); then 5b. Pure `outpost/Fates`: `Settings(capture, charter, charterDays, charterEmeralds,
   aiTakesPlayers, playerSurrender, realColonies)`, defaults true, true, 10, 100, true, false, false;
@@ -982,7 +983,7 @@ paths:
   per council day); earlier, with the founding counted in, 1.611 ms (PR #95 run 47896103969) and 1.493 ms (PR #103 run
   47903234232). Tests: pure `war/OutpostFatesRealTest` (6); `war/OutpostFatesTest` (6, `Settings` with 7 arguments,
   the unpaid test ends on "never while its colony is being pasted"); pure suite 788 of 788 before merging main b72a50a
-  (sandbox 2026-12-07). GameTests `OutpostFateGameTests` (batch `colonynations_outpostfate`, X 440000, timeout 600
+  (sandbox 2026-12-07), 800 of 800 after merging main 5b7e219. GameTests `OutpostFateGameTests` (batch `colonynations_outpostfate`, X 440000, timeout 600
   each): `captureTransfersOwnership` (Z 60000: "CNFateHolder" founds an outpost 20 chunks east; AI faction "cnf_ai";
   `government.war.againstPlayers` on for the test and restored; `besiegeOutpost` with a fixed roll u = 0 moves it to
   the AI: owner the AI's FakePlayer, founder without Officer or Owner rank, `grantedRanks` empty, `capturedFrom`,
@@ -993,14 +994,52 @@ paths:
   "abandoned")`, what part 3's button will call, gives a RUIN with 0 people, the parent 8 again with every settler's
   name and the 5 bread, the colony and Town Hall block still there, the chest still 10 bread, no item entity within 48
   blocks of the hub or the parent, "move in" off, the founder still a member, not a holding, no bookmark, history
-  `outpost_abandoned`); not run yet (CI pending); REMOVE mode not GameTested. D-O97 to D-O100; R-O61 (the founding
+  `outpost_abandoned`); both passed in CI (run 47940814590; in it the site search GameTest measured a worst search
+  tick of 0.215 ms and a founding tick of 1.095 ms); REMOVE mode not GameTested. D-O97 to D-O100; R-O61 (the founding
   counted in the search's worst tick, fixed), R-O62 (a moved citizen is a new citizen: job, home, happiness history and
   Colony Relations' relationships do not go with it; what else MineColonies carries is `UNVERIFIED`), R-O63 (REMOVE not
   GameTested; dropped hut inventories vanish after 6,000 ticks unless picked up), R-O64 (the AI's siege choice in
   `Wars.engage` is covered by the pure test only), R-O65 (an AI faction running a former player outpost is not tested in
   game beyond the hand-over); R-O59 resolved by the two GameTests.
-- Next in this thread: Outposts Phase 5a part 3 (the player's charter and abandon buttons, D-O99), then 5b
-  (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
+- Outposts Phase 5a part 3 (0.89.0-outposts5a3, provisional: 0.88.0 is claimed by Economy PR #106; built on branch
+  `claude/project-thread-y3grm8`, commit 382bdd7 on merge 5e01593; PR pending, CI pending): the player's charter and
+  abandon buttons and the charter of a real outpost (D-O99); as-built notes in outposts design 9.7 (tests in 18,
+  in-game checks 11 and 12 in 18.1). Pure `outpost/Fates`: `charterBlock` reasons off, ruin, materializing (new), real
+  (only while `Settings.realColonies` is off: pure tests and soaks; the server turns it on, so real outposts are
+  chartered there), road, days; `charterItems()` = `Outposts.emeraldItems(charterCost())`, 100 emerald items (players
+  hold no abstract emeralds, D-O25); `charter` (AI and pure test path: treasury, `Category.OUTPOST`) calls new public
+  `completeCharter(state, n, outpost, day, paid)` (re-checks `charterBlock`, keeps the record with `charteredDay`,
+  drops a wall level being raised, resets morale, readiness, guards and `realHuts`, clears kind and role,
+  `Pressure.invalidate()`, history `OUTPOST_CHARTERED`, Change "chartered" with paid); new `playerCharterBlock(state, n,
+  uuid, outpost, day, emeraldItems)` (off, rank via `Outposts.mayCharter`, then `charterBlock`'s reasons, then
+  emeralds) and `playerAbandonBlock(state, n, uuid, outpost)` (off, rank, ruin, materializing, no_home when
+  `Fates.home` is null); the abandonment is the existing `Fates.abandon(..., "abandoned", day)`; `aiCharter` also
+  charters real outposts on the server. Server: `OutpostFates.apply` case "chartered" -> `lift(svc, s)` ->
+  new public `OutpostColonies.lift(svc, s, colony)` (kept record via `Outposts.chartered`; every `PLACE_HUTS` the cap
+  took given back with `HutCap.permissions(false, false, ranks, r.placeHutsOff, -1)`, the uninstall path's rule;
+  `r.placeHutsOff` cleared; "move in" on through `moveInOn`, MineColonies' default true, `BuildingModules.java:525` at
+  tag v1.21.1-1.1.1420; returns ranks given back or -1); log "[colonynations] settlement <name>: colony <id>
+  chartered, the outpost cap lifted (...)". Hub cap, allowed huts, level caps and population cap stop because it is no
+  longer an outpost; the Outpost bookmark goes. D-O101 (default, flagged for Scott): the colony stays owned by the
+  faction's FakePlayer and the Sovereign and Lords stay Officers (MineColonies looks a player's colony up by owner and
+  expects one: `ColonyManager#getIColonyByOwner`, `CreateColonyMessage.java:157` at tag v1.21.1-1.1.1420). UI:
+  `GovernmentService.fateRows(rows, player, self, o, r, prefix)` on the Government page's Outposts list ("gov:") and in
+  the Outpost window ("out:", header "Charter or abandon"): "Charter" (100 emerald items from the inventory, as the
+  wall fee) or the reason line (days, emeralds, road, ruin, materializing, real; nothing for off and rank); "Abandon"
+  asks, then a WARN line per `abandonMode` and "Confirm" within 600 ticks (`ABANDON_CONFIRM_TICKS`, 30 s), else "The
+  confirmation for <name> ran out; press Abandon again."; no_home shows a WARN line instead. Requests
+  `gov:`/`out:` `outpost_charter:<id>`, `outpost_abandon:<id>`, `outpost_abandon_confirm:<id>`, all re-checked on the
+  server. 24 lang keys in `tools/textgen/outposts.py` (4,858). Tests: `war/OutpostFatesRealTest` +3 (now 9); pure
+  suite 803 of 803 (sandbox 2026-12-07, on top of main 5e01593); GameTest `abandonmentReturnsCitizensAndLosesNoItems` now
+  presses "Abandon" then "Confirm"; new `OutpostFateGameTests#charterLiftsTheOutpostCap` (Z 140000, "CNFateCharter":
+  days and emeralds refusals, then chartered with 100 emeralds; next tick `PLACE_HUTS` back for the Officer rank,
+  "move in" on, no bookmark, owner still the faction's FakePlayer, founder still Officer, 3 people); not run yet.
+  R-O66 (charter paid in emerald items, not Economy's player treasury), R-O67 (MineColonies' Town Hall still shows the
+  FakePlayer as owner), R-O68 (pending "Abandon" kept in memory only, forgotten at a restart). In game for Scott:
+  "Charter" on an outpost held 10 days with 100 emeralds, then a 4th hut; "Abandon", then "Confirm".
+- Next in this thread: Outposts Phase 5b (forms with `allowsOutposts`, wall styles per government, codex, soak
+  including R-O58) (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`,
+  not in the repo).
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): from now on no thread reserves version
   numbers; each PR takes the next free minor on `main` when it merges `main` before its final CI.
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread "Build

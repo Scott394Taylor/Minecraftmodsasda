@@ -1120,6 +1120,14 @@ public final class GovernmentService
                 status = checkWall(player, self, q.length > 2 ? q[2] : "");
                 page = "outposts";
             }
+            case "outpost_charter" -> {
+                status = charterOutpost(player, self, q.length > 2 ? q[2] : "");
+                page = "outposts";
+            }
+            case "outpost_abandon", "outpost_abandon_confirm" -> {
+                status = abandonOutpost(player, self, q.length > 2 ? q[2] : "", verb.endsWith("_confirm"));
+                page = "outposts";
+            }
             case "market_pay" -> {
                 // Emerald Economy Phase 3b (design 10.2): a payroll deposit for a town's citizens.
                 status = CitizenTradeService.deposit(service, player, self, q.length > 2 ? q[2] : "");
@@ -1347,6 +1355,7 @@ public final class GovernmentService
                     r.cutOff ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
             }
             wallRows(rows, player, self, o, r, "gov:");
+            fateRows(rows, player, self, o, r, "gov:");
         }
         if (player == null)
         {
@@ -1455,6 +1464,147 @@ public final class GovernmentService
         rows.add(Row.button(Component.translatable("colonynations.gov.outposts.wall.raise_line", o.name, Component.translatable(wallLevelKey(next)),
             String.valueOf(fee), String.valueOf(pieces), fmt2(after)), prefix + "outpost_wall:" + o.id,
             Component.translatable("colonynations.gov.outposts.wall.raise")));
+    }
+
+    /** Ticks a player has to press "Confirm" after "Abandon" (Phase 5a part 3). */
+    static final long ABANDON_CONFIRM_TICKS = 600;
+
+    /** A pending "Abandon" (Phase 5a part 3): the outpost and the game time until which "Confirm" is accepted. */
+    private record PendingAbandon(String outpost, long until)
+    {
+    }
+
+    private final java.util.Map<java.util.UUID, PendingAbandon> pendingAbandon = new java.util.HashMap<>();
+
+    /**
+     * Outposts Phase 5a part 3 (design 9.3, 9.4, D-O99): the outpost's charter and abandon rows, on the Government page's
+     * Outposts list and in the Outpost window ({@code prefix} "gov:" or "out:"). The charter button shows when
+     * {@link com.aexm.colonynations.outpost.Fates#playerCharterBlock} has no objection, else the reason (not for "off" and
+     * "rank": only the Sovereign or a Lord sees them); "Abandon" asks first, "Confirm" within
+     * {@value #ABANDON_CONFIRM_TICKS} ticks abandons.
+     */
+    void fateRows(final List<Row> rows, final ServerPlayer player, final Nation self, final Settlement o, final OutpostRecord r,
+                  final String prefix)
+    {
+        if (player == null || r == null || o.state == com.aexm.colonynations.settlement.SettlementState.RUIN)
+        {
+            return;
+        }
+        final String uuid = player.getStringUUID();
+        final long day = state().day;
+        final int emeralds = player.getInventory().countItem(net.minecraft.world.item.Items.EMERALD);
+        final int items = com.aexm.colonynations.outpost.Fates.charterItems();
+        final String block = com.aexm.colonynations.outpost.Fates.playerCharterBlock(state(), self, uuid, o, day, emeralds);
+        if (block == null)
+        {
+            rows.add(Row.button(Component.translatable("colonynations.gov.outposts.charter_line", o.name, String.valueOf(items)),
+                prefix + "outpost_charter:" + o.id, Component.translatable("colonynations.gov.outposts.charter")));
+        }
+        else if (!block.equals("off") && !block.equals("rank"))
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.charter_block." + block, o.name,
+                String.valueOf(Math.max(0, day - r.heldSince)), String.valueOf(Math.max(0, com.aexm.colonynations.outpost.Fates.settings.charterDays())),
+                String.valueOf(items), String.valueOf(emeralds))));
+        }
+        final String ab = com.aexm.colonynations.outpost.Fates.playerAbandonBlock(state(), self, uuid, o);
+        if (ab == null)
+        {
+            final PendingAbandon p = pendingAbandon.get(player.getUUID());
+            if (p != null && p.outpost().equals(o.id) && player.serverLevel().getGameTime() <= p.until())
+            {
+                final Settlement home = com.aexm.colonynations.outpost.Fates.home(state(), o);
+                rows.add(Row.line(Component.translatable("colonynations.gov.outposts.abandon_ask." + abandonModeKey(), o.name,
+                    home == null ? "-" : home.name), NationsViewPayload.WARN));
+                rows.add(Row.button(Component.translatable("colonynations.gov.outposts.abandon_confirm_line", o.name),
+                    prefix + "outpost_abandon_confirm:" + o.id, Component.translatable("colonynations.gov.outposts.abandon_confirm")));
+            }
+            else
+            {
+                rows.add(Row.button(Component.translatable("colonynations.gov.outposts.abandon_line", o.name), prefix + "outpost_abandon:" + o.id,
+                    Component.translatable("colonynations.gov.outposts.abandon")));
+            }
+        }
+        else if (ab.equals("no_home"))
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.abandon_block.no_home", o.name), NationsViewPayload.WARN));
+        }
+    }
+
+    private static String abandonModeKey()
+    {
+        return NationsConfig.OUTPOST_ABANDON_MODE.get() == NationsConfig.Removal.REMOVE ? "remove" : "ruins";
+    }
+
+    /** The "Charter" button (design 9.4, D-O99): checks again, takes the emerald items, makes the outpost a settlement. */
+    Component charterOutpost(final ServerPlayer player, final Nation self, final String id)
+    {
+        final Settlement o = state().settlement(id);
+        if (player == null || o == null)
+        {
+            return Component.empty();
+        }
+        final long day = state().day;
+        final int emeralds = player.getInventory().countItem(net.minecraft.world.item.Items.EMERALD);
+        final int items = com.aexm.colonynations.outpost.Fates.charterItems();
+        final String block = com.aexm.colonynations.outpost.Fates.playerCharterBlock(state(), self, player.getStringUUID(), o, day, emeralds);
+        final OutpostRecord r = Outposts.record(state(), o);
+        if (block != null)
+        {
+            return Component.translatable(block.equals("rank") ? "colonynations.gov.outposts.wall.rank" : "colonynations.gov.outposts.charter_block." + block,
+                o.name, String.valueOf(r == null ? 0 : Math.max(0, day - r.heldSince)),
+                String.valueOf(Math.max(0, com.aexm.colonynations.outpost.Fates.settings.charterDays())), String.valueOf(items), String.valueOf(emeralds));
+        }
+        if (!com.aexm.colonynations.outpost.Fates.completeCharter(state(), self, o, day, items))
+        {
+            return Component.translatable("colonynations.gov.outposts.charter_block.off", o.name);
+        }
+        if (items > 0)
+        {
+            player.getInventory().clearOrCountMatchingItems(st -> st.is(net.minecraft.world.item.Items.EMERALD), items, player.inventoryMenu.getCraftSlots());
+            player.inventoryMenu.broadcastChanges();
+        }
+        service.markDirty();
+        com.aexm.colonynations.ColonyNations.LOGGER.info("[colonynations] outpost {}: {} pays {} emeralds to charter it", o.name,
+            player.getGameProfile().getName(), items);
+        return Component.translatable("colonynations.gov.outposts.chartered", o.name, String.valueOf(items));
+    }
+
+    /**
+     * The "Abandon" and "Confirm" buttons (design 9.3, D-O99): "Abandon" checks and asks; "Confirm" within
+     * {@value #ABANDON_CONFIRM_TICKS} ticks checks again and abandons (the server moves the people home when it drains
+     * the change, {@code OutpostFates.leave}).
+     */
+    Component abandonOutpost(final ServerPlayer player, final Nation self, final String id, final boolean confirm)
+    {
+        final Settlement o = state().settlement(id);
+        if (player == null || o == null)
+        {
+            return Component.empty();
+        }
+        final String block = com.aexm.colonynations.outpost.Fates.playerAbandonBlock(state(), self, player.getStringUUID(), o);
+        if (block != null)
+        {
+            pendingAbandon.remove(player.getUUID());
+            return Component.translatable(block.equals("rank") ? "colonynations.gov.outposts.wall.rank" : "colonynations.gov.outposts.abandon_block." + block, o.name);
+        }
+        final long now = player.serverLevel().getGameTime();
+        if (!confirm)
+        {
+            pendingAbandon.put(player.getUUID(), new PendingAbandon(o.id, now + ABANDON_CONFIRM_TICKS));
+            return Component.translatable("colonynations.gov.outposts.abandon_asked", o.name);
+        }
+        final PendingAbandon p = pendingAbandon.remove(player.getUUID());
+        if (p == null || !p.outpost().equals(o.id) || now > p.until())
+        {
+            return Component.translatable("colonynations.gov.outposts.abandon_expired", o.name);
+        }
+        if (!com.aexm.colonynations.outpost.Fates.abandon(state(), o, "abandoned", state().day))
+        {
+            return Component.translatable("colonynations.gov.outposts.abandon_block.off", o.name);
+        }
+        service.markDirty();
+        com.aexm.colonynations.ColonyNations.LOGGER.info("[colonynations] outpost {}: {} abandons it", o.name, player.getGameProfile().getName());
+        return Component.translatable("colonynations.gov.outposts.abandoned", o.name);
     }
 
     private static String wallLevelKey(final int level)
