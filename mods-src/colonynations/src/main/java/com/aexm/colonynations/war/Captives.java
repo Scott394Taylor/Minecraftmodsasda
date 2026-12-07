@@ -388,21 +388,10 @@ public final class Captives
             return null;
         }
         final int price = n * RANSOM_PRICE;
-        // Emerald Economy: the ransom moves to an AI holder as a logged transfer; a player's is owed and paid as items.
-        if (holder.isAi())
-        {
-            com.aexm.colonynations.government.Treasury.pay(state, home,
-                com.aexm.colonynations.economy.treasury.Account.faction(holder.id), price, day,
-                com.aexm.colonynations.economy.treasury.Category.RANSOM);
-        }
-        else
-        {
-            com.aexm.colonynations.government.Treasury.spend(state, home, price, day, com.aexm.colonynations.economy.treasury.Category.RANSOM);
-            if (holder.gov != null)
-            {
-                holder.gov.ransomDue = MathUtil.round2(holder.gov.ransomDue + price);
-            }
-        }
+        // Emerald Economy: the ransom is a logged transfer to the holder, an AI holder's treasury or, for a player's
+        // faction, emerald items delivered to its capital (design 2.5)
+        com.aexm.colonynations.government.Treasury.pay(state, home, com.aexm.colonynations.economy.treasury.Account.faction(holder.id), price, day,
+            com.aexm.colonynations.economy.treasury.Category.RANSOM);
         remove(state, holder.id, homeId, n);
         returnHome(state, homeId, n);
         Relations.agreementKept(state.relationOrCreate(holder.id, homeId));

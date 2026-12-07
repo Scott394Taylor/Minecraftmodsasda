@@ -1650,7 +1650,7 @@ The roadmap asks for the soak before and after 5a. The GameTest soak (`events` b
 CI runners differ by up to about 2.5x in speed (`gametest/RunnerSpeed`), so the costs compare only roughly.
 
 
-## 24. Phase 5b part 1 as built (0.73.0-religion5b): the Town Hall's Religion page
+## 24. Phase 5b part 1 as built (0.74.0-religion5b): the Town Hall's Religion page
 
 Spec 07 section 6 asks for a "Town Hall -> Religion tab" with the state religion and type, a composition chart,
 devotion, active customs and upcoming festivals, clergy and missionaries, the policy toward minorities, and the codex
@@ -1698,7 +1698,7 @@ level 1 temple, checks the clergy page names the hired priest, checks an unknown
 and no change, and asks `FaithLink` for a wedding officiant (the priest; none for a faith the state does not hold) and a
 citizen's faith (R-R53).
 
-## 25. Phase 5b part 2 as built (0.73.0-religion5b): the temple's own window tab
+## 25. Phase 5b part 2 as built (0.74.0-religion5b): the temple's own window tab
 
 Spec 07 section 6 asks for a "Clergy hut window: workers, missions in progress, congregation size, upgrade path". The
 temple hut gets a second MineColonies module tab, "Clergy and congregation", next to its workers tab. It follows the
@@ -1725,7 +1725,7 @@ The tab's icon is MineColonies' `textures/gui/modules/info.png` (stock texture).
 The daily-run GameTest checks the temple has the module, that its rows name the hired priest, and that the upgrade path
 has five levels.
 
-## 26. Phase 5b part 3 (0.73.0-religion5b): the 200-day soak
+## 26. Phase 5b part 3 (0.74.0-religion5b): the 200-day soak
 
 `ReligionSoakTest` runs the whole daily religion run for 200 days with 10 factions of 10 governments and 3 towns each,
 once with everything on and once with missions off, checks what must hold every day (people conserved, devotion

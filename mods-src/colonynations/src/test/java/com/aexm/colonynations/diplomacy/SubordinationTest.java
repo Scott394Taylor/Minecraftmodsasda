@@ -207,17 +207,18 @@ class SubordinationTest
         StrategyEffects.day(s, C, DAY + 61);
         assertEquals(40, money(a), 1e-9);
         assertEquals(C.threat().effects.bandwagon.legitimacy, d.gov.stance.get("legitimacy"), 1e-9);
-        // a player's faction as lord: owed and delivered by caravan; without a government, into its abstract treasury
+        // a player's faction as lord: delivered as emerald items to its capital (Emerald Economy design 2.5), with or without a government
         final Nation p = faction(s, "p", 1, 1200, 90, 0);
         p.kind = NationKind.PLAYER;
         final Nation e = faction(s, "e", 1, 1800, 10, 1000);
         Treaties.sign(s, C, TRIBUTE, "e", "p", DAY + 61, CAP);
         Subordination.day(s, C, DAY + 91, CAP);
-        assertEquals(20, p.gov.tributeDue, 1e-9);
+        assertEquals(20, s.economy.payouts.get(p.id), 1e-9);
         assertEquals(0, money(p), 1e-9);
         p.gov = null;
         Subordination.day(s, C, DAY + 121, CAP);
-        assertEquals(20, money(p), 1e-9);
+        assertEquals(40, s.economy.payouts.get(p.id), 1e-9, "without a government it is delivered the same way");
+        assertEquals(0, money(p), 1e-9);
         // the save keeps lord, paid day and what a player is owed
         final WorldState back = WorldStateJson.read(WorldStateJson.write(s), m -> { });
         final Treaty bt = Treaties.find(back, t.id);
