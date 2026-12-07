@@ -5,6 +5,7 @@ import com.aexm.colonynations.capital.CapitalHuts;
 import com.aexm.colonynations.core.CapitalHutKeeper;
 import com.aexm.colonynations.ui.CapitalHutClient;
 import com.minecolonies.api.blocks.AbstractBlockHut;
+import com.minecolonies.api.blocks.AbstractColonyBlock;
 import com.minecolonies.api.colony.buildings.registry.BuildingEntry;
 import com.minecolonies.core.tileentities.TileEntityColonyBuilding;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -13,8 +14,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
@@ -33,12 +36,28 @@ import java.util.List;
  */
 public class BlockHutCapital extends AbstractBlockHut<BlockHutCapital>
 {
+    /**
+     * The hut id while a block is being constructed: MineColonies' {@code AbstractColonyBlock} constructor calls
+     * {@link #getHutName()} ({@code api/blocks/AbstractColonyBlock.java:101} and {@code :128}) before this class's field
+     * is set, so the id travels through the constructor argument instead.
+     */
+    private static final ThreadLocal<String> CONSTRUCTING = new ThreadLocal<>();
+
     private final String hut;
 
     public BlockHutCapital(final String hut)
     {
-        super();
+        super(constructing(hut));
+        CONSTRUCTING.remove();
         this.hut = hut;
+    }
+
+    /** The same block properties as MineColonies' huts ({@code AbstractColonyBlock.java:99}; the super constructor adds noOcclusion). */
+    private static Properties constructing(final String hut)
+    {
+        CONSTRUCTING.set(hut);
+        return Properties.of().mapColor(MapColor.WOOD).sound(SoundType.WOOD)
+            .strength(AbstractColonyBlock.HARDNESS, AbstractColonyBlock.RESISTANCE);
     }
 
     /** The capital hut id ({@link CapitalHuts#HUTS}). */
@@ -51,7 +70,7 @@ public class BlockHutCapital extends AbstractBlockHut<BlockHutCapital>
     @Override
     public String getHutName()
     {
-        return CapitalHuts.block(hut);
+        return CapitalHuts.block(hut != null ? hut : CONSTRUCTING.get());
     }
 
     @Override
