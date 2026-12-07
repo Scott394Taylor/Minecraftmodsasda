@@ -43,7 +43,7 @@ public final class WorldSim
         final java.util.Map<String, Double> needs = com.aexm.colonynations.faction.Goals.needWeights(content, nation);
         // Balance of Power Phase 3b (docs/power/design.md section 13.4): armament raises the defence need.
         needs.computeIfPresent("defense", (k, v) -> v * com.aexm.colonynations.power.strategy.StrategyEffects.needFactor(content, nation));
-        final BuildPlanner planner = new BuildPlanner(content, traits, needs);
+        final BuildPlanner planner = new BuildPlanner(content, traits, needs).government(nation == null ? null : nation.government);
         final java.util.ArrayList<DayReport> reports = new java.util.ArrayList<>();
         if (s.lastSimDay < 0)
         {

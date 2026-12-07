@@ -16,6 +16,11 @@ public final class Settlement
     public String id;
     public String nation;
     public String name;
+    /**
+     * Outposts (spec 05; docs/outposts/design.md section 2.2): {@code "outpost"}, or null (also {@code "settlement"}) for an
+     * ordinary settlement. Older saves have null. An outpost's state is in {@code WorldState.outposts}.
+     */
+    public String kind;
     public SettlementTier tier = SettlementTier.HAMLET;
     public SettlementState state = SettlementState.ABSTRACT;
     public String dimension = "minecraft:overworld";

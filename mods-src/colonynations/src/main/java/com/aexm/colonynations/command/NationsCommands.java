@@ -188,6 +188,7 @@ public final class NationsCommands
         // Factions module 03: territory and borders (admin).
         root.then(TerritoryCommands.node());
         root.then(PowerCommands.node());
+        root.then(OutpostCommands.node());
         event.getDispatcher().register(root);
     }
 

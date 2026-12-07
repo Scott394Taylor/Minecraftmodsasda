@@ -65,6 +65,9 @@ public final class FactionEvent
      */
     public static final String INSTITUTION = "institution";
 
+    /** Outposts (spec 05): an outpost was founded. a = the outpost's name, b = its parent's name. */
+    public static final String OUTPOST = "outpost";
+
     public long day;
     public String type;
     public String a;

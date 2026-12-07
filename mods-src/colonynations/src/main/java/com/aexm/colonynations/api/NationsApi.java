@@ -85,6 +85,38 @@ public final class NationsApi implements INationsApi
     }
 
     @Override
+    public List<String> outposts(final String factionId)
+    {
+        return state().map(s -> {
+            final com.aexm.colonynations.nation.Nation n = s.nation(factionId);
+            return n == null ? List.<String>of()
+                : com.aexm.colonynations.outpost.Outposts.outposts(s, n).stream().map(t -> t.id).toList();
+        }).orElse(List.of());
+    }
+
+    @Override
+    public Optional<OutpostInfo> outpost(final String settlementId)
+    {
+        return state().flatMap(s -> {
+            final com.aexm.colonynations.settlement.Settlement t = s.settlement(settlementId);
+            final com.aexm.colonynations.outpost.OutpostRecord r = com.aexm.colonynations.outpost.Outposts.record(s, t);
+            if (!com.aexm.colonynations.outpost.Outposts.isOutpost(t) || r == null)
+            {
+                return Optional.empty();
+            }
+            final com.aexm.colonynations.outpost.Outposts.Settings set = com.aexm.colonynations.outpost.Outposts.settings;
+            return Optional.of(new OutpostInfo(t.id, t.nation, r.parent, com.aexm.colonynations.outpost.Outposts.countedHuts(t), set.buildingCap(),
+                t.population, set.populationCap(), r.foundedDay, r.heldSince, r.purpose));
+        });
+    }
+
+    @Override
+    public boolean isOutpost(final String settlementId)
+    {
+        return state().map(s -> com.aexm.colonynations.outpost.Outposts.isOutpost(s.settlement(settlementId))).orElse(false);
+    }
+
+    @Override
     public List<String> goals(final String factionId)
     {
         return state().map(s -> s.nation(factionId)).map(n -> {

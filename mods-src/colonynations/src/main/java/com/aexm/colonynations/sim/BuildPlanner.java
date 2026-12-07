@@ -3,6 +3,7 @@ package com.aexm.colonynations.sim;
 import com.aexm.colonynations.data.BuildingProfile;
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.PersonalityDef;
+import com.aexm.colonynations.outpost.Outposts;
 import com.aexm.colonynations.settlement.BuildingRecord;
 import com.aexm.colonynations.settlement.Resource;
 import com.aexm.colonynations.settlement.Settlement;
@@ -39,6 +40,8 @@ public final class BuildPlanner
 
     private final Content content;
     private final Map<Need, Double> weights;
+    /** The faction's government, for an outpost's allowed huts (Outposts design 5.4); null = the default list. */
+    private String government;
 
     public BuildPlanner(final Content content, final List<PersonalityDef> personalities)
     {
@@ -62,6 +65,13 @@ public final class BuildPlanner
             }
             weights.put(n, w);
         }
+    }
+
+    /** Sets the faction's government (Outposts: which huts its outposts may hold). Returns this planner. */
+    public BuildPlanner government(final String gov)
+    {
+        this.government = gov;
+        return this;
     }
 
     public static Map<Need, Double> needs(final Settlement s, final Content content)
@@ -145,10 +155,18 @@ public final class BuildPlanner
     {
         final Map<Need, Double> needs = needs(s, content);
         final SettlementTier tier = s.tier;
+        // Outposts (spec 05 s2; design 5.6): at most buildingCap counted huts, only allowed ones, each to its level cap.
+        final boolean outpost = Outposts.isOutpost(s);
+        final Outposts.Settings os = Outposts.settings;
+        final int counted = outpost ? Outposts.countedHuts(s) : 0;
         Choice best = null;
         for (final BuildingProfile p : content.buildings.values())
         {
             if (SettlementTier.byId(p.minTier).ordinal() > tier.ordinal())
+            {
+                continue;
+            }
+            if (outpost && !Outposts.allowed(content, government, p.type))
             {
                 continue;
             }
@@ -163,7 +181,15 @@ public final class BuildPlanner
             {
                 continue;
             }
+            if (outpost && isNew && Outposts.counts(p.type, false) && counted >= os.buildingCap())
+            {
+                continue;
+            }
             if (!isNew && target > maxLevel(s, p))
+            {
+                continue;
+            }
+            if (outpost && target > Outposts.levelCap(content, government, p.type, os))
             {
                 continue;
             }

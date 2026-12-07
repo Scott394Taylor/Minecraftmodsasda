@@ -19,7 +19,8 @@ import java.util.function.Consumer;
  * Folders under {@code data/<namespace>/colonynations/}: cultures, governments, personalities, treaties, events,
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
  * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
- * government_events, terrain_costs, expansion_drive, bop_weights, threat_coefficients, trait_modifiers, strategy_weights.
+ * government_events, terrain_costs, expansion_drive, bop_weights, threat_coefficients, trait_modifiers, strategy_weights,
+ * outpost_rules, outpost_buildings.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -29,7 +30,7 @@ public final class Content
         "projects", "trade_goods", "name_lists", "building_profiles", "settlement_templates", "encounters", "government_traits",
         "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines", "casus_belli", "war_goals", "peace_terms",
         "government_events", "terrain_costs", "expansion_drive", "bop_weights", "threat_coefficients",
-        "trait_modifiers", "strategy_weights");
+        "trait_modifiers", "strategy_weights", "outpost_rules", "outpost_buildings");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -74,6 +75,9 @@ public final class Content
     public final Map<String, TraitModifierDef> traitModifiers;
     /** Balance of Power Phase 3: strategy weights by government id (Historical Basis section 16). */
     public final Map<String, StrategyWeightsDef> strategyWeights;
+    /** Outposts (spec 05): balance sets by id ({@link #outpostRules()} is the one used) and allowed huts by government id. */
+    public final Map<String, OutpostRulesDef> outpostRuleSets;
+    public final Map<String, OutpostBuildingsDef> outpostBuildings;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -110,6 +114,8 @@ public final class Content
         threatSets = Collections.unmodifiableMap(b.threatSets);
         traitModifiers = Collections.unmodifiableMap(b.traitModifiers);
         strategyWeights = Collections.unmodifiableMap(b.strategyWeights);
+        outpostRuleSets = Collections.unmodifiableMap(b.outpostRules);
+        outpostBuildings = Collections.unmodifiableMap(b.outpostBuildings);
         problems = List.copyOf(b.problems);
     }
 
@@ -130,6 +136,28 @@ public final class Content
     }
 
     private static final ThreatDef DEFAULT_THREAT = ThreatDef.defaults();
+
+    /** The outpost balance numbers in use: the file {@code default}, else the shipped defaults. */
+    public OutpostRulesDef outpostRules()
+    {
+        final OutpostRulesDef d = outpostRuleSets.get("default");
+        return d != null ? d : DEFAULT_OUTPOST_RULES;
+    }
+
+    private static final OutpostRulesDef DEFAULT_OUTPOST_RULES = OutpostRulesDef.defaults();
+
+    /** The huts an outpost of this government may hold: its own file, else {@code default}, else the design 5.4 list. */
+    public OutpostBuildingsDef outpostBuildings(final String government)
+    {
+        OutpostBuildingsDef d = government == null ? null : outpostBuildings.get(government);
+        if (d == null)
+        {
+            d = outpostBuildings.get("default");
+        }
+        return d != null ? d : DEFAULT_OUTPOST_BUILDINGS;
+    }
+
+    private static final OutpostBuildingsDef DEFAULT_OUTPOST_BUILDINGS = OutpostBuildingsDef.defaults();
 
     public static Content empty()
     {
@@ -167,6 +195,8 @@ public final class Content
         final Map<String, ThreatDef> threatSets = new LinkedHashMap<>();
         final Map<String, TraitModifierDef> traitModifiers = new LinkedHashMap<>();
         final Map<String, StrategyWeightsDef> strategyWeights = new LinkedHashMap<>();
+        final Map<String, OutpostRulesDef> outpostRules = new LinkedHashMap<>();
+        final Map<String, OutpostBuildingsDef> outpostBuildings = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -279,6 +309,14 @@ public final class Content
                         d.repair();
                     });
                     case "strategy_weights" -> put(strategyWeights, id, GSON.fromJson(json, StrategyWeightsDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "outpost_rules" -> put(outpostRules, id, GSON.fromJson(json, OutpostRulesDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "outpost_buildings" -> put(outpostBuildings, id, GSON.fromJson(json, OutpostBuildingsDef.class), d -> {
                         d.id = id;
                         d.repair();
                     });

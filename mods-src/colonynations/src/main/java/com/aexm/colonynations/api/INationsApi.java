@@ -208,6 +208,28 @@ public interface INationsApi
     {
     }
 
+    /**
+     * Outposts (spec 05 Public API "query"; docs/outposts/design.md section 15): ids of the faction's standing outposts.
+     * Empty for an unknown faction or one without outposts.
+     */
+    List<String> outposts(String factionId);
+
+    /** Outposts: the outpost's state, or empty when the settlement is unknown or not an outpost. */
+    Optional<OutpostInfo> outpost(String settlementId);
+
+    /** Outposts: true when the settlement is an outpost. */
+    boolean isOutpost(String settlementId);
+
+    /**
+     * One outpost: its faction and parent settlement (the one that supplies it), the huts that count toward the cap and
+     * the cap, the people and their cap, the day founded and the day its owner took it, and its purpose (player,
+     * resource, defense or unknown). Wall, supply and charter values come with later phases.
+     */
+    record OutpostInfo(String settlementId, String factionId, String parentId, int countedHuts, int hutCap, int population, int populationCap,
+                       long foundedDay, long heldSince, String purpose)
+    {
+    }
+
     /** One pair's adjacency (see {@link #territoryAdjacency}). */
     record Adjacency(int border, int contestedOfA, int contestedOfB, double capitalDistance, int outposts, double crossingsPerDay,
                      double proximity)

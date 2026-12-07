@@ -28,6 +28,7 @@ FOLDERS = {
     "government_events": "government_event", "terrain_costs": "terrain_cost", "expansion_drive": "expansion_drive",
     "bop_weights": "bop_weights", "threat_coefficients": "threat_coefficients", "trait_modifiers": "trait_modifiers",
     "strategy_weights": "strategy_weights",
+    "outpost_rules": "outpost_rules", "outpost_buildings": "outpost_buildings",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -213,6 +214,40 @@ def power_checks(data, lang, need):
     for sid in STRATEGIES:
         need(f"colonynations.power.strategy.{sid}" in lang, f"power: no lang name for strategy {sid}")
         need(f"colonynations.power.strategy.{sid}.toward" in lang, f"power: no lang phrase for strategy {sid} toward a player")
+
+
+# MineColonies building ids an outpost may name (api/colony/buildings/ModBuildings.java at v1.21.1-1.1.1420;
+# docs/outposts/ground-truth.md section 8.4). tavern and gatehouse are known but never allowed (design 5.4).
+OUTPOST_HUTS = {"guardtower", "barracks", "warehouse", "cook", "miner", "simplequarry", "mediumquarry", "largequarry",
+                "lumberjack", "fisherman", "builder"}
+OUTPOST_NEVER = {"tavern", "gatehouse", "townhall", "barrackstower", "postbox", "stash"}
+OUTPOST_FAILURES = ["disabled", "ended", "no_capital", "player_faction", "no_parent", "too_far", "too_close", "foreign_territory",
+                    "limit", "claimed", "parent_real", "settlers", "materials", "funds"]
+
+
+def outpost_checks(data, lang, need):
+    """Outposts (spec 05; docs/outposts/design.md section 14)."""
+    need("default" in data["outpost_rules"], "outpost_rules: no default.json")
+    for rid, r in data["outpost_rules"].items():
+        need(r["settlers"]["garrison"] + r["settlers"]["builder"] >= 1, f"outpost_rules {rid}: no settlers")
+        for t in r["treatiesAllow"]:
+            need(t in data["treaties"], f"outpost_rules {rid}: unknown treaty {t}")
+    need("default" in data["outpost_buildings"], "outpost_buildings: no default.json")
+    for gid, g in data["outpost_buildings"].items():
+        need(gid == "default" or gid in data["governments"], f"outpost_buildings {gid}: not a government id or default")
+        seen = set()
+        for e in g["allowed"]:
+            b = e["building"]
+            need(b not in OUTPOST_NEVER, f"outpost_buildings {gid}: {b} may not be on an outpost's list (design 5.1, 5.4)")
+            need(b in OUTPOST_HUTS, f"outpost_buildings {gid}: {b} is not a MineColonies id from ground-truth section 8.4")
+            need(b not in seen, f"outpost_buildings {gid}: {b} listed twice")
+            seen.add(b)
+    for f in OUTPOST_FAILURES:
+        need(f"colonynations.outpost.fail.{f}" in lang, f"outposts: failure {f} has no lang text")
+    for p in ("player", "resource", "defense", "unknown"):
+        need(f"colonynations.outpost.purpose.{p}" in lang, f"outposts: purpose {p} has no lang text")
+    need("outpost" in data["settlement_roles"] and not data["settlement_roles"]["outpost"].get("assignable", True),
+         "outposts: settlement role outpost must exist and not be assignable (design 2.2)")
 
 
 def strategy_checks(mod_dir, data, lang, need):
@@ -624,6 +659,7 @@ def main(mod_dir):
     territory_checks(mod_dir, data, lang, need)
     power_checks(data, lang, need)
     strategy_checks(mod_dir, data, lang, need)
+    outpost_checks(data, lang, need)
     content_rule_checks(data, lang, need)
     for tid, t in data["treaties"].items():
         for other in t.get("includes", []) + t.get("requiresTreaties", []):
