@@ -165,10 +165,30 @@ public final class CapitalHuts
         return (PALACE.equals(hut) || LUXURY_WORKSHOP.equals(hut)) && level >= 3 ? 2 : 1;
     }
 
+    /**
+     * Lang key of a hut's name under a government (design 6.1, 15.11; written for every government by
+     * {@code tools/textgen/capitals.py} from Historical Basis 21, the generic name where it names none), or the hut
+     * block's generic name when the faction has no government yet.
+     */
+    public static String nameKey(final String hut, final String government)
+    {
+        return government == null || government.isBlank() ? "block.colonynations." + block(hut) : "colonynations.capital_hut." + hut + "." + government;
+    }
+
     /** Huts with housing (design 6.1: beds in the Palace and the Envoy Hall). */
     public static boolean houses(final String hut)
     {
         return PALACE.equals(hut) || ENVOY_HALL.equals(hut);
+    }
+
+    /**
+     * Residents a hut houses at a level (design 5.2, 6.1; game balance): Palace 2 x L, Envoy Hall L, the others none.
+     * The generated blueprints carry the same number of beds ({@code tools/capitalgen/huts.py}).
+     */
+    public static int beds(final String hut, final int level)
+    {
+        final int l = Math.max(0, Math.min(level, MAX_LEVEL));
+        return PALACE.equals(hut) ? 2 * l : ENVOY_HALL.equals(hut) ? l : 0;
     }
 
     /** The hut whose building type is {@code type}, or null. */
