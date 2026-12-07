@@ -547,9 +547,9 @@ INSTITUTION_STATUS = {
     "mining_free_town": {"mining_freedom": M, "mint": ("waits", "06"), "mine_wages": ("waits", "06"),
                          "mining_court": M, "ore_depletion": M},
     "military_order_state": {"chapter_election": M, "recruitment": M, "officer_seats": "office",
-                             "conquest_conversion": ("waits", "07"), "commanderies": M},
+                             "conquest_conversion": M, "commanderies": M},
     "sultanate": {"jizya": M, "devshirme": M, "janissaries": M, "rulers_fifth": M,
-                  "divan": "office", "communal_autonomy": ("waits", "07"), "timar": M},
+                  "divan": "office", "communal_autonomy": M, "timar": M},
 }
 FACTIONS_MODULES = {"03": "Territory and Borders", "04": "Balance of Power", "05": "Outposts", "06": "Emerald Economy",
                     "07": "Religion", "08": "Capital Settlements"}

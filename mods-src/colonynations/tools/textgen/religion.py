@@ -226,7 +226,7 @@ TRADITIONS = {
 # Display names of the tradition types (design 2.1).
 TYPE_NAMES = {"universalizing": "Universalizing", "ethnic": "Ethnic", "mixed": "Mixed"}
 
-# Policies toward other religions (design 6.3; Phase 1 uses them only for the Stability factor k).
+# Policies toward other religions (design 6.3: Stability factor k since Phase 1, P since Phase 3, changes since Phase 4b).
 POLICY_NAMES = {
     "protected_minority_tax": "Protected minorities pay a tax",
     "toleration": "Toleration",
@@ -288,7 +288,7 @@ LANG = {
     "colonynations.religion.mission.fail.no_slot": "%1$s has no free slot: missionaries come from temples of level 2 or more, apostles from level 4 or more.",
     "colonynations.religion.mission.fail.unknown_target": "%2$s is not a standing settlement of a standing faction.",
     "colonynations.religion.mission.fail.own_town": "%2$s belongs to %1$s: missionaries go to other factions' settlements.",
-    "colonynations.religion.mission.fail.scope": "%1$s's missionaries work only in its own settlements (design 6.1).",
+    "colonynations.religion.mission.fail.scope": "%1$s's missionaries work only in its own settlements and those it occupies (design 6.1).",
     "colonynations.religion.mission.fail.at_war": "%1$s is at war with the holder of %2$s.",
     "colonynations.religion.mission.fail.hostile": "The holder of %2$s is Hostile toward %1$s.",
     "colonynations.religion.mission.fail.banned": "The holder of %2$s bans the religion of %1$s.",
@@ -299,6 +299,32 @@ LANG = {
     "colonynations.religion.mission.fail.host_religion": "The holder of %2$s already has the religion of %1$s as its state religion.",
     "colonynations.religion.mission.fail.funds": "%1$s lacks the emeralds.",
     "colonynations.institution.effect.temple_exemption": "The clergy of each town's temples are not levied: the town's war strength counts its people less its clergy.",
+    # Phase 4b (design 19): conquest, risings, policy changes, the two institutions.
+    "colonynations.institution.effect.conquest_conversion": "In a settlement the faction occupies or gained by a peace term, conversion "
+                                                            "to its religion is 4x as likely for 100 days, then 2x; for those 100 days "
+                                                            "the settlement may rise (0.002 x the share outside the faith a day, "
+                                                            "Stability -5) until converts bring that share below 20%.",
+    "colonynations.institution.effect.communal_autonomy": "Under the protected minority tax, each protected community of at least "
+                                                          "10% of a settlement keeps its own worship: its devotion is held as if half "
+                                                          "served by clergy.",
+    "colonynations.institution.history.conquest_conversion": "a rising in %1$s against the conversion of the conquered",
+    "colonynations.news.religion.rising": "A rising broke out in %1$s against the conversion of the conquered (%2$s%% are outside your "
+                                          "faith). Stability -%3$s.",
+    "colonynations.command.religion.conquests": "Settlements counted as taken: %1$s",
+    "colonynations.command.religion.conquest_occupied": "  %1$s: occupied by %2$s (from %3$s) %4$s days ago; policy %5$s; risings %6$s",
+    "colonynations.command.religion.conquest_ceded": "  %1$s: ceded to %2$s by %3$s, taken %4$s days ago; policy %5$s; risings %6$s",
+    "colonynations.command.religion.policies": "%1$s holds %2$s. A change costs %3$s Influence and needs %4$s. Allowed:",
+    "colonynations.command.religion.policy_line": "  %1$s: %2$s",
+    "colonynations.religion.policy_change.decreed": "The leader of %1$s decreed: %2$s.",
+    "colonynations.religion.policy_change.adopted": "The council of %1$s adopted %2$s (chance %3$s%%).",
+    "colonynations.religion.policy_change.rejected": "The council of %1$s turned down %2$s (chance %3$s%%); half the Influence came back.",
+    "colonynations.religion.policy_change.fail.ended": "%1$s no longer exists.",
+    "colonynations.religion.policy_change.fail.no_government": "%1$s has no government to put a policy to.",
+    "colonynations.religion.policy_change.fail.unknown": "%2$s is not a policy toward other religions.",
+    "colonynations.religion.policy_change.fail.not_allowed": "%1$s's government may not hold %2$s (design 6.3).",
+    "colonynations.religion.policy_change.fail.already": "%1$s already holds %2$s.",
+    "colonynations.religion.policy_change.fail.cooldown": "The council of %1$s turned a change down lately; try again later.",
+    "colonynations.religion.policy_change.fail.influence": "%1$s lacks the Influence.",
 }
 
 
@@ -440,6 +466,8 @@ def write(data, lang, write_json):
         lang[f"colonynations.religion.type.{k}"] = v
     for k, v in POLICY_NAMES.items():
         lang[f"colonynations.religion.policy.{k}"] = v
+        # Phase 4b: the faction history's policy line (FactionEvent.POLICY with "religion.<id>").
+        lang[f"colonynations.policy.religion.{k}"] = f"{v} (toward other religions)"
     write_json(os.path.join(data, "building_profiles", TEMPLE_PROFILE["type"] + ".json"), TEMPLE_PROFILE)
     for cid, (trad, kind, schedule, hours, benefits, costs, sources, name, desc) in CUSTOMS.items():
         assert trad in TRADITIONS and benefits and costs, cid

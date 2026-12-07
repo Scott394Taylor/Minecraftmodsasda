@@ -13,10 +13,10 @@ this table and the data disagree. The source column is the label in the governme
 
 | Status | Meaning | Count |
 |---|---|---|
-| `mechanic` | It has a rule of its own in play: a policy, a succession rule, a government event, captives, the Sultanate's institutions or (since part 3c) a rule in `government/Institutions.java`; since Religion Phase 2b part 2 also the temple exemption, and since Capital Settlements Phase 2 part 2 mitma (`capital/Mitma.java`). | 63 |
+| `mechanic` | It has a rule of its own in play: a policy, a succession rule, a government event, captives, the Sultanate's institutions or (since part 3c) a rule in `government/Institutions.java`; since Religion Phase 2b part 2 also the temple exemption, since Capital Settlements Phase 2 part 2 mitma (`capital/Mitma.java`), and since Religion Phase 4b conquest conversion and communal autonomy (`religion/Conquests.java`). | 65 |
 | `office` | It is a council seat (design section 6): the seat carries the institution's historical name, and its holder's effectiveness E drives that ministry's results (design section 16.1). The institution adds no rule beyond the seat. | 7 |
 | `planned` | Not in play yet. Part 3b found 33; part 3c built them all. | 0 |
-| `waits NN` | It needs Factions module NN: vassals (04), the Emerald Economy's exchange modes, wages and mint (06), or religion (07). | 7 |
+| `waits NN` | It needs Factions module NN: vassals (04) or the Emerald Economy's exchange modes, wages and mint (06). | 5 |
 
 ## The table
 
@@ -91,14 +91,14 @@ this table and the data disagree. The source column is the label in the governme
 | military_order_state | officer_seats | S1 | office | The five seats carry the order's offices (Grand Commander, Marshal, Hospitaller, Drapier, Treasurer) | |
 | military_order_state | commanderies | S1 | mechanic | A town's own building defence x1.25 (design 27) |  |
 | military_order_state | recruitment | S2 | mechanic | Unique policy Recruitment (design 11) | |
-| military_order_state | conquest_conversion | S3 | waits 07 | | Conversion pressure comes with the Religion module. |
+| military_order_state | conquest_conversion | S3 | mechanic | Its religion policy (the only one it may hold): in a settlement it occupies or gained by a peace term, conversion to its religion x4 for 100 days, then x2; for those 100 days a rising (0.002 x minority share a day, Stability -5) until the minority is below 20% (docs/religion/design.md 6.3, 6.4, 19) | The rising stands for the 1260 Prussian rising and the 20% stop for the Christburg treaty's rights for converts (religion Historical Basis section 20, F65); the factors and chances are game balance. |
 | sultanate | jizya | S1 | mechanic | Jizya on protected people in simulated towns (design 24.1) | |
 | sultanate | devshirme | S3 | mechanic | Levy every 60 days (design 24.2) | |
 | sultanate | janissaries | S4 | mechanic | Janissary corps, unique policy Janissary Corps (design 24.3) | |
 | sultanate | rulers_fifth | S4 | mechanic | One fifth of captives to the ruler (design 24.4) | |
 | sultanate | timar | S5 | mechanic | Output -5% in towns other than the capital, their war strength x1.1 (design 27) |  |
 | sultanate | divan | S7 | office | Envoy seat "Grand Vizier" presides over the council | |
-| sultanate | communal_autonomy | S8 | waits 07 | | Protected religious communities are defined with the Religion module (spec 01 section 1.5, "Taxes on religious minorities"). |
+| sultanate | communal_autonomy | S8 | mechanic | Under the protected minority tax, each protected community of at least 10% of a settlement keeps its own worship: its devotion is held as if half served by clergy (docs/religion/design.md 19.5) | Religion Historical Basis (section 20) F231 corrects "millet system": varying local arrangements gave each major community a degree of legal autonomy; F229: the right to practise their religion. Only worship is modelled (no courts); 10% and the half are game numbers. |
 
 ## Spec 01 section 1.5 rows
 
@@ -122,6 +122,6 @@ this table and the data disagree. The source column is the label in the governme
 | Ecclesiastical Principality: tithes; labour dues on church estates | Tithes (S3) and church estates with labour dues (S1, S4) in the appendix | Tithes yes; church estates yes (part 3c) |
 | Mining Free Town: royal mining code (claims, court, royalty) | Confirmed (S1, S5; S3 thesis, labeled) | Mining freedom and mining court yes (court: part 3c); mint waits for 06 |
 | Mining Free Town: wage labour in the mines | Confirmed (S5) | Waits for 06 (mine_wages) |
-| Military Order State: conquest and conversion of the Prussians | Confirmed (S1–S3) | Waits for 07 |
+| Military Order State: conquest and conversion of the Prussians | Confirmed (S1–S3) | Yes (Religion Phase 4b: conquest_conversion) |
 | Sultanate: jizya; devshirme; Janissary corps | In the appendix (S1–S4) | Yes |
 | Sultanate: the ruler's share of war captives | Confirmed (pençik, S4) | Yes (rulers_fifth) |
