@@ -37,6 +37,12 @@ public final class CapitalRecord
     public int discountLeft;
     /** Phase 4 part 2 (design 6.1): the day of the capital's last Feast Hall festival, -1 = never. Additive. */
     public long lastFeastDay = -1;
+    /** Phase 4 part 3 (design 15.12): the last day the capital huts' upkeep was charged and luxury output counted. */
+    public long hutDay = -1;
+    /** Luxury units the Luxury Workshop made that are not items yet (D-C57). Additive. */
+    public double luxuryCarry;
+    /** Which luxury trade good the next unit is made of (an index into the sorted list, taking turns). Additive. */
+    public int luxuryNext;
 
     /** One line of the record's history. {@code by} is the captor's faction id, or empty. */
     public static final class Entry
@@ -90,6 +96,11 @@ public final class CapitalRecord
             selection = Capitals.CONFIRMED;
         }
         changesLeft = Math.max(0, changesLeft);
+        if (!(luxuryCarry >= 0) || Double.isInfinite(luxuryCarry))
+        {
+            luxuryCarry = 0;
+        }
+        luxuryNext = Math.max(0, luxuryNext);
         discountLeft = Math.max(0, discountLeft);
         if (history == null)
         {
