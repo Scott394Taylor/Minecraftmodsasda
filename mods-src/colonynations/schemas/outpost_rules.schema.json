@@ -39,7 +39,17 @@
       "additionalProperties": false,
       "required": ["start"],
       "properties": {
-        "start": {"type": "number", "minimum": 0}
+        "start": {"type": "number", "minimum": 0},
+        "sendCap": {"type": "number", "minimum": 0},
+        "max": {"type": "number", "minimum": 1},
+        "starveMorale": {"type": "number", "minimum": 0},
+        "cutOffMorale": {"type": "number", "minimum": 0},
+        "moraleRest": {"type": "number", "minimum": 0, "maximum": 100},
+        "moraleStep": {"type": "number", "minimum": 0},
+        "readinessStep": {"type": "number", "minimum": 0},
+        "readinessMin": {"type": "number", "minimum": 0, "maximum": 1},
+        "enemyChunks": {"type": "integer", "minimum": 1},
+        "lowMorale": {"type": "number", "minimum": 0, "maximum": 100}
       }
     },
     "treatiesAllow": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},

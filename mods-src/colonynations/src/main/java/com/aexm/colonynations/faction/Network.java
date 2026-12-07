@@ -6,6 +6,7 @@ import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Relations;
 import com.aexm.colonynations.diplomacy.Standing;
 import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.outpost.Outposts;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Resource;
 import com.aexm.colonynations.settlement.Settlement;
@@ -497,7 +498,8 @@ public final class Network
             {
                 s.cutOffDays++;
                 stats.cutOff++;
-                if (simulated.test(s))
+                // Outposts (spec 05, design 8.2): an outpost's garrison morale follows its own supply rule instead.
+                if (simulated.test(s) && !Outposts.isOutpost(s))
                 {
                     s.morale = MathUtil.round2(Math.max(0, s.morale - cfg.cutOffMorale()));
                 }

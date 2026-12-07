@@ -13,7 +13,9 @@ OUTPOST_RULES = {
     # Spec 05 section 4.1: "a garrison and a builder, at minimum". parentKeeps: a simulated parent keeps 5 people.
     "settlers": {"garrison": 2, "builder": 1, "parentKeeps": 5},
     "materials": {"wood": 30, "stone": 20},
-    "supply": {"start": 5},
+    # Phase 3 (design 8.2, 8.3): the daily supply rule; game balance.
+    "supply": {"start": 5, "sendCap": 3, "max": 10, "starveMorale": 5, "cutOffMorale": 1, "moraleRest": 60, "moraleStep": 2,
+               "readinessStep": 0.1, "readinessMin": 0.3, "enemyChunks": 3, "lowMorale": 20},
     # Design 3.1 rule 4, D-O11: an alliance, or the founder is the lord of a vassal treaty with the territory's owner.
     "treatiesAllow": ["alliance", "vassal_treaty"],
     # Phase 2a, design 7.1, 7.3, 7.4: wall cell in blocks, tower spacing in cells, blocks read as road for the gate.
@@ -124,6 +126,15 @@ LANG = {
     "colonynations.command.outpost.not": "%1$s is not an outpost.",
     "colonynations.command.outpost.info": "%1$s, outpost of %2$s from %3$s, founded on day %4$s for %5$s; cost distance %6$s, paid %7$s emeralds",
     "colonynations.command.outpost.huts": "Huts %1$s of %2$s (%3$s); people %4$s of %5$s; %6$s",
+    # Phase 3 (design 8): supply and isolation.
+    "colonynations.command.outpost.supply": "Supply: food for %1$s days, garrison morale %2$s, readiness %3$s; %4$s",
+    "colonynations.gov.outposts.supply": "Supply: food for %1$s days, garrison morale %2$s, readiness %3$s; %4$s",
+    "colonynations.outpost.supply.state_cut": "cut off for %1$s days, no supplies get through",
+    "colonynations.outpost.supply.state_connected": "supplies get through (connectivity %1$s)",
+    "colonynations.outpost.supply.cut_off": "%1$s is cut off: no supplies reach it. Its stores last %2$s days, then the garrison "
+                                            "starves and its morale and readiness fall.",
+    "colonynations.outpost.supply.reconnected": "%1$s is reconnected: supplies reach it again (stores %2$s days).",
+    "colonynations.outpost.supply.low_morale": "The garrison of %1$s is losing heart: its morale fell to %2$s.",
     "colonynations.command.outpost.founded": "Founded outpost %1$s (%2$s) for %3$s from %4$s: cost distance %5$s (%6$s), %7$s emeralds; "
                                              "outposts %8$s of %9$s",
     "colonynations.command.outpost.straight": "straight line: the terrain on the way was never sampled",

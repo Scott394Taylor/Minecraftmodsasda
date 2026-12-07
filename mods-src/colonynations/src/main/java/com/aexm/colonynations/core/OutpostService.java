@@ -1,8 +1,18 @@
 package com.aexm.colonynations.core;
 
+import com.aexm.colonynations.api.event.OutpostCutOffEvent;
 import com.aexm.colonynations.api.event.OutpostFoundedEvent;
+import com.aexm.colonynations.data.OutpostRulesDef;
+import com.aexm.colonynations.outpost.OutpostRecord;
+import com.aexm.colonynations.outpost.Supply;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.sim.WorldSim;
+import com.aexm.colonynations.war.Wars;
+import net.minecraft.network.chat.Component;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.nation.NationKind;
 import com.aexm.colonynations.outpost.Outposts;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.territory.CapitalPath;
@@ -54,12 +64,101 @@ public final class OutpostService
         Outposts.settings = NationsConfig.outpostSettings();
     }
 
-    /** Each dawn: kind, role, record and parent in step (design 2.3). */
+    /**
+     * GameTest hook (Phase 3): outposts treated as cut off whatever the network and the road say. Null in play.
+     */
+    public static volatile java.util.Set<String> testCutOff;
+
+    /** Each dawn: kind, role, record and parent in step (design 2.3), then supply and isolation (design 8). */
     static void onNewDay(final NationsService svc)
     {
         if (Outposts.refresh(svc.state()) > 0)
         {
             svc.markDirty();
+        }
+        if (Outposts.settings.enabled())
+        {
+            supplyDay(svc);
+        }
+    }
+
+    /**
+     * Design 8.1 and 8.2 for every standing outpost, loaded or not, after the faction network set {@code cutOff} and
+     * {@code connectivity}. Posts {@link OutpostCutOffEvent} and tells a player faction's online members when the state
+     * flips.
+     */
+    static void supplyDay(final NationsService svc)
+    {
+        final WorldState state = svc.state();
+        final OutpostRulesDef.Supply rules = svc.content().outpostRules().supply;
+        final java.util.Set<String> forced = testCutOff;
+        boolean any = false;
+        for (final Settlement s : new java.util.ArrayList<>(state.settlements.values()))
+        {
+            if (!Outposts.isOutpost(s) || s.state == SettlementState.RUIN)
+            {
+                continue;
+            }
+            final OutpostRecord r = Outposts.record(state, s);
+            final Nation n = state.nations.get(s.nation);
+            if (r == null || n == null || n.ended())
+            {
+                continue;
+            }
+            final Settlement parent = r.parent == null ? null : state.settlements.get(r.parent);
+            final int enemy = enemyChunks(svc, s, parent);
+            final boolean cut = Supply.cutOff(rules, s.cutOff || (forced != null && forced.contains(s.id)), enemy);
+            final boolean parentSimulated = parent != null && WorldSim.simulated(parent, svc.isAwake(parent.id));
+            final Supply.Day d = Supply.day(rules, s, r, parent, parentSimulated, cut, s.connectivity);
+            any = true;
+            if (d.changed())
+            {
+                NeoForge.EVENT_BUS.post(new OutpostCutOffEvent(s.id, n.id, cut, enemy));
+                ColonyNations.LOGGER.info("[colonynations] outpost {}: {} (enemy chunks on the road {}, stores {} days)",
+                    s.name, cut ? "cut off" : "reconnected", enemy, r.supplyDays);
+                tellMembers(svc, n, Component.translatable(cut ? "colonynations.outpost.supply.cut_off" : "colonynations.outpost.supply.reconnected",
+                    s.name, String.valueOf(r.supplyDays)));
+            }
+            else if (r.lowMoraleDays == 1)
+            {
+                tellMembers(svc, n, Component.translatable("colonynations.outpost.supply.low_morale", s.name, String.valueOf(r.morale)));
+            }
+        }
+        if (any)
+        {
+            svc.markDirty();
+        }
+    }
+
+    /** Design 8.1 rule 2: chunks on the straight line to the parent held by a faction at war with the owner. */
+    static int enemyChunks(final NationsService svc, final Settlement s, final Settlement parent)
+    {
+        if (parent == null || !NationsConfig.territory() || !Wars.atWar(svc.state(), s.nation))
+        {
+            return 0;
+        }
+        final TerritoryService.Dim d = svc.territory().dim(s.dimension);
+        final TerritoryEngine e = d == null ? null : d.engine;
+        if (e == null || !s.dimension.equals(parent.dimension))
+        {
+            return 0;
+        }
+        return Supply.enemyChunks(s, parent, (x, z) -> e.map.ownerAt(x, z), owner -> !owner.equals(s.nation) && Wars.atWar(svc.state(), s.nation, owner));
+    }
+
+    private static void tellMembers(final NationsService svc, final Nation n, final Component line)
+    {
+        if (n.kind != NationKind.PLAYER || svc.server() == null)
+        {
+            return;
+        }
+        for (final ServerPlayer p : svc.server().getPlayerList().getPlayers())
+        {
+            final String id = p.getUUID().toString();
+            if (id.equals(n.ownerUuid) || n.members.containsKey(id))
+            {
+                p.sendSystemMessage(line);
+            }
         }
     }
 

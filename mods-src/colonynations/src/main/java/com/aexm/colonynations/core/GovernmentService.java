@@ -1308,6 +1308,14 @@ public final class GovernmentService
             rows.add(Row.line(Component.translatable("colonynations.gov.outposts.row", o.name, parent == null ? "-" : parent.name,
                 String.valueOf(Outposts.huts(state(), o)), String.valueOf(set.buildingCap()), String.valueOf(o.population),
                 String.valueOf(Outposts.populationCap(o)))));
+            if (r != null && r.supplyDays >= 0)
+            {
+                // Phase 3 (design 8.2): stores, the garrison's morale and readiness, and whether supplies get through.
+                rows.add(Row.line(Component.translatable("colonynations.gov.outposts.supply", fmt2(r.supplyDays), fmt2(r.morale), fmt2(r.readiness),
+                    r.cutOff ? Component.translatable("colonynations.outpost.supply.state_cut", String.valueOf(r.cutOffDays))
+                        : Component.translatable("colonynations.outpost.supply.state_connected", o.connectivity < 0 ? "-" : fmt2(o.connectivity))),
+                    r.cutOff ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
+            }
             wallRows(rows, player, self, o, r);
         }
         if (player == null)
