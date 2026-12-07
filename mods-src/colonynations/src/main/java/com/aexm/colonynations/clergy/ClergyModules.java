@@ -5,6 +5,7 @@ import com.minecolonies.api.colony.buildings.registry.BuildingEntry;
 import com.minecolonies.api.entity.citizen.Skill;
 import com.minecolonies.core.colony.buildings.modules.WorkerBuildingModule;
 import com.minecolonies.core.colony.buildings.moduleviews.WorkerBuildingModuleView;
+import com.aexm.colonynations.ui.TempleInfoModuleView;
 
 /**
  * The temple's module producers. A {@link BuildingEntry.ModuleProducer} takes a runtime id from a counter when it is
@@ -19,6 +20,10 @@ public final class ClergyModules
         new BuildingEntry.ModuleProducer<>(ClergyBuildings.WORK_MODULE,
             () -> new WorkerBuildingModule(ClergyBuildings.CLERGY.get(), Skill.Mana, Skill.Knowledge, false, b -> Temples.workers(b.getBuildingLevel())),
             () -> WorkerBuildingModuleView::new);
+
+    /** Phase 5b part 2 (design 25): the temple's own tab (workers, congregation, missions, upgrade path). After CLERGY_WORK, on both sides. */
+    public static final BuildingEntry.ModuleProducer<TempleInfoModule, TempleInfoModuleView> TEMPLE_INFO =
+        new BuildingEntry.ModuleProducer<>(ClergyBuildings.INFO_MODULE, TempleInfoModule::new, () -> TempleInfoModuleView::new);
 
     private ClergyModules()
     {

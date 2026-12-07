@@ -1051,8 +1051,8 @@ public final class DiplomacyService
         }
         final NationsViews views = new NationsViews(service, this);
         // The Government page (Factions module 01) has its own switch (config government.enabled), so it also works
-        // when diplomacy is off.
-        if (!enabled() && !(request != null && GovernmentService.isAction(request)))
+        // when diplomacy is off; so does the Religion page (Factions module 07, switch religion.enabled).
+        if (!enabled() && !(request != null && (GovernmentService.isAction(request) || ReligionViews.isAction(request))))
         {
             return views.message(colonyId, Component.translatable("colonynations.gui.disabled"));
         }
@@ -1083,6 +1083,11 @@ public final class DiplomacyService
         {
             // The Town Hall's Government page (Factions module 01); same checks as above, own pages.
             return service.governments().view(player, colony, self, action);
+        }
+        if (ReligionViews.isAction(action))
+        {
+            // The Town Hall's Religion page (Factions module 07, docs/religion/design.md section 24).
+            return ReligionViews.view(service, colony, self, action);
         }
         Component status = Component.empty();
         String page = action;

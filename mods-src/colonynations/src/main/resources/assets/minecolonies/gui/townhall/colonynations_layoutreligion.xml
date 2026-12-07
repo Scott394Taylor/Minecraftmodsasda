@@ -1,0 +1,35 @@
+<!-- Colony Nations: the Religion page of the town hall (Factions module 07, Phase 5b). Same structure as the
+     Government page (colonynations_layoutgovernment.xml): the file lives in the minecolonies namespace because
+     MineColonies' town hall window loads its pages from minecolonies:gui/townhall/. Every row is built by the server
+     (core/ReligionViews); a row is up to three lines of text and an optional button. The Government bookmark is added
+     in code (ui/TownHallTabs) only while that module is on. -->
+<window size="524 243">
+    <layout source="minecolonies:gui/townhall/windowtownhall.xml"/>
+    <layout source="colonynations:gui/townhall_nations_tab.xml"/>
+    <layout source="colonynations:gui/townhall_religion_tab.xml"/>
+
+    <button id="colonynations_rel1" size="204 17" pos="58 43" source="minecolonies:textures/gui/bookmark_ribbon_05.png" visible="false"
+            label="$(colonynations.rel.tab)"
+            textalign="MIDDLE_LEFT" textoffset="35 2" textcolor="White" textdisabledcolor="DarkGray"/>
+
+    <!-- ===== left page: the sections ===== -->
+    <text id="lefttitle" pos="100 63" size="160 10" color="black"/>
+    <list id="nationlist" pos="100 74" size="160 140">
+        <box size="100% 24" linewidth="1">
+            <text id="text" pos="2 2" size="116 20" color="black" textscale="0.7" wrap="true"/>
+            <button id="lact" pos="120 4" size="36 15" label=""
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+        </box>
+    </list>
+    <text id="status" pos="100 216" size="160 22" color="black" textscale="0.7" wrap="true"/>
+
+    <!-- ===== right page: the selected section ===== -->
+    <text id="righttitle" pos="268 25" size="160 10" color="black"/>
+    <list id="detaillist" pos="268 37" size="160 196">
+        <box size="100% 24" linewidth="1">
+            <text id="text" pos="2 2" size="116 20" color="black" textscale="0.7" wrap="true"/>
+            <button id="ract" pos="120 4" size="36 15" label=""
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png" color="black" textscale="0.7"/>
+        </box>
+    </list>
+</window>

@@ -41,6 +41,8 @@ public final class ClergyBuildings
     public static final String JOB = "clergy";
     /** Serialization key of the temple's worker module; never change it (it names the module's saved data). */
     public static final String WORK_MODULE = ColonyNations.MOD_ID + "_clergy_work";
+    /** Phase 5b part 2: the temple's own window tab ({@link TempleInfoModule}). */
+    public static final String INFO_MODULE = ColonyNations.MOD_ID + "_temple_info";
 
     public static final ResourceKey<Registry<BuildingEntry>> BUILDINGS_KEY =
         ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath("minecolonies", "buildings"));
@@ -73,6 +75,7 @@ public final class ClergyBuildings
         .setBuildingViewProducer(() -> EmptyView::new)
         .setRegistryName(ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, Temples.TYPE))
         .addBuildingModuleProducer(ClergyModules.CLERGY_WORK)
+        .addBuildingModuleProducer(ClergyModules.TEMPLE_INFO)
         .createBuildingEntry());
 
     private ClergyBuildings()
