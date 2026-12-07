@@ -911,3 +911,50 @@ audit waiting on spec 08. It is now a mechanic (`capital/Mitma.java`, institutio
   through `WarService.peace` that cedes it to a Sapa Empire faction, and the live listener moves the same numbers as the
   worked example.
 
+### 15.5 Phase 3 part 1: generator foundations (0.58.0-capitals3a, 2026-12-07)
+
+The parts every generated building goes through, in `tools/capitalgen/` (Python, offline, deterministic), with the
+random numbers also in Java for Phase 7. No building is generated yet (part 2).
+
+- **Blueprint files** (`nbt.py`): a reader and a writer for Structurize's gzip NBT, the same writer as the Religion and
+  Outposts generators (keys in the order given, gzip modification time 0). The data version is 3955: MineColonies
+  1.1.1420's own blueprints write `mcversion` 3955 (read from its style packs at tag `v1.21.1-1.1.1420`), and the
+  Minecraft Wiki's "Data version" list gives 3955 for Java Edition 1.21.1 (read 2026-12-07). The game jar itself was
+  not read (R-C4).
+- **Palettes** (`palette.py`, `extract_palettes.py`, step 1 of 8.2): every hut blueprint of a style pack is read and
+  each block sorted into one role by its name and its place in the blueprint (D-C31): window, door and light by name;
+  roof = the top block of each column standing more than two layers above the lowest solid layer, and the stairs and
+  slabs up to two blocks under it; foundation = the lowest solid layer; shell = blocks next to the outside air of their
+  layer (frame for logs and pillars, trim for slabs, stairs, walls and fences, wall for the rest); floor = an inside
+  solid block with open space above; the rest decoration. Air, Structurize's substitution blocks, MineColonies' own
+  blocks and other mods' blocks (except Domum Ornamentum, kept with its `textureData`) are left out. Candidates: the
+  top 3 per role with a share of at least 0.05. The three themes of Q-C4 are committed in
+  `tools/capitalgen/palettes/` (Medieval Oak 367 hut blueprints, Nordic Spruce 268, Minecolonies Original 293); only
+  block names and counts are kept (D-C32). Medieval Oak, for example: wall cobblestone 0.343, stone bricks 0.174,
+  stone 0.062; frame oak log 0.951; roof oak stairs 0.22, Domum Ornamentum shingles 0.097, oak slab 0.091; light wall
+  torch 0.665, lantern 0.188, torch 0.069.
+- **Seed and random numbers** (`rng.py`, `capital/gen/GenRandom.java`, 8.5): FNV-1a 64 and SplitMix64 exactly as 8.5
+  says. SplitMix64's values equal `java.util.SplittableRandom`'s `nextLong()` (checked), FNV-1a gives the reference
+  values (offset basis for "", 0xaf63dc4c8601ec8c for "a"). `nextInt(bound)` = top 31 bits modulo bound,
+  `nextDouble()` = top 53 bits / 2^53. `tools/capitalgen/vectors.json` holds shared values both sides are tested on
+  (`GenRandomTest`).
+- **Light and paths** (`model.py`, 8.3): block light by flood fill, one level less per block of taxicab distance
+  through air and transparent blocks, from the light-emitting blocks the generator places (torch and wall torch 14;
+  lantern, glowstone and sea lantern 15; soul lantern 10; Minecraft Wiki "Light", read 2026-12-07). Anything the
+  tables do not know counts as an opaque full block, which can only ask for more light. Most hostile mobs need block
+  light 0 to spawn (same page), so the target is light >= 1 in every walkable cell under a roof (`LIGHT_TARGET`, R-C29).
+  Walkable: a solid block below, the cell and the one above passable (air, torches, doors, carpets); a step is one
+  block in four directions, up or down at most one with head room.
+- **Validation** (`validate.py`, V1 to V7 of 8.4): V1 every block joined by faces to the ground layer and every
+  attached block held (torch below, wall torch behind, lantern below or above when hanging, door below); V2 one hut
+  block at the anchor, racks, beds (bed heads) and work blocks by count; V3 light; V4 every work point, rack front and
+  bed side reached from an entrance; V5 the plot and the anchor; V6 the required blocks of level L at the same place
+  from the anchor in level L+1; V7 cost against a budget.
+- **Checks.** `gen_capitals.py . --check` runs eight self-tests (a lit closed room passes; light falls one per block;
+  a wrong-facing wall torch and a loose block fail V1; a walled-in work point fails V4; a moved hut fails V6; the
+  budget; an NBT round trip; SplitMix64 against Java) and fails on a stale `vectors.json` (CI step "Capital generator
+  self-tests and shared vectors"). After the Gradle build, CI reads the palettes again from the MineColonies jar the
+  build used and fails when they differ (step "Capital palettes match the pinned MineColonies jar"; on a difference it
+  prints the jar's palettes).
+- **Tests.** `GenRandomTest` (2: FNV-1a and SplitMix64 against `vectors.json`); pure suite 623/623 (after rebasing on
+  the mitma PR at 0.56.0); the eight generator self-tests.

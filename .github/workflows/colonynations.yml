@@ -35,6 +35,9 @@ jobs:
         run: python -I tools/blueprints/gen_walls.py . --check
       - name: Check generated temple blueprints match the generator
         run: python3 -I tools/blueprints/gen_temples.py . --check
+      - name: Capital generator self-tests and shared vectors
+        # Capitals Phase 3 (docs/capitals/design.md section 8): tools/capitalgen; --check fails on a stale vectors.json.
+        run: python3 -I tools/capitalgen/gen_capitals.py . --check
       - name: War 'N Taxes mod id
         # Risk R-G6: Colony Nations detects War 'N Taxes by mod id (war/WarAddons.java). This step reads the id from the
         # mod's own neoforge.mods.toml (CurseForge project 1129258, file 8532793) and fails when the constant differs.
@@ -62,6 +65,19 @@ jobs:
           gradle-version: "8.14.3"
       - name: Build and unit tests (and compile the in-game tests)
         run: gradle --no-daemon --stacktrace build compileGametestJava
+      - name: Capital palettes match the pinned MineColonies jar
+        # Capitals Phase 3: tools/capitalgen/palettes/ were read from MineColonies' style packs at tag v1.21.1-1.1.1420;
+        # this reads them again from the jar the build used (CurseForge file 9624268) and fails when they differ.
+        run: |
+          jar=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}" "$HOME/.gradle" -path '*minecolonies-245506*' -name 'minecolonies-245506-9624268*.jar' 2>/dev/null | head -1)
+          if [ -z "$jar" ]; then
+            mkdir -p /tmp/mcjar
+            curl -fsSL --retry 3 -o /tmp/mcjar/minecolonies.jar \
+              "https://cursemaven.com/curse/maven/minecolonies-245506/9624268/minecolonies-245506-9624268.jar"
+            jar=/tmp/mcjar/minecolonies.jar
+          fi
+          echo "MineColonies jar: $jar"
+          python3 -I tools/capitalgen/extract_palettes.py "$jar" --check
       - name: Upload test report
         if: failure()
         uses: actions/upload-artifact@v4

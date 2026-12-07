@@ -64,6 +64,11 @@ buildings.
 
 ## Phase 3: generator
 
+Split in two PRs. **Part 1** (0.58.0-capitals3a, built: design 15.5): blueprint reader and writer, the palettes of the three Q-C4 themes
+with a CI check against the pinned jar, seed and random numbers in Python and Java with shared vectors, light, paths and
+the V1-V7 checks with self-tests. **Part 2**: archetypes, grammar, layout, materialization, export, the preview command
+and GameTests 8 and 9.
+
 - `tools/capitalgen/` (Python): palette extraction from the pinned MineColonies jar's packs, archetype data
   (`archetypes/<gov>/` from `TG: capitals.py`, cited to HB 21 "Forms" or `default`), grammar, layout, materialize,
   validate (V1-V7), export; deterministic seed and SplitMix64 (design 8.5); `--check` in CI.

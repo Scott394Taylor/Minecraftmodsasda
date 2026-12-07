@@ -522,6 +522,15 @@ check every addon still needs.
   populous towns (each keeps 5, `Mitma.DONOR_FLOOR`); history event `INSTITUTION`. Config `capitals.mitma`,
   `capitals.mitmaShare`. Source S4 of `basis-sapa_empire` (Davidson et al., Genes 12(2):215, 2021, sections 3.1-3.3).
   `MitmaTest` (4), pure 632/632; GameTest 11 `theSapaEmpireResettlesATownItGainsByTreaty` (war of conquest -> peace -> mitma). D-C18 built, D-C30, R-C44. Next: Phase 3 (generator, `tools/capitalgen/`).
+- Capital Settlements (spec 08) Phase 3 part 1 (0.58.0-capitals3a; capitals design section 15.5): generator
+  foundations in `tools/capitalgen/` (Python, offline): Structurize blueprint reader/writer (`nbt.py`, data version
+  3955), palettes of the three Q-C4 themes read from MineColonies' hut blueprints and committed
+  (`palettes/medievaloak|nordic|original.json`, roles D-C31, D-C32; CI step "Capital palettes match the pinned
+  MineColonies jar" re-reads the jar the build used, R-C45), FNV-1a 64 seed + SplitMix64 in Python and Java
+  (`capital/gen/GenRandom.java`, shared `vectors.json`, `GenRandomTest` 2, pure 623/623), block light and paths (`model.py`, R-C29),
+  checks V1-V7 (`validate.py`); `gen_capitals.py . --check` runs 8 self-tests (CI step "Capital generator self-tests
+  and shared vectors"). No building generated yet. Next: Phase 3 part 2 (archetypes, layout, export, preview command,
+  GameTests 8 and 9).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability
