@@ -6,6 +6,7 @@ import com.aexm.colonynations.data.OutpostRulesDef;
 import com.aexm.colonynations.economy.treasury.Category;
 import com.aexm.colonynations.government.Treasury;
 import com.aexm.colonynations.outpost.OutpostRecord;
+import com.aexm.colonynations.outpost.Pressure;
 import com.aexm.colonynations.outpost.Supply;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.SettlementState;
@@ -61,10 +62,22 @@ public final class OutpostService
     }
 
     /** Each tick: the config's settings for the pure rules (Economy, BuildPlanner, the checks). */
-    static void applySettings()
+    static void applySettings(final NationsService svc)
     {
         Outposts.settings = NationsConfig.outpostSettings();
+        // Phase 3b (design 10.2): territory owners for the outposts' pressure, while the territory module runs.
+        final boolean territory = NationsConfig.territory();
+        if (territory != (Pressure.owners != null) || territory && ownersFor != svc)
+        {
+            ownersFor = territory ? svc : null;
+            Pressure.owners = territory ? (dim, x, z) -> {
+                final TerritoryService.Dim d = svc.territory().dim(dim);
+                return d == null || d.engine == null ? null : d.engine.map.ownerAt(x, z);
+            } : null;
+        }
     }
+
+    private static NationsService ownersFor;
 
     /**
      * GameTest hook (Phase 3): outposts treated as cut off whatever the network and the road say. Null in play.
@@ -78,7 +91,7 @@ public final class OutpostService
         {
             svc.markDirty();
         }
-        if (Outposts.settings.enabled())
+        if (Outposts.settings.enabled() && Outposts.settings.supply())
         {
             supplyDay(svc);
         }
@@ -265,7 +278,7 @@ public final class OutpostService
     /** Checks the site and, when allowed, founds the outpost and posts {@link OutpostFoundedEvent}. */
     public static Founded found(final NationsService svc, final Nation n, final Outposts.Site site, final String purpose)
     {
-        applySettings();
+        applySettings(svc);
         final long day = svc.state().day;
         final Outposts.Check c = Outposts.check(svc.state(), svc.content(), n, site, Outposts.settings, world(svc, n, site.dimension()), day);
         final Settlement s = c.ok() ? Outposts.found(svc.state(), svc.content(), n, c, site, purpose, day) : null;
@@ -308,7 +321,7 @@ public final class OutpostService
      */
     public static Charter foundForPlayer(final NationsService svc, final ServerPlayer player, final Nation n, final boolean act)
     {
-        applySettings();
+        applySettings(svc);
         final ServerLevel level = player.serverLevel();
         final String dim = level.dimension().location().toString();
         final long day = svc.state().day;

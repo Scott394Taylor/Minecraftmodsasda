@@ -252,7 +252,8 @@ public final class ThreatDay
         final Threat.Intent intent = Threat.intent(w.def, facts(w, a, b, est));
         final double prox = Threat.clamp01(proximity == null ? fallbackProximity(w.state, w.def, a, b) : proximity.of(a.id, b.id));
         final Threat.Terms terms = new Threat.Terms(Threat.powerRatio(ownBop, perceived), prox,
-            Threat.offense(w.def, est == null ? Double.NaN : est.mobilized(), 0), intent.value());
+            Threat.offense(w.def, est == null ? Double.NaN : est.mobilized(),
+                com.aexm.colonynations.outpost.Pressure.near(w.state, w.content, b.id, a.id)), intent.value());
         final ThreatRecord r = new ThreatRecord();
         r.observer = a.id;
         r.source = b.id;

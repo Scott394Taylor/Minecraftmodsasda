@@ -13,6 +13,8 @@ OUTPOST_RULES = {
     # Spec 05 section 4.1: "a garrison and a builder, at minimum". parentKeeps: a simulated parent keeps 5 people.
     "settlers": {"garrison": 2, "builder": 1, "parentKeeps": 5},
     "materials": {"wood": 30, "stone": 20},
+    # Phase 3b (design 10.1 to 10.3), game balance.
+    "effects": {"influence": 0.8, "fallbackChunks": 30, "stagingChunks": 30, "stagingFactor": 0.75},
     # Phase 3 (design 8.2, 8.3): the daily supply rule; game balance.
     "supply": {"start": 5, "sendCap": 3, "max": 10, "starveMorale": 5, "cutOffMorale": 1, "moraleRest": 60, "moraleStep": 2,
                "readinessStep": 0.1, "readinessMin": 0.3, "enemyChunks": 3, "lowMorale": 20},

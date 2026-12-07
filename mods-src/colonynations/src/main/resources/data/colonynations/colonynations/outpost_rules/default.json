@@ -14,6 +14,12 @@
     "wood": 30,
     "stone": 20
   },
+  "effects": {
+    "influence": 0.8,
+    "fallbackChunks": 30,
+    "stagingChunks": 30,
+    "stagingFactor": 0.75
+  },
   "supply": {
     "start": 5,
     "sendCap": 3,

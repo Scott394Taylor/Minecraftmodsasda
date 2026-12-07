@@ -59,6 +59,8 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue OUTPOST_UNDO_EXTRA_HUTS;
     public static final ModConfigSpec.BooleanValue OUTPOST_WALL_PLANNING;
     public static final ModConfigSpec.IntValue OUTPOST_WALL_MICROS;
+    public static final ModConfigSpec.BooleanValue OUTPOST_SUPPLY;
+    public static final ModConfigSpec.IntValue OUTPOST_PRESSURE_CHUNKS;
     // Emerald Economy (Factions module 06; docs/economy/design.md section 17)
     public static final ModConfigSpec.BooleanValue ECONOMY;
     public static final ModConfigSpec.IntValue ECONOMY_LOG_SIZE;
@@ -773,6 +775,10 @@ public final class NationsConfig
                 "Planning places no block; building the wall comes in Phase 2b.").define("wallPlanning", true);
         OUTPOST_WALL_MICROS = b.comment("Server time the wall planner may use per tick, in microseconds (reading one chunk of terrain also",
                 "counts once per tick).").defineInRange("wallPlannerMicros", 300, 50, 5000);
+        OUTPOST_SUPPLY = b.comment("Phase 3a (design 8): supply and isolation (stores, garrison morale and readiness, cut-off events) and AI",
+                "outposts' upkeep. Off: no outpost's supply, morale or readiness changes.").define("supply", true);
+        OUTPOST_PRESSURE_CHUNKS = b.comment("Phase 3b (design 10.2): an outpost within this many chunks of a chunk another faction owns counts",
+                "toward that faction's threat and border proximity from the outpost's owner.").defineInRange("pressureChunks", 16, 1, 64);
         b.pop();
 
         b.push("economy");
@@ -1105,7 +1111,7 @@ public final class NationsConfig
         }
         return new com.aexm.colonynations.outpost.Outposts.Settings(ENABLED.get() && OUTPOSTS.get(), OUTPOST_BUILDING_CAP.get(),
             OUTPOST_POPULATION_CAP.get(), OUTPOST_FOOTPRINT.get(), OUTPOST_HUB_MAX_LEVEL.get(), OUTPOST_MAX_DISTANCE.get(), OUTPOST_MIN_FOREIGN.get(),
-            OUTPOST_PER_SETTLEMENT.get(), OUTPOST_EXTRA.get());
+            OUTPOST_PER_SETTLEMENT.get(), OUTPOST_EXTRA.get(), OUTPOST_SUPPLY.get(), OUTPOST_PRESSURE_CHUNKS.get());
     }
 
     public static com.aexm.colonynations.territory.BorderEffects.Params adjacencyParams()

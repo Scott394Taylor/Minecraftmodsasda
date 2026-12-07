@@ -35,6 +35,16 @@
         "stone": {"type": "number", "minimum": 0}
       }
     },
+    "effects": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "influence": {"type": "number", "minimum": 0},
+        "fallbackChunks": {"type": "number", "minimum": 0},
+        "stagingChunks": {"type": "number", "minimum": 0},
+        "stagingFactor": {"type": "number", "minimum": 0.1, "maximum": 1}
+      }
+    },
     "supply": {
       "type": "object",
       "additionalProperties": false,

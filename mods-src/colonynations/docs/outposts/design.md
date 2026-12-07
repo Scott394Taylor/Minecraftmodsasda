@@ -1039,6 +1039,13 @@ Dmax = 10 x ln(4) = 13.9 cost units: 13.9 chunks over plains, 27.7 along its roa
 40 people of the same faction at Stability 50 has S = 1.5 x (1 + 0.5 x 0.4) x 1.25 x 1.0 = 2.25 and Dmax = 10 x ln(9) =
 22.0. The outpost reaches about two thirds as far, but from 12 to 30 chunks in front of the parent.
 
+**Phase 3b as built:** `TerritoryInputs.outpostStrength(Content, Settlement, driveStrength)` returns
+`outpost_rules.effects.influence` (0.8) x driveStrength for an outpost while the Outposts module is on, else -1.
+`TerritoryInputs.build` uses it instead of `Influence.strength` (no tier, population, capital or Stability term).
+driveStrength is the faction's drive strength after the drive modifier (Territory 5), the same value every source of
+that faction uses (D-O70). `EffectsTest#influenceWorkedExample` reproduces the example: S 1.0, lambda 10, Dmax 13.86;
+the Village of 40 at Stability 50 S 2.25, Dmax 21.97.
+
 ### 10.2 Threat and proximity (spec 04)
 
     outpostsNear(B, A) = B's standing outposts within pressureChunks (16) of a chunk A owns
@@ -1060,6 +1067,22 @@ a = 0.5, contested c = 0.25, capital cost distance 40 chunks.
 Four outposts raise the threat by 0.045, short of the "significant" level of 0.45 on their own; with other pressure they
 can tip a neighbour into Balancing (spec 04), which is the spec's "can provoke Balancing".
 
+**Phase 3b as built:** new pure `outpost/Pressure`. `near(state, content, B, A)` is the number of B's standing (not
+RUIN) outposts that press on A; it is 0 while the module is off, for B = A, or for null ids. With territory on, an
+outpost presses on every faction owning a chunk within `outposts.pressureChunks` (config, default 16, 1..64) chunks of
+the outpost's chunk, a Euclidean circle (dx^2 + dz^2 <= r^2), the outpost's own faction removed; one outpost counts once
+per pressed faction however many of its chunks are near (D-O71). With territory off: every faction with a standing
+settlement in the same dimension within `effects.fallbackChunks` (30) x 16 blocks. One table per day (owner -> pressed
+faction -> count) is rebuilt when the day, the number of outpost records or territory on/off changes, so a border
+change within a day shows the next day (D-O72); `invalidate()` and `clear()` (called in `NationsService.clear`).
+Owners come from `Pressure.owners`, set by `core/OutpostService.applySettings(svc)` each tick while
+`NationsConfig.territory()` is on (a lambda over `svc.territory().dim(dim).engine.map.ownerAt(x, z)`), null otherwise;
+it is read on the server thread only (R-O47). Hooks: `power/threat/ThreatDay.pair` offense outposts and
+`core/TerritoryAdjacency.view` outposts (which feeds `BorderEffects.proximity` and the API's `Adjacency.outposts`) are
+now `Pressure.near(state, content, b, a)` (both were 0). `EffectsTest#threatWorkedExample` reproduces the table above:
+offense 0.450/0.500/0.550, proximity 0.3479/0.3979/0.4479, threat 0.3770/0.3995/0.4220 for 0/2/4 outposts; 4 outposts
+raise threat by exactly 0.045 (R-O46).
+
 ### 10.3 Staging (spec 01 war)
 
 - The war review's reach (`warDistance`, 4,000 blocks between capitals, `CN: war/Wars.java:862`) is measured from the
@@ -1067,6 +1090,18 @@ can tip a neighbour into Balancing (spec 04), which is the spec's "can provoke B
 - A war in which the attacker holds an outpost within 30 chunks of the defender's nearest settlement has its engagement
   interval (`battleIntervalDays`, 5) multiplied by 0.75: round(5 x 0.75) = 4 days (game balance). This is the spec's
   "shortens war campaigns and raids launched from the outpost".
+
+**Phase 3b as built:** new pure `outpost/Staging`. `reach(state, attacker, home, there)` is the minimum of the capital
+distance and the distance from each standing outpost of the attacker in `there`'s dimension; `Wars.review` uses it
+instead of `Math.hypot(home - there)` against `warDistance` (4,000). The rule that the two capitals must be in the same
+dimension stays (D-O73). `staged(state, content, w)` is true when the attacker has a standing outpost within
+`effects.stagingChunks` (30) x 16 blocks of any standing defender settlement in the same dimension.
+`interval(state, content, w, base)` = max(1, round(base x `effects.stagingFactor` 0.75)) when staged, else base: 5 ->
+4 days. `Wars.day` uses it for engagements only; peace talks keep the base interval's half-way day (D-O74). Inert with
+the module off. Data: `outpost_rules/default.json` `effects` {influence 0.8, fallbackChunks 30, stagingChunks 30,
+stagingFactor 0.75} from `tools/textgen/outposts.py` (game balance); `OutpostRulesDef.Effects` with clamps in repair
+(stagingFactor 0.1..1); schema `outpost_rules.schema.json` updated. Tests: `EffectsTest#stagingShortensTheInterval`
+and `#reachRunsFromTheNearestOutpost`.
 
 ### 10.4 War goals, peace terms, casus belli, sieges
 
@@ -1090,6 +1125,15 @@ can tip a neighbour into Balancing (spec 04), which is the spec's "can provoke B
 - Network: outposts are network nodes like any holding; their connectivity drives supply (section 8).
 - Balance of Power: an outpost's people and defense are in `Wars.strength` through its holding, so they enter the host
   (spec 04 "fortifications and walls; outposts"); the threat terms are 10.2. No separate pillar input (D-O21 note).
+
+**Phase 3b as built:** the Faction panel statistic `colonynations.panel.stat_settlements` takes
+`Outposts.outposts(state, n).size()` as its second argument (was "0"); the first stays all holdings. No lang key added
+(4,109 unchanged). The role and capital rules were done earlier (Phase 1a; Capitals Phase 1). Config section
+`outposts` gains `supply` (true; the Phase 3a supply and upkeep switch: off = no outpost's supply, morale or readiness
+changes; gates `OutpostService.supplyDay`) and `pressureChunks` (16, 1..64); `Outposts.Settings` gains `supply` and
+`pressureChunks` (a 9-argument constructor keeps old tests: true, 16). `EffectsTest` (6, 6 of 6); pure suite 664 of
+664 (sandbox 2026-12-07). No new GameTest: the threat path runs inside the existing GameTests, and Pressure and Staging
+are pure.
 
 ### 10.6 Waiting on other modules
 

@@ -659,7 +659,7 @@ paths:
   damage not read into the rating). R-O42 (repair may rebuild the whole piece, `UNVERIFIED`, on the check list), R-O43
   (simulated pieces of a player outpost would get builder orders; none expected). R-O39 open (check list); R-O35, R-O36
   partly. Phase 2b is complete with it. `WorkOrderDecoration` is now listed in `docs/00-ground-truth.md` section 7.
-- Outposts Phase 3a (0.64.0-outposts3a, PR #81, CI pending; branch `claude/project-thread-y3grm8`, commit cc30a6a on
+- Outposts Phase 3a (0.64.0-outposts3a, PR #81, merged (merge d98a5c2), CI green, 41 of 41 GameTests; branch `claude/project-thread-y3grm8`, commit cc30a6a on
   main 8368bfa, merged with main 636268b; renumbered to 0.64.0: Capitals PR #77 took 0.60.0, Religion PR #78 0.61.0, Capitals PR #82 0.62.0, Religion PR #83 0.63.0): supply and
   isolation; as-built notes in outposts design 8.4 and 15. Roadmap row 3 split into 3a, 3b (effects 10.1 to 10.3 and
   10.5), 3c (window, panel type and icon, map marker, payload GameTest, design 6 step 3) (D-O64); siege objectives (8.1
@@ -697,7 +697,36 @@ paths:
   while C > 33.3; balance with Logistics). D-O69: AI outposts pay upkeep `cost.upkeep` 0.5 a day after the supply rule
   through `Treasury.upkeep` (`Category.OUTPOST`, arrears toward bankruptcy); an unpaid day costs 1 garrison morale and
   counts in `OutpostRecord.unpaidDays` (abandonment after 30 is Phase 5a); `SupplyTest` 6 of 6.
-- Next in this thread: Outposts Phase 3b (effects, design 10.1 to 10.3 and 10.5), then 3c, 4, 5a and 5b
+- Outposts Phase 3b (0.67.0-outposts3b, PR #86, CI pending; branch `claude/project-thread-y3grm8`, commit 508b152 on
+  main d98a5c2; 0.65.0 = Capitals PR #84 and 0.66.0 = Religion PR #85, both open; renumber at merge if needed): effects;
+  as-built notes in outposts design 10.1, 10.2, 10.3 and 10.5. Influence: `TerritoryInputs.outpostStrength(Content,
+  Settlement, driveStrength)` = `effects.influence` 0.8 x driveStrength for an outpost while the module is on, else -1;
+  `TerritoryInputs.build` uses it instead of `Influence.strength` (no tier, population, capital or Stability term);
+  driveStrength after the drive modifier (D-O70). Pure `outpost/Pressure`: `near(state, content, B, A)` = B's standing
+  (not RUIN) outposts pressing on A; 0 with the module off, B = A or null ids; territory on: a faction owning a chunk
+  within `outposts.pressureChunks` (16, 1..64) chunks of the outpost's chunk, Euclidean circle, own faction removed
+  (D-O71); territory off: a faction with a standing settlement in the same dimension within `effects.fallbackChunks` (30)
+  x 16 blocks. One table per day (owner -> pressed -> count), rebuilt when the day, the number of outpost records or
+  territory on/off changes (D-O72); `invalidate()`, `clear()` (in `NationsService.clear`). `Pressure.owners` set by
+  `OutpostService.applySettings(svc)` each tick while `NationsConfig.territory()` (lambda over
+  `svc.territory().dim(dim).engine.map.ownerAt(x, z)`), else null (R-O47: server thread only). Hooks:
+  `ThreatDay.pair` offense outposts and `TerritoryAdjacency.view` outposts (feeds `BorderEffects.proximity` and the
+  API's `Adjacency.outposts`) = `Pressure.near(state, content, b, a)` (were 0). Pure `outpost/Staging`: `reach` = min of
+  capital distance and each standing attacker outpost in `there`'s dimension, used in `Wars.review` against
+  `warDistance` (4,000), capitals-same-dimension condition kept (D-O73); `staged` = attacker outpost within
+  `effects.stagingChunks` (30) x 16 blocks of a standing defender settlement in the same dimension; `interval` =
+  max(1, round(base x `effects.stagingFactor` 0.75)) when staged: 5 -> 4 days, used in `Wars.day` for engagements only,
+  peace talks keep the base half-way day (D-O74); inert with the module off. Wars edits told to the Capitals thread
+  (outside `applyTerm` and `Cession`). Panel: `colonynations.panel.stat_settlements` second argument =
+  `Outposts.outposts(state, n).size()` (was "0"). `outpost_rules/default.json` `effects` {influence 0.8, fallbackChunks
+  30, stagingChunks 30, stagingFactor 0.75} from `tools/textgen/outposts.py`; `OutpostRulesDef.Effects` (stagingFactor
+  clamped 0.1..1); schema updated. Config `outposts.supply` (true; gates `OutpostService.supplyDay`) and
+  `outposts.pressureChunks` (16); `Outposts.Settings` gains both (9-argument constructor keeps old tests: true, 16). No
+  lang keys (4,109). `EffectsTest` (6, all pass; `threatWorkedExample`: offense 0.450/0.500/0.550, proximity
+  0.3479/0.3979/0.4479, threat 0.3770/0.3995/0.4220 for 0/2/4 outposts, +0.045 from 4); pure suite 664 of 664 (sandbox
+  2026-12-07); no new GameTest. R-O46 (balance unmeasured until Phase 4 AI site selection), R-O47.
+- Next in this thread: Outposts Phase 3c (Outpost window, panel type and icon, map marker, payload GameTest, design 6
+  step 3 one person per empty job), then 4, 5a and 5b
   (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): from now on no thread reserves version
   numbers; each PR takes the next free minor on `main` when it merges `main` before its final CI.

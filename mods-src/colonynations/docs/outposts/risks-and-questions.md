@@ -288,6 +288,23 @@ PR #80 merged 2026-12-07 (merge 8368bfa), CI green, 36 of 36 GameTests.
   (spec 06) as well as -1 garrison morale a day; `unpaidDays` counts the days for Phase 5a's abandonment. Player outposts
   pay none until spec 06 gives player factions a treasury (as design 3.4 already flags). Design 3.4, 8.4.
 
+PR #81 merged (merge d98a5c2), CI green, 41 of 41 GameTests.
+
+## Phase 3b readings and defaults (ours, flagged)
+
+- **D-O70 Influence from the modified drive.** An outpost's influence strength uses the faction's drive strength after
+  the drive modifier (the same value every source of that faction uses), so the drive modifier scales outposts too.
+  A reading. Design 10.1.
+- **D-O71 Pressure distance.** Pressure distance is a Euclidean circle in chunks around the outpost's chunk
+  (`outposts.pressureChunks`, 16); one outpost counts once per pressed faction however many of its chunks are near.
+  A reading. Design 10.2.
+- **D-O72 Pressure cached per day.** The pressure table is cached per day and per outpost count (and territory on/off);
+  a border change within a day shows the next day. A reading. Design 10.2.
+- **D-O73 Staging reach and dimensions.** Staging reach keeps the rule that the two capitals must be in the same
+  dimension; only outposts in the defender capital's dimension shorten the reach. A reading. Design 10.3.
+- **D-O74 Staging shortens engagements only.** Peace talks keep the base interval's half-way day (design 10.3 names
+  campaigns and raids). A reading. Design 10.3.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -438,6 +455,12 @@ PR #80 merged 2026-12-07 (merge 8368bfa), CI green, 36 of 36 GameTests.
   Design 8.4.
 - **R-O45 Free supplies from a real parent.** A real parent colony pays no food (D-O16), so a player's connected
   outpost gains stores for free while C > 33.3. Balance to review with the Logistics module. Design 8.2.
+- **R-O46 Outpost pressure unmeasured.** More outposts near borders raise threat (at most +0.045 from 4) and make
+  engagements every 4 days, but the soaks do not found outposts yet (Phase 4 AI site selection), so the balance effect
+  is unmeasured until Phase 4. Design 10.2, 10.3.
+- **R-O47 Pressure owners on the server thread.** `Pressure.owners` reads the territory engine's map from the server
+  thread only (`ThreatDay` and adjacency run there); a call from another thread would read a map being written. None
+  exists today. Design 10.2.
 
 ## `UNVERIFIED` items
 
