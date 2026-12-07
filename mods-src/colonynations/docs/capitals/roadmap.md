@@ -185,6 +185,15 @@ Split into parts (D-C37, D-C44).
   income) reported in the PR.
 - Exit: GameTests 8-9 at runtime; an installed pack with no shipped theme generates or falls back with one log line.
 
+### Phase 7 part 1 (built, tests and docs only, design 15.20)
+
+- The balance soak: `FactionSoakTest.twoHundredDaysWithCapitalsOn` runs spec 08's pure day (capital moves and shocks,
+  `Capitals.refresh`, `CoreDay.run`) in the 200-day soak of 10 AI factions, three seeds, with and without it. Capital
+  losses: 0 by war (R-C69), 13 by the day-120 captures (D-C74), shock -25.4 Legitimacy and -16.9 Stability on average,
+  half gone in about 14 days; core upkeep 29% and fees 59% of income while building up (R-C68), no arrears; the core
+  buildings each government ends with are in design 15.20. No balance number changed; no version change.
+- Next: part 2, the Java port of the generator and runtime generation.
+
 ## Dependencies
 
 | On | For | Phase |

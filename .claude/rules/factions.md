@@ -1246,8 +1246,8 @@ paths:
   (`gui/core_info.xml`; "Open in the Faction panel" -> `WindowFactions.openOn(faction, "capital")`), producer
   `CapitalHutModules.CORE_INFO` (key `colonynations_core_info`, after the housing modules) on the Palace and every core
   hut. `CoreViewTest` (3); GameTest 7 stages PAGE and DEMOLISHED. Phase 5 complete; next Phase 6 (blueprints).
-- Capital Settlements (spec 08) Phase 6 part 1, the core buildings' blueprints (0.86.0-capitals6, PR pending, CI
-  pending; capitals design 15.17, D-C70 to D-C72, R-C64 to R-C66): one neutral `default` plan per core building (game
+- Capital Settlements (spec 08) Phase 6 part 1, the core buildings' blueprints (0.86.0-capitals6, PR #104, merged
+  52e65fe, CI green 47 of 47 GameTests; capitals design 15.17, D-C70 to D-C72, R-C64 to R-C66): one neutral `default` plan per core building (game
   choice, no historical claim; documented forms wait for part 2, D-C70). `tools/capitalgen`: `huts.py` `CORE_WORK`
   (jobs in the datapack's order, a work block per job, D-C71; `CAPITAL`, `CORE`, `work_block`, `work_blocks`,
   `is_core`), `layout.py` picks a work block per worker slot, `archetypes.py` `core_*` and `CORE_DEFAULTS`,
@@ -1257,12 +1257,20 @@ paths:
   `capital preview` takes the core ids, `CapitalHutsTest` (615 paths), GameTest `theCoreBlueprintsLoadFromTheJar`
   (batch `colonynations_coreblueprints`). R-C61 resolved.
 - Capital Settlements (spec 08) Phase 6 part 2, documented forms of the core buildings (0.86.0-capitals6, same PR as
-  part 1, PR pending, CI pending; capitals design 15.19, D-C73, R-C67): a government form only where HB 21 quotes a
+  part 1, PR #104; capitals design 15.19, D-C73, R-C67): a government form only where HB 21 quotes a
   physical description with a source id AND the government unlocks the building (`core_unlocks/<gov>.json`); sizes and
   part order are game choices. `archetypes.py` `CORE_FORMS` (functions `<gov>_<building>`): 21 forms, 315 blueprints (V1
   to V7 on attempt 0), 930 digests, the 615 older unchanged; not built: design 15.19. Self-test checks each form's
   building is unlocked (O5 as "basis-outposts O5"). `CoreHuts.FORMS` = default first, then governments; new
   `CoreHuts.form(core, government)` (else default; for Phase 7's AI builder); `CapitalHutsTest` 930 paths; GameTest
   `theCoreBlueprintsLoadFromTheJar` loads 540. No new codex text (D-C59). Phase 6 complete; next Phase 7.
+- Capital Settlements (spec 08) Phase 7 part 1, the balance soak (tests and docs only, no version change; capitals
+  design 15.20, D-C74, R-C68, R-C69): `FactionSoakTest.run(..., capitals, forcedGoal)` runs spec 08's pure day in the
+  soak (after the wars `Cession.drain` + `Factions.checkCapitals` -> `Capitals.transferred` + `Succession.succeed` for a
+  captured AI; at dawn before `GovernmentDay.run`: `Capitals.refresh`, clear `GovState.capital`, `CoreDay.run` with
+  economy on). Test `twoHundredDaysWithCapitalsOn`: forced `capture_capital` wars day 31 plus `Cession.atUltimatum`
+  captures day 120 (no AI war reaches score 60). Asserts slots <= 3 and only in the own capital, records follow capitals,
+  captures are losses, cost < 20 ms. Static `Cession.PENDING` is drained before and after a capitals run. Next: part 2
+  (Java port of `tools/capitalgen` in `capital/gen/`, runtime generation).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
