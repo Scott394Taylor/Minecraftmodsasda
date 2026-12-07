@@ -55,6 +55,11 @@ public final class OutpostRecord
      * exactly those are switched back on below it (or when cap enforcement is switched off).
      */
     public List<Integer> placeHutsOff = new ArrayList<>();
+    /**
+     * Phase 2a (design 7.1 to 7.4): the wall plan, or null before the first plan. Planned on real heightmaps for a loaded
+     * real outpost, on the territory's height estimates otherwise ({@code WallPlan.real}).
+     */
+    public com.aexm.colonynations.outpost.wall.WallPlan wall;
 
     public void repair()
     {
@@ -73,5 +78,9 @@ public final class OutpostRecord
         }
         placeHutsOff.removeIf(java.util.Objects::isNull);
         realHuts = Math.max(-1, realHuts);
+        if (wall != null)
+        {
+            wall.repair();
+        }
     }
 }

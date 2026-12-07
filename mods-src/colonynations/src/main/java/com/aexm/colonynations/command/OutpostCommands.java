@@ -3,9 +3,11 @@ package com.aexm.colonynations.command;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.OutpostService;
+import com.aexm.colonynations.core.OutpostWalls;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.outpost.OutpostRecord;
 import com.aexm.colonynations.outpost.Outposts;
+import com.aexm.colonynations.outpost.wall.WallPlan;
 import com.aexm.colonynations.settlement.Settlement;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -23,6 +25,7 @@ import java.util.Locale;
  * outposts and their limit, one outpost's state, and founding a simulated outpost for an AI faction at a position (every
  * requirement of design 3.1 is checked and each failed one is named). Later phases add wall, supply, capture, abandon,
  * charter and sites.
+ * Phase 2a adds {@code wall <id> [replan]}.
  */
 public final class OutpostCommands
 {
@@ -35,6 +38,8 @@ public final class OutpostCommands
         return Commands.literal("outpost").requires(s -> s.hasPermission(2))
             .then(Commands.literal("list").then(Commands.argument("faction", StringArgumentType.word()).executes(OutpostCommands::list)))
             .then(Commands.literal("info").then(Commands.argument("id", StringArgumentType.word()).executes(OutpostCommands::info)))
+            .then(Commands.literal("wall").then(Commands.argument("id", StringArgumentType.word()).executes(ctx -> wall(ctx, false))
+                .then(Commands.literal("replan").executes(ctx -> wall(ctx, true)))))
             .then(Commands.literal("found").then(Commands.argument("faction", StringArgumentType.word())
                 .then(Commands.argument("x", IntegerArgumentType.integer()).then(Commands.argument("z", IntegerArgumentType.integer())
                     .executes(OutpostCommands::found)))));
@@ -123,6 +128,55 @@ public final class OutpostCommands
             Outposts.populationCap(s), s.state.name().toLowerCase(Locale.ROOT));
         return 1;
     }
+
+    /** Phase 2a (design 7.1 to 7.4): an outpost's wall plan, or a request for a new one. */
+    private static int wall(final CommandContext<CommandSourceStack> ctx, final boolean replan)
+    {
+        final NationsService svc = service(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "id");
+        final Settlement s = svc.state().settlement(id);
+        final OutpostRecord r = Outposts.record(svc.state(), s);
+        if (!Outposts.isOutpost(s) || r == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.outpost.not", id));
+            return 0;
+        }
+        if (replan)
+        {
+            if (!OutpostWalls.request(svc, id))
+            {
+                ctx.getSource().sendFailure(Component.translatable("colonynations.command.outpost.wall.built", s.name));
+                return 0;
+            }
+            say(ctx, "colonynations.command.outpost.wall.queued", s.name);
+            return 1;
+        }
+        final WallPlan p = r.wall;
+        if (p == null)
+        {
+            say(ctx, OutpostWalls.busy(id) ? "colonynations.command.outpost.wall.planning" : "colonynations.command.outpost.wall.none", s.name);
+            return 0;
+        }
+        say(ctx, "colonynations.command.outpost.wall.plan", s.name, p.status + (p.reason == null ? "" : " (" + p.reason + ")"),
+            Component.translatable(p.real ? "colonynations.command.outpost.wall.real" : "colonynations.command.outpost.wall.estimate"), p.day,
+            p.loop.size(), p.pieces(), OutpostWalls.summary(p), r2(p.cost), p.changes);
+        final StringBuilder gates = new StringBuilder();
+        for (final int g : p.gates)
+        {
+            final WallPlan.Cell c = p.loop.get(g);
+            gates.append(gates.length() == 0 ? "" : "; ").append(p.blockX(c) + p.cell / 2).append(' ').append(c.h).append(' ')
+                .append(p.blockZ(c) + p.cell / 2).append(' ').append(FACING[c.facing]);
+        }
+        say(ctx, "colonynations.command.outpost.wall.gates", gates.toString(), p.gateTarget == null ? "-" : p.gateTarget, p.towers.size(),
+            (p.maxX - p.minX + 1) * p.cell, (p.maxZ - p.minZ + 1) * p.cell);
+        return 1;
+    }
+
+    private static final String[] FACING = {"north", "east", "south", "west"};
 
     private static int found(final CommandContext<CommandSourceStack> ctx)
     {
