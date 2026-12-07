@@ -110,6 +110,26 @@ public final class CapitalHutKeeper
     static void applySettings()
     {
         CapitalHuts.enabled = Capitals.settings.enabled() && (!NationsConfig.loaded() || NationsConfig.CAPITAL_HUTS.get());
+        CapitalHuts.upkeepGraceDays = NationsConfig.loaded() ? NationsConfig.CAPITAL_HUT_GRACE.get() : 7;
+        treasuryStorage(CapitalHuts.enabled);
+    }
+
+    /**
+     * Phase 4 part 3 (D-C54): while capital huts are on, a player faction's emeralds are counted in its capital's
+     * Treasury hut ({@link TreasuryHutStorage}, wrapping the Emerald Economy's storage); off or at server stop, the
+     * storage it wrapped comes back.
+     */
+    static void treasuryStorage(final boolean on)
+    {
+        final TreasuryStorage current = EconomyService.treasuryStorage();
+        if (on && !(current instanceof TreasuryHutStorage))
+        {
+            EconomyService.setTreasuryStorage(new TreasuryHutStorage(current));
+        }
+        else if (!on && current instanceof TreasuryHutStorage t)
+        {
+            EconomyService.setTreasuryStorage(t.fallback());
+        }
     }
 
     // ------------------------------------------------------------------------------------------------ rules

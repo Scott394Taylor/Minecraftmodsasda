@@ -549,6 +549,12 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   (D-O89). The cause per resource was not measured. A balance question, not changed; watch in play. Design 11.6.
 - **R-O56 Soak purposes almost all food.** In the equal-means soak 42 of 43 outposts had the purpose resource:food: river chunks
   plus food need dominate R on its synthetic terrain. Real terrain is unmeasured. Design 11.2, 11.6.
+- **R-O57 The search's first tick is not sliced.** CI run 47887681493 (2026-12-07, GameTest
+  `anAiFactionFindsAndFoundsAnOutpostSite`, green, 44 of 44): 154 points scored, the sliced search founded after 22
+  ticks, 5.09 ms in all, worst tick 1.591 ms against the 200 us slice budget (limit in the test 2 ms x runner speed,
+  calibration 1473 us, x 1.00). The first tick also runs `start()` (gate, homes, needs and the foreign-territory scan
+  every 2 chunks around each home), which is not sliced. Slice the context building if it matters on large servers.
+  Design 11.6.
 
 ## `UNVERIFIED` items
 

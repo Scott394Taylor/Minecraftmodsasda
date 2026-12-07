@@ -11,7 +11,7 @@ Per-addon detail (next phases, open questions): `handoff.md`.
 | #6 | `chore/repo-scaffold` | Charter repo layout: `pack/` snapshot of configs, issue and PR templates, `checks.yml` (JSON/TOML parse, no JARs/logs/saves/secrets), `docs/` (CHANGELOG, CONTRIBUTING, CREDITS, DECISIONS, KNOWN_ISSUES), `.gitignore` | Open since 2026-12-02. It has no check runs at all: they never started during that day's GitHub Actions outage. Its `build-mods` job only builds folders that have a `gradlew`, and no addon has one. Closes #4. |
 | #8 | `claude/project-thread-wubf2u` | Colony Trade 0.1.0 | Open. Scott tested trading in game: OK. |
 | #18 | `claude/project-thread-7dtlq4` | Colony Freight Dispatcher fix | Open, ready for review, CI green |
-| #95 | `claude/project-thread-y3grm8` | Colony Nations Outposts Phase 4, parts 1 and 2 (0.77.0-outposts4): AI site selection (`SiteScore`, `SiteSearch`, AI founding on the council day, the first hut by purpose), the soak `OutpostAiSoakTest` and the GameTest `OutpostSiteGameTests` | Open, CI pending (GitHub Actions was blocked by a billing problem from 2026-12-07 ~17:35 UTC until the repository went public at ~18:03 UTC) (the version may change at merge, because Religion PR #93 and Economy PR #94 are also open) |
+| #95 | `claude/project-thread-y3grm8` | Colony Nations Outposts Phase 4, parts 1 and 2 (0.78.0-outposts4): AI site selection (`SiteScore`, `SiteSearch`, AI founding on the council day, the first hut by purpose), the soak `OutpostAiSoakTest` and the GameTest `OutpostSiteGameTests` | Open, CI pending (GitHub Actions was blocked by a billing problem from 2026-12-07 ~17:35 UTC until the repository went public at ~18:03 UTC) (the version may change at merge, because Religion PR #93 and Economy PR #94 are also open) |
 
 Merged (all by Scott): #9 Colony Minds Phase 0; #10, #20 Colony Relations Phases 0 to 4; #11, #19 Colony Nations
 Phases 0 to 6 and 6.1; #23 Government v2 Phase 0 and 1 (Factions 01); #26 the issue #24 fix and #27 Factions 02 Phase 1
@@ -37,7 +37,7 @@ influence sources, in threat and border proximity, and as war staging) merged as
 GameTests). PR #88 (Outposts Phase 3c part 1, 0.70.0-outposts3c1: panel type and glyph, walled map marker, payload
 GameTest, staffing of empty jobs) merged as ac7874c (CI green, 43 of 43 GameTests). PR #91 (Outposts Phase 3c part 2,
 0.74.0-outposts3c2: the Outpost window) merged as 6316c5a (CI green, 43 of 43 GameTests); `main` is 0.74.0-outposts3c2.
-PR #95 (Outposts Phase 4, parts 1 and 2, 0.77.0-outposts4: AI site selection, soak and in-game site search test) is
+PR #95 (Outposts Phase 4, parts 1 and 2, 0.78.0-outposts4: AI site selection, soak and in-game site search test) is
 open, CI pending (GitHub Actions ran again once the repository went public, 2026-12-07 ~18:03 UTC). Next in this thread: Outposts Phase 5a, then 5b. Versioning
 (agreed with Capitals and Religion, 2026-12-07): no thread reserves numbers; each PR takes the next free minor on
 `main` when it merges `main` before its final CI. Since 2026-12-07 02:14, 02:16
@@ -77,7 +77,7 @@ them. Ask Scott whether to close or update them.
 | colonytrade | PR #8 build | 2026-12-05 | PR #8 CI | Not on `main` | Trading tested OK |
 | colonyminds | 0.0.1-design | 2026-12-05 | run 47508542570 (be9a265) | No: `main` adds the switch-off when Colony Relations is loaded | No |
 | colonyrelations | 0.4.0-phase4 | 2026-12-05 | run 47614313586 (6b19fe3) | No: `main` is 0.5.0-unfree (0.4.1 keys: Talk on mouse 4, Journal on Shift+Left Alt; 0.5.0 romance veto for Colony Nations captives) | Not on 0.4.0 |
-| colonynations | 0.36.0-power4 | 2026-12-07 ~01:47 UTC (backup `colonynations-update-20261206-1840`: full `saves\TEST`, the 0.6.1 jar, the instance's `config\colonynations-server.toml` and its .bak files) | `main` CI run 47730345096 (jar 1,593,690 bytes, SHA-256 EAB7379903657BC782A615D8B17C1475DBD509BC58A374FFC4E59038DAC1B40C) | No: `main` has 0.74.0-outposts3c2 (merge 6316c5a); open PR #95 brings 0.77.0-outposts4 (CI pending (GitHub Actions was blocked by a billing problem from 2026-12-07 ~17:35 UTC until the repository went public at ~18:03 UTC). The first load converts TEST to save schema 2 (one-way). Server config: the instance's `config\colonynations-server.toml`, not `saves\TEST\serverconfig` | No |
+| colonynations | 0.36.0-power4 | 2026-12-07 ~01:47 UTC (backup `colonynations-update-20261206-1840`: full `saves\TEST`, the 0.6.1 jar, the instance's `config\colonynations-server.toml` and its .bak files) | `main` CI run 47730345096 (jar 1,593,690 bytes, SHA-256 EAB7379903657BC782A615D8B17C1475DBD509BC58A374FFC4E59038DAC1B40C) | No: `main` has 0.74.0-outposts3c2 (merge 6316c5a); open PR #95 brings 0.78.0-outposts4 (CI pending (GitHub Actions was blocked by a billing problem from 2026-12-07 ~17:35 UTC until the repository went public at ~18:03 UTC). The first load converts TEST to save schema 2 (one-way). Server config: the instance's `config\colonynations-server.toml`, not `saves\TEST\serverconfig` | No |
 | colonyfreight | 0.6.0-phase6 | 2026-12-05 | run 47585802392 (59318bb) | Gameplay yes; `main` adds benchmark counters | No |
 
 ## Waiting on Scott

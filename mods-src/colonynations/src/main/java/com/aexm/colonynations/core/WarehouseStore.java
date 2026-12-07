@@ -63,6 +63,29 @@ public final class WarehouseStore
         return found.isEmpty() ? null : new WarehouseStore(new ArrayList<>(found));
     }
 
+    /**
+     * The racks at these positions (Capitals Phase 4 part 3: a capital hut's own racks), or null when none of them holds a
+     * rack. Loads their chunks, so only for a player action or a chunk already known to be loaded.
+     */
+    public static WarehouseStore of(final ServerLevel level, final java.util.Collection<BlockPos> positions)
+    {
+        if (level == null || positions == null)
+        {
+            return null;
+        }
+        final Set<IItemHandler> found = new LinkedHashSet<>();
+        for (final BlockPos pos : positions)
+        {
+            level.getChunkAt(pos);
+            final BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof AbstractTileEntityRack rack)
+            {
+                found.add(rack.getInventory());
+            }
+        }
+        return found.isEmpty() ? null : new WarehouseStore(new ArrayList<>(found));
+    }
+
     /** How many of this exact item (type and components) are stored. */
     public int count(final ItemStack template)
     {
