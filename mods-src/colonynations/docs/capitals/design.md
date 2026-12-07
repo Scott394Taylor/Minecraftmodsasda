@@ -1128,7 +1128,7 @@ thread is told first). Part 1 changes no number of any other module.
    capital's Government page lists what each gives after the next dawn; the Authority and Legitimacy targets and
    Influence per day rise; with food in a warehouse, "Hold a festival" takes it and raises Legitimacy and Stability.
 
-### 15.9 Phase 4 part 2: the huts' government effects (0.69.0-capitals4b, 2026-12-07)
+### 15.9 Phase 4 part 2: the huts' government effects (0.71.0-capitals4b, 2026-12-07)
 
 Part 2 is split again (D-C44): this part builds the effects of 6.1 that act on the faction's government. The Treasury's
 and Exchange's economic effects (tax, trade income, price drift, storehouse adequacy), the Luxury Workshop's goods and

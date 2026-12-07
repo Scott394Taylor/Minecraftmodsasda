@@ -338,7 +338,8 @@ public final class TerritorySync
                 }
                 final boolean exact = n == own || everything || FactionDirectory.visited(state, s, uuid);
                 markers.add(new TerritoryPalettePayload.Marker(index, s.name == null ? "" : s.name, exact ? s.x : FactionDirectory.approx(s.x),
-                    exact ? s.z : FactionDirectory.approx(s.z), s.id.equals(n.capital), !exact, s.tier.ordinal()));
+                    exact ? s.z : FactionDirectory.approx(s.z), s.id.equals(n.capital), !exact, s.tier.ordinal(),
+                    com.aexm.colonynations.outpost.Outposts.isOutpost(s)));
             }
         }
         final TerritoryPalettePayload payload = new TerritoryPalettePayload(dim, entries, markers);
@@ -396,7 +397,8 @@ public final class TerritorySync
     }
 
     /** What {@link #simulate} saw: the palette, every message, bytes counted and the last tick that sent anything. */
-    public record Simulation(List<String> palette, List<SyncPlanner.Msg> messages, long bytes, int lastBusyTick, int paletteBytes)
+    public record Simulation(List<String> palette, List<SyncPlanner.Msg> messages, long bytes, int lastBusyTick, int paletteBytes,
+                             List<TerritoryPalettePayload.Marker> markers)
     {
     }
 
@@ -449,7 +451,7 @@ public final class TerritorySync
             }
             all.addAll(out);
         }
-        return new Simulation(pl.ids, all, pl.planner.sentBytes(), last, pl.paletteBytes);
+        return new Simulation(pl.ids, all, pl.planner.sentBytes(), last, pl.paletteBytes, pl.payload == null ? List.of() : pl.payload.markers());
     }
 
     /** What the sync would send this player for one region now, without sending it (GameTests). */

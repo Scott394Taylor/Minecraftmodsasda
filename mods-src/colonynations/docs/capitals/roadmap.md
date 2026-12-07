@@ -94,7 +94,7 @@ Split into parts (D-C37, D-C44).
 - GameTest 6 (`CapitalHutGameTests`): every shipped blueprint loads, huts refused outside the capital (build tool path
   and the take-down net), a pasted Feast Hall becomes a `BuildingCapital` whose worker gets a `JobCapital` (R-C12).
 
-### Phase 4 part 2 (built, 0.69.0-capitals4b, design 15.9)
+### Phase 4 part 2 (built, 0.71.0-capitals4b, design 15.9)
 
 - Government effects of design 6.1 through the staffing share (D-C44, D-C45): Palace Authority and Legitimacy targets
   and the level-5 policy slot (D-C50), Envoy Hall Influence per day and faster envoys from the capital (D-C49), Luxury

@@ -465,6 +465,26 @@ it. For an outpost, `core/TownKeeper` moves in min(population, `populationCap`) 
 allowed list (5.4) has no residence. Staff without a bed are "homeless" in MineColonies' terms (happiness modifier
 `homelessness`, D-O33). Guards sleep in their Guard Tower or Barracks Tower, which have the BED module.
 
+**Phase 3c part 1 as built:** step 3 (one person from the parent per empty job). `core/OutpostColonies.staff(svc, s,
+colony)` runs once a minute in `recountAll`, after `apply`, for every REAL outpost with a colony. Empty jobs = the sum
+over the counted huts (`Outposts.counts`) of each `IAssignsJob` module's `getModuleMax()` minus
+`getAssignedCitizen().size()`; people = citizens not captive; idle = those adults without a job. Pure
+`Outposts.wantsPerson(people, cap, emptyJobs, idle)` is true when people < cap and emptyJobs > idle (D-O76: while an
+idle adult could take the job nobody comes, so a job MineColonies never fills, for example a guard without equipment,
+pulls one person at most). Pure `Outposts.parentCanSend(content, parentPeople)` is true when parentPeople - 1 >=
+`settlers.parentKeeps` (5). AI outpost (not player owned): the parent's population - 1, the outpost's population =
+max(population, people) + 1, and `TownKeeper` brings the person (and takes one from a real AI parent). Player outpost:
+the parent must be REAL with a colony; its free adults are counted; `moveSettlers(state, parentColony, colony,
+colony.getCenter(), 1)` is the citizen-move fallback of 3.5 step 4 (moving citizens between colonies stays
+`UNVERIFIED`, so the outpost gets a new citizen with the same name, skills and inventory). MineColonies' hiring then
+gives the newcomer the job. Log "[colonynations] outpost <name>: one person came from <parent> for an empty job (E empty,
+I idle, P people)"; members are told `colonynations.outpost.staff_came` or `.staff_came_ai`. Verified against
+MineColonies 1.1.1420: `api/colony/buildings/modules/IAssignsJob.java` (extends `IAssignsCitizen`),
+`IAssignsCitizen.java:34,46` (`getAssignedCitizen`, `getModuleMax`), `api/colony/modules/IModuleContainer.java:220`
+(`getModulesByType`), `api/colony/IColony.java:56` (`getCenter`). `OutpostsTest#oneFromTheParentPerEmptyJob` reproduces
+the worked example above (3 people, 1 empty job: one comes) and checks the idle person, the cap and the parent keeping
+5. No GameTest fills a job (R-O48).
+
 ## 7. The wall (spec s3)
 
 ### 7.1 Grid and constraints
@@ -1337,6 +1357,37 @@ Action `checkWall`: the Sovereign or a Lord only; `requestCheck` with no limit; 
 rank. The stop texts now say "Wall work stopped: ..." (they cover repairs too), and resume says "Resume work on
 <outpost>'s wall (nothing more to pay)" and "Work on <outpost>'s wall goes on.".
 
+**Phase 3c part 1 as built:** the second, third and fourth bullets (panel, map, payloads); the Outpost window and
+`OutpostViewPayload` are Phase 3c part 2 (D-O75).
+
+- Faction panel: in the `FactionPanelService` settlements tab an outpost that is not the capital shows kind
+  `colonynations.panel.kind.outpost` ("outpost") in `colonynations.panel.settlement_row`. After the row,
+  `OutpostService.settlementRows(svc, rows, s)` adds a short row `colonynations.outpost.panel.mark` "%1$s Outpost of
+  %2$s" (mark, parent name or "?") while the module is on. It is a short row of its own so the glyph survives
+  `WindowNations.fit`, as the capital crown row does. `OutpostService.mark()` is the literal U+E001 in font
+  `colonynations:icons` (`CapitalService.ICONS`), white. The Statistics line's outpost count was done in Phase 3b (10.5).
+- Icon: original 8x8 pixel art written by hand as a character grid in `tools/art/outpost.py` (crenellated grey stone
+  wall, dark gate, red flag on a pole; the last column empty), output
+  `assets/colonynations/textures/font/outpost.png`. `assets/colonynations/font/icons.json` gains a second bitmap
+  provider (ascent 7, height 8, char U+E001); the Capitals crown entry is unchanged. Charter: original texture, no
+  third-party asset.
+- Map: `network/TerritoryPalettePayload.Marker` gains a last field `boolean outpost` (written after tier);
+  `core/TerritorySync` sets it with `Outposts.isOutpost(s)`. `ui/ScreenTerritoryMap.drawMarkers` draws a non-capital
+  outpost with `drawOutpost`: a dark wall square of 7 px with the faction colour inside (the backdrop when the position is
+  rounded) and four light 2x2 corner towers, label "~name" when rounded, shown at 3 or more px per chunk. An outpost that
+  is its faction's capital keeps the capital marker and the capital kind; the outpost mark row still shows (D-O77).
+  Visibility is unchanged: markers come only from factions on the viewer's palette (met, or found on explored land in
+  mode explored), and unvisited settlements are rounded (`FactionDirectory.approx`). Xaero markers still wait (R-T12).
+- Payload GameTest (roadmap check "No unmet faction's outpost in any payload"): the `TerritoryGameTests` sync step adds
+  a simulated outpost to the met faction (`cnt_outpost_a`, 64 blocks east of its capital) and to the heard-of faction
+  (`cnt_outpost_b`). It checks that the viewer's markers contain the met faction's outpost marker (outpost true, palette
+  index 1) and nothing named after the unmet one or from another faction; after meeting the second faction its outpost
+  is an approximate outpost marker. The two outposts are removed in the finally block. `TerritorySync.Simulation` gains
+  `markers` (the palette payload's markers).
+
+Lang keys 4,158 (4 new). Pure suite 669 of 669 (sandbox 2026-12-07). The walled marker and the glyph are unseen in game
+(R-O49).
+
 ## 14. Data (datapack folders)
 
 Under `data/colonynations/colonynations/`, generated by a new `tools/textgen/outposts.py` and checked by
@@ -1583,6 +1634,12 @@ Prerequisite: this build (0.59.0-outposts2b4) installed with a backup; a player 
    without a fee.
 7. Optional: `/colonynations outpost wall <id>` shows plan, level, rating, last check; `... repair` and `... raise`
    do the same as the buttons without fee or rank.
+8. Staffing (Phase 3c part 1, R-O48): an outpost with an empty job (a counted hut with a free worker place and no idle
+   adult) gets one person a minute from its parent while the outpost is below its population cap and the parent keeps
+   5; the members see the message and MineColonies gives the newcomer the job.
+9. Panel and map (Phase 3c part 1, R-O49): the Faction panel's settlements tab shows the outpost as "outpost" with a
+   row "<walled-outpost glyph> Outpost of <parent>"; the schematic map shows the walled marker (wall square with the
+   faction colour and four corner towers). Check that both look right.
 
 ## 19. Rules check
 
