@@ -40,7 +40,7 @@ import java.util.Map;
 /**
  * The Faction panel (Factions spec 02 section 5, Phase 2). Opened with its key (ui/FactionKeys, default comma).
  * Left page: a card per faction the player has met, their own first, with a search box and a sort button. Right page:
- * the selected faction's tabs (Overview, Settlements, Statistics, Relations, and Diplomacy for others or Members for
+ * the selected faction's tabs (Overview, Settlements, Statistics, Economy, Relations, and Diplomacy for others or Members for
  * the player's own). Everything shown comes from the server (core/FactionPanelService), which never sends a faction
  * the player has not met. While open, the panel asks for fresh data every five seconds.
  */
@@ -48,7 +48,7 @@ public class WindowFactions extends BOWindow implements ButtonHandler
 {
     private static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, "gui/factions.xml");
     private static final int REFRESH_TICKS = 100;
-    private static final int TAB_BUTTONS = 5;
+    private static final int TAB_BUTTONS = 6;
 
     /** How the cards are ordered after the own faction and pinned factions. */
     enum Sort

@@ -29,15 +29,18 @@
     <text id="dtitle" pos="193 14" size="126 10" color="black"/>
     <button id="pin" pos="321 11" size="32 13" label="$(colonynations.panel.pin)" textscale="0.6" color="black"
             source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
-    <button id="tab0" pos="193 26" size="31 13" label="" textscale="0.5" color="black"
+    <!-- six tabs (Emerald Economy Phase 2a added Economy, docs/economy/design.md 14) -->
+    <button id="tab0" pos="193 26" size="25 13" label="" textscale="0.42" color="black"
             source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
-    <button id="tab1" pos="225 26" size="31 13" label="" textscale="0.5" color="black"
+    <button id="tab1" pos="220 26" size="25 13" label="" textscale="0.42" color="black"
             source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
-    <button id="tab2" pos="257 26" size="31 13" label="" textscale="0.5" color="black"
+    <button id="tab2" pos="247 26" size="25 13" label="" textscale="0.42" color="black"
             source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
-    <button id="tab3" pos="289 26" size="31 13" label="" textscale="0.5" color="black"
+    <button id="tab3" pos="274 26" size="25 13" label="" textscale="0.42" color="black"
             source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
-    <button id="tab4" pos="321 26" size="32 13" label="" textscale="0.5" color="black"
+    <button id="tab4" pos="301 26" size="25 13" label="" textscale="0.42" color="black"
+            source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+    <button id="tab5" pos="328 26" size="25 13" label="" textscale="0.42" color="black"
             source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
     <list id="rows" pos="193 43" size="160 170">
         <box size="100% 24" linewidth="1">

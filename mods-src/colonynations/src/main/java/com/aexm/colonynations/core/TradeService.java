@@ -45,6 +45,7 @@ import net.minecraft.world.level.Level;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.SplittableRandom;
 
 /**
@@ -290,7 +291,8 @@ public final class TradeService
 
     public static boolean isAction(final String action)
     {
-        return action.startsWith("buy:") || action.startsWith("sell:") || action.startsWith("contract:") || action.startsWith("cancel:");
+        return action.startsWith("buy:") || action.startsWith("sell:") || action.startsWith("contract:") || action.startsWith("cancel:")
+            || action.startsWith("barter:");
     }
 
     /** The page to show after a trade action. */
@@ -299,7 +301,7 @@ public final class TradeService
         final String[] p = action.split(":");
         return switch (p[0])
         {
-            case "buy", "sell" -> p.length > 1 ? "market:" + p[1] + ":" + lots : "board";
+            case "buy", "sell", "barter" -> p.length > 1 ? "market:" + p[1] + ":" + lots : "board";
             case "contract" -> p.length > 1 ? "contracts:" + p[1] + ":" + lots : "board";
             default -> "board";
         };
@@ -348,6 +350,21 @@ public final class TradeService
                 final Market.Terms terms = terms(self, ai, day);
                 return p[0].equals("buy") ? buyRemote(player, self, ai, home, town, colony, store, good, p[2], lots, terms)
                     : sellRemote(player, self, ai, home, town, colony, store, good, p[2], lots, terms);
+            }
+            case "barter" -> {
+                // Emerald Economy Phase 2a part 2 (docs/economy/design.md 3.4, 8.2): barter:<town>:<want>:<give>:<lots>
+                final Settlement town = p.length > 4 ? marketTown(p[1], uuid, self) : null;
+                final int lots = p.length > 4 ? parse(p[4]) : -1;
+                if (town == null || !Market.validLots(lots))
+                {
+                    return error("colonynations.trade.unknown");
+                }
+                final WarehouseStore store = warehouse(colony);
+                if (store == null)
+                {
+                    return error("colonynations.trade.no_warehouse");
+                }
+                return barter(player, self, state().nation(town.nation), home, town, colony, store, p[2], p[3], lots);
             }
             case "contract" -> {
                 final Settlement town = p.length > 4 ? marketTown(p[1], uuid, self) : null;
@@ -428,6 +445,92 @@ public final class TradeService
         service.markDirty();
         return Component.translatable("colonynations.trade.bought", String.valueOf(q.items()), itemName(good.item), String.valueOf(q.total()),
             currencyName(), town.name, String.valueOf(c.arriveDay - day), percent(c.risk)).withStyle(ChatFormatting.GREEN);
+    }
+
+    /** Trade good id -> items of it in the player's warehouse (for the barter offers). */
+    Map<String, Integer> warehouseGoods(final WarehouseStore store)
+    {
+        final Map<String, Integer> have = new java.util.LinkedHashMap<>();
+        for (final String id : goods())
+        {
+            final int n = store.count(new ItemStack(item(content().tradeGoods.get(id).item)));
+            if (n > 0)
+            {
+                have.put(id, n);
+            }
+        }
+        return have;
+    }
+
+    /** Whether the player's faction and the town's can barter (design 3.4: both modes barter or mixed). */
+    boolean barters(final Nation self, final Nation ai)
+    {
+        return com.aexm.colonynations.economy.EconomySettings.get().enabled() && self != null && ai != null
+            && com.aexm.colonynations.economy.barter.Barter.allowed(com.aexm.colonynations.economy.mode.ExchangeModes.of(content(), self),
+                com.aexm.colonynations.economy.mode.ExchangeModes.of(content(), ai));
+    }
+
+    /**
+     * Emerald Economy Phase 2a part 2: goods for goods at a town's market, valued by the shared table (design 8.2). The
+     * player's goods leave the warehouse now and travel to the town; the town's leave its stock now and travel to the
+     * colony, each by the usual caravan. No emeralds move. The same terms as a sale close it (embargo, Hostile).
+     */
+    private Component barter(final ServerPlayer player, final Nation self, final Nation ai, final Settlement home, final Settlement town,
+                             final IColony colony, final WarehouseStore store, final String want, final String give, final int lots)
+    {
+        final long day = day();
+        if (!barters(self, ai))
+        {
+            return error("colonynations.trade.barter_refused");
+        }
+        final Market.Terms terms = terms(self, ai, day);
+        if (terms.embargo() || terms.standing() == com.aexm.colonynations.diplomacy.Standing.HOSTILE)
+        {
+            return error(terms.embargo() ? Market.Refusal.EMBARGO.key : Market.Refusal.HOSTILE.key);
+        }
+        final com.aexm.colonynations.economy.barter.Valuation table = com.aexm.colonynations.economy.barter.Valuation.of(content());
+        final com.aexm.colonynations.economy.barter.BarterOffers.Offer o = com.aexm.colonynations.economy.barter.BarterOffers.offer(content(), table,
+            com.aexm.colonynations.economy.barter.Barter.rules(content()), town, warehouseGoods(store), lots, want, give);
+        if (o == null)
+        {
+            return error("colonynations.trade.barter_gone");
+        }
+        final ItemStack template = new ItemStack(item(o.giveItem()));
+        final List<ItemStack> taken = store.extract(template, o.giveItems());
+        if (WarehouseStore.total(taken) < o.giveItems())
+        {
+            for (final ItemStack s : taken)
+            {
+                store.insert(s);
+            }
+            return error("colonynations.trade.not_in_warehouse", String.valueOf(o.giveItems()), itemName(o.giveItem()),
+                String.valueOf(WarehouseStore.total(taken)));
+        }
+        com.aexm.colonynations.economy.barter.BarterOffers.townGives(town, o, content());
+        final String dimension = colony.getDimension().location().toString();
+        Caravan in = Caravans.joinable(state(), Caravan.Kind.BUY, town.id, self.id, colony.getID(), day);
+        if (in == null)
+        {
+            in = Caravans.send(state(), Caravan.Kind.BUY, town.id, ai.id, self.id, colony.getID(), dimension, player.getStringUUID(),
+                player.getGameProfile().getName(), DiplomacyService.distance(home, town), NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(),
+                NationsConfig.CARAVAN_RISK_PER_1000.get(), route(self, ai), hostileLand(self, ai), rng.nextDouble(), day);
+        }
+        Caravans.load(in, o.want(), o.wantItem(), o.wantItems(), o.wantUnits());
+        Caravan out = Caravans.joinable(state(), Caravan.Kind.SELL, town.id, self.id, colony.getID(), day);
+        if (out == null)
+        {
+            out = Caravans.send(state(), Caravan.Kind.SELL, town.id, ai.id, self.id, colony.getID(), dimension, player.getStringUUID(),
+                player.getGameProfile().getName(), DiplomacyService.distance(home, town), NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(),
+                NationsConfig.CARAVAN_RISK_PER_1000.get(), route(self, ai), hostileLand(self, ai), rng.nextDouble(), day);
+        }
+        Caravans.load(out, o.give(), o.giveItem(), o.giveItems(), o.giveUnits());
+        state().log(new LedgerEntry(day, self.id, ai.id, "colonynations.ledger.trade_bartered", List.of(String.valueOf(o.giveItems()),
+            Ledger.item(o.giveItem()), String.valueOf(o.wantItems()), Ledger.item(o.wantItem()), Ledger.town(town.id))), cap());
+        Market.recordTrade(state().relationOrCreate(self.id, ai.id), o.wantValue(), day);
+        Diplomacy.learn(ai, player.getStringUUID(), Diplomacy.DEALT);
+        service.markDirty();
+        return Component.translatable("colonynations.trade.bartered", String.valueOf(o.giveItems()), itemName(o.giveItem()),
+            String.valueOf(o.wantItems()), itemName(o.wantItem()), town.name, String.valueOf(in.arriveDay - day)).withStyle(ChatFormatting.GREEN);
     }
 
     private Component sellRemote(final ServerPlayer player, final Nation self, final Nation ai, final Settlement home, final Settlement town,
@@ -698,8 +801,13 @@ public final class TradeService
     private void plunder(final WorldState state, final Caravan c, final long day)
     {
         final Nation taker = state.nation(c.interceptedBy);
-        if (taker == null || !taker.isAi())
+        if (taker == null)
         {
+            return;
+        }
+        if (!taker.isAi())
+        {
+            plunderToPlayer(state, c, taker, day);
             return;
         }
         final Settlement capital = state.settlement(taker.capital);
@@ -719,6 +827,47 @@ public final class TradeService
             {
                 Market.received(capital, r, k.units);
             }
+        }
+    }
+
+    /**
+     * Emerald Economy Phase 2a part 2 (docs/economy/design.md 3.3, intercepted caravans): a player's faction that
+     * intercepted a caravan gets its cargo. Emeralds become a payout (delivered at dawn); goods go to its capital colony
+     * by a PAY caravan, like ransom. Nothing is delivered without a capital colony and an owner.
+     */
+    private void plunderToPlayer(final WorldState state, final Caravan c, final Nation taker, final long day)
+    {
+        final Settlement cap = state.settlement(taker.capital);
+        final Item money = currency();
+        Caravan pay = null;
+        for (final Caravan.Cargo k : c.cargo)
+        {
+            if (k.item == null || k.count <= 0)
+            {
+                continue;
+            }
+            if (item(k.item) == money)
+            {
+                com.aexm.colonynations.economy.treasury.MoneyLedger.credit(state,
+                    com.aexm.colonynations.economy.treasury.Account.faction(taker.id), k.count,
+                    com.aexm.colonynations.economy.treasury.Category.PLUNDER, day, c.town);
+                continue;
+            }
+            if (cap == null || cap.colonyId < 0 || taker.ownerUuid == null || item(k.item) == Items.AIR)
+            {
+                continue;
+            }
+            if (pay == null)
+            {
+                pay = Caravans.send(state, Caravan.Kind.PAY, cap.id, taker.id, taker.id, cap.colonyId, cap.dimension, taker.ownerUuid,
+                    diplomacy.playerName(taker.ownerUuid), 0, NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(), 0, false, 1, day);
+            }
+            Caravans.load(pay, k.good, k.item, k.count, 0);
+        }
+        if (pay != null)
+        {
+            diplomacy.tell(taker.ownerUuid, Component.translatable("colonynations.trade.plunder_sent", cargo(pay), cap.name)
+                .withStyle(ChatFormatting.GREEN));
         }
     }
 

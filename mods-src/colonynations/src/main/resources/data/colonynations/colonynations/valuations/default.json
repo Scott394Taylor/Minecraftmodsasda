@@ -1,0 +1,43 @@
+{
+  "items": {
+    "minecraft:emerald": 1.0,
+    "minecraft:apple": 0.25,
+    "minecraft:beetroot": 0.07,
+    "minecraft:birch_log": 0.1,
+    "minecraft:book": 0.5,
+    "minecraft:bread": 0.25,
+    "minecraft:bricks": 0.1,
+    "minecraft:cake": 0.6,
+    "minecraft:carrot": 0.04,
+    "minecraft:coal": 0.07,
+    "minecraft:cobblestone": 0.02,
+    "minecraft:cod": 0.1,
+    "minecraft:cooked_beef": 0.3,
+    "minecraft:cooked_chicken": 0.13,
+    "minecraft:copper_ingot": 0.25,
+    "minecraft:glass": 0.1,
+    "minecraft:honey_bottle": 0.4,
+    "minecraft:iron_ingot": 1.0,
+    "minecraft:leather": 0.15,
+    "minecraft:oak_log": 0.1,
+    "minecraft:oak_planks": 0.03,
+    "minecraft:paper": 0.05,
+    "minecraft:potato": 0.04,
+    "minecraft:pumpkin_pie": 0.25,
+    "minecraft:redstone": 0.5,
+    "minecraft:spruce_log": 0.1,
+    "minecraft:stone": 0.05,
+    "minecraft:stone_bricks": 0.06,
+    "minecraft:string": 0.07,
+    "minecraft:wheat": 0.05,
+    "minecraft:white_wool": 0.1
+  },
+  "resources": {
+    "food": "minecraft:wheat",
+    "wood": "minecraft:oak_log",
+    "stone": "minecraft:cobblestone",
+    "ore": "minecraft:coal",
+    "goods": "minecraft:white_wool",
+    "luxury": "minecraft:pumpkin_pie"
+  }
+}

@@ -75,6 +75,8 @@ public final class NationsDataLoader extends SimplePreparableReloadListener<Cont
     protected void apply(final Content loaded, final ResourceManager manager, final ProfilerFiller profiler)
     {
         content = loaded;
+        // Emerald Economy Phase 2a (docs/economy/design.md 8.1): one valuation table for projects, barter and prices.
+        com.aexm.colonynations.economy.barter.Valuation.setCurrent(com.aexm.colonynations.economy.barter.Valuation.of(loaded));
         for (final String problem : loaded.problems)
         {
             ColonyNations.LOGGER.warn("[colonynations] data: {}", problem);

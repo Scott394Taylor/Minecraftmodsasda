@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Exchange mode of one government (spec 06 section 3; docs/economy/design.md 7.1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mode", "coinShare", "mint", "wages", "tax", "storehouse", "priceRules", "foreignCitizenTrade", "basis"],
+  "properties": {
+    "mode": {"enum": ["coin", "barter", "mixed", "rations", "redistribution"]},
+    "coinShare": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hamlet", "village", "town", "city"],
+      "properties": {
+        "hamlet": {"type": "number", "minimum": 0, "maximum": 1}, "village": {"type": "number", "minimum": 0, "maximum": 1},
+        "town": {"type": "number", "minimum": 0, "maximum": 1}, "city": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "mint": {"type": "boolean"},
+    "wages": {"enum": ["none", "coin", "kind", "rations", "coin_kind"]},
+    "tax": {"type": "array", "items": {"enum": ["coin", "kind", "labour"]}, "uniqueItems": true, "minItems": 1},
+    "storehouse": {"type": "boolean"},
+    "priceRules": {"type": "boolean"},
+    "foreignCitizenTrade": {"type": "boolean"},
+    "localBarter": {"type": "boolean"},
+    "weighed": {"type": "boolean"},
+    "basis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "mint", "wages", "tax", "storehouse", "priceRules", "foreignCitizenTrade"],
+      "patternProperties": {
+        "^(mode|mint|wages|tax|storehouse|priceRules|foreignCitizenTrade)$": {
+          "type": "string", "pattern": "^(UNVERIFIED|basis-economy( [XS][0-9]+)+)$"
+        }
+      }
+    }
+  }
+}

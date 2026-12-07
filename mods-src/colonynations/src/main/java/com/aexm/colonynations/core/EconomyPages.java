@@ -47,6 +47,23 @@ public final class EconomyPages
         return c == null ? 0 : c.emeralds;
     }
 
+    /** Phase 2a (design 7.1, 7.4): the page with the faction's exchange mode and any change of mode under way. */
+    public static void page(final List<Row> rows, final WorldState state, final com.aexm.colonynations.data.Content content, final Nation self)
+    {
+        page(rows, state, self);
+        final com.aexm.colonynations.data.ExchangeModeDef mode = com.aexm.colonynations.economy.mode.ExchangeModes.of(content, self);
+        final Settlement cap = state.settlement(self.capital);
+        final double share = com.aexm.colonynations.economy.mode.ExchangeModes.coinShare(state, content, self,
+            cap == null ? com.aexm.colonynations.settlement.SettlementTier.VILLAGE : cap.tier, state.day);
+        rows.add(Row.line(Component.translatable("colonynations.economy.mode_line",
+            Component.translatable("colonynations.economy.mode." + mode.mode), String.valueOf(Math.round(share * 100))), NationsViewPayload.HEADER));
+        final long left = com.aexm.colonynations.economy.mode.ExchangeModes.daysLeft(state, self, state.day);
+        if (left > 0)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.economy.mode_changing", String.valueOf(left))));
+        }
+    }
+
     public static void page(final List<Row> rows, final WorldState state, final Nation self)
     {
         final EconomyRecord rec = MoneyLedger.record(state);
