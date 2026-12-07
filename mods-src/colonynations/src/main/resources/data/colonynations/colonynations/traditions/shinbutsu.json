@@ -1,0 +1,24 @@
+{
+  "type": "mixed",
+  "basis": "basis-religion-shinbutsu",
+  "governments": {
+    "shogunate": "basis-religion-shinbutsu F90 F91 F92"
+  },
+  "clergy": {
+    "default": {
+      "title": "colonynations.religion.title.buddhist_parish_priest",
+      "basis": "basis-religion-shinbutsu F95"
+    },
+    "shrine": {
+      "title": "colonynations.religion.title.negi",
+      "basis": "basis-religion-shinbutsu F96"
+    }
+  },
+  "missionary": {},
+  "apostle": {},
+  "buildingForm": "temple_and_shrine",
+  "compatibility": {},
+  "name": "colonynations.religion.shinbutsu",
+  "generic": "colonynations.religion.shinbutsu.generic",
+  "codex": "colonynations.codex.religion.shinbutsu.note"
+}

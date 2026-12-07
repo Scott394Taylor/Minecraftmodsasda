@@ -1,0 +1,20 @@
+{
+  "type": "ethnic",
+  "basis": "basis-religion-classic_maya",
+  "governments": {
+    "holy_lordship": "basis-religion-classic_maya F176 F177"
+  },
+  "clergy": {
+    "default": {
+      "title": "colonynations.religion.title.ajkuhuun",
+      "basis": "basis-religion-classic_maya F177"
+    }
+  },
+  "missionary": {},
+  "apostle": {},
+  "buildingForm": "pyramid_and_plaza",
+  "compatibility": {},
+  "name": "colonynations.religion.classic_maya",
+  "generic": "colonynations.religion.classic_maya.generic",
+  "codex": "colonynations.codex.religion.classic_maya.note"
+}

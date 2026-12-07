@@ -67,6 +67,13 @@ public final class NationsConfig
     public static final ModConfigSpec.DoubleValue ECONOMY_BANKRUPT_STABILITY;
     public static final ModConfigSpec.DoubleValue ECONOMY_WRITE_OFF_LEGITIMACY;
     public static final ModConfigSpec.BooleanValue ECONOMY_LEDGER_INCOME;
+    /** Factions module 07 (Religion, docs/religion/design.md section 9.5): section {@code religion}. */
+    public static final ModConfigSpec.BooleanValue RELIGION;
+    public static final ModConfigSpec.BooleanValue RELIGION_GENERIC_LABELS;
+    public static final ModConfigSpec.BooleanValue RELIGION_STABILITY;
+    public static final ModConfigSpec.DoubleValue RELIGION_DEVOTION_RATE;
+    public static final ModConfigSpec.DoubleValue RELIGION_UTRAQUIST_SHARE;
+    public static final ModConfigSpec.ConfigValue<String> RELIGION_PLAYER_DEFAULT;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -756,6 +763,24 @@ public final class NationsConfig
             .define("ledgerIncome", true);
         b.pop();
 
+        b.push("religion");
+        RELIGION = b.comment("Factions module 07 (Religion, docs/religion/design.md): each faction has a state religion that follows its government,",
+                "every settlement a religious make-up and every person a devotion; a faction whose people do not share its state religion",
+                "loses Stability. Off: no daily run, the Stability term goes away at the next dawn, the Sultanate's jizya and levy go back",
+                "to government.sultanate.protectedShare, and the saved record is kept.")
+            .define("enabled", true);
+        RELIGION_GENERIC_LABELS = b.comment("Show invented generic names ('the Western Church') instead of the traditions' historical names.")
+            .define("genericLabels", false);
+        RELIGION_STABILITY = b.comment("Stability target term from the state religion's share (design 3.3: 25 x (share - 0.8), between -10 and +5,",
+                "a loss scaled by the policy toward other religions).").define("stabilityEnabled", true);
+        RELIGION_DEVOTION_RATE = b.comment("Share of the gap to its target that devotion closes a day (design 3.2; at most 2 points a day).")
+            .defineInRange("devotionRate", 0.05, 0.0, 1.0);
+        RELIGION_UTRAQUIST_SHARE = b.comment("Share of Utraquists in a new Mining Free Town (design 3.4, D-R11: a game number; the source documents",
+                "two confessions in Kutna Hora, not their sizes).").defineInRange("startUtraquistShare", 0.3, 0.0, 1.0);
+        RELIGION_PLAYER_DEFAULT = b.comment("State religion of a player's faction without a government (design 3.4, a game default).")
+            .define("playerDefault", "latin_christianity");
+        b.pop();
+
         SPEC = b.build();
     }
 
@@ -922,6 +947,16 @@ public final class NationsConfig
     }
 
     /** Outposts (spec 05) settings; the defaults while the config is not loaded. */
+    public static com.aexm.colonynations.religion.Religion.Settings religionSettings()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.religion.Religion.Settings.defaults();
+        }
+        return new com.aexm.colonynations.religion.Religion.Settings(ENABLED.get() && RELIGION.get(), RELIGION_STABILITY.get(),
+            RELIGION_DEVOTION_RATE.get(), RELIGION_UTRAQUIST_SHARE.get(), RELIGION_PLAYER_DEFAULT.get(), RELIGION_GENERIC_LABELS.get());
+    }
+
     public static com.aexm.colonynations.outpost.Outposts.Settings outpostSettings()
     {
         if (!loaded())

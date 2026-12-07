@@ -132,6 +132,11 @@ public final class GovState
     public double tributeDue;
     /** Emerald Economy Phase 1a (docs/economy/design.md 2.7): bankrupt since the last dawn. Additive. */
     public boolean bankrupt;
+    /**
+     * Religion (spec 07; docs/religion/design.md section 3.3): stat-target shifts from the faction's religious make-up,
+     * rewritten each dawn by {@code religion/ReligionDay} ("stability"). Additive.
+     */
+    public Map<String, Double> religion = new LinkedHashMap<>();
 
     /** Fills collections a save left out. */
     public void repair()
@@ -146,6 +151,7 @@ public final class GovState
         if (effectiveness == null) effectiveness = new LinkedHashMap<>();
         if (mods == null) mods = new ArrayList<>();
         if (stance == null) stance = new LinkedHashMap<>();
+        if (religion == null) religion = new LinkedHashMap<>();
         mods.removeIf(m -> m == null || m.key == null);
     }
 }

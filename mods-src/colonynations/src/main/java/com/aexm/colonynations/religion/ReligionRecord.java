@@ -1,0 +1,96 @@
+package com.aexm.colonynations.religion;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Religion's saved state (spec 07; docs/religion/design.md section 3.1), {@code WorldState.religion}. Record version 1;
+ * the save schema stays 2 (an additive field, as {@code WorldState.outposts}). Plain data so it saves as JSON with the
+ * rest of the world state; an older save loads it as null and {@code WorldStateJson.repair} puts in an empty one.
+ * Missions, congregations and paused citizens come with Phases 2b and 4 as new fields.
+ */
+public final class ReligionRecord
+{
+    public static final int VERSION = 1;
+
+    public int version = VERSION;
+    /** Day of the last daily run (-1: never). */
+    public long day = -1;
+    /** Real citizens by UUID (MineColonies reuses citizen ids, so the UUID is the key, as {@code captiveCitizens}). */
+    public Map<String, Faith> faiths = new LinkedHashMap<>();
+    /** Every standing settlement by id: counts for simulated towns, a summary of {@link #faiths} for real ones. */
+    public Map<String, Town> towns = new LinkedHashMap<>();
+    /** Every faction by id: its state religion and policy. */
+    public Map<String, State> states = new LinkedHashMap<>();
+
+    public static final class Faith
+    {
+        public String tradition;
+        /** 0-100 (design 3.2). */
+        public double devotion;
+        public long sinceDay;
+        /** Settlement the citizen was last counted in, and the day. */
+        public String settlement;
+        public long seenDay;
+        /** Held as a captive (design 3.1: keeps the home tradition, not counted in the holder's share). */
+        public boolean captive;
+    }
+
+    public static final class Town
+    {
+        /** Tradition id (or {@link Religion#OTHER}) -> people. */
+        public Map<String, Integer> counts = new LinkedHashMap<>();
+        /** Tradition id -> mean devotion. */
+        public Map<String, Double> devotion = new LinkedHashMap<>();
+        /** Free people counted (captives excluded). */
+        public int people;
+        /** Counted from real citizens on the last run. */
+        public boolean real;
+    }
+
+    public static final class State
+    {
+        /** Tradition id, or null for a faction without one. */
+        public String religion;
+        /** Policy toward other religions (design 6.3). */
+        public String policy;
+        /** Government the state religion was last set for: a reform or revolution moves it (design 2.2). */
+        public String government;
+        /** Set by a command or (Phase 5a) the player's own choice: no longer follows the government. */
+        public boolean chosen;
+        public long changedDay = -1;
+        /** Share of the faction's free people who follow the state religion (design 3.3 sigma). */
+        public double share = 1.0;
+        /** Today's Stability term (design 3.3 Delta S), 0 when the term is off. */
+        public double stability;
+    }
+
+    public State state(final String faction)
+    {
+        return faction == null ? null : states.get(faction);
+    }
+
+    public Town town(final String settlement)
+    {
+        return settlement == null ? null : towns.get(settlement);
+    }
+
+    /** Fills collections a save left out and drops entries a damaged save broke. */
+    public void repair()
+    {
+        if (faiths == null) faiths = new LinkedHashMap<>();
+        if (towns == null) towns = new LinkedHashMap<>();
+        if (states == null) states = new LinkedHashMap<>();
+        faiths.values().removeIf(f -> f == null || f.tradition == null);
+        towns.values().removeIf(t -> t == null);
+        for (final Town t : towns.values())
+        {
+            if (t.counts == null) t.counts = new LinkedHashMap<>();
+            if (t.devotion == null) t.devotion = new LinkedHashMap<>();
+            t.counts.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue() <= 0);
+            t.devotion.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue().isNaN());
+        }
+        states.values().removeIf(s -> s == null);
+        if (version <= 0) version = VERSION;
+    }
+}

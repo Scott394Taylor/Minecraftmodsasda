@@ -40,6 +40,9 @@ history: [historical-basis.md](historical-basis.md) (F sources), code: [ground-t
 | D-R20 | Customs are kept by the settlement's state religion; minority traditions keep only regular observance (and only devotion from it). | Keeps one calendar per settlement; labeled simplification. |
 | D-R21 | Save: one additive record `WorldState.religion` (version 1); schema stays 2 (as power, threats, strategies, coalitions). A downgrade drops the record (documented in the PR). | No migration, so no approval needed; anything needing schema 3 goes to Scott first. |
 | D-R22 | The temple is its own building, not a subclass of the Mystical Site. | Extending `BuildingMysticalSite` is untested (GT unverified 3) and would double its happiness factor; the Mystical Site keeps its own effect. |
+| D-R23 | (Phase 1) Default policies: Monarchy starts with `toleration`, the Ecclesiastical Principality with `conversion_pressure` (the first of their two rows in section 6.3); the others with their one row, or `toleration` (D-R15). | Section 6.3 allows two policies for both and names no starting one; the first row is a game choice, and Phase 1 reads a policy only for `k`. |
+| D-R24 | (Phase 1) The Sultanate's non-Muslim subjects are one group, `other` ("Other faiths"), starting at `government.sultanate.protectedShare` (0.3), and everyone outside the state religion counts as protected for the jizya and the levy. | Jews and Christians paid jizya for protection and freedom of worship (F229); neither Orthodox Christianity nor Judaism is one of this module's traditions, so they are not modelled by name. The 0.3 start is the existing game number (Government Phase 7). Treating every non-Muslim as protected is a simplification. |
+| D-R25 | (Phase 1) The "pious personality" of design 3.2 is the government trait `pious` (+3); the leader trait is `pious_leader` (+5). | No personality with that id exists in the data; the government trait does. |
 
 ## Risks
 
@@ -65,7 +68,9 @@ history: [historical-basis.md](historical-basis.md) (F sources), code: [ground-t
 | R-R18 | The "no scripture" validator is a heuristic and cannot prove absence | It catches long quotations and verse references; the codex is written by us as description. |
 | R-R19 | Another mod could use the building path `cn_temple` (Colony Nations' `Construction` matches by path only, GT unverified 9) | A prefixed path; noted. |
 | R-R20 | Fasting cannot lower food use in real colonies (no verified API) | Applied to simulated towns only; real colonies get the happiness and output parts. |
-| R-R21 | Children's parents in MineColonies citizen data are `UNVERIFIED` for the tradition of newborns | Checked in Phase 1; fallback: the settlement's majority. |
+| R-R21 | Children's parents in MineColonies citizen data are `UNVERIFIED` for the tradition of newborns | Resolved in Phase 1: MineColonies keeps the parents' names (`ICitizenData#getParents()`, `api/colony/ICitizenData.java:304`); the child takes the tradition of a parent found by name in the same colony, else the state religion (design 12). Two citizens with one name in a colony can mix up a parent. |
+| R-R22 | A reform or revolution to a government of another religion moves the state religion at once while the people keep theirs (conversion is Phase 3), so the faction's share drops to the old minority and Stability loses up to 10 x k (7.5 under toleration). | Design 9.4 asks for this cost; Phase 3's conversion lets the share recover. Watch it in the Phase 5b soak. |
+| R-R23 | A simulated town's groups grow and shrink in proportion, so deaths, births, the Sultanate's levy and migration take from every group alike. | Phase 3 (migration, conversion) moves people between groups on purpose; until then a levy does not single out the protected group (D-R24). |
 
 ## `UNVERIFIED` code items (from GT, with fallbacks)
 

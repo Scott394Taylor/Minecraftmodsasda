@@ -1,0 +1,24 @@
+{
+  "type": "ethnic",
+  "basis": "basis-religion-egyptian",
+  "governments": {
+    "pharaonic_throne": "basis-religion-egyptian F111 F116"
+  },
+  "clergy": {
+    "default": {
+      "title": "colonynations.religion.title.wab_priest",
+      "basis": "basis-religion-egyptian F111 F112"
+    },
+    "senior": {
+      "title": "colonynations.religion.title.hem_netjer",
+      "basis": "basis-religion-egyptian F113"
+    }
+  },
+  "missionary": {},
+  "apostle": {},
+  "buildingForm": "mud_brick_shrine",
+  "compatibility": {},
+  "name": "colonynations.religion.egyptian",
+  "generic": "colonynations.religion.egyptian.generic",
+  "codex": "colonynations.codex.religion.egyptian.note"
+}

@@ -93,6 +93,11 @@ public final class WorldState
     public long effectsDay = -1;
     /** Emerald Economy (spec 06; docs/economy/design.md section 15): the ledger's books, log and arrears. Additive. */
     public com.aexm.colonynations.economy.EconomyRecord economy = new com.aexm.colonynations.economy.EconomyRecord();
+    /**
+     * Religion (spec 07; docs/religion/design.md section 3.1): faiths of real citizens, composition of every settlement,
+     * each faction's state religion. Record version 1; the schema stays 2 (an additive field, as {@link #outposts}).
+     */
+    public com.aexm.colonynations.religion.ReligionRecord religion = new com.aexm.colonynations.religion.ReligionRecord();
 
     public String newId(final String prefix)
     {

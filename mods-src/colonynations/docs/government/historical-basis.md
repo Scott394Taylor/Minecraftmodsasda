@@ -1456,3 +1456,14 @@ sources F1-F246, opened and read in December 2026), section 20 is kept in its ow
 (`basis-religion-<tradition> F<n>`), not this stub. Section 20.10 there lists non-Wikipedia sources found for claims
 that sections 12 and 13 cite to Wikipedia (Military Order S3, Sultanate S3 and S8; Sultanate S2 stays `UNVERIFIED`)
 and sources the inference that conversion ends the jizya payment (F230); sections 12 and 13 are not changed by it.
+
+<a id="basis-capitals"></a>
+## 21. Capitals: seats, capital institutions and core-building unlocks (Capitals module, spec 08)
+
+Spec 08 asks for a Historical Basis entry for every core-building unlock and archetype (deliverable 5). Because of its
+length (13 governments, sources C1-C247, opened and read in December 2026), section 21 is kept in its own file:
+[`../capitals/historical-basis.md`](../capitals/historical-basis.md). It covers each government's seat and any
+documented loss of it, the six capital huts, the unlock table as corrected in Phase 0 (D-C13), and the capital-loss
+shock bands (21.14). The capitals datapack will cite `basis-capitals C<n>` or `basis-<gov> S<n>`. Working notes there
+also flag a correction to this file for a later edit: the article linked as Holy Lordship S3 is C. D. Cheek's (2003),
+not Fash et al.'s (`notes/capitals/history-japan-americas.md`, "Corrections to the Historical Basis sources").

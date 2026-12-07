@@ -102,6 +102,7 @@ public final class NationsService
         com.aexm.colonynations.economy.EconomySettings.reset();
         OutpostColonies.clear();
         OutpostWalls.clear();
+        com.aexm.colonynations.religion.Religion.reset();
         if (s != null)
         {
             s.territory.close();
@@ -279,6 +280,7 @@ public final class NationsService
         OutpostService.applySettings();
         // Emerald Economy (spec 06): the config's settings for the ledger and bankruptcy
         EconomyService.applySettings();
+        ReligionService.applySettings();
         // Outposts Phase 1b: real outpost colonies held to their hut and population caps (design 5.2, 5.3, 6)
         OutpostColonies.tick(this);
         // Outposts Phase 2a: wall plans, inside a time budget per tick (design 7.1 to 7.4)
@@ -401,6 +403,8 @@ public final class NationsService
         events.onNewDay(state.day);
         factions.onNewDay(state.day);
         governments.onNewDay(state.day);
+        // Religion (spec 07, docs/religion/design.md section 10.1): after the government day, before the Balance of Power.
+        ReligionService.onNewDay(this);
         power.onNewDay(state.day);
         OutpostService.onNewDay(this);
         markDirty();

@@ -1,0 +1,20 @@
+{
+  "type": "ethnic",
+  "basis": "basis-religion-norse",
+  "governments": {
+    "jarldom": "basis-religion-norse F73 F75"
+  },
+  "clergy": {
+    "default": {
+      "title": "colonynations.religion.title.godi",
+      "basis": "basis-religion-norse F76 F77 F78"
+    }
+  },
+  "missionary": {},
+  "apostle": {},
+  "buildingForm": "hall_and_cult_house",
+  "compatibility": {},
+  "name": "colonynations.religion.norse",
+  "generic": "colonynations.religion.norse.generic",
+  "codex": "colonynations.codex.religion.norse.note"
+}

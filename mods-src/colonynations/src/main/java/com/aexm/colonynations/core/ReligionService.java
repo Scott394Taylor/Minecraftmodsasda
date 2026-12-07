@@ -1,0 +1,211 @@
+package com.aexm.colonynations.core;
+
+import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.api.event.StateReligionChangedEvent;
+import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.data.TraditionDef;
+import com.aexm.colonynations.diplomacy.Diplomacy;
+import com.aexm.colonynations.diplomacy.Ledger;
+import com.aexm.colonynations.diplomacy.LedgerEntry;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.religion.Religion;
+import com.aexm.colonynations.religion.ReligionDay;
+import com.aexm.colonynations.religion.ReligionRecord;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.war.CaptiveMark;
+import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.colony.IColony;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import com.minecolonies.api.util.Tuple;
+import net.neoforged.neoforge.common.NeoForge;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Religion (spec 07) on the server: settings each tick, the daily run each dawn (between the government day and the
+ * Balance of Power, docs/religion/design.md section 10.1), the news of a changed state religion, and the names the panel,
+ * the API and the command show. Real colonies' citizens are read through MineColonies' public API only:
+ * {@code IColony#getCitizenManager().getCitizens()}, {@code ICivilianData#getUUID()}, {@code ICitizen#getName()},
+ * {@code ICitizen#isChild()} and {@code ICitizenData#getParents()} (parents' names as {@code com.minecolonies.api.util.Tuple}; {@code api/colony/ICitizenData.java:304},
+ * {@code core/colony/CitizenData.java:1993} at tag v1.21.1-1.1.1420).
+ */
+public final class ReligionService
+{
+    private ReligionService()
+    {
+    }
+
+    static void applySettings()
+    {
+        Religion.settings = NationsConfig.religionSettings();
+    }
+
+    static void onNewDay(final NationsService svc)
+    {
+        run(svc);
+    }
+
+    /** Runs today's religion day now (dawn, and the admin command {@code religion now}). */
+    public static ReligionDay.Result run(final NationsService svc)
+    {
+        final WorldState state = svc.state();
+        final Religion.Settings set = Religion.settings;
+        final ReligionDay.Result r = ReligionDay.run(state, svc.content(), set, set.enabled() ? citizens(state) : Map.of(), state.day);
+        for (final ReligionDay.Change c : r.changes())
+        {
+            NeoForge.EVENT_BUS.post(new StateReligionChangedEvent(c.faction(), c.from(), c.to()));
+            news(svc, c);
+        }
+        if (r.ran())
+        {
+            svc.markDirty();
+        }
+        return r;
+    }
+
+    /** Admin: sets a faction's state religion; it no longer follows the government. False for an unknown faction or tradition. */
+    public static boolean set(final NationsService svc, final String faction, final String tradition)
+    {
+        final WorldState state = svc.state();
+        final Nation n = state.nation(faction);
+        if (n == null || n.ended() || !svc.content().traditions.containsKey(tradition))
+        {
+            return false;
+        }
+        final ReligionRecord.State st = state.religion.states.computeIfAbsent(n.id, k -> new ReligionRecord.State());
+        final String from = st.religion;
+        st.religion = tradition;
+        st.chosen = true;
+        st.government = n.government;
+        if (st.policy == null)
+        {
+            st.policy = Religion.defaultPolicy(n.government);
+        }
+        st.changedDay = state.day;
+        svc.markDirty();
+        if (from != null && !from.equals(tradition))
+        {
+            final ReligionDay.Change c = new ReligionDay.Change(n.id, from, tradition);
+            NeoForge.EVENT_BUS.post(new StateReligionChangedEvent(n.id, from, tradition));
+            news(svc, c);
+        }
+        return true;
+    }
+
+    /** Free and captive citizens of every real colony Colony Nations knows, by settlement id. */
+    static Map<String, List<ReligionDay.Citizen>> citizens(final WorldState state)
+    {
+        final Map<String, String> captives = new HashMap<>();
+        for (final CaptiveMark m : state.captiveCitizens)
+        {
+            if (m != null && m.uuid != null)
+            {
+                captives.put(m.uuid, m.home);
+            }
+        }
+        final Map<String, List<ReligionDay.Citizen>> out = new LinkedHashMap<>();
+        for (final Settlement s : state.settlements.values())
+        {
+            if (s.state != SettlementState.REAL || s.colonyId < 0)
+            {
+                continue;
+            }
+            try
+            {
+                final IColony colony = RealColonies.colony(s);
+                if (colony == null)
+                {
+                    continue;
+                }
+                final List<ReligionDay.Citizen> list = new ArrayList<>();
+                for (final ICitizenData c : colony.getCitizenManager().getCitizens())
+                {
+                    final String uuid = c.getUUID().toString();
+                    final Tuple<String, String> parents = c.getParents();
+                    list.add(new ReligionDay.Citizen(uuid, c.getName(), c.isChild(), parents == null ? null : parents.getA(),
+                        parents == null ? null : parents.getB(), captives.containsKey(uuid), captives.get(uuid)));
+                }
+                out.put(s.id, list);
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.warn("[colonynations] religion: citizens of {} not read: {}", s.name, e.toString());
+            }
+        }
+        return out;
+    }
+
+    /** The tradition's display name (generic name when {@code religion.genericLabels}), or "Other faiths" / "None". */
+    public static Component name(final NationsService svc, final String tradition)
+    {
+        if (tradition == null)
+        {
+            return Component.translatable("colonynations.religion.none");
+        }
+        if (Religion.OTHER.equals(tradition))
+        {
+            return Component.translatable("colonynations.religion.other");
+        }
+        final TraditionDef t = svc == null ? null : svc.content().traditions.get(tradition);
+        if (t == null)
+        {
+            return Component.literal(tradition);
+        }
+        return Component.translatable(Religion.settings.genericLabels() && t.generic != null ? t.generic : t.name);
+    }
+
+    public static Component type(final NationsService svc, final String tradition)
+    {
+        final TraditionDef t = tradition == null || svc == null ? null : svc.content().traditions.get(tradition);
+        return t == null ? Component.literal("-") : Component.translatable("colonynations.religion.type." + t.type);
+    }
+
+    private static void news(final NationsService svc, final ReligionDay.Change c)
+    {
+        final WorldState state = svc.state();
+        final Nation n = state.nation(c.faction());
+        if (n == null)
+        {
+            return;
+        }
+        final String key = "colonynations.news.religion.changed";
+        final Component text = Component.translatable(key, DiplomacyService.name(n), name(svc, c.to())).withStyle(ChatFormatting.AQUA);
+        final TraditionDef to = svc.content().traditions.get(c.to());
+        final List<String> args = List.of(Ledger.nation(n.id), to == null ? "-" : Ledger.key(to.name));
+        for (final Nation p : List.copyOf(state.nations.values()))
+        {
+            if (p.isAi() || p.ended())
+            {
+                continue;
+            }
+            final boolean own = p.id.equals(n.id);
+            if (!own && (p.ownerUuid == null || !Diplomacy.knows(n, p.ownerUuid)))
+            {
+                continue;
+            }
+            state.log(new LedgerEntry(state.day, p.id, null, key, args), DiplomacyService.cap());
+            final Set<String> to2 = new HashSet<>();
+            if (p.ownerUuid != null)
+            {
+                to2.add(p.ownerUuid);
+            }
+            if (own)
+            {
+                to2.addAll(p.members.keySet());
+            }
+            for (final String uuid : to2)
+            {
+                svc.diplomacy().tell(uuid, text);
+            }
+        }
+    }
+}
