@@ -61,6 +61,8 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue OUTPOST_WALL_MICROS;
     public static final ModConfigSpec.BooleanValue OUTPOST_SUPPLY;
     public static final ModConfigSpec.IntValue OUTPOST_PRESSURE_CHUNKS;
+    public static final ModConfigSpec.BooleanValue OUTPOST_AI_FOUNDING;
+    public static final ModConfigSpec.IntValue OUTPOST_SITE_MICROS;
     // Emerald Economy (Factions module 06; docs/economy/design.md section 17)
     public static final ModConfigSpec.BooleanValue ECONOMY;
     public static final ModConfigSpec.IntValue ECONOMY_LOG_SIZE;
@@ -792,6 +794,12 @@ public final class NationsConfig
                 "outposts' upkeep. Off: no outpost's supply, morale or readiness changes.").define("supply", true);
         OUTPOST_PRESSURE_CHUNKS = b.comment("Phase 3b (design 10.2): an outpost within this many chunks of a chunk another faction owns counts",
                 "toward that faction's threat and border proximity from the outpost's owner.").defineInRange("pressureChunks", 16, 1, 64);
+        OUTPOST_AI_FOUNDING = b.comment("Phase 4 (design 11): AI factions look for outpost sites on their council day (every 10 days) and found",
+                "one when a site scores at least 0.40 and the day's roll (0.3 x founding reach) succeeds. Reads only sampled terrain of",
+                "the territory module (needs territory.enabled); never loads a chunk. Off: AI factions found no outposts by themselves.")
+            .define("aiFounding", true);
+        OUTPOST_SITE_MICROS = b.comment("Server time the AI site search may use per tick, in microseconds (design 11.6).")
+            .defineInRange("siteSearchMicros", 200, 50, 5000);
         b.pop();
 
         b.push("economy");

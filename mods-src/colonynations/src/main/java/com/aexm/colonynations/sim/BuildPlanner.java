@@ -68,6 +68,16 @@ public final class BuildPlanner
         }
     }
 
+    /** Outposts Phase 4 (design 5.6): the hut an AI outpost builds first, or null. */
+    private String firstHut;
+
+    /** Sets the outpost's first hut ({@code Outposts.firstHut}); null for none. Returns this planner. */
+    public BuildPlanner firstHut(final String type)
+    {
+        this.firstHut = type;
+        return this;
+    }
+
     /** Sets the faction's government (Outposts: which huts its outposts may hold). Returns this planner. */
     public BuildPlanner government(final String gov)
     {
@@ -160,6 +170,15 @@ public final class BuildPlanner
         final boolean outpost = Outposts.isOutpost(s);
         final Outposts.Settings os = Outposts.settings;
         final int counted = outpost ? Outposts.countedHuts(s) : 0;
+        // Design 5.6: the first counted hut follows the outpost's purpose (a guard tower, or the resource's hut).
+        if (outpost && counted == 0 && firstHut != null && s.count(firstHut) == 0 && counted < os.buildingCap())
+        {
+            final BuildingProfile p = content.buildings.get(firstHut);
+            if (p != null && SettlementTier.byId(p.minTier).ordinal() <= tier.ordinal() && s.buildings.size() < buildingCap(tier))
+            {
+                return new Choice(firstHut, 1, 1.0);
+            }
+        }
         Choice best = null;
         for (final BuildingProfile p : content.buildings.values())
         {

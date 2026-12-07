@@ -118,6 +118,8 @@ public final class OutpostService
         {
             supplyDay(svc);
         }
+        // Phase 4 (design 11): AI factions whose council sits today look for a site.
+        OutpostSites.onNewDay(svc);
     }
 
     /**
