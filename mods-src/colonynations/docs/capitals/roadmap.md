@@ -161,13 +161,20 @@ Split into parts (D-C37, D-C44).
 - The 15 core buildings, levels 1-5, in the 3 packs, through the generator; per-building codex text.
 - Exit: every blueprint passes V1-V7 in CI; levels 1-5 present (R-C6); Scott's review.
 
-### Phase 6 part 1 (built, 0.84.0-capitals6a, design 15.17)
+### Phase 6 part 1 (built, 0.84.0-capitals6, design 15.17)
 
 - Phase 6 is split (D-C70). Part 1: one neutral `default` plan per core building through `tools/capitalgen`, with a
   work block per job (D-C71): 15 buildings x 3 packs x 5 levels = 225 blueprints, all passing V1 to V7, in the capital
   huts' three packs under `core/` (D-C72; 615 in all). `CoreHuts.FORMS` and `path`, the preview command for core
   buildings, GameTest `theCoreBlueprintsLoadFromTheJar` (CI pending), the check list (design 15.18). R-C61 is resolved.
-- Next: part 2 (documented government forms and per-building codex text), then Phase 7.
+
+### Phase 6 part 2 (built, 0.84.0-capitals6, design 15.19)
+
+- 21 documented government forms (D-C73: only where HB 21 quotes a physical description with a source id and the
+  government unlocks the building) x 3 packs x 5 levels = 315 more blueprints, all passing V1 to V7 (930 in all).
+  Forms with no grammar, a weak quote or no unlock were not built (design 15.19). No new codex text: the codex note per
+  government exists since Phase 5 (D-C59); each form's note is in `archetypes.py` and design 15.19. New R-C67.
+- Phase 6 is complete; next Phase 7 (runtime generation and balance). Scott's review (Q-C8) stays open.
 
 ## Phase 7: runtime generation and balance
 

@@ -182,6 +182,12 @@ def test_the_core_buildings_match_the_datapack():
         assert d["jobs"] == [j for j, _w in H.CORE_WORK[b]], b
         assert d["slots"] == H.HUTS[b]["workers"], b
         assert A.FORMS[("default", b)]["basis"] is None, b
+        for (gov, hut) in A.CORE_FORMS:
+            if hut == b:
+                # a government form only for a building that government unlocks (core_unlocks/<gov>.json, D-C73)
+                with open(os.path.join(folder, "..", "core_unlocks", gov + ".json"), encoding="utf-8") as fh:
+                    unlocks = json.load(fh)["unlocks"]
+                assert any(u["building"] == b for u in unlocks), (gov, b)
         for level in H.LEVELS:
             assert sum(H.work_blocks(b, level).values()) == d["slots"][level - 1], (b, level)
             assert all(any(t in name for t in G.REQUIRED) for name in H.work_blocks(b, level)), (b, level)

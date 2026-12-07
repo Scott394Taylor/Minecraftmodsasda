@@ -766,7 +766,7 @@ check every addon still needs.
   two-press "Demolish" (the hut is taken down, the cooldown and the replacement cost follow), and a read-only "Core
   Buildings" tab on the Palace and every core hut that opens the page. Phase 5 is complete. Next: Phase 6 (the 15 core
   buildings' blueprints through `tools/capitalgen`).
-- Capital Settlements (spec 08) Phase 6 part 1, the core buildings' blueprints (0.84.0-capitals6a, PR pending, CI
+- Capital Settlements (spec 08) Phase 6 part 1, the core buildings' blueprints (0.84.0-capitals6, PR pending, CI
   pending; capitals design 15.17, D-C70 to D-C72, R-C64 to R-C66): the generator `tools/capitalgen` gained the 15 core
   buildings (a work block per job, job slots 1, 1, 2, 2, 3, racks, no beds) and one neutral `default` plan for each,
   drawn from what the building is for with no historical claim. 15 buildings x 3 packs x 5 levels = 225 new
@@ -775,7 +775,15 @@ check every addon still needs.
   `core/<building without underscores>/default/cn_<building><level>.blueprint`; 615 in all, the 390 older ones
   unchanged. Java: `CoreHuts.FORMS` and `path`, `/colonynations capital preview` takes the core building ids,
   `CapitalHutsTest` holds all 615 paths, new GameTest `CoreHutGameTests#theCoreBlueprintsLoadFromTheJar` loads the 225.
-  R-C61 is resolved. Check list: design 15.18. Next: part 2 (documented government forms, codex text), then Phase 7.
+  R-C61 is resolved. Check list: design 15.18.
+- Capital Settlements (spec 08) Phase 6 part 2, documented forms of the core buildings (0.84.0-capitals6, same PR as
+  part 1, PR pending, CI pending; capitals design 15.19, D-C73, R-C67): 21 government forms, each only where Historical
+  Basis 21 quotes a physical description with a source id and the government unlocks the building (for example the Polis
+  shipsheds, Marienburg, the Suleymaniye). 315 more blueprints (21 x 3 packs x 5 levels), all passing V1 to V7 on the
+  first attempt; 930 in all, the 615 earlier ones unchanged. Forms found but not built are listed in design 15.19; four
+  buildings keep only the default plan (R-C64 reduced). New `CoreHuts.form(core, government)` for Phase 7's AI builder;
+  GameTest `theCoreBlueprintsLoadFromTheJar` loads 540. No new codex text. Check list: design 15.19. Phase 6 is
+  complete; next Phase 7 (runtime generation and balance).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

@@ -39,9 +39,10 @@ public final class CoreHuts
     public static final List<String> TYPES;
 
     /**
-     * The forms each core building has shipped blueprints for ({@code tools/capitalgen/archetypes.py} FORMS; Phase 6
-     * part 1, design 15.17: the neutral {@code default} plan only). {@code CapitalHutsTest} compares them with the
-     * generator's digests.
+     * The forms each core building has shipped blueprints for ({@code tools/capitalgen/archetypes.py} FORMS): the neutral
+     * {@code default} plan (Phase 6 part 1, design 15.17), then the government forms Historical Basis 21 documents
+     * (part 2, design 15.19), in the generator's order. {@code CapitalHutsTest} compares them with the generator's
+     * digests.
      */
     public static final Map<String, List<String>> FORMS;
 
@@ -70,6 +71,17 @@ public final class CoreHuts
         {
             f.put(type, List.of("default"));
         }
+        f.put("grand_market", List.of("default", "holy_lordship", "mining_free_town", "sultanate"));
+        f.put("treasury_mint", List.of("default", "mining_free_town"));
+        f.put("royal_storehouse", List.of("default", "pharaonic_throne", "sapa_empire"));
+        f.put("relay_hub", List.of("default", "sapa_empire"));
+        f.put("arsenal", List.of("default", "jarldom", "merchant_republic", "polis"));
+        f.put("craft_quarter", List.of("default", "pharaonic_throne"));
+        f.put("garrison", List.of("default", "military_order_state", "sultanate"));
+        f.put(GREAT_TEMPLE, List.of("default", "merchant_republic", "polis", "sapa_empire", "sultanate"));
+        f.put("ritual_site", List.of("default", "holy_lordship"));
+        f.put("monument", List.of("default", "mining_free_town"));
+        f.put("observatory", List.of("default", "holy_lordship", "shogunate"));
         FORMS = Collections.unmodifiableMap(f);
     }
 
@@ -93,6 +105,13 @@ public final class CoreHuts
     public static String block(final String core)
     {
         return "blockhut" + core.replace("_", "");
+    }
+
+    /** The form a government's core building is drawn in: its own documented form, else {@code default}. */
+    public static String form(final String core, final String government)
+    {
+        final List<String> forms = FORMS.get(core);
+        return forms != null && government != null && forms.contains(government) ? government : "default";
     }
 
     /**

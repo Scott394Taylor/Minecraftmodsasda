@@ -416,7 +416,7 @@ public final class CoreHutGameTests
     }
 
     /**
-     * Phase 6 part 1 (design 15.17): every core building blueprint loads from the jar's packs with its own hut block and
+     * Phase 6 (design 15.17, 15.19): every core building blueprint (default plans and documented forms) loads from the jar's packs with its own hut block and
      * the block-entity data at the primary offset, so a builder has something to build at each of the five levels (R-C61).
      */
     @GameTest(template = "empty", timeoutTicks = 2400, batch = "colonynations_coreblueprints")
@@ -483,9 +483,9 @@ public final class CoreHutGameTests
                     throw new GameTestAssertException(failure[0]);
                 }
             }
-            if (futures.size() != 225)
+            if (futures.size() != 540)
             {
-                failure[0] = futures.size() + " core building blueprints, 225 expected";
+                failure[0] = futures.size() + " core building blueprints, 540 expected";
                 throw new GameTestAssertException(failure[0]);
             }
             note(futures.size() + " core building blueprints loaded from " + CapitalHuts.PACKS.size() + " packs, hut at each primary offset; PASSED");
