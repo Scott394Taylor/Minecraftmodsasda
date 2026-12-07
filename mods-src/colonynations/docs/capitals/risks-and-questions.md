@@ -81,6 +81,10 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | D-C63 | The Great Temple's pilgrimage destination (weight 2) is registered in part 1 for every Great Temple at work, AI ones included | Agreed with Religion (2026-12-07) | design 15.13 |
 | D-C64 | Phase 5 part 2 split: the huts, placement, slots, fees, removal and GameTest 7 now; the Core Buildings window, payload and "Demolish" button in part 3. A player's faction pays fees (f x L per level reached) and the replacement cost as dues, never from items, and its funds are not checked before placing (as the huts' upkeep, agreed with Economy) | Reading / agreement | design 15.14 |
 | D-C65 | A core hut removed before it reached level 1 frees its slot at once, with no cooldown and no replacement cost (a misplaced hut block is not a demolition; Rule 9 applies to a building that gave benefits) | Reading | design 15.14 |
+| D-C66 | The Core Buildings window of 9.2 is a page of the Faction panel (reached from the capital's crown row; no tab button, the bar has six tabs since Economy 2a) plus a read-only tab on the Palace and every core hut, both from server-built rows; no new payload or BlockUI window | Reading (UI) | design 15.15 |
+| D-C67 | Only the Sovereign of a player faction may demolish a core building (as only the Sovereign chooses the capital, 3.2) | Reading | design 15.15 |
+| D-C68 | "Demolish" takes two presses (ask, then Confirm on the next page) and names the building type, so a stale page or a stray click never takes a building down | Reading (UI safety) | design 15.15 |
+| D-C69 | Demolishing removes the hut block and the building and gives the hut item back; the structure's other blocks stay (Rule 6: no block removed beyond the hut); its levels are lost | Reading | design 15.15 |
 
 ---
 
@@ -148,7 +152,8 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | R-C59 | AI core buildings are a new emerald sink (fees, upkeep, replacement) whose balance is unmeasured: the faction soak does not run the capital day | Phase 7 balance soak (roadmap); fees and upkeep are data |
 | R-C60 | Until part 2 a player's faction has no way to build core buildings; its records stay empty | Resolved in part 2 (design 15.14) |
 | R-C61 | The 15 core huts have no blueprints until Phase 6: a hut can be placed and holds a slot at level 0, but the builder has nothing to build, so a player's core buildings give no effect yet | Phase 6 (roadmap); an unbuilt hut can be picked up for free (D-C65) |
-| R-C62 | Placement, binding, the take-down net and removal are checked by GameTest 7 with hand and creative placements only; the build tool's own refusal for core huts and the window are unseen in game | In-game check list for Scott with part 3 |
+| R-C62 | Placement, binding, the take-down net and removal are checked by GameTest 7 with hand and creative placements only; the build tool's own refusal for core huts and the window are unseen in game | In-game check list for Scott: design 15.16 (part 3) |
+| R-C63 | The Core Buildings page and the huts' tab are checked on the server only (GameTest 7 reads the rows and presses the buttons through `FactionPanelService.detail`); how the rows lay out in the panel and the hut window, and the hut tab's button opening the panel, are unseen in game | In-game check list 15.16 steps 3-5 |
 
 ### Generator and content
 

@@ -26,6 +26,12 @@ public final class CapitalHutModules
     // Housing (Phase 4 part 4, design 15.10): built after the six worker modules so their runtime ids stay as they were.
     public static final BuildingEntry.ModuleProducer<CapitalLivingModule, LivingBuildingModuleView> PALACE_LIVING = living0(CapitalHuts.PALACE);
     public static final BuildingEntry.ModuleProducer<CapitalLivingModule, LivingBuildingModuleView> ENVOY_HALL_LIVING = living0(CapitalHuts.ENVOY_HALL);
+    /**
+     * Phase 5 part 3 (design 9.2, 15.15): the Core Buildings tab on the Palace and on every core hut. Built after the
+     * housing modules so every earlier runtime id stays as it was; key {@code colonynations_core_info} (it saves nothing).
+     */
+    public static final BuildingEntry.ModuleProducer<CoreInfoModule, com.aexm.colonynations.ui.CoreInfoModuleView> CORE_INFO =
+        new BuildingEntry.ModuleProducer<>(ColonyNations.MOD_ID + "_core_info", CoreInfoModule::new, () -> com.aexm.colonynations.ui.CoreInfoModuleView::new);
 
     private CapitalHutModules()
     {

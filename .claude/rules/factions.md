@@ -1199,7 +1199,7 @@ paths:
   trade, price drift and storehouse numbers go into `GovState.capital` for Economy 2b, 4a and 4b. The Luxury Workshop
   makes 0.5 x L x s units a day of the luxury trade goods as items in its racks. GameTest 6 gained three stages. Next:
   Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
-- Capital Settlements (spec 08) Phase 5 part 1, core building rules and the AI side (0.80.0-capitals5a, PR #99; capitals design
+- Capital Settlements (spec 08) Phase 5 part 1, core building rules and the AI side (0.80.0-capitals5a, PR #99, merged de69aea, CI green 45 of 45 GameTests; capitals design
   15.13, D-C58 to D-C63, R-C58 to R-C60): data `core_buildings/` (15) and `core_unlocks/` (13 governments, 77 unlocks)
   from `tools/textgen/capitals_core.py`, which copies HB 21's unlock tables row by row and fails if they drift; validator
   `core_checks`. Pure `capital/CoreBuildings` (frame, slots, fourth refused, cooldown, discount, AI score and 1.5x
@@ -1217,6 +1217,19 @@ paths:
   on `BuildingRemovedModEvent`, dawn sync of level and workers; fees per level and the replacement cost are dues; an
   unbuilt hut is free to remove). Assets, recipes and names from `capitals_core.py` `write_huts`. `CoreHutsTest` (4),
   GameTest 7 `CoreHutGameTests` (batch `colonynations_corehut`, X 400000 Z -20000). No blueprints until Phase 6
-  (R-C61). Next: part 3 (Core Buildings window, payload, Demolish button), then Phase 6.
+  (R-C61).
+- Capital Settlements (spec 08) Phase 5 part 3 (0.84.0-capitals5b; capitals design 15.15, check list 15.16, D-C66 to
+  D-C69, R-C63): no new window or payload (D-C66). Pure `capital/CoreView` (slots, elsewhere, unlocks with
+  `CoreBuildings.check`, `demolish` rules, `value` format, `PERCENT` keys) and `core/CoreViews` (rows; page `capital` =
+  `CoreViews.TAB`, own faction only, not a tab button: `FactionPanelService.detail` accepts it and routes
+  `cap:core:...` actions back to it through `CapitalService.panelAction(svc, player, uuid, action)` / `panelTab`; the
+  capital's crown row (`CapitalService.settlementRows(..., mine)`) has the "Core" button; selection rows on the page use
+  prefix `cap:core:`). "Demolish" = Sovereign only (D-C67), two presses `cap:core:ask:<slot>:<type>` then
+  `cap:core:demolish:<slot>:<type>` (memory map `CoreViews.ASKING`, cleared with `CapitalHutKeeper.clear`, D-C68);
+  `CoreHutKeeper.demolish` -> `CapitalHutKeeper.takeDown` -> `BuildingRemovedModEvent` -> `gone` (D-C69). Hut tab
+  `capitalhut/CoreInfoModule` (no NBT; writes faction id + rows) + `ui/CoreInfoModuleView` + `ui/WindowCoreInfo`
+  (`gui/core_info.xml`; "Open in the Faction panel" -> `WindowFactions.openOn(faction, "capital")`), producer
+  `CapitalHutModules.CORE_INFO` (key `colonynations_core_info`, after the housing modules) on the Palace and every core
+  hut. `CoreViewTest` (3); GameTest 7 stages PAGE and DEMOLISHED. Phase 5 complete; next Phase 6 (blueprints).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

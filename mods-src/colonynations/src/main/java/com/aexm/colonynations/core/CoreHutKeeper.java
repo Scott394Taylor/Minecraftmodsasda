@@ -173,6 +173,49 @@ public final class CoreHutKeeper
             c.level, c.slot, fmt(cost));
     }
 
+    // ------------------------------------------------------------------------------------------------ demolish (9.2)
+
+    /**
+     * Design 7.5 and 9.2: "Demolish" on the capital page (the Sovereign, checked and confirmed by {@link CoreViews}).
+     * The hut is taken down as the capital huts' net does (building removed, hut block gone, the hut item to the nearest
+     * member within range or dropped there; the rest of the structure stands, Rule 6); its {@code BuildingRemovedModEvent}
+     * books the slot, cooldown and cost through {@link #gone}. A building with no hut (or a hut that is already gone) is
+     * removed from the record directly.
+     */
+    static Component demolish(final NationsService svc, final ServerPlayer player, final Nation n, final int slot)
+    {
+        final WorldState state = svc.state();
+        final CapitalRecord rec = state.capitals.get(n.id);
+        final CapitalRecord.Core c = com.aexm.colonynations.capital.CoreView.inSlot(rec, n.capital, slot);
+        if (c == null)
+        {
+            return Component.translatable("colonynations.core.demolish.empty");
+        }
+        final Component name = Component.translatable("colonynations.core." + c.type);
+        final IColony colony = c.pos == CapitalRecord.Core.NO_POS ? null : colonyOf(state.settlement(c.settlement));
+        final IBuilding b = colony == null ? null : colony.getServerBuildingManager().getBuilding(BlockPos.of(c.pos));
+        if (b != null && c.type.equals(CoreHutBuildings.coreOf(b.getBuildingType())))
+        {
+            CapitalHutKeeper.takeDown(colony, b, Component.translatable("colonynations.core.demolish.reason"), "demolished");
+        }
+        if (rec.core.contains(c))
+        {
+            gone(svc, n, rec, c);
+        }
+        svc.markDirty();
+        ColonyNations.LOGGER.info("[colonynations] core building {} of {} demolished from the capital page by {}", c.type, n.id,
+            player == null ? "?" : player.getGameProfile().getName());
+        return Component.translatable("colonynations.core.demolish.done", name);
+    }
+
+    /** The colony of a real settlement, or null (simulated, unknown or not loaded by MineColonies). */
+    private static IColony colonyOf(final Settlement s)
+    {
+        return s == null || s.colonyId < 0 || s.dimension == null ? null
+            : IColonyManager.getInstance().getColonyByDimension(s.colonyId,
+                ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(s.dimension)));
+    }
+
     // ------------------------------------------------------------------------------------------------ tick
 
     /** Each server tick from {@code CapitalHutKeeper.tick}. */
@@ -262,9 +305,7 @@ public final class CoreHutKeeper
                     continue;
                 }
                 final Settlement s = state.settlement(c.settlement);
-                final IColony colony = s == null || s.colonyId < 0 || s.dimension == null ? null
-                    : IColonyManager.getInstance().getColonyByDimension(s.colonyId,
-                        ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(s.dimension)));
+                final IColony colony = colonyOf(s);
                 if (colony == null)
                 {
                     if (s == null)

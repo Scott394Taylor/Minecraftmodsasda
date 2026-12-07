@@ -259,9 +259,10 @@ public final class FactionPanelService
         else if (tab.startsWith(CapitalService.ACTION))
         {
             // Capitals (spec 08, design 3.2): the Sovereign's capital choice, checked again in Capitals.checkSelect.
-            status = mine ? CapitalService.panelAction(service, uuid, tab.substring(CapitalService.ACTION.length()))
+            final String sub = tab.substring(CapitalService.ACTION.length());
+            status = mine ? CapitalService.panelAction(service, player, uuid, sub)
                 : Component.translatable("colonynations.capital.select.not_own");
-            tab = "settlements";
+            tab = CapitalService.panelTab(sub);
         }
         else if (tab.startsWith(WarRoom.PREFIX))
         {
@@ -270,7 +271,8 @@ public final class FactionPanelService
                 : service.wars().act(player, uuid, own, n, tab.substring(WarRoom.PREFIX.length()));
             tab = "diplomacy";
         }
-        if (!tabs.contains(tab))
+        // Capitals Phase 5 part 3: the own faction's capital page is not a tab button (reached from the capital's row).
+        if (!tabs.contains(tab) && !(mine && CoreViews.TAB.equals(tab)))
         {
             tab = "overview";
         }
@@ -290,6 +292,7 @@ public final class FactionPanelService
                 case "relations" -> relations(rows, uuid, own, n, mine);
                 case "diplomacy" -> diplomacy(rows, player, uuid, own, n);
                 case "members" -> members(rows, n);
+                case CoreViews.TAB -> CapitalService.capitalPage(service, rows, uuid, n);
                 default -> overview(rows, own, n, mine, insight);
             }
         }
@@ -400,7 +403,7 @@ public final class FactionPanelService
                 location(uuid, s));
             rows.add(new Row(text, "map:" + s.id, Component.translatable("colonynations.panel.map"), capital ? NationsViewPayload.GOOD
                 : NationsViewPayload.PLAIN));
-            CapitalService.settlementRows(service, rows, n, s);
+            CapitalService.settlementRows(service, rows, n, s, mine);
             OutpostService.settlementRows(service, rows, s);
             if (seen)
             {

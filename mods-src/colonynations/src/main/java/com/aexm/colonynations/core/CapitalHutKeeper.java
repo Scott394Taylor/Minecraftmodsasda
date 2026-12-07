@@ -105,6 +105,7 @@ public final class CapitalHutKeeper
         takenDown = 0;
         CapitalHutDay.clear();
         CoreHutKeeper.clear();
+        CoreViews.clear();
     }
 
     /** Settings: Capitals on and {@code capitals.capitalHuts} on (each tick, from {@code CapitalService.applySettings}). */

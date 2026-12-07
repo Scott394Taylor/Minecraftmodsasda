@@ -11,9 +11,12 @@ import com.aexm.colonynations.capitalhut.CoreHutBuildings;
 import com.aexm.colonynations.clergy.BuildingTemple;
 import com.aexm.colonynations.core.CapitalHutKeeper;
 import com.aexm.colonynations.core.CoreHutKeeper;
+import com.aexm.colonynations.core.CoreViews;
 import com.aexm.colonynations.core.MineColoniesHooks;
 import com.aexm.colonynations.core.NationsService;
+import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.network.FactionDetailViewPayload;
 import com.aexm.colonynations.nation.PlayerNations;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
@@ -44,7 +47,9 @@ import java.util.List;
  * capital (a real colony, government Monarchy) three core huts placed by hand take slots 0, 1 and 2; the fourth is refused
  * by {@code canPlaceAt} ({@code NO_SLOT}), and a creative placement of it is taken down by the net; removing a hut that
  * never reached level 1 frees its slot at once, and the fourth then fits. The Great Temple's building is the Religion
- * module's temple class. Area X 400000, Z -20000.
+ * module's temple class. Phase 5 part 3: the capital page of the Faction panel and the huts' Core Buildings tab show the
+ * view, and the Sovereign's "Demolish" then "Confirm" takes a built hut down (slot shut for the cooldown, the replacement
+ * cost owed). Area X 400000, Z -20000.
  */
 @GameTestHolder(ColonyNations.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -74,7 +79,7 @@ public final class CoreHutGameTests
 
     private enum Stage
     {
-        SETUP, PLACE, BOUND, FOURTH, NET_CHECK, REMOVE, REMOVED, DONE, FAILED
+        SETUP, PLACE, BOUND, FOURTH, NET_CHECK, REMOVE, REMOVED, PAGE, DEMOLISHED, DONE, FAILED
     }
 
     private static final class Scenario implements Runnable
@@ -94,6 +99,7 @@ public final class CoreHutGameTests
         final BlockPos[] pos = new BlockPos[3];
         BlockPos fourthPos;
         int takenBefore;
+        double duesBefore;
 
         Scenario(final ServerLevel level)
         {
@@ -124,6 +130,8 @@ public final class CoreHutGameTests
                     case NET_CHECK -> netCheck(svc);
                     case REMOVE -> remove(svc);
                     case REMOVED -> removed(svc);
+                    case PAGE -> page(svc);
+                    case DEMOLISHED -> demolished(svc);
                     default -> { }
                 }
             }
@@ -259,7 +267,63 @@ public final class CoreHutGameTests
             final CoreBuildings.Check r = CoreHutKeeper.placeCheck(FOURTH, level, fourthPos, founder);
             check(r == CoreBuildings.Check.OK, "after the removal the Great Temple got " + r);
             check(record(svc).slotFree.stream().noneMatch(d -> d > svc.state().day), "an unbuilt hut's removal started a cooldown");
-            note("an unbuilt hut removed: slot free at once, the fourth now fits; PASSED");
+            note("an unbuilt hut removed: slot free at once, the fourth now fits");
+            stage = Stage.PAGE;
+        }
+
+        private static boolean hasAction(final FactionDetailViewPayload p, final String action)
+        {
+            return p.rows().stream().anyMatch(r -> action.equals(r.action()));
+        }
+
+        /**
+         * Phase 5 part 3 (design 9.2, 15.15): the capital's row opens the capital page; the hut tab shows the faction's
+         * view; "Demolish" asks, "Confirm" takes the built Grand Market down through the panel as a player would.
+         */
+        private void page(final NationsService svc)
+        {
+            final WorldState state = svc.state();
+            final Nation n = state.nation(nation);
+            final String uuid = founder.getStringUUID();
+            check(uuid.equals(Factions.sovereign(n)), "the founder is not the faction's Sovereign");
+            final FactionDetailViewPayload settlements = svc.panel().detail(uuid, founder, nation, "settlements");
+            check(hasAction(settlements, CoreViews.TAB), "the capital's row has no button to the capital page");
+            final FactionDetailViewPayload page = svc.panel().detail(uuid, founder, nation, CoreViews.TAB);
+            check(CoreViews.TAB.equals(page.tab()), "the capital page came back as tab " + page.tab());
+            check(hasAction(page, "cap:core:ask:0:grand_market") && hasAction(page, "cap:core:ask:2:garrison"),
+                "the capital page has no Demolish for slots 1 and 3");
+            final CoreViews.Hut hut = CoreViews.hut(colony.getServerBuildingManager().getBuilding(pos[2]));
+            check(nation.equals(hut.faction()) && hut.rows().size() > 3, "the Garrison's Core Buildings tab: " + hut.faction() + ", " + hut.rows().size() + " rows");
+            // the builder is stood in for: the Grand Market reaches level 1 (the dawn sync would read it)
+            final IBuilding market = colony.getServerBuildingManager().getBuilding(pos[0]);
+            market.setBuildingLevel(1);
+            CoreHuts.at(record(svc), capital.id, FIRST[0], pos[0].asLong()).level = 1;
+            final FactionDetailViewPayload notAsked = svc.panel().detail(uuid, founder, nation, "cap:core:demolish:0:grand_market");
+            check(colony.getServerBuildingManager().getBuilding(pos[0]) != null, "Confirm without Demolish took the hut down");
+            final FactionDetailViewPayload asked = svc.panel().detail(uuid, founder, nation, "cap:core:ask:0:grand_market");
+            check(CoreViews.TAB.equals(asked.tab()) && hasAction(asked, "cap:core:demolish:0:grand_market"), "Demolish showed no Confirm");
+            duesBefore = com.aexm.colonynations.economy.treasury.Dues.total(state, nation);
+            final FactionDetailViewPayload done = svc.panel().detail(uuid, founder, nation, "cap:core:demolish:0:grand_market");
+            note("not asked: '" + notAsked.status().getString() + "', asked: '" + asked.status().getString() + "', confirmed: '"
+                + done.status().getString() + "'");
+            wait = 2;
+            stage = Stage.DEMOLISHED;
+        }
+
+        private void demolished(final NationsService svc)
+        {
+            final WorldState state = svc.state();
+            check(colony.getServerBuildingManager().getBuilding(pos[0]) == null, "the demolished Grand Market's building is still there");
+            check(!level.getBlockState(pos[0]).is(block(FIRST[0])), "the demolished Grand Market's hut block is still there");
+            check(CoreHuts.at(record(svc), capital.id, FIRST[0], pos[0].asLong()) == null, "the demolished Grand Market still holds slot 1");
+            final long until = state.day + CoreBuildings.settings.replaceCooldownDays();
+            check(record(svc).slotFree.size() > 0 && record(svc).slotFree.get(0) == until, "slot 1 is not shut until day " + until + ": "
+                + record(svc).slotFree);
+            check(CoreBuildings.freeSlot(record(svc), capital.id, CoreBuildings.settings.slots(), state.day) == 1, "the next free slot is not slot 2");
+            final double owed = com.aexm.colonynations.economy.treasury.Dues.total(state, nation) - duesBefore;
+            final double cost = com.aexm.colonynations.economy.EconomySettings.get().enabled() ? CoreBuildings.settings.replaceCost() : 0;
+            check(Math.abs(owed - cost) < 1e-6, "demolishing booked " + owed + " emeralds of dues, expected " + cost);
+            note("Grand Market demolished from the capital page: slot 1 shut until day " + until + ", " + owed + " owed; PASSED");
             stage = Stage.DONE;
         }
 
