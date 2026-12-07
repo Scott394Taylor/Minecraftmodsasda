@@ -143,7 +143,9 @@ public final class WallDay
         final int level = WallBuild.level(p);
         r.wallLevel = level;
         final double readiness = r.readiness < 0 ? 1 : r.readiness;
-        r.defense = MathUtil.round2(WallBuild.rating(content.outpostRules(), level, WallBuild.towersBuilt(p), guards(s, r), s.morale, readiness));
+        // Phase 3 (design 8.2, 8.3): the garrison's supply morale once the supply rule ran, else the settlement's.
+        final double morale = r.morale >= 0 ? r.morale : s.morale;
+        r.defense = MathUtil.round2(WallBuild.rating(content.outpostRules(), level, WallBuild.towersBuilt(p), guards(s, r), morale, readiness));
         return r.defense;
     }
 

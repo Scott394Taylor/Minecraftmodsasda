@@ -131,6 +131,12 @@ public final class OutpostCommands
         s.buildings.forEach(b -> huts.append(huts.length() == 0 ? "" : ", ").append(b.type).append(' ').append(b.level));
         say(ctx, "colonynations.command.outpost.huts", Outposts.huts(svc.state(), s), Outposts.settings.buildingCap(), huts.toString(), s.population,
             Outposts.populationCap(s), s.state.name().toLowerCase(Locale.ROOT));
+        if (r.supplyDays >= 0)
+        {
+            say(ctx, "colonynations.command.outpost.supply", r2(r.supplyDays), r2(r.morale), r2(r.readiness),
+                r.cutOff ? Component.translatable("colonynations.outpost.supply.state_cut", r.cutOffDays)
+                    : Component.translatable("colonynations.outpost.supply.state_connected", s.connectivity < 0 ? "-" : r2(s.connectivity)));
+        }
         return 1;
     }
 
