@@ -118,6 +118,7 @@ public final class Fates
         r.lowMoraleDays = 0;
         r.wallTarget = Math.min(r.wallTarget, r.wallLevel);
         r.wallStop = null;
+        Pressure.invalidate();
         post(new Change(how, outpost.id, from, outpost.nation, null, 0, day));
     }
 
@@ -238,6 +239,7 @@ public final class Fates
             }
         }
         outpost.state = SettlementState.RUIN;
+        Pressure.invalidate();
         if (r != null)
         {
             r.wallTarget = r.wallLevel;
@@ -331,8 +333,8 @@ public final class Fates
 
     /**
      * 9.4 for an outpost without a real colony: pays the cost from the faction's treasury (Category.OUTPOST) and makes it
-     * a settlement: kind and role cleared (the ministries give it a role), tier Hamlet, the record dropped; the charter
-     * day stays in the faction's history. Returns false (nothing paid) when {@link #charterBlock} refuses or the treasury
+     * a settlement: kind and role cleared (the ministries give it a role), tier Hamlet; the record is kept with the
+     * charter day ({@link Outposts#chartered}) and the day is in the faction's history. Returns false (nothing paid) when {@link #charterBlock} refuses or the treasury
      * holds less than the cost.
      */
     public static boolean charter(final WorldState state, final Nation n, final Settlement outpost, final long day)
@@ -347,9 +349,20 @@ public final class Fates
             return false;
         }
         final double paid = cost > 0 ? Treasury.spend(state, n, cost, day, Category.OUTPOST) : 0;
+        // The record stays for history and the wall (9.4): the wall keeps its level and its term in the settlement's
+        // defense, rated from now on with the settlement's own morale, readiness 1 and the guards of its buildings; a
+        // level being raised is dropped.
+        final OutpostRecord r = Outposts.record(state, outpost);
+        r.charteredDay = day;
+        r.wallTarget = Math.min(r.wallTarget, r.wallLevel);
+        r.wallStop = null;
+        r.morale = -1;
+        r.readiness = -1;
+        r.guards = -1;
+        r.realHuts = -1;
         outpost.kind = null;
         outpost.role = null;
-        state.outposts.remove(outpost.id);
+        Pressure.invalidate();
         Factions.record(n, day, FactionEvent.OUTPOST_CHARTERED, outpost.name, null);
         post(new Change("chartered", outpost.id, n.id, n.id, null, MathUtil.round2(paid), day));
         return true;

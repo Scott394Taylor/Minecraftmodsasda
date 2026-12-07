@@ -242,7 +242,8 @@ class OutpostFatesTest
         assertEquals("o", chartered.id, "the first outpost whose conditions hold");
         assertFalse(Outposts.isOutpost(o));
         assertNull(o.role);
-        assertNull(state.outposts.get("o"));
+        assertNull(Outposts.record(state, o), "no longer an outpost's record");
+        assertEquals(DAY + 1, Outposts.chartered(state, o).charteredDay, "the record is kept with the charter day (9.4)");
         assertEquals(before - 100, Treasury.funds(state, d, DAY + 1), 1e-6);
         assertEquals(FactionEvent.OUTPOST_CHARTERED, d.history.get(d.history.size() - 1).type);
         assertEquals("chartered", Fates.drain().get(0).kind());

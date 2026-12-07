@@ -92,7 +92,8 @@ public final class WorldSim
             s.defense = s.defense * (1 + ownDefence) + defense;
             // Outposts Phase 2b part 2 (docs/outposts/design.md 7.6 to 7.8): an AI outpost raises and builds its wall; its
             // defense rating adds to the settlement's defense, which Wars.power reads.
-            if (s.kind != null)
+            // Phase 5a (design 9.4): a settlement chartered from an outpost keeps its record and its wall's term.
+            if (s.kind != null || state.outposts.containsKey(s.id))
             {
                 s.defense = com.aexm.colonynations.util.MathUtil.round2(s.defense
                     + com.aexm.colonynations.outpost.WallDay.day(state, content, nation, s, state.day - days + i + 1));

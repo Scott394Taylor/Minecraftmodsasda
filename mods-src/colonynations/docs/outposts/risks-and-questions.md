@@ -391,7 +391,8 @@ against its 2184 us limit and passed on the one rerun at 661 us).
 - **D-O95 Charter readings.** An AI faction's road: any chain of finished faction roads from the outpost to one of its
   standing non-outpost settlements (also through its other outposts). Days held count from `heldSince`, so a captured
   outpost starts again. The cost is paid from the treasury as `Category.OUTPOST`. The chartered settlement's role is
-  cleared (the ministries give it one), its record is dropped and the faction history keeps the day
+  cleared (the ministries give it one), its record is kept with `charteredDay` (design 9.4: "The record is kept with
+  the charter day for history"), so the wall keeps its term in `defense`, and the faction history keeps the day
   (`outpost_chartered`). An AI faction charters at most one outpost per council day, the lowest id first. Design 9.4,
   9.5.
 - **D-O96 A siege takes an outpost at once.** Between AI factions a won siege of an outpost changes its faction then

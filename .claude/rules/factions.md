@@ -867,7 +867,10 @@ paths:
   (9.4): `connected` (AI: a chain of finished `FactionRoad`s from the outpost to a standing non-outpost settlement of
   the faction, also through its other outposts; player faction: not cut off), `charterBlock` (off, ruin, real, road,
   days; days = day - `heldSince` >= 10), `charterCost` 100, `charter` (needs funds >= cost, pays through
-  `Treasury.spend(..., Category.OUTPOST)`, clears `kind` and `role`, drops the record, history `outpost_chartered`),
+  `Treasury.spend(..., Category.OUTPOST)`, clears `kind` and `role`, keeps the record with `OutpostRecord.charteredDay`
+  (design 9.4: `Outposts.record` returns null for a non-outpost, `Outposts.chartered` gives the kept record,
+  `Outposts.refresh` keeps it, `WallDay` rates the wall without raising it, `WorldSim` keeps its term in defense),
+  history `outpost_chartered`),
   `aiCharter` (funds >= `charterFunds` 2 x cost; at most one per council day, lowest id first) (D-O95). `Change(kind,
   settlement, from, to, reason, paid, day)` records wait in `Fates.drain()`; kinds captured, ceded, surrendered,
   abandoned, chartered. `war/Cession` (agreed with the Capitals thread 2026-12-07; `capture_capital` behaviour and the
@@ -904,7 +907,8 @@ paths:
   `border_settlement` is not offered; a siege takes an outpost instead of occupying it; a starving garrison surrenders
   to an enemy nearby, else abandons the outpost; an AI outpost unpaid for thirty days is abandoned; an AI faction
   charters an outpost with a road after ten days with twice the cost. Pure suite before merging main: 769 tests, 768
-  passed; the 1 failure was a mistake in the new test (wrong war goal) and passed after the fix (6 of 6); after merging main 781 of 781 (sandbox 2026-12-07). No GameTest
+  passed; the 1 failure was a mistake in the new test (wrong war goal) and passed after the fix (6 of 6); after merging main
+  and the charter fix (`WallDayTest#aCharteredOutpostKeepsItsWallAndItsTermInDefense`) 782 of 782 (sandbox 2026-12-07). No GameTest
   in part 1 (R-O59). D-O90 to D-O96; R-O58 (outposts are usually the weakest siege target, so AI wars may trade them
   often; unmeasured until the 5b soak), R-O59, R-O60 (the history line of an abandoned outpost does not say why); text
   in `mods-src/colonynations/docs/outposts/risks-and-questions.md`.

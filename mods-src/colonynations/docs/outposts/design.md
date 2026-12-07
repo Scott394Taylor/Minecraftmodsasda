@@ -1053,7 +1053,11 @@ Outposts without a real colony (never materialized; part 2 does real colonies, D
   casus belli of source `settlement_lost`, which is `claim`, and the record is `taken`), `givesUp` (AI owner, 3 days
   below morale 20), `surrenderTo` (D-O94), `surrender`, `unpaid` (AI owner, 30 unpaid days), `abandon` (D-O93),
   `connected`, `charterBlock` (off, ruin, real, road, days), `charter`, `aiCharter` (D-O95). Changes wait in
-  `Fates.drain()`.
+  `Fates.drain()`. A chartered settlement keeps its record with `OutpostRecord.charteredDay` (9.4); its morale,
+  readiness, guard count and hut count are reset and a wall level not yet started is dropped. `Outposts.record` now
+  returns null for a settlement that is not an outpost, `Outposts.chartered` gives the kept record, `Outposts.refresh`
+  keeps chartered records, `WallDay` rates a chartered settlement's wall without raising it, and `WorldSim` keeps the
+  wall term in `defense` for it.
 - `war/Cession`: goal `border_settlement` cedes the loser's outpost nearest any of the winner's standing settlements
   (straight distance, same dimension, ties by id) that `Cession.allowed` lets go; `cedes(goal)` replaces the two
   `capture_capital` checks in `Wars` (a goal whose term would cede nothing is not offered); `capture(state, winner,
@@ -1074,8 +1078,9 @@ Outposts without a real colony (never materialized; part 2 does real colonies, D
 - Tests: `OutpostFatesTest` (6): border_settlement cedes the nearest outpost and gives the loser a claim; not offered
   without an outpost, with the rule off, with `capture` off or for a real colony; a siege takes an outpost, not a full
   settlement; surrender to the enemy at war, not the larger neighbour; abandonment returns 4 people and 12 food to the
-  parent; 30 unpaid days; charter needs a finished road chain, 10 days and 2 x 100 emeralds, pays 100. No GameTest in
-  part 1 (R-O59).
+  parent; 30 unpaid days; charter needs a finished road chain, 10 days and 2 x 100 emeralds, pays 100, and keeps the
+  record. `WallDayTest#aCharteredOutpostKeepsItsWallAndItsTermInDefense`: a guard tower with wall level 1 rates 4.05
+  before and after the charter. Pure suite 782 of 782 (sandbox 2026-12-07). No GameTest in part 1 (R-O59).
 
 ## 10. Effects on other modules (spec 4.2)
 
