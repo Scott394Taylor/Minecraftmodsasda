@@ -355,6 +355,27 @@ public final class TradeGameTests
             final Reputation rep = Reputations.get(state, town, uuid, "CNTrader", state.day);
             check(rep.modifiers.stream().anyMatch(m -> Market.TRADE_REASON.equals(m.reason) && m.amount > 0), "trading in person changed no opinion");
             note("in person: " + said);
+            // 5b. Emerald Economy Phase 4a part 3 (docs/economy/design.md 7.3, 20.10; D-E3): selling in person needs Friendly or
+            //     better; a town whose government lets no citizen trade with foreigners trades only state to state.
+            final Market.Terms pt = trade.personTerms(player, town, state.day);
+            final String sellWhy = trade.personRefusal(player, town, false, pt);
+            check((sellWhy == null) == pt.standing().atLeast(com.aexm.colonynations.diplomacy.Standing.FRIENDLY),
+                "selling in person at " + pt.standing() + " gives " + sellWhy);
+            check(trade.personRefusal(player, town, true, pt) == null, "buying in person is refused at " + pt.standing());
+            final String townGov = ai.government;
+            try
+            {
+                ai.government = "sapa_empire";
+                check("colonynations.trade.refusal.state_only".equals(trade.personRefusal(player, town, true, pt)),
+                    "a Sapa Empire town trades with a foreigner in person");
+                check(trade.personMarket(player, town).isEmpty(), "a Sapa Empire town's market lists goods in person");
+            }
+            finally
+            {
+                ai.government = townGov;
+            }
+            note("in person at " + pt.standing() + ": selling " + (sellWhy == null ? "allowed" : "refused (" + sellWhy + ")")
+                + "; a Sapa Empire town refuses in-person trade");
 
             // 6. Contracts.
             view = dip.view(player, home.getID(), dim, "contract:" + town.id + ":buy:bread:1");

@@ -61,7 +61,9 @@ public final class Market
         NO_ROOM("colonynations.trade.refusal.no_room"),
         NO_PURSE("colonynations.trade.refusal.no_purse"),
         WORTHLESS("colonynations.trade.refusal.worthless"),
-        UNKNOWN_GOOD("colonynations.trade.refusal.unknown_good");
+        UNKNOWN_GOOD("colonynations.trade.refusal.unknown_good"),
+        /** Emerald Economy Phase 4a part 3 (D-E3): a player sells to a town's market in person only at Friendly or better. */
+        NOT_FRIENDLY("colonynations.trade.refusal.sell_friendly");
 
         public final String key;
 
@@ -86,18 +88,30 @@ public final class Market
     /** What decides a price besides the town itself (spec B4 multipliers). */
     /**
      * Who is trading with whom. {@code fair} is 1 normally and the market fair's multiplier (0.9) on its fair days
-     * (Phase 5, docs/14): buying costs x fair, selling pays x (2 - fair).
+     * (Phase 5, docs/14): buying costs x fair, selling pays x (2 - fair). {@code trade} (Emerald Economy Phase 4a part 3,
+     * docs/economy/design.md 20.10) is the seller's trade income bonus from its capital Exchange (spec 08,
+     * {@code GovState.capital} "trade"): selling pays x (1 + trade); 0 when there is none.
      */
-    public record Terms(Standing standing, boolean tradeAgreement, boolean thirdParty, boolean embargo, double fair)
+    public record Terms(Standing standing, boolean tradeAgreement, boolean thirdParty, boolean embargo, double fair, double trade)
     {
         public Terms(final Standing standing, final boolean tradeAgreement, final boolean thirdParty, final boolean embargo)
         {
-            this(standing, tradeAgreement, thirdParty, embargo, 1.0);
+            this(standing, tradeAgreement, thirdParty, embargo, 1.0, 0.0);
+        }
+
+        public Terms(final Standing standing, final boolean tradeAgreement, final boolean thirdParty, final boolean embargo, final double fair)
+        {
+            this(standing, tradeAgreement, thirdParty, embargo, fair, 0.0);
         }
 
         public Terms withFair(final double multiplier)
         {
-            return new Terms(standing, tradeAgreement, thirdParty, embargo, multiplier);
+            return new Terms(standing, tradeAgreement, thirdParty, embargo, multiplier, trade);
+        }
+
+        public Terms withTrade(final double bonus)
+        {
+            return new Terms(standing, tradeAgreement, thirdParty, embargo, fair, Double.isNaN(bonus) ? 0 : Math.max(0, bonus));
         }
     }
 
@@ -108,11 +122,12 @@ public final class Market
         return terms.fair() == 1.0 || Double.isNaN(p) ? p : MathUtil.round2(p * terms.fair());
     }
 
-    /** Price per item the town pays, with the fair (B4 sell price x (2 - fair)). */
+    /** Price per item the town pays, with the fair (B4 sell price x (2 - fair)) and the seller's trade bonus (x (1 + trade)). */
     static double unitSell(final TradeGoodDef good, final Settlement s, final Terms terms)
     {
         final double p = Prices.sellPrice(Prices.buyPrice(good, s, terms.standing(), terms.tradeAgreement(), terms.thirdParty(), terms.embargo()));
-        return terms.fair() == 1.0 || Double.isNaN(p) ? p : MathUtil.round2(p * (2 - terms.fair()));
+        final double m = (terms.fair() == 1.0 ? 1 : 2 - terms.fair()) * (1 + Math.max(0, terms.trade()));
+        return m == 1.0 || Double.isNaN(p) ? p : MathUtil.round2(p * m);
     }
 
     public static boolean validLots(final int lots)

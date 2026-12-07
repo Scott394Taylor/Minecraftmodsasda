@@ -54,6 +54,9 @@ public final class Taxes
     /** {@code GovState.capital} keys written by the Capitals module (spec 08): the Treasury hut and the Treasury and Mint. */
     public static final String CAPITAL_TAX = "tax";
     public static final String CAPITAL_MINT_CAP = "mintCap";
+    /** The capital Exchange's trade income bonus and price-drift damping (spec 08; Phase 4a part 3, design 20.10). */
+    public static final String CAPITAL_TRADE = "trade";
+    public static final String CAPITAL_PRICE_DRIFT = "priceDrift";
 
     /** What one faction's dawn did (tests and the soak report). */
     public record Day(String faction, double taxed, double wagesDue, double wagesPaid, double minted)

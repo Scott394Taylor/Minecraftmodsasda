@@ -1132,3 +1132,28 @@ under War 'N Taxes and none through this step for AI colonies). New `CoinMintTes
 under the cap and the daily reset. TradeGameTests stage 8e has the player press Mint as a Monarchy with 20 raw iron and
 10 raw copper: struck up to the cap and owed to the faction, a second press takes nothing, and the Sapa Empire is
 refused. Pure suite 818 of 818 on top of 0.90.0 (sandbox 2026-12-08).
+
+### 20.10 Phase 4a part 3 (selling to AI markets, the capital Exchange)
+
+Code: `trade/Market` (`Terms.trade`, `withTrade`, `Refusal.NOT_FRIENDLY`; `unitSell` pays x (1 + trade)),
+`core/TradeService` (`tradeBonus`, `personRefusal`; `terms` and `personTerms` carry the bonus; `personTrade` and
+`personMarket` apply the refusal), `core/TalkService.tradeMenu` (says why), `economy/market/MarketDay.damp`.
+
+- **Selling to AI markets in person** (7.3, D-E3, spec 06 open decision "Can players sell to AI markets directly?
+  Default: yes at Friendly standing or better, at the AI market's prices"): the talk menu's in-person trade at an AI town
+  is the town's market, so with the economy on a player sells there only when the town is Friendly or better. Buying
+  keeps its rule (any standing but Hostile, no embargo). The state-to-state trade on the Town Hall's Nations page keeps
+  its rule too.
+- **Foreign citizen trade** (7.3): a town whose government has `foreignCitizenTrade` false (Sapa Empire, Shogunate;
+  cited in `exchange_modes/`) refuses all in-person trade with a foreign player and names state trade instead.
+- **The capital Exchange** (spec 08 hut `exchange`, `GovState.capital`, read only, agreed with the Capitals thread):
+  `trade` (0.04 x L x s) raises what a player faction is paid when it sells to an AI market, in person or state to
+  state: the town's purse pays x (1 + trade), so no money is created. `priceDrift` (0.08 x L x s) damps each dawn's price
+  factor of every town of that faction toward 1: `f' = 1 + (f - 1) x (1 - priceDrift)`. Only player factions have these
+  huts, so AI factions are unchanged. The Capitals lang line for the Exchange now says what it does.
+
+Tests: `MarketTest.anExchangeRaisesWhatTheSellerGetsOnly` (0.2 -> 0.22 a loaf, 12 -> 14 for 64; buying unchanged; with
+a fair), `PricesTest.anExchangeDampsPriceDrift` (the damping formula, and a short town's food factor 24% nearer its value
+after a dawn). TradeGameTests stage 5b covers two cases: selling in person is refused below Friendly and allowed at
+Friendly or better, buying is not refused; and a town switched to the Sapa Empire refuses in-person trade and lists no
+goods.

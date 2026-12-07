@@ -17,7 +17,9 @@ default chosen is said to be ours. Numbers are game balance unless marked as the
 - **D-E3 Players selling to AI markets.** Spec default: "yes at Friendly standing or better, at the AI market's prices".
   Kept for the Market hut's stalls (design 7.3). Reading (ours): the state-to-state spot trade at the Town Hall that
   exists today keeps its rule (any standing but Hostile), because it is the faction trading, not its market. Scott may
-  prefer the Friendly rule everywhere.
+  prefer the Friendly rule everywhere. Built in Phase 4a part 3 (design 20.10): AI towns build no Market hut, so the
+  town's market a player meets is the in-person trade of the talk menu; selling there needs Friendly, buying keeps
+  its rule.
 
 ## Readings and defaults with no spec default (ours, flagged)
 
@@ -226,3 +228,14 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
 - **R-E31 Taxing a player colony moves money out of its circulation.** Wages flow from the payroll to purses, and
   purchases flow back to the payroll. The tax takes a share out to the treasury as items, so the payroll needs more
   deposits to keep wages flowing. This is the intended cost, but it is unseen in game.
+
+## Added in Phase 4a part 3
+
+- **D-E30 The Exchange's bonus is paid by the buying town.** Capitals' Exchange gives "trade income + 4% x L x s". Built:
+  what the player faction is paid for a sale to an AI market (in person and state to state) is x (1 + trade). The town's
+  purse pays the extra, so no money is created, and buying is unchanged. `priceDrift` damps the faction's own towns'
+  dawn factors toward the value. Both are 0 for AI factions, which build no capital huts.
+- **R-E32 In-person selling now needs Friendly.** Before this phase a player could sell in person at Unfriendly or
+  Neutral. With the economy on, that now needs Friendly or better (the spec's default), and in-person trade with a Sapa
+  Empire or Shogunate town is refused (design 7.3). Selling through the Town Hall's Nations page is unchanged. In-game
+  check for Scott: is Friendly the right bar for selling in person?

@@ -54,6 +54,9 @@ LANG = {
     "colonynations.economy.mint.off": "The Emerald Economy or its taxes are switched off.",
     "colonynations.economy.mint.full": "The Coin Mint has struck all it can today (%1$s emeralds). It strikes again tomorrow.",
     "colonynations.economy.mint.no_ore": "Carry raw ore (raw iron or raw copper) to mint it.",
+    # Phase 4a part 3 (design 7.3, 20.10; D-E3): in-person trade at an AI town's market
+    "colonynations.trade.refusal.state_only": "Their people may not trade with foreigners. Trade with their state from your Town Hall's Nations page instead.",
+    "colonynations.trade.refusal.sell_friendly": "They buy from you in person only when they are Friendly or better. You can still buy here.",
     "colonynations.economy.mint.done": "Minted %1$s emeralds from %2$s raw ore. They reach your treasury with the next delivery at dawn.",
     "colonynations.panel.tab.economy": "Economy",
     "colonynations.trade.barter_refused": "Your faction and theirs do not barter goods for goods.",

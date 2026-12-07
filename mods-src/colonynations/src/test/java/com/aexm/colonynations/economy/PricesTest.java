@@ -107,6 +107,27 @@ class PricesTest
     }
 
     @Test
+    void anExchangeDampsPriceDrift()
+    {
+        // Emerald Economy Phase 4a part 3 (docs/economy/design.md 20.10): the capital Exchange's priceDrift (spec 08).
+        assertEquals(1.2, MarketDay.damp(1.5, 0.6), 1e-9, "1 + 0.5 x 0.4");
+        assertEquals(0.9, MarketDay.damp(0.75, 0.6), 1e-9, "1 - 0.25 x 0.4");
+        assertEquals(1.5, MarketDay.damp(1.5, 0), 1e-9);
+        assertEquals(1.0, MarketDay.damp(1.5, 2), 1e-9, "at most all the way to the value");
+
+        final WorldState state = new WorldState();
+        faction(state, "a", "monarchy");
+        final Settlement free = town("free", "a", 10, 7, 0);
+        state.settlements.put(free.id, free);
+        MarketDay.dawn(state, content, 1);
+        final double raw = free.priceFactor.get("food");
+        assertTrue(raw > 1.05, "a short town pays more than the value: " + raw);
+        state.nation("a").gov.capital.put(com.aexm.colonynations.economy.tax.Taxes.CAPITAL_PRICE_DRIFT, 0.24);
+        MarketDay.dawn(state, content, 2);
+        assertEquals(1 + (raw - 1) * 0.76, free.priceFactor.get("food"), 1e-3, "24% less drift (a level-3 Exchange, staffed)");
+    }
+
+    @Test
     void dawnPricesHistoryAndSpikes()
     {
         final WorldState state = new WorldState();
