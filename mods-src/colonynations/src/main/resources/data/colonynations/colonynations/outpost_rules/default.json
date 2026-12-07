@@ -40,5 +40,16 @@
     25,
     40
   ],
-  "wallPiecesPerDay": 2
+  "wallPiecesPerDay": 2,
+  "wallAi": {
+    "reserve": [
+      1,
+      2,
+      2
+    ],
+    "maxLevel": {
+      "resource": 2,
+      "defense": 3
+    }
+  }
 }

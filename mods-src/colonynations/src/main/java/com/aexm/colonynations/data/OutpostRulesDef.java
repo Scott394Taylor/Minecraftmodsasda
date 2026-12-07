@@ -31,6 +31,8 @@ public final class OutpostRulesDef
     public List<Double> wallFees = new ArrayList<>(List.of(10.0, 25.0, 40.0));
     /** Pieces a simulated outpost builds a day while it has the materials (design 7.6; game balance). */
     public int wallPiecesPerDay = 2;
+    /** When an AI faction raises an outpost's wall (design 7.7, D-O54; game balance). */
+    public WallAi wallAi = new WallAi();
 
     /** emeralds = base + perChunk x cost distance + perOutpost x outposts held (design 3.4). */
     public static final class Cost
@@ -85,6 +87,30 @@ public final class OutpostRulesDef
         }
     }
 
+    /** AI wall rule: start level L when funds >= reserve[L - 1] x fee, up to maxLevel[purpose] (D-O54). */
+    public static final class WallAi
+    {
+        public List<Double> reserve = new ArrayList<>(List.of(1.0, 2.0, 2.0));
+        public java.util.Map<String, Integer> maxLevel = new java.util.LinkedHashMap<>(java.util.Map.of("resource", 2, "defense", 3));
+
+        public double reserve(final int level)
+        {
+            if (reserve == null || level < 1 || level > reserve.size())
+            {
+                return 1;
+            }
+            final Double r = reserve.get(level - 1);
+            return r == null ? 1 : Math.max(0, r);
+        }
+
+        /** The highest level an AI outpost of this purpose builds to; 3 for a purpose not listed. */
+        public int maxLevel(final String purpose)
+        {
+            final Integer m = maxLevel == null || purpose == null ? null : maxLevel.get(purpose);
+            return m == null ? 3 : Math.max(0, Math.min(3, m));
+        }
+    }
+
     /** The fee for raising the wall to {@code level} (1 to 3), 0 when not set. */
     public double wallFee(final int level)
     {
@@ -119,5 +145,6 @@ public final class OutpostRulesDef
         if (defense.wall == null) defense.wall = new ArrayList<>(List.of(0.0, 4.0, 8.0, 8.0));
         if (wallFees == null) wallFees = new ArrayList<>();
         wallPiecesPerDay = Math.max(0, wallPiecesPerDay);
+        if (wallAi == null) wallAi = new WallAi();
     }
 }

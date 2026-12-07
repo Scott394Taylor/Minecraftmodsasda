@@ -24,8 +24,11 @@ OUTPOST_RULES = {
     # + per guard; emerald fee to start levels 1 to 3. Game balance.
     "defense": {"wall": [0, 4, 8, 8], "tower": 1.5, "garrison": 0.5},
     "wallFees": [10, 25, 40],
-    # Phase 2b, D-O48: an abstract AI outpost's builder raises this many pieces a day (game balance).
+    # Phase 2b, D-O52: an abstract AI outpost's builder raises this many pieces a day (game balance).
     "wallPiecesPerDay": 2,
+    # Phase 2b part 2, D-O54: an AI faction starts the next wall level when its funds are at least reserve[level - 1] x the
+    # fee, up to maxLevel by the outpost's purpose (spec 3.1 table: the wall is "always" there; game balance).
+    "wallAi": {"reserve": [1, 2, 2], "maxLevel": {"resource": 2, "defense": 3}},
 }
 
 # Design 5.4 default list. Left out on purpose: tavern (recruits break the population cap) and gatehouse (claims chunks).
@@ -134,8 +137,9 @@ LANG = {
     "colonynations.command.outpost.wall.estimate": "territory estimate",
     "colonynations.command.outpost.wall.plan": "%1$s wall plan: %2$s, %3$s, day %4$s; %5$s loop cells, %6$s pieces (%7$s); cost %8$s after %9$s changes",
     "colonynations.command.outpost.wall.gates": "Gates at %1$s (toward %2$s); %3$s tower slots; walled area %4$s x %5$s blocks",
-    "colonynations.command.outpost.wall.level": "%1$s wall level: %2$s (style %3$s); defense rating %4$s without guards; towers built %5$s of %6$s",
-    "colonynations.command.outpost.wall.next": "Next level, %1$s: %2$s emeralds, and for a simulated outpost %3$s; %4$s of %5$s pieces to build, about %6$s days; defense rating then %7$s without guards",
+    "colonynations.command.outpost.wall.level": "%1$s wall level: %2$s (style %3$s); defense rating %4$s with %7$s guards; towers built %5$s of %6$s",
+    "colonynations.command.outpost.wall.raising": "Being raised to %1$s: %2$s of %3$s pieces built",
+    "colonynations.command.outpost.wall.next": "Next level, %1$s: %2$s emeralds, and for a simulated outpost %3$s; %4$s of %5$s pieces to build, about %6$s days; defense rating then %7$s",
     # Phase 1b: real outpost colonies (design 5.2, 5.3, 6)
     "colonynations.outpost.status": "%1$s (outpost): %2$s of %3$s buildings, %4$s of %5$s people.",
     "colonynations.outpost.undo.over_cap": "%1$s is a full outpost (%2$s of %3$s buildings): the %4$s was taken down and its hut given back.",
