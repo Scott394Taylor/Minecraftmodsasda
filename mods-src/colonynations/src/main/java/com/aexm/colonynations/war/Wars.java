@@ -581,7 +581,7 @@ public final class Wars
             return "goal";
         }
         // Capitals Phase 2 (docs/capitals/design.md 15.3): a capital is fought for only where it could change hands.
-        if (Cession.CAPTURE_CAPITAL.equals(goal) && Cession.target(state, goal, day, attacker, defender) == null)
+        if (Cession.cedes(goal) && Cession.target(state, goal, day, attacker, defender) == null)
         {
             return "goal";
         }
@@ -676,7 +676,7 @@ public final class Wars
             {
                 final WarGoalDef g = content.warGoals.get(goal);
                 if (g == null || !g.available || SUBMISSION_GOALS.contains(goal) && submissionRefused(state, content, a, d, goal, day) != null
-                    || Cession.CAPTURE_CAPITAL.equals(goal) && Cession.target(state, goal, day, a, d) == null)
+                    || Cession.cedes(goal) && Cession.target(state, goal, day, a, d) == null)
                 {
                     continue;
                 }
@@ -983,7 +983,11 @@ public final class Wars
             final double ps = chance(sa * climate(state, content, a, target), held);
             if (u < ps)
             {
-                w.occupied.add(target.id);
+                // Outposts Phase 5a (docs/outposts/design.md 9.1): an outpost changes hands instead of being occupied.
+                if (!Cession.capture(state, a, d, target, day))
+                {
+                    w.occupied.add(target.id);
+                }
                 final double delta = target.id.equals(d.capital) ? CAPITAL_WON : SIEGE_WON;
                 w.score = clampScore(w.score + delta);
                 final int lost = casualties(state, d, target, LOSER_CASUALTIES);

@@ -213,4 +213,42 @@ public class WallDayTest
         assertTrue(r.defense > 0, "rating " + r.defense);
         assertTrue(o.defense >= r.defense - 1e-9, "defense " + o.defense + " holds the rating " + r.defense);
     }
+
+    @Test
+    void aCharteredOutpostKeepsItsWallAndItsTermInDefense()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, NationKind.AI, 500);
+        final OutpostRecord r = outpost(st, n, "defense");
+        final Settlement o = st.settlement("o1");
+        o.buildings.add(new BuildingRecord("guardtower", 1));
+        finish(r.wall, 1);
+        assertEquals(4.05, WallDay.rate(CONTENT, o, r), 1e-9, "the daily rating records wall level 1");
+        // The garrison's own supply state and a second level being raised, both of which end with the charter.
+        r.morale = 40;
+        r.readiness = 0.5;
+        r.wallTarget = 2;
+        r.heldSince = 0;
+        n.roads.add(new com.aexm.colonynations.faction.FactionRoad("s1", "o1", 0, 5));
+        try
+        {
+            assertTrue(Fates.charter(st, n, o, 20), "a road, 20 days held and 500 emeralds for a cost of 100");
+            assertFalse(Outposts.isOutpost(o));
+            assertNull(Outposts.record(st, o));
+            assertSame(r, Outposts.chartered(st, o));
+            assertEquals(20, r.charteredDay);
+            assertEquals(1, r.wallTarget, "the level being raised is dropped");
+            Outposts.refresh(st);
+            assertSame(r, st.outposts.get("o1"), "the dawn refresh keeps a chartered settlement's record");
+            // Design 9.4: the wall keeps its term. (4 + 0.5 x 1 guard) x (0.5 + 0.5 x 0.8) x 1, with the settlement's
+            // own morale 80 and readiness 1.
+            assertEquals(4.05, WallDay.day(st, CONTENT, n, o, 21), 1e-9);
+            assertEquals(4.05, WallDay.recorded(st, o), 1e-9);
+            assertEquals(1, WallBuild.level(r.wall), "nothing more is built");
+        }
+        finally
+        {
+            Fates.drain();
+        }
+    }
 }

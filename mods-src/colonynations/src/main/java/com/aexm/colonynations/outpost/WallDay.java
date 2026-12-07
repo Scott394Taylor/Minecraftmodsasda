@@ -149,20 +149,31 @@ public final class WallDay
         return r.defense;
     }
 
-    /** The rating last recorded for an outpost ({@code OutpostRecord.defense}); 0 for any other settlement. */
+    /**
+     * The rating last recorded for an outpost, or for a settlement chartered from one (design 9.4: its wall stays and
+     * keeps its term) ({@code OutpostRecord.defense}); 0 for any other settlement.
+     */
     public static double recorded(final WorldState state, final Settlement s)
     {
-        final OutpostRecord r = Outposts.isOutpost(s) ? state.outposts.get(s.id) : null;
+        OutpostRecord r = Outposts.record(state, s);
+        if (r == null)
+        {
+            r = Outposts.chartered(state, s);
+        }
         return r == null ? 0 : r.defense;
     }
 
-    /** The whole day: decide, build, rate. Returns the rating to add to {@code Settlement.defense}; 0 for a non-outpost. */
+    /**
+     * The whole day: decide, build, rate. Returns the rating to add to {@code Settlement.defense}; 0 for a non-outpost. A
+     * settlement chartered from an outpost (design 9.4) only rates the wall it has: nothing more is raised or built.
+     */
     public static double day(final WorldState state, final Content content, final Nation n, final Settlement s, final long day)
     {
-        final OutpostRecord r = Outposts.isOutpost(s) ? state.outposts.get(s.id) : null;
+        final OutpostRecord r = Outposts.record(state, s);
         if (r == null)
         {
-            return 0;
+            final OutpostRecord kept = Outposts.chartered(state, s);
+            return kept == null ? 0 : rate(content, s, kept);
         }
         decide(state, content, n, r, day);
         build(state, content, n, s, r);

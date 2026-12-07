@@ -70,6 +70,11 @@ public final class OutpostRecord
     public long charterRoadDay = -1;
     public int charterDays;
     public double charterPaid;
+    /**
+     * Phase 5a (design 9.4): the day the outpost was chartered into a full settlement, -1 while it is an outpost. A
+     * chartered settlement keeps its record for history and for its wall's term in the settlement's defense.
+     */
+    public long charteredDay = -1;
     /** True when the record was rebuilt on load from the settlement's role (design 2.3 "Downgrade"). */
     public boolean rebuilt;
     /**
