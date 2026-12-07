@@ -768,7 +768,7 @@ check every addon still needs.
   with its clergy), placed only in the capital when unlocked and a slot is free (the fourth refused, GameTest 7
   `CoreHutGameTests`), fees per level and the replacement cost as dues, an unbuilt hut free to remove. No blueprints
   until Phase 6, so a player's core hut cannot be built yet (R-C61).
-- Capital Settlements (spec 08) Phase 5 part 3, the Core Buildings page and "Demolish" (0.84.0-capitals5b; capitals
+- Capital Settlements (spec 08) Phase 5 part 3, the Core Buildings page and "Demolish" (0.84.0-capitals5b, PR #102, merged b72a50a, CI green 45 of 45 GameTests; capitals
   design 15.15, check list 15.16, D-C66 to D-C69, R-C63): the own faction's capital page of the Faction panel (the
   capital's crown row has a "Core" button; slots, staff, strength, upkeep, effects now, cooling days, buildings outside
   the slots, the government's unlocks with fee, upkeep, today's check and the historical note), the Sovereign's
