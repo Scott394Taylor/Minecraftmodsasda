@@ -1,0 +1,178 @@
+{
+  "source": "MineColonies 1.1.1420 (CurseForge file 9624268; tag v1.21.1-1.1.1420), blueprints/minecolonies/<folder>",
+  "pack": "Minecolonies Original",
+  "folder": "original",
+  "huts": 293,
+  "digest": "a75140463e4bec37338974858641ef54f8f1af20b22a668304c3e8dbfba49fea",
+  "roles": {
+    "foundation": {
+      "blocks": 23131,
+      "candidates": [
+        {
+          "block": "minecraft:stone_bricks",
+          "f": 0.219
+        },
+        {
+          "block": "minecraft:cobblestone",
+          "f": 0.202
+        },
+        {
+          "block": "minecraft:polished_granite",
+          "f": 0.068
+        }
+      ]
+    },
+    "wall": {
+      "blocks": 36852,
+      "candidates": [
+        {
+          "block": "minecraft:oak_planks",
+          "f": 0.162
+        },
+        {
+          "block": "minecraft:dark_oak_planks",
+          "f": 0.114
+        },
+        {
+          "block": "minecraft:spruce_planks",
+          "f": 0.104
+        }
+      ]
+    },
+    "frame": {
+      "blocks": 19171,
+      "candidates": [
+        {
+          "block": "minecraft:oak_log",
+          "f": 0.314
+        },
+        {
+          "block": "minecraft:stripped_dark_oak_log",
+          "f": 0.213
+        },
+        {
+          "block": "minecraft:spruce_log",
+          "f": 0.212
+        }
+      ]
+    },
+    "roof": {
+      "blocks": 54417,
+      "candidates": [
+        {
+          "block": "minecraft:oak_stairs",
+          "f": 0.108
+        },
+        {
+          "block": "minecraft:oak_slab",
+          "f": 0.074
+        },
+        {
+          "block": "minecraft:stone_brick_stairs",
+          "f": 0.07
+        }
+      ]
+    },
+    "floor": {
+      "blocks": 16379,
+      "candidates": [
+        {
+          "block": "minecraft:oak_planks",
+          "f": 0.117
+        },
+        {
+          "block": "minecraft:dark_oak_slab",
+          "f": 0.106
+        },
+        {
+          "block": "minecraft:stone_bricks",
+          "f": 0.079
+        }
+      ]
+    },
+    "trim": {
+      "blocks": 16154,
+      "candidates": [
+        {
+          "block": "minecraft:oak_fence",
+          "f": 0.155
+        },
+        {
+          "block": "minecraft:dark_oak_stairs",
+          "f": 0.124
+        },
+        {
+          "block": "minecraft:oak_stairs",
+          "f": 0.107
+        }
+      ]
+    },
+    "window": {
+      "blocks": 4313,
+      "candidates": [
+        {
+          "block": "minecraft:glass_pane",
+          "f": 0.902
+        }
+      ]
+    },
+    "door": {
+      "blocks": 1632,
+      "candidates": [
+        {
+          "block": "minecraft:spruce_door",
+          "f": 0.281
+        },
+        {
+          "block": "minecraft:oak_door",
+          "f": 0.173
+        },
+        {
+          "block": "domum_ornamentum:fancy_door",
+          "f": 0.124,
+          "textureData": {
+            "minecraft:block/acacia_planks": "minecraft:polished_andesite",
+            "minecraft:block/oak_planks": "minecraft:dark_oak_planks"
+          }
+        }
+      ]
+    },
+    "light": {
+      "blocks": 3855,
+      "candidates": [
+        {
+          "block": "minecraft:lantern",
+          "f": 0.398
+        },
+        {
+          "block": "minecraft:wall_torch",
+          "f": 0.244
+        },
+        {
+          "block": "minecraft:soul_lantern",
+          "f": 0.11
+        }
+      ]
+    },
+    "decoration": {
+      "blocks": 47413,
+      "candidates": [
+        {
+          "block": "minecraft:grass_block",
+          "f": 0.162
+        },
+        {
+          "block": "minecraft:dark_oak_planks",
+          "f": 0.121
+        },
+        {
+          "block": "domum_ornamentum:panel",
+          "f": 0.065,
+          "textureData": {
+            "minecraft:block/oak_planks": "minecraft:dark_oak_planks"
+          }
+        }
+      ]
+    }
+  }
+}

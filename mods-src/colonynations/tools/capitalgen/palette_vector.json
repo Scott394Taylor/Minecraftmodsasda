@@ -1,0 +1,157 @@
+{
+ "note": "Shared test vector for tools/capitalgen/palette.py and capital/gen/GenPalette.java: palette.extract_files over the files listed (hut block renamed to minecolonies: in the first three). Written by gen_capitals.py; do not edit by hand.",
+ "files": [
+  {
+   "key": "capitals_medievaloak/capitals/feasthall/default/cn_feast_hall1.blueprint",
+   "rel": "v0/cn_feast_hall1.blueprint",
+   "renamed": true
+  },
+  {
+   "key": "capitals_medievaloak/capitals/feasthall/default/cn_feast_hall3.blueprint",
+   "rel": "v1/cn_feast_hall3.blueprint",
+   "renamed": true
+  },
+  {
+   "key": "capitals_nordic/capitals/palace/default/cn_palace2.blueprint",
+   "rel": "v2/cn_palace2.blueprint",
+   "renamed": true
+  },
+  {
+   "key": "capitals_original/core/observatory/default/cn_observatory1.blueprint",
+   "rel": "v3/cn_observatory1.blueprint",
+   "renamed": false
+  }
+ ],
+ "palette": {
+  "pack": "Vector Pack",
+  "folder": "vector",
+  "huts": 3,
+  "digest": "87a1af6d722b84e3f78559e08135905eb4bf264d0989e2ec9233727019f88345",
+  "roles": {
+   "foundation": {
+    "blocks": 460,
+    "candidates": [
+     {
+      "block": "minecraft:cobblestone",
+      "f": 0.352
+     },
+     {
+      "block": "minecraft:oak_planks",
+      "f": 0.289
+     },
+     {
+      "block": "minecraft:stone_bricks",
+      "f": 0.222
+     }
+    ]
+   },
+   "wall": {
+    "blocks": 476,
+    "candidates": [
+     {
+      "block": "minecraft:spruce_planks",
+      "f": 0.464
+     },
+     {
+      "block": "minecraft:cobblestone",
+      "f": 0.317
+     },
+     {
+      "block": "minecraft:oak_planks",
+      "f": 0.195
+     }
+    ]
+   },
+   "frame": {
+    "blocks": 40,
+    "candidates": [
+     {
+      "block": "minecraft:oak_log",
+      "f": 0.55
+     },
+     {
+      "block": "minecraft:spruce_log",
+      "f": 0.45
+     }
+    ]
+   },
+   "roof": {
+    "blocks": 613,
+    "candidates": [
+     {
+      "block": "minecraft:oak_stairs",
+      "f": 0.514
+     },
+     {
+      "block": "minecraft:spruce_stairs",
+      "f": 0.364
+     },
+     {
+      "block": "minecraft:oak_slab",
+      "f": 0.073
+     }
+    ]
+   },
+   "floor": {
+    "blocks": 0,
+    "candidates": []
+   },
+   "trim": {
+    "blocks": 0,
+    "candidates": []
+   },
+   "window": {
+    "blocks": 36,
+    "candidates": [
+     {
+      "block": "minecraft:light_gray_stained_glass_pane",
+      "f": 0.583
+     },
+     {
+      "block": "minecraft:white_stained_glass_pane",
+      "f": 0.417
+     }
+    ]
+   },
+   "door": {
+    "blocks": 6,
+    "candidates": [
+     {
+      "block": "minecraft:oak_door",
+      "f": 0.667
+     },
+     {
+      "block": "minecraft:spruce_door",
+      "f": 0.333
+     }
+    ]
+   },
+   "light": {
+    "blocks": 6,
+    "candidates": [
+     {
+      "block": "minecraft:wall_torch",
+      "f": 1.0
+     }
+    ]
+   },
+   "decoration": {
+    "blocks": 587,
+    "candidates": [
+     {
+      "block": "minecraft:spruce_planks",
+      "f": 0.433
+     },
+     {
+      "block": "minecraft:oak_planks",
+      "f": 0.4
+     },
+     {
+      "block": "minecraft:cobblestone",
+      "f": 0.164
+     }
+    ]
+   }
+  }
+ }
+}
