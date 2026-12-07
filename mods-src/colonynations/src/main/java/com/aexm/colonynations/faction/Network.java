@@ -631,6 +631,8 @@ public final class Network
         }
         from.population--;
         to.population++;
+        // Religion Phase 3 (spec 07, docs/religion/design.md 7.4 and 17): the migrant carries its religion.
+        com.aexm.colonynations.religion.Spread.migrated(state, from, to, day);
         return new Change(ChangeType.MIGRATED, n.id, from.id, to.id);
     }
 

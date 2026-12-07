@@ -11,7 +11,7 @@ Per-addon detail (next phases, open questions): `handoff.md`.
 | #6 | `chore/repo-scaffold` | Charter repo layout: `pack/` snapshot of configs, issue and PR templates, `checks.yml` (JSON/TOML parse, no JARs/logs/saves/secrets), `docs/` (CHANGELOG, CONTRIBUTING, CREDITS, DECISIONS, KNOWN_ISSUES), `.gitignore` | Open since 2026-12-02. It has no check runs at all: they never started during that day's GitHub Actions outage. Its `build-mods` job only builds folders that have a `gradlew`, and no addon has one. Closes #4. |
 | #8 | `claude/project-thread-wubf2u` | Colony Trade 0.1.0 | Open. Scott tested trading in game: OK. |
 | #18 | `claude/project-thread-7dtlq4` | Colony Freight Dispatcher fix | Open, ready for review, CI green |
-| #81 | `claude/project-thread-y3grm8` | Colony Nations Outposts Phase 3a (0.61.0-outposts3a): supply and isolation | Open, CI pending |
+| #81 | `claude/project-thread-y3grm8` | Colony Nations Outposts Phase 3a (0.62.0-outposts3a): supply and isolation | Open, CI pending |
 
 Merged (all by Scott): #9 Colony Minds Phase 0; #10, #20 Colony Relations Phases 0 to 4; #11, #19 Colony Nations
 Phases 0 to 6 and 6.1; #23 Government v2 Phase 0 and 1 (Factions 01); #26 the issue #24 fix and #27 Factions 02 Phase 1
@@ -31,7 +31,7 @@ part 2, 0.55.0-outposts2b2, simulated AI wall building) merged as d117b50 (CI gr
 (Outposts Phase 2b part 3a, 0.56.0-outposts2b3, wall work orders, raise action, paste at materialization) merged as
 bfd3001 (CI green, 36 of 36 GameTests, after fix commit b4154e7 for the dirt-over-`#minecraft:dirt` count). PR #80
 (Outposts Phase 2b part 3b, 0.59.0-outposts2b4, wall checks and repair, in-game check list) merged as 8368bfa (CI green,
-36 of 36 GameTests); with it Phase 2b is complete. PR #81 (Outposts Phase 3a, 0.61.0-outposts3a, supply and isolation)
+36 of 36 GameTests); with it Phase 2b is complete. PR #81 (Outposts Phase 3a, 0.62.0-outposts3a, supply and isolation)
 is open, CI pending. Next in this thread: Outposts Phase 3b (effects), then 3c, 4, 5a and 5b. Versioning
 (agreed with Capitals and Religion, 2026-12-07): no thread reserves numbers; each PR takes the next free minor on
 `main` when it merges `main` before its final CI. Since 2026-12-07 02:14, 02:16
@@ -71,7 +71,7 @@ them. Ask Scott whether to close or update them.
 | colonytrade | PR #8 build | 2026-12-05 | PR #8 CI | Not on `main` | Trading tested OK |
 | colonyminds | 0.0.1-design | 2026-12-05 | run 47508542570 (be9a265) | No: `main` adds the switch-off when Colony Relations is loaded | No |
 | colonyrelations | 0.4.0-phase4 | 2026-12-05 | run 47614313586 (6b19fe3) | No: `main` is 0.5.0-unfree (0.4.1 keys: Talk on mouse 4, Journal on Shift+Left Alt; 0.5.0 romance veto for Colony Nations captives) | Not on 0.4.0 |
-| colonynations | 0.36.0-power4 | 2026-12-07 ~01:47 UTC (backup `colonynations-update-20261206-1840`: full `saves\TEST`, the 0.6.1 jar, the instance's `config\colonynations-server.toml` and its .bak files) | `main` CI run 47730345096 (jar 1,593,690 bytes, SHA-256 EAB7379903657BC782A615D8B17C1475DBD509BC58A374FFC4E59038DAC1B40C) | No: `main` has 0.59.0-outposts2b4 (PR #80, merge 8368bfa); open PR #81 brings 0.61.0-outposts3a (CI pending). The first load converts TEST to save schema 2 (one-way). Server config: the instance's `config\colonynations-server.toml`, not `saves\TEST\serverconfig` | No |
+| colonynations | 0.36.0-power4 | 2026-12-07 ~01:47 UTC (backup `colonynations-update-20261206-1840`: full `saves\TEST`, the 0.6.1 jar, the instance's `config\colonynations-server.toml` and its .bak files) | `main` CI run 47730345096 (jar 1,593,690 bytes, SHA-256 EAB7379903657BC782A615D8B17C1475DBD509BC58A374FFC4E59038DAC1B40C) | No: `main` has 0.59.0-outposts2b4 (PR #80, merge 8368bfa); open PR #81 brings 0.62.0-outposts3a (CI pending). The first load converts TEST to save schema 2 (one-way). Server config: the instance's `config\colonynations-server.toml`, not `saves\TEST\serverconfig` | No |
 | colonyfreight | 0.6.0-phase6 | 2026-12-05 | run 47585802392 (59318bb) | Gameplay yes; `main` adds benchmark counters | No |
 
 ## Waiting on Scott

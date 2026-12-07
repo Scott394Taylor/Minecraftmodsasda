@@ -47,6 +47,8 @@ public final class ReligionRecord
         public int people;
         /** Counted from real citizens on the last run. */
         public boolean real;
+        /** Phase 3 (design 17): conversions at the last run, "from>to" -> people. */
+        public Map<String, Integer> converts = new LinkedHashMap<>();
     }
 
     public static final class State
@@ -96,6 +98,7 @@ public final class ReligionRecord
         {
             if (t.counts == null) t.counts = new LinkedHashMap<>();
             if (t.devotion == null) t.devotion = new LinkedHashMap<>();
+            if (t.converts == null) t.converts = new LinkedHashMap<>();
             t.counts.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue() <= 0);
             t.devotion.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue().isNaN());
         }

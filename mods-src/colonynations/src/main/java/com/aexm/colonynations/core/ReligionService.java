@@ -53,6 +53,7 @@ public final class ReligionService
     static void applySettings()
     {
         Religion.settings = NationsConfig.religionSettings();
+        com.aexm.colonynations.religion.Spread.settings = NationsConfig.spreadSettings();
     }
 
     static void onNewDay(final NationsService svc)
@@ -66,7 +67,7 @@ public final class ReligionService
         final WorldState state = svc.state();
         final Religion.Settings set = Religion.settings;
         final ReligionDay.Result r = ReligionDay.run(state, svc.content(), set, set.enabled() ? citizens(state) : Map.of(),
-            set.enabled() ? temples(state) : Map.of(), state.day);
+            set.enabled() ? temples(state) : Map.of(), borders(svc), state.day);
         ClergyLook.publish(priestBrothers(state));
         for (final ReligionDay.Change c : r.changes())
         {
@@ -109,6 +110,20 @@ public final class ReligionService
         return true;
     }
 
+    /**
+     * Phase 3 (design 7.1): whether two factions share a border, from Territory's adjacency (null while Territory or its
+     * adjacency is off, so only the radius counts).
+     */
+    static java.util.function.BiPredicate<String, String> borders(final NationsService svc)
+    {
+        if (!TerritoryAdjacency.enabled() || svc.territory() == null || svc.territory().adjacency() == null)
+        {
+            return null;
+        }
+        final java.util.Set<String> pairs = svc.territory().adjacency().allPairs().keySet();
+        return (a, b) -> pairs.contains(com.aexm.colonynations.territory.BorderDay.key(a, b));
+    }
+
     /** Free and captive citizens of every real colony Colony Nations knows, by settlement id. */
     static Map<String, List<ReligionDay.Citizen>> citizens(final WorldState state)
     {
@@ -139,8 +154,13 @@ public final class ReligionService
                 {
                     final String uuid = c.getUUID().toString();
                     final Tuple<String, String> parents = c.getParents();
+                    // Phase 3 (design 7.1): spouse and coworkers count in contact conversion. ICitizenData#getPartner()
+                    // (api/colony/ICitizenData.java:286) and #getWorkBuilding() (:60) at tag v1.21.1-1.1.1420.
+                    final ICitizenData partner = c.getPartner();
+                    final com.minecolonies.api.colony.buildings.IBuilding work = c.getWorkBuilding();
                     list.add(new ReligionDay.Citizen(uuid, c.getName(), c.isChild(), parents == null ? null : parents.getA(),
-                        parents == null ? null : parents.getB(), captives.containsKey(uuid), captives.get(uuid)));
+                        parents == null ? null : parents.getB(), captives.containsKey(uuid), captives.get(uuid),
+                        partner == null ? null : partner.getUUID().toString(), work == null ? null : work.getPosition().toShortString()));
                 }
                 out.put(s.id, list);
             }

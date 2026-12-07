@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.60.0-capitals2b (Capitals Phase 2 part 2, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 3a (0.61.0-outposts3a, PR #81, CI pending) | Spec 05 Phase 3b (effects), then 3c, 4, 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.61.0-religion3 (Religion Phase 3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 3a (0.62.0-outposts3a, PR #81, CI pending) | Spec 05 Phase 3b (effects), then 3c, 4, 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -362,7 +362,7 @@ check every addon still needs.
   (4,072). `WallRepairTest` 4; pure suite 628 of 628 (sandbox 2026-12-07); the build GameTest gains survey and repair
   stages. In-game check list for Scott in outposts design 18.1. D-O61 to D-O63, R-O42, R-O43. With it Phase 2b is
   complete.
-- Open: PR #81, Outposts Phase 3a (0.61.0-outposts3a, CI pending). Supply and isolation (outposts design 8.4): pure
+- Open: PR #81, Outposts Phase 3a (0.62.0-outposts3a, CI pending). Supply and isolation (outposts design 8.4): pure
   `outpost/Supply` runs the daily supply rule at dawn for every outpost; an outpost is cut off by the faction network or
   by 3 or more enemy chunks on the road to its parent; `OutpostCutOffEvent` when the state flips; a player faction's
   members are told. Supply line on the Government page and in `outpost info`. `SupplyTest` 5 (design 8.3 exactly); pure
@@ -458,7 +458,7 @@ check every addon still needs.
   Config `religion.customs`, `religion.yearDays`; `religion faction` prints the day's customs. Tests `CustomsTest` (9,
   conservation checked); Phase 1/2a tests run with customs off; GameTest `theDailyRunCountsARealColony` expects the
   customs' Stability and `B_customs`. New D-R31..D-R33, R-R27..R-R29.
-- Religion Phase 2b part 2 (0.52.0-religion2b2; religion design section 16): the D-R1 Mixin
+- Religion Phase 2b part 2 (0.52.0-religion2b2, PR #76 merged b06c3cd, CI green, 34/34 GameTests; religion design section 16): the D-R1 Mixin
   `mixin/citizen/CitizenAIServiceMixin` (config `colonynations.citizen.mixins.json`, not required; marker
   `ServiceKeeper.Hooked` tells whether it applied) adds `clergy/EntityAIService` (states `GO_TO_SERVICE`, `AT_SERVICE`;
   nearest temple level 1+, else Town Hall) and replaces MineColonies' WORK or IDLE choice when `core/ServiceKeeper.decide`
@@ -469,7 +469,18 @@ check every addon still needs.
   customs unpaid for them (D-R35). `temple_exemption` = levy x (1 - clergy/population) in `Institutions.power` (audit 62
   mechanic, 8 waits). Without the Mixin no service benefit (D-R36). `religion town` shows the service and attendance.
   Tests `ServicesTest` (6), pure suite 603/603; GameTest `ServiceGameTests` (batch `colonynations_service`, X 286000
-  Z 50000). New D-R34..D-R36, R-R30, R-R31. Next: Phase 3 (spread).
+  Z 50000). New D-R34..D-R36, R-R30, R-R31; R-R32 (a 10-hour festival kept the toolsandplanting farmer at the service all
+  day; that test pins its village to no services through `ServiceKeeper.testToday`).
+- Religion Phase 3 (0.61.0-religion3; religion design section 17): pure `religion/Spread`: p = min(1, base 0.01 x K x
+  (1 - d/100) x C x H x P), K = x_b u_b + border pull max over foreign factions of 0.5 u_b sigma e^(-dist/300) (within 600
+  blocks or a shared Territory border), policy P table, one draw over all targets; `simulated` (stochastic rounding per
+  pair, converts join at 30), `migrated` (hook in `faction/Network.migrate`, weighted draw). `ReligionDay.convertReal`:
+  free adults with a faith older than today roll `Religion.unit(uuid|convert|day)`; share weighs town 1, spouse 3
+  (`getPartner`), coworkers 1 (same `getWorkBuilding` position). `ReligionRecord.Town.converts`; config
+  `religion.conversion`, `conversionBase`, `conversionBorderRadius`, `conversionBorderDecay`; converts line in
+  `religion town`. Tests `ConversionTest` (8; spread 1.07 to 2.01 ms a day for 60 factions over three sandbox runs, budget 2 ms); GameTest `ConversionGameTests`
+  (batch `colonynations_conversion`, X 289000 Z 50000). D-R37, R-R33..R-R36. Next: Phase 4 (missions, congregations,
+  policies, conquest).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through
