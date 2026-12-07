@@ -40,6 +40,8 @@ public final class OutpostRulesDef
         public double base = 40;
         public double perChunk = 1.0;
         public double perOutpost = 20;
+        /** Emeralds an AI outpost costs a day (design 3.4; Phase 3a). Player outposts pay none until spec 06 (flagged). */
+        public double upkeep = 0.5;
     }
 
     /** People sent from the parent (spec: "a garrison and a builder, at minimum"); a simulated parent keeps parentKeeps. */
@@ -62,10 +64,31 @@ public final class OutpostRulesDef
         public double stone = 20;
     }
 
-    /** Supply (design section 8); Phase 1a uses only {@code start}: days of food the settlers bring. */
+    /**
+     * Supply (design section 8): {@code start} days of food the settlers bring (Phase 1a); the daily rule of 8.2 (Phase 3).
+     * All numbers are game balance (design 8.3).
+     */
     public static final class Supply
     {
         public double start = 5;
+        /** Days of food a connected outpost receives a day at connectivity 100 ({@code sendCap}). */
+        public double sendCap = 3;
+        /** Most days of food an outpost holds ({@code Fmax}). */
+        public double max = 10;
+        /** Morale lost a starving day. */
+        public double starveMorale = 5;
+        /** Morale lost a day while cut off but fed (the network's cutOffMorale for other settlements). */
+        public double cutOffMorale = 1;
+        /** Morale a fed, connected outpost moves toward, and by how much a day. */
+        public double moraleRest = 60;
+        public double moraleStep = 2;
+        /** Readiness lost a starving day, gained otherwise; never below {@code readinessMin}, never above 1. */
+        public double readinessStep = 0.1;
+        public double readinessMin = 0.3;
+        /** Chunks owned by an enemy at war on the straight line to the parent that cut an outpost off (design 8.1). */
+        public int enemyChunks = 3;
+        /** Morale under which a day counts toward surrender or abandonment (design 9.2; acted on in Phase 5a). */
+        public double lowMorale = 20;
     }
 
     /** DR = (wall[level] + tower x towers built + garrison x guards) x morale factor x readiness (design 7.8). */
@@ -138,6 +161,16 @@ public final class OutpostRulesDef
         if (treatiesAllow == null) treatiesAllow = new ArrayList<>();
         settlers.parentKeeps = Math.max(0, settlers.parentKeeps);
         supply.start = Math.max(0, supply.start);
+        supply.sendCap = Math.max(0, supply.sendCap);
+        supply.max = Math.max(1, supply.max);
+        supply.starveMorale = Math.max(0, supply.starveMorale);
+        supply.cutOffMorale = Math.max(0, supply.cutOffMorale);
+        supply.moraleRest = Math.max(0, Math.min(100, supply.moraleRest));
+        supply.moraleStep = Math.max(0, supply.moraleStep);
+        supply.readinessStep = Math.max(0, supply.readinessStep);
+        supply.readinessMin = Math.max(0, Math.min(1, supply.readinessMin));
+        supply.enemyChunks = Math.max(1, supply.enemyChunks);
+        supply.lowMorale = Math.max(0, Math.min(100, supply.lowMorale));
         wallCell = Math.max(4, Math.min(8, wallCell));
         towerSpacing = Math.max(1, towerSpacing);
         if (roadBlocks == null) roadBlocks = new ArrayList<>();

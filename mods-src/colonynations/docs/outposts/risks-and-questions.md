@@ -261,6 +261,33 @@ over any `#minecraft:dirt` block counts as standing; R-O41).
 R-O39 (no real builder in CI) is still open: it is on the in-game check list (design 18.1). R-O35 and R-O36 stay
 "partly" (GameTests load and paste; Scott has not seen them in game).
 
+PR #80 merged 2026-12-07 (merge 8368bfa), CI green, 36 of 36 GameTests.
+
+## Phase 3a readings and defaults (ours, flagged)
+
+- **D-O64 Phase 3 split in three.** 3a: supply and isolation (design 8.1, 8.2, `OutpostCutOffEvent`, GameTest "the
+  supply cut-off triggers decline", worked example 8.3 as a unit test). 3b: effects 10.1 to 10.3 and 10.5 (influence
+  source, outposts in `ThreatDay` offense and `TerritoryAdjacency` proximity, staging, panel statistic; unit test of
+  10.2). 3c: Outpost window, Faction panel type and icon, schematic map marker, payload GameTest, and the deferred "one
+  person from the parent per empty job" (design 6 step 3). Siege objectives (8.1 rule 3) and surrender and abandonment
+  (9.2) belong to Phase 5a. A reading. Roadmap.
+- **D-O65 Enemy chunks on the road.** The count includes both end chunks (an enemy holding the outpost's or the
+  parent's own chunk holds the road's ends). It is counted only while the owner is at war and the territory module is
+  on, and only along the straight chunk line (no road following). A reading. Design 8.1, 8.4.
+- **D-O66 A new record's supply.** A record that never ran starts with `supply.start` 5 days of food (the settlers'
+  own), the settlement's morale (else 60) and full readiness. Default, game balance. Design 8.4.
+- **D-O67 The garrison's own numbers.** The garrison's morale and readiness (`OutpostRecord`) are Colony Nations' own
+  numbers, separate from `Settlement.morale`. The faction network no longer lowers an outpost's settlement morale; the
+  defense rating reads the garrison's. MineColonies happiness and a real colony's food never change (D-O16 unchanged).
+  Design 8.2, 8.4.
+- **D-O68 Players are told.** Members of a player faction are told when an outpost is cut off or reconnected, and on
+  the first day its garrison morale falls below 20. Player outposts never surrender (`playerSurrender` false, design
+  8.2). Design 8.4.
+- **D-O69 Upkeep with supply.** An AI outpost's upkeep (0.5 emeralds a day, design 3.4) is paid at dawn after the supply
+  rule through `Treasury.upkeep` (`Category.OUTPOST`), so unpaid upkeep becomes arrears toward the faction's bankruptcy
+  (spec 06) as well as -1 garrison morale a day; `unpaidDays` counts the days for Phase 5a's abandonment. Player outposts
+  pay none until spec 06 gives player factions a treasury (as design 3.4 already flags). Design 3.4, 8.4.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -406,6 +433,11 @@ R-O39 (no real builder in CI) is still open: it is on the in-game check list (de
   already in place (`UNVERIFIED`; the in-game check list asks Scott to watch it, design 18.1 step 5). Design 7.9.
 - **R-O43 Simulated pieces of a player's outpost.** Pieces of a player's outpost made by the simulation before 3b (none
   expected: player outposts never had simulated pieces) would now get builder orders instead of pastes. Design 7.6.
+- **R-O44 Enemy-chunk path untested on a server.** The GameTest forces the cut through `OutpostService.testCutOff`; the
+  enemy-chunk path (war plus territory owners on the road) is covered only by `SupplyTest`, not on a real server.
+  Design 8.4.
+- **R-O45 Free supplies from a real parent.** A real parent colony pays no food (D-O16), so a player's connected
+  outpost gains stores for free while C > 33.3. Balance to review with the Logistics module. Design 8.2.
 
 ## `UNVERIFIED` items
 

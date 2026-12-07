@@ -630,7 +630,7 @@ paths:
   (carry at materialization, "estimate_kept"). R-O37 resolved by D-O60; R-O35, R-O36 partly (GameTest loads and pastes,
   unseen by Scott in game); R-O39 (no real builder in CI), R-O40 (pastes in view), R-O41 (blocks only, not states). Part
   3b: repair action, `outpost wall <id> raise|repair`, in-game check list (R-O39).
-- Outposts Phase 2b part 3b (0.59.0-outposts2b4, PR #80, CI pending; 0.57.0 and 0.58.0 left free for Capitals PR #77
+- Outposts Phase 2b part 3b (0.59.0-outposts2b4, PR #80, merged 2026-12-07 (merge 8368bfa), CI green, 36 of 36 GameTests; 0.57.0 and 0.58.0 left free for Capitals PR #77
   and Religion PR #78): wall checks and repair; as-built notes in outposts design 2.2, 7.6 to 7.9, 13, 14, 17, 18 (18.1
   in-game check list for Scott). Pure `outpost/wall/WallRepair` (`toCheck(p, skip)` = cells with placed > 0 in build
   order except the work order's cell; `standing`; `damage(p, i)` sets placed 0, built kept, true when it stood).
@@ -659,7 +659,45 @@ paths:
   damage not read into the rating). R-O42 (repair may rebuild the whole piece, `UNVERIFIED`, on the check list), R-O43
   (simulated pieces of a player outpost would get builder orders; none expected). R-O39 open (check list); R-O35, R-O36
   partly. Phase 2b is complete with it. `WorkOrderDecoration` is now listed in `docs/00-ground-truth.md` section 7.
-- Next in this thread: Outposts Phase 3 (supply and isolation, design 8), then Phases 4, 5a and 5b
+- Outposts Phase 3a (0.64.0-outposts3a, PR #81, CI pending; branch `claude/project-thread-y3grm8`, commit cc30a6a on
+  main 8368bfa, merged with main 636268b; renumbered to 0.64.0: Capitals PR #77 took 0.60.0, Religion PR #78 0.61.0, Capitals PR #82 0.62.0, Religion PR #83 0.63.0): supply and
+  isolation; as-built notes in outposts design 8.4 and 15. Roadmap row 3 split into 3a, 3b (effects 10.1 to 10.3 and
+  10.5), 3c (window, panel type and icon, map marker, payload GameTest, design 6 step 3) (D-O64); siege objectives (8.1
+  rule 3), surrender and abandonment (9.2) belong to 5a. Pure `outpost/Supply` (record `Day(cutOff, changed, starving,
+  sent, parentFood)`, interface `Owners`; `enemyChunks` on `TerritoryInputs.line`, both end chunks, keys via
+  `Grid.x`/`Grid.z`; `cutOff` = network cut or enemy chunks >= 3; `start`: supplyDays 5, morale = settlement morale if
+  > 0 (0..100) else 60, readiness 1; `day` = design 8.2: C < 0 read as 100, sent = cut or no parent ? 0 : 3 x C / 100,
+  simulated parent caps it by max(0, food - population x 1.0) / (max(1, outpost population) x 1.0) and pays sent x
+  outpost population x 1.0, real parent nothing (D-O16); starving = F < 1 and sent < 1; F' = clamp(F + sent - 1, 0,
+  10); morale -5 starving, else -1 cut off, else 2 toward 60; readiness -0.1 starving (min 0.3) else +0.1 (max 1);
+  `lowMoraleDays` below 20 in a row; `cutOffDays` 0 when connected; rounded to 2 places). `OutpostRulesDef.Supply`
+  (start 5, sendCap 3, max 10, starveMorale 5, cutOffMorale 1, moraleRest 60, moraleStep 2, readinessStep 0.1,
+  readinessMin 0.3, enemyChunks 3, lowMorale 20; clamped in repair) in `outpost_rules/default.json` from
+  `tools/textgen/outposts.py`, schema updated. `OutpostService.onNewDay`: after `Outposts.refresh`, `supplyDay` for
+  every outpost not a RUIN with a record and a faction not ended; parentSimulated = `WorldSim.simulated(parent,
+  svc.isAwake(parent.id))`; network cut = `Settlement.cutOff` (dawn order factions -> governments -> religion -> power
+  -> `OutpostService` -> `OutpostWallWorks`); enemy chunks only with territory on, owner at war (`Wars.atWar`), parent
+  in the same dimension and an engine. On a flip: `api/event/OutpostCutOffEvent(settlementId, factionId, cutOff,
+  enemyChunks)`, log "[colonynations] outpost <name>: cut off|reconnected (enemy chunks on the road N, stores D days)",
+  online members of a PLAYER faction told (`colonynations.outpost.supply.cut_off` / `.reconnected`); first day below
+  20: `.low_morale`. `faction/Network` no longer lowers an outpost's `Settlement.morale` by cutOffMorale.
+  `WallDay.rate` reads `OutpostRecord.morale` when >= 0, else `Settlement.morale` (8.3: DR 8.25 at 65). Government page
+  outpost rows and `/colonynations outpost info <id>`: "Supply: food for F days, garrison morale M, readiness R;
+  <state>" (`colonynations.gov.outposts.supply`, `colonynations.command.outpost.supply`; state `.state_cut` warning or
+  `.state_connected`), once `supplyDays` >= 0. 7 lang keys (4,079). `OutpostRecord` supply fields exist since 1a
+  (record version 1, schema 2). GameTest hook `OutpostService.testCutOff` (static volatile Set<String>, null in play).
+  `SupplyTest` (6, 6 of 6 with upkeep; design 8.3 exactly); pure suite 633 of 633 (sandbox 2026-12-07). GameTest
+  `OutpostSupplyGameTests#theSupplyCutOffTriggersDecline` (batch `colonynations_outpostsupply`, X 340000 Z 80000,
+  timeout 200; AI faction "cns_ai", simulated capital 400 blocks east, simulated outpost F 6, morale 65; cut by
+  `testCutOff`: days 1-6 stores 5..0, morale 64..59, one event; days 7-10 morale 54..39, readiness 0.9..0.6; restored:
+  second event, morale 41, readiness 0.7, the capital's food fell by at least sent x 4). D-O65 (enemy chunks: both
+  ends, only at war with territory on, straight line), D-O66 (new record: 5 days, morale, readiness 1), D-O67
+  (garrison's own morale and readiness; network no longer lowers it; rating reads it), D-O68 (players told; player
+  outposts never surrender). R-O44 (enemy-chunk path only unit-tested), R-O45 (a real parent pays no food: free stores
+  while C > 33.3; balance with Logistics). D-O69: AI outposts pay upkeep `cost.upkeep` 0.5 a day after the supply rule
+  through `Treasury.upkeep` (`Category.OUTPOST`, arrears toward bankruptcy); an unpaid day costs 1 garrison morale and
+  counts in `OutpostRecord.unpaidDays` (abandonment after 30 is Phase 5a); `SupplyTest` 6 of 6.
+- Next in this thread: Outposts Phase 3b (effects, design 10.1 to 10.3 and 10.5), then 3c, 4, 5a and 5b
   (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): from now on no thread reserves version
   numbers; each PR takes the next free minor on `main` when it merges `main` before its final CI.

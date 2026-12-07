@@ -2,7 +2,8 @@
   "cost": {
     "base": 40,
     "perChunk": 1.0,
-    "perOutpost": 20
+    "perOutpost": 20,
+    "upkeep": 0.5
   },
   "settlers": {
     "garrison": 2,
@@ -14,7 +15,17 @@
     "stone": 20
   },
   "supply": {
-    "start": 5
+    "start": 5,
+    "sendCap": 3,
+    "max": 10,
+    "starveMorale": 5,
+    "cutOffMorale": 1,
+    "moraleRest": 60,
+    "moraleStep": 2,
+    "readinessStep": 0.1,
+    "readinessMin": 0.3,
+    "enemyChunks": 3,
+    "lowMorale": 20
   },
   "treatiesAllow": [
     "alliance",
