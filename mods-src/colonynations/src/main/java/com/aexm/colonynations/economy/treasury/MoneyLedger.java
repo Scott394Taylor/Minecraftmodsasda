@@ -50,6 +50,8 @@ public final class MoneyLedger
                 yield s == null ? 0 : Math.max(0, Market.purse(s, day));
             }
             case WORLD -> Double.POSITIVE_INFINITY;
+            case HOUSEHOLD -> Math.max(0, record(state).households.getOrDefault(a.id(), 0.0));
+            case PAYROLL -> Math.max(0, record(state).payroll.getOrDefault(a.id(), 0.0));
         };
     }
 
@@ -153,6 +155,22 @@ public final class MoneyLedger
         }
     }
 
+    /**
+     * Money already taken out of balances that no longer exist (the purses and payroll of a settlement that is gone):
+     * booked as destroyed under ATTRITION so the identity still holds.
+     */
+    public static void passThroughGone(final WorldState state, final double amount, final long day)
+    {
+        final double amt = MathUtil.round2(amount);
+        if (amt > 0)
+        {
+            final EconomyRecord rec = record(state);
+            rec.destroyed.merge(Category.ATTRITION.id(), amt, Double::sum);
+            rec.log.add(new MoneyEntry(day, "gone", Account.WORLD.key(), amt, Category.ATTRITION.id(), "settlement gone"));
+            trim(rec);
+        }
+    }
+
     /** The faction whose funds an account belongs to: its treasury, or an AI faction's capital purse; else null. */
     public static String fundsOwner(final WorldState state, final Account a)
     {
@@ -164,7 +182,7 @@ public final class MoneyLedger
                 final Nation n = s == null || s.playerOwned ? null : state.nation(s.nation);
                 yield n != null && a.id().equals(n.capital) ? n.id : null;
             }
-            case WORLD -> null;
+            case WORLD, HOUSEHOLD, PAYROLL -> null;
         };
     }
 
@@ -189,6 +207,10 @@ public final class MoneyLedger
                 final Settlement s = state.settlement(a.id());
                 yield s == null ? null : s.nation;
             }
+            case HOUSEHOLD, PAYROLL -> {
+                final Settlement s = state.settlement(a.settlementId());
+                yield s == null ? null : s.nation;
+            }
             case WORLD -> null;
         };
     }
@@ -200,6 +222,7 @@ public final class MoneyLedger
             case FACTION -> state.nation(a.id()) != null;
             case TOWN -> state.settlement(a.id()) != null;
             case WORLD -> true;
+            case HOUSEHOLD, PAYROLL -> state.settlement(a.settlementId()) != null;
         };
     }
 
@@ -218,6 +241,21 @@ public final class MoneyLedger
             }
             case WORLD -> {
             }
+            case HOUSEHOLD -> put(record(state).households, a.id(), delta);
+            case PAYROLL -> put(record(state).payroll, a.id(), delta);
+        }
+    }
+
+    private static void put(final java.util.Map<String, Double> m, final String id, final double delta)
+    {
+        final double v = MathUtil.round2(Math.max(0, m.getOrDefault(id, 0.0)) + delta);
+        if (v <= 0)
+        {
+            m.remove(id);
+        }
+        else
+        {
+            m.put(id, v);
         }
     }
 

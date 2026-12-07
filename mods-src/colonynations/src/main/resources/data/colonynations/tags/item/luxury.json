@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cake",
+    "minecraft:cookie",
+    "minecraft:pumpkin_pie",
+    "minecraft:honey_bottle",
+    "#minecraft:candles",
+    "minecraft:painting",
+    "minecraft:flower_pot",
+    "minecraft:book"
+  ]
+}

@@ -52,6 +52,8 @@ public final class EconomyDay
         }
         final double booked = bookAccruals(state, day);
         payOutOldTreasuries(state, day);
+        // Phase 3b (design 10.2): purses and payroll of settlements that are gone leave the economy.
+        com.aexm.colonynations.economy.citizen.CitizenTrade.dropGone(state, day);
         final List<String> off = Bankruptcy.dawn(state, day);
         if (rec.baseline < 0)
         {
