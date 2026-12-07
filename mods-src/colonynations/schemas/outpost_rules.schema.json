@@ -12,7 +12,8 @@
       "properties": {
         "base": {"type": "number", "minimum": 0},
         "perChunk": {"type": "number", "minimum": 0},
-        "perOutpost": {"type": "number", "minimum": 0}
+        "perOutpost": {"type": "number", "minimum": 0},
+        "upkeep": {"type": "number", "minimum": 0}
       }
     },
     "settlers": {

@@ -6,7 +6,9 @@ import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.OutpostService;
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.CultureDef;
+import com.aexm.colonynations.economy.treasury.Category;
 import com.aexm.colonynations.government.Governments;
+import com.aexm.colonynations.government.Treasury;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.outpost.OutpostRecord;
 import com.aexm.colonynations.outpost.Outposts;
@@ -176,6 +178,8 @@ public final class OutpostSupplyGameTests
             r.morale = 65;
             r.readiness = 1;
             state.outposts.put(o.id, r);
+            // The outpost's upkeep (design 3.4, 0.5 a day) is paid, so unpaid days never lower the garrison's morale here.
+            Treasury.income(state, ai, 100, state.day, Category.ADMIN);
 
             // 1. Cut off: stores 5 .. 0, morale 64 .. 59, the capital pays nothing.
             OutpostService.testCutOff = Set.of(OUTPOST);
@@ -214,6 +218,7 @@ public final class OutpostSupplyGameTests
             near(0.7, r.readiness, "readiness on day 11");
             check(before - capital.stock(Resource.FOOD) >= sent * o.population - 1e-6, "the simulated capital paid "
                 + (before - capital.stock(Resource.FOOD)) + " food, expected at least " + sent * o.population);
+            check(r.unpaidDays == 0, "upkeep unpaid on " + r.unpaidDays + " days");
             note("reconnected: connectivity " + o.connectivity + ", stores " + r.supplyDays + ", morale " + r.morale + ", capital food "
                 + before + " -> " + capital.stock(Resource.FOOD));
         }

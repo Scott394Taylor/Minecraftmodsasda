@@ -66,6 +66,23 @@ public final class Supply
         return n;
     }
 
+    /**
+     * Design 3.4: after the day's supply, an AI outpost's upkeep. {@code paid} below {@code due} lowers the garrison's
+     * morale by {@code cutOffMorale} (1) and counts an unpaid day; a fully paid day resets the count.
+     */
+    public static void upkeep(final OutpostRulesDef.Supply rules, final OutpostRecord r, final double due, final double paid)
+    {
+        if (due > 0 && paid + 1e-9 < due)
+        {
+            r.morale = MathUtil.round2(Math.max(0, r.morale - rules.cutOffMorale));
+            r.unpaidDays++;
+        }
+        else
+        {
+            r.unpaidDays = 0;
+        }
+    }
+
     /** Design 8.1 (siege objectives join in Phase 5a). */
     public static boolean cutOff(final OutpostRulesDef.Supply rules, final boolean networkCut, final int enemyChunks)
     {

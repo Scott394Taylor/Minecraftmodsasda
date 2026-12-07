@@ -40,6 +40,8 @@ public final class OutpostRulesDef
         public double base = 40;
         public double perChunk = 1.0;
         public double perOutpost = 20;
+        /** Emeralds an AI outpost costs a day (design 3.4; Phase 3a). Player outposts pay none until spec 06 (flagged). */
+        public double upkeep = 0.5;
     }
 
     /** People sent from the parent (spec: "a garrison and a builder, at minimum"); a simulated parent keeps parentKeeps. */

@@ -9,7 +9,7 @@ import os
 
 # Phase 1a uses cost, settlers, materials and supply.start; later phases add their sections (design section 14).
 OUTPOST_RULES = {
-    "cost": {"base": 40, "perChunk": 1.0, "perOutpost": 20},
+    "cost": {"base": 40, "perChunk": 1.0, "perOutpost": 20, "upkeep": 0.5},
     # Spec 05 section 4.1: "a garrison and a builder, at minimum". parentKeeps: a simulated parent keeps 5 people.
     "settlers": {"garrison": 2, "builder": 1, "parentKeeps": 5},
     "materials": {"wood": 30, "stone": 20},

@@ -60,6 +60,8 @@ public final class OutpostRecord
     /** Cut off as design 8.1 defines it (Phase 3). */
     public boolean cutOff;
     public int cutOffDays;
+    /** Phase 3a (design 3.4): days in a row the AI faction could not pay the outpost's whole upkeep (abandonment is Phase 5a). */
+    public int unpaidDays;
     /** Faction it was taken from (Phase 5a), or null. */
     public String capturedFrom;
     /** Charter progress (design 9.4; Phase 5a): day the road was found (-1 none), days held since, emeralds paid. */

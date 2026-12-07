@@ -215,6 +215,11 @@ outpost's morale by 1 a day. Player outposts pay no emerald upkeep until spec 06
 **Phase 1a as built:** the founding cost, settlers and materials as above, for AI factions only (D-O30). The upkeep of
 0.5 emeralds a day is not built yet: unpaid upkeep lowers the outpost's morale, so it comes with supply in Phase 3.
 
+**Phase 3a as built:** each dawn, after the supply rule, an AI faction pays each outpost's upkeep (`outpost_rules`
+`cost.upkeep` 0.5) through `Treasury.upkeep` under `Category.OUTPOST`, so what it cannot pay is booked as arrears toward
+bankruptcy (spec 06). A day not fully paid lowers the garrison's morale by 1 (`supply.cutOffMorale`) and counts in
+`OutpostRecord.unpaidDays` (reset by a paid day); abandonment after 30 unpaid days (section 9) is Phase 5a (D-O69).
+
 ### 3.5 Player flow (the charter)
 
 1. On the Government bookmark (spec 01), a Sovereign or Lord opens the Outposts page and presses "Found outpost here"
@@ -906,6 +911,53 @@ starves. If the road is restored on day 10 with C = 74 (a parent capital 22 chun
 day 12 F = 2.44, morale 43, readiness 0.8; full readiness on day 14. The numbers are game balance; the decline, surrender and abandonment are game
 rules (Historical Basis section 18: no source read describes how any outpost was supplied or why it fell).
 
+### 8.4 As built (Phase 3a)
+
+Phase 3a builds 8.1 rules 1 and 2 and the daily rule 8.2 (D-O64). Siege objectives (8.1 rule 3) and surrender and
+abandonment (9.2) belong to Phase 5a.
+
+- Pure `outpost/Supply`. `enemyChunks(s, parent, owners, enemy)` counts the chunks on `TerritoryInputs.line` from the
+  outpost's chunk to the parent's chunk, both end chunks included, whose owner the predicate accepts (D-O65).
+  `cutOff(rules, networkCut, enemyChunks)` = network cut, or `enemyChunks` >= `supply.enemyChunks` (3). `start`: a
+  record that never ran gets 5 days of food, the settlement's morale if above 0 (else 60) and readiness 1 (D-O66).
+  `day` is 8.2: C below 0 (not measured) reads as 100; `sent` = 0 when cut off or without a parent, else 3 x C / 100;
+  a simulated parent caps `sent` by its spare food, max(0, food - population x 1.0) / (max(1, outpost population) x
+  1.0), and pays `sent` x outpost population x 1.0 (`EconomyRules.FOOD_PER_CITIZEN`); a real parent pays nothing (D-O16). `lowMoraleDays`
+  counts days in a row below 20; `cutOffDays` is 0 while connected. Values are rounded to 2 places.
+- Data: `outpost_rules` gains `supply` {`start` 5, `sendCap` 3, `max` 10, `starveMorale` 5, `cutOffMorale` 1,
+  `moraleRest` 60, `moraleStep` 2, `readinessStep` 0.1, `readinessMin` 0.3, `enemyChunks` 3, `lowMorale` 20}
+  (`OutpostRulesDef.Supply`, clamped in repair; schema and `tools/textgen/outposts.py` updated). All game balance.
+- Wiring: `OutpostService.onNewDay` runs the supply day after `Outposts.refresh`, when outposts are enabled, for every
+  outpost that is not a RUIN, has a record and a faction that has not ended. Dawn order in `NationsService.newDay`:
+  factions (the network sets `Settlement.cutOff` and `connectivity`), governments, religion, power, `OutpostService`,
+  `OutpostWallWorks`. Enemy chunks are counted only when the territory module is on, the owner is at war, the parent is
+  in the same dimension and a territory engine exists; a chunk counts when its owner is not the outpost's faction and
+  is at war with it.
+- Event: when the cut-off state flips, `OutpostCutOffEvent` (settlementId, factionId, cutOff, enemyChunks) is posted on
+  the NeoForge bus, with the log line "[colonynations] outpost <name>: cut off|reconnected (enemy chunks on the road N,
+  stores D days)". Online members of a player faction are told (`colonynations.outpost.supply.cut_off`,
+  `.reconnected`), and on the first day the garrison's morale is below 20 (`.low_morale`) (D-O68).
+- Network: `faction/Network` no longer lowers an outpost's `Settlement.morale` by `cutOffMorale`; the supply rule
+  applies instead, so the cut is not counted twice (D-O67).
+- `WallDay.rate`: the defense rating reads the garrison's morale (`OutpostRecord.morale`) when it is 0 or more, else
+  `Settlement.morale`. This matches the 8.3 table (DR 8.25 at morale 65).
+- UI: the Government page's outpost rows and `/colonynations outpost info <id>` show "Supply: food for F days, garrison
+  morale M, readiness R; <state>", the state being "cut off for N days, no supplies get through" (a warning) or
+  "supplies get through (connectivity C)", once the rule has run (`supplyDays` >= 0). 7 new lang keys (4,079).
+- Save: the `OutpostRecord` fields (`supplyDays`, `morale`, `readiness`, `lowMoraleDays`, `cutOff`, `cutOffDays`) exist
+  since Phase 1a; record version 1, schema 2 unchanged.
+- Upkeep: after the supply rule, AI outposts pay `cost.upkeep` (0.5) a day through `Treasury.upkeep`
+  (`Category.OUTPOST`); a day not fully paid lowers the garrison's morale by 1 and counts in `unpaidDays` (`Supply.upkeep`;
+  3.4, D-O69).
+- GameTest hook: `OutpostService.testCutOff` (static volatile set of settlement ids treated as cut off; null in play).
+- Tests: `SupplyTest` (6, 6 of 6, with `unpaidUpkeepLowersMoraleAndCountsDays`) reproduces 8.3 exactly (`workedExample`), plus a fed connected outpost drifting to
+  rest with capped stores, a new record starting with the settlers' food, a simulated parent paying what it can spare,
+  and enemy chunks on the road cutting the outpost off. Pure suite 633 of 633 (sandbox 2026-12-07). GameTest
+  `OutpostSupplyGameTests#theSupplyCutOffTriggersDecline` (batch `colonynations_outpostsupply`, X 340000 Z 80000,
+  timeout 200 ticks): an AI outpost forced cut off through `testCutOff` follows 8.3 to day 10 with one event, then
+  reconnects with a second event and draws food from its simulated capital. The enemy-chunk path is unit-tested only
+  (R-O44).
+
 ## 9. Capture, surrender, abandonment, charter (spec 4.4)
 
 ### 9.1 Capture
@@ -1328,6 +1380,9 @@ NeoForge events in `api/event`, posted on the NeoForge bus like the existing `Na
 `isOutpost(settlementId)`. Founding posts `OutpostFoundedEvent` (settlementId, factionId, parentId). Not yet:
 `outpostsNear` (Phase 3), the register methods (Phase 5b) and the other four events.
 
+**Phase 3a as built:** `OutpostCutOffEvent` is posted when an outpost's cut-off state flips (8.4). It carries
+settlementId, factionId, `cutOff` and `enemyChunks` (the enemy chunks on the road that day).
+
 **Phase 1b part 1 as built:** `outpost(id).countedHuts` is now `Outposts.huts(state, s)`: the record's `realHuts` for a
 REAL outpost that was counted (the real count), else the simulated building list. `OutpostRecord` gains `realHuts` (-1
 = not counted) and `placeHutsOff` (a list of rank ids); `repair()` fixes null or negative values. The record's VERSION
@@ -1462,7 +1517,7 @@ check finds 1 damaged piece (the gate: built 1, placed 0; the second piece built
 is a repair order for the gate at its anchor, level 1. After the paste and the order's removal the gate is placed again
 and nothing waits. Then the simulated-piece paste (AUTOPASTE) runs through the GameTest hook `testPasteFor` (static
 volatile String, null in play), which pastes a player outpost's waiting pieces as an AI outpost's. Hook
-`repairedCount()`. A real builder is still not in CI (R-O39). PR #80, CI pending.
+`repairedCount()`. A real builder is still not in CI (R-O39). PR #80 merged (merge 8368bfa), CI green, 36 of 36 GameTests.
 
 ### 18.1 In-game checks for Scott (Phase 2b)
 

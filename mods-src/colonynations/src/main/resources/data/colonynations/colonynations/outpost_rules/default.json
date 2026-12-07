@@ -2,7 +2,8 @@
   "cost": {
     "base": 40,
     "perChunk": 1.0,
-    "perOutpost": 20
+    "perOutpost": 20,
+    "upkeep": 0.5
   },
   "settlers": {
     "garrison": 2,

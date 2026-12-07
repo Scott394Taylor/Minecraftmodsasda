@@ -3,6 +3,8 @@ package com.aexm.colonynations.core;
 import com.aexm.colonynations.api.event.OutpostCutOffEvent;
 import com.aexm.colonynations.api.event.OutpostFoundedEvent;
 import com.aexm.colonynations.data.OutpostRulesDef;
+import com.aexm.colonynations.economy.treasury.Category;
+import com.aexm.colonynations.government.Treasury;
 import com.aexm.colonynations.outpost.OutpostRecord;
 import com.aexm.colonynations.outpost.Supply;
 import com.aexm.colonynations.persist.WorldState;
@@ -110,6 +112,12 @@ public final class OutpostService
             final boolean cut = Supply.cutOff(rules, s.cutOff || (forced != null && forced.contains(s.id)), enemy);
             final boolean parentSimulated = parent != null && WorldSim.simulated(parent, svc.isAwake(parent.id));
             final Supply.Day d = Supply.day(rules, s, r, parent, parentSimulated, cut, s.connectivity);
+            if (n.isAi())
+            {
+                // Design 3.4: an AI outpost's upkeep through the logged treasury (arrears count toward bankruptcy).
+                final double due = svc.content().outpostRules().cost.upkeep;
+                Supply.upkeep(rules, r, due, due > 0 ? Treasury.upkeep(state, n, due, state.day, Category.OUTPOST) : 0);
+            }
             any = true;
             if (d.changed())
             {

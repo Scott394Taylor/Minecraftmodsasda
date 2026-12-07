@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.56.0-outposts2b3 (Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 2b part 3b (0.59.0-outposts2b4, PR #80, CI pending) | Spec 05 Phase 3 (supply and isolation), then 4, 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.59.0-outposts2b4 (Outposts Phase 2b part 3b, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 3a (0.60.0-outposts3a, PR #81, CI pending) | Spec 05 Phase 3b (effects), then 3c, 4, 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -353,7 +353,7 @@ check every addon still needs.
   outpost's rating enters `Settlement.defense` via `WarService.syncPlayerColonies`. `WallPlaceTest` 5, `WallRaiseTest` 2;
   pure suite passed with 0 failures (sandbox, rerun after the `KEPT` change); GameTests `OutpostWallBuildGameTests` (2).
   D-O57 to D-O60, R-O39 to R-O41; R-O37 resolved.
-- Open: PR #80, Outposts Phase 2b part 3b (0.59.0-outposts2b4, CI pending; 0.57.0 and 0.58.0 left free for Capitals PR
+- Merged: PR #80, Outposts Phase 2b part 3b (0.59.0-outposts2b4, merge 8368bfa, 2026-12-07, CI green, 36 of 36 GameTests; 0.57.0 and 0.58.0 left free for Capitals PR
   #77 and Religion PR #78). Wall checks and repair (outposts design 7.9): pure `outpost/wall/WallRepair`; a check reads
   each standing piece's blueprint again with the 90% rule and marks damaged pieces (placed 0, built kept, so level and
   rating do not drop). A player's outpost: "Check wall" on the Government page (Sovereign or Lord, no fee), then builder
@@ -362,10 +362,16 @@ check every addon still needs.
   (4,072). `WallRepairTest` 4; pure suite 628 of 628 (sandbox 2026-12-07); the build GameTest gains survey and repair
   stages. In-game check list for Scott in outposts design 18.1. D-O61 to D-O63, R-O42, R-O43. With it Phase 2b is
   complete.
+- Open: PR #81, Outposts Phase 3a (0.60.0-outposts3a, CI pending). Supply and isolation (outposts design 8.4): pure
+  `outpost/Supply` runs the daily supply rule at dawn for every outpost; an outpost is cut off by the faction network or
+  by 3 or more enemy chunks on the road to its parent; `OutpostCutOffEvent` when the state flips; a player faction's
+  members are told. Supply line on the Government page and in `outpost info`. `SupplyTest` 5 (design 8.3 exactly); pure
+  suite 633 of 633 (sandbox 2026-12-07); GameTest `OutpostSupplyGameTests#theSupplyCutOffTriggersDecline`. Roadmap row 3
+  split into 3a, 3b, 3c (D-O64). D-O64 to D-O68, R-O44, R-O45.
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): no thread reserves version numbers any more;
   each PR takes the next free minor on `main` when it merges `main` before its final CI.
 - Next in this thread ("Build faction government modules", branch `claude/project-thread-y3grm8`): spec 05 Outposts
-  Phase 3 (supply and isolation), then Phases 4, 5a and 5b. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the
+  Phase 3b (effects), then 3c, 4, 5a and 5b. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the
   repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread
   "Build Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package

@@ -166,6 +166,22 @@ public class SupplyTest
     }
 
     @Test
+    public void unpaidUpkeepLowersMoraleAndCountsDays()
+    {
+        final OutpostRecord r = new OutpostRecord();
+        r.morale = 60;
+        Supply.upkeep(RULES, r, 0.5, 0.2);
+        Supply.upkeep(RULES, r, 0.5, 0);
+        assertEquals(58, r.morale, 1e-9, "-1 a day unpaid (design 3.4)");
+        assertEquals(2, r.unpaidDays);
+        Supply.upkeep(RULES, r, 0.5, 0.5);
+        assertEquals(58, r.morale, 1e-9);
+        assertEquals(0, r.unpaidDays, "a paid day resets the count");
+        Supply.upkeep(RULES, r, 0, 0);
+        assertEquals(0, r.unpaidDays, "no upkeep due, nothing unpaid");
+    }
+
+    @Test
     public void enemyChunksOnTheRoadCutTheOutpostOff()
     {
         final Settlement s = outpost();
