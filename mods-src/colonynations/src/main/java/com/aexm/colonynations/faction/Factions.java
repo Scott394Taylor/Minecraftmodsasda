@@ -601,11 +601,18 @@ public final class Factions
             }
             final Settlement cap = state.settlement(n.capital);
             final boolean held = cap != null && n.settlements.contains(cap.id) && cap.state != SettlementState.RUIN && n.id.equals(cap.nation);
-            if (held)
+            // Capitals (spec 08, docs/capitals/design.md 4.2): a capital an enemy occupies in a running war is lost
+            // ("captured"), but only to a settlement of the faction that is not occupied itself; false with the module off.
+            final boolean occupied = held && com.aexm.colonynations.capital.Capitals.lostToOccupation(state, cap);
+            if (held && !occupied)
             {
                 continue;
             }
             final Settlement next = nextCapital(state, n, cap);
+            if (occupied && (next == null || com.aexm.colonynations.capital.Capitals.lostToOccupation(state, next)))
+            {
+                continue;
+            }
             if (next == null)
             {
                 end(n, day, changes);
@@ -624,7 +631,8 @@ public final class Factions
      * connectivity (spec 02's network, last measured; -1 = never measured ranks lowest), then the shortest cost distance
      * to the old capital (computed only for candidates still tied; {@code Capitals.costDistance}, straight chunks x the
      * cheapest terrain cost as fallback), then the oldest settlement, then id. Outposts (spec 05) are passed over while
-     * the faction still holds a full settlement (docs/outposts/design.md section 10.5, D-O19).
+     * the faction still holds a full settlement (docs/outposts/design.md section 10.5, D-O19). Settlements an enemy
+     * occupies in a running war come after all free ones (Capitals, design 4.2).
      */
     public static Settlement nextCapital(final WorldState state, final Nation n, final Settlement old)
     {
@@ -643,8 +651,20 @@ public final class Factions
             }
             full.add(s);
         }
-        final Settlement best = com.aexm.colonynations.capital.Capitals.best(full, old);
-        return best != null ? best : com.aexm.colonynations.capital.Capitals.best(outposts, old);
+        // Capitals (spec 08, design 4.2): settlements an enemy occupies come after the free ones (none with the module off).
+        final List<Settlement> heldFull = com.aexm.colonynations.capital.Capitals.occupiedOnes(state, full);
+        final List<Settlement> heldOutposts = com.aexm.colonynations.capital.Capitals.occupiedOnes(state, outposts);
+        full.removeAll(heldFull);
+        outposts.removeAll(heldOutposts);
+        for (final List<Settlement> group : List.of(full, outposts, heldFull, heldOutposts))
+        {
+            final Settlement best = com.aexm.colonynations.capital.Capitals.best(group, old);
+            if (best != null)
+            {
+                return best;
+            }
+        }
+        return null;
     }
 
     /** The faction ends: kept on record (relations and history stay), no longer acts or appears as a live faction. */

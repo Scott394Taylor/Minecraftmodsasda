@@ -480,4 +480,143 @@ public final class CapitalGameTests
         }
         helper.succeed();
     }
+
+    // ------------------------------------------------------------------------------------------------ test 10 (Phase 2)
+
+    /**
+     * Design 15.3: an AI capital an enemy holds in a running war passes to a free town (lost, cause "captured" by the
+     * occupier); the peace term {@code cede_settlement} of the war goal {@code capture_capital} then moves that town's
+     * faction record to the winner, through the real war service and faction events. A player's colony held by an AI
+     * enemy keeps its faction record, its MineColonies owner and the owner's rank, whatever term is forced.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "colonynations_capital")
+    public static void aCapitalIsCapturedAndCededButAPlayerColonyIsNot(final GameTestHelper helper)
+    {
+        listen();
+        SEEN.clear();
+        final net.minecraft.server.level.ServerLevel level = helper.getLevel();
+        final NationsService svc = NationsService.of(level.getServer());
+        final WorldState state = svc.state();
+        final Content content = svc.content();
+        final Added a = new Added(state);
+        final List<com.aexm.colonynations.war.War> wars = new ArrayList<>();
+        com.minecolonies.api.colony.IColony colony = null;
+        final int px = X + 20000;
+        final int cx = px >> 4;
+        final int cz = Z >> 4;
+        final long nextId = state.nextId; // the player colony's records take ids from WorldState.newId; given back at the end
+        try
+        {
+            check(Capitals.settings.enabled(), "capitals.enabled is off");
+            // 1. Two AI factions at war for the defender's capital.
+            final Nation victor = faction(a, "cnc_w1", NationKind.AI, "monarchy");
+            town(a, victor, "cnc_wa", 14000, SettlementTier.TOWN, 30, 100);
+            final Nation loser = faction(a, "cnc_w2", NationKind.AI, "sapa_empire");
+            final Settlement cap = town(a, loser, "cnc_wb", 16000, SettlementTier.CITY, 60, 100);
+            final Settlement second = town(a, loser, "cnc_wc", 16200, SettlementTier.TOWN, 30, 80);
+            town(a, loser, "cnc_wd", 17000, SettlementTier.VILLAGE, 10, 50);
+            Capitals.ensure(state, victor, state.day);
+            Capitals.ensure(state, loser, state.day);
+            final com.aexm.colonynations.war.War w = new com.aexm.colonynations.war.War();
+            w.id = "cnc_war1";
+            w.attacker = victor.id;
+            w.defender = loser.id;
+            w.casusBelli = "claim";
+            w.goal = com.aexm.colonynations.war.Cession.CAPTURE_CAPITAL;
+            w.startDay = state.day;
+            state.wars.add(w);
+            wars.add(w);
+
+            // 2. The siege takes the capital: it passes to the free Town at once; nothing changes hands yet.
+            w.occupied.add(cap.id);
+            svc.factions().post(Factions.checkCapitals(state, state.day));
+            check(second.id.equals(loser.capital), "the capital passed to the free town: " + loser.capital);
+            check(loser.id.equals(cap.nation), "occupation moves no settlement");
+            check(SEEN.contains("lost:" + loser.id + ":" + cap.id + ":captured"), "CapitalLostEvent with cause captured: " + SEEN);
+            final CapitalRecord.Entry lost = state.capitals.get(loser.id).history.get(state.capitals.get(loser.id).history.size() - 2);
+            check(Capitals.CAPTURED.equals(lost.cause) && victor.id.equals(lost.by), "the record names the captor: " + lost.cause + " " + lost.by);
+
+            // 3. Peace on the goal's term: the captured city changes faction record; the loser keeps its new capital.
+            w.score = 70;
+            check(com.aexm.colonynations.war.Cession.TERM.equals(com.aexm.colonynations.war.Wars.feasible(state, content, w, victor, loser)),
+                "the term at 70 is cede_settlement");
+            svc.wars().peace(w, com.aexm.colonynations.war.Cession.TERM, victor);
+            check(victor.id.equals(cap.nation) && victor.settlements.contains(cap.id) && !loser.settlements.contains(cap.id),
+                "the captured capital now belongs to the winner: " + cap.nation);
+            check(second.id.equals(loser.capital), "the loser keeps its new capital");
+            check(!w.running() && w.occupied.isEmpty(), "the war is over and nothing is held");
+            check(com.aexm.colonynations.war.Cession.drain().isEmpty(), "the war service posted the faction changes");
+            note("test 10: " + cap.id + " was captured, the capital moved to " + second.id + ", the peace ceded " + cap.id + " to " + victor.id);
+
+            // 4. A player's colony held by an AI enemy: no term moves it, nor its MineColonies owner.
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                for (int dz = -2; dz <= 2; dz++)
+                {
+                    level.setChunkForced(cx + dx, cz + dz, true);
+                }
+            }
+            final net.minecraft.server.level.ServerPlayer owner = QuietPlayer.create(level, "CNCapitalHolder");
+            colony = com.minecolonies.api.colony.IColonyManager.getInstance().createColony(level,
+                new net.minecraft.core.BlockPos(px, com.aexm.colonynations.worldgen.TerrainProbe.baseHeight(level, px, Z), Z), owner, "Holdfast",
+                "Caledonia");
+            check(colony != null, "the player colony was not created");
+            com.aexm.colonynations.core.MineColoniesHooks.registerPlayerColony(svc, colony);
+            final Settlement home = com.aexm.colonynations.nation.PlayerNations.find(state, level.dimension().location().toString(), colony.getID());
+            check(home != null && home.playerOwned, "the colony was not recorded as a player settlement");
+            a.settlements.add(home.id);
+            final Nation player = state.nation(home.nation);
+            check(player != null && !player.isAi(), "no player faction for the colony");
+            a.nations.add(player.id);
+            final java.util.UUID ownerId = colony.getPermissions().getOwner();
+            final int ownerRank = colony.getPermissions().getRank(ownerId).getId();
+            final com.aexm.colonynations.war.War pw = new com.aexm.colonynations.war.War();
+            pw.id = "cnc_war2";
+            pw.attacker = victor.id;
+            pw.defender = player.id;
+            pw.goal = com.aexm.colonynations.war.Cession.CAPTURE_CAPITAL;
+            pw.startDay = state.day;
+            state.wars.add(pw);
+            wars.add(pw);
+            pw.occupied.add(home.id);
+            svc.factions().post(Factions.checkCapitals(state, state.day));
+            check(home.id.equals(player.capital), "a player faction's only settlement stays its capital");
+            pw.score = 90;
+            check(com.aexm.colonynations.war.Wars.HUMILIATION.equals(com.aexm.colonynations.war.Wars.feasible(state, content, pw, victor, player)),
+                "against a player the term falls back to humiliation");
+            svc.wars().peace(pw, com.aexm.colonynations.war.Cession.TERM, victor);
+            check(player.id.equals(home.nation) && player.settlements.contains(home.id), "the player settlement kept its faction: " + home.nation);
+            check(ownerId.equals(colony.getPermissions().getOwner()), "the MineColonies owner is unchanged");
+            check(colony.getPermissions().getRank(ownerId).getId() == ownerRank, "the owner's rank is unchanged");
+            check(home.id.equals(player.capital), "the player capital is unchanged");
+            note("test 10: the player colony " + colony.getName() + " kept its faction, owner and rank after a forced cede_settlement; PASSED");
+        }
+        finally
+        {
+            state.wars.removeAll(wars);
+            if (colony != null)
+            {
+                try
+                {
+                    com.minecolonies.api.colony.IColonyManager.getInstance().deleteColonyByDimension(colony.getID(), false, level.dimension());
+                }
+                catch (final RuntimeException e)
+                {
+                    ColonyNations.LOGGER.warn("[colonynations-test] capital: could not delete colony {}: {}", colony.getID(), e.toString());
+                }
+            }
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                for (int dz = -2; dz <= 2; dz++)
+                {
+                    level.setChunkForced(cx + dx, cz + dz, false);
+                }
+            }
+            a.remove();
+            state.treaties.removeIf(t -> a.nations.contains(t.a) || a.nations.contains(t.b));
+            state.nextId = nextId;
+            svc.markDirty();
+        }
+        helper.succeed();
+    }
 }

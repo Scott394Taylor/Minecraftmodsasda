@@ -749,7 +749,7 @@ A grievance is a casus belli one faction holds against another until a set day. 
 | Broken treaty | 180 | 1.0 | tribute, resource concession, humiliation | any broken treaty (`Treaties.breakTreaty`), held by the other party |
 | Insult | 60 | 0.3 | humiliation | AI incident `insult` |
 | Raid | 90 | 0.7 | tribute, resource concession, humiliation | AI incident `raid_blamed` |
-| Claim | 365 | 0.8 | border settlement, capture of the capital | a lost settlement; nothing raises it yet (settlements change hands with modules 03, 05 and 08) |
+| Claim | 365 | 0.8 | border settlement, capture of the capital | a lost settlement; nothing raises it yet (settlements change hands since Capitals Phase 2 part 1; Outposts Phase 5a raises the claim) |
 
 The incidents are the ones Colony Nations' AI diplomacy already rolls between rivals (`AiDiplomacy.BAD`); a
 `trade_quarrel` is not a casus belli. A second grievance of the same kind renews the first. A grievance is spent
@@ -764,7 +764,7 @@ tribute or humiliation, at a price (18.4).
 | Resource concession | 35 | 20 | Reparations: a fifth of the loser capital's stock moves to the winner's capital | yes |
 | Humiliation | 30 | 15 | Humiliation: loser Legitimacy −10 and Influence −20, winner Legitimacy +5 | yes |
 | Border settlement | 50 | 40 | Cession of a settlement | no: Territory (03) and Outposts (05) |
-| Capture of the capital | 80 | 60 | Cession of a settlement | no: Capital Settlements (08) |
+| Capture of the capital | 80 | 60 | Cession of a settlement | no; since Capital Settlements Phase 2 part 1 (0.50.0), see [../capitals/design.md](../capitals/design.md) section 15.3 |
 | Vassalization | 90 | 75 | Vassal treaty | no; since Balance of Power Phase 3c (0.35.0), see [../power/design.md](../power/design.md) section 14.4 |
 | Release of a vassal | 40 | 30 | Release of the vassal | no; since Balance of Power Phase 3c (0.35.0), section 14.4 there |
 

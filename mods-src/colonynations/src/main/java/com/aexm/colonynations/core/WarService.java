@@ -736,6 +736,18 @@ public final class WarService
         service.markDirty();
     }
 
+    /**
+     * Ends {@code w} now with {@code term}, won by {@code winner} (null = white peace), as talks would (GameTests and
+     * admins; Capitals Phase 2 cession goes through here like any peace).
+     */
+    public Wars.News peace(final War w, final String term, final Nation winner)
+    {
+        final Wars.News n = Wars.makePeace(state(), content(), w, term, winner, state().day, settings());
+        announce(n, state().day);
+        service.markDirty();
+        return n;
+    }
+
     /** Runs one engagement of {@code w} now, with the game's raider (GameTests and admins). */
     public Wars.News engage(final War w)
     {
@@ -892,6 +904,17 @@ public final class WarService
         if (n == null)
         {
             return;
+        }
+        // Capitals Phase 2 (docs/capitals/design.md 15.3): a ceded settlement and a capital an enemy now holds change
+        // factions and capitals at once, not at the next dawn.
+        service.factions().post(com.aexm.colonynations.war.Cession.drain());
+        if (NationsConfig.factions() && switch (n.kind())
+        {
+            case SIEGE_WON, CAPTURED, LIBERATED, PEACE, ULTIMATUM_ACCEPTED -> true;
+            default -> false;
+        })
+        {
+            service.factions().post(Factions.checkCapitals(state(), day));
         }
         final War w = n.war();
         switch (n.kind())

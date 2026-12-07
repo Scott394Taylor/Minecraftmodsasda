@@ -17,7 +17,8 @@ CASUS_BELLI = {
     "insult": ("Insult", "Their court insulted ours.", 60, 0.3, ["humiliation"], ["incident:insult"]),
     "raid": ("Raid", "Raiders from their lands struck ours.", 90, 0.7,
              ["tribute", "resource_concession", "humiliation"], ["incident:raid_blamed"]),
-    # No source yet: settlements change hands only with Territory (03), Outposts (05) and Capitals (08).
+    # No source yet: Outposts Phase 5a raises it from settlement_lost (a settlement ceded in a peace, war/Cession).
+    # Capitals Phase 2 (D-C28, a default Scott may change): capture_capital is justified by this claim only.
     "claim": ("Claim", "They hold a settlement that was ours.", 365, 0.8, ["border_settlement", "capture_capital"], ["settlement_lost"]),
 }
 
@@ -28,8 +29,9 @@ WAR_GOALS = {
     "humiliation": ("Humiliation", "They lose Legitimacy and Influence before the world.", 30, 15, "humiliation", True, None),
     "border_settlement": ("Border settlement", "A disputed border or outpost changes hands.", 50, 40, "cede_settlement", False,
                           "Territory borders (03) and Outposts (05)"),
-    "capture_capital": ("Capture of the capital", "Their capital falls to us.", 80, 60, "cede_settlement", False,
-                        "Capital Settlements (08)"),
+    # Capitals Phase 2 (docs/capitals/design.md 15.3): the loser's capital, or the capital the winner captured in the
+    # war, changes faction (war/Cession); between AI factions only, never the loser's last settlement.
+    "capture_capital": ("Capture of the capital", "Their capital falls to us.", 80, 60, "cede_settlement", True, None),
     # Balance of Power Phase 3c (docs/power/design.md section 14.4): allowed with any casus belli the attacker holds or
     # none (war/Wars.SUBMISSION_GOALS), within the rules of war/Wars#submissionRefused.
     "vassalization": ("Vassalization", "They become our vassal.", 90, 75, "vassal_treaty", True, None),
@@ -43,7 +45,8 @@ PEACE_TERMS = {
     "reparations": ("Reparations", "The loser hands over a fifth of its capital's stores.", 25, {"stockShare": 0.2}, True, None),
     "humiliation": ("Humiliation", "The loser loses Legitimacy and Influence; the winner gains Legitimacy.", 15,
                     {"loserLegitimacy": -10, "loserInfluence": -20, "winnerLegitimacy": 5}, True, None),
-    "cede_settlement": ("Cede a settlement", "A settlement changes hands.", 40, {}, False, "Outposts (05) and Capital Settlements (08)"),
+    # Capitals Phase 2 built the shared part (war/Cession); outposts are ceded once Outposts Phase 5a allows it.
+    "cede_settlement": ("Cede a settlement", "A settlement changes hands.", 40, {}, True, None),
     "vassal_treaty": ("Vassal treaty", "The loser swears fealty: a vassal treaty with the winner as lord.", 60, {}, True, None),
     "release_vassal": ("Release a vassal", "The loser frees the vassal of theirs nearest the winner.", 30, {}, True, None),
     "prisoner_exchange": ("Prisoner exchange", "Captives are exchanged one for one; the rest go home after a white peace.", 0, {}, True, None),
