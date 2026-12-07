@@ -37,7 +37,7 @@ import java.util.Set;
  * <ol>
  *   <li>Setup: an AI faction with one simulated capital (30 people, wood, stone, food, 500 emeralds), the territory
  *       engine run to idle, then the terrain cache around the capital overwritten with forest of gently varying height
- *       (the GameTest world is superflat, where every site scores about 0.24, R-O52).</li>
+ *       (the GameTest world is superflat, where every site scores about 0.24, R-O52); the capital's wood need is 0.8.</li>
  *   <li>{@code OutpostSites.searchNow} without founding: the ring's points are scored and the best reaches 0.40.</li>
  *   <li>The search is queued as a council day queues it ({@code queueForTest}, no roll) and runs in the server tick's
  *       slices of {@code outposts.siteSearchMicros}: it founds a resource outpost (wood) through
@@ -240,6 +240,9 @@ public final class OutpostSiteGameTests
             s.setStock(Resource.FOOD, 500);
             s.setStock(Resource.WOOD, 200);
             s.setStock(Resource.STONE, 200);
+            // The town needs wood (WorldSim writes lastNeed at dawn; the test runs within one day). With need 0 the forest's
+            // R is only 0.5 and the best site scored 0.390 in the first CI run.
+            s.lastNeed.put(Resource.WOOD.id(), 0.8);
             for (final String b : List.of("townhall", "residence", "residence", "farmer", "builder", "lumberjack"))
             {
                 s.buildings.add(new BuildingRecord(b, 1));
