@@ -7,6 +7,9 @@ import com.aexm.colonynations.core.OutpostWalls;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.outpost.OutpostRecord;
 import com.aexm.colonynations.outpost.Outposts;
+import com.aexm.colonynations.data.OutpostRulesDef;
+import com.aexm.colonynations.data.WallStyleDef;
+import com.aexm.colonynations.outpost.wall.WallBuild;
 import com.aexm.colonynations.outpost.wall.WallPlan;
 import com.aexm.colonynations.settlement.Settlement;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -25,7 +28,7 @@ import java.util.Locale;
  * outposts and their limit, one outpost's state, and founding a simulated outpost for an AI faction at a position (every
  * requirement of design 3.1 is checked and each failed one is named). Later phases add wall, supply, capture, abandon,
  * charter and sites.
- * Phase 2a adds {@code wall <id> [replan]}.
+ * Phase 2a adds {@code wall <id> [replan]}; Phase 2b adds the wall's level, defense rating and next level's cost to it.
  */
 public final class OutpostCommands
 {
@@ -173,7 +176,29 @@ public final class OutpostCommands
         }
         say(ctx, "colonynations.command.outpost.wall.gates", gates.toString(), p.gateTarget == null ? "-" : p.gateTarget, p.towers.size(),
             (p.maxX - p.minX + 1) * p.cell, (p.maxZ - p.minZ + 1) * p.cell);
+        // Phase 2b (design 7.7, 7.8): level, rating without guards (counted from part 2), and the next level's cost (Rule 9)
+        final Nation owner = svc.state().nation(s.nation);
+        final WallStyleDef style = svc.content().wallStyle(owner == null ? null : owner.culture, owner == null ? null : owner.government);
+        final OutpostRulesDef rules = svc.content().outpostRules();
+        final int level = WallBuild.level(p);
+        say(ctx, "colonynations.command.outpost.wall.level", s.name, Component.translatable(levelKey(level)), style == null ? "-" : style.id,
+            r2(WallBuild.rating(rules, level, WallBuild.towersBuilt(p), 0, s.morale, 1)), WallBuild.towersBuilt(p), p.towers.size());
+        if (!p.ok() || level >= WallBuild.MAX_LEVEL)
+        {
+            return 1;
+        }
+        final WallBuild.Cost c = WallBuild.cost(p, level + 1, rules, style, 0, s.morale, 1);
+        final StringBuilder materials = new StringBuilder();
+        c.materials.forEach((k, v) -> materials.append(materials.length() == 0 ? "" : ", ").append(r2(v)).append(' ').append(k));
+        say(ctx, "colonynations.command.outpost.wall.next", Component.translatable(levelKey(level + 1)), r2(c.fee),
+            materials.length() == 0 ? "-" : materials.toString(), c.pieces, level + 1 >= WallBuild.MAX_LEVEL ? p.towers.size() : p.pieces(),
+            c.days, r2(c.ratingAfter));
         return 1;
+    }
+
+    private static String levelKey(final int level)
+    {
+        return "colonynations.wall.level." + (level <= 0 ? "none" : WallStyleDef.LEVELS.get(Math.min(level, WallStyleDef.LEVELS.size()) - 1));
     }
 
     private static final String[] FACING = {"north", "east", "south", "west"};

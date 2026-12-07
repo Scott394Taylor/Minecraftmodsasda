@@ -604,6 +604,30 @@ already holds the margin (D-O41), margin cells are never removed, so the "removi
   write them with Structurize's own `Blueprint` and `BlueprintUtil.writeBlueprintToNBT` from a build-time tool, then
   check them in game.
 
+**Phase 2b part 1 as built:** the structure pack "Colony Nations Walls" ships in the jar at
+`blueprints/colonynations/walls/`: 62 files, `pack.json`, `icon.png` and, for each of 4 styles (generic, valeborn,
+northfolk, stonehold), 2 levels (palisade, stone) x 7 pieces (straight, corner, inner_corner, gate, slope1, slope2,
+slope3) plus `<style>/towers/tower.blueprint`. `tools/blueprints/gen_walls.py` writes them (`python3 -I
+tools/blueprints/gen_walls.py <mod dir> [--check|--paths]`, deterministic). Its NBT writer is copied from Colony
+Freight's `tools/blueprints/gen_blueprints.py`, in the format of Structurize 1.0.840
+`BlueprintUtil.writeBlueprintToNBT`. A CI step "Outpost wall blueprints are up to date" checks the files.
+
+- Geometry (our own, simple, to be checked in game per the charter): one 5 x 5 cell. The wall runs along the middle row
+  z = 2 (straight, gate and slopes, drawn facing north, outward -z); a corner is an L joining the west and south edges,
+  an inner corner an L joining the north and east edges. Footing rows below the anchor: 1, plus N for slopeN (a slope
+  is a deeper footing, not a sloped top: a simplification, D-O51). Palisade: logs 3 high on an earth bank. Stone: 4
+  high, with crenels (every other block on the top row). Gate: an opening at x 1 to 3, height h - 1, with a lintel.
+  Tower: a 5 x 5 ring, 7 high on a 1-row footing, in the stone level's material, with passages. Every non-wall block is
+  `structurize:blocksubstitution`, which keeps what is there (Structurize `blocks/ModBlocks.java:52`), so a segment
+  never clears land. `primary_offset` is (2, footing rows, 2).
+- Order: pure `outpost/wall/WallBuild.order` starts at the gate (`gates[0]`, else index 0) and goes breadth-first over
+  8-neighbour loop cells (cliff cells passed through, not listed); cells not reached follow in loop order. Every prefix
+  is one arc, as above (D-O50).
+- Simulated day: `WallBuild.simulateDay` builds up to `wallPiecesPerDay` (2) pieces in that order, each paid from the
+  outpost's stock with the style level's materials, and stops at the first piece it cannot pay for (D-O52).
+- Not yet (part 2): builder work orders (`WorkOrderDecoration`), rotation by facing, simulated building wired into the
+  daily run with the AI raising rule, the paste at materialization, and repair.
+
 ### 7.7 Levels and cost
 
 | Level | Name (spec 3.2) | Wall term W | Emerald fee | Materials per piece (simulated) |
@@ -619,6 +643,16 @@ culture's style (12.2); "stone" means brick on a stone footing for stonehold.
 Worked example (the loop of 7.5: 31 pieces, 6 tower slots): palisade 10 emeralds + 31 x 6 = 186 wood; stone wall
 25 emeralds + 31 x 12 = 372 stone; towers 40 emeralds + 6 x (30 stone + 6 wood) = 180 stone and 36 wood. Rule 9: each level
 raises the defense rating (7.8) and costs materials, emeralds and builder time.
+
+**Phase 2b part 1 as built:** `WallBuild.cost` reproduces this worked example exactly
+(`WallBuildTest#theWorkedExampleOfDesign77`, valeborn): palisade 31 pieces, 10 emeralds, 186 wood; stone wall 31
+pieces, 25 emeralds, 372 stone; towers 6 pieces, 40 emeralds, 180 stone and 36 wood; the towers level raises the
+rating from 8 to 17 (no guards, morale 100). Need per cell: a cliff cell 0; at level 3 a tower slot 3 and every other
+cell 2, so non-tower cells top out at the stone level (D-O48); else the level itself. `level(p)` is the highest level
+every cell is built at (0 for a plan that is not ok or has no piece). The wall rises one level at a time (`canRaise`:
+the plan is ok and its level is the target minus 1), and a level's fee is for the whole level (D-O49). The cost also
+gives days = ceil(pieces / `wallPiecesPerDay`) and the rating before and after (Rule 9). Fees come from `outpost_rules`
+`wallFees` [10, 25, 40]; materials per piece (per tower on the towers level) from the style's `wall_styles/` file.
 
 ### 7.8 Defense rating (abstract)
 
@@ -637,6 +671,12 @@ Worked example: level 3, 6 towers built, 4 guards, morale 80, readiness 1: (8 + 
 **17.1**. With a Guard Tower at level 2 (3 x 2 = 6) and the Town Hall at level 2 (1 x 2 = 2), `defense` = 8 + 17.1 = 25.1;
 with 6 people at an average building level of 2, `Strength.of` = round(6 x 1.5) = 9, so `Wars.power` = 34.1. A village of
 10 people at average level 2 without walls has 15 + its buildings' defense.
+
+**Phase 2b part 1 as built:** `WallBuild.rating` = (W[level] + 1.5 x towers + 0.5 x guards) x (0.5 + 0.5 x morale /
+100) x readiness, with morale clamped to 0..100 and readiness to 0..1. The weights are `outpost_rules` `defense`
+{`wall` [0, 4, 8, 8], `tower` 1.5, `garrison` 0.5} (helper `Defense.wall(level)`).
+`WallBuildTest#theWorkedExampleOfDesign78` reproduces 17.1 and checks the clamps. The rating is not yet added to
+`Settlement.defense` (part 2). The command counts no guards until part 2 and readiness 1 until Phase 3 (D-O53).
 
 ### 7.9 Raids
 
@@ -959,6 +999,14 @@ both. First content (Phase 2b, at least three cultures): valeborn, northfolk and
 partial or corrected source. Sunreach and jadecourt use the generic style, labeled, until government-keyed sets (for
 example polis limestone O25, sultanate palanka O26, shogunate wooden barrier O15) are added in Phase 5b.
 
+**Phase 2b part 1 as built:** styles valeborn, northfolk and stonehold, plus generic (`wall_styles/`, section 14).
+Blocks, level 1 then level 2: generic dirt bank and oak logs, then cobblestone; valeborn coarse dirt and oak logs, then
+stone bricks (O18); northfolk dirt and spruce logs, then cobblestone (O7, O28; the stone stage is after the model's
+period, labeled); stonehold dirt and spruce logs ("timber and earth", O1, O3), then bricks on a stone footing (O1, O2;
+the spec's "stone curtain walls" corrected). Towers use the level-2 material. `Content.wallStyle(culture, government)`
+picks the style keyed by the government, else by the culture, else "generic" (D-O13), ties to the lowest id. No
+government-keyed style ships yet: sunreach and jadecourt use the generic style, labeled.
+
 ### 12.3 Conflicts and departures (from section 18, all labeled in the data and codex)
 
 - **Military Order walls are brick, not stone.** The spec's "stone curtain walls for a high-medieval Military Order" is
@@ -1037,6 +1085,21 @@ refused, there are no duplicates, every failure and purpose has lang, and role `
 **Phase 2a as built:** `outpost_rules/default.json` (with its schema and `tools/textgen/outposts.py`) now carries
 `wallCell` 5 (clamped 4 to 8), `towerSpacing` 8 and `roadBlocks` ["minecraft:dirt_path"]. `wall_styles/` moves to Phase
 2b with the segment blueprints it points to; 2a stores only the plan (D-O46).
+
+**Phase 2b part 1 as built:** `wall_styles/` now ships, 4 files (generic, valeborn, northfolk, stonehold), generated by
+`tools/textgen/outposts.py` (`WALL_PACK`, `WALL_PIECES`, `WALL_STYLE_BASIS`, `wall_style()`, `WALL_STYLES`,
+`WALL_STYLE_NAMES`, `WALL_LEVEL_NAMES`), with schema `schemas/wall_style.schema.json` and Java `data/WallStyleDef`:
+`pack`, `culture`, `government`, `generic`, `basis`, `levels` [{`id`, `segments` (piece -> path), `materials`
+(resource -> amount per piece; on the towers level, per tower)}]. Level materials: palisade wood 6; stone stone 12;
+towers stone 30 + wood 6 (7.7). Defense and fees are in `outpost_rules`, not in the style. `Content.FOLDERS` adds
+"wall_styles"; `Content.wallStyles` and `Content.wallStyle(culture, government)` (12.2). Lang
+`colonynations.wall_style.<id>` and `colonynations.wall.level.none|palisade|stone|towers`. Validator
+`wall_style_checks` in `tools/validate_data.py`: the pack name equals `pack.json`'s name, levels in order, the tower
+piece only on the towers level, every segment file exists in the pack, lang keys, a generic style claims nothing, and a
+non-generic style cites `basis-outposts` O<n> listed in Historical Basis section 18 and names exactly one known culture
+or government. `outpost_rules/default.json` (with `OutpostRulesDef` and its schema) gains `defense` {`wall` [0, 4, 8,
+8], `tower` 1.5, `garrison` 0.5}, `wallFees` [10, 25, 40] and `wallPiecesPerDay` 2 (game balance); helpers
+`Defense.wall(level)` and `wallFee(level)`.
 
 ## 15. API and events
 
@@ -1121,19 +1184,31 @@ argument was left out: the parent follows rule 2 (3.1).
 **Phase 2a as built:** `/colonynations outpost wall <id> [replan]` (lang keys `colonynations.command.outpost.wall.*`).
 A re-plan is refused when part of the wall is built, and it restarts a running job. Lang keys now 3,837.
 
+**Phase 2b part 1 as built:** `/colonynations outpost wall <id>` adds two lines: "<name> wall level: <level> (style
+<id>); defense rating <r> without guards; towers built <n> of <slots>" and "Next level, <level>: <fee> emeralds, and
+for a simulated outpost <materials>; <k> of <n> pieces to build, about <d> days; defense rating then <r> without
+guards". Morale is `Settlement.morale`, readiness 1 and guards 0 (D-O53). Lang keys now 3,916.
+
 ## 18. Tests by phase
 
 | Spec GameTest (deliverable 6) | Phase | Also |
 |---|---|---|
 | A fourth hut is refused | 1b part 1 | the refusal leaves the item in the inventory; the undo safety net returns an item. Built in 1b part 1 as `OutpostGameTests#aFourthHutIsRefused` (permissions plus the undo safety net); the build tool's own refusal is not exercised (R-O27) |
-| The wall closes around all buildings on rough terrain | 2a | unit tests of the planner (cliff used, water avoided, no building cut) |
-| The gate aligns with the road | 2a | |
+| The wall closes around all buildings on rough terrain | 2a | unit tests of the planner (cliff used, water avoided, no building cut). Built in 2a as `OutpostWallGameTests#theWallClosesAroundAllBuildingsAndTheGateAlignsWithTheRoad`, green in CI (PR 67 merged, 24 of 24 GameTests): plan ok, 38 loop cells, cost 51.4, 2 changes |
+| The gate aligns with the road | 2a | the same GameTest: gate at z 40008..40012 facing west, road at z 40007 |
 | The supply cut-off triggers decline | 3 | unit test of 8.3 |
 | Capture transfers ownership | 5a | MineColonies owner and ranks checked |
 | Abandonment returns citizens and loses no items | 5a | container contents counted before and after |
 
 Unit tests for every formula and worked example in this document (3.2, 3.3, 3.4, 7.5, 7.7, 7.8, 8.3, 9.4, 10.1, 10.2,
 11.5), a save round trip with outposts, and a check that with `outposts.enabled` off nothing changes.
+
+**Phase 2b part 1 as built:** `WallBuildTest` (7, all pass): `theWorkedExampleOfDesign77` (7.7 exactly, levels 0 to
+3, no raise past 3), `theWorkedExampleOfDesign78` (17.1 and the clamps), `theGateIsBuiltFirstThenOutwardInBothDirections`
+(every prefix of the order is one arc), `aSimulatedOutpostBuildsWhatItsStockPaysFor` (20 wood gives 2, then 1, then 0
+pieces), `onlyTowerSlotsRiseToLevelThree`, `theStyleIsTheGovernmentsThenTheCulturesThenGeneric` (4 styles, all
+complete) and `aBlockedPlanHasNoLevelAndNothingToBuild`. Pure suite 563 of 563 (sandbox 2026-12-07). No GameTest in
+part 1: part 2's GameTest pastes the segments (R-O35, R-O36).
 
 ## 19. Rules check
 

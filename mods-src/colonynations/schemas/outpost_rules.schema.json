@@ -45,6 +45,18 @@
     "treatiesAllow": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
     "wallCell": {"type": "integer", "minimum": 4, "maximum": 8},
     "towerSpacing": {"type": "integer", "minimum": 1},
+    "defense": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wall", "tower", "garrison"],
+      "properties": {
+        "wall": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 4, "maxItems": 4},
+        "tower": {"type": "number", "minimum": 0},
+        "garrison": {"type": "number", "minimum": 0}
+      }
+    },
+    "wallFees": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 3, "maxItems": 3},
+    "wallPiecesPerDay": {"type": "number", "minimum": 0},
     "roadBlocks": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"}, "uniqueItems": true}
   }
 }

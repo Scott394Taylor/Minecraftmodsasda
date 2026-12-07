@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Outpost wall style (spec 05; docs/outposts/design.md 7.6, 7.7, 12.2, 14)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pack", "basis", "levels"],
+  "properties": {
+    "pack": {"type": "string", "minLength": 1},
+    "culture": {"type": "string"},
+    "government": {"type": "string"},
+    "generic": {"type": "boolean"},
+    "basis": {"type": "array", "items": {"type": "string", "pattern": "^basis-[a-z_]+ [A-Z]+[0-9]+$"}, "uniqueItems": true},
+    "levels": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "segments", "materials"],
+        "properties": {
+          "id": {"enum": ["palisade", "stone", "towers"]},
+          "segments": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["straight", "corner", "inner_corner", "gate", "slope1", "slope2", "slope3"],
+            "properties": {
+              "straight": {"type": "string"}, "corner": {"type": "string"}, "inner_corner": {"type": "string"},
+              "gate": {"type": "string"}, "slope1": {"type": "string"}, "slope2": {"type": "string"},
+              "slope3": {"type": "string"}, "tower": {"type": "string"}
+            }
+          },
+          "materials": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0}}
+        }
+      }
+    }
+  }
+}
