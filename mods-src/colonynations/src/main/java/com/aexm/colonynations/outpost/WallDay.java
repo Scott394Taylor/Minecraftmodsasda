@@ -57,6 +57,19 @@ public final class WallDay
         return Math.max(0, Math.min(g, s.population));
     }
 
+    /**
+     * Guards for the rating: a real outpost's counted guards ({@code OutpostRecord.guards}, Phase 2b part 3, from
+     * {@code IJob#isGuard}) when counted, else {@link #guards(Settlement)}.
+     */
+    public static int guards(final Settlement s, final OutpostRecord r)
+    {
+        if (r != null && r.guards >= 0 && s.state == com.aexm.colonynations.settlement.SettlementState.REAL)
+        {
+            return r.guards;
+        }
+        return guards(s);
+    }
+
     /** The wall style of the outpost's faction (design 12.2, D-O13). */
     public static WallStyleDef style(final Content content, final Nation n)
     {
@@ -94,10 +107,14 @@ public final class WallDay
         return true;
     }
 
-    /** Builds today's pieces towards {@code r.wallTarget}; returns how many. */
+    /**
+     * Builds today's pieces towards {@code r.wallTarget}; returns how many. A player's outpost is never built here: its
+     * builder builds the pieces through work orders (Phase 2b part 3). An AI outpost's simulated pieces are pasted in the
+     * world once it is a real colony with loaded chunks ({@code WallPlan.Cell.placed}).
+     */
     public static int build(final WorldState state, final Content content, final Nation n, final Settlement s, final OutpostRecord r)
     {
-        if (r.wall == null || r.wallTarget <= WallBuild.level(r.wall))
+        if (s.playerOwned || r.wall == null || r.wallTarget <= WallBuild.level(r.wall))
         {
             return 0;
         }
@@ -126,8 +143,15 @@ public final class WallDay
         final int level = WallBuild.level(p);
         r.wallLevel = level;
         final double readiness = r.readiness < 0 ? 1 : r.readiness;
-        r.defense = MathUtil.round2(WallBuild.rating(content.outpostRules(), level, WallBuild.towersBuilt(p), guards(s), s.morale, readiness));
+        r.defense = MathUtil.round2(WallBuild.rating(content.outpostRules(), level, WallBuild.towersBuilt(p), guards(s, r), s.morale, readiness));
         return r.defense;
+    }
+
+    /** The rating last recorded for an outpost ({@code OutpostRecord.defense}); 0 for any other settlement. */
+    public static double recorded(final WorldState state, final Settlement s)
+    {
+        final OutpostRecord r = Outposts.isOutpost(s) ? state.outposts.get(s.id) : null;
+        return r == null ? 0 : r.defense;
     }
 
     /** The whole day: decide, build, rate. Returns the rating to add to {@code Settlement.defense}; 0 for a non-outpost. */

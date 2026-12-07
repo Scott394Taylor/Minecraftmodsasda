@@ -32,6 +32,20 @@ public final class OutpostRecord
      * for it paid. 0 = nothing started.
      */
     public int wallTarget;
+    /**
+     * Phase 2b part 3 (design 7.6): the MineColonies work order of the wall piece being built by the outpost's builder
+     * (0 = none), the loop cell it builds (-1 = none) and the level it builds it at.
+     */
+    public int wallOrder;
+    public int wallOrderCell = -1;
+    public int wallOrderLevel;
+    /**
+     * Phase 2b part 3: why raising the wall stopped (a lang key suffix: {@code removed}, {@code refused},
+     * {@code blueprint}), or null while it goes on. A stopped raise is resumed without a new fee.
+     */
+    public String wallStop;
+    /** Phase 2b part 3 (design 7.8): guards of a real outpost at the last count ({@code IJob#isGuard}); -1 = not counted. */
+    public int guards = -1;
     /** Defense rating of design 7.8 (Phase 2b). */
     public double defense;
     /** Supply state of design section 8 (Phase 3); -1 = not yet run. */
@@ -78,6 +92,10 @@ public final class OutpostRecord
         }
         wallLevel = Math.max(0, Math.min(3, wallLevel));
         wallTarget = Math.max(0, Math.min(3, wallTarget));
+        wallOrder = Math.max(0, wallOrder);
+        wallOrderCell = wallOrder == 0 ? -1 : Math.max(-1, wallOrderCell);
+        wallOrderLevel = Math.max(0, Math.min(3, wallOrderLevel));
+        guards = Math.max(-1, guards);
         if (placeHutsOff == null)
         {
             placeHutsOff = new ArrayList<>();

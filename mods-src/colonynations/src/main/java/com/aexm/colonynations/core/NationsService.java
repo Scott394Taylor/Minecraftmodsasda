@@ -104,6 +104,7 @@ public final class NationsService
         com.aexm.colonynations.economy.EconomySettings.reset();
         OutpostColonies.clear();
         OutpostWalls.clear();
+        OutpostWallWorks.clear();
         com.aexm.colonynations.religion.Religion.reset();
         com.aexm.colonynations.capital.Capitals.reset();
         com.aexm.colonynations.war.Cession.reset();
@@ -298,6 +299,7 @@ public final class NationsService
         OutpostColonies.tick(this);
         // Outposts Phase 2a: wall plans, inside a time budget per tick (design 7.1 to 7.4)
         OutpostWalls.tick(this);
+        OutpostWallWorks.tick(this);
         // Balance of Power: one stage of a pending dawn run, before the clock moves (never on the dawn tick itself)
         power.tick();
         advanceClock(overworld.getDayTime() / 24000L);
@@ -425,6 +427,7 @@ public final class NationsService
         ReligionService.onNewDay(this);
         power.onNewDay(state.day);
         OutpostService.onNewDay(this);
+        OutpostWallWorks.onNewDay(this);
         markDirty();
     }
 
