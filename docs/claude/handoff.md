@@ -426,19 +426,32 @@ check every addon still needs.
   when its funds are 2 x the cost of 100. Three API events; `OutpostFatesTest` (6); no GameTest (R-O59). D-O90 to
   D-O96, R-O58 to R-O60. Part 2 does real colonies and the GameTests for capture and abandonment; part 3 the player's
   charter and abandon buttons (D-O99).
-- Open: Outposts Phase 5a part 2 (0.87.0-outposts5a2; CI pending): outposts with a real colony change
-  hands and are abandoned (outposts design 9.6; PR #105, CI pending). Phase 5a is now
-  three parts (D-O99). A player's faction that holds an AI outpost's Town Hall area takes it; an AI that is ahead
-  besieges a player's nearest outpost and takes it when it wins (`aiCapturesPlayerOutposts`; AI wars against players
-  stay off by default). New `core/OutpostFates` hands the colony to the new faction's FakePlayer and gives the ranks
+- Merged: Outposts Phase 5a part 2 (0.87.0-outposts5a2, PR #105, merged 2026-12-07 as 5e01593, CI green, 49 of 49
+  GameTests, run 47940814590 on head 3f589bc): outposts with a real colony change hands and are abandoned (outposts
+  design 9.6). Phase 5a is now three parts (D-O99). A player's faction that holds an AI outpost's Town Hall area takes
+  it; an AI that is ahead besieges a player's nearest outpost and takes it when it wins (`aiCapturesPlayerOutposts`; AI
+  wars against players stay off by default). New `core/OutpostFates` hands the colony to the new faction's FakePlayer and gives the ranks
   again, or moves every citizen home and leaves a ruin (`abandonMode` RUINS, or REMOVE). With it the R-O61 fix (the
-  site search founds on a tick of its own). `OutpostFatesRealTest` (6), GameTests `OutpostFateGameTests` (2, not run
-  yet). D-O97 to D-O100, R-O61 to R-O65; R-O59 resolved.
+  site search founds on a tick of its own; in run 47940814590 the worst search tick was 0.215 ms and the founding tick
+  1.095 ms). `OutpostFatesRealTest` (6), GameTests `OutpostFateGameTests` (2, both passed in CI). D-O97 to D-O100, R-O61
+  to R-O65; R-O59 resolved.
+- Open: Outposts Phase 5a part 3 (0.89.0-outposts5a3, provisional, since Economy PR #106 claims 0.88.0; built on branch
+  `claude/project-thread-y3grm8` as commit 382bdd7, PR pending, CI pending): the player's charter and abandon buttons
+  and the charter of a real outpost (outposts design 9.7). On the Government page's Outposts list and in the Outpost
+  window ("Charter or abandon"), the Sovereign or a Lord sees "Charter" (100 emerald items from the inventory, after 10
+  days held and while not cut off) or the reason it is not possible, and "Abandon", which asks first and needs
+  "Confirm" within 30 seconds. A chartered real outpost gets back every `PLACE_HUTS` the cap took and "move in" on; its
+  colony stays owned by the faction's FakePlayer (D-O101, flagged for Scott). `OutpostFatesRealTest` +3 (9), pure
+  suite 803 of 803; GameTest `OutpostFateGameTests#charterLiftsTheOutpostCap` (new) and the abandonment GameTest now
+  presses the buttons (not run yet). R-O66 to R-O68. To check in game (outposts design 18.1, items 11 and 12): press
+  "Charter" on an outpost held 10 days while carrying 100 emeralds, then place a 4th hut there; press "Abandon", then
+  "Confirm", on an outpost and see its people arrive home and its chests stay.
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): no thread reserves version numbers any more;
   each PR takes the next free minor on `main` when it merges `main` before its final CI.
 - Next in this thread ("Build faction government modules", branch `claude/project-thread-y3grm8`): spec 05 Outposts
-  Phase 5a part 3 (the player's charter and abandon buttons, D-O99), then 5b. Phase 0 plans for 05 to 08 are in the
-  cloud project's shared notes folder (`notes/factions-plans/`; not in the repo).
+  Phase 5b (forms with `allowsOutposts`, wall styles per government, codex, soak including R-O58), once part 3's PR
+  is merged. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not
+  in the repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread
   "Build Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package
   `com.aexm.colonynations.economy`); spec 07 (Religion) in "Build Religion faction module" (branch
