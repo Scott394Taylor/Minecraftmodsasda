@@ -538,6 +538,9 @@ public final class GovernmentGameTests
          */
         private void captives(final NationsService svc, final GovernmentService gov, final Nation player)
         {
+            // Emerald Economy Phase 1b: money paid to a player's faction is booked against the faction in the world
+            // state, so the test's player faction is registered for this stage.
+            final boolean registered = svc.state().nations.putIfAbsent(player.id, player) == null;
             com.aexm.colonynations.war.Captives.add(svc.state(), player.id, aiNation.id, null, 3, svc.state().day);
             check(com.aexm.colonynations.war.Captives.held(svc.state(), player.id) == 3, "captives not added");
             final List<NationsViewPayload.Row> page = gov.view(colony, player, "gov:captives").right();
@@ -586,6 +589,10 @@ public final class GovernmentGameTests
             finally
             {
                 svc.state().nations.remove(owed.id);
+            }
+            if (registered)
+            {
+                svc.state().nations.remove(player.id);
             }
             note("captives (" + player.government + "): " + said + " / " + released + "; ransom delivery by PAY caravan");
         }
