@@ -5,9 +5,11 @@ import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.Provisioner;
 import com.aexm.colonynations.core.RealColonies;
+import com.aexm.colonynations.core.ServiceKeeper;
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.nation.Founding;
 import com.aexm.colonynations.provision.JobKit;
+import com.aexm.colonynations.religion.Services;
 import com.aexm.colonynations.settlement.FarmFields;
 import com.aexm.colonynations.settlement.Layout;
 import com.aexm.colonynations.settlement.Settlement;
@@ -50,6 +52,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * In-game test for tools and planting in AI towns (docs/16-tools-and-planting.md). One scenario, step by step over
@@ -173,6 +176,7 @@ public final class ProvisionGameTests
                 level.setChunkForced((int) c[0], (int) c[1], false);
             }
             forced.clear();
+            ServiceKeeper.testToday = null;
             NationsGameTests.undrive(this);
         }
 
@@ -217,6 +221,10 @@ public final class ProvisionGameTests
                     check(town != null, "no culture fits the test biome");
                     Founding.applyTemplate(town, content, SettlementTier.VILLAGE);
                     town.stylePack = "Caledonia";
+                    // Religion (spec 07) design 16: on a festival day (a 10-hour custom) adherents spend the working day at the
+                    // service, so the 36000-tick limit of WAIT_CROPS would depend on the religious calendar (it failed twice on
+                    // PR 76 when day 1 was a festival). This test is about tools and planting: no services in its village.
+                    ServiceKeeper.testToday = Map.of(town.id, Services.Today.NONE);
                     svc.markDirty();
                     final String r = svc.materializer().forceStart(svc, town, svc.ticks());
                     note("village = " + town.name + " (" + town.id + "), forceStart: " + r);
