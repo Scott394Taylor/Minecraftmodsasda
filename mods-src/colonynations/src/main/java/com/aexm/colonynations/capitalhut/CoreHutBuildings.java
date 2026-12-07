@@ -87,14 +87,16 @@ public final class CoreHutBuildings
             .setRegistryName(ResourceLocation.fromNamespaceAndPath(ColonyNations.MOD_ID, CoreHuts.type(core)));
         if (CoreHuts.temple(core))
         {
-            return b.setBuildingProducer(BuildingGreatTemple::new).addBuildingModuleProducer(ClergyModules.CLERGY_WORK).createBuildingEntry();
+            return b.setBuildingProducer(BuildingGreatTemple::new).addBuildingModuleProducer(ClergyModules.CLERGY_WORK)
+                .addBuildingModuleProducer(CapitalHutModules.CORE_INFO).createBuildingEntry();
         }
         b.setBuildingProducer((colony, pos) -> new BuildingCore(colony, pos, core));
         for (final var producer : CoreHutModules.work(core))
         {
             b.addBuildingModuleProducer(producer);
         }
-        return b.createBuildingEntry();
+        // Phase 5 part 3: the Core Buildings tab after the worker modules (design 9.2).
+        return b.addBuildingModuleProducer(CapitalHutModules.CORE_INFO).createBuildingEntry();
     }
 
     public static BlockEntityType<TileEntityColonyBuilding> blockEntity(final String core)
