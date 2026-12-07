@@ -133,11 +133,15 @@ Split into parts (D-C37, D-C44).
   Power providers, the Great Temple's pilgrimage destination, `CoreBuildingEvent`, `capital core`, config. Tests
   `CoreBuildingsTest`, `CoreDayTest`.
 
-### Phase 5 part 2
+### Phase 5 part 2 (built, VERSION, design 15.14)
 
-- The 15 huts for players (blocks, buildings, jobs, `canPlaceAt`: capital, unlock, slot, one of each), the window and
-  payload, demolition (replace cost and cooldown), the Great Temple on Religion's `BuildingTemple` and clergy job,
-  GameTest 7 (a fourth core building is refused).
+- The 15 huts for players (blocks, buildings, 19 jobs, `canPlaceAt`: capital, unlock, slot, one of each), binding to a
+  slot, the take-down net, levels and fees as dues, removal (replace cost and cooldown), the Great Temple on Religion's
+  `BuildingTemple` and clergy job, GameTest 7 (a fourth core building is refused). Tests `CoreHutsTest`.
+
+### Phase 5 part 3
+
+- The Core Buildings window (9.2) and its payload, "Demolish" from the window, the in-game check list (R-C62).
 
 ### Phase 5 as planned in Phase 0
 

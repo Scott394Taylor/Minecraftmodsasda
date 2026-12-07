@@ -1062,6 +1062,14 @@ paths:
   warStrength), `Ministries.e` + council, `WorldSim.coreDay`, `Content` folders. `core/CoreBuildingKeeper` runs it from
   `CapitalHutDay.run`, posts `CoreBuildingEvent`; `/colonynations capital core <faction> [review]`; config `capitals.
   coreBuildings`, `slots`, `citySlots`, `replaceCost`, `replaceCooldownDays`, `coreReviewDays`. Tests `CoreBuildingsTest`
-  (4), `CoreDayTest` (4); pure 748/748. Next: part 2 (player huts, window, Great Temple building, GameTest 7).
+  (4), `CoreDayTest` (4); pure 748/748. Phase 5 part 2 in the same PR (design 15.14, D-C64, D-C65, R-C61, R-C62): the 15 core buildings as players' huts
+  (`capitalhut/CoreHutBuildings`, `BlockHutCore`, `BuildingCore`, 19 jobs `colonynations:core_<job>` with `JobCore`
+  and an office AI; the Great Temple is `BuildingGreatTemple extends clergy.BuildingTemple` with Religion's clergy
+  module), pure `capital/CoreHuts` (names, jobs checked against the data, job slots, `place`/`admit`/`standing`/`bind`/
+  `sync`/`removed`), `core/CoreHutKeeper` (`canPlaceAt`, take-down net one tick after `BuildingAddedModEvent`, removal
+  on `BuildingRemovedModEvent`, dawn sync of level and workers; fees per level and the replacement cost are dues; an
+  unbuilt hut is free to remove). Assets, recipes and names from `capitals_core.py` `write_huts`. `CoreHutsTest` (4),
+  GameTest 7 `CoreHutGameTests` (batch `colonynations_corehut`, X 400000 Z -20000). No blueprints until Phase 6
+  (R-C61). Next: part 3 (Core Buildings window, payload, Demolish button), then Phase 6.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

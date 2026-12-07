@@ -273,6 +273,79 @@ def note(cells):
     return re.sub(r"\*\*|`", "", cells[2])
 
 
+# Phase 5 part 2 (capitals design 7.1, 15.14): the 15 core buildings as huts for players. Per building: the centre item of
+# its recipe (XTX / XBX / XXX with structurize:sceptergold and planks, as the capital huts; vanilla items that no
+# MineColonies hut recipe (DefaultRecipeProvider, 1.1.1420) and no other Colony Nations hut uses) and the MineColonies hut
+# model it borrows (models/block/<name>.json exists in MineColonies 1.1.1420). Game choices, no historical claim.
+HUTS = {
+    "grand_market": ("minecraft:emerald_block", "blockhutdeliveryman"),
+    "treasury_mint": ("minecraft:gold_block", "blockhutblacksmith"),
+    "merchant_harbor": ("minecraft:oak_boat", "blockhutfisherman"),
+    "royal_storehouse": ("minecraft:hay_block", "blockhutwarehouse"),
+    "relay_hub": ("minecraft:saddle", "blockhutcowboy"),
+    "arsenal": ("minecraft:anvil", "blockhutsawmill"),
+    "great_mine": ("minecraft:blast_furnace", "blockhutsmeltery"),
+    "agricultural_works": ("minecraft:iron_hoe", "blockhutfarmer"),
+    "craft_quarter": ("minecraft:smithing_table", "blockhutstonemason"),
+    "garrison": ("minecraft:shield", "blockhutbarracks"),
+    "great_temple": ("minecraft:bell", "blockhutmysticalsite"),
+    "monastery_school": ("minecraft:bookshelf", "blockhutschool"),
+    "ritual_site": ("minecraft:campfire", "blockhuttavern"),
+    "monument": ("minecraft:chiseled_stone_bricks", "blockhutguardtower"),
+    "observatory": ("minecraft:spyglass", "blockhutuniversity"),
+}
+
+# Job display names (MineColonies builds the key "com.<ns>.job.<path>", JobEntry.java:128). The clergy are Religion's.
+JOB_NAMES = {
+    "merchant": "Merchant", "minter": "Minter", "harbourmaster": "Harbourmaster", "sailor": "Sailor",
+    "storekeeper": "Storekeeper", "runner": "Runner", "caravaneer": "Caravaneer", "shipwright": "Shipwright",
+    "armourer": "Armourer", "miner": "Miner", "smelter": "Smelter", "farmer": "Farmer", "herder": "Herder",
+    "master_artisan": "Master Artisan", "drillmaster": "Drillmaster", "teacher": "Teacher", "keeper": "Keeper",
+    "mason": "Mason", "astronomer": "Astronomer",
+}
+
+
+def block(b):
+    return "blockhut" + b.replace("_", "")
+
+
+def job_id(job):
+    return "core_" + job.replace(" ", "_").lower()
+
+
+def write_huts(res, lang, write_json):
+    """Hut block assets, recipe, loot table and names for the 15 core huts (the capital huts' shapes)."""
+    assert set(HUTS) == set(CORE), "every core building needs a hut row"
+    for b, (centre, model) in HUTS.items():
+        bl = block(b)
+        write_json(os.path.join(res, "assets", "colonynations", "blockstates", bl + ".json"), {"variants": {
+            f"facing={f}": {"model": f"colonynations:block/{bl}", "y": y}
+            for f, y in (("east", 0), ("south", 90), ("west", 180), ("north", 270))}})
+        write_json(os.path.join(res, "assets", "colonynations", "models", "block", bl + ".json"),
+                   {"parent": f"minecolonies:block/{model}", "render_type": "minecraft:cutout"})
+        write_json(os.path.join(res, "assets", "colonynations", "models", "item", bl + ".json"),
+                   {"parent": f"minecolonies:item/{model}"})
+        write_json(os.path.join(res, "data", "colonynations", "recipe", bl + ".json"), {
+            "type": "minecraft:crafting_shaped", "category": "misc",
+            "key": {"B": {"item": centre}, "T": {"item": "structurize:sceptergold"}, "X": {"tag": "minecraft:planks"}},
+            "pattern": ["XTX", "XBX", "XXX"], "result": {"count": 1, "id": f"colonynations:{bl}"}})
+        write_json(os.path.join(res, "data", "colonynations", "loot_table", "blocks", bl + ".json"), {
+            "type": "minecraft:block", "pools": [{"bonus_rolls": 0.0, "conditions": [{"condition": "minecraft:survives_explosion"}],
+                                                  "entries": [{"type": "minecraft:item", "functions": [
+                                                      {"function": "minecraft:copy_name", "source": "block_entity"}],
+                                                      "name": f"colonynations:{bl}"}], "rolls": 1.0}],
+            "random_sequence": f"colonynations:blocks/{bl}"})
+        name = CORE[b]["name"]
+        lang[f"block.colonynations.{bl}"] = name
+        lang[f"block.minecolonies.{bl}"] = name
+        lang[f"com.colonynations.building.cn_{b}"] = name
+        lang[f"com.colonynations.building.cn_{b}.desc"] = CORE[b]["desc"] + " Only in your capital, one of each, in a free core building slot."
+        for job in CORE[b]["jobs"]:
+            if job != "clergy":
+                lang[f"com.colonynations.job.{job_id(job)}"] = JOB_NAMES[job]
+
+
+
 def write(data, lang, write_json):
     rows = check()
     for b, d in CORE.items():
@@ -299,18 +372,24 @@ def write(data, lang, write_json):
         write_json(os.path.join(data, "core_unlocks", gov + ".json"), {"unlocks": out})
     for k, text in EFFECT_NAMES.items():
         lang[f"colonynations.core.effect.{k}"] = text
+    write_huts(os.path.normpath(os.path.join(data, "..", "..", "..")), lang, write_json)
     lang.update(LANG)
 
 
 LANG = {
-    "colonynations.core.check.ok": "Can be built",
-    "colonynations.core.check.not_capital": "Core buildings stand only in the faction's capital",
-    "colonynations.core.check.locked": "Your government does not unlock this building",
-    "colonynations.core.check.built": "Already built in the capital (one of each)",
-    "colonynations.core.check.no_slot": "All core building slots are full: demolish one first",
-    "colonynations.core.check.cooldown": "The free slot is still cooling down after a demolition",
-    "colonynations.core.check.funds": "Not enough emeralds for the fee",
-    "colonynations.core.check.module": "Needs a module that is switched off",
+    "colonynations.core.check.ok": "This core building can be built.",
+    "colonynations.core.check.not_capital": "Core buildings stand only in your faction's capital (a full settlement, not an outpost).",
+    "colonynations.core.check.locked": "Your government does not unlock this core building.",
+    "colonynations.core.check.built": "Your capital already has this core building; it can have one of each.",
+    "colonynations.core.check.no_slot": "All core building slots are full: demolish one first.",
+    "colonynations.core.check.cooldown": "The free slot is still cooling down after a demolition.",
+    "colonynations.core.check.funds": "Not enough emeralds for the fee.",
+    "colonynations.core.check.module": "This core building needs a module that is switched off on this server.",
+    "colonynations.core.check.disabled": "Core buildings are turned off in this server's settings.",
+    "colonynations.core.upgrade_refused": "This core building can't be upgraded: %1$s",
+    "colonynations.core.fee_owed": "%1$s reached level %2$s: a fee of %3$s emeralds is owed (Treasury page of the Government bookmark).",
+    "colonynations.core.demolished": "%1$s is gone: its slot opens again on day %2$s, and %3$s emeralds are owed for the replacement.",
+    "colonynations.core.removed_unbuilt": "%1$s was removed before it was built: its slot is free again.",
     "colonynations.core.info.header": "Core buildings of %1$s: %2$s of %3$s slots used",
     "colonynations.core.info.row": "%1$s (slot %2$s): level %3$s, strength %4$s%5$s",
     "colonynations.core.info.held": ", held from another faction",

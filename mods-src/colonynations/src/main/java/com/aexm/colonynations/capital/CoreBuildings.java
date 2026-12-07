@@ -60,7 +60,9 @@ public final class CoreBuildings
         NO_SLOT,
         COOLDOWN,
         FUNDS,
-        MODULE;
+        MODULE,
+        /** Core buildings are switched off ({@code capitals.coreBuildings}), Phase 5 part 2. */
+        DISABLED;
 
         public String key()
         {

@@ -1367,3 +1367,46 @@ emeralds the next day war strength + 0.04; a Garrison Fortress left behind when 
 Sultanate (which unlocks it) is held (+0.04 war strength for the Sultanate), then ceded to the Polis (which does not) is
 disabled; a level-2 Great Mine adds 8 ore a day to the simulated capital; a Great Temple at work is a pilgrimage
 destination of weight 2.
+
+### 15.14 Phase 5 part 2: the core buildings as players' huts (VERSION, 2026-12-07)
+
+Part 2 split again (D-C64): the huts, their rules in the world and GameTest 7 here; the Core Buildings window, its
+payload and "Demolish" from the window in part 3. Phase 6 generates the 15 buildings' blueprints, so until then a core
+hut can be placed and holds a slot at level 0 but the builder has nothing to build (R-C61).
+
+- **Huts** (`capitalhut/CoreHutBuildings`, the capital huts' pattern): per type a hut block and item
+  `colonynations:blockhut<type>` (`BlockHutCore`), its own block-entity type and building entry
+  `colonynations:cn_<type>` (`BuildingCore`, max level 5, schematic `cn_<type>`), one worker module per job
+  (`CoreHutModules`, keys `colonynations_core_<job>_work`, built in one fixed order on both sides) and 19 jobs
+  `colonynations:core_<job>` (`JobCore`, the office AI `EntityAICore` as the capital huts'; skills and stock citizen
+  models in pure `capital/CoreHuts`, game choices). W(L) = 1, 1, 2, 2, 3 is shared out among a building's jobs, the
+  first job taking the odd one. The jobs are fixed in Java because the registries close before the datapack loads;
+  `CoreHutsTest` fails when `CoreHuts.JOBS` and `core_buildings/*.json` drift apart. The **Great Temple** is
+  `BuildingGreatTemple extends clergy.BuildingTemple` with the Religion module's `ClergyModules.CLERGY_WORK`, so its
+  clergy count wherever Religion looks for a temple (agreed with that thread, 13). Assets, recipes (planks, a golden
+  scepter and one vanilla item per building that no MineColonies or Colony Nations hut recipe uses), loot tables and
+  names come from `tools/textgen/capitals_core.py` (`write_huts`); models borrow MineColonies' hut models.
+- **Placement** (7.1, 7.5): `BlockHutCore#canPlaceAt` -> `CoreHutKeeper.mayPlace` -> pure `CoreHuts.place`: the
+  capital huts' rule (a member of the colony's player faction, its capital, not an outpost; any refusal reads
+  `NOT_CAPITAL`), then `CoreBuildings.check` (unlocked by the government, one of each, a free slot that is not cooling
+  down, the module); new `DISABLED` while `capitals.coreBuildings` is off. Funds are not checked: a player's faction
+  pays fees as dues (D-C64). One tick after a core hut's building entered a colony (`BuildingAddedModEvent`) it is
+  admitted again without the player (`CoreHuts.admit`; creative placements skip `canPlaceAt`): admitted, it takes the
+  lowest open slot at its level (`CoreHuts.bind`, `CapitalRecord.Core.pos` = the hut's position); refused, the capital
+  huts' take-down net removes it and gives the item back. Upgrades (`requestUpgrade`) need the capital and the unlock
+  (`CoreHuts.standing`).
+- **Levels and fees**: at dawn, before the core day, `CoreHutKeeper.sync` reads each bound hut's level and the citizens
+  in its worker modules (`Core.workers`, so k = L x workers / W(L) in part 1's day); each level reached costs fee(L) =
+  f x L as a due (category construction; the first level less the rebuild discount of 4.5); a lower level gives
+  nothing back. No dues while the Emerald Economy is off.
+- **Removal** (7.5): `BuildingRemovedModEvent` (MineColonies 1.1.1420
+  `core/colony/managers/RegisteredStructureManager.java:672`) of a bound hut, or a bound hut missing at dawn: the slot
+  shuts for `replaceCooldownDays` (20) and `replaceCost` (30) is owed as a due; members online are told. A hut removed
+  before it reached level 1 frees its slot at once and costs nothing (D-C65).
+- Lang (from `capitals_core.py`): block, building, building description and job names; `colonynations.core.check.*`
+  are now sentences (also the take-down reason); `upgrade_refused`, `fee_owed`, `demolished`, `removed_unbuilt`.
+- **Tests**: `CoreHutsTest` (4: names and jobs against the data, job slots, a fourth refused with fees, removal,
+  cooldown and dues, standing). GameTest 7 `CoreHutGameTests#aFourthCoreBuildingIsRefused` (batch
+  `colonynations_corehut`, X 400000 Z -20000): in a Monarchy player capital three huts placed by hand take slots 0-2; the
+  fourth (a Great Temple, whose building is a `BuildingTemple`) is refused `NO_SLOT` by `canPlaceAt` and a creative
+  placement of it is taken down; removing an unbuilt hut frees its slot at once and the fourth then fits.

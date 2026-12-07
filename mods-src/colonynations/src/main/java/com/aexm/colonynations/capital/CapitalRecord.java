@@ -60,6 +60,9 @@ public final class CapitalRecord
     /** One core building (design 7.1, 7.3). */
     public static final class Core
     {
+        /** {@link #pos} of a building with no real hut. */
+        public static final long NO_POS = Long.MIN_VALUE;
+
         public String type;
         /** Settlement it stands in (the capital when it was built). */
         public String settlement;
@@ -76,6 +79,11 @@ public final class CapitalRecord
         public String use = "";
         /** The faction that uses it today (its builder, a captor, or nobody). */
         public String usedBy;
+        /**
+         * A player's real hut ({@code BlockPos#asLong}) in the settlement's colony, Phase 5 part 2; {@link #NO_POS} for an
+         * AI faction's simulated building. Removing that hut frees the slot (design 7.5).
+         */
+        public long pos = NO_POS;
 
         public Core()
         {

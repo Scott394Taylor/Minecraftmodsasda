@@ -144,6 +144,8 @@ public final class CoreBuildingKeeper
         {
             return;
         }
+        // Phase 5 part 2: players' real huts first (level, workers, fees, removed huts).
+        CoreHutKeeper.sync(svc);
         final Content content = svc.content();
         final List<CoreDay.Change> changes = CoreDay.run(svc.state(), content, svc.state().day, CoreBuildings.settings,
             new CoreDay.Inputs(modulesOff(), EconomySettings.get().enabled(), CapitalHuts.upkeepGraceDays));

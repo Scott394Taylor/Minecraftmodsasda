@@ -104,6 +104,7 @@ public final class CapitalHutKeeper
         preview = null;
         takenDown = 0;
         CapitalHutDay.clear();
+        CoreHutKeeper.clear();
     }
 
     /** Settings: Capitals on and {@code capitals.capitalHuts} on (each tick, from {@code CapitalService.applySettings}). */
@@ -246,6 +247,8 @@ public final class CapitalHutKeeper
         }
         // Phase 4 part 2: the Luxury Workshop's happiness modifier, once a minute.
         CapitalHutDay.tick(svc);
+        // Phase 5 part 2: core huts admitted or taken down one tick after they entered a colony.
+        CoreHutKeeper.tick(svc);
     }
 
     // ------------------------------------------------------------------------------------------------ preview
@@ -319,12 +322,15 @@ public final class CapitalHutKeeper
         }
         if (r != CapitalHuts.Refusal.OK && r != CapitalHuts.Refusal.DISABLED)
         {
-            takeDown(colony, b, r);
+            takeDown(colony, b, Component.translatable(r.key()), r.name().toLowerCase(java.util.Locale.ROOT));
         }
     }
 
-    /** Destroy, remove the block, give back a fresh hut item (Outposts design 5.3). */
-    private static void takeDown(final IColony colony, final IBuilding b, final CapitalHuts.Refusal r)
+    /**
+     * Destroy, remove the block, give back a fresh hut item (Outposts design 5.3); the nearest member is told why
+     * ({@code reason}). Also the core buildings' net ({@link CoreHutKeeper}).
+     */
+    static void takeDown(final IColony colony, final IBuilding b, final Component reason, final String logReason)
     {
         final Block block = b.getBuildingType() == null ? null : b.getBuildingType().getBuildingBlock();
         final BlockPos pos = b.getPosition().immutable();
@@ -369,12 +375,12 @@ public final class CapitalHutKeeper
         final Component what = block == null ? Component.literal(String.valueOf(b.getBuildingType())) : block.getName();
         if (to != null)
         {
-            to.sendSystemMessage(Component.translatable("colonynations.capital.place.taken_down", what, Component.translatable(r.key()))
+            to.sendSystemMessage(Component.translatable("colonynations.capital.place.taken_down", what, reason)
                 .withStyle(ChatFormatting.RED));
         }
         ColonyNations.LOGGER.info("[colonynations] capital hut {} at {} in colony {} taken down ({}), item {}",
             b.getBuildingType() == null ? "?" : b.getBuildingType().getRegistryName(), pos.toShortString(), colony.getID(),
-            r.name().toLowerCase(java.util.Locale.ROOT), to == null ? "dropped" : "given to " + to.getGameProfile().getName());
+            logReason, to == null ? "dropped" : "given to " + to.getGameProfile().getName());
     }
 
     // ------------------------------------------------------------------------------------------------ client sync
