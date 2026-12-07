@@ -69,8 +69,29 @@ public final class TradeService
         return DiplomacyService.enabled() && NationsConfig.TRADE.get();
     }
 
-    /** The currency item: Trade Post's coin when configured and present, else currencyItem, else emerald. */
+    private static boolean currencyWarned;
+
+    /**
+     * The currency item. With the Emerald Economy on (spec 06 "currency is always the emerald", design 3.2, D-E2) it is
+     * the emerald; the old keys useTradePostCoins and currencyItem are then ignored, which is logged once. Off: Trade
+     * Post's coin when configured and present, else currencyItem, else emerald (as before).
+     */
     public static Item currency()
+    {
+        if (com.aexm.colonynations.economy.EconomySettings.get().enabled())
+        {
+            if (!currencyWarned && NationsConfig.loaded() && legacyCurrency() != Items.EMERALD)
+            {
+                currencyWarned = true;
+                com.aexm.colonynations.ColonyNations.LOGGER.info("Colony Nations: the Emerald Economy is on, so the currency is the emerald; "
+                    + "trade.useTradePostCoins and trade.currencyItem are ignored");
+            }
+            return Items.EMERALD;
+        }
+        return legacyCurrency();
+    }
+
+    private static Item legacyCurrency()
     {
         if (NationsConfig.loaded() && NationsConfig.USE_TRADE_POST_COINS.get())
         {

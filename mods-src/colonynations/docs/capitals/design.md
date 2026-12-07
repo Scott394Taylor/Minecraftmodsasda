@@ -1177,7 +1177,7 @@ follow. Treasury and Exchange have no effect and no upkeep yet.
   (level 1, share 1) and gives nothing for the unbuilt Palace; the festival is refused without warehouse food, inside
   its 30 days and for a member of another faction.
 
-### 15.10 Phase 4 part 4: housing in the Palace and the Envoy Hall (0.73.0-capitals4d, 2026-12-07)
+### 15.10 Phase 4 part 4: housing in the Palace and the Envoy Hall (0.74.0-capitals4d, 2026-12-07)
 
 The Palace houses 2 x L residents and the Envoy Hall L (5.2, 6.1; game balance), so a level-5 pair adds 15 to the
 capital's citizen cap. Part 3 (the player Treasury with spec 06) waits for the Economy thread's treasury; per-government

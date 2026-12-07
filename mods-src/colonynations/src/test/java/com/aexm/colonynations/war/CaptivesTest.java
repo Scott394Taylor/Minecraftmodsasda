@@ -205,7 +205,8 @@ class CaptivesTest
         assertTrue(Captives.ransomable(state, C, pl, DAY));
         final Captives.News r = Captives.ransom(state, C, pl, d.id, 2, DAY);
         assertEquals(24, r.emeralds());
-        assertEquals(24, pl.gov.ransomDue, 1e-9, "a player's ransom is owed and delivered to its colony");
+        // Emerald Economy Phase 1b (design 2.5): a player's ransom leaves the abstract world and is delivered as items
+        assertEquals(24, state.economy.payouts.get(pl.id), 1e-9, "a player's ransom is owed and delivered to its colony");
         assertNull(pl.treasury.get("currency"));
     }
 

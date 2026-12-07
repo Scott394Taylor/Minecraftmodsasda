@@ -785,6 +785,13 @@ paths:
   the books (D-P9 retired). Conservation (total = baseline + created - destroyed + pending purse refills) is asserted
   every day of the faction soaks. `/colonynations economy treasury|supply|log|give|take`, config section `economy`,
   API `treasury`, `moneySupply`, `transfer`. Next: Phase 1b (player treasury, dues, Treasury window).
+- Emerald Economy (spec 06) Phase 1b (0.73.0-economy1b, design 20.2): a player's faction keeps no abstract emeralds.
+  Money paid to it is delivered as emerald items (PAY caravan) to the capital; what it owes is a `Due` the player pays
+  from the Government bookmark's Treasury page (inventory, then the capital Warehouse). Its emeralds are counted every
+  100 ticks only where the chunks are loaded (`core/TreasuryStorage`, default `WarehouseTreasury`; spec 08's Treasury
+  hut can replace it with `EconomyService.setTreasuryStorage`). `Treasury.wealth` (count for players) feeds the
+  tribute shares; `Treasury.funds` unchanged. Currency is always the emerald while `economy.enabled`. Faction panel
+  Economy tab and Trade Post coins moved to Phase 2a.
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,
@@ -999,7 +1006,7 @@ paths:
   `GovStats.target`/`influencePerDay`, `Policies.slots(Nation, int)`, an `Envoys.send` overload, `WarehouseStore`
   count/extract by predicate. Tests `HutEffectsTest` (5); GameTest 6 gained a stage (dawn run reads a staffed Feast
   Hall; festival refusals). Next: Phase 4 part 3 with the Economy thread's player treasury, or Phase 5 (core buildings).
-- Capital Settlements (spec 08) Phase 4 part 4, housing (0.73.0-capitals4d, PR #92; capitals design 15.10, D-C51, R-C53):
+- Capital Settlements (spec 08) Phase 4 part 4, housing (0.74.0-capitals4d, PR #92; capitals design 15.10, D-C51, R-C53):
   the Palace houses 2 x L and the Envoy Hall L residents through `capitalhut/CapitalLivingModule` (MineColonies'
   living module, `getModuleMax` = `CapitalHuts.beds`) and `BED`, listed before the worker module so the sleep AI finds
   residents' beds. GameTest 6 pastes an Envoy Hall that houses, raises the citizen cap and hires a herald. Part 3 (player

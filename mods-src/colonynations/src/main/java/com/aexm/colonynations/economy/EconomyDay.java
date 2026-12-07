@@ -51,6 +51,7 @@ public final class EconomyDay
             }
         }
         final double booked = bookAccruals(state, day);
+        payOutOldTreasuries(state, day);
         final List<String> off = Bankruptcy.dawn(state, day);
         if (rec.baseline < 0)
         {
@@ -59,6 +60,23 @@ public final class EconomyDay
             rec.baselineDay = day;
         }
         return new Result(booked, off, MoneySupply.total(state));
+    }
+
+    /**
+     * Phase 1b (design 2.5): a player's faction keeps no abstract emeralds. Whatever its old hidden treasury holds (from
+     * a peace term or an admin command before 1b) leaves as a delivery of emerald items to its capital.
+     */
+    public static void payOutOldTreasuries(final WorldState state, final long day)
+    {
+        for (final Nation n : state.nations.values())
+        {
+            final double money = n.treasury.getOrDefault(MoneyLedger.CURRENCY, 0.0);
+            if (!n.isAi() && !n.ended() && money >= 0.01
+                && MoneyLedger.debit(state, Account.faction(n.id), money, Category.OTHER, day, "old treasury paid out") == MoneyLedger.Result.OK)
+            {
+                com.aexm.colonynations.economy.treasury.Dues.payout(state, n.id, money);
+            }
+        }
     }
 
     /** Books every purse refill not yet in the ledger. Returns the amount booked. */

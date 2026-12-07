@@ -1229,7 +1229,7 @@ public final class Wars
         {
             // Emerald Economy (design 3.3): the currency share is a logged transfer of that share of the loser's funds
             // (treasury, then its capital's purse).
-            final double money = MathUtil.round2(com.aexm.colonynations.government.Treasury.funds(state, loser, day) * share);
+            final double money = MathUtil.round2(com.aexm.colonynations.government.Treasury.wealth(state, loser, day) * share);
             com.aexm.colonynations.government.Treasury.pay(state, loser, com.aexm.colonynations.economy.treasury.Account.faction(winner.id),
                 money, day, com.aexm.colonynations.economy.treasury.Category.REPARATIONS);
             for (final var e : List.copyOf(loser.treasury.entrySet()))

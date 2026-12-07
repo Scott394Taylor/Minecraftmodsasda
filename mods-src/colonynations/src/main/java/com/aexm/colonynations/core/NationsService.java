@@ -333,6 +333,7 @@ public final class NationsService
         factions.tick(ticks);
         territory.tick(ticks);
         // Emerald Economy: TreasuryChangedEvent and BankruptcyEvent for what the ledger recorded this tick
+        EconomyService.tick(this, ticks);
         EconomyService.postEvents(this);
         if (NationsConfig.SPAWNING.get())
         {
