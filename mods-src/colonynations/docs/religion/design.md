@@ -871,3 +871,114 @@ shares, a simulated town's morale, output and food with the overlap rule, the da
 Legitimacy, customs off, D-R32), money with conservation and an empty treasury, `townMods`, and the save. Phase 1 and
 2a tests keep their numbers with `religion.customs` off. The GameTest `theDailyRunCountsARealColony` now expects the
 share term plus the customs' Stability, and a devotion target with `B_customs`.
+
+## 16. Phase 2b part 2 as built (0.52.0-religion2b2)
+
+Part 2 brings the customs into real colonies: citizens walk to services and festivals through the one Mixin Scott
+allowed (D-R1), adherents carry a happiness modifier, unhappy adherents get relief, player factions keep customs, and the
+Pharaonic `temple_exemption` works. Section 5.4's pause and the temple blueprints' `leisure` controller are not built:
+the Mixin replaces both (D-R36).
+
+### 16.1 The Mixin (D-R1)
+
+`mixin/citizen/CitizenAIServiceMixin` (config `colonynations.citizen.mixins.json`: one common `mixins` entry, `required`
+false, `defaultRequire` 1; `requiredMods = ["minecolonies"]` in `neoforge.mods.toml`) targets MineColonies'
+`core/entity/ai/workers/CitizenAI.java` at tag v1.21.1-1.1.1420 (`remap = false`):
+
+- **Constructor, at RETURN**: `new EntityAIService(citizen)` adds two states of our own (`GO_TO_SERVICE`, walk check
+  every 20 ticks; `AT_SERVICE`, every 40 ticks) to the citizen's state machine with `TickingTransition`, the way
+  MineColonies' own minimal AIs (`EntityAICitizenWander`, `EntityAIEatTask`) add theirs in the same constructor.
+- **`calculateNextState()`, at RETURN**: when MineColonies chose `WORK` or `IDLE`, `ServiceKeeper.decide` may return
+  `GO_TO_SERVICE` instead. Every other choice (guard duty, hospital, raid, sleep, sickness, food, mourning) stays
+  MineColonies'. Rain sends citizens idle in MineColonies; that idle is replaced too, so a service is kept in the rain.
+- MineColonies' event transition `decideAiTask` runs every 10 ticks and only changes state when the answer differs from
+  its last one, so a citizen stays at the service while the answer stays `GO_TO_SERVICE`, and leaves on the first
+  decision after the service ends (work goes through MineColonies' own `WORK` -> `WORKING`, which resets the worker AI).
+- **Where**: `EntityAIService.nearestTemple` (a `BuildingTemple` of level 1+, not deconstructed, nearest the citizen),
+  else the Town Hall, re-read once a minute; walking and arriving through `EntityNavigationUtils#walkToBuilding`
+  (`core/entity/pathfinding/navigation/EntityNavigationUtils.java:115`). With neither building, the citizen keeps the
+  service where it stands (no work either). At the service the citizen looks at the hut.
+- **If the Mixin does not apply** (a MineColonies update renamed a target, R-R30): the config is not required, so the
+  game logs Mixin's error and runs. The Mixin adds the marker interface `ServiceKeeper.Hooked` to `CitizenAI`;
+  `ServiceKeeper.hookActive()` checks it once, logs a warning, and then no real colony gets services or the service
+  happiness (D-R36), and `religion town` says so.
+
+### 16.2 Who attends, when (pure `religion/Services`)
+
+```
+service day:  a kept custom of the state religion with hours > 0 and a pause cost is active today (Customs.active)
+window:       ticks [1000, 1000 + hours x 1000) of MineColonies' day (tick 0 = sunrise, 06:00); several customs: the longest
+share:        max over today's customs of min(1, pause x m) x paid share; m = 0.5 + D/100 at the town's devotion
+eligible:     adult adherent of the state religion, not a captive, not a guard, not builder, courier or clergy
+              ("minecolonies:builder", "minecolonies:deliveryman", "colonynations:clergy"), job can be interrupted
+attends:      Religion.unit(uuid + "|" + day) < share (the same citizen goes all day or not at all)
+```
+
+Customs with hours (design 15.1): Mass, Friday prayer and the Inca ceque visits 1 hour (06:00-07:00 on the clock of
+`religion town`, ticks 1000-2000), All Souls 1 hour, the festivals 10 hours (ticks 1000-11000; MineColonies sends
+citizens to bed from tick 10600, and sleep wins). Worked example (`ServicesTest`), a Latin town at D = 70 (m = 1.2):
+day 30 is a holy day (pause 0.4, hours 10): window 1000-11000, share min(1, 0.4 x 1.2) = 0.48; day 7 is Mass only
+(pause 0.25, hours 1): window 1000-2000, share 0.30; day 0 has both: the longer window and the larger share (0.48); a
+Greek festival paid in half gives half its share. Of 10,000 drawn citizens 48% attend within two points.
+
+### 16.3 Happiness and relief (`core/ServiceKeeper`)
+
+Once a minute (and on a new day) `ServiceKeeper` reads every real colony's day (`Services.today`: the state religion,
+the window, `happiness` = the customs' happiness + festival happiness x the pious trait's `festivalMorale`, `relief`)
+and gives each adherent of the state religion the modifier `colonynations_religion`
+(`ExpirationBasedHappinessModifier`, weight 2, `StaticHappinessSupplier`, 1 day; put back every minute because
+MineColonies drops unknown ids when a citizen loads) with
+
+```
+factor = clamp(1 + 4 x happiness + (low ? 0.25 x max(0, relief) : 0), 0, 2)
+low    = happiness < 4, and stays low until happiness >= 5 (hysteresis; memory only)
+```
+
+4 and 0.25 are the simulated towns' 40 morale per unit of happiness and 2.5 per unit of relief (D-R31) on
+MineColonies' 0-10 scale, where a factor of 1 is neutral; 4 is the almonry's morale 40 (D-R34, a game conversion).
+Others (minorities, captives) carry no modifier; a citizen whose factor returns to 1 gets 1 (neutral). MineColonies'
+happiness is 10 x the weighted mean of its modifiers' factors that are not 1, with its own weights social 2, food 3,
+security 4, mystical 1, so weight 2 makes religion count like social life.
+
+### 16.4 Player factions keep customs (D-R32 ends, D-R35)
+
+`ReligionDay.keepsCustoms` is now `customs on, a state religion and a faction`, player factions included: a player's
+colonies walk to services and get the happiness, and the faction gets the customs' standing Stability and Legitimacy.
+Money customs: a flat `treasury` cost is spent from the faction's treasury as before; `treasury_per_50` and
+`income_share` pay into town purses, which a player's colonies do not have until spec 06's player treasury, so such a
+custom is recorded unpaid (paid share 0) and gives no benefit (D-R35, Rule 9) instead of a benefit for free. Relief in
+a player's colonies therefore comes only once that money can be paid.
+
+### 16.5 `temple_exemption` (Pharaonic, F125, F127, Pharaonic S5)
+
+The institution is now a mechanic (institution audit: 62 mechanic, 8 waits). Sources say temple personnel were exempt
+from the corvée; the game has no corvée per person, so the exemption works on the levy: in `Institutions.power` each
+town's war strength is multiplied by `Temples.levyFactor` = 1 - min(clergy, population) / population, clergy = the
+workers of the town's recorded temples (`Temples.workers` by level: 1, 1, 2, 2, 3). 1 while Religion is off, without
+the institution or without a temple. Example (`ServicesTest`): a Pharaonic town of 20 with a level-5 temple counts
+1 - 3/20 = 0.85. The Government page's effect line is `colonynations.institution.effect.temple_exemption`.
+
+### 16.6 Commands, config, save
+
+- `/colonynations religion town <id>` adds for a real colony: "Service today from 06:00 to 07:00: 12% of adherents
+  attend; happiness factor 1.08, 1.30 with relief" (or "No service today ..."), and "Now at the service or on the way:
+  a of b adherents"; without the Mixin one line saying services are off.
+- No new config key: `religion.customs` off ends services and the modifier (factor 1 at the next minute).
+- Nothing new is saved: the window and the draw are recomputed, the relief hysteresis is memory only (a restart forgets
+  it within a minute), and MineColonies saves the modifier with the citizen.
+
+### 16.7 Tests
+
+- `ServicesTest` (6): the window and share on days 0, 7, 30 and a Greek half-paid festival; the draw's share over 10,000
+  citizens; eligibility; the factor and the hysteresis; a real colony's day with the pious bonus, a player faction with
+  unpaid alms and tithe (relief 0) and a holy day on day 90; the temple exemption (0.85, war strength, Religion off,
+  another government).
+- `CustomsTest`: the D-R32 check now expects a player faction to keep customs.
+- GameTest `ServiceGameTests#servicesTakeAdherentsAndGiveThemBack` (batch `colonynations_service`, X 286000, Z 50000,
+  timeout 6000): a real colony of 8 citizens with a level-1 temple and its clergy, one Utraquist, today pinned through
+  `ServiceKeeper.testToday` to an all-day service with happiness 0.15. Checks: the Mixin applied; factor 1.6 on
+  adherents only; `decide` sends exactly the eligible adherents for `WORK` and `IDLE` and nobody for `SLEEP` or
+  `EATING`; within 1200 ticks at least half of the eligible adherents are in a service state through MineColonies' own
+  event transition, never the clergy, the Utraquist or a child; one reaches the temple (12 blocks); after the service
+  ends nobody is left in a service state within 600 ticks, every factor is back to 1 and the clergy keeps the job.
+  Only unemployed citizens walk in this test (R-R31).

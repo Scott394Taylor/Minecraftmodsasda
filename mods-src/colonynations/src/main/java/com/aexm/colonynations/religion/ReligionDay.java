@@ -242,10 +242,14 @@ public final class ReligionDay
         }
     }
 
-    /** Design 15 and D-R32: customs are kept by an AI faction with a state religion while Religion and customs are on. */
+    /**
+     * Design 15: whether faction {@code n} keeps its state religion's customs today (Religion and customs on, a state
+     * religion). Since Phase 2b part 2 a player's faction keeps them too (D-R32 ended), now that its real colonies bear
+     * their costs: citizens walk to services (D-R1).
+     */
     static boolean keepsCustoms(final Religion.Settings set, final Nation n, final String religion)
     {
-        return Customs.on(set) && religion != null && n != null && n.isAi();
+        return Customs.on(set) && religion != null && n != null;
     }
 
     /**
@@ -343,6 +347,12 @@ public final class ReligionDay
             if (owed >= 0.01)
             {
                 st.paid.put(c.id, MathUtil.round2(MathUtil.clamp(paid / owed, 0, 1)));
+            }
+            else if (!n.isAi() && (per50 > 0 || cut > 0))
+            {
+                // D-R35: a player's colonies have no purse to pay alms, tithes or temple dues into until spec 06's player
+                // treasury, so such a custom is unpaid and gives no benefit (Rule 9), rather than a benefit for free.
+                st.paid.put(c.id, 0.0);
             }
         }
         st.paid.keySet().retainAll(charged);

@@ -108,6 +108,7 @@ public final class NationsService
         com.aexm.colonynations.capital.Capitals.reset();
         com.aexm.colonynations.war.Cession.reset();
         com.aexm.colonynations.clergy.ClergyLook.reset();
+        ServiceKeeper.clear();
         if (s != null)
         {
             s.territory.close();
@@ -311,6 +312,8 @@ public final class NationsService
         }
         TownKeeper.tick(this, awake, ticks);
         CaptiveKeeper.tick(this, awake, ticks);
+        // Religion Phase 2b part 2: services and the customs' happiness in real colonies (religion design 16)
+        ServiceKeeper.tick(this, ticks);
         Provisioner.tick(this, awake, ticks);
         construction.tick(this, awake, ticks);
         fieldPlots.tick(this, awake, ticks);

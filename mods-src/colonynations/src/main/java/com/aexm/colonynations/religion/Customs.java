@@ -266,7 +266,8 @@ public final class Customs
 
     /**
      * What customs add to simulated town {@code s} of {@code n} today ({@code sim/WorldSim}): AI factions with a state
-     * religion only (D-R32); the town's own devotion and share of adherents from the last religion day.
+     * religion only (only they have simulated towns; real colonies feel customs through {@link Services}); the town's own
+     * devotion and share of adherents from the last religion day.
      */
     public static TownMods townMods(final WorldState state, final Content content, final Nation n, final Settlement s, final long day)
     {
@@ -308,8 +309,14 @@ public final class Customs
             final PolicyDef p = content.policies.get(FESTIVAL_POLICY);
             policy = p == null ? 0 : Math.max(0, p.effect("morale"));
         }
+        return new Overlap(low, almonry, policy, estates, festivalBonus(content, n));
+    }
+
+    /** The government traits' {@code festivalMorale} (pious): the share added to festival happiness. */
+    public static double festivalBonus(final Content content, final Nation n)
+    {
         double bonus = 0;
-        if (n.gov.traits != null)
+        if (n != null && n.gov != null && n.gov.traits != null)
         {
             for (final String t : n.gov.traits)
             {
@@ -317,6 +324,6 @@ public final class Customs
                 bonus += d == null ? 0 : d.effect("festivalMorale");
             }
         }
-        return new Overlap(low, almonry, policy, estates, bonus);
+        return bonus;
     }
 }

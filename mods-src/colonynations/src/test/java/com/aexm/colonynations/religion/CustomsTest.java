@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Religion Phase 2b part 1 (docs/religion/design.md sections 5 and 15): the customs data (Rule 9), the calendar on a
  * 120-day year, the worked example of 5.2, standing and active effects, paid shares, a simulated town's morale, output
  * and food with the overlap rule of 5.5, and the daily run: B_customs, Stability and Legitimacy, money through the
- * treasury with nothing created or lost, D-R32 (AI factions only) and the switch.
+ * treasury with nothing created or lost, player factions (D-R32, ended in part 2) and the switch.
  */
 class CustomsTest
 {
@@ -225,12 +225,12 @@ class CustomsTest
         assertEquals(before - shift, GovStats.target(C, m, "legitimacy", 50), 1e-3);
         assertTrue(st.customs.isEmpty() && st.today.isEmpty());
 
-        // D-R32: a player's faction keeps no customs in Phase 2b part 1.
+        // D-R32 ended in part 2: a player's faction keeps its customs too (ServicesTest); its towns are never simulated.
         final Nation p = faction(state, "p", "monarchy", 10);
         p.kind = NationKind.PLAYER;
         ReligionDay.run(state, C, ON, Map.of(), state.day + 2);
-        assertTrue(state.religion.state("p").customs.isEmpty());
-        assertNull(p.gov.religion.get(ReligionDay.LEGITIMACY));
+        assertFalse(state.religion.state("p").customs.isEmpty());
+        assertTrue(p.gov.religion.containsKey(ReligionDay.LEGITIMACY));
         assertTrue(Customs.townMods(state, C, p, state.settlement("c_p0"), state.day).equals(Customs.TownMods.NONE));
     }
 

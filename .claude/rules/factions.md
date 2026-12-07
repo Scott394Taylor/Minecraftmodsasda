@@ -656,6 +656,15 @@ paths:
   `treasury`; `treasury_per_50` and `income_share` paid to town purses), `B_customs`, `GovState.religion` stability
   (share term + customs) and legitimacy. `CustomsTest` (9, money conserved). D-R31..D-R33, R-R27..R-R29. Next: part 2
   (D-R1 Mixin, happiness modifier, relief, leisure, `temple_exemption`, player factions, deadlock GameTest).
+- Religion Phase 2b part 2 (0.52.0-religion2b2; religion design section 16): the D-R1 Mixin is built
+  (`mixin/citizen/CitizenAIServiceMixin` on MineColonies' `CitizenAI` constructor and `calculateNextState()` RETURN;
+  config `colonynations.citizen.mixins.json`, not required, marker `ServiceKeeper.Hooked`). Citizens chosen by
+  `religion/Services` (pure) walk to the nearest temple or the Town Hall (`clergy/EntityAIService`) instead of work or
+  idle during a custom's hours; `core/ServiceKeeper` (minute tick from `NationsService`) puts happiness modifier
+  `colonynations_religion` (weight 2, factor 1 + 4 h, relief below 4 until 5, D-R34) on adherents. Player factions keep
+  customs (D-R32 ended), purse customs unpaid for them (D-R35); no pause or leisure fallback, no benefit without the
+  Mixin (D-R36). `temple_exemption` multiplies a Pharaonic town's levy by 1 - clergy/population. `ServicesTest` (6),
+  GameTest `ServiceGameTests` (batch `colonynations_service`, X 286000 Z 50000). R-R30 (MineColonies update risk), R-R31.
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

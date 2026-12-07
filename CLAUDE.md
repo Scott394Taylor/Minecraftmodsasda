@@ -64,8 +64,9 @@ Always:
   `HighlighterRegistry.end()` HEAD, so faction borders can be drawn there (Xaero has no registration call). The World
   Map one exists since 0.27.0-territory2, the Minimap one since 0.28.0-territory3 (both listed in
   `mods-src/colonynations/docs/01-architecture.md` section 6). Religion D-R1, decided by Scott on 2026-12-07: one more
-  Mixin, into MineColonies' citizen AI, so citizens walk to the temple at service and festival times (Religion Phase 2b;
-  not built yet). No further Mixin without asking Scott.
+  Mixin, into MineColonies' citizen AI, so citizens walk to the temple at service and festival times (built in
+  0.52.0-religion2b2 as `mixin/citizen/CitizenAIServiceMixin`, config `colonynations.citizen.mixins.json`; also in
+  architecture section 6). No further Mixin without asking Scott.
 - Never invent MineColonies, Structurize, BlockUI, Domum Ornamentum or NeoForge names. Verify against source
   at the pinned tag (cite the file path) or label the item `UNVERIFIED`.
 - Generated content: several addons generate their JSON data and `en_us.json` from Python in
@@ -83,7 +84,7 @@ Always:
 | `colonytrade` | Several colonies per player, Trade tab in the Town Hall, supply caravans, self-taught recipes | not merged | #8 | PR #8 build, trading tested OK |
 | `colonyminds` | Hazard-aware pathing, autonomy, explainable decisions (Phase 0 design + skeleton) | 0.0.1-design | none | 0.0.1-design (older build), not tested |
 | `colonyrelations` | Friendship, courtship, marriage, family, player romance, colony events (Phases 0-4) | 0.5.0-unfree (Colony Nations' captives never court, love or marry; PR #43) | none | 0.4.0-phase4, not played yet |
-| `colonynations` | AI nations, diplomacy, trade, joint projects; home of the Factions modules (Government v2 Phases 0-7, Factions 02 and Territory 03 complete; Balance of Power 04 complete: Phases 1-4 with the D-P40 runaway-leader rule, PR #58; Outposts 05 Phase 0 docs, PR #59; Outposts Phase 1a, PR #60 merged 0993bcc; Phase 1b part 1, PR #61 merged 77e67d2; Phase 1b part 2, PR #62 merged 9d88cee; Outposts Phase 2a, PR #67 merged 5b2dbc1) | 0.50.0-capitals2a | spec 05 Outposts Phase 2b part 1 (0.48.0-outposts2b1), then 2b part 2 to 5b; specs 06, 07 and 08 run in their own threads (spec 08 Capitals: Phase 1 part 1 0.45.0-capitals1 merged, PR #70; part 2 0.47.0-capitals1b merged, PR #72; Phase 2 part 1 0.50.0-capitals2a, capture and cession, PR #74) | 0.36.0-power4 (installed 2026-12-07, backup colonynations-update-20261206-1840; first load converts TEST to schema 2), not played yet |
+| `colonynations` | AI nations, diplomacy, trade, joint projects; home of the Factions modules (Government v2 Phases 0-7, Factions 02 and Territory 03 complete; Balance of Power 04 complete: Phases 1-4 with the D-P40 runaway-leader rule, PR #58; Outposts 05 Phase 0 docs, PR #59; Outposts Phase 1a, PR #60 merged 0993bcc; Phase 1b part 1, PR #61 merged 77e67d2; Phase 1b part 2, PR #62 merged 9d88cee; Outposts Phase 2a, PR #67 merged 5b2dbc1) | 0.52.0-religion2b2 | spec 05 Outposts Phase 2b part 1 (0.48.0-outposts2b1), then 2b part 2 to 5b; specs 06, 07 and 08 run in their own threads (spec 08 Capitals: Phase 1 part 1 0.45.0-capitals1 merged, PR #70; part 2 0.47.0-capitals1b merged, PR #72; Phase 2 part 1 0.50.0-capitals2a, capture and cession, PR #74) | 0.36.0-power4 (installed 2026-12-07, backup colonynations-update-20261206-1840; first load converts TEST to schema 2), not played yet |
 | `colonyfreight` | Logistics: task board, Dispatcher, reservations, Depot, Freight Dock, KPIs | 0.6.0-phase6 | #18 (Dispatcher fix) | 0.6.0-phase6, not played yet |
 
 Colony Nations' in-game test `toolsandplanting` failed on `main` (issue #24); PR #26 (merged) fixed the most likely
