@@ -320,8 +320,8 @@ An unstaffed hut gives nothing; an unpaid day (upkeep not covered by `Treasury.s
   (one of each). The message names the reason (`colonynations.capital.place.<reason>`).
 - **Safety net.** Paths that skip `canPlaceAt` (creative paths, huts nested in a blueprint, GT 6) are caught one tick
   after `BuildingAddedModEvent`: the building is taken down the way Outposts takes down a fourth hut (Outposts design
-  5.3), and the player is told. Hand placement is refused (`getStateForPlacement`; GT 6 `UNVERIFIED`) because a
-  hand-placed hut has an empty blueprint path and could throw on upgrade (GT risk list).
+  5.3), and the player is told. Hand placement: a survival right-click placement also goes through `canPlaceAt`
+  (`EventHandler.java:582`, `:638`), so no `getStateForPlacement` override is needed (15.7, D-C41).
 - **Upgrades** are refused outside the capital (`requestUpgrade` override).
 - **Build tool.** The spec wants capital-only huts to "appear in the build tool only inside the capital". MineColonies'
   build tool lists huts per pack, not per colony; hiding them per colony is not supported (GT 6). Instead the hut's
@@ -1039,3 +1039,88 @@ shipped yet (see "Roadmap change" below).
   (every blueprint passes V1 to V7; two runs give the same bytes) run in CI now through `--check` and the digests.
 - **Self-tests** (13): part 1's nine, plus an arcade's open middle bay, a round dome reaching its wall, the plot's long
   side, and every documented form citing ids that exist in the Historical Basis.
+
+### 15.7 Phase 4 part 1: the six capital huts exist (0.65.0-capitals4a, 2026-12-07)
+
+Phase 4 is split (D-C37): **part 1** registers the huts, holds them to the capital and ships the packs; **part 2**
+gives them their effects of 6.1 (staffing share 6.2, housing with MineColonies' living and bed modules, per-government
+names from HB 21, upkeep); **part 3** moves the player Treasury onto the Treasury hut with spec 06 (6.4; the Economy
+thread is told first). Part 1 changes no number of any other module.
+
+- **Registration** (`capitalhut/`, as `clergy/` registers the temple). Per hut of `capital/CapitalHuts.HUTS`: hut
+  block `colonynations:blockhut<hut without _>` (`BlockHutCapital`, one class with the hut id), its item, its own
+  block-entity type `colonynations:cn_<hut>` (the id the generated blueprints carry), building `colonynations:cn_<hut>`
+  (`BuildingCapital`, schematic `cn_<hut>`, max level 5, `EmptyView`), one worker module (`CapitalHutModules`, keys
+  `colonynations_<job>_work`, built when the first building entry is created so runtime ids match on both sides) and the
+  job `colonynations:<job>`. The six jobs share `JobCapital` (MineColonies sets each job's registry entry in
+  `JobEntry#produceJob`, `api/colony/jobs/registry/JobEntry.java:115`) and the minimal `EntityAICapital` (walk to the
+  hut, keep the office once a minute, 2 XP; the clergy's pattern). Huts go into MineColonies' Huts creative tab.
+- **Game choices** (D-C40, no historical claim): skills steward Intelligence/Adaptability, herald
+  Adaptability/Intelligence, treasurer Knowledge/Focus, factor Adaptability/Knowledge, artisan Creativity/Dexterity, host
+  Adaptability/Creativity; workers may work in rain (indoor work); stock models (noble, noble, teacher, citizen, dyer,
+  cook; `ModModelTypes` ids, no new texture); hut block models borrow MineColonies' Town Hall, Tavern, Warehouse,
+  Courier, Dyer and Kitchen hut models as parents; recipes as the temple's (planks around a golden scepter
+  `structurize:sceptergold`) with a centre item each (gold ingot, book and quill, chest, emerald, loom, cake). Generic
+  names (Palace, Envoy Hall, Treasury, Exchange, Luxury Workshop, Feast Hall) from `TG: capitals.py`; the build tool's
+  cost line asks for `block.minecolonies.<hut name>` (`AbstractBlockHut.java:145`), so those keys are written too
+  (R-C48).
+- **Placement** (6.3). `BlockHutCapital#canPlaceAt` -> `core/CapitalHutKeeper.mayPlace` -> pure `CapitalHuts.check`:
+  the colony at the position must be a Colony Nations settlement (not a ruin) of a player faction (not AI, not ended)
+  that the placing player belongs to, at any rank, it must be that faction's capital, and it must not have that hut yet
+  (one of each; the building at the same position does not count, for MineColonies' reactivation). MineColonies'
+  own `PLACE_HUTS` permission is checked before (D-C38). The refusal is told to the player
+  (`colonynations.capital.place.<reason>`). `canPlaceAt` is reached from the build tool's survival placement
+  (`core/placementhandlers/main/SurvivalHandler.java:145`), the build tool's paste (`AbstractBlockHut#setup` ->
+  `canPaste`, `api/blocks/AbstractBlockHut.java:337`), a survival right-click placement
+  (`core/event/EventHandler.java:582` -> `:638`) and a reactivation (`ReactivateBuildingMessage.java:84`). So a hand
+  placement needs no `getStateForPlacement` override; 6.3's `UNVERIFIED` item is answered (D-C41). Creative players
+  skip `canPlaceAt` on a right-click placement (`EventHandler.java:638`) and on a plain (not fancy) build-tool paste
+  (`AbstractBlockHut.java:227`); a hut inside a pasted blueprint never asks it.
+- **Take-down net.** `CapitalHutKeeper` hears `BuildingAddedModEvent` (`RegisteredStructureManager.java:610`, posted
+  only for a new building, never at load) for a capital hut and checks it one tick later: `CapitalHuts.standing` (the
+  colony is its player faction's capital) and no second hut of the kind. Otherwise the building is taken down as
+  Outposts takes down a fourth hut (`IBuilding#destroy()`, block removed, a fresh hut item to the nearest colony member
+  within 64 blocks or dropped, message `colonynations.capital.place.taken_down`, log line). Huts already standing when
+  a capital moves stay (4.5) and are not upgraded (D-C39). Nothing is taken down while the huts are switched off.
+- **Upgrades.** `BuildingCapital#requestUpgrade` asks `CapitalHutKeeper.mayUpgrade` (`CapitalHuts.standing`) first,
+  else tells the player `colonynations.capital.upgrade_refused` (`AbstractBuilding.java:791`).
+- **Build tool greying** (9.3, R-C14). `BlockHutCapital#getRequirements` (client) adds "Only in your capital" when the
+  client knows its capital colony and the colony MineColonies' own requirement check looks at
+  (`IColonyManager#getClosestColonyView`) is not it. The server sends each player their capital colony
+  (`network/CapitalHutPayload`, dimension and colony id, -1 for none) every 200 ticks when it changed, only where the
+  client has Colony Nations' channel; the client forgets it on logging out (`ui/CapitalHutClient`). Until a value
+  arrives nothing is greyed (D-C42); creative players are never greyed (`areRequirementsMet`).
+- **Config.** `capitals.capitalHuts` (true): off (or `capitals.enabled` off) refuses new capital huts and upgrades and
+  stops the net; huts already standing stay (Rule 6). `CapitalHuts.enabled` is set each tick.
+- **The packs** (D-C36). `gen_capitals.py` now also writes `src/main/resources/blueprints/colonynations/
+  capitals_<theme>/` for Medieval Oak, Nordic Spruce and Minecolonies Original: `pack.json` (name "Colony Nations
+  Capitals: <Theme>", version 1), `icon.png` (our own 16 x 16 palace front) and the 390 blueprints
+  `capitals/<hut>/<form>/cn_<hut><level>.blueprint` (gzip NBT, about 660 KB a pack). `--check` compares them
+  uncompressed and fails on a file the generator no longer writes; CI step renamed. The Java side's list of forms and
+  packs (`CapitalHuts.FORMS`, `PACKS`, `path`) is checked against `digests.json` by `CapitalHutsTest`.
+- **Preview** (10.4). `/colonynations capital preview <hut> <form> <level> <pos> [theme]` (op 2; theme default
+  `medievaloak`) loads that blueprint from its pack and pastes it unrotated with the hut at `pos` through Structurize's
+  creative paste with fancy placement (`CreativeStructureHandler`, as the Outposts walls), one preview at a time, given
+  up after 2,400 ticks. Inside a colony the hut registers like any creative paste and the net applies; outside a colony
+  it is a plain structure. Scott's review list (Q-C8) is in 15.8.
+- **Tests.** `CapitalHutsTest` (4): names, workers, forms and packs against the digests, placement and standing
+  rules. GameTests `CapitalHutGameTests` (batch `colonynations_capitalhut`, X 380000, Z -20000):
+  `theCapitalHutBlueprintsLoadFromTheJar` (all 390 through Structurize, hut block and block-entity data at the primary
+  offset; R-C12) and `capitalHutsStandOnlyInTheCapital` (GameTest 6: a member of another faction and a colony that is
+  not the capital are refused through `canPlaceAt` and through `AbstractBlockHut#setup`, the build tool's paste path; a
+  palace is placed in the capital and a second refused; a creative placement outside the capital is taken down one
+  tick later while the standing palace stays; then the Feast Hall's default level 1 is pasted whole through
+  `CreativeBuildingStructureHandler`, registers at level 1 with its pack and path, is kept, and its worker module gives
+  a new citizen the host job).
+
+### 15.8 In-game check list for Scott (Phase 4 part 1, Q-C8)
+
+1. Creative inventory, Huts tab: six new huts (Palace, Envoy Hall, Treasury, Exchange, Luxury Workshop, Feast Hall).
+2. Build tool in survival, in your capital: the three packs "Colony Nations Capitals: Medieval Oak / Nordic Spruce /
+   Minecolonies Original" list the huts under `capitals/<hut>/<form>`; place one; the builder builds it.
+3. Build tool in another of your colonies: the huts are greyed with "Only in your capital"; placing is refused with
+   the reason.
+4. A second Palace in the capital is refused.
+5. `/colonynations capital preview palace monarchy 3 ~ ~ ~10` (and other forms and themes) outside any colony to look
+   at a level; say which forms look wrong (R-C46).
+6. Hire a worker in a placed hut (it walks there and stays at the hut; no effect yet until part 2).

@@ -1,20 +1,26 @@
 package com.aexm.colonynations.command;
 
+import com.aexm.colonynations.capital.CapitalHuts;
 import com.aexm.colonynations.capital.CapitalRecord;
 import com.aexm.colonynations.capital.Capitals;
 import com.aexm.colonynations.config.NationsConfig;
+import com.aexm.colonynations.core.CapitalHutKeeper;
 import com.aexm.colonynations.core.CapitalService;
 import com.aexm.colonynations.core.DiplomacyService;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.settlement.Settlement;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -46,7 +52,41 @@ public final class CapitalCommands
                     .executes(CapitalCommands::select)))
             .then(Commands.literal("confirm").requires(CommandSourceStack::isPlayer).executes(CapitalCommands::confirm))
             .then(Commands.literal("show").requires(CommandSourceStack::isPlayer).executes(c -> show(c, null))
-                .then(Commands.argument("faction", StringArgumentType.word()).executes(c -> show(c, StringArgumentType.getString(c, "faction")))));
+                .then(Commands.argument("faction", StringArgumentType.word()).executes(c -> show(c, StringArgumentType.getString(c, "faction")))))
+            // Phase 4 (design 10.4): paste one generated capital hut blueprint for review (op 2).
+            .then(Commands.literal("preview").requires(s -> s.hasPermission(2))
+                .then(Commands.argument("hut", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(CapitalHuts.HUTS, b))
+                    .then(Commands.argument("form", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(
+                            CapitalHuts.FORMS.getOrDefault(StringArgumentType.getString(c, "hut"), List.of()), b))
+                        .then(Commands.argument("level", IntegerArgumentType.integer(1, CapitalHuts.MAX_LEVEL))
+                            .then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> preview(c, "medievaloak"))
+                                .then(Commands.argument("theme", StringArgumentType.word())
+                                    .suggests((c, b) -> SharedSuggestionProvider.suggest(CapitalHuts.PACKS.keySet(), b))
+                                    .executes(c -> preview(c, StringArgumentType.getString(c, "theme")))))))));
+    }
+
+    /** {@code preview <hut> <form> <level> <pos> [theme]}: the blueprint of that hut, form and level from the theme's pack. */
+    private static int preview(final CommandContext<CommandSourceStack> ctx, final String theme) throws CommandSyntaxException
+    {
+        final NationsService svc = NationsService.of(ctx.getSource().getServer());
+        final String hut = StringArgumentType.getString(ctx, "hut");
+        final String form = StringArgumentType.getString(ctx, "form");
+        final int level = IntegerArgumentType.getInteger(ctx, "level");
+        final BlockPos pos = BlockPosArgument.getLoadedBlockPos(ctx, "pos");
+        final String pack = CapitalHuts.PACKS.get(theme);
+        if (!CapitalHuts.HUTS.contains(hut) || pack == null || !CapitalHuts.FORMS.get(hut).contains(form))
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.capital.preview_unknown", hut, form, theme,
+                String.join(", ", CapitalHuts.HUTS), String.join(", ", CapitalHuts.PACKS.keySet())));
+            return 0;
+        }
+        if (!CapitalHutKeeper.preview(ctx.getSource(), ctx.getSource().getLevel(), pos, pack, CapitalHuts.path(hut, form, level), svc.ticks()))
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.capital.preview_busy"));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.command.capital.preview_loading", CapitalHuts.path(hut, form, level), pack), false);
+        return 1;
     }
 
     private static NationsService service(final CommandContext<CommandSourceStack> ctx)

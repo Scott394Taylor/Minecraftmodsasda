@@ -96,7 +96,49 @@ LANG = {
     "colonynations.command.capital.set": "%1$s is now the capital of %2$s.",
     "colonynations.command.capital.set_failed": "%1$s cannot become the capital of %2$s: it must be one of its standing settlements and not already its capital.",
     "colonynations.command.capital.nobody": "-",
+    # Phase 4 (design 6.3, 9.3, 10.4): the six capital-only huts. Placement refusals, the take-down net, upgrades.
+    "colonynations.capital.place.ok": "This hut may be placed here.",
+    "colonynations.capital.place.disabled": "Capital huts are turned off in this server's settings.",
+    "colonynations.capital.place.not_settlement": "Capital huts can only be placed in a colony of a player faction.",
+    "colonynations.capital.place.not_member": "Capital huts can only be placed in your own faction's capital.",
+    "colonynations.capital.place.not_capital": "Capital huts can only be placed in your faction's capital, not in its other settlements.",
+    "colonynations.capital.place.duplicate": "Your capital already has this hut; it can have one of each.",
+    "colonynations.capital.place.only_capital": "Only in your capital",
+    "colonynations.capital.place.taken_down": "%1$s was taken down: %2$s The hut item was given back.",
+    "colonynations.capital.upgrade_refused": "This hut cannot be upgraded here: %1$s",
+    "colonynations.command.capital.preview_unknown": "No capital blueprint for hut %1$s, form %2$s, theme %3$s. Huts: %4$s. Themes: %5$s.",
+    "colonynations.command.capital.preview_busy": "Another preview is still loading; try again in a moment.",
+    "colonynations.command.capital.preview_loading": "Loading %1$s from %2$s...",
+    "colonynations.command.capital.preview_missing": "The blueprint %2$s could not be read from %1$s.",
+    "colonynations.command.capital.preview_pasted": "Pasting %1$s from %2$s at %3$s (%4$s blocks).",
 }
+
+# Phase 4 (design 6.1): the huts' generic names and jobs. MineColonies builds these keys from the registry names:
+# BuildingEntry#getTranslationKey "com.<ns>.building.<path>" (+ ".desc" for the hut tooltip, AbstractBlockHut:180),
+# JobEntry "com.<ns>.job.<path>" (JobEntry.java:128), block "block.<ns>.<path>"; the build tool's cost line asks for
+# "block.minecolonies.<hut name>" (AbstractBlockHut.java:145), so that key is written too. Per-government names
+# (HB 21) come with Phase 4 part 2.
+HUTS = {
+    "palace": ("Palace", "steward", "Steward",
+               "The seat of your faction's government. Only in your capital, one per capital."),
+    "envoy_hall": ("Envoy Hall", "herald", "Herald",
+                   "Where your capital receives envoys and seals treaties. Only in your capital, one per capital."),
+    "treasury": ("Treasury", "treasurer", "Treasurer",
+                 "Keeps your faction's emeralds. Only in your capital, one per capital."),
+    "exchange": ("Exchange", "factor", "Factor",
+                 "Runs your capital's trade (a storehouse administration where there is no market). Only in your capital, one per capital."),
+    "luxury_workshop": ("Luxury Workshop", "artisan", "Artisan",
+                        "Makes the luxury goods of your court. Only in your capital, one per capital."),
+    "feast_hall": ("Feast Hall", "host", "Host",
+                   "Holds your capital's feasts and festivals. Only in your capital, one per capital."),
+}
+for _hut, (_name, _job, _job_name, _desc) in HUTS.items():
+    _block = "blockhut" + _hut.replace("_", "")
+    LANG[f"block.colonynations.{_block}"] = _name
+    LANG[f"block.minecolonies.{_block}"] = _name
+    LANG[f"com.colonynations.building.cn_{_hut}"] = _name
+    LANG[f"com.colonynations.building.cn_{_hut}.desc"] = _desc
+    LANG[f"com.colonynations.job.{_job}"] = _job_name
 
 
 def write(data, lang, write_json):
