@@ -198,7 +198,7 @@ emeralds through `Treasury.spend`, 30 wood, 20 stone and 5 x 3 x 1.0 = 15 food f
 
 Who pays: AI factions pay through `CN: government/Treasury` (treasury currency, then the capital's market purse). A player
 pays emerald items (`minecraft:emerald`) from their inventory until spec 06 (Emerald Economy) gives player factions a
-treasury (D-O25). Upkeep: an AI outpost costs 0.5 emeralds a day through `Treasury.spend`; unpaid upkeep lowers the
+treasury (D-O25). The player's emerald items are the cost rounded up (D-O39). Upkeep: an AI outpost costs 0.5 emeralds a day through `Treasury.spend`; unpaid upkeep lowers the
 outpost's morale by 1 a day. Player outposts pay no emerald upkeep until spec 06 (flagged); their cost is the supply line
 (section 8).
 
@@ -225,6 +225,32 @@ outpost's morale by 1 a day. Player outposts pay no emerald upkeep until spec 06
 
 There is no charter item: the spec's "dedicated hub item or block" would vanish if the addon were removed (Rule 6). The
 "Outpost Charter" is the Government page action.
+
+**Phase 1b part 2 as built:** the Government bookmark has a left-menu row "Outposts (n of N)" (page `gov:outposts`),
+shown when `outposts.enabled` is on and the faction is not AI, whether or not a government was chosen.
+`GovernmentService.outpostsPage` shows the count, one row per outpost (name, parent, huts n of cap, people n of cap), a
+"Here" line (hub spot, parent, cost distance, emeralds), then "ready" or each failure by name, and the button "Found
+outpost here" (`gov:outpost_found`). Who may found: the faction's SOVEREIGN or a LORD; a faction with no members, its
+owner; never an AI faction (`Outposts.mayCharter`, failure RANK). The hub spot (`OutpostService.hubSpot`) is the first
+block 2 to 4 blocks in front of the player, at the same height, then one up, then one down, where the block and the one
+above can be replaced and the block below has a sturdy top; the checks run there (D-O37). With a charter, the checks add:
+the parent must be REAL with a colony id (PARENT_SIMULATED, D-O40); the parent's real people minus the 3 settlers must
+be at least 5 (SETTLERS); a Town Hall hut item (HUB_ITEM); emerald items at least the cost rounded up (FUNDS, D-O39).
+There is no materials check on the player path (the builder requests materials). Founding order
+(`OutpostService.foundForPlayer`): (1) the checks; (2) `Outposts.foundReal` writes the settlement record first (REAL,
+outpost, HAMLET, owner the founder, `OutpostRecord` purpose "player"); (3) `IColonyManager#createColony` at the hub spot
+with the faction's FakePlayer and the parent colony's style pack; if it returns null, `Outposts.unfound` removes the
+record and nothing was taken; (4) the emerald items and one Town Hall hut item are taken; (5) the Town Hall hut is
+placed and `AbstractBlockHut#onBlockPlacedByBuildTool` sets its style pack and blueprint path and adds the building at
+level 0; (6) ranks are synced, and a founder who is still not a member is added as Officer; (7)
+`OutpostColonies.afterSettle` ("move in" off, count, `PLACE_HUTS`); (8) 3 settlers move from the parent colony; (9) a
+history line, `Factions.refreshLords` and `OutpostFoundedEvent`. Step 3 above uses path (a); path (b), the build tool, is
+not used (R-O13). The blueprint path matters because `WorkOrderBuilding.create` reads it, so a hut without one could not
+be built. The style pack must have `townhall1` (problem `no_blueprint`). Settler move (the citizen-move fallback, D-O38):
+adults who are not captives, without a job first, then the newest. The new citizen in the outpost gets the old one's
+gender, name, skills and saturation, and its inventory slot by slot (what does not fit drops at the hub); the old
+citizen is discarded and removed with `removeCivilian`. Not carried: happiness, relationships, family, job, home and
+quest state. Moving a real citizen between colonies remains `UNVERIFIED`. The outpost's population is the settlers moved.
 
 ### 3.6 AI flow
 
@@ -377,6 +403,14 @@ and tells the members. Reading the work order's target level is itself `UNVERIFI
 (levels 1 to 3)" is met by the faction style's Town Hall at levels 1 to 3, read from installed style packs at runtime
 (Rule 4); a compact Colony Nations hub style is optional content for Phase 5b.
 
+**Phase 1b part 2 as built:** the level cap works through work orders. Pure `HutCap.levelRefused` refuses a Town Hall
+above `hubMaxLevel` (3) and a listed building above its `maxLevel`; a building not listed, a helper or null is never
+refused. `OutpostColonies.levels` runs every 200 ticks (`LEVEL_TICKS`) while `capEnforcement` is on: in a REAL outpost,
+every BUILD or UPGRADE work order on a building of the colony with `IWorkOrder#getTargetLevel` above the cap is removed
+with `IWorkManager#removeWorkOrder` (which also calls the claiming builder's `onWorkOrderCancellation`), and the members are told
+(`colonynations.outpost.level_refused`). R-O11 is resolved: the target level is read with `IWorkOrder#getTargetLevel`. A
+work order can live up to 10 seconds above the cap before removal, and a builder could start it in that window (R-O29).
+
 ### 5.6 Simulated AI outposts
 
 `CN: sim/BuildPlanner` builds at most 3 counted huts in an outpost (its `buildingCap(tier)` returns the cap for kind
@@ -403,7 +437,7 @@ cap. Nothing else adds people; a fifth comes only for a new job (a hut upgrade t
 
 **Phase 1b part 1 as built:** step 1: "move in" (`BuildingTownHall.MOVE_IN`) is switched off after the paste and at
 every count while `capEnforcement` is on, with the same call `settlement/Removal` uses. It is never switched back on.
-Step 3 (one person from the parent per empty job) comes in Phase 1b part 2. Step 4: one tick after a
+Step 3 (one person from the parent per empty job) is deferred to Phase 3 (supply), because it needs worker-slot reading. Step 4: one tick after a
 `CitizenAddedModEvent` in a REAL outpost (queued, newest first), if free citizens (citizens minus captives) are above
 the population cap (default 8), the newest of them is removed (entity discarded, `removeCivilian`). If the parent is a
 simulated (ABSTRACT) settlement, its population gets +1 (the person went back). A real parent's people are its real

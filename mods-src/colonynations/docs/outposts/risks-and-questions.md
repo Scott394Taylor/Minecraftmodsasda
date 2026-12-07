@@ -154,6 +154,19 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
 - **D-O36 Extra people.** The newest citizen above the population cap is removed. A simulated parent gets +1
   population; a real parent gets nobody (the citizen-move fallback comes with Phase 1b part 2). Design 6.
 
+## Phase 1b part 2 readings and defaults (ours, flagged)
+
+- **D-O37 Hub spot.** The hub goes in front of the player, on the first suitable block 2 to 4 blocks away
+  (`OutpostService.hubSpot`), and the charter's checks run there (at the player's position if there is no spot).
+  Design 3.5.
+- **D-O38 Which settlers move.** Adults who are not captives, without a job first, then the newest. The move copies
+  gender, name, skills, saturation and the inventory; happiness, relationships, family, job, home and quest state are
+  lost. Design 3.5.
+- **D-O39 Emerald items rounded up.** A player pays the cost rounded up in emerald items (`Outposts.emeraldItems`). The
+  cost is paid only after the colony exists (in the same tick), so a failed `createColony` takes nothing. Design 3.4, 3.5.
+- **D-O40 A real parent for players.** The player path needs a REAL parent with a colony; a simulated parent of a player
+  faction (for example a captured AI town) cannot send settlers yet (failure PARENT_SIMULATED). Design 3.5.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -196,11 +209,16 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
 - **R-O11 Level caps.** Stopping a Town Hall upgrade past level 3 (and a Guard Tower past its whitelist cap) has no verified
   hook; the fallback removes the work order, and reading its target level is `UNVERIFIED`. If neither works, the cap is
   shown as advice only and the claim grows by at most the Town Hall's level-4 and level-5 radius (3 and 5).
+  2026-12-07, Phase 1b part 2: resolved. The target level is read with `IWorkOrder#getTargetLevel`, and work orders above
+  the cap are removed every 200 ticks (design 5.5; the remaining window is R-O29).
 - **R-O12 Blueprints.** Segment blueprints must be original or licensed and checked in game (charter). Hub levels come from
   installed style packs, read at runtime (Rule 4); a style without a Town Hall blueprint cannot host an outpost hub.
   Packs generated at runtime may not reach clients (`UNVERIFIED`), so they are not used by default.
 - **R-O13 Placing a player's hub.** How the Town Hall gets into a colony created in code for a player is `UNVERIFIED`
   (design 3.5: paste a level-0 hut, or the player's build tool inside the new claim). Phase 1b part 2's GameTest decides.
+  2026-12-07, Phase 1b part 2: path (a) is built (the hut is placed with `AbstractBlockHut#onBlockPlacedByBuildTool`,
+  verified in code); path (b) is not used. The GameTest `OutpostCharterGameTests#aPlayerFoundsAnOutpost` is the proof
+  once CI passes (CI pending).
 - **R-O14 No `ColonyCreatedModEvent`.** Colonies created in code do not post it, so other addons do not hear of outposts, and
   a player faction's FakePlayer-owned outpost needs its settlement record at founding or the next start registers it as a
   player colony (ground-truth section 8.3). The record is written before the colony is created.
@@ -250,14 +268,16 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
   event-driven: it happens only one tick after a `BuildingAddedModEvent`. The minute recount and the server-start
   count only set the count and the permissions and never take a hut down, so a hut over the cap that got in while
   Colony Nations was not installed stays, and `PLACE_HUTS` stays off until the count falls below the cap. Design 5.3, 16.
+- **R-O29 Level-cap window.** A work order above a level cap can live up to 10 seconds before it is removed (the check
+  runs every 200 ticks), and a builder could start it in that window. Risk low. Design 5.5.
 
 ## `UNVERIFIED` items
 
 | Item | Fallback | Where |
 |---|---|---|
 | English text of MineColonies' "no permission" message | show "n of 3" in Colony Nations' own UI | design 5.2 |
-| How a player's hub Town Hall gets into a colony created in code | paste a level-0 hut, or the player's build tool; Phase 1b part 2 GameTest | design 3.5, R-O13 |
-| Stopping an upgrade past a level cap; reading a work order's target level | remove the work order; else advice only | design 5.5, R-O11 |
+| How a player's hub Town Hall gets into a colony created in code | paste a level-0 hut, or the player's build tool; Phase 1b part 2 GameTest | design 3.5, R-O13 (2026-12-07, Phase 1b part 2: path (a) built, GameTest CI pending) |
+| Stopping an upgrade past a level cap; reading a work order's target level | remove the work order; else advice only | design 5.5, R-O11 (2026-12-07, Phase 1b part 2: resolved, `IWorkOrder#getTargetLevel`) |
 | Moving a citizen between colonies | remove, re-create with the same name, move the inventory | design 3.5, 6, 9.3, D-O36 |
 | In-game effect of trimming claims | not needed: claims are not trimmed (D-O1) | D-O1, R-O2 |
 | Client rendering of a pack generated at runtime | one shipped blueprint set per style | D-O14, R-O12 |

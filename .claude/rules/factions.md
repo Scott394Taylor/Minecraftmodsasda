@@ -468,7 +468,7 @@ paths:
   outposts keep their caps) is open for Scott, default kept; D-O31 defaults. `OutpostsTest` (14); pure suite 493 tests,
   492 passed: `FactionSoakTest#twoHundredDaysWithFiveForcedWarsAndCaptives` hit its timing limit (74.2 ms against 50 ms)
   in the full run and passed alone (worst day 26.69 ms).
-- Outposts Phase 1b part 1 (0.39.0-outposts1b, PR #61, open, commit dd52a81; 0.38.0 is reserved for the Emerald
+- Outposts Phase 1b part 1 (0.39.0-outposts1b, PR #61, merged 77e67d2, CI green, GameTest `aFourthHutIsRefused` passed; 0.38.0 is reserved for the Emerald
   Economy thread's first code PR): real AI outpost colonies; as-built notes in outposts design 3.6, 5.2 to 5.4, 6 and
   15 to 18; roadmap row 1b split into part 1 and part 2. `settlement/Materializer`: the two 1a guards are gone
   (`forceStart`, `candidate()`); `chooseCentre` for an outpost tries only `ALTERNATIVES` offsets with |dx|, |dz| <= 48
@@ -500,8 +500,25 @@ paths:
   outpost, counting toward the cap), D-O34 (which ranks get `PLACE_HUTS` back), D-O35 (real centre at most 48 blocks
   off), D-O36 (extra people), R-O27 (the build tool's own refusal not exercised; in-game check for Scott), R-O28
   (uninstall; "move in" stays off).
-- Next in this thread: Outposts Phase 1b part 2 (player charter, real-parent settlers with the citizen-move fallback,
-  emerald items, the player's hub placement path, the hub level cap, one person per empty job), then 2a to 5b
+- Outposts Phase 1b part 2 (0.40.0-outposts1b2, PR #62, open, commit a49f2d9, CI pending): player charter; as-built
+  notes in outposts design 3.4, 3.5, 5.5 and 6. Government bookmark row "Outposts (n of N)" (page `gov:outposts`, not
+  for AI factions; `GovernmentService.outpostsPage`, button `gov:outpost_found`; `GovernmentService.view` overload with
+  the `ServerPlayer`, the 3-argument view passes null). `Outposts.mayCharter`: SOVEREIGN or a LORD (no members: owner;
+  never AI). `OutpostService.hubSpot` 2 to 4 blocks in front of the player. `Outposts.check` with `Outposts.Charter`:
+  new failures RANK, PARENT_SIMULATED, HUB_ITEM; SETTLERS (real people minus 3 >= 5), FUNDS (`Outposts.emeraldItems`,
+  cost rounded up); no materials check. `OutpostService.foundForPlayer`: record first (`Outposts.foundReal`), then
+  `createColony` (null -> `Outposts.unfound`, nothing taken), then emerald items and one Town Hall hut item, then the
+  hut through `AbstractBlockHut#onBlockPlacedByBuildTool` (path (a), R-O13; path (b) not used), ranks, `afterSettle`,
+  `OutpostColonies.moveSettlers` (3 people, citizen-move fallback), history, `OutpostFoundedEvent`. Level cap: pure
+  `HutCap.levelRefused`; `OutpostColonies.levels` removes BUILD/UPGRADE work orders above the cap every 200 ticks
+  (R-O11 resolved, `IWorkOrder#getTargetLevel`). Design 6 step 3 (one person per empty job) deferred to Phase 3.
+  Lang: `colonynations.outpost.fail.rank`/`parent_simulated`/`hub_item`, `outpost.level_refused`,
+  `outpost.charter.*`, `gov.menu.outposts`, `gov.outposts.*`. `OutpostCharterTest` (5), 5 of 5 after a fix; pure suite
+  506 tests ran with 2 failures in the new test, both fixed (full suite not re-run). GameTest
+  `OutpostCharterGameTests#aPlayerFoundsAnOutpost` (batch `colonynations_outpost`, X 264000, Z -40000, timeout 400),
+  CI pending. D-O37 (hub spot), D-O38 (settlers chosen and what the move loses), D-O39 (emerald items rounded up, paid
+  after the colony exists), D-O40 (real parent only), R-O29 (up to 10 s above the cap).
+- Next in this thread: Outposts Phases 2a to 5b
   (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread "Build
   Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package `com.aexm.colonynations.economy`);
