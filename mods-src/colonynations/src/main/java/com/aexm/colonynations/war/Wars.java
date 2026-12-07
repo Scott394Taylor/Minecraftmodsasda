@@ -117,6 +117,13 @@ public final class Wars
     public static final String REPARATIONS = "reparations";
     /** Goals a war without a casus belli may be fought for (design 18.2). */
     public static final List<String> NO_CB_GOALS = List.of("tribute", HUMILIATION);
+    public static final String VASSALIZATION = "vassalization";
+    public static final String RELEASE_VASSAL = "release_vassal";
+    /**
+     * Balance of Power Phase 3c (docs/power/design.md section 14.4): goals of submission, fought for with any casus belli
+     * the attacker holds or none, within {@link #submissionRefused}.
+     */
+    public static final List<String> SUBMISSION_GOALS = List.of(VASSALIZATION, RELEASE_VASSAL);
 
     /**
      * Server config section {@code war}. Phase 5 (design 19): {@code againstPlayers} lets wars involve a player's faction
@@ -562,10 +569,24 @@ public final class Wars
         }
         final WarGoalDef g = goal == null ? null : content.warGoals.get(goal);
         final CasusBelliDef c = cb == null ? null : content.casusBelli.get(cb);
-        if (g == null || !g.available || (cb == null ? !NO_CB_GOALS.contains(goal) : c == null || !c.goals.contains(goal)
-            || !hasCasusBelli(state, attacker.id, defender.id, cb, day)))
+        if (g == null || !g.available || !goalsFor(content, cb).contains(goal)
+            || cb != null && (c == null || !hasCasusBelli(state, attacker.id, defender.id, cb, day)))
         {
             return "goal";
+        }
+        // Balance of Power Phase 3c (design section 14.4): no war between a lord and its vassal while the treaty binds
+        // them (a vassal breaks it first: a revolt); goals of submission have their own rules.
+        if (com.aexm.colonynations.diplomacy.Subordination.vassalTreaty(state, attacker.id, defender.id, day) != null)
+        {
+            return "vassal";
+        }
+        if (SUBMISSION_GOALS.contains(goal))
+        {
+            final String why = submissionRefused(state, content, attacker, defender, goal, day);
+            if (why != null)
+            {
+                return why;
+            }
         }
         if (keepsWord(content, attacker) && !Treaties.between(state, attacker.id, defender.id, day).isEmpty())
         {
@@ -640,11 +661,10 @@ public final class Wars
         cbs.add(null);
         for (final String cb : cbs)
         {
-            final List<String> goals = cb == null ? NO_CB_GOALS : content.casusBelli.containsKey(cb) ? content.casusBelli.get(cb).goals : List.of();
-            for (final String goal : goals)
+            for (final String goal : goalsFor(content, cb))
             {
                 final WarGoalDef g = content.warGoals.get(goal);
-                if (g == null || !g.available)
+                if (g == null || !g.available || SUBMISSION_GOALS.contains(goal) && submissionRefused(state, content, a, d, goal, day) != null)
                 {
                     continue;
                 }
@@ -877,7 +897,7 @@ public final class Wars
     {
         final WarGoalDef g = content.warGoals.get(p.goal());
         final String term = g == null ? WHITE_PEACE : g.term;
-        applyTerm(state, content, term, a, d);
+        applyTerm(state, content, term, a, d, day, s.ledgerCap());
         final Relation r = state.relationOrCreate(a.id, d.id);
         r.truceUntil = day + s.truceDays();
         spend(state, a.id, d.id, p.casusBelli());
@@ -1117,7 +1137,7 @@ public final class Wars
         if (winner != null && a != null && d != null)
         {
             final Nation loser = winner == a ? d : a;
-            applyTerm(state, content, term, winner, loser);
+            applyTerm(state, content, term, winner, loser, day, s.ledgerCap());
             final double k = MathUtil.clamp(Math.abs(w.score) / 50.0, 0, 2);
             GovStats.shock(winner.gov, "legitimacy", VICTORY_LEGITIMACY * k);
             GovStats.shock(winner.gov, "stability", VICTORY_STABILITY * k);
@@ -1153,7 +1173,8 @@ public final class Wars
     }
 
     /** Applies a peace term's effects from {@code loser} to {@code winner}. Unknown or unavailable terms do nothing. */
-    public static void applyTerm(final WorldState state, final Content content, final String term, final Nation winner, final Nation loser)
+    public static void applyTerm(final WorldState state, final Content content, final String term, final Nation winner, final Nation loser,
+                                 final long day, final int ledgerCap)
     {
         final PeaceTermDef def = content.peaceTerms.get(term);
         if (def == null || !def.available || winner == null || loser == null)
@@ -1194,6 +1215,81 @@ public final class Wars
         {
             loser.gov.influence = MathUtil.round2(MathUtil.clamp(loser.gov.influence + def.effect("loserInfluence"), 0, GovStats.INFLUENCE_CAP));
         }
+        // Balance of Power Phase 3c (docs/power/design.md section 14.4): the loser swears fealty, or frees a vassal
+        if (com.aexm.colonynations.diplomacy.Subordination.VASSAL.equals(term))
+        {
+            com.aexm.colonynations.diplomacy.Subordination.submit(state, content, content.treaties.get(term), winner, loser, day, ledgerCap);
+        }
+        else if (RELEASE_VASSAL.equals(term))
+        {
+            com.aexm.colonynations.diplomacy.Subordination.release(state, content, winner, loser, day, ledgerCap);
+        }
+    }
+
+    /** Goals {@code cb} (null = none) justifies: its own list (or {@link #NO_CB_GOALS}), then the goals of submission. */
+    public static List<String> goalsFor(final Content content, final String cb)
+    {
+        final CasusBelliDef c = cb == null ? null : content.casusBelli.get(cb);
+        final List<String> out = new ArrayList<>(cb == null ? NO_CB_GOALS : c == null ? List.of() : c.goals);
+        for (final String g : SUBMISSION_GOALS)
+        {
+            if (!out.contains(g))
+            {
+                out.add(g);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Balance of Power Phase 3c (docs/power/design.md section 14.4): why {@code attacker} may not fight {@code defender}
+     * for a goal of submission, or null. Vassalization: never by an AI faction against a player's (spec 02 open question,
+     * default "only by treaty the player accepts"); a vassal takes no vassals; a lord holds at most {@code maxPerLord};
+     * an AI attacker must follow Hegemonic toward the defender (spec 04: Hegemonic "uses superiority to demand
+     * vassalage"). Release of a vassal: the defender must hold a vassal other than the attacker.
+     */
+    public static String submissionRefused(final WorldState state, final Content content, final Nation attacker, final Nation defender,
+                                           final String goal, final long day)
+    {
+        if (!com.aexm.colonynations.diplomacy.Subordination.enabled)
+        {
+            return "goal";
+        }
+        if (VASSALIZATION.equals(goal))
+        {
+            final TreatyDef def = content.treaties.get(com.aexm.colonynations.diplomacy.Subordination.VASSAL);
+            if (def == null || !def.subordinate)
+            {
+                return "goal";
+            }
+            if (attacker.isAi() && !defender.isAi())
+            {
+                return "vassal_player";
+            }
+            if (com.aexm.colonynations.diplomacy.Subordination.lordOf(state, attacker.id, day) != null
+                || attacker.id.equals(com.aexm.colonynations.diplomacy.Subordination.lordOf(state, defender.id, day))
+                || def.maxPerLord > 0 && com.aexm.colonynations.diplomacy.Subordination.vassals(state, attacker.id, day).size() >= def.maxPerLord)
+            {
+                return "vassal_goal";
+            }
+            if (attacker.isAi() && !com.aexm.colonynations.power.strategy.StrategyEffects.hegemonicToward(state, attacker.id, defender.id))
+            {
+                return "vassal_goal";
+            }
+            return null;
+        }
+        if (RELEASE_VASSAL.equals(goal))
+        {
+            for (final String v : com.aexm.colonynations.diplomacy.Subordination.vassals(state, defender.id, day))
+            {
+                if (!v.equals(attacker.id))
+                {
+                    return null;
+                }
+            }
+            return "vassal_goal";
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------------------------------------ players (Phase 5)
@@ -1303,7 +1399,7 @@ public final class Wars
         {
             return null;
         }
-        applyTerm(state, content, x.term, from, to);
+        applyTerm(state, content, x.term, from, to, day, s.ledgerCap());
         state.relationOrCreate(from.id, to.id).truceUntil = day + s.truceDays();
         if (x.casusBelli != null)
         {
@@ -1584,7 +1680,7 @@ public final class Wars
         for (final String cb : held)
         {
             final CasusBelliDef c = content.casusBelli.get(cb);
-            for (final String goal : c == null ? List.<String>of() : c.goals)
+            for (final String goal : c == null ? List.<String>of() : goalsFor(content, cb))
             {
                 if (out.size() < max && check(state, content, own, target, cb, goal, day, s, null) == null)
                 {
@@ -1592,7 +1688,7 @@ public final class Wars
                 }
             }
         }
-        for (final String goal : NO_CB_GOALS)
+        for (final String goal : goalsFor(content, null))
         {
             if (out.size() < max && check(state, content, own, target, null, goal, day, s, null) == null)
             {
@@ -1606,7 +1702,8 @@ public final class Wars
     public static List<String> proposable(final Content content)
     {
         final List<String> out = new ArrayList<>();
-        for (final String t : List.of(WHITE_PEACE, HUMILIATION, "tribute", REPARATIONS))
+        for (final String t : List.of(WHITE_PEACE, HUMILIATION, "tribute", REPARATIONS, com.aexm.colonynations.diplomacy.Subordination.VASSAL,
+            RELEASE_VASSAL))
         {
             final PeaceTermDef def = content.peaceTerms.get(t);
             if (def != null && def.available)

@@ -310,14 +310,14 @@ public final class GovernmentService
     }
 
     /**
-     * Ransom owed to player factions ({@code GovState.ransomDue}) leaves as emeralds by a PAY caravan to the capital colony,
+     * Ransom and tribute owed to player factions ({@code GovState.ransomDue}, {@code tributeDue}) leave as emeralds by a PAY caravan to the capital colony,
      * addressed to the faction's owner (the same delivery as a trade contract's payment).
      */
     public void deliverRansoms(final long day)
     {
         for (final Nation n : List.copyOf(state().nations.values()))
         {
-            if (n.isAi() || n.ended() || n.gov == null || n.gov.ransomDue < 1 || n.ownerUuid == null)
+            if (n.isAi() || n.ended() || n.gov == null || n.gov.ransomDue < 1 && n.gov.tributeDue < 1 || n.ownerUuid == null)
             {
                 continue;
             }
@@ -326,16 +326,34 @@ public final class GovernmentService
             {
                 continue;
             }
-            final int items = (int) Math.floor(n.gov.ransomDue);
-            final com.aexm.colonynations.trade.Caravan c = com.aexm.colonynations.trade.Caravans.send(state(),
-                com.aexm.colonynations.trade.Caravan.Kind.PAY, cap.id, n.id, n.id, cap.colonyId, cap.dimension, n.ownerUuid,
-                service.diplomacy().playerName(n.ownerUuid), 0, NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(), 0, false, 1, day);
-            com.aexm.colonynations.trade.Caravans.load(c, "currency",
-                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(TradeService.currency()).toString(), items, 0);
-            n.gov.ransomDue = Math.max(0, n.gov.ransomDue - items);
-            service.diplomacy().tell(n.ownerUuid, Component.translatable("colonynations.gov.captives.ransom_sent", String.valueOf(items),
-                TradeService.currencyName(), cap.name).withStyle(ChatFormatting.GREEN));
+            if (n.gov.ransomDue >= 1)
+            {
+                final int items = (int) Math.floor(n.gov.ransomDue);
+                pay(n, cap, items, day);
+                n.gov.ransomDue = Math.max(0, n.gov.ransomDue - items);
+                service.diplomacy().tell(n.ownerUuid, Component.translatable("colonynations.gov.captives.ransom_sent", String.valueOf(items),
+                    TradeService.currencyName(), cap.name).withStyle(ChatFormatting.GREEN));
+            }
+            // Balance of Power Phase 3c (docs/power/design.md section 14.3): tribute owed under a treaty of submission
+            if (n.gov.tributeDue >= 1)
+            {
+                final int items = (int) Math.floor(n.gov.tributeDue);
+                pay(n, cap, items, day);
+                n.gov.tributeDue = Math.max(0, n.gov.tributeDue - items);
+                service.diplomacy().tell(n.ownerUuid, Component.translatable("colonynations.diplomacy.tribute_sent", String.valueOf(items),
+                    TradeService.currencyName(), cap.name).withStyle(ChatFormatting.GREEN));
+            }
         }
+    }
+
+    /** A PAY caravan carrying {@code items} of the currency to the faction's capital colony, addressed to its owner. */
+    private void pay(final Nation n, final Settlement cap, final int items, final long day)
+    {
+        final com.aexm.colonynations.trade.Caravan c = com.aexm.colonynations.trade.Caravans.send(state(),
+            com.aexm.colonynations.trade.Caravan.Kind.PAY, cap.id, n.id, n.id, cap.colonyId, cap.dimension, n.ownerUuid,
+            service.diplomacy().playerName(n.ownerUuid), 0, NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(), 0, false, 1, day);
+        com.aexm.colonynations.trade.Caravans.load(c, "currency",
+            net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(TradeService.currency()).toString(), items, 0);
     }
 
     /** Captives page actions (Sovereign's view): release, free, ask a ransom of {@code home}'s people. */

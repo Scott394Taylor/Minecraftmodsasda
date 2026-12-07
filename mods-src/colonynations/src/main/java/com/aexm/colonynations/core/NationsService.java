@@ -97,6 +97,7 @@ public final class NationsService
         // Balance of Power Phase 3b: the next world starts without this one's strategy effects
         com.aexm.colonynations.territory.TerritoryInputs.balanceOfPower = id -> 1.0;
         com.aexm.colonynations.power.strategy.StrategyEffects.enabled = true;
+        com.aexm.colonynations.diplomacy.Subordination.enabled = true;
         if (s != null)
         {
             s.territory.close();

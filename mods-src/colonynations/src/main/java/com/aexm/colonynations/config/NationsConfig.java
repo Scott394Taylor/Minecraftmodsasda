@@ -45,6 +45,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue POWER_THREAT;
     public static final ModConfigSpec.BooleanValue POWER_STRATEGIES;
     public static final ModConfigSpec.BooleanValue POWER_STRATEGY_EFFECTS;
+    public static final ModConfigSpec.BooleanValue POWER_VASSALS;
     public static final ModConfigSpec.IntValue TERRITORY_BUDGET_MICROS;
     public static final ModConfigSpec.DoubleValue TERRITORY_LAMBDA;
     public static final ModConfigSpec.DoubleValue TERRITORY_MIN_INFLUENCE;
@@ -674,6 +675,12 @@ public final class NationsConfig
                 "threat, 'Common enemy' opinion drift, armament (war strength, defence building) and its upkeep, bandwagon tribute and",
                 "Legitimacy, the territory drive, threat from predatory factions, and balancing coalitions. Numbers in threat_coefficients",
                 "'effects'. Needs 'strategies'. Off: strategies are still chosen and shown but change nothing.").define("strategyEffects", true);
+        POWER_VASSALS = b.comment("Balance of Power Phase 3c (docs/power/design.md section 14): treaties of submission. The tribute treaty (the",
+                "weaker side pays the stronger every 30 days; AI factions that bandwagon offer it, players may demand it) and the vassal treaty",
+                "(only from a war or an ultimatum: war goals 'vassalization' and 'release_vassal'; binds both sides like an alliance; an AI",
+                "vassal that grows strong enough revolts unless it keeps its word). An AI faction never makes a player's faction its vassal.",
+                "Numbers in the treaties datapack folder. Needs 'enabled'. Off: no new ones are made, running ones end without penalty at",
+                "the next dawn, and the two war goals are refused.").define("vassals", true);
         b.pop();
 
         SPEC = b.build();

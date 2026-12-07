@@ -776,7 +776,8 @@ public final class FactionPanelService
         }
         for (final Treaty t : Treaties.between(state, own.id, n.id, state.day))
         {
-            if ("alliance".equals(t.type))
+            // Balance of Power Phase 3c: a vassal treaty includes an alliance
+            if ("alliance".equals(t.type) || com.aexm.colonynations.diplomacy.Subordination.VASSAL.equals(t.type))
             {
                 return true;
             }
@@ -1199,7 +1200,11 @@ public final class FactionPanelService
         final MutableComponent out = Component.empty();
         for (int i = 0; i < list.size(); i++)
         {
-            out.append(i == 0 ? Component.empty() : Component.literal(", ")).append(DiplomacyService.treatyName(list.get(i).type));
+            final Treaty t = list.get(i);
+            final Component name = DiplomacyService.treatyName(t.type);
+            // Balance of Power Phase 3c: who pays under a treaty of submission
+            out.append(i == 0 ? Component.empty() : Component.literal(", ")).append(t.lord == null ? name
+                : Component.translatable(own.id.equals(t.lord) ? "colonynations.panel.treaty_lord_you" : "colonynations.panel.treaty_lord_them", name));
         }
         return out;
     }

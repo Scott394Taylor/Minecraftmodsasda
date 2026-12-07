@@ -13,7 +13,9 @@
   },
   "treatyIntelligence": {
     "alliance": "alliance",
-    "trade_agreement": "trade"
+    "trade_agreement": "trade",
+    "vassal_treaty": "alliance",
+    "tribute_treaty": "trade"
   },
   "revisionDays": 10,
   "offense": {

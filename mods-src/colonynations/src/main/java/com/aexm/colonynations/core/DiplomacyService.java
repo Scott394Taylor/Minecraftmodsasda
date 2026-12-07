@@ -16,6 +16,7 @@ import com.aexm.colonynations.diplomacy.LedgerEntry;
 import com.aexm.colonynations.diplomacy.ProposalEvaluator;
 import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Standing;
+import com.aexm.colonynations.diplomacy.Subordination;
 import com.aexm.colonynations.diplomacy.Treaties;
 import com.aexm.colonynations.diplomacy.Treaty;
 import com.aexm.colonynations.nation.Nation;
@@ -229,9 +230,27 @@ public final class DiplomacyService
 
         final List<Treaties.Change> changes = new ArrayList<>(Treaties.expire(state, content, day, cap()));
         changes.addAll(Diplomacy.daily(state, content, day, this::allowHostility, cap()));
+        // Balance of Power Phase 3c (docs/power/design.md section 14.3): tribute, revolts, treaties of submission switched off
+        Subordination.enabled = NationsConfig.POWER.get() && NationsConfig.POWER_VASSALS.get();
+        final Subordination.Day sub = Subordination.day(state, content, day, cap());
+        changes.addAll(sub.changes());
         for (final Treaties.Change c : changes)
         {
             announce(c);
+        }
+        for (final Subordination.Payment p : sub.payments())
+        {
+            final Nation payer = state.nation(p.payer());
+            final Nation lord = state.nation(p.lord());
+            if (payer != null && lord != null && !payer.isAi() && payer.ownerUuid != null)
+            {
+                tell(payer.ownerUuid, Component.translatable("colonynations.diplomacy.tribute_paid", Diplomacy.fmt(p.paid()),
+                    TradeService.currencyName(), name(lord), Diplomacy.fmt(p.due())).withStyle(ChatFormatting.YELLOW));
+            }
+        }
+        if (sub.payments().stream().anyMatch(p -> state.nation(p.lord()) != null && !state.nation(p.lord()).isAi()))
+        {
+            service.governments().deliverRansoms(day);
         }
         for (final Envoy e : Envoys.due(state, day))
         {
@@ -1130,7 +1149,7 @@ public final class DiplomacyService
         }
         for (final TreatyDef def : content().treaties.values())
         {
-            if (Treaties.onCooldown(r, def.id, day))
+            if (!def.proposable || def.subordinate && !Subordination.enabled || Treaties.onCooldown(r, def.id, day))
             {
                 continue;
             }

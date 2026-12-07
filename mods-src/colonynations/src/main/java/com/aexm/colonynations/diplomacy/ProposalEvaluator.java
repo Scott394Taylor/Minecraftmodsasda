@@ -45,7 +45,9 @@ public final class ProposalEvaluator
         LOW_VALUE("colonynations.reason.low_value"),
         DISLIKE("colonynations.reason.dislike"),
         DISTRUST("colonynations.reason.distrust"),
-        WANT_BETTER_TERMS("colonynations.reason.better_terms");
+        WANT_BETTER_TERMS("colonynations.reason.better_terms"),
+        /** Balance of Power Phase 3c: a treaty only a war or an ultimatum makes (the vassal treaty), or switched off. */
+        NOT_OFFERED("colonynations.reason.not_offered");
 
         public final String key;
 
@@ -107,7 +109,14 @@ public final class ProposalEvaluator
         final GovernmentDef gov = content.governments.get(evaluator.government);
         final double threshold = (gov == null ? 6.0 : gov.acceptanceThreshold) * aggressiveness;
 
-        if (embargo)
+        // Balance of Power Phase 3c (docs/power/design.md section 14.2): a treaty of submission is no trade, so an embargo
+        // does not stop it, and no government's list of treaties forbids submitting (D-P35).
+        final boolean submission = treaty.subordinate;
+        if (submission && (!treaty.proposable || !Subordination.enabled))
+        {
+            return refuse(Reason.NOT_OFFERED, threshold);
+        }
+        if (embargo && !submission)
         {
             return refuse(Reason.EMBARGO, threshold);
         }
@@ -119,7 +128,7 @@ public final class ProposalEvaluator
         {
             return refuse(Reason.MOD_MISSING, threshold);
         }
-        if (gov != null && !gov.allowedTreaties.isEmpty() && !gov.allowedTreaties.contains(treaty.id))
+        if (!submission && gov != null && !gov.allowedTreaties.isEmpty() && !gov.allowedTreaties.contains(treaty.id))
         {
             return refuse(Reason.GOVERNMENT_FORBIDS, threshold);
         }

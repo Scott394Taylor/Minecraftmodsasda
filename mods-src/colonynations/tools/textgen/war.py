@@ -30,9 +30,10 @@ WAR_GOALS = {
                           "Territory borders (03) and Outposts (05)"),
     "capture_capital": ("Capture of the capital", "Their capital falls to us.", 80, 60, "cede_settlement", False,
                         "Capital Settlements (08)"),
-    "vassalization": ("Vassalization", "They become our vassal.", 90, 75, "vassal_treaty", False, "vassal treaties (Balance of Power, 04)"),
-    "release_vassal": ("Release of a vassal", "They free a vassal of theirs.", 40, 30, "release_vassal", False,
-                       "vassal treaties (Balance of Power, 04)"),
+    # Balance of Power Phase 3c (docs/power/design.md section 14.4): allowed with any casus belli the attacker holds or
+    # none (war/Wars.SUBMISSION_GOALS), within the rules of war/Wars#submissionRefused.
+    "vassalization": ("Vassalization", "They become our vassal.", 90, 75, "vassal_treaty", True, None),
+    "release_vassal": ("Release of a vassal", "They free a vassal of theirs.", 40, 30, "release_vassal", True, None),
 }
 
 # id: (name, description, acceptance cost, effects, available, module that brings it)
@@ -43,8 +44,8 @@ PEACE_TERMS = {
     "humiliation": ("Humiliation", "The loser loses Legitimacy and Influence; the winner gains Legitimacy.", 15,
                     {"loserLegitimacy": -10, "loserInfluence": -20, "winnerLegitimacy": 5}, True, None),
     "cede_settlement": ("Cede a settlement", "A settlement changes hands.", 40, {}, False, "Outposts (05) and Capital Settlements (08)"),
-    "vassal_treaty": ("Vassal treaty", "The loser swears fealty.", 60, {}, False, "vassal treaties (Balance of Power, 04)"),
-    "release_vassal": ("Release a vassal", "The loser frees a vassal.", 30, {}, False, "vassal treaties (Balance of Power, 04)"),
+    "vassal_treaty": ("Vassal treaty", "The loser swears fealty: a vassal treaty with the winner as lord.", 60, {}, True, None),
+    "release_vassal": ("Release a vassal", "The loser frees the vassal of theirs nearest the winner.", 30, {}, True, None),
     "prisoner_exchange": ("Prisoner exchange", "Captives are exchanged one for one; the rest go home after a white peace.", 0, {}, True, None),
     "ransom": ("Ransom", "The loser ransoms its people the winner holds, as far as its emeralds go.", 0, {}, True, None),
 }
@@ -76,6 +77,10 @@ LANG = {
     "colonynations.war.refused.limit": "Too many wars are already being fought.",
     "colonynations.war.refused.cancelled": "Another mod stopped this war.",
     "colonynations.war.refused.goal": "That war goal is not available.",
+    # Balance of Power Phase 3c (docs/power/design.md section 14.4)
+    "colonynations.war.refused.vassal": "A vassal treaty binds you to them: a lord does not attack its vassal, and a vassal must break the treaty first.",
+    "colonynations.war.refused.vassal_goal": "That goal does not fit: a vassal takes no vassals, a lord holds at most so many, the target must not already serve you, an AI faction demands vassalage only from a faction it follows Hegemonic toward, and release needs a vassal to free.",
+    "colonynations.war.refused.vassal_player": "An AI faction never makes a player's faction its vassal by force (spec 02: only by a treaty the player accepts).",
     # News for players who know both sides
     "colonynations.news.war_declared": "%1$s has declared war on %2$s (casus belli: %3$s; goal: %4$s).",
     "colonynations.news.ultimatum_accepted": "%2$s gave in to an ultimatum from %1$s (%3$s).",

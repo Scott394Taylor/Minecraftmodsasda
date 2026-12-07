@@ -40,8 +40,8 @@ one standing settlement (`PowerSources.live`), AI and player alike (spec 02: a p
 | Economics | mobilized | `trade` | trade volume with every other live faction |
 
 Inputs the spec lists that do not exist yet count 0 and are named so later phases fill them: outposts (spec 05),
-vassals (no vassal treaty yet; Phase 3c), a shared religion bloc (spec 07), emerald income proper (spec 06). Other mods
-add inputs through the API (2.5).
+a shared religion bloc (spec 07), emerald income proper (spec 06). Vassals count since Phase 3c, through the vassal
+treaty's weight in `allies` (2.4, 14.5). Other mods add inputs through the API (2.5).
 
 ### 2.1 Host
 
@@ -85,9 +85,10 @@ neither way (unit test `warRecordCountsRecentWinsLossesAndHeldTowns`: 2 wins, 1 
 ### 2.4 Allies (two passes)
 
 Treaty strength (spec 04: Alliance > Defensive Pact > Non-Aggression > Trade): alliance 1.0, defensive pact 0.7,
-marriage alliance 0.5, non-aggression 0.3, trade agreement 0.2, research exchange 0.15, open borders 0.1. Between two
-factions only the strongest treaty in force counts. Pass 1 computes every faction's military and economics pillars
-without allies; a faction's hard power is
+marriage alliance 0.5, non-aggression 0.3, trade agreement 0.2, research exchange 0.15, open borders 0.1 (since Phase
+3c also vassal treaty 1.0 and tribute treaty 0.2, section 14.5). Between two factions only the strongest treaty in
+force counts. Pass 1 computes every faction's military and economics pillars without allies; a faction's hard power
+is
 
     hard(p) = (0.40 x Military(p) + 0.35 x Economics(p)) / 0.75
     allies(n) = sum over factions p with a treaty with n of strength(n, p) x hard(p)
@@ -227,12 +228,14 @@ The Statistics tab gains a Balance of Power block:
 - **Phase 3b, strategy effects and coalitions**: built, section 13. The war formula and review, treaty value, opinion
   drift, armament and its upkeep, the costs of bandwagoning, the territory drive hook
   (`TerritoryInputs.balanceOfPower`), predatory intent, coalitions and `CoalitionFormedEvent`.
-- **Phase 3c, tribute and vassal treaties**: the standing tribute treaty and the vassal treaty (peace term
+- **Phase 3c, tribute and vassal treaties**: built, section 14. The tribute treaty and the vassal treaty (peace term
   `vassal_treaty`, war goals `vassalization` and `release_vassal`), so that Bandwagon and Hegemonic end in a treaty
-  and a player's faction can receive tribute (R-P15).
+  and a player's faction can receive tribute (R-P15); vassals in the diplomacy pillar; the spec's two strategy tests
+  as GameTests (`PowerStrategyGameTests`, 14.8).
 - **Phase 4, balance and soak**: 200 days, 10 factions, one with a large economic head start; whether a balancing
-  coalition forms, strategies chosen, wars, treaties, tick cost; the spec's GameTests for error bands, the weak
-  faction that bandwagons or seeks a protector, and Honor-bound factions that never break treaties.
+  coalition forms, strategies chosen, wars, treaties, tick cost. The spec's GameTests for error bands (Phase 2), the
+  weak faction that bandwagons or seeks a protector, and Honor-bound factions that never break treaties (Phase 3c)
+  already run.
 
 ## 10. Perception (Phase 2; spec 04 section 2.1; `power/perception`)
 
@@ -537,7 +540,7 @@ Opportunism risks coalitions against you."
 | Bandwagon | War on B is worth 15 less; peace and trade treaties with B are worth more | Legitimacy target -5; tribute to B every 30 days (13.5) |
 | Buck-pass | War on B is worth 5 less; nothing else | None of its own: the threat stays, and no shared-threat value comes from arming or allying (labelled: a missing action is the cost) |
 | Opportunist | War on B is worth up to 10 more and B is reviewed for war up to Neutral standing (13.2); security treaties with B are worth less; territory drive up | Others see it as predatory (13.7), which raises their threat and their Balance fit: "risks coalitions against you" |
-| Hegemonic | As Opportunist, up to 8 more; a far weaker B gives in to the ultimatum and pays tribute (13.2) | The same |
+| Hegemonic | As Opportunist, up to 8 more; a far weaker B gives in to the ultimatum and pays tribute (13.2; since Phase 3c it becomes a vassal, 14.4) | The same |
 | Seclusion | Arms half as much; war on B is worth 5 less; territory drive down | Upkeep, at half; less expansion |
 | Accommodate | War on B is worth 15 less; peace and trade treaties with B are worth more; territory drive slightly down | Slightly less expansion; no shield if B turns hostile (labelled: no number) |
 
@@ -579,13 +582,15 @@ it follows Opportunist or Hegemonic toward is also reviewed while the standing i
 (`effects.preyStanding`, D-P29), never at Cordial or better. The plan still needs D at the threshold (8), the hard
 rules still hold (honour, truce, treaties' penalties), and without a casus belli J is 0.5 and Pen 15. A target whose
 own chance is below 0.3 gives in to the ultimatum and pays the goal's term instead of fighting: this is how a
-Hegemon "demands tribute from weaker neighbours" until Phase 3c adds the vassal treaty.
+Hegemon "demands tribute from weaker neighbours" until Phase 3c adds the vassal treaty. Since Phase 3c the ultimatum
+demands the vassal treaty, and tribute only while `power.vassals` is off (section 14.4).
 
 Worked numbers [StrategyEffectsTest#strategiesMoveTheWarDeclarationValue]: an attacker with a `broken_treaty`
 grievance and goal `tribute` has D = base. Opportunist with score 0.6: base + 6.0. Hegemonic with score 1.2: base +
 8.0. Bandwagon or Accommodate: base - 15. Seclusion or Buck-pass: base - 5. Balance: base.
-[`#aHegemonPressesANeutralNeighbourIntoTribute`]: five hamlets against one, standing Neutral, a grievance: no review
-without a strategy or with Balance; with Hegemonic the target yields to the ultimatum and pays tribute.
+[`#aHegemonPressesANeutralNeighbourIntoSubmission`]: five hamlets against one, standing Neutral, a grievance: no review
+without a strategy or with Balance; with Hegemonic the target yields to the ultimatum, which now demands a vassal
+treaty (it becomes the Hegemon's vassal, section 14.4); with `power.vassals` off it falls back to tribute.
 
 **Power transition.** Spec 04 section 4: "A declining former leader (`UNVERIFIED` power-transition label): higher
 war risk when a challenger approaches parity". The theory is cited in ground-truth section 3 (Organski 1958, through
@@ -655,6 +660,8 @@ Rule 9: "Bandwagoning costs tribute and Legitimacy." While a faction bandwagons 
 
 [`#bandwagoningCostsTributeAndLegitimacy`]: funds 122: tribute 6.1 emeralds, again 30 days later. A player's faction
 receives none yet (R-P15): paying a player needs the tribute treaty of Phase 3c; the Legitimacy cost applies anyway.
+Since Phase 3c a player lord receives treaty tribute by caravan (section 14.3); this standing tribute still goes to AI
+lords only, and it skips a lord the faction already pays under a treaty.
 This is the simple, standing form of "tribute, vassal treaty, favorable trade"; favourable trade is the treaty value
 of 13.3.
 
@@ -719,4 +726,193 @@ ends and b stops balancing: {c, d}; the last pact ends: dissolved; a new allianc
 GameTest step 4c checks on the real server that the effects ran with the strategies, that every balancing or secluded
 faction is armed, that the territory hook stays within 0.8 to 1.2, and logs how many factions are armed and how many
 coalitions exist.
+
+## 14. Tribute and vassal treaties (Phase 3c; spec 04 sections 3 and 4; `diplomacy/Subordination`)
+
+Spec 04 section 3: Bandwagon "aligns with the threat: tribute, vassal treaty, favorable trade"; Hegemonic "uses
+superiority to demand vassalage or tribute from weaker neighbors". Section 4: a weak faction next to a strong hostile
+one ends in "bandwagoning through tribute or vassal treaty, or seeking a protector". Phase 3b built the standing form
+of tribute (13.5) and the ultimatum for tribute (13.2). Phase 3c adds two treaties of submission (`subordinate` in the
+treaty data), so that Bandwagon and Hegemonic can end in a treaty and a player's faction can receive tribute (R-P15).
+
+| | Tribute treaty (`tribute_treaty`) | Vassal treaty (`vassal_treaty`) |
+|---|---|---|
+| Made by | a proposal the other side accepts, at any standing (minimum Hostile) | only a war's peace term or an accepted ultimatum; never proposed (`proposable` false, D-P34) |
+| Term | 120 days | permanent, not renewable |
+| Includes | nothing | alliance, open borders, trade agreement, non-aggression, defensive pact, tribute treaty |
+| Factors | peace 2 (risk 2) | security 4, independence -6 |
+| Opinion when signed; opinion and trust when broken | +5; -30, -25 | 0; -60, -50 |
+| Tribute | 5% of the payer's funds, at most 20 emeralds, every 30 days | 10%, at most 40, every 30 days |
+| Value to lord / payer (14.2) | +10 / -8, +24 more while the payer bandwagons | not weighed (never proposed) |
+| Revolt (14.3) | none | an AI vassal at 0.9 x its lord's BoP |
+| Per lord | no limit | at most 4 vassals (D-P36) |
+
+Every number is game balance (D-P33), data in `treaties/tribute_treaty.json` and `treaties/vassal_treaty.json`
+(generated by `tools/textgen/content.py` `TREATIES`, schema `schemas/treaty.schema.json`). `tools/validate_data.py`
+checks that a subordinate treaty has `tributeShare` and `tributeMax` above 0, that no other treaty carries tribute
+fields, that only a subordinate treaty may be unproposable, and that the peace term `vassal_treaty` has the subordinate
+treaty of that id. Historical cases of tribute and vassalage are in Historical Basis section 17; they illustrate the
+treaties and are no source for these sizes.
+
+### 14.1 Lord
+
+`Treaties.sign` sets `Treaty.lord` = `Subordination.stronger`: the side with the higher Balance of Power
+(`state.power`) on the day of signing; the war system's strength (`Wars.strength`) when either side has no Power Index
+record; a tie goes to the lower id. The lord stays the same for the treaty's life. If a saved lord is missing or is not
+a party, `Subordination.day` works it out again. Spec 04 does not say who is lord in a tribute treaty: D-P32.
+
+### 14.2 Value
+
+`Subordination.value` is added to V_goals in `Diplomacy.evaluate` (a player's proposal) and `AiDiplomacy.value`
+(between AI factions), after the strategy value of 13.3:
+
+```
+lord    + lordValue 10
+payer   + payerValue -8   + bandwagonValue 24 while the payer's saved strategy toward the lord is Bandwagon (net +16)
+```
+
+It is 0 for every other treaty and while the feature is off (14.7). An embargo and a government's `allowedTreaties`
+list do not stop a treaty of submission (D-P35). The vassal treaty is never offered: `ProposalEvaluator` refuses it
+with reason `NOT_OFFERED` (`colonynations.reason.not_offered`), and the treaty composer and the talk options leave it
+out (and the tribute treaty too while the feature is off).
+
+AI proposals (`AiDiplomacy.tributeFits`, D-P39): an AI faction puts a tribute treaty forward only when the weaker side
+bandwagons toward the stronger. Demands backed by force go through ultimatums and war (14.4).
+
+Found with the shipped data: between hostile factions (base opinion -80, trust 10) neither side accepts a tribute
+treaty. The payer's terms are +19.0 and the lord's +11.6, but the relation counts -26.0 for each. A hostile Hegemon
+therefore gets submission through war (14.4), and a bandwagoner still pays Phase 3b's standing tribute (13.5).
+
+### 14.3 Daily run
+
+`DiplomacyService.onNewDay`, after treaties expire, sets `Subordination.enabled` (14.7) and runs `Subordination.day`
+over every running treaty of submission:
+
+1. Switched off, or a side has ended: the treaty is withdrawn without penalty.
+2. Revolt (D-P38): an AI vassal whose BoP is at least `revoltRatio` (0.9) x its lord's breaks the treaty, unless it
+   keeps its word (`Wars.keepsWord`: an Honor-bound government or an Honorable ruler). `Treaties.breakTreaty` applies
+   the break opinion and trust, and the lord gains the casus belli `broken_treaty`. Ledger
+   `colonynations.ledger.revolt`.
+3. Payment: every `tributeDays` (30) after signing or after the last payment, the payer pays
+   min(tributeMax, tributeShare x `Treasury.funds(payer)`) through `Treasury.spend` (treasury currency, then the
+   capital's purse). Ledger `tribute_paid`.
+
+Where a payment goes:
+
+| Lord | Receives |
+|---|---|
+| AI faction | into its treasury (`Treasury.income`) |
+| Player's faction with a government | owed as `GovState.tributeDue`, delivered by a PAY caravan together with ransoms (`GovernmentService.deliverRansoms`, message `colonynations.diplomacy.tribute_sent`) |
+| Player's faction without a government | into its abstract treasury |
+
+A player's faction that pays is told (`colonynations.diplomacy.tribute_paid`) and pays from its abstract treasury
+(R-P20). Phase 3b's standing Bandwagon tribute (`StrategyEffects.day`, 13.5) skips a lord the faction already pays
+under a treaty.
+
+**Worked example** [`SubordinationTest#tributeIsPaidEveryThirtyDaysInsteadOfTheStandingTribute`]: the payer's funds
+are 1000; 5% is 50, capped at 20. It pays on day 30 (payer 980, lord 20), nothing on day 59, and again on day 60
+(lord 40). The payer also bandwagons with the lord but pays no second, standing tribute. A player lord: the 20 are owed
+(`tributeDue`) and sent by caravan; without a government, 20 go into its abstract treasury. Under a vassal treaty the
+payment is 10%, capped at 40.
+
+### 14.4 War goals and peace terms
+
+`tools/textgen/war.py` makes the war goals `vassalization` (V 90, score needed 75, term `vassal_treaty`) and
+`release_vassal` (V 40, score 30) and their peace terms available: `vassal_treaty` (acceptance cost 60, "The loser
+swears fealty: a vassal treaty with the winner as lord.") and `release_vassal` (30). Government design 18.2 listed them
+as waiting for this module.
+
+- `Wars.goalsFor`: goals of submission may be fought for with any casus belli the attacker holds, or none.
+- `Wars.check` answers "vassal": no war between a lord and its vassal while the treaty binds them. A vassal must
+  revolt (break the treaty) first.
+- `Wars.submissionRefused`: "goal" for either goal while the feature is off. Vassalization: "vassal_player" when an AI
+  faction attacks a player's faction (an AI never makes a player's faction its vassal, spec 02 default, D-P37);
+  "vassal_goal" when the attacker is itself a vassal, the target already serves it, the attacker already holds
+  `maxPerLord` (4) vassals, or an AI attacker is not Hegemonic toward the target (`StrategyEffects.hegemonicToward`).
+  Release of a vassal: "vassal_goal" unless the defender holds a vassal other than the attacker; the term frees the
+  loser's vassal whose capital lies nearest the winner's (ledger `released`). Lang keys
+  `colonynations.war.refused.vassal`, `.vassal_goal`, `.vassal_player`.
+- Applying `vassal_treaty` (`Wars.applyTerm` -> `Subordination.submit`) first withdraws every running treaty of
+  submission of the vassal, as lord or as payer, without penalty (no chains, D-P36), then signs the vassal treaty with
+  the winner as lord (ledger `submitted`).
+
+The Hegemon's ultimatum (13.2, `Wars.review`) now demands the vassal treaty (the goal `vassalization` is worth 90,
+tribute 40); with `power.vassals` off it falls back to tribute.
+[`StrategyEffectsTest#aHegemonPressesANeutralNeighbourIntoSubmission`]: the far weaker Neutral target yields, becomes
+the Hegemon's vassal, and `Wars.check` then answers "vassal" both ways; with the feature off the same review takes
+tribute (a fifth of 50 paid).
+
+### 14.5 Pillar and intelligence
+
+Spec 04 section 1.1 lists vassals in the diplomacy pillar. `bop_weights/default.json` treaty weights (2.4):
+`vassal_treaty` 1.0 (it includes an alliance and counts like one for both sides), `tribute_treaty` 0.2 (like a trade
+agreement). Intelligence (10.1, `treatyIntelligence`): a vassal treaty gives alliance level, a tribute treaty trade
+level. A lord and its vassal see each other's exact Balance of Power as allies do (D-P2,
+`FactionPanelService.mayKnowPower`). Coalitions count the vassal treaty as a binding treaty (`StrategyDay.BINDING`,
+13.9), and leader bias leaves a lord and its vassal alone as it does partners (`Perception.ALLIED`, 10.3). Game
+balance, data from `tools/textgen/power.py`.
+
+### 14.6 Honour
+
+Spec 04 GameTest: "Honor-bound factions never break treaties to change strategy". A faction that keeps its word
+(`Wars.keepsWord`):
+
+- cannot choose Bandwagon toward a faction while it holds an alliance or defensive pact with someone at war with that
+  faction (12.4, Phase 3a);
+- never breaks a treaty opportunistically in AI diplomacy (`AiDiplomacy.decide`; before Phase 3c an AI faction with
+  the "opportunistic" personality could break a treaty it no longer valued, whatever its traits);
+- never revolts against its lord (14.3).
+
+[`SubordinationTest#anHonourBoundFactionNeverBreaksATreatyItNoLongerWants`,
+`#aStrongVassalRevoltsUnlessItKeepsItsWord`].
+
+### 14.7 Config, save, API, commands, panel
+
+Config `power.vassals` (default true; needs `power.enabled`). The flag the code reads, `Subordination.enabled` =
+`power.enabled` and `power.vassals`, is set each dawn; `NationsService.clear` resets it. Off: no treaty of submission is
+offered or signed, both war goals are refused, the Hegemon's ultimatum asks for tribute, and running treaties of
+submission end without penalty at the next dawn.
+
+Save (schema stays 2): `Treaty.lord`, `Treaty.paidDay`, `GovState.tributeDue`. No API call or event is added.
+
+Command: `/colonynations power strategies <faction>` adds a line (`colonynations.command.power.submission`): the
+faction's lord, its vassals, and its tribute treaties as lord and as payer.
+
+Panel: the treaty list marks who pays under a treaty of submission ("Tribute Treaty (they pay you tribute)" or "(you
+pay them tribute)", `colonynations.panel.treaty_lord_you` / `_them`). The treaty composer shows what the tribute treaty
+would mean for the player's faction (`colonynations.gui.tribute_receive` / `tribute_pay`: share, cap and days).
+
+### 14.8 Tests
+
+`SubordinationTest` (7): `theDataDescribesBothTreaties`, `theStrongerSideIsLordAndABandwagonerOffersTribute`,
+`tributeIsPaidEveryThirtyDaysInsteadOfTheStandingTribute`, `aHegemonMayDemandVassalageAndTheVassalServesItsLord`,
+`aStrongVassalRevoltsUnlessItKeepsItsWord`, `anHonourBoundFactionNeverBreaksATreatyItNoLongerWants`,
+`switchedOffTreatiesOfSubmissionEndWithoutPenalty`. 476 unit tests pass.
+
+GameTest `PowerStrategyGameTests` (batch `colonynations_power`, X 72000, Z 95000): spec 04's two strategy tests on the
+real server, through `PowerService.computeNow` (index, threats, strategies, effects), then the treaties of submission:
+
+1. A weak Clan Chiefdom (1 hamlet, population 3) next to a strong hostile Monarchy (6 towns, population 80, goal
+   `territorial_expansion`): the threat is significant or severe, and the weak one chooses Bandwagon, or Balance seeking
+   a protector.
+2. An Honor-bound copy whose ally is at war with the Hegemon: not Bandwagon (blocked `bandwagon:honour`), and its
+   alliance is intact after an AI decision.
+3. Tribute: the stronger side is lord, and the payment is made 30 days on.
+4. Vassalage: the Hegemon may demand it; the peace term makes a vassal (its tribute treaty is replaced); no war between
+   them; at equal strength the plain vassal revolts (the lord gains `broken_treaty`) and the Honor-bound one keeps its
+   oath.
+
+GameTest hook `PowerService.testProximity` (static, null in play) pins proximity 0.7 for the test's pairs (the worked
+example's value, 12.2), so the result does not depend on terrain sampling; the territory module's proximity has its
+own GameTest.
+
+Prototype numbers with the shipped data (a pure run, other factions present): BoP weak 4.39, strong 77.5; threat of
+the strong to the weak 0.886, level 2 (power 0.954, proximity 0.7, offense 0.9, intent 0.98: goal
+`territorial_expansion`, distrust, hostile opinion); weak toward strong: Bandwagon 1.130, Seclusion 0.266, Accommodate
+0.019; the Honor-bound one: Balance seeking a protector 0.948; strong toward weak: Hegemonic 1.4. On the GameTest
+server (PR 57's first CI run, with the other tests' factions in the world): BoP weak 1.42, strong 53.38; threat 0.864,
+level 2 (power 0.974, proximity 0.700, offense 0.760, intent 0.980); weak toward strong: Bandwagon 1.102, Seclusion
+0.259, Accommodate 0.0195; the Honor-bound one: Balance seeking a protector, Bandwagon blocked `honour`, its alliance
+intact after an AI decision; tribute on day 30: 12.2 of funds 244.0 (5%); the vassal steps as listed above. Lines
+`[colonynations-test] power:` in the log.
 

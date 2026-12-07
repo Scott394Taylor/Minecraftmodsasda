@@ -2,6 +2,5 @@
   "value": 40,
   "minScore": 30,
   "term": "release_vassal",
-  "available": false,
-  "needs": "vassal treaties (Balance of Power, 04)"
+  "available": true
 }

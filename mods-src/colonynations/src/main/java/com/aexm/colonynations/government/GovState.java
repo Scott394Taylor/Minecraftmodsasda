@@ -128,6 +128,8 @@ public final class GovState
     public Map<String, Double> stance = new LinkedHashMap<>();
     /** Last day the faction paid tribute to the factions it bandwagons with (-1 = never). */
     public long tributeDay = -1;
+    /** Balance of Power Phase 3c: player factions' tribute owed to them under a treaty, delivered like ransom. Additive. */
+    public double tributeDue;
 
     /** Fills collections a save left out. */
     public void repair()

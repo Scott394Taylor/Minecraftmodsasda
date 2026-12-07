@@ -9,9 +9,9 @@ paths:
 - Spec: `docs/specs/MineColonies_NPC_Nations_and_Diplomacy_Subagent_Prompt.md` (Scott's upload, 2026-12-05), Phase 0
   plus roadmap phases 1 to 6 (`docs/08-roadmap.md`). Spec 00 renames "nation" to "faction"; the Factions modules
   01 to 08 are built inside this mod (see `.claude/rules/factions.md`).
-- Source: `mods-src/colonynations`, 0.34.0-power3b on `main` (2026-12-06): Phases 0+1 (PR #11), Phases 2-6
+- Source: `mods-src/colonynations`, 0.35.0-power3c in progress (0.34.1-power3b.1 on `main` via PR #56, 2026-12-06): Phases 0+1 (PR #11), Phases 2-6
   (`docs/11` to `docs/15`) and 6.1 tools/planting (`docs/16`) (PR #19), Government v2 Phase 0+1 (PR #23), the
-  issue #24 fix (PR #26), Factions 02 Phases 1-5 (PRs #27-#31) Government Phase 2 (PR #32), Phase 3 (PRs #33, #34), Phase 4 (PR #36), Phase 5 (PRs #37, #38) Phase 6 part 1 (PR #39) and part 2 (PR #40), Phase 7 part 1 (war captives, PR #41), part 2 (Sultanate, PR #42); part 3a (captives as real citizens, franchise, PR #43); part 3b (content rules, institution audit, R-G3, PR #44); part 3c (the 33 institutions as mechanics, PR #45); Territory (Factions 03) Phase 0+1 (PR #46), Phase 2 (map layer, PR #47), Phase 3 (Minimap, entering toast, explored-only mode, PR #48), Phase 4 (border adjacency, PR #49), Phase 5 (expansion tuning and performance, PR #50), 5.1 (terrain estimates on a background thread, PR #51); Balance of Power (Factions 04) Phase 0+1 (PR #52), Phase 2 (perception and threat, PR #53), Phase 3a (strategy choice, PR #54), Phase 3b (strategy effects and coalitions, PR #55); see
+  issue #24 fix (PR #26), Factions 02 Phases 1-5 (PRs #27-#31) Government Phase 2 (PR #32), Phase 3 (PRs #33, #34), Phase 4 (PR #36), Phase 5 (PRs #37, #38) Phase 6 part 1 (PR #39) and part 2 (PR #40), Phase 7 part 1 (war captives, PR #41), part 2 (Sultanate, PR #42); part 3a (captives as real citizens, franchise, PR #43); part 3b (content rules, institution audit, R-G3, PR #44); part 3c (the 33 institutions as mechanics, PR #45); Territory (Factions 03) Phase 0+1 (PR #46), Phase 2 (map layer, PR #47), Phase 3 (Minimap, entering toast, explored-only mode, PR #48), Phase 4 (border adjacency, PR #49), Phase 5 (expansion tuning and performance, PR #50), 5.1 (terrain estimates on a background thread, PR #51); Balance of Power (Factions 04) Phase 0+1 (PR #52), Phase 2 (perception and threat, PR #53), Phase 3a (strategy choice, PR #54), Phase 3b (strategy effects and coalitions, PR #55), 3b.1 (dawn run over three ticks, test time limits by runner speed, PR #56); open: Phase 3c (tribute and vassal treaties, PR #57); see
   `.claude/rules/factions.md`. Phase 6 CI run 47612703179 was green, including a soak of 55 AI settlements over
   100 days (worst day 33.9 ms). Don't reuse branch `claude/project-thread-y09okx` (PR #21 was merged into it by
   mistake after PR #19 closed); start new branches from `main`.
@@ -38,7 +38,8 @@ paths:
 - Known, not fixed: a village in the "Minecolonies Original" style got 9 of 11 buildings and no warehouse in CI;
   tests pin style pack Caledonia. The GameTest world is superflat (y -60, no trees).
 - GameTest gotchas: a founded village's centre is near the target, so distances are not round; trust below 50
-  drifts +0.1/day; GameTest classes need public methods. `EventService.treatAsOnline` is a GameTest hook.
+  drifts +0.1/day; GameTest classes need public methods. `EventService.treatAsOnline` is a GameTest hook, and so is
+  `PowerService.testProximity` (static, null in play; pins proximity for chosen pairs in `PowerStrategyGameTests`).
 - Data is generated: edit `tools/textgen/*.py`, then run the generator as the mod's `README.md` says; validate with
   `python3 -I tools/validate_data.py .`.
 - None of Dynasty, Tensura x MC, Colonies at War, War 'N Taxes, Trade Post or ColonyAutopilot are in the pack. War 'N Taxes

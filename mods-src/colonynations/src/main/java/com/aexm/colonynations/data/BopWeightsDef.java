@@ -92,6 +92,8 @@ public final class BopWeightsDef
             treatyWeights.put("trade_agreement", 0.2);
             treatyWeights.put("research_exchange", 0.15);
             treatyWeights.put("open_borders", 0.1);
+            treatyWeights.put("vassal_treaty", 1.0);
+            treatyWeights.put("tribute_treaty", 0.2);
         }
         if (guard == null) guard = new Guard();
         if (warRecord == null) warRecord = new WarRecord();

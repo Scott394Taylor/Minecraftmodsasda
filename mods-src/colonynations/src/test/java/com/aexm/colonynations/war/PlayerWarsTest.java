@@ -353,7 +353,8 @@ class PlayerWarsTest
         final Nation a = faction(state, "a", 2, 0);
         final Nation p = player(state, "p", 2000, 7);
         final War w = war(state, a, p, S);
-        assertEquals(List.of(Wars.WHITE_PEACE, Wars.HUMILIATION, "tribute", Wars.REPARATIONS), Wars.proposable(C));
+        assertEquals(List.of(Wars.WHITE_PEACE, Wars.HUMILIATION, "tribute", Wars.REPARATIONS, "vassal_treaty", Wars.RELEASE_VASSAL),
+            Wars.proposable(C), "Balance of Power Phase 3c adds the vassal treaty and the release of a vassal");
         assertEquals("invalid", Wars.propose(state, C, w, p, "tribute", null, DAY + 1, S).refused(), "a term needs a winner");
         assertEquals("invalid", Wars.propose(state, C, w, p, Wars.WHITE_PEACE, p.id, DAY + 1, S).refused(), "a white peace has none");
         assertEquals("invalid", Wars.propose(state, C, w, p, "border_settlement", p.id, DAY + 1, S).refused());
@@ -412,15 +413,16 @@ class PlayerWarsTest
         final WorldState state = world();
         final Nation p = player(state, "p", 0, 7);
         final Nation a = faction(state, "a", 1, 2000);
-        assertEquals(List.of(new Wars.Option(null, "tribute"), new Wars.Option(null, Wars.HUMILIATION)), Wars.declarable(state, C, p, a, DAY, S, 6),
-            "without a casus belli only the goals that need none");
+        assertEquals(List.of(new Wars.Option(null, "tribute"), new Wars.Option(null, Wars.HUMILIATION), new Wars.Option(null, Wars.VASSALIZATION)),
+            Wars.declarable(state, C, p, a, DAY, S, 6),
+            "without a casus belli only the goals that need none, and vassalization (Phase 3c); no release: they hold no vassal");
         Wars.addGrievance(state, C, p.id, a.id, "raid", DAY);
         final List<Wars.Option> withCb = Wars.declarable(state, C, p, a, DAY, S, 6);
         assertEquals("raid", withCb.get(0).casusBelli(), "the casus belli it holds comes first");
         for (final Wars.Option o : withCb)
         {
             assertNull(Wars.check(state, C, p, a, o.casusBelli(), o.goal(), DAY, S, null), o.toString());
-            assertTrue(o.casusBelli() == null || C.casusBelli.get(o.casusBelli()).goals.contains(o.goal()));
+            assertTrue(o.casusBelli() == null || Wars.goalsFor(C, o.casusBelli()).contains(o.goal()));
         }
         assertEquals(1, Wars.declarable(state, C, p, a, DAY, S, 1).size());
         assertTrue(Wars.declarable(state, C, p, a, DAY, Wars.Settings.defaults(), 6).isEmpty(), "war against players is off by default");

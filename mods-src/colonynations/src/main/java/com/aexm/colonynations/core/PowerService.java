@@ -404,8 +404,35 @@ public final class PowerService
         return out;
     }
 
+    /**
+     * GameTest hook (like {@code EventService.treatAsOnline}): a proximity for chosen pairs, null for every other pair.
+     * The strategy GameTests pin "next to" for their own factions so the result does not depend on terrain sampling
+     * (the territory module's proximity has its own GameTest). Null in play.
+     */
+    public static volatile java.util.function.BiFunction<String, String, Double> testProximity;
+
     /** The territory module's proximity while it runs (spec 03 Phase 4), else null (the straight-distance fallback). */
     private ThreatDay.Proximity proximity()
+    {
+        final ThreatDay.Proximity real = moduleProximity();
+        final java.util.function.BiFunction<String, String, Double> hook = testProximity;
+        if (hook == null)
+        {
+            return real;
+        }
+        final WorldState state = svc.state();
+        return (a, b) -> {
+            final Double v = hook.apply(a, b);
+            if (v != null)
+            {
+                return v;
+            }
+            return real != null ? real.of(a, b)
+                : ThreatDay.fallbackProximity(state, svc.content().threat(), state.nation(a), state.nation(b));
+        };
+    }
+
+    private ThreatDay.Proximity moduleProximity()
     {
         if (!TerritoryAdjacency.enabled())
         {

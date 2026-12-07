@@ -110,6 +110,31 @@ public final class PowerCommands
                 String.format(Locale.ROOT, "%.1f", st.getOrDefault("legitimacy", 0.0)), String.format(Locale.ROOT, "%.1f", st.getOrDefault("stability", 0.0)),
                 String.format(Locale.ROOT, "%.2f", com.aexm.colonynations.territory.TerritoryInputs.balanceOfPower.applyAsDouble(id)));
         }
+        // Phase 3c (design section 14): whom it serves and who serves it
+        if (n != null)
+        {
+            final long day = svc.state().day;
+            final String lord = com.aexm.colonynations.diplomacy.Subordination.lordOf(svc.state(), id, day);
+            int asLord = 0;
+            int asPayer = 0;
+            for (final com.aexm.colonynations.diplomacy.Treaty t : svc.state().treaties)
+            {
+                if (com.aexm.colonynations.diplomacy.Subordination.TRIBUTE.equals(t.type) && t.involves(id)
+                    && com.aexm.colonynations.diplomacy.Treaties.running(t, day))
+                {
+                    if (id.equals(t.lord))
+                    {
+                        asLord++;
+                    }
+                    else
+                    {
+                        asPayer++;
+                    }
+                }
+            }
+            say(ctx, "colonynations.command.power.submission", lord == null ? "-" : name(svc, lord) + " (" + lord + ")",
+                String.join(", ", com.aexm.colonynations.diplomacy.Subordination.vassals(svc.state(), id, day)), asLord, asPayer);
+        }
         return list.size();
     }
 

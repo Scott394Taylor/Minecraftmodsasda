@@ -368,13 +368,39 @@ paths:
   Panel: coalition rows against the own faction (met members only). `StrategyEffectsTest` (10); GameTest step 4c
   checks the effects ran on the real server. Not built: tribute/vassal treaties (3c), extra guards in real colonies
   (R-P16). `FactionSoakTest` still does not run the power pipeline (Phase 4).
-- 0.34.1-power3b.1 (open PR): `PowerService` spreads the dawn run over the three ticks after the dawn tick (stage 1
+- 0.34.1-power3b.1 (PR #56, merge dd8a96c): `PowerService` spreads the dawn run over the three ticks after the dawn tick (stage 1
   index, 2 threats, 3 strategies + effects + coalitions; `PowerService.tick()` is called before the clock advances;
   `computeNow` still runs everything at once and cancels a pending run; `pending()` for tests). GameTest time limits
   (territory slice p95, events soak day and tick cost) are multiplied by `gametest/RunnerSpeed.factor` (1 to 3, from a
   fixed calibration workload against a reference CI runner; never tightens a limit): see
   `docs/claude/ci-and-testing.md` "Time limits and runner speed".
-- Next: Balance of Power Phase 3c (tribute and vassal treaties; the spec's two strategy tests as GameTests), 4 (soak),
-  then specs 05 to 08.
+- Balance of Power Phase 3c (0.35.0-power3c, PR #57): design section 14, D-P32..D-P39, R-P20..R-P22 (R-P15 resolved
+  for treaties), Historical Basis section 17. Pure `diplomacy/Subordination` (volatile `enabled` = `power.enabled` and
+  config `power.vassals`, set by `DiplomacyService.onNewDay` after treaties expire; `NationsService.clear` resets it).
+  Data from `tools/textgen/content.py` `TREATIES` (schema `treaty.schema.json`, validator checks): `tribute_treaty`
+  (any standing, 120 days, 5% of funds max 20 every 30 days; values lord +10, payer -8, +24 while the payer
+  bandwagons) and `vassal_treaty` (permanent, includes alliance/open borders/trade/non-aggression/defensive
+  pact/tribute, `proposable` false, 10% max 40, `revoltRatio` 0.9, `maxPerLord` 4); new `TreatyDef` fields. Lord =
+  `Subordination.stronger` (higher BoP at signing, else `Wars.strength`, tie lower id) in `Treaty.lord`.
+  `Subordination.value` added in `Diplomacy.evaluate` and `AiDiplomacy.value`; embargo and `allowedTreaties` do not
+  stop submission (D-P35); the vassal treaty is refused `NOT_OFFERED`; AI puts tribute forward only when the weaker
+  side bandwagons toward the stronger (`AiDiplomacy.tributeFits`, D-P39). `Subordination.day`: withdraw when off or a
+  side ended; an AI vassal at >= 0.9 x its lord's BoP revolts unless `Wars.keepsWord` (break penalties, lord gains
+  `broken_treaty`); payment every 30 days via `Treasury.spend`: AI lord `Treasury.income`, player lord
+  `GovState.tributeDue` -> PAY caravan with ransoms (`GovernmentService.deliverRansoms`), player payer from its
+  abstract treasury (R-P20); 3b's standing tribute skips a lord paid by treaty. War (`tools/textgen/war.py`): goals
+  `vassalization`/`release_vassal` and their terms available; `Wars.goalsFor` (any or no casus belli), `Wars.check`
+  "vassal" (no war between lord and vassal), `Wars.submissionRefused` ("vassal_player": an AI never vassalizes a
+  player's faction, D-P37; "vassal_goal": attacker is a vassal, target already serves it, 4 vassals, AI attacker not
+  Hegemonic), `Wars.applyTerm` -> `Subordination.submit` (first withdraws the vassal's own treaties of submission,
+  D-P36) or `release`; the Hegemon's ultimatum now demands `vassal_treaty` (tribute when off; unit test renamed
+  `aHegemonPressesANeutralNeighbourIntoSubmission`). `bop_weights` vassal 1.0, tribute 0.2; intelligence alliance /
+  trade; `StrategyDay.BINDING` and `Perception.ALLIED` include the vassal treaty. `AiDiplomacy.decide` never breaks a
+  treaty for a faction that keeps its word. Save `Treaty.lord`, `Treaty.paidDay`, `GovState.tributeDue` (schema stays
+  2). Line in `power strategies <faction>`, panel treaty list shows who pays, composer tribute lines.
+  `SubordinationTest` (7), 476 unit tests. GameTest `PowerStrategyGameTests` (batch `colonynations_power`, X 72000):
+  spec 04's two strategy tests on the real server, then tribute, vassalage and a revolt; GameTest hook
+  `PowerService.testProximity` pins proximity 0.7 for its pairs.
+- Next: Balance of Power Phase 4 (soak), then specs 05 to 08.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

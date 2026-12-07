@@ -171,6 +171,11 @@ public final class Treaties
         t.b = acceptor;
         t.signedDay = day;
         t.expiresDay = def.permanent ? -1 : day + Math.max(1, def.durationDays);
+        if (def.subordinate)
+        {
+            // Balance of Power Phase 3c (docs/power/design.md section 14.1): the stronger side is the lord
+            t.lord = Subordination.stronger(state, content, proposer, acceptor);
+        }
         state.treaties.add(t);
         final Relation r = state.relationOrCreate(proposer, acceptor);
         Relations.addModifier(r, new OpinionModifier(signReason(def.id), def.signOpinion, day, t.expiresDay, OpinionModifier.Mode.FIXED));
