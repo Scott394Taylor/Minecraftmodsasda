@@ -9,8 +9,8 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 |---|---|---|---|---|---|
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
-| Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.75.0-capitals4d (merge 1fb3206, Capitals PR #92; Outposts Phase 3c part 2, 0.74.0-outposts3c2, PR #91, merge 6316c5a; Emerald Economy Phase 1b, 0.73.0-economy1b, PR #90, merge 3a8f15e; Religion Phase 5a, 0.72.0-religion5a, PR #89, merge fd88312; Capitals Phase 4 part 2, 0.71.0-capitals4b, PR #87, merge 5773094; Outposts Phase 3c part 1, 0.70.0-outposts3c1, PR #88, merge ac7874c; Religion Phase 4b, 0.68.0-religion4b, PR #85, merge 81c7f72; Outposts Phase 3b, 0.67.0-outposts3b, PR #86, merge 386e31e; Capitals Phase 4 part 1, 0.65.0-capitals4a, PR #84, merge 9adf627; Outposts Phase 3a, 0.64.0-outposts3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 4 parts 1 and 2 (0.78.0-outposts4, PR #95, open, CI pending (GitHub Actions was blocked by a billing problem from 2026-12-07 ~17:35 UTC until the repository went public at ~18:03 UTC) | Spec 05 Phase 5a, then 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Relations | 0.6.0-faith (faith factor, clergy at weddings and funerals, with Religion 5a, PR #89; before it 0.5.0-unfree, PR #43) | 0.6.0-faith since 2026-12-07 (with Colony Nations 0.76.0) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
+| Colony Nations | 0.75.0-capitals4d (merge 1fb3206, Capitals PR #92; Outposts Phase 3c part 2, 0.74.0-outposts3c2, PR #91, merge 6316c5a; Emerald Economy Phase 1b, 0.73.0-economy1b, PR #90, merge 3a8f15e; Religion Phase 5a, 0.72.0-religion5a, PR #89, merge fd88312; Capitals Phase 4 part 2, 0.71.0-capitals4b, PR #87, merge 5773094; Outposts Phase 3c part 1, 0.70.0-outposts3c1, PR #88, merge ac7874c; Religion Phase 4b, 0.68.0-religion4b, PR #85, merge 81c7f72; Outposts Phase 3b, 0.67.0-outposts3b, PR #86, merge 386e31e; Capitals Phase 4 part 1, 0.65.0-capitals4a, PR #84, merge 9adf627; Outposts Phase 3a, 0.64.0-outposts3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.76.0-religion5b since 2026-12-07 18:21 UTC (main run 47888048147), not played yet | Spec 05 Outposts Phase 4 parts 1 and 2 (0.78.0-outposts4, PR #95, open, CI pending (GitHub Actions was blocked by a billing problem from 2026-12-07 ~17:35 UTC until the repository went public at ~18:03 UTC) | Spec 05 Phase 5a, then 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -48,8 +48,10 @@ check every addon still needs.
 
 - `main`: 0.4.0-phase4 (PR #20 merged 2026-12-06): Phases 0 to 4 (social core, life paths, player romance, all
   events, Social tab, family tree, adoption, reputation).
-- Installed: 0.4.0-phase4 from run 47614313586; its source matches `main` (only docs changed since). Not played on
-  0.4.0 yet. Backup with the 0.2.0 jar and the TEST world: `colonyrelations-0.4.0-install-20261205-2247`.
+- Installed: 0.6.0-faith since 2026-12-07 18:21 UTC (main run 47846860442, jar 513,094 bytes, SHA-256
+  1C6D151D03B6127C7C0244277ACB9FD4AE7E4F34694FF7D92B07B686E3A709FB), installed with Colony Nations 0.76.0; the old
+  0.4.0-phase4 jar and both configs are in backup `colonynations-update-20261207-1121`. Not played yet. Earlier backup
+  with the 0.2.0 jar and the TEST world: `colonyrelations-0.4.0-install-20261205-2247`.
 - 0.5.0-unfree (PR #43, merged 8c75010 with Colony Nations 0.23.0): other mods may name unfree citizens over IMC
   (`romance_veto`, `integration/Vetoes`); RomanceGate rule 1b refuses them (Colony Nations' war captives). Ground
   truth correction: MineColonies reuses citizen ids (R25).
@@ -82,7 +84,13 @@ check every addon still needs.
   Officer or Friend ranks in every faction colony (hand-set ranks never touched); a lost capital passes by spec 08's
   order and a faction with no settlement left ends; faction events and API queries. Docs:
   `mods-src/colonynations/docs/factions/` (ground-truth, design, roadmap, risks-and-questions). No save schema change.
-- Installed: 0.36.0-power4 since 2026-12-07 ~01:47 UTC (main CI run 47730345096, jar 1,593,690 bytes, SHA-256
+- Installed: 0.76.0-religion5b since 2026-12-07 18:21 UTC (main run 47888048147 on 21ee4f8, the PR #93 merge; jar
+  2,993,233 bytes, SHA-256 916A816472B1C6596B6600AA30E784FF5853F669E7707795D6CDD947E3309193), replacing 0.36.0-power4,
+  together with Colony Relations 0.6.0-faith. Backup `colonynations-update-20261207-1121` (full `saves\TEST`, 3,663
+  files, 2.59 GB; both old jars in `removed-from-mods`; the instance's Colony Nations and Colony Relations configs with
+  their .bak files). Save schema is still 2, so no world conversion; never go back to an older build once 0.76.0 has
+  saved TEST. Not played yet.
+- Before that: 0.36.0-power4 since 2026-12-07 ~01:47 UTC (main CI run 47730345096, jar 1,593,690 bytes, SHA-256
   EAB7379903657BC782A615D8B17C1475DBD509BC58A374FFC4E59038DAC1B40C), replacing 0.6.1-tools (run 47616098571). Backup
   `colonynations-update-20261206-1840` (full `saves\TEST`, the 0.6.1 jar, the instance's
   `config\colonynations-server.toml` and its .bak files). The first load converts TEST to save schema 2 (one-way: an
@@ -610,7 +618,10 @@ check every addon still needs.
   open), producer `ClergyModules.TEMPLE_INFO`; (3) pure `ReligionSoakTest` (200 days, 10 factions, all on and
   missions off) and `docs/religion/soak-report.md`. The daily-run GameTest also builds every page, checks the tab and
   asks `FaithLink` for an officiant. D-R44, D-R45, R-R53 updated, R-R54..R-R56 (R-R55/R-R56 are balance questions
-  for Scott, defaults kept). Not built: the optional map layer. Next: install on the PC with a backup.
+  for Scott, defaults kept). Not built: the optional map layer. Merged as PR #93 (21ee4f8, CI green, 43 of 43
+  GameTests) and installed on the PC 2026-12-07 with Colony Relations 0.6.0-faith. Spec 07 is complete; what is left
+  is Scott's in-game check (Religion bookmark, a temple's "Clergy and congregation" tab) and his answers to the open
+  D-R/R-R questions.
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through
