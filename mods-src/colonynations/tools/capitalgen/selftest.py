@@ -108,6 +108,18 @@ def test_random_numbers_match_java():
     assert rng.fnv1a64("a") == 0xAF63DC4C8601EC8C
 
 
+def test_stairs_are_solid_and_block_light():
+    # "air" is a part of the name "stairs": a stair must still hold what stands on it and stop light.
+    st = state("minecraft:oak_stairs", facing="north", half="bottom", shape="straight", waterlogged="false")
+    m = Model(3, 3, 1)
+    m.set(1, 0, 0, st)
+    assert m.walkable(1, 1, 0)
+    m = Model(3, 1, 1)
+    m.set(0, 0, 0, state("minecraft:torch"))
+    m.set(1, 0, 0, st)
+    assert m.block_light().get((2, 0, 0), 0) == 0
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 

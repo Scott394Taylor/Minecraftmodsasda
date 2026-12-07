@@ -950,11 +950,12 @@ random numbers also in Java for Phase 7. No building is generated yet (part 2).
   block at the anchor, racks, beds (bed heads) and work blocks by count; V3 light; V4 every work point, rack front and
   bed side reached from an entrance; V5 the plot and the anchor; V6 the required blocks of level L at the same place
   from the anchor in level L+1; V7 cost against a budget.
-- **Checks.** `gen_capitals.py . --check` runs eight self-tests (a lit closed room passes; light falls one per block;
+- **Checks.** `gen_capitals.py . --check` runs nine self-tests (a lit closed room passes; light falls one per block;
   a wrong-facing wall torch and a loose block fail V1; a walled-in work point fails V4; a moved hut fails V6; the
-  budget; an NBT round trip; SplitMix64 against Java) and fails on a stale `vectors.json` (CI step "Capital generator
+  budget; an NBT round trip; SplitMix64 against Java; stairs hold a citizen and stop light, since the name "stairs"
+  contains "air" and a name-part match must not treat them as air) and fails on a stale `vectors.json` (CI step "Capital generator
   self-tests and shared vectors"). After the Gradle build, CI reads the palettes again from the MineColonies jar the
   build used and fails when they differ (step "Capital palettes match the pinned MineColonies jar"; on a difference it
   prints the jar's palettes).
 - **Tests.** `GenRandomTest` (2: FNV-1a and SplitMix64 against `vectors.json`); pure suite 623/623 (after rebasing on
-  the mitma PR at 0.56.0); the eight generator self-tests.
+  the mitma PR at 0.56.0); the nine generator self-tests.

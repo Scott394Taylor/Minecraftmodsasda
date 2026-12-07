@@ -24,12 +24,13 @@ EMISSION = {
     "minecraft:torch": 14, "minecraft:wall_torch": 14, "minecraft:lantern": 15, "minecraft:soul_lantern": 10,
     "minecraft:glowstone": 15, "minecraft:sea_lantern": 15,
 }
-# Blocks light passes through (without loss beyond the 1 per step).
-TRANSPARENT_PARTS = ("air", "glass", "pane", "torch", "lantern", "_door", "trapdoor", "_fence", "fence_gate", "carpet",
+# Blocks light passes through (without loss beyond the 1 per step). Air is matched by is_air(), never by a name part:
+# "air" is inside "stairs".
+TRANSPARENT_PARTS = ("glass", "pane", "torch", "lantern", "_door", "trapdoor", "_fence", "fence_gate", "carpet",
                      "_bed", "ladder", "_button", "pressure_plate", "flower_pot", "chain", "iron_bars", "rail",
                      "blocksubstitution")
 # Blocks a citizen walks through (doors open for them).
-PASSABLE_PARTS = ("air", "torch", "_door", "carpet", "_button", "pressure_plate", "rail", "blocksubstitution")
+PASSABLE_PARTS = ("torch", "_door", "carpet", "_button", "pressure_plate", "rail", "blocksubstitution")
 # Blocks that need a neighbour to hold them, and which side: "below", "above" or "behind" (opposite of facing).
 ATTACHED = {"minecraft:torch": "below", "minecraft:wall_torch": "behind", "minecraft:lantern": "below_or_above",
             "minecraft:soul_lantern": "below_or_above", "_door": "below", "carpet": "below"}
