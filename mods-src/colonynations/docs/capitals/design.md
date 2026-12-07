@@ -817,3 +817,47 @@ Differences:
   would drop the font and show an empty box (R-C40).
 - The panel is not a waypoint (R-C19 unchanged).
 
+### 15.3 Phase 2 part 1: capture and cession (0.50.0-capitals2a, 2026-12-07)
+
+Built (sections 4.2 and 13, D-C19), as agreed with the Outposts thread on 2026-12-07 (Capitals builds the shared part):
+
+- **A capital an enemy holds (4.2, `CAPTURED`).** A settlement is held when it is in a running war's `War.occupied`
+  (the attacker holds a defender town) or `War.occupiedByDefender`: an AI siege won (`Wars.engage`) or a player's
+  capture of the Town Hall area (`WarService.captureStep`, `Sieges.captured`). `Capitals.occupier` reads it.
+  `Factions.checkCapitals` now treats a held capital as lost when the faction has a free settlement: the transfer order
+  of 4.3 runs first over the free full settlements, then free outposts, then held ones (`Factions.nextCapital`); a
+  held capital with no free settlement to go to stays. `Capitals.lossOf` gives `CAPTURED` with the occupier as captor,
+  so succession runs for an AI faction (4.4). Nothing changes hands: the town is still the faction's settlement. The
+  check runs at dawn and right after a war news item that can change who holds what (siege won, capture, liberation,
+  peace, ultimatum accepted; `WarService.announce`). A town liberated later does not get the capital back (D-C24).
+  With `capitals.enabled` false nothing here applies: a held capital stays, as before spec 08.
+- **The peace term `cede_settlement` (`war/Cession`).** With the war goal `capture_capital` the loser cedes the last
+  capital the winner captured in this war, if the loser still holds it, else its current capital. Only the settlement's
+  faction record moves (`Factions.moveSettlement`, faction events `SETTLEMENT_LEFT` / `SETTLEMENT_JOINED`); its
+  buildings, people and role stay. The loser's capital passes on at once (`Factions.checkCapitals`). Nothing is ceded
+  when (D-C29): either side is a player's faction (D-C6), the town is a materialized AI colony or materializing (R-C42),
+  it is the loser's last standing settlement, or it is an outpost (`Cession.outpostRule`, which refuses until Outposts
+  Phase 5a; a ceded outpost keeps its role, R-O34). `Cession.LISTENERS` hear every cession (Outposts 5a records the
+  `claim` grievance there); the server posts the queued faction changes (`Cession.drain`) from `WarService.announce`.
+- **War data.** `capture_capital` (value 80, score 60) and `cede_settlement` (cost 40) are `available`;
+  `border_settlement` stays unavailable until Outposts Phase 5a. `capture_capital` is justified by the casus belli
+  `claim` (as in the data since Government Phase 4; no source until Outposts Phase 5a raises it from `settlement_lost`)
+  and, decided by Scott on 2026-12-07 (D-C28), also without any casus belli, as a war of conquest
+  (`Wars.NO_CB_GOALS`): justification 0.5, penalty 15, the Legitimacy shock and the aggression opinion of every war
+  without a casus belli (Government design 18.4). An honor-bound government still never declares without one. With
+  value 80 the capture is now the AI's usual goal of a war of conquest wherever a capital can change hands, so AI wars
+  between AI factions come more often and are fought for more.
+- **Only where it can happen.** `Wars.check` refuses `capture_capital` (reason `goal`) and `Wars.best` skips it when
+  `Cession.target` finds nothing to cede. `Wars.feasible` (used by peace talks) turns a `cede_settlement` with nothing
+  to cede into humiliation where the lead reaches it, else a white peace. An AI that gives in to an ultimatum for a
+  capital hands its capital over (`Cession.atUltimatum`), or is humiliated when nothing can change hands.
+- **Tests.** `CessionTest` (7, the war of conquest included), `CapitalsTest#aCapitalAnEnemyHoldsPassesToAFreeTownOnly`; pure suite 589/589.
+  GameTest 10 `aCapitalIsCapturedAndCededButAPlayerColonyIsNot`: on the live server an AI capital is held and passes
+  on (`CapitalLostEvent` cause `captured`, record names the captor), the peace through `WarService.peace` cedes it; a
+  real player colony (created with `IColonyManager#createColony`) held by an AI keeps its faction, its MineColonies
+  owner and the owner's rank after a forced `cede_settlement`.
+
+Not built yet (Phase 2 part 2 and later): mitma (D-C18), captured core buildings (D-C5, with the core buildings in
+Phase 5), a player faction ceding or gaining a settlement (a later decision; MineColonies ownership is never moved,
+D-C6).
+
