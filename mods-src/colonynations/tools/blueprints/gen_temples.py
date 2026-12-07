@@ -1048,11 +1048,13 @@ def main(argv):
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_bytes(data)
     if check:
-        # Files in the packs that the generator no longer writes are out of date too.
+        # Files in our own temples_* packs that the generator no longer writes are out of date too. Other packs under
+        # blueprints/colonynations/ (Outposts' walls/, gen_walls.py) belong to other generators and are left alone.
         if target.exists():
-            for f in target.rglob("*"):
-                if f.is_file() and f.relative_to(target).as_posix() not in files:
-                    bad.append(f.relative_to(target).as_posix())
+            for pack in target.glob("temples_*"):
+                for f in pack.rglob("*"):
+                    if f.is_file() and f.relative_to(target).as_posix() not in files:
+                        bad.append(f.relative_to(target).as_posix())
         for b in bad:
             print("OUT OF DATE", b)
         print(f"checked {len(files)} files, {len(bad)} out of date")

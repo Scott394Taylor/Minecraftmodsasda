@@ -623,7 +623,12 @@ paths:
   `cn_temple`), state religion only (D-R26). 55 generated blueprints in five jar packs "Colony Nations Temples: <Theme>"
   (`tools/blueprints/gen_temples.py`, CI `--check`); D-R27 sizes/materials are game choices; R-R24 not seen in game.
   `TemplesTest` (4); GameTests temple hires clergy, 55 blueprints load. Spec 08's Great Temple extends `BuildingTemple`
-  and reuses the clergy job. Next: 2a part 2 (titles, hut window, AI towns build temples), then 2b.
+  and reuses the clergy job.
+- Religion Phase 2a part 2 (same build and PR #69; design section 14): AI towns plan `cn_temple`
+  (`building_profiles/cn_temple.json` from `religion.py`, D-R30; `BuildPlanner` skips it unless `Temples.plannable`),
+  build it from the temple packs (`Materializer.templeBlueprint`, used by `Construction` too) and staff it by
+  MineColonies' auto-hiring. Titles via `Temples.clergyTitle` on the panel and in `religion town`; MineColonies' windows
+  keep "Clergy" (D-R29). `gen_temples.py --check` only scans `temples_*` (Outposts owns `walls/`). Next: 2b.
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

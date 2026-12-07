@@ -1,5 +1,8 @@
 package com.aexm.colonynations.religion;
 
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.TraditionDef;
+
 import java.util.List;
 import java.util.Map;
 
@@ -85,5 +88,90 @@ public final class Temples
             return null;
         }
         return new Blueprint(PACK_NAMES.get(theme), path(form, level), form, theme);
+    }
+
+    /**
+     * The building form of a faction's temple (design 4.3): the tradition of its recorded state religion, else the one its
+     * government lists (design 2.2). Null when there is none or no pack holds the form.
+     */
+    public static String formFor(final Content content, final ReligionRecord record, final String faction, final String government)
+    {
+        if (content == null)
+        {
+            return null;
+        }
+        final ReligionRecord.State st = record == null ? null : record.state(faction);
+        String religion = st == null ? null : st.religion;
+        if (religion == null || !content.traditions.containsKey(religion))
+        {
+            religion = Religion.stateReligionFor(content, government);
+        }
+        final TraditionDef t = religion == null ? null : content.traditions.get(religion);
+        return t == null || theme(t.buildingForm, null) == null ? null : t.buildingForm;
+    }
+
+    /**
+     * True if an AI settlement of this government may plan a temple (Phase 2a part 2, design sections 10.1 and 14): Religion is on and the
+     * government has a state religion whose form a pack holds. Outposts never plan one (not on their hut list).
+     */
+    public static boolean plannable(final Content content, final String government)
+    {
+        return Religion.settings.enabled() && formFor(content, null, null, government) != null;
+    }
+
+    /** Role keys in a tradition's {@code clergy} map that are not government ids (design 4.2). */
+    public static final String DEFAULT_ROLE = "default";
+    public static final String SHRINE_ROLE = "shrine";
+    public static final String SENIOR_ROLE = "senior";
+    public static final String HIGH_ROLE = "high";
+    public static final String FEMALE_ROLE = "female";
+    public static final String CANON_GOVERNMENT = "ecclesiastical_principality";
+
+    /**
+     * The title of one clergy worker (design 4.2 table; D-R29). {@code index} is the worker's place in the hut (0 = first),
+     * {@code capital} whether the temple stands in the faction's capital.
+     * <ul>
+     *   <li>Ecclesiastical Principality: Canon only in the capital's level-5 temple (F39), Parish priest elsewhere (F18).</li>
+     *   <li>Other governments the tradition lists by id (Military Order: Priest-brother, F60).</li>
+     *   <li>Tokugawa: the second worker of a level 3+ temple is the shrine priest (negi, F96).</li>
+     *   <li>Egypt: the first worker of a level 4+ temple is the hm-ntr, "god's servant", senior to the wab priests (F113).</li>
+     *   <li>Inca: the first worker of the capital's level-5 temple is the villac umu, the high priest (F135, F136).</li>
+     *   <li>Greek polis: a woman serves as hiereia (priestess), a man as hiereus (F153, F154).</li>
+     * </ul>
+     * Returns null when the tradition names no clergy.
+     */
+    public static TraditionDef.Role clergyTitle(final TraditionDef t, final String government, final int level, final boolean capital,
+                                                final int index, final boolean female)
+    {
+        if (t == null)
+        {
+            return null;
+        }
+        final Map<String, TraditionDef.Role> c = t.clergy;
+        if (CANON_GOVERNMENT.equals(government) && c.containsKey(government))
+        {
+            return capital && level >= MAX_LEVEL ? c.get(government) : c.get(DEFAULT_ROLE);
+        }
+        if (government != null && c.containsKey(government))
+        {
+            return c.get(government);
+        }
+        if (c.containsKey(SHRINE_ROLE) && level >= 3 && index == 1)
+        {
+            return c.get(SHRINE_ROLE);
+        }
+        if (c.containsKey(SENIOR_ROLE) && level >= 4 && index == 0)
+        {
+            return c.get(SENIOR_ROLE);
+        }
+        if (c.containsKey(HIGH_ROLE) && capital && level >= MAX_LEVEL && index == 0)
+        {
+            return c.get(HIGH_ROLE);
+        }
+        if (c.containsKey(FEMALE_ROLE) && female)
+        {
+            return c.get(FEMALE_ROLE);
+        }
+        return c.get(DEFAULT_ROLE);
     }
 }

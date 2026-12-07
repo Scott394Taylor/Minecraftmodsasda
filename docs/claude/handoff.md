@@ -393,8 +393,17 @@ check every addon still needs.
   `blueprints/colonynations/temples_<theme>/`, 55 blueprints `religion/<form>/cn_temple1..5`, CI step `--check`.
   Tests `TemplesTest` (4); GameTests: temple placed in a real colony hires clergy; all 55 blueprints load with the hut.
   New D-R26..D-R28, R-R24 (blueprints not seen in game yet), R-R25. Spec 08 will reuse the clergy job: its Great Temple
-  extends `BuildingTemple`. Next: Phase 2a part 2 (titles, hut window, AI towns build temples via
-  `building_profiles/cn_temple.json`, `BuildPlanner`, `Materializer`), then 2b (customs and the D-R1 Mixin).
+  extends `BuildingTemple`.
+- Religion Phase 2a part 2 (same build 0.44.0-religion2a, same PR #69; design section 14): `building_profiles/cn_temple.json`
+  (from `tools/textgen/religion.py`; prestige 1/level, 6 build points, village+, one per town, D-R30); `BuildPlanner`
+  skips it unless `Temples.plannable` (Religion on, government has a state religion); outposts never (not on any list).
+  `Materializer.templeBlueprint` (also used by `Construction` for new temples) loads the pack + path from
+  `Temples.formFor` + `Temples.blueprint`; upgrades reuse the building's own pack/path. Titles: `Temples.clergyTitle`
+  (design 4.2 rules) on the faction panel row "Clergy: ..." and in `/colonynations religion town` ("Name (Title)" per
+  real temple, `ReligionService.templeViews`); MineColonies' windows keep "Clergy" (D-R29). `gen_temples.py --check`
+  only scans `temples_*` folders (Outposts 2b adds `blueprints/colonynations/walls/` with its own `gen_walls.py`).
+  Tests `TemplesTest` +2, `TemplePlanningTest` (4); GameTest `anAiTownBuildsAndStaffsItsTemple` (X 283000, Z 50000).
+  New D-R29, D-R30, R-R26. Next: 2b (customs, calendar, the D-R1 citizen-AI Mixin, the `leisure` controller).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

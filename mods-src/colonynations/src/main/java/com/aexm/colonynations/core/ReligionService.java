@@ -4,6 +4,7 @@ import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.api.event.StateReligionChangedEvent;
 import com.aexm.colonynations.clergy.BuildingTemple;
 import com.aexm.colonynations.clergy.ClergyLook;
+import com.aexm.colonynations.clergy.ClergyModules;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.data.TraditionDef;
 import com.aexm.colonynations.diplomacy.Diplomacy;
@@ -15,6 +16,7 @@ import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
 import com.aexm.colonynations.religion.ReligionRecord;
+import com.aexm.colonynations.religion.Temples;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.war.CaptiveMark;
@@ -185,6 +187,56 @@ public final class ReligionService
             {
                 ColonyNations.LOGGER.warn("[colonynations] religion: temples of {} not read: {}", s.name, e.toString());
             }
+        }
+        return out;
+    }
+
+    /** One built temple of a real colony and its clergy as "Name (Title)" lines (design 4.2), for the town command. */
+    public record TempleView(int level, List<Component> clergy)
+    {
+    }
+
+    /**
+     * The temples of a real colony with each clergy worker's name and title ({@code Temples.clergyTitle}: the faction's
+     * state religion and government, the temple's level, whether the settlement is the faction's capital, the worker's
+     * place in the hut and {@code ICitizen#isFemale()}, api/colony/ICitizen.java:29 at tag v1.21.1-1.1.1420). Empty for a
+     * settlement that is not a real colony.
+     */
+    public static List<TempleView> templeViews(final NationsService svc, final Settlement s)
+    {
+        final List<TempleView> out = new ArrayList<>();
+        if (s == null || s.state != SettlementState.REAL || s.colonyId < 0)
+        {
+            return out;
+        }
+        final IColony colony = RealColonies.colony(s);
+        if (colony == null)
+        {
+            return out;
+        }
+        final WorldState state = svc.state();
+        final Nation n = state.nation(s.nation);
+        final ReligionRecord.State st = n == null || state.religion == null ? null : state.religion.state(n.id);
+        final TraditionDef t = st == null || st.religion == null ? null : svc.content().traditions.get(st.religion);
+        final boolean capital = n != null && s.id.equals(n.capital);
+        for (final IBuilding b : colony.getServerBuildingManager().getBuildings().values())
+        {
+            if (!(b instanceof BuildingTemple) || b.getBuildingLevel() <= 0)
+            {
+                continue;
+            }
+            final List<Component> lines = new ArrayList<>();
+            int i = 0;
+            // The worker module's list keeps the order of hiring (the first hired is the temple's first clergy).
+            final var work = b.getModule(ClergyModules.CLERGY_WORK);
+            for (final ICitizenData c : work != null ? work.getAssignedCitizen() : new ArrayList<>(b.getAllAssignedCitizen()))
+            {
+                final TraditionDef.Role role = Temples.clergyTitle(t, n == null ? null : n.government, b.getBuildingLevel(), capital, i++, c.isFemale());
+                final Component title = role == null || role.title == null ? Component.translatable("com.colonynations.job.clergy")
+                    : Component.translatable(role.title);
+                lines.add(Component.literal(c.getName() + " (").append(title).append(")"));
+            }
+            out.add(new TempleView(b.getBuildingLevel(), lines));
         }
         return out;
     }

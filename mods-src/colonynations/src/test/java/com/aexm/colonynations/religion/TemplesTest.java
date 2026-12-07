@@ -167,4 +167,56 @@ class TemplesTest
         n.settlements.add(s.id);
         return s;
     }
+
+    private static String title(final String tradition, final String government, final int level, final boolean capital, final int index,
+                                final boolean female)
+    {
+        final TraditionDef.Role r = Temples.clergyTitle(C.traditions.get(tradition), government, level, capital, index, female);
+        return r == null ? null : r.title.substring("colonynations.religion.title.".length());
+    }
+
+    @Test
+    void clergyTitlesFollowTheTable()
+    {
+        // design 4.2: one row per government, with the documented exceptions.
+        assertEquals("parish_priest", title("latin_christianity", "monarchy", 3, true, 0, false));
+        assertEquals("parish_priest", title("latin_christianity", "ecclesiastical_principality", 4, true, 0, false), "Canon only at level 5");
+        assertEquals("parish_priest", title("latin_christianity", "ecclesiastical_principality", 5, false, 0, false), "Canon only in the capital");
+        assertEquals("canon", title("latin_christianity", "ecclesiastical_principality", 5, true, 1, false));
+        assertEquals("priest_brother", title("latin_christianity", "military_order_state", 1, false, 0, false));
+        assertEquals("utraquist_priest", title("utraquism", "mining_free_town", 2, false, 0, false));
+        assertEquals("godi", title("norse", "jarldom", 5, true, 2, false));
+        assertEquals("buddhist_parish_priest", title("shinbutsu", "shogunate", 3, false, 0, false));
+        assertEquals("negi", title("shinbutsu", "shogunate", 3, false, 1, false), "the second worker of a level 3+ temple");
+        assertEquals("buddhist_parish_priest", title("shinbutsu", "shogunate", 2, false, 1, false));
+        assertEquals("wab_priest", title("egyptian", "pharaonic_throne", 3, false, 0, false));
+        assertEquals("hem_netjer", title("egyptian", "pharaonic_throne", 4, false, 0, false), "the head of a level 4+ temple");
+        assertEquals("wab_priest", title("egyptian", "pharaonic_throne", 4, false, 1, false));
+        assertEquals("villac_umu", title("inca", "sapa_empire", 5, true, 0, false));
+        assertEquals("priest_of_the_sun", title("inca", "sapa_empire", 5, false, 0, false));
+        assertEquals("priest_of_the_sun", title("inca", "sapa_empire", 5, true, 1, false));
+        assertEquals("hiereia", title("greek", "polis", 1, false, 0, true));
+        assertEquals("hiereus", title("greek", "polis", 1, false, 0, false));
+        assertEquals("ajkuhuun", title("classic_maya", "holy_lordship", 5, true, 0, true));
+        assertEquals("imam", title("islam", "sultanate", 3, false, 1, false));
+        assertNull(Temples.clergyTitle(null, "monarchy", 1, false, 0, false));
+    }
+
+    @Test
+    void theTempleFormFollowsTheStateReligion()
+    {
+        assertEquals("parish_church", Temples.formFor(C, null, null, "monarchy"), "the government's tradition (design 2.2)");
+        assertEquals("pyramid_and_plaza", Temples.formFor(C, null, null, "holy_lordship"));
+        assertNull(Temples.formFor(C, null, null, "no_such_government"));
+        final ReligionRecord rec = new ReligionRecord();
+        final ReligionRecord.State st = new ReligionRecord.State();
+        st.religion = "norse";
+        rec.states.put("f1", st);
+        assertEquals("hall_and_cult_house", Temples.formFor(C, rec, "f1", "monarchy"), "a recorded state religion wins");
+        st.religion = "no_such_tradition";
+        assertEquals("parish_church", Temples.formFor(C, rec, "f1", "monarchy"), "an unknown record falls back to the government");
+        assertTrue(Temples.plannable(C, "sultanate"));
+        Religion.settings = ON.withEnabled(false);
+        assertTrue(!Temples.plannable(C, "sultanate"), "Religion off: no temple is planned");
+    }
 }

@@ -256,6 +256,23 @@ LANG = {
     "com.colonynations.building.cn_temple": "Temple",
     "com.colonynations.building.cn_temple.desc": "The house of worship of the colony's state religion. Its clergy raise devotion; its form follows the tradition (Colony Nations Temples packs).",
     "com.colonynations.job.clergy": "Clergy",
+    # Phase 2a part 2: titles (design 4.2) on the faction panel and in the town command.
+    "colonynations.panel.clergy": "Clergy: %1$s",
+    "colonynations.command.religion.temple": "    Temple level %1$s: %2$s",
+    "colonynations.command.religion.temple_empty": "    Temple level %1$s: no clergy yet",
+}
+
+
+# Phase 2a part 2: how AI towns plan the temple (design section 14; game values, D-R30). Like the library: one per town,
+# prestige 1 per level, 6 build points per level, from village tier on. BuildPlanner skips it while Religion is off or
+# the government has no state religion; outposts never build it (not on any outpost hut list). The Materializer and
+# Construction take its blueprint from Temples.blueprint (the temple packs), not from the style pack by name.
+TEMPLE_PROFILE = {
+    "type": "cn_temple",
+    "blueprint": "cn_temple",
+    "prestigePerLevel": 1,
+    "buildPoints": 6,
+    "minTier": "village",
 }
 
 
@@ -295,4 +312,5 @@ def write(data, lang, write_json):
         lang[f"colonynations.religion.type.{k}"] = v
     for k, v in POLICY_NAMES.items():
         lang[f"colonynations.religion.policy.{k}"] = v
+    write_json(os.path.join(data, "building_profiles", TEMPLE_PROFILE["type"] + ".json"), TEMPLE_PROFILE)
     lang.update(LANG)
