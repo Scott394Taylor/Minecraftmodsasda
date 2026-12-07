@@ -7,6 +7,8 @@ are a game reading of the sources (no source quantifies a shock); the multiplier
 config section "capitals".
 """
 
+import os
+
 # Historical Basis 21.14: government -> (band, basis, fit). "fit" says how well the sources carry the band:
 # supported, partial, game_reading (a labeled reading with no in-period case) or game_rule (no case at all).
 CAPITAL_LOSS = {
@@ -120,9 +122,9 @@ LANG = {
     "colonynations.capital.huts.total": "Capital huts give: Authority +%1$s and Legitimacy +%2$s (targets), Influence +%3$s a day, envoys %4$s%% faster, %5$s extra policy slot.",
     "colonynations.capital.huts.happiness": "Luxury Workshop: the capital's citizens carry a happiness factor of %1$s.",
     "colonynations.capital.huts.upkeep": "Upkeep: %1$s emeralds a day, not charged until the player treasury exists.",
-    "colonynations.capital.festival.line": "Feast Hall: hold a festival (takes %1$s food from the warehouses; Legitimacy +%2$s, Stability +1, Influence +%3$s).",
+    "colonynations.capital.festival.line": "%4$s: hold a festival (takes %1$s food from the warehouses; Legitimacy +%2$s, Stability +1, Influence +%3$s).",
     "colonynations.capital.festival.button": "Hold festival",
-    "colonynations.capital.festival.next": "Feast Hall: the next festival can be held in %1$s days.",
+    "colonynations.capital.festival.next": "%2$s: the next festival can be held in %1$s days.",
     "colonynations.capital.festival.held": "%1$s held a festival: Legitimacy +%2$s, Stability +%3$s, Influence +%4$s; %5$s food came from the warehouses.",
     "colonynations.capital.festival.off": "Capital huts are turned off.",
     "colonynations.capital.festival.rank": "Only the Sovereign or a Lord can hold a festival.",
@@ -141,7 +143,7 @@ LANG = {
 # BuildingEntry#getTranslationKey "com.<ns>.building.<path>" (+ ".desc" for the hut tooltip, AbstractBlockHut:180),
 # JobEntry "com.<ns>.job.<path>" (JobEntry.java:128), block "block.<ns>.<path>"; the build tool's cost line asks for
 # "block.minecolonies.<hut name>" (AbstractBlockHut.java:145), so that key is written too. Per-government names
-# (HB 21) come with Phase 4 part 2.
+# (HB 21) follow below (Phase 4 part 5).
 HUTS = {
     "palace": ("Palace", "steward", "Steward",
                "The seat of your faction's government. Only in your capital, one per capital."),
@@ -164,6 +166,77 @@ for _hut, (_name, _job, _job_name, _desc) in HUTS.items():
     LANG[f"com.colonynations.building.cn_{_hut}.desc"] = _desc
     LANG[f"com.colonynations.job.{_job}"] = _job_name
 
+
+# Phase 4 part 5 (capitals design 6.1, 15.11): the huts' names per government, from Historical Basis section 21
+# (docs/capitals/historical-basis.md). A culture name only where the government's capital-hut row (verdict supported,
+# partial or corrected) names the institution, building type or office in a quote or bold term tied to a source;
+# type terms before place names; nothing translated here (a gloss only where the row prints one); first letter
+# capitalised. Every other pair keeps the generic name. Each entry: (name, HB section and source, text that must
+# appear verbatim in historical-basis.md, or in design.md for the two corrections; checked below so that a name never
+# outlives its source).
+GOVERNMENTS = ["monarchy", "jarldom", "shogunate", "pharaonic_throne", "sapa_empire", "polis", "merchant_republic",
+               "clan_chiefdom", "holy_lordship", "ecclesiastical_principality", "mining_free_town",
+               "military_order_state", "sultanate"]
+HUT_NAMES = {
+    ("monarchy", "treasury"): ("Exchequer", "21.1 C1", "By 1244, the Exchequer was housed in a building adjoining the Hall"),
+    ("jarldom", "palace"): ("Royal Manor", "21.2 C55", "Written sources tell us that Avaldsnes was a royal manor in the 11th century AD"),
+    ("jarldom", "feast_hall"): ("Gildehall (feast hall)", "21.2 C69",
+                                '"Huset har tjent både som bolig, fjøs og gildehall." (tr.: "The house served as dwelling, byre and feast hall.")'),
+    ("shogunate", "palace"): ("Honmaru Goten", "21.3 C166",
+                              "Honmaru Goten was a main building of Edo Castle, where the political affairs for the TOKUGAWA administration took place"),
+    ("shogunate", "treasury"): ("Okanegura", "21.3 C175", "**Gokinzō / okanegura**"),
+    ("shogunate", "luxury_workshop"): ("Maki-e Workshop", "21.3 C192",
+                                       "produced for the Tokugawa family in one of their official maki-e workshops"),
+    ("pharaonic_throne", "palace"): ("Xnw (royal residence)", "21.4 basis-pharaonic_throne S1",
+                                     "The royal residence (**Xnw**), centre of the administration (S1)"),
+    ("pharaonic_throne", "treasury"): ("pr-HD (White House)", "21.4 C141",
+                                       "Egyptian term equivalent to 'treasury' is pr-HD, literally 'White House'"),
+    ("pharaonic_throne", "exchange"): ("Storehouse Administration", "design 6.1 correction (HB 21.4)", "get storehouse administration"),
+    ("sapa_empire", "exchange"): ("Storehouse Administration", "design 6.1 correction (HB 21.5)", "get storehouse administration"),
+    ("sapa_empire", "luxury_workshop"): ("Aqllawasi", "21.5 C199, C219", "**Aqllawasi** weaving houses"),
+    ("polis", "palace"): ("Tholos", "21.6 C115 (corrected: no palace)",
+                          "in residence in the Tholos, the round building next to the Council House (Bouleuterion)"),
+    ("polis", "envoy_hall"): ("Prutaneion (city hall)", "21.6 C116",
+                              "the embassy (presbeian) of the Chians to hospitality (xenian) in the city hall (prutaneion) tomorrow."),
+    ("polis", "treasury"): ("Apodectae", "21.6 C127", "There are ten Receivers-General (Apodectae), elected by lot, one from each tribe."),
+    ("polis", "exchange"): ("Metronomoi", "21.6 C115", "The Controllers of Measures (Metronomoi) have also left us many samples of their work."),
+    ("merchant_republic", "palace"): ("Palazzo Ducale", "21.7 C94", '**Palazzo Ducale**: "the former residence of the Doge'),
+    ("merchant_republic", "luxury_workshop"): ("Glassworks", "21.7 C106",
+                                               "By the fourteenth century Venetian glass production was already well underway, with at least twelve glassworks"),
+    ("clan_chiefdom", "palace"): ("Tower House", "21.8 C86", "The lord's castle seat (**tower house** with bawn)"),
+    ("ecclesiastical_principality", "treasury"): ("Hofkammer", "21.10 C23",
+                                                  "Dieser trat im weiteren Verlauf an die Spitze der Hofkammer als zentraler hochstift. Finanzbehörde."),
+    ("military_order_state", "palace"): ("Grand Master's Palace", "21.12 C40", "the Grand Master's Palace"),
+    ("military_order_state", "treasury"): ("Tressler", "21.12 C42, C52", "vom Tressler seinen Jahresetat"),
+    ("military_order_state", "exchange"): ("Großschäffer", "21.12 C43", "Der Großschäffer von Marienburg exportierte das Getreide des Ordens."),
+    ("military_order_state", "feast_hall"): ("Remter", "21.12 C40", "the 'Großer Remter' was built"),
+    ("sultanate", "palace"): ("Topkapı", "21.13 C149", "**Topkapı** (1459-1473) after the Old Palace (Eski Saray)"),
+    ("sultanate", "envoy_hall"): ("Divan", "21.13 basis-sultanate S7", '"as well as for the formal reception of foreign ambassadors." (S7'),
+    ("sultanate", "exchange"): ("Bedesten", "21.13 C154", "**Bedesten** (secure hall for valuables and trade)"),
+    ("sultanate", "luxury_workshop"): ("Nakkaşhane", "21.13 C159", "the painters' workshop (**nakkaşhane**)"),
+}
+# Left generic on purpose: mining_free_town palace ("town hall", C34, would read as MineColonies' own Town Hall hut);
+# shogunate feast hall (Hama Goten, C195, not shown as a feasting place); merchant_republic treasury (offices undated,
+# C100); holy_lordship palace (popol nah contested); the other rows name no institution or are UNVERIFIED.
+_DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "docs", "capitals")
+
+
+def check_hut_names():
+    """Every culture name's text is in the historical basis (design 6.1 for the two corrections); names are short."""
+    with open(os.path.join(_DOCS, "historical-basis.md"), encoding="utf-8") as f:
+        hb = f.read()
+    with open(os.path.join(_DOCS, "design.md"), encoding="utf-8") as f:
+        design = f.read()
+    for (gov, hut), (name, where, text) in HUT_NAMES.items():
+        assert gov in GOVERNMENTS and hut in HUTS, (gov, hut)
+        assert len(name) <= 28, name
+        assert text in (design if where.startswith("design") else hb), f"{gov}/{hut}: '{text}' not in {where}"
+
+
+check_hut_names()
+for _gov in GOVERNMENTS:
+    for _hut, (_name, _job, _job_name, _desc) in HUTS.items():
+        LANG[f"colonynations.capital_hut.{_hut}.{_gov}"] = HUT_NAMES.get((_gov, _hut), (_name,))[0]
 
 def write(data, lang, write_json):
     """Writes the module's lang keys (called by gen_content). The bands go into the government files (government.py)."""

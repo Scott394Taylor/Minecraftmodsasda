@@ -8,6 +8,7 @@ import com.aexm.colonynations.capitalhut.BlockHutCapital;
 import com.aexm.colonynations.capitalhut.BuildingCapital;
 import com.aexm.colonynations.capitalhut.CapitalHutBuildings;
 import com.aexm.colonynations.capitalhut.CapitalHutModules;
+import com.aexm.colonynations.capitalhut.CapitalLivingModule;
 import com.aexm.colonynations.capitalhut.JobCapital;
 import com.aexm.colonynations.core.CapitalHutDay;
 import com.aexm.colonynations.core.CapitalHutKeeper;
@@ -17,6 +18,7 @@ import com.aexm.colonynations.government.Governments;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.PlayerNations;
 import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.settlement.BlockRegistration;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.worldgen.TerrainProbe;
@@ -34,6 +36,10 @@ import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.buildings.IBuilding;
 import com.minecolonies.api.util.CreativeBuildingStructureHandler;
+import com.minecolonies.core.colony.buildings.modules.AbstractAssignedCitizenModule;
+import com.minecolonies.core.colony.buildings.modules.BedHandlingModule;
+import com.minecolonies.core.colony.buildings.modules.BuildingModules;
+import com.minecolonies.core.colony.buildings.modules.LivingBuildingModule;
 import com.minecolonies.core.colony.buildings.modules.WorkerBuildingModule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -189,6 +195,9 @@ public final class CapitalHutGameTests
         PASTE_WAIT,
         PASTE_CHECK,
         EFFECTS,
+        HOUSE_PASTE,
+        HOUSE_WAIT,
+        HOUSE_CHECK,
         DONE,
         FAILED
     }
@@ -240,6 +249,9 @@ public final class CapitalHutGameTests
         BlockPos home;
         CompletableFuture<Blueprint> palaceBp;
         CompletableFuture<Blueprint> feastBp;
+        CompletableFuture<Blueprint> envoyBp;
+        BlockPos envoyPos;
+        int maxBefore;
         BlockPos palacePos;
         BlockPos treasuryPos;
         BlockPos feastPos;
@@ -278,6 +290,9 @@ public final class CapitalHutGameTests
                     case PASTE_WAIT -> pasteWait();
                     case PASTE_CHECK -> pasteCheck();
                     case EFFECTS -> effects(svc);
+                    case HOUSE_PASTE -> housePaste();
+                    case HOUSE_WAIT -> houseWait();
+                    case HOUSE_CHECK -> houseCheck(svc);
                     default -> {
                     }
                 }
@@ -350,21 +365,23 @@ public final class CapitalHutGameTests
             final String pack = CapitalHuts.PACKS.get(THEME);
             palaceBp = StructurePacks.getBlueprintFuture(pack, CapitalHuts.path(CapitalHuts.PALACE, "default", 1), level.registryAccess());
             feastBp = StructurePacks.getBlueprintFuture(pack, CapitalHuts.path(CapitalHuts.FEAST_HALL, "default", 1), level.registryAccess());
+            envoyBp = StructurePacks.getBlueprintFuture(pack, CapitalHuts.path(CapitalHuts.ENVOY_HALL, "default", 1), level.registryAccess());
             palacePos = home.offset(10, 0, 0);
             treasuryPos = home.offset(0, 0, 10);
             feastPos = home.offset(30, 0, 0);
+            envoyPos = home.offset(0, 0, -30);
             note("colony " + colony.getID() + " (" + capital.id + ") of faction " + nation + " at " + home.toShortString());
             stage = Stage.WAIT_BLUEPRINTS;
         }
 
         private void waitBlueprints()
         {
-            if (!palaceBp.isDone() || !feastBp.isDone())
+            if (!palaceBp.isDone() || !feastBp.isDone() || !envoyBp.isDone())
             {
                 check(++waited < 1200, "blueprints not loaded after 1200 ticks");
                 return;
             }
-            check(palaceBp.getNow(null) != null && feastBp.getNow(null) != null, "a blueprint did not load");
+            check(palaceBp.getNow(null) != null && feastBp.getNow(null) != null && envoyBp.getNow(null) != null, "a blueprint did not load");
             stage = Stage.REFUSE;
         }
 
@@ -531,6 +548,91 @@ public final class CapitalHutGameTests
             final String rank = key(CapitalHutDay.holdFestival(svc, stranger, n));
             check("colonynations.capital.festival.rank".equals(rank), "a stranger's festival gave " + rank);
             note("dawn run: " + e.shares() + " -> " + n.gov.capital + "; festival refusals " + noFood + ", " + wait + ", " + rank);
+            stage = Stage.HOUSE_PASTE;
+        }
+
+        /** Phase 4 part 4 (design 15.10): an Envoy Hall, level 1, pasted whole into the capital. */
+        private void housePaste()
+        {
+            colony.getCitizenManager().calculateMaxCitizens();
+            maxBefore = colony.getCitizenManager().getMaxCitizens();
+            final Blueprint bp = envoyBp.getNow(null);
+            bp.setRotationMirror(RotationMirror.NONE, level);
+            envoyPos = new BlockPos(envoyPos.getX(), TerrainProbe.baseHeight(level, envoyPos.getX(), envoyPos.getZ()) + bp.getPrimaryBlockOffset().getY(),
+                envoyPos.getZ());
+            final CreativeBuildingStructureHandler handler = new CreativeBuildingStructureHandler(level, envoyPos, bp, RotationMirror.NONE, true);
+            paste = new Tracked(new PlaceStructureOperation(new StructurePlacer(handler), founder));
+            Manager.addToQueue(paste);
+            waited = 0;
+            note("pasting " + CapitalHuts.path(CapitalHuts.ENVOY_HALL, "default", 1) + " with the hut at " + envoyPos.toShortString()
+                + "; citizen cap before " + maxBefore);
+            stage = Stage.HOUSE_WAIT;
+        }
+
+        private void houseWait()
+        {
+            if (!paste.done)
+            {
+                check(++waited < 2400, "the envoy hall paste did not finish in 2400 ticks");
+                return;
+            }
+            wait = 3;
+            stage = Stage.HOUSE_CHECK;
+        }
+
+        /**
+         * The Envoy Hall houses L residents: its living module comes first among the building's assigned-citizen modules
+         * (the sleep AI picks a bed by that index, {@code EntityAISleep.java:167}), its {@code BED} module holds the
+         * blueprint's bed, the colony's citizen cap rises by one, a resident gets it as home, and a herald hired at the
+         * same time works there and gives the government its Influence and envoy haste.
+         */
+        private void houseCheck(final NationsService svc)
+        {
+            final IBuilding b = colony.getServerBuildingManager().getBuilding(envoyPos);
+            check(b instanceof BuildingCapital c && CapitalHuts.ENVOY_HALL.equals(c.hut()), "no envoy hall building at " + envoyPos.toShortString() + ": " + b);
+            check(b.getBuildingLevel() == 1, "envoy hall level " + b.getBuildingLevel());
+            // A creative paste of a NEW hut registers no beds (the handler looks its building up before the hut block
+            // exists; see settlement/BlockRegistration); a builder registers each bed as it places it. Do what the builder does.
+            final int registered = BlockRegistration.pasted(level, b, envoyBp.getNow(null), envoyPos);
+            final LivingBuildingModule living = b.getFirstModuleOccurance(LivingBuildingModule.class);
+            check(living instanceof CapitalLivingModule, "the envoy hall has no capital living module: " + living);
+            check(living.getModuleMax() == CapitalHuts.beds(CapitalHuts.ENVOY_HALL, 1), "envoy hall residents " + living.getModuleMax());
+            check(b.getFirstModuleOccurance(AbstractAssignedCitizenModule.class) == living, "the residents' module is not the first assigned-citizen module");
+            final BedHandlingModule beds = b.getModule(BuildingModules.BED);
+            check(beds != null, "the envoy hall has no BED module");
+            check(beds.getRegisteredBlocks().size() >= CapitalHuts.beds(CapitalHuts.ENVOY_HALL, 1), "beds registered " + beds.getRegisteredBlocks());
+            colony.getCitizenManager().calculateMaxCitizens();
+            final int maxAfter = colony.getCitizenManager().getMaxCitizens();
+            check(maxAfter == maxBefore + CapitalHuts.beds(CapitalHuts.ENVOY_HALL, 1), "citizen cap " + maxBefore + " -> " + maxAfter);
+            ICitizenData resident = living.getAssignedCitizen().isEmpty() ? null : living.getAssignedCitizen().get(0);
+            if (resident == null)
+            {
+                resident = colony.getCitizenManager().spawnOrCreateCivilian((ICitizenData) null, level, new ArrayList<>(List.of(home.above())), true);
+                check(resident != null, "no citizen was created");
+                if (!living.getAssignedCitizen().contains(resident))
+                {
+                    // MineColonies may already have housed the new citizen elsewhere (the Palace houses too); move it as
+                    // the hut window's assign button does (AssignUnassignMessage.java:107).
+                    if (resident.getHomeBuilding() != null && resident.getHomeBuilding().hasModule(LivingBuildingModule.class))
+                    {
+                        resident.getHomeBuilding().getFirstModuleOccurance(LivingBuildingModule.class).removeCitizen(resident);
+                    }
+                    check(living.assignCitizen(resident), "the envoy hall did not house the citizen");
+                }
+            }
+            check(resident.getHomeBuilding() == b, "the resident's home is " + resident.getHomeBuilding());
+            check(living.getAssignedCitizen().indexOf(resident) == 0, "the resident's bed index is " + living.getAssignedCitizen().indexOf(resident));
+            final WorkerBuildingModule work = b.getModule(CapitalHutModules.work(CapitalHuts.ENVOY_HALL));
+            final ICitizenData herald = colony.getCitizenManager().spawnOrCreateCivilian((ICitizenData) null, level, new ArrayList<>(List.of(home.above())), true);
+            check(herald != null && work.assignCitizen(herald), "the envoy hall did not take a herald");
+            check(herald.getJob() instanceof JobCapital j && CapitalHuts.ENVOY_HALL.equals(j.hut()), "the herald's job is " + herald.getJob());
+            check(b.getFirstModuleOccurance(AbstractAssignedCitizenModule.class) == living, "hiring moved the residents' module");
+            CapitalHutDay.run(svc);
+            final Nation n = faction(svc);
+            check(n.gov.capital.getOrDefault(HutEffects.INFLUENCE, 0.0) == 0.1 && n.gov.capital.getOrDefault(HutEffects.ENVOY_HASTE, 0.0) == 0.1,
+                "a staffed level-1 envoy hall gave " + n.gov.capital);
+            note("envoy hall houses " + living.getModuleMax() + " (" + registered + " blocks registered, beds " + beds.getRegisteredBlocks().size()
+                + "), cap " + maxBefore + " -> " + maxAfter + ", resident " + resident.getName() + ", herald " + herald.getName() + " -> " + n.gov.capital);
             stage = Stage.DONE;
         }
 

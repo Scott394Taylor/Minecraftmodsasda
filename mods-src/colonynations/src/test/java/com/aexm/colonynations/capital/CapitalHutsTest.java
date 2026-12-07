@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -103,6 +104,48 @@ class CapitalHutsTest
         assertTrue(CapitalHuts.houses(CapitalHuts.PALACE));
         assertTrue(CapitalHuts.houses(CapitalHuts.ENVOY_HALL));
         assertFalse(CapitalHuts.houses(CapitalHuts.TREASURY));
+        // Residents per level (design 5.2, 6.1; tools/capitalgen/huts.py "beds"): Palace 2 x L, Envoy Hall L, none elsewhere.
+        for (int l = 1; l <= 5; l++)
+        {
+            assertEquals(2 * l, CapitalHuts.beds(CapitalHuts.PALACE, l));
+            assertEquals(l, CapitalHuts.beds(CapitalHuts.ENVOY_HALL, l));
+            for (final String hut : CapitalHuts.HUTS)
+            {
+                assertEquals(CapitalHuts.houses(hut), CapitalHuts.beds(hut, l) > 0, hut);
+            }
+        }
+        assertEquals(0, CapitalHuts.beds(CapitalHuts.PALACE, 0), "placed, not built");
+        assertEquals(10, CapitalHuts.beds(CapitalHuts.PALACE, 9), "levels above 5 count as 5");
+    }
+
+    /**
+     * Phase 4 part 5 (design 15.11): every government in the datapack has a name for every hut in the lang file, the key
+     * the Government page asks for; a faction without a government falls back to the hut block's generic name.
+     */
+    @Test
+    void everyGovernmentNamesEveryHut() throws IOException
+    {
+        final Path root = Path.of("src/main/resources");
+        final String lang = Files.readString(root.resolve("assets/colonynations/lang/en_us.json"));
+        final List<String> governments = new ArrayList<>();
+        try (var files = Files.list(root.resolve("data/colonynations/colonynations/governments")))
+        {
+            files.map(f -> f.getFileName().toString()).filter(f -> f.endsWith(".json")).map(f -> f.substring(0, f.length() - 5)).sorted()
+                .forEach(governments::add);
+        }
+        assertEquals(13, governments.size(), "governments " + governments);
+        for (final String gov : governments)
+        {
+            for (final String hut : CapitalHuts.HUTS)
+            {
+                final String key = CapitalHuts.nameKey(hut, gov);
+                assertEquals("colonynations.capital_hut." + hut + "." + gov, key);
+                assertTrue(lang.contains("\"" + key + "\":"), "no lang key " + key);
+            }
+        }
+        assertEquals("block.colonynations." + CapitalHuts.block(CapitalHuts.PALACE), CapitalHuts.nameKey(CapitalHuts.PALACE, null));
+        assertTrue(lang.contains("\"colonynations.capital_hut.treasury.monarchy\": \"Exchequer\""), "the Exchequer (HB 21.1, C1)");
+        assertTrue(lang.contains("\"colonynations.capital_hut.palace.holy_lordship\": \"Palace\""), "a row naming no institution keeps the generic name");
     }
 
     /** The packs, forms and paths the Java side knows are exactly the 390 blueprints the generator wrote. */
