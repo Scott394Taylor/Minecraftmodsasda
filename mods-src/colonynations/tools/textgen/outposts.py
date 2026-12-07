@@ -159,6 +159,11 @@ LANG = {
     "colonynations.outpost.undo.not_allowed": "%1$s is an outpost and its government's list has no %2$s: it was taken down and its hut given back.",
     "colonynations.outpost.people_sent": "%1$s keeps at most %2$s people: %3$s went back to %4$s.",
     "colonynations.outpost.people_left": "%1$s keeps at most %2$s people: %3$s left.",
+    # Phase 3c: one person from the parent per empty job (design 6 step 3); the Faction panel's outpost type and mark (design 13)
+    "colonynations.outpost.staff_came": "%1$s came from %2$s to %3$s to take an empty job.",
+    "colonynations.outpost.staff_came_ai": "One more person came from %2$s to %1$s to take an empty job.",
+    "colonynations.panel.kind.outpost": "outpost",
+    "colonynations.outpost.panel.mark": "%1$s Outpost of %2$s",
     # Phase 1b part 2: the hub and building level caps (design 5.5) and the player's charter (design 3.5)
     "colonynations.outpost.level_refused": "%1$s is an outpost: the %2$s may reach level %3$s at most, so the work order for level %4$s "
                                            "was cancelled.",

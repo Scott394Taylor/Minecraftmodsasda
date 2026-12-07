@@ -61,6 +61,29 @@ public final class OutpostService
     {
     }
 
+    /** Phase 3c (design 13): the walled-outpost glyph U+E001 of the font {@code colonynations:icons} (original art, tools/art/outpost.py). */
+    public static net.minecraft.network.chat.MutableComponent mark()
+    {
+        return Component.literal("\uE001").withStyle(st -> st.withFont(CapitalService.ICONS).withColor(net.minecraft.ChatFormatting.WHITE));
+    }
+
+    /**
+     * Phase 3c (design 13), in the Faction panel's settlements tab: a short row "<mark> Outpost of <parent>" after an
+     * outpost's own row (a short row of its own, so the glyph survives {@code WindowNations.fit}, as the capital's crown).
+     */
+    public static void settlementRows(final NationsService svc, final List<com.aexm.colonynations.network.NationsViewPayload.Row> rows,
+                                      final Settlement s)
+    {
+        if (!Outposts.settings.enabled() || !Outposts.isOutpost(s))
+        {
+            return;
+        }
+        final OutpostRecord r = Outposts.record(svc.state(), s);
+        final Settlement parent = r == null || r.parent == null ? null : svc.state().settlement(r.parent);
+        rows.add(com.aexm.colonynations.network.NationsViewPayload.Row.line(Component.translatable("colonynations.outpost.panel.mark", mark(),
+            parent == null ? "?" : parent.name)));
+    }
+
     /** Each tick: the config's settings for the pure rules (Economy, BuildPlanner, the checks). */
     static void applySettings(final NationsService svc)
     {

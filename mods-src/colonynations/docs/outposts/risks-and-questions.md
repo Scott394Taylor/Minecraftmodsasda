@@ -305,6 +305,18 @@ PR #81 merged (merge d98a5c2), CI green, 41 of 41 GameTests.
 - **D-O74 Staging shortens engagements only.** Peace talks keep the base interval's half-way day (design 10.3 names
   campaigns and raids). A reading. Design 10.3.
 
+PR #86 merged (merge 386e31e), CI green, 43 of 43 GameTests.
+
+## Phase 3c part 1 readings and defaults (ours, flagged)
+
+- **D-O75 Phase 3c split in two.** 3c part 1: Faction panel type and icon, schematic map marker, the payload GameTest,
+  and one person from the parent per empty job (design 6 step 3). 3c part 2: the Outpost window (design 13 first
+  bullet) and its payload `OutpostViewPayload`. A reading. Roadmap.
+- **D-O76 Staffing waits for idle adults.** Staffing waits while an idle adult in the outpost could take the job, so a
+  job MineColonies never fills (for example a guard without equipment) pulls one person at most. A reading. Design 6.
+- **D-O77 A capital outpost keeps the capital's marker.** An outpost that is its faction's capital keeps the capital's
+  map marker and kind; the outpost mark row still shows. A reading. Design 13.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -461,6 +473,12 @@ PR #81 merged (merge d98a5c2), CI green, 41 of 41 GameTests.
 - **R-O47 Pressure owners on the server thread.** `Pressure.owners` reads the territory engine's map from the server
   thread only (`ThreatDay` and adjacency run there); a call from another thread would read a map being written. None
   exists today. Design 10.2.
+- **R-O48 Staffing unexercised on a server.** Staffing is only syntax-checked and unit-tested on the rule
+  (`OutpostsTest#oneFromTheParentPerEmptyJob`); no GameTest fills a job, because CI's real outposts have their jobs
+  filled by the settlers. In-game check for Scott: an outpost with an empty job gets one person a minute from its
+  parent (design 18.1 step 8). Design 6.
+- **R-O49 Marker and glyph unseen.** The walled map marker and the outpost glyph in the Faction panel are unseen in game
+  (in-game check for Scott, design 18.1 step 9). Design 13.
 
 ## `UNVERIFIED` items
 
