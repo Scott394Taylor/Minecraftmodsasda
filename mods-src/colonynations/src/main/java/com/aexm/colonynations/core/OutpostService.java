@@ -89,7 +89,8 @@ public final class OutpostService
     {
         Outposts.settings = NationsConfig.outpostSettings();
         // Phase 5a (design 9, 10.4): capture and charter settings, the cession rule and listener, fate events.
-        com.aexm.colonynations.outpost.Fates.settings = NationsConfig.fateSettings();
+        // Part 2: this server hands real outpost colonies over (OutpostFates), so real colonies may change hands.
+        com.aexm.colonynations.outpost.Fates.settings = NationsConfig.fateSettings().withRealColonies(true);
         com.aexm.colonynations.war.Cession.outpostRule = Outposts.settings.enabled() ? com.aexm.colonynations.outpost.Fates.RULE
             : com.aexm.colonynations.war.Cession.NO_OUTPOSTS;
         if (fateListenerFor != svc)
@@ -126,14 +127,22 @@ public final class OutpostService
         fateListener = null;
         fateListenerFor = null;
         com.aexm.colonynations.outpost.Fates.drain();
+        com.aexm.colonynations.outpost.Fates.drainFactions();
         com.aexm.colonynations.outpost.Fates.settings = com.aexm.colonynations.outpost.Fates.Settings.defaults();
     }
 
     /** Posts the fate changes (capture, cession, surrender, abandonment, charter) since the last tick: events, log, members told. */
     static void postFates(final NationsService svc)
     {
+        final List<Factions.Change> factionChanges = com.aexm.colonynations.outpost.Fates.drainFactions();
+        if (!factionChanges.isEmpty())
+        {
+            svc.factions().post(factionChanges);
+        }
         for (final com.aexm.colonynations.outpost.Fates.Change c : com.aexm.colonynations.outpost.Fates.drain())
         {
+            // Part 2 (design 9.1, 9.3): the colony side first (owner and ranks, or citizens home and ruins/removal).
+            OutpostFates.apply(svc, c);
             final Settlement s = svc.state().settlement(c.settlement());
             final String name = s == null ? c.settlement() : s.name;
             switch (c.kind())
@@ -157,10 +166,11 @@ public final class OutpostService
     }
 
     /**
-     * Phase 5a part 1 (design 9.2, 9.3, 11.4), each dawn after supply: an AI outpost unpaid for 30 days is abandoned; an AI
-     * garrison below morale 20 for 3 days surrenders to a faction at war with its owner whose territory lies within 16
-     * chunks, else abandons the outpost; AI factions on their council day charter an outpost whose conditions hold.
-     * Outposts with a real colony wait for part 2.
+     * Phase 5a (design 9.2, 9.3, 11.4), each dawn after supply: an AI outpost unpaid for 30 days is abandoned; a garrison
+     * below morale 20 for 3 days (AI, or a player's with {@code playerSurrender}) surrenders to a faction at war with its
+     * owner whose territory lies within 16 chunks, else abandons the outpost; AI factions on their council day charter an
+     * outpost whose conditions hold. Part 2: also outposts with a real colony (not while it is being pasted); the colony
+     * is handed over or emptied when the changes are posted.
      */
     static void fateDay(final NationsService svc)
     {
@@ -170,13 +180,14 @@ public final class OutpostService
         boolean ruined = false;
         for (final Settlement s : new java.util.ArrayList<>(state.settlements.values()))
         {
-            if (!Outposts.isOutpost(s) || s.state == SettlementState.RUIN || com.aexm.colonynations.outpost.Fates.real(s))
+            if (!Outposts.isOutpost(s) || s.state == SettlementState.RUIN || s.state == SettlementState.MATERIALIZING)
             {
                 continue;
             }
             final OutpostRecord r = Outposts.record(state, s);
             final Nation n = state.nation(s.nation);
-            if (r == null || n == null || n.ended() || !n.isAi())
+            // unpaid: AI factions only; givesUp: a player's faction only with playerSurrender (Fates).
+            if (r == null || n == null || n.ended())
             {
                 continue;
             }
@@ -191,7 +202,6 @@ public final class OutpostService
                 {
                     final List<Factions.Change> changes = new java.util.ArrayList<>();
                     com.aexm.colonynations.outpost.Fates.surrender(state, svc.content(), s, n, captor, day, changes);
-                    changes.addAll(Factions.checkCapitals(state, day));
                     svc.factions().post(changes);
                 }
                 else

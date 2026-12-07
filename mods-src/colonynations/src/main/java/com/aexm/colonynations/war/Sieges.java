@@ -3,6 +3,8 @@ package com.aexm.colonynations.war;
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.outpost.Fates;
+import com.aexm.colonynations.outpost.Outposts;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.project.JointProject;
 import com.aexm.colonynations.project.Projects;
@@ -187,6 +189,85 @@ public final class Sieges
         Captives.take(state, content, w, other, besieger, lost, day);
         Wars.log(w, day, "objective_held", p.id, sign * Wars.SIEGE_LOST);
         return new Wars.News(Wars.Kind.OBJECTIVE_HELD, w, besieger.id, other.id, p.id, sign * Wars.SIEGE_LOST);
+    }
+
+    // ------------------------------------------------------------------------------------------------ outposts (Outposts 5a part 2)
+
+    /**
+     * Outposts Phase 5a part 2 (docs/outposts/design.md 9.1, "AI against a player's outpost"): the outpost of
+     * {@code player} that the AI faction {@code besieger} goes for once no joint project is left to besiege: a standing
+     * outpost the AI may take ({@code Fates.mayTake}: a real colony, {@code aiCapturesPlayerOutposts} on), nearest (straight
+     * distance, same dimension) any standing settlement of the AI, ties by id; never the player's last settlement. Null
+     * when there is none.
+     */
+    public static Settlement outpostTarget(final WorldState state, final Nation besieger, final Nation player)
+    {
+        if (besieger == null || player == null || !besieger.isAi() || player.isAi() || Factions.holdings(state, player).size() <= 1)
+        {
+            return null;
+        }
+        Settlement best = null;
+        double bestD = Double.MAX_VALUE;
+        for (final Settlement o : Outposts.outposts(state, player))
+        {
+            if (!Fates.mayTake(o, besieger))
+            {
+                continue;
+            }
+            for (final Settlement s : Factions.holdings(state, besieger))
+            {
+                if (s.dimension == null || !s.dimension.equals(o.dimension))
+                {
+                    continue;
+                }
+                final double d = Outposts.chunkDistance(o.x, o.z, s.x, s.z);
+                if (d < bestD || (d == bestD && best != null && o.id.compareTo(best.id) < 0))
+                {
+                    best = o;
+                    bestD = d;
+                }
+            }
+        }
+        return best;
+    }
+
+    /**
+     * A siege of the player's outpost {@code o} by the AI faction {@code besieger}, as a settlement siege (design 18.5):
+     * held = 1.25 x local + 0.5 x max(0, S_other - local), local = power(o) x factor(player); P = S_besieger / (S_besieger +
+     * held). Won: the outpost changes hands ({@code Fates.transfer}, how "captured"; the faction changes wait in
+     * {@code Fates.drainFactions()}), +15 war score for the AI's side (+25 for the capital), no occupation. Lost: -8 for
+     * the AI's side. A real colony loses no people.
+     */
+    public static Wars.News besiegeOutpost(final WorldState state, final Content content, final War w, final Nation besieger, final Nation player,
+                                           final Settlement o, final double sb, final double so, final double u, final long day)
+    {
+        w.sieges++;
+        final double local = Wars.power(o) * Wars.factor(content, player);
+        final double held = Wars.SIEGE_DEFENCE * local + Wars.REINFORCE_SHARE * Math.max(0, so - local);
+        final double ps = Wars.chance(sb, held);
+        final int sign = besieger.id.equals(w.attacker) ? 1 : -1;
+        if (u < ps)
+        {
+            final double delta = sign * (o.id.equals(player.capital) ? Wars.CAPITAL_WON : Wars.SIEGE_WON);
+            w.score = Wars.clampScore(w.score + delta);
+            Fates.transfer(state, content, o, player, besieger, "captured", day);
+            Wars.log(w, day, "outpost_taken", o.id, delta);
+            return new Wars.News(Wars.Kind.SIEGE_WON, w, besieger.id, player.id, o.id, delta);
+        }
+        final double delta = sign * Wars.SIEGE_LOST;
+        w.score = Wars.clampScore(w.score + delta);
+        final int lost = Wars.casualties(state, besieger, Wars.largest(state, besieger), Wars.LOSER_CASUALTIES);
+        if (sign > 0)
+        {
+            w.casualtiesAttacker += lost;
+        }
+        else
+        {
+            w.casualtiesDefender += lost;
+        }
+        Captives.take(state, content, w, player, besieger, lost, day);
+        Wars.log(w, day, "outpost_held", o.id, delta);
+        return new Wars.News(Wars.Kind.SIEGE_LOST, w, besieger.id, player.id, o.id, delta);
     }
 
     /** At peace the objectives of {@code w} go back to joint use. */
