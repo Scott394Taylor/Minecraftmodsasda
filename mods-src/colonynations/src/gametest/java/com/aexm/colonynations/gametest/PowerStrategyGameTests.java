@@ -220,7 +220,7 @@ public final class PowerStrategyGameTests
             check(lord.terms() > 0 && (!bandwagon || payer.terms() > 0), "tribute terms: payer " + payer.terms() + ", lord " + lord.terms());
             final Treaty paid = Treaties.sign(state, content, tribute, weak.id, strong.id, day, cap);
             check(strong.id.equals(paid.lord) && Subordination.pays(state, content, weak.id, strong.id, day), "the lord is " + paid.lord);
-            Treasury.income(weak, 200);
+            Treasury.income(state, weak, 200, day, com.aexm.colonynations.economy.treasury.Category.ADMIN);
             final double before = strong.treasury.getOrDefault(Treasury.CURRENCY, 0.0);
             final double funds = Treasury.funds(state, weak, day + 30);
             final List<Treaty> others = new ArrayList<>(state.treaties.stream().filter(x -> !added.contains(x.a) && !added.contains(x.b)).toList());

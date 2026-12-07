@@ -343,6 +343,14 @@ check every addon still needs.
   Warehouse stand-in until spec 08), D-E2 Trade Post coins at a fixed rate, D-E3 players sell to AI Market stalls at
   Friendly+. Sources corrected the spec's section 3 table (D-E8): Sultanate mixed, Pharaonic rations plus barter,
   Holy Lordship marketplaces without coin. Next: Phase 1a (ledger, logged `Treasury` facade, bankruptcy).
+- Emerald Economy (spec 06) Phase 1a (0.41.0-economy1a, design 20.1): every emerald a faction or AI town gains or
+  spends is a logged transfer (`economy/treasury/MoneyLedger`, categories, 30-day books per faction, capped log,
+  `WorldState.economy`); `government/Treasury` is the logged facade (`income(state, n, amount, day, Category)` replaced
+  the old two-argument `income`; `funds`/`spend` signatures kept, `pay` and `upkeep` added). Unpaid upkeep becomes
+  arrears and bankruptcy (`GovState.bankrupt`, Stability target -5, `BankruptcyEvent`); Balance of Power income reads
+  the books (D-P9 retired). Conservation (total = baseline + created - destroyed + pending purse refills) is asserted
+  every day of the faction soaks. `/colonynations economy treasury|supply|log|give|take`, config section `economy`,
+  API `treasury`, `moneySupply`, `transfer`. Next: Phase 1b (player treasury, dues, Treasury window).
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

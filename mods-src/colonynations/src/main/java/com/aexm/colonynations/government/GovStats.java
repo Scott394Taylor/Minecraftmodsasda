@@ -50,6 +50,11 @@ public final class GovStats
             t += (support - 50) * SUPPORT_WEIGHT;
             // Phase 7 (design section 23.2): held captives weigh on order, -40 x ratio (at most -15).
             t += com.aexm.colonynations.war.Captives.stability(st);
+            // Emerald Economy (docs/economy/design.md 2.7): a bankrupt faction's order suffers.
+            if (st.bankrupt)
+            {
+                t -= com.aexm.colonynations.economy.EconomySettings.get().stabilityCost();
+            }
         }
         else if ("warSupport".equals(stat))
         {

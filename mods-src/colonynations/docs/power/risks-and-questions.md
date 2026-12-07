@@ -30,6 +30,8 @@
 - **D-P9 Income until spec 06.** "Emerald income" is the change in `Treasury.funds` (treasury currency plus the
   capital's market purse) per day over the stored days (up to 30). It is 0 on a faction's first day and can be
   negative; the normalization floor then drops below 0 (design section 3). Spec 06 replaces it with real income.
+  Retired by Emerald Economy Phase 1a (0.41.0-economy1a, docs/economy/design.md 2.8 and 20.1): income is read from
+  the ledger's books; config `economy.ledgerIncome` off brings D-P9 back.
 - **D-P10 Territory hook unchanged.** `TerritoryInputs.balanceOfPower` (spec 03 Phase 5) stays 1 in Phase 1, so
   borders do not move with this PR. Phase 3b sets it from the chosen strategies (design 13.6).
 - **D-P11 Theory labels.** The spec marks buck-passing and power transition `UNVERIFIED`. Both were verified to the

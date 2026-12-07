@@ -189,6 +189,7 @@ public final class NationsCommands
         root.then(TerritoryCommands.node());
         root.then(PowerCommands.node());
         root.then(OutpostCommands.node());
+        root.then(EconomyCommands.node());
         event.getDispatcher().register(root);
     }
 
@@ -699,8 +700,21 @@ public final class NationsCommands
         {
             return 0;
         }
-        s.purse = IntegerArgumentType.getInteger(ctx, "amount");
-        s.purseDay = svc.state().day;
+        // Emerald Economy: the change is a logged admin transfer, so the money supply stays explained
+        final long day = svc.state().day;
+        final double now = com.aexm.colonynations.trade.Market.purse(s, day);
+        final double want = IntegerArgumentType.getInteger(ctx, "amount");
+        final com.aexm.colonynations.economy.treasury.Account acc = com.aexm.colonynations.economy.treasury.Account.town(s.id);
+        if (want > now)
+        {
+            com.aexm.colonynations.economy.treasury.MoneyLedger.credit(svc.state(), acc, want - now,
+                com.aexm.colonynations.economy.treasury.Category.ADMIN, day, "command");
+        }
+        else if (want < now)
+        {
+            com.aexm.colonynations.economy.treasury.MoneyLedger.debit(svc.state(), acc, now - want,
+                com.aexm.colonynations.economy.treasury.Category.ADMIN, day, "command");
+        }
         svc.markDirty();
         say(ctx, "colonynations.command.trade.purse_set", s.name, IntegerArgumentType.getInteger(ctx, "amount"));
         return 1;

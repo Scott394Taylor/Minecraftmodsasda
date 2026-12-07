@@ -765,7 +765,7 @@ public final class Events
                     final int items = (int) Math.round(num(eff, "amount", 0));
                     if (commit && town != null)
                     {
-                        townGets(town, res, items, day);
+                        townGets(state, town, res, items, day);
                     }
                     out.add(new Line(LINE + "give", List.of(String.valueOf(items), res(res), String.valueOf(world.available(e, res))), BAD));
                 }
@@ -776,7 +776,7 @@ public final class Events
                     {
                         if (town != null)
                         {
-                            townPays(town, res, items, day);
+                            townPays(state, town, res, items, day);
                         }
                         final int days = world.send(e, res, items);
                         out.add(days < 0 ? new Line(LINE + "receive_failed", List.of(String.valueOf(items), res(res)), BAD)
@@ -1039,7 +1039,7 @@ public final class Events
     }
 
     /** What the player gives reaches their town: goods into its stores (by value), currency into its purse. */
-    static void townGets(final Settlement town, final String resource, final int items, final long day)
+    static void townGets(final WorldState state, final Settlement town, final String resource, final int items, final long day)
     {
         final Resource r = Resource.byId(resource);
         if (r != null)
@@ -1048,13 +1048,15 @@ public final class Events
         }
         else if (CURRENCY.equals(resource))
         {
-            Market.purse(town, day);
-            town.purse = MathUtil.round2(Math.min(Market.purseCap(town), town.purse + items));
+            // Emerald Economy: logged as event money from the world; no longer clipped at the purse's cap (the
+            // refill simply stops above it), so what the player gave is not lost
+            com.aexm.colonynations.economy.treasury.MoneyLedger.credit(state, com.aexm.colonynations.economy.treasury.Account.town(town.id),
+                items, com.aexm.colonynations.economy.treasury.Category.EVENT, day, null);
         }
     }
 
     /** What the player receives leaves their town's stores or purse (never below zero). */
-    static void townPays(final Settlement town, final String resource, final int items, final long day)
+    static void townPays(final WorldState state, final Settlement town, final String resource, final int items, final long day)
     {
         final Resource r = Resource.byId(resource);
         if (r != null)
@@ -1064,7 +1066,22 @@ public final class Events
         }
         else if (CURRENCY.equals(resource))
         {
-            Market.paid(town, items, day);
+            // Emerald Economy (design 3.3): the purse first, then the faction's treasury; any rest is created as town
+            // income and leaves at once, so the soak sees it
+            final com.aexm.colonynations.economy.treasury.Account world = com.aexm.colonynations.economy.treasury.Account.WORLD;
+            final com.aexm.colonynations.economy.treasury.Category cat = com.aexm.colonynations.economy.treasury.Category.EVENT;
+            double paid = com.aexm.colonynations.economy.treasury.MoneyLedger.transferUpTo(state,
+                com.aexm.colonynations.economy.treasury.Account.town(town.id), world, items, cat, day, null);
+            final com.aexm.colonynations.nation.Nation n = state.nation(town.nation);
+            if (paid + 1e-9 < items && n != null)
+            {
+                paid += com.aexm.colonynations.economy.treasury.MoneyLedger.transferUpTo(state,
+                    com.aexm.colonynations.economy.treasury.Account.faction(n.id), world, items - paid, cat, day, null);
+            }
+            if (paid + 1e-9 < items)
+            {
+                com.aexm.colonynations.economy.treasury.MoneyLedger.passThrough(state, items - paid, com.aexm.colonynations.economy.treasury.Category.TOWN_INCOME, cat, day, town.id);
+            }
         }
     }
 

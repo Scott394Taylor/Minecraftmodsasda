@@ -2,6 +2,8 @@ package com.aexm.colonynations.diplomacy;
 
 import com.aexm.colonynations.data.Content;
 import com.aexm.colonynations.data.TreatyDef;
+import com.aexm.colonynations.economy.treasury.Account;
+import com.aexm.colonynations.economy.treasury.Category;
 import com.aexm.colonynations.government.Treasury;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
@@ -306,11 +308,7 @@ public final class Subordination
             {
                 t.paidDay = day;
                 final double due = MathUtil.round2(Math.min(def.tributeMax, Treasury.funds(state, payer, day) * def.tributeShare));
-                final double paid = Treasury.spend(state, payer, due, day);
-                if (paid > 0)
-                {
-                    receive(lord, paid);
-                }
+                final double paid = receive(state, payer, lord, due, day);
                 payments.add(new Payment(payer.id, lord.id, t.type, due, paid));
                 state.log(new LedgerEntry(day, payer.id, lord.id, "colonynations.ledger.tribute_paid",
                     List.of(Ledger.nation(payer.id), Ledger.nation(lord.id), String.valueOf(paid), Ledger.treaty(t.type))), ledgerCap);
@@ -319,16 +317,18 @@ public final class Subordination
         return new Day(changes, payments, revolts);
     }
 
-    /** An AI lord's tribute goes to its treasury; a player's is owed and leaves by caravan (abstract treasury without a government). */
-    static void receive(final Nation lord, final double amount)
+    /**
+     * Pays tribute (Emerald Economy design 3): an AI lord's goes to its treasury as a logged transfer; a player's is owed
+     * and leaves the abstract world, then arrives by caravan (abstract treasury without a government). Returns what was paid.
+     */
+    static double receive(final WorldState state, final Nation payer, final Nation lord, final double amount, final long day)
     {
         if (!lord.isAi() && lord.gov != null)
         {
-            lord.gov.tributeDue = MathUtil.round2(lord.gov.tributeDue + amount);
+            final double paid = Treasury.spend(state, payer, amount, day, Category.TRIBUTE);
+            lord.gov.tributeDue = MathUtil.round2(lord.gov.tributeDue + paid);
+            return paid;
         }
-        else
-        {
-            Treasury.income(lord, amount);
-        }
+        return Treasury.pay(state, payer, Account.faction(lord.id), amount, day, Category.TRIBUTE);
     }
 }

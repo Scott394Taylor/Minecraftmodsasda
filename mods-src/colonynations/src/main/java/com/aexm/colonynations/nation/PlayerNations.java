@@ -128,6 +128,12 @@ public final class PlayerNations
             s.colonyId = -1;
             return changes;
         }
+        // Emerald Economy: whatever sat in the purse leaves with the colony, logged so the money supply stays explained
+        if (s.purse > 0)
+        {
+            com.aexm.colonynations.economy.treasury.MoneyLedger.debit(state, com.aexm.colonynations.economy.treasury.Account.town(s.id),
+                s.purse, com.aexm.colonynations.economy.treasury.Category.WRITTEN_OFF, state.day, "colony removed");
+        }
         state.settlements.remove(s.id);
         final Nation n = state.nation(s.nation);
         if (n == null)

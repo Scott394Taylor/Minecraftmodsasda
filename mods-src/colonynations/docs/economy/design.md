@@ -747,3 +747,61 @@ chunks, at most one colony a tick. Measured with the NeoForge profiler in the Ga
   are counts, and its payments extract through `WarehouseStore` as today (they may show as Colony Freight stock
   discrepancies, `UNVERIFIED`, risk R-E9).
 - **Colony Relations:** sharing reads tiers and traits through a new IMC function (10.4).
+
+## 20. As built
+
+### 20.1 Phase 1a (0.41.0-economy1a)
+
+Code: `economy/treasury/` (`Account`, `Category`, `MoneyLedger`, `MoneyEntry`, `FactionBook`, `Bankruptcy`,
+`MoneySupply`), `economy/EconomyRecord` (`WorldState.economy`, version 1, schema stays 2), `economy/EconomyDay`,
+`economy/EconomySettings`, `economy/EconomyQueries`, `core/EconomyService`, `command/EconomyCommands`,
+`api/event/TreasuryChangedEvent`, `api/event/BankruptcyEvent`, config section `economy`, text in `tools/textgen/economy.py`.
+
+Where it differs from sections 2 to 3 above, and why:
+
+- **The ledger class is `MoneyLedger`**, not `Ledger`: `diplomacy/Ledger` and `LedgerEntry` (the news log) already
+  exist.
+- **Accounts are `FACTION`, `TOWN` and `WORLD` only.** `CITIZENS` comes with Phase 3 and `DUE` with Phase 1b; until then
+  ransom and tribute owed to a player stay in `GovState.ransomDue` / `tributeDue` and the payer's side is logged as a
+  sink.
+- **Categories.** Money to or from a player is logged under the flow's own category (`trade`, `event`, `gift`,
+  `quest`, `ransom`, `tribute`) with the world on the other side, not as `player_in` / `player_out`. The enum also has
+  `mined`, `minted`, `town_income`, `tax`, `wages`, `reparations`, `upkeep`, `companies`, `janissaries`, `arrears`,
+  `written_off`, `plunder`, `admin`, `other` and the rest of 2.3.
+- **The purse refill stays lazy** (`Market.purse`), because the purse is read in many places. Each refill adds to
+  `Settlement.purseAccrued`; the dawn step refills every AI town for the day and books what was refilled since the last
+  dawn as `town_income`. The conservation identity counts the refill not yet booked:
+  `total = baseline + created - destroyed + pending`. `Treasury.funds` therefore still refills a purse as it reads it.
+- **Partial payments.** `Treasury.pay` / `spend` / `upkeep` pay what they can, treasury first and then the capital's
+  purse, each part as one logged transfer; `MoneyLedger.transfer` itself never moves part of an amount.
+- **Bankruptcy** works as 2.7. The flag lives in `GovState.bankrupt` (Stability target -`economy.bankruptStability` in
+  `GovStats.target`); a Sultanate's `janissaryArrears` count toward what it owes, its pay marks upkeep as due. Writing
+  off moves no money (arrears are not a balance); the total is kept in `EconomyRecord.writtenOff`.
+- **Income for Balance of Power** (2.8) is read from the books over 30 days, or over the days since the ledger started
+  when that is fewer; on the ledger's first day the old D-P9 change in funds is used. `economy.ledgerIncome` off keeps
+  D-P9.
+- **The fixes of 3.3**, done: player gifts reach the recipient's treasury (`gift`); emerald tribute quests reach the
+  town's purse and supply rewards are paid from it (`quest`, any shortfall logged as `town_income` passing straight
+  through); an event's "give" is no longer cut at the purse cap; an event's "receive" is paid from the purse, then the
+  faction's treasury, any rest logged as passing through; the peace term `tribute` (and an ultimatum's) moves 20% of the
+  loser's funds, treasury first, as `reparations`; an intercepted caravan's emeralds reach an AI interceptor's treasury
+  (`plunder`) and its goods its capital's stores. Not yet: goods-tribute quests still credit nobody, a player
+  interceptor still gets nothing, ransom to a player without a government is still lost (all three need Phase 1b's
+  deliveries and dues).
+- **Other flows logged:** player trade (`Market.sold` / `paid` overloads that take the world state), armament upkeep
+  (`upkeep`, with arrears), bandwagon and treaty tribute (`tribute`, a move between factions), ransom (`ransom`),
+  compensation (`compensation`), hired companies (`companies`, with arrears), metics' tax and jizya (`tax`, still from
+  the world until Phase 4a), Janissary pay and donative (`janissaries`), outposts (`other` until the Outposts thread
+  passes `outpost`), the admin purse command (`admin`), a removed player colony's purse (`written_off`).
+- **Events.** `TreasuryChangedEvent(factionId, change, funds)` once per faction per tick with the net change;
+  `BankruptcyEvent(factionId, shortfall, arrears)`. The per-category breakdown of 16 is in the API's `treasury`.
+- **API:** `treasury(factionId)`, `moneySupply()`, `transfer(from, to, amount, category, note)` with account keys
+  `f:<faction>`, `t:<settlement>`, `w`; a player's faction or colony is never debited through it.
+- **Log:** one overall log capped at `economy.logSize` (2,000); the per-faction log of 2.2 comes with the Treasury window
+  in Phase 1b.
+
+Tests: `LedgerTest` (the worked examples of 2.2, 2.7 and 2.8, purse refills and trades keep the identity for 40 days,
+write-off after 60 days, the save round trip and an old save), the conservation identity asserted every day of all five
+`FactionSoakTest` runs (100 and 200 days, wars, captives, Balance of Power), and the GameTest
+`bankruptcytriggersitsevents` (batch `colonynations_economy`). Existing tests that pinned the old peace `tribute` (a fifth
+of the treasury only) now expect a fifth of the funds.

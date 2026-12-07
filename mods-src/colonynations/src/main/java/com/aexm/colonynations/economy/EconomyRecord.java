@@ -1,0 +1,83 @@
+package com.aexm.colonynations.economy;
+
+import com.aexm.colonynations.economy.treasury.FactionBook;
+import com.aexm.colonynations.economy.treasury.MoneyEntry;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The Emerald Economy's save (docs/economy/design.md section 15), {@code WorldState.economy}. Additive: the save
+ * schema stays 2 and older builds ignore the field. Balances themselves stay where they always were
+ * ({@code Nation.treasury}, {@code Settlement.purse}); this record holds the books, the log, arrears and the totals that
+ * prove conservation.
+ */
+public final class EconomyRecord
+{
+    public static final int VERSION = 1;
+
+    public int version = VERSION;
+    /** Per faction id: 30 days of income and expense by category. */
+    public Map<String, FactionBook> books = new LinkedHashMap<>();
+    /** Newest last, capped by {@code economy.logSize}. */
+    public List<MoneyEntry> log = new ArrayList<>();
+    /** Money created (from the world) and destroyed (to the world) since {@link #baselineDay}, by category id. */
+    public Map<String, Double> created = new LinkedHashMap<>();
+    public Map<String, Double> destroyed = new LinkedHashMap<>();
+    /** Money supply when the record started counting (design 2.2); -1 until the first dawn. */
+    public double baseline = -1;
+    public long baselineDay = -1;
+    /** Per settlement id: how much of {@code Settlement.purseAccrued} is already in {@link #created}. */
+    public Map<String, Double> purseLogged = new LinkedHashMap<>();
+    /** Per faction id: upkeep owed and not paid (design 2.7), and the day the oldest unpaid part became due. */
+    public Map<String, Double> arrears = new LinkedHashMap<>();
+    public Map<String, Long> arrearsSince = new LinkedHashMap<>();
+    /** Per faction id: the last day upkeep fell due (bankruptcy needs "upkeep due today"). */
+    public Map<String, Long> dueDay = new LinkedHashMap<>();
+    /** Per faction id: the day it last went bankrupt (an event was posted), and the day it was last bankrupt. */
+    public Map<String, Long> bankruptEventDay = new LinkedHashMap<>();
+    public Map<String, Long> lastBankruptDay = new LinkedHashMap<>();
+    /** Last day the dawn step ran. */
+    public long lastDawn = -1;
+    /** Bankruptcies found since the server last posted BankruptcyEvents (not saved). */
+    public transient List<com.aexm.colonynations.economy.treasury.Bankruptcy.Notice> notices = new ArrayList<>();
+    /** Arrears written off since the record started (design 2.7), for the report. */
+    public double writtenOff;
+    /** Net change per faction since the server last posted TreasuryChangedEvents (not saved). */
+    public transient Map<String, double[]> changed = new LinkedHashMap<>();
+
+    public FactionBook book(final String faction)
+    {
+        return books.computeIfAbsent(faction, k -> new FactionBook());
+    }
+
+    public static double sum(final Map<String, Double> m)
+    {
+        double t = 0;
+        for (final double v : m.values())
+        {
+            t += v;
+        }
+        return t;
+    }
+
+    public void repair()
+    {
+        if (books == null) books = new LinkedHashMap<>();
+        books.values().removeIf(java.util.Objects::isNull);
+        books.values().forEach(FactionBook::repair);
+        if (log == null) log = new ArrayList<>();
+        log.removeIf(e -> e == null || e.category == null);
+        if (created == null) created = new LinkedHashMap<>();
+        if (destroyed == null) destroyed = new LinkedHashMap<>();
+        if (purseLogged == null) purseLogged = new LinkedHashMap<>();
+        if (arrears == null) arrears = new LinkedHashMap<>();
+        if (arrearsSince == null) arrearsSince = new LinkedHashMap<>();
+        if (dueDay == null) dueDay = new LinkedHashMap<>();
+        if (bankruptEventDay == null) bankruptEventDay = new LinkedHashMap<>();
+        if (lastBankruptDay == null) lastBankruptDay = new LinkedHashMap<>();
+        if (changed == null) changed = new LinkedHashMap<>();
+        if (notices == null) notices = new ArrayList<>();
+    }
+}

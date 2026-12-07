@@ -91,6 +91,8 @@ public final class WorldState
     public Map<String, com.aexm.colonynations.outpost.OutpostRecord> outposts = new LinkedHashMap<>();
     /** Day strategy effects last charged upkeep and tribute and stepped the opinion drift (-1: never; design 13.8). */
     public long effectsDay = -1;
+    /** Emerald Economy (spec 06; docs/economy/design.md section 15): the ledger's books, log and arrears. Additive. */
+    public com.aexm.colonynations.economy.EconomyRecord economy = new com.aexm.colonynations.economy.EconomyRecord();
 
     public String newId(final String prefix)
     {

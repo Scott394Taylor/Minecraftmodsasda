@@ -389,7 +389,7 @@ public final class TradeService
         {
             return error("colonynations.trade.cannot_pay", String.valueOf(q.total()), currencyName());
         }
-        Market.sold(town, good, q, day);
+        Market.sold(state(), town, good, q, day);
         final String dimension = colony.getDimension().location().toString();
         Caravan c = Caravans.joinable(state(), Caravan.Kind.BUY, town.id, self.id, colony.getID(), day);
         if (c == null)
@@ -434,7 +434,7 @@ public final class TradeService
             }
             return error("colonynations.trade.not_in_warehouse", String.valueOf(q.items()), itemName(good.item), String.valueOf(WarehouseStore.total(taken)));
         }
-        Market.paid(town, q.total(), day);
+        Market.paid(state(), town, q.total(), day);
         give(player, currency(), q.total());
         final String dimension = colony.getDimension().location().toString();
         Caravan c = Caravans.joinable(state(), Caravan.Kind.SELL, town.id, self.id, colony.getID(), day);
@@ -484,7 +484,7 @@ public final class TradeService
             {
                 return error("colonynations.trade.cannot_pay_here", String.valueOf(q.total()), currencyName());
             }
-            Market.sold(town, good, q, day);
+            Market.sold(state(), town, good, q, day);
             give(player, goods, q.items());
         }
         else
@@ -493,7 +493,7 @@ public final class TradeService
             {
                 return error("colonynations.trade.not_carried", String.valueOf(q.items()), itemName(good.item));
             }
-            Market.paid(town, q.total(), day);
+            Market.paid(state(), town, q.total(), day);
             Market.received(town, Resource.byId(good.resource), q.units());
             give(player, money, q.total());
         }
@@ -598,7 +598,7 @@ public final class TradeService
                 return;
             }
             store.extract(money, c.price);
-            Market.sold(town, good, new Market.Quote(c.good, true, c.lots, c.items, c.lots, c.price / (double) c.items, c.price, Market.Refusal.NONE), day);
+            Market.sold(state(), town, good, new Market.Quote(c.good, true, c.lots, c.items, c.lots, c.price / (double) c.items, c.price, Market.Refusal.NONE), day);
             final Caravan cv = Caravans.send(state, Caravan.Kind.BUY, town.id, ai.id, self.id, c.colonyId, c.dimension, c.player, c.playerName,
                 DiplomacyService.distance(home, town), NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(), NationsConfig.CARAVAN_RISK_PER_1000.get(),
                 route(self, ai), hostileLand(self, ai), rng.nextDouble(), day);
@@ -627,7 +627,7 @@ public final class TradeService
                 report(c, Contracts.playerMissed(state, c, day, cap()));
                 return;
             }
-            Market.paid(town, c.price, day);
+            Market.paid(state(), town, c.price, day);
             final Caravan out = Caravans.send(state, Caravan.Kind.SELL, town.id, ai.id, self.id, c.colonyId, c.dimension, c.player, c.playerName,
                 DiplomacyService.distance(home, town), NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(), NationsConfig.CARAVAN_RISK_PER_1000.get(),
                 route(self, ai), hostileLand(self, ai), rng.nextDouble(), day);
@@ -669,6 +669,38 @@ public final class TradeService
         diplomacy.tell(c.player, line);
     }
 
+    /**
+     * Emerald Economy (docs/economy/design.md 3.3): an intercepted caravan's load goes to the interceptor instead of
+     * vanishing. Emeralds reach an AI interceptor's treasury (logged as plunder from the world, since they were items);
+     * goods reach its capital's stores. A player interceptor gets nothing here yet (deliveries come with Phase 1b).
+     */
+    private void plunder(final WorldState state, final Caravan c, final long day)
+    {
+        final Nation taker = state.nation(c.interceptedBy);
+        if (taker == null || !taker.isAi())
+        {
+            return;
+        }
+        final Settlement capital = state.settlement(taker.capital);
+        final Item money = currency();
+        for (final Caravan.Cargo k : c.cargo)
+        {
+            if (k.item != null && item(k.item) == money)
+            {
+                com.aexm.colonynations.economy.treasury.MoneyLedger.credit(state,
+                    com.aexm.colonynations.economy.treasury.Account.faction(taker.id), k.count,
+                    com.aexm.colonynations.economy.treasury.Category.PLUNDER, day, c.town);
+                continue;
+            }
+            final TradeGoodDef good = k.good == null ? null : content().tradeGoods.get(k.good);
+            final Resource r = good == null ? null : Resource.byId(good.resource);
+            if (r != null && capital != null && !capital.playerOwned)
+            {
+                Market.received(capital, r, k.units);
+            }
+        }
+    }
+
     /** A caravan's arrival day has come (or it is waiting at a full warehouse). */
     void arrive(final Caravan c, final long day)
     {
@@ -686,6 +718,10 @@ public final class TradeService
             {
                 diplomacy.tell(c.player, Component.translatable("colonynations.project.delivery_lost", cargo(c), townName(c.town))
                     .withStyle(ChatFormatting.RED));
+            }
+            if (c.interceptedBy != null)
+            {
+                plunder(state, c, day);
             }
             if (c.interceptedBy != null)
             {
