@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.5.0-unfree (romance veto for Colony Nations' captives, PR #43) | 0.4.0-phase4 (old default keys G and J) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.62.0-capitals3 (Capitals Phase 3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 3a (0.64.0-outposts3a, PR #81, CI pending) | Spec 05 Phase 3b (effects), then 3c, 4, 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.63.0-religion4a (Religion Phase 4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.36.0-power4 (installed 2026-12-07, backup `colonynations-update-20261206-1840`; first load converts TEST to schema 2), not played yet | Spec 05 Outposts Phase 3a (0.64.0-outposts3a, PR #81, CI pending) | Spec 05 Phase 3b (effects), then 3c, 4, 5a and 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -481,6 +481,20 @@ check every addon still needs.
   `religion town`. Tests `ConversionTest` (8; spread 1.07 to 2.01 ms a day for 60 factions over three sandbox runs, budget 2 ms); GameTest `ConversionGameTests`
   (batch `colonynations_conversion`, X 289000 Z 50000). D-R37, R-R33..R-R36. Next: Phase 4 (missions, congregations,
   policies, conquest).
+- Religion Phase 4a (0.63.0-religion4a; religion design section 18): pure `religion/Missions`: rows by government from
+  `traditions/` (ethnic never; apostles universalizing only), temple slots (missionaries 0,1,1,2,2; apostles 0,0,0,1,2),
+  refusals `colonynations.religion.mission.fail.<id>` (off, ended, no_religion, no_row, no_slot, unknown_target, own_town,
+  scope, at_war, hostile, banned, nothing_to_do, influence, share, exists, host_religion, funds), mission 5 Influence 30
+  days K_m = 1 - 0.5^n, congregation 20 Influence + 10 emeralds (`Treasury.spend`, RELIGION) K_g 0.5, channels added to the
+  pull (`ReligionDay.withChannels`), missionaries out lower their temple's coverage (`lessAway`), AI review once a day
+  (`ReligionRecord.missionsDay`) when `Goals.action(send_missionaries)` x free slots > 1 within `missionRadius`.
+  `ReligionRecord.missions`, `congregations`, `nextId`, `missionsDay`. `Spread.Veto` -> `ConversionEvent` (per real
+  citizen, per simulated town and day); `CongregationFoundedEvent`; news to the host player's members. Config
+  `religion.missions`, `missionDays`, `missionInfluence`, `congregations`, `congregationInfluence`, `congregationEmeralds`,
+  `missionReviewDays`, `missionRadius`; commands `religion missions|mission|congregation`. `ReligionService.applySettings`
+  now takes the `NationsService`. Tests `MissionsTest` (10; missions step 0.19 to 0.26 ms a day for 60 factions);
+  GameTests `MissionGameTests` (batch `colonynations_mission`, X 292000). D-R38, R-R37..R-R40. Next: Phase 4b (policies
+  with costs and exits, policy changes, conquest, `conquest_conversion`, `communal_autonomy`, example 3).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

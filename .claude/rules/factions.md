@@ -660,7 +660,7 @@ paths:
   (simulated pieces of a player outpost would get builder orders; none expected). R-O39 open (check list); R-O35, R-O36
   partly. Phase 2b is complete with it. `WorkOrderDecoration` is now listed in `docs/00-ground-truth.md` section 7.
 - Outposts Phase 3a (0.64.0-outposts3a, PR #81, CI pending; branch `claude/project-thread-y3grm8`, commit cc30a6a on
-  main 8368bfa, merged with main 6ce7f9d; renumbered to 0.64.0: Capitals PR #77 took 0.60.0, Religion PR #78 0.61.0, Capitals PR #82 0.62.0, Religion PR #83 0.63.0): supply and
+  main 8368bfa, merged with main 636268b; renumbered to 0.64.0: Capitals PR #77 took 0.60.0, Religion PR #78 0.61.0, Capitals PR #82 0.62.0, Religion PR #83 0.63.0): supply and
   isolation; as-built notes in outposts design 8.4 and 15. Roadmap row 3 split into 3a, 3b (effects 10.1 to 10.3 and
   10.5), 3c (window, panel type and icon, map marker, payload GameTest, design 6 step 3) (D-O64); siege objectives (8.1
   rule 3), surrender and abandonment (9.2) belong to 5a. Pure `outpost/Supply` (record `Day(cutOff, changed, starving,
@@ -797,6 +797,14 @@ paths:
   1, spouse 3 (`ICitizenData#getPartner`), coworkers 1 (same `getWorkBuilding` position). Config `religion.conversion`,
   `conversionBase` 0.01, `conversionBorderRadius`, `conversionBorderDecay`; `Town.converts` saved. `ConversionTest` (8),
   GameTest `ConversionGameTests` (batch `colonynations_conversion`, X 289000 Z 50000). D-R37, R-R33..R-R36.
+- Religion Phase 4a (0.63.0-religion4a; religion design section 18): pure `religion/Missions` (rows by government, ethnic
+  never, apostles universalizing only; temple slots; 17 refusals with lang `colonynations.religion.mission.fail.<id>`;
+  mission 5 Influence, 30 days, K_m = 1 - 0.5^n; congregation 20 Influence + 10 emeralds, K_g 0.5, needs 10%; channels
+  join the pull; a missionary out lowers its temple's coverage; AI review once a day when goal weight x free slots > 1
+  within 600 blocks). Saved `ReligionRecord.missions`, `congregations`, `nextId`, `missionsDay`. `ConversionEvent` via
+  `Spread.Veto` (per real citizen, per simulated town and day), `CongregationFoundedEvent`. Config `religion.missions*`,
+  `congregation*`, `missionReviewDays`, `missionRadius`; admin `religion missions|mission|congregation`. `MissionsTest`
+  (10), GameTests `MissionGameTests` (batch `colonynations_mission`, X 292000). D-R38, R-R37..R-R40. Next: 4b.
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through
