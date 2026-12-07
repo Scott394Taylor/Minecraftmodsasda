@@ -105,6 +105,7 @@ public final class NationsService
         OutpostColonies.clear();
         OutpostWalls.clear();
         OutpostWallWorks.clear();
+        OutpostSites.clear();
         com.aexm.colonynations.outpost.Pressure.clear();
         com.aexm.colonynations.religion.Religion.reset();
         com.aexm.colonynations.capital.Capitals.reset();
@@ -304,6 +305,8 @@ public final class NationsService
         // Outposts Phase 2a: wall plans, inside a time budget per tick (design 7.1 to 7.4)
         OutpostWalls.tick(this);
         OutpostWallWorks.tick(this);
+        // Outposts Phase 4: AI site search, inside a time budget per tick (design 11)
+        OutpostSites.tick(this);
         // Capitals Phase 4: capital huts taken down outside the capital, capital colony sent to players (design 6.3, 9.3)
         CapitalHutKeeper.tick(this);
         // Balance of Power: one stage of a pending dawn run, before the clock moves (never on the dawn tick itself)

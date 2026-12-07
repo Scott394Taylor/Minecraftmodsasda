@@ -21,6 +21,8 @@ public final class OutpostRecord
     public long heldSince;
     /** {@code player}, or for AI factions which seat chose it: {@code resource} or {@code defense} (design 11.3). */
     public String purpose;
+    /** Phase 4 (design 11.2, 5.6): the resource that gave an AI resource outpost its R term (ore, stone, wood, food), or null. */
+    public String resource;
     /** Cost distance to the parent at founding (design 3.2), in chunk-cost units. */
     public double distance;
     /** Emeralds paid at founding (design 3.4). */

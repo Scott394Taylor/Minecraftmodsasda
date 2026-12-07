@@ -334,6 +334,37 @@ PR #88 merged (merge ac7874c), CI green, 43 of 43 GameTests.
 - **D-O81 Influence line in cost units.** The influence line is Dmax in cost units (chunks over open land, twice that
   along roads), not a measured radius of the drawn territory. A reading. Design 10.1, 13.
 
+PR #91 merged (merge 6316c5a), CI green, 43 of 43 GameTests (the territory timing GameTest failed once at p95 2302 us
+against its 2184 us limit and passed on the one rerun at 661 us).
+
+## Phase 4 part 1 readings and defaults (ours, flagged)
+
+- **D-O82 Phase 4 split in two.** Part 1: score, search, AI founding and the first hut. Part 2: the soak (expansionist
+  against secluded governments) and the tick cost measured on a real server (GameTest). AI charters (design 11.4 last
+  line, 9.4) move to Phase 5a with the player charter work. A default. Roadmap.
+- **D-O83 Founding roll before the search.** The founding roll (chance) is drawn before the search, not after a site
+  of 0.40 or more is found. The odds of founding per council day are the same, but a faction that fails the roll costs
+  no search time. The roll is seeded per faction and day (deterministic). A default. Design 11.4.
+- **D-O84 Steep chunks count as hills.** A chunk whose terrain rule gives no resource but whose slope is 0.3 blocks per
+  block or more gives ore and stone (the design lists only the mountain and hills rules). A default. Design 11.2.
+- **D-O85 Slope and border sampling.** Slope = height difference in blocks between neighbouring chunk centres / 16 (the
+  cache holds one height per chunk). Foreign territory is sampled every 2 chunks, so B can be under by up to about 1
+  chunk. A default. Design 11.2.
+- **D-O86 Stone gives a miner.** A stone site's first hut is a miner, not a quarry: simulated towns have no quarry
+  building profile. A default. Design 5.6, 11.2.
+- **D-O87 AI outposts need the Territory module.** With territory (03) off there is no terrain cache, so no AI site
+  search and no AI outposts. Player outposts are unaffected. A default. Design 11.6.
+
+## Phase 4 part 2 readings and defaults (ours, flagged)
+
+- **D-O88 Homes need the means of a founding.** `AiSites.homes` requires the parent to hold the materials (30 wood, 20
+  stone) and the food of a founding (`Outposts.food`) besides the settlers. A faction without them is skipped
+  (`skip_no_home`) instead of searching and being refused (`refused_materials`). In the first soak run, 22 of 67
+  searches ended refused_materials. A default. Design 11.6.
+- **D-O89 Equal means in the soak.** In the soak's equal-means run each dawn the capital is topped up to the settlers,
+  materials, food and 3 x the cost of a founding. This is a test choice to isolate the founding decision, not a game
+  rule. Design 11.6.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -501,6 +532,34 @@ PR #88 merged (merge ac7874c), CI green, 43 of 43 GameTests.
   10). Design 13.
 - **R-O51 Bookmark delay and limit.** The bookmark appears up to 10 seconds (200 ticks) after founding an outpost or
   after logging in, and the list holds at most 256 outposts. Design 13.
+- **R-O52 Flat featureless land scores low.** With no resource terrain, no foreign faction within 24 chunks and no
+  relief, the score is about 0.30 x 0 + 0.20 x 0.8 + 0.25 x 0 + 0.25 x 0.3 = 0.24, below 0.40, so AI factions in empty
+  flat country found no outposts. Intended (nothing worth holding), but watch it in the Phase 4 part 2 soak. Design 11.3.
+- **R-O53 Server path untested in game.** The server path (`core/OutpostSites`) has no in-game test yet; it is covered
+  in Phase 4 part 2. Kill switch: `outposts.aiFounding = false`. Design 11.6.
+  2026-12-07, Phase 4 part 2: the server path now has a GameTest
+  (`OutpostSiteGameTests#anAiFactionFindsAndFoundsAnOutpostSite`), first CI run (after the GitHub billing block ended)
+  scored the best forest site 0.390 under minScore 0.40 because the capital's wood need was 0; the test now sets it to
+  0.8. Design 18.
+- **R-O54 Site reports in memory only.** The last 64 reports are not saved, so after a restart
+  `/colonynations outpost sites <faction>` shows nothing until the faction's next council day. Design 11.6.
+- **R-O55 Economies outweigh the founding drive.** In the full-economy soak secluded governments held more
+  outpost-days than expansionist ones (1,054 against 693), because expansionist governments' capitals lacked materials
+  or food more often (`skip_no_home` 65 against 40). Spec 05's "expansionist found more" holds only with equal means
+  (D-O89). The cause per resource was not measured. A balance question, not changed; watch in play. Design 11.6.
+- **R-O56 Soak purposes almost all food.** In the equal-means soak 42 of 43 outposts had the purpose resource:food: river chunks
+  plus food need dominate R on its synthetic terrain. Real terrain is unmeasured. Design 11.2, 11.6.
+- **R-O57 The search's first tick was not sliced (fixed).** CI run 47887681493 (2026-12-07, GameTest
+  `anAiFactionFindsAndFoundsAnOutpostSite`, green, 44 of 44): 154 points scored, the sliced search founded after 22
+  ticks, 5.09 ms in all, worst tick 1.591 ms against the 200 us slice budget (limit in the test 2 ms x runner speed,
+  calibration 1473 us, x 1.00). The next run, on commit 3996dd1, failed the same check: worst tick 3.086 ms against a
+  2.272 ms limit. The first tick also ran `start()` (gate, homes, needs and the foreign-territory scan every 2 chunks
+  around each home) in one piece. Fix: `AiSites.ContextBuilder` builds the context one row of the scan at a time and
+  checks the clock after each row; `core/OutpostSites` runs the builder and then the search in the same 200 us slices,
+  so `start()` now does only the gate, the roll and the builder's constructor (rings, homes, roads). The soak slices
+  the same way. Measured in the pure soak (this sandbox, one run): the first search of a cold JVM still has slices of
+  about 2.6 ms (754 us of it the builder's constructor, the rest first-time class loading and compiling); after
+  that, worst slice 0.39 ms in the second soak run. The GameTest result for the fix is in the PR's CI. Design 11.6.
 
 ## `UNVERIFIED` items
 
