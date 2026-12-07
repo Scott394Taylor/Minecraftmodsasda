@@ -1,0 +1,502 @@
+package com.aexm.colonynations.capital;
+
+import com.aexm.colonynations.TestContent;
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.faction.FactionRank;
+import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.government.GovState;
+import com.aexm.colonynations.nation.Founding;
+import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.nation.NationKind;
+import com.aexm.colonynations.outpost.OutpostRecord;
+import com.aexm.colonynations.outpost.Outposts;
+import com.aexm.colonynations.persist.WorldState;
+import com.aexm.colonynations.persist.WorldStateJson;
+import com.aexm.colonynations.settlement.BuildingRecord;
+import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.settlement.SettlementTier;
+import com.aexm.colonynations.worldgen.SitePlanner;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Capitals (spec 08) Phase 1, pure rules (docs/capitals/design.md sections 2 to 5 and 14): the transfer order with every
+ * tie step and outposts last, the founding invariant, the shock bands, the selection window, loss causes, the record's
+ * save and the growth bonus.
+ */
+class CapitalsTest
+{
+    private static final String DIM = "minecraft:overworld";
+
+    @AfterEach
+    void reset()
+    {
+        Capitals.reset();
+        Outposts.settings = Outposts.Settings.defaults();
+    }
+
+    private static Content content()
+    {
+        return TestContent.get();
+    }
+
+    private static Nation faction(final WorldState st, final String id, final NationKind kind, final String government)
+    {
+        final Nation n = new Nation();
+        n.id = id;
+        n.name = id;
+        n.kind = kind;
+        n.culture = content().cultures.keySet().iterator().next();
+        n.government = government;
+        n.gov = new GovState();
+        st.nations.put(id, n);
+        return n;
+    }
+
+    private static Settlement town(final WorldState st, final Nation n, final String id, final int cx, final int cz, final SettlementTier tier,
+                                   final int people, final double connectivity)
+    {
+        final Settlement s = new Settlement();
+        s.id = id;
+        s.name = id;
+        s.nation = n.id;
+        s.dimension = DIM;
+        s.x = cx * 16 + 8;
+        s.z = cz * 16 + 8;
+        s.tier = tier;
+        s.state = SettlementState.ABSTRACT;
+        s.population = people;
+        s.connectivity = connectivity;
+        s.buildings.add(new BuildingRecord("townhall", 2));
+        st.settlements.put(id, s);
+        n.settlements.add(id);
+        if (n.capital == null)
+        {
+            n.capital = id;
+        }
+        return s;
+    }
+
+    private static Settlement outpost(final WorldState st, final Nation n, final String id, final int cx, final int cz)
+    {
+        final Settlement s = town(st, n, id, cx, cz, SettlementTier.HAMLET, 3, -1);
+        s.kind = Outposts.KIND;
+        s.role = Outposts.ROLE;
+        st.outposts.put(id, new OutpostRecord());
+        return s;
+    }
+
+    // ------------------------------------------------------------------------------------------------ design 4.3
+
+    /** Design 4.3's worked example: D (City) wins on tier; then C beats B on connectivity; outpost E only at the end. */
+    @Test
+    void transferOrderIsTierPopulationConnectivityThenOutposts()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "cnf", NationKind.AI, "monarchy");
+        final Settlement a = town(st, n, "cna", 0, 0, SettlementTier.CITY, 60, 100);
+        final Settlement b = town(st, n, "cnb", 10, 0, SettlementTier.TOWN, 30, 62);
+        final Settlement c = town(st, n, "cnc", 30, 0, SettlementTier.TOWN, 30, 71);
+        final Settlement d = town(st, n, "cnd", 50, 0, SettlementTier.CITY, 12, 40);
+        final Settlement e = outpost(st, n, "cne", 1, 0);
+        e.tier = SettlementTier.CITY; // ranks above all on tier, but is an outpost
+        e.population = 99;
+        assertSame(d, Factions.nextCapital(st, n, a), "step 1: City beats Town despite 12 people");
+        d.state = SettlementState.RUIN;
+        assertSame(c, Factions.nextCapital(st, n, a), "step 3: same tier and population, connectivity 71 > 62");
+        c.state = SettlementState.RUIN;
+        assertSame(b, Factions.nextCapital(st, n, a));
+        b.state = SettlementState.RUIN;
+        assertSame(e, Factions.nextCapital(st, n, a), "an outpost only when no full settlement remains");
+        e.state = SettlementState.RUIN;
+        assertNull(Factions.nextCapital(st, n, a));
+    }
+
+    @Test
+    void populationDecidesBeforeConnectivityAndUnmeasuredConnectivityRanksLowest()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "cnf", NationKind.AI, "monarchy");
+        final Settlement a = town(st, n, "cna", 0, 0, SettlementTier.TOWN, 40, 100);
+        final Settlement b = town(st, n, "cnb", 10, 0, SettlementTier.TOWN, 31, 10);
+        final Settlement c = town(st, n, "cnc", 5, 0, SettlementTier.TOWN, 30, 99);
+        assertSame(b, Factions.nextCapital(st, n, a), "step 2 before step 3");
+        b.population = 30;
+        b.connectivity = -1; // never measured
+        assertSame(c, Factions.nextCapital(st, n, a));
+    }
+
+    /** Step 4 runs only among candidates tied on steps 1-3; the hook's path cost wins over the straight distance. */
+    @Test
+    void costDistanceDecidesOnlyAmongTiedCandidates()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "cnf", NationKind.AI, "monarchy");
+        final Settlement a = town(st, n, "cna", 0, 0, SettlementTier.TOWN, 40, 100);
+        final Settlement near = town(st, n, "cnn", 5, 0, SettlementTier.TOWN, 30, 50);
+        final Settlement far = town(st, n, "cnz", 20, 0, SettlementTier.TOWN, 30, 50);
+        final Settlement small = town(st, n, "cns", 1, 0, SettlementTier.VILLAGE, 30, 50);
+        assertSame(near, Factions.nextCapital(st, n, a), "no hook: straight chunks, nearer wins");
+        final AtomicInteger calls = new AtomicInteger();
+        // A river between: the near one costs 40, the far one 25 by the path.
+        Capitals.costDistance = (from, to) -> {
+            calls.incrementAndGet();
+            assertSame(a, from);
+            return to == near ? 40 : to == far ? 25 : -1;
+        };
+        assertSame(far, Factions.nextCapital(st, n, a), "the cheaper path wins");
+        assertEquals(2, calls.get(), "cost computed only for the two tied Towns, never for the Village " + small.id);
+        Capitals.costDistance = (from, to) -> to == near ? Double.POSITIVE_INFINITY : 30;
+        // near: no path known -> straight 5 chunks x minCost 1 = 5 < 30
+        assertSame(near, Factions.nextCapital(st, n, a), "unknown path falls back to straight chunks x minCost");
+        Capitals.costDistance = (from, to) -> 7;
+        assertSame(near, Factions.nextCapital(st, n, a), "equal cost: the older settlement, then id");
+        far.foundedDay = -1;
+        assertSame(far, Factions.nextCapital(st, n, a));
+    }
+
+    @Test
+    void straightFallbackUsesTheCheapestTerrainCost()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "cnf", NationKind.AI, "monarchy");
+        final Settlement a = town(st, n, "cna", 0, 0, SettlementTier.TOWN, 40, 100);
+        final Settlement b = town(st, n, "cnb", 3, 4, SettlementTier.TOWN, 40, 100);
+        assertEquals(5.0, Capitals.distance(a, b), 1e-9);
+        Capitals.minCost = 0.5;
+        assertEquals(2.5, Capitals.distance(a, b), 1e-9);
+        b.dimension = "minecraft:the_nether";
+        assertEquals(Double.POSITIVE_INFINITY, Capitals.distance(a, b));
+        assertEquals(Double.POSITIVE_INFINITY, Capitals.distance(null, b));
+    }
+
+    // ------------------------------------------------------------------------------------------------ design 3.1
+
+    /** Design 3.1's worked example: a Town that joins a Village capital (8 people, 11 buildings) starts equal to it. */
+    @Test
+    void aJoinerNeverStartsAboveItsCapital()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "cnf", NationKind.AI, "monarchy");
+        final Settlement cap = town(st, n, "cna", 0, 0, SettlementTier.VILLAGE, 0, -1);
+        Founding.applyTemplate(cap, content(), SettlementTier.VILLAGE);
+        assertEquals(8, cap.population);
+        assertEquals(11, cap.buildings.size());
+        final Settlement j = new Settlement();
+        j.id = "cnj";
+        Founding.applyTemplate(j, content(), SettlementTier.TOWN);
+        assertEquals(18, j.population);
+        assertTrue(Capitals.clampJoiner(j, cap, content()));
+        assertEquals(SettlementTier.VILLAGE, j.tier);
+        assertEquals(8, j.population);
+        assertEquals(11, j.buildings.size());
+        assertEquals("townhall", j.buildings.get(0).type);
+        final Settlement h = new Settlement();
+        h.id = "cnh";
+        Founding.applyTemplate(h, content(), SettlementTier.HAMLET);
+        assertFalse(Capitals.clampJoiner(h, cap, content()), "a Hamlet joiner stays a Hamlet");
+        assertEquals(3, h.population);
+        assertEquals(6, h.buildings.size());
+        cap.population = 2; // the capital lost people since it was founded
+        assertTrue(Capitals.clampJoiner(h, cap, content()));
+        assertEquals(2, h.population, "population capped even at the same tier (ties allowed, never above)");
+    }
+
+    /**
+     * Design 3.1 through {@code Founding.found}: with every roll a Town and every site joining, no joiner starts above its
+     * Hamlet capital; with the module off, joiners out-tier it (today's behaviour, GT 10).
+     */
+    @Test
+    void foundingKeepsTheCapitalTheLargestSettlement()
+    {
+        final Content c = content();
+        final Founding.Settings hamlets = new Founding.Settings(0.0, 3000, 8, 0.0, 0.0, 3500);
+        final Founding.Settings towns = new Founding.Settings(1.0, 3000, 8, 0.0, 1.0, 3500);
+        for (final boolean on : new boolean[] {true, false})
+        {
+            Capitals.settings = Capitals.Settings.defaults().withEnabled(on);
+            int joined = 0;
+            int above = 0;
+            for (long roll = 1; roll <= 60; roll++)
+            {
+                final WorldState state = new WorldState();
+                final Settlement cap = Founding.found(state, c, new SitePlanner.Site(0, 0, 0, 0, 777L), DIM, 64, Set.of("c:is_plains"), hamlets);
+                assertNotNull(cap);
+                assertEquals(SettlementTier.HAMLET, cap.tier);
+                final Settlement j = Founding.found(state, c, new SitePlanner.Site(1, 0, 600, 0, roll * 7919L), DIM, 64, Set.of("c:is_plains"), towns);
+                if (j == null || !j.nation.equals(cap.nation))
+                {
+                    continue;
+                }
+                joined++;
+                if (j.tier.ordinal() > cap.tier.ordinal() || j.population > cap.population || j.buildings.size() > cap.buildings.size())
+                {
+                    above++;
+                }
+            }
+            assertTrue(joined >= 5, "some sites joined: " + joined);
+            if (on)
+            {
+                assertEquals(0, above, "no joiner above its capital");
+            }
+            else
+            {
+                assertEquals(joined, above, "module off: every Town joiner out-tiers the Hamlet capital");
+            }
+        }
+    }
+
+    @Test
+    void aTierWithoutATemplateTakesTheNearestLowerOne()
+    {
+        final Settlement s = new Settlement();
+        s.id = "cnx";
+        Founding.applyTemplate(s, content(), SettlementTier.CITY);
+        assertEquals(SettlementTier.CITY, s.tier);
+        assertEquals(18, s.population, "the town template, not the hamlet one");
+        assertEquals(21, s.buildings.size());
+    }
+
+    // ------------------------------------------------------------------------------------------------ design 4.2, 4.4
+
+    /** Design 4.4's worked example: Sapa Empire (severe) L70 S60 -> 40, 40; Jarldom (low) -> 62.5, 55. */
+    @Test
+    void theShockFollowsTheGovernmentsBand()
+    {
+        assertEquals("severe", Capitals.band(content(), faction(new WorldState(), "x", NationKind.AI, "sapa_empire")));
+        assertEquals("low", Capitals.band(content(), faction(new WorldState(), "x", NationKind.AI, "jarldom")));
+        assertEquals("high", Capitals.band(content(), faction(new WorldState(), "x", NationKind.AI, "sultanate")));
+        assertEquals("normal", Capitals.band(content(), faction(new WorldState(), "x", NationKind.AI, null)));
+        for (final String[] gov : new String[][] {{"sapa_empire", "40.0", "40.0"}, {"jarldom", "62.5", "55.0"}, {"monarchy", "47.5", "45.0"}})
+        {
+            final WorldState st = new WorldState();
+            final Nation n = faction(st, "cnf", NationKind.AI, gov[0]);
+            n.gov.legitimacy = 70;
+            n.gov.stability = 60;
+            final Settlement a = town(st, n, "cna", 0, 0, SettlementTier.TOWN, 20, 100);
+            final Settlement b = town(st, n, "cnb", 5, 0, SettlementTier.VILLAGE, 10, 50);
+            a.state = SettlementState.RUIN;
+            final List<Factions.Change> ch = Factions.checkCapitals(st, 10);
+            assertEquals(1, ch.size());
+            final Capitals.Transfer t = Capitals.transferred(st, content(), n, "cna", "cnb", 10, Capitals.settings);
+            assertEquals(Capitals.ABANDONED, t.cause());
+            assertEquals(Double.parseDouble(gov[1]), n.gov.legitimacy, 1e-9, gov[0]);
+            assertEquals(Double.parseDouble(gov[2]), n.gov.stability, 1e-9, gov[0]);
+            assertFalse(t.succession(), "a ruin: the leader moves");
+            assertEquals(b.id, n.capital);
+            final CapitalRecord r = st.capitals.get(n.id);
+            assertEquals("cnb", r.settlement);
+            assertEquals(10, r.designatedDay);
+            assertEquals(Capitals.ABANDONED, r.history.get(r.history.size() - 2).cause);
+            assertEquals(Capitals.TRANSFERRED, r.last().cause);
+            assertEquals(130, r.discountUntil, "rebuild discount 120 days");
+            assertEquals(3, r.discountLeft);
+        }
+    }
+
+    @Test
+    void lossCausesAndTheCapturedLeader()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "cnf", NationKind.AI, "monarchy");
+        final Nation other = faction(st, "cno", NationKind.AI, "polis");
+        final Nation player = faction(st, "cnp", NationKind.PLAYER, null);
+        player.members.put("u1", FactionRank.SOVEREIGN);
+        final Settlement a = town(st, n, "cna", 0, 0, SettlementTier.TOWN, 20, 100);
+        town(st, n, "cnb", 5, 0, SettlementTier.VILLAGE, 10, 50);
+        assertEquals(Capitals.TRANSFERRED, Capitals.lossOf(st, n, "cna").cause(), "still held: not a loss");
+        a.nation = other.id;
+        assertEquals(new Capitals.Loss(Capitals.CAPTURED, "cno"), Capitals.lossOf(st, n, "cna"));
+        final Capitals.Transfer t = Capitals.transferred(st, content(), n, "cna", "cnb", 3, Capitals.settings);
+        assertTrue(t.succession(), "an AI capital captured: the leader is taken, succession runs");
+        assertEquals("cno", st.capitals.get(n.id).history.get(st.capitals.get(n.id).history.size() - 2).by);
+        a.nation = player.id;
+        a.ownerUuid = "u1";
+        assertEquals(Capitals.LEFT, Capitals.lossOf(st, n, "cna").cause(), "its owner took it into their own faction");
+        a.ownerUuid = "u2";
+        assertEquals(new Capitals.Loss(Capitals.CAPTURED, "cnp"), Capitals.lossOf(st, n, "cna"), "owner not in the holder");
+        player.members.put("u2", FactionRank.MEMBER);
+        assertEquals(Capitals.LEFT, Capitals.lossOf(st, n, "cna").cause(), "its owner joined that faction as a member");
+        a.state = SettlementState.RUIN;
+        assertEquals(Capitals.ABANDONED, Capitals.lossOf(st, n, "cna").cause());
+        st.settlements.remove("cna");
+        assertEquals(Capitals.DESTROYED, Capitals.lossOf(st, n, "cna").cause());
+        Capitals.settings = Capitals.Settings.defaults().withEnabled(false);
+        n.gov.legitimacy = 50;
+        final Capitals.Transfer off = Capitals.transferred(st, content(), n, "cna", "cnb", 4, Capitals.settings);
+        assertEquals(0, off.legitimacy());
+        assertEquals(50, n.gov.legitimacy, "module off: no shock");
+        assertFalse(off.succession());
+    }
+
+    // ------------------------------------------------------------------------------------------------ design 3.2
+
+    @Test
+    void theSelectionWindowAllowsOneChangeThenTheCapitalIsFixed()
+    {
+        final WorldState st = new WorldState();
+        st.day = 100;
+        final Nation n = faction(st, "cnp", NationKind.PLAYER, null);
+        n.members.put("u1", FactionRank.SOVEREIGN);
+        n.members.put("u2", FactionRank.MEMBER);
+        final Settlement p1 = town(st, n, "cn1", 0, 0, SettlementTier.HAMLET, 5, -1);
+        final Settlement p2 = town(st, n, "cn2", 10, 0, SettlementTier.HAMLET, 5, -1);
+        final Settlement p3 = town(st, n, "cn3", 20, 0, SettlementTier.HAMLET, 5, -1);
+        final Settlement p4 = outpost(st, n, "cn4", 2, 0);
+        for (final Settlement s : List.of(p1, p2, p4))
+        {
+            s.ownerUuid = "u1";
+        }
+        p3.ownerUuid = "u2";
+        final CapitalRecord r = Capitals.ensure(st, n, 100);
+        assertTrue(r.open());
+        assertEquals(1, r.changesLeft);
+        final Capitals.Settings set = Capitals.settings;
+        assertEquals(Capitals.Select.NOT_SOVEREIGN, Capitals.select(st, n, "u2", p3, 101, set));
+        assertEquals(Capitals.Select.NOT_OWN, Capitals.select(st, n, "u1", p3, 101, set), "another member's settlement");
+        assertEquals(Capitals.Select.OUTPOST, Capitals.select(st, n, "u1", p4, 101, set));
+        assertEquals(Capitals.Select.ALREADY_CAPITAL, Capitals.select(st, n, "u1", p1, 101, set));
+        assertEquals(Capitals.Select.UNKNOWN_SETTLEMENT, Capitals.select(st, n, "u1", null, 101, set));
+        assertEquals("cn1", n.capital, "refusals change nothing");
+        assertEquals(Capitals.Select.OK, Capitals.select(st, n, "u1", p2, 101, set));
+        assertEquals("cn2", n.capital);
+        assertFalse(r.open());
+        assertEquals(0, r.changesLeft);
+        assertEquals(Capitals.SELECTED, r.last().cause);
+        assertEquals(Capitals.Select.CLOSED, Capitals.select(st, n, "u1", p1, 102, set), "a second change is refused");
+        assertEquals(Capitals.Select.CLOSED, Capitals.confirm(st, n, "u1", 102, set));
+
+        // A second faction: confirmed by its Sovereign; a third: the window closes after selectionDays.
+        final Nation m = faction(st, "cnq", NationKind.PLAYER, null);
+        m.members.put("u3", FactionRank.SOVEREIGN);
+        final Settlement q1 = town(st, m, "cn5", 40, 0, SettlementTier.HAMLET, 5, -1);
+        final Settlement q2 = town(st, m, "cn6", 50, 0, SettlementTier.HAMLET, 5, -1);
+        q1.ownerUuid = "u3";
+        q2.ownerUuid = "u3";
+        Capitals.ensure(st, m, 100);
+        assertEquals(Capitals.Select.OK, Capitals.confirm(st, m, "u3", 101, set));
+        assertEquals(Capitals.Select.CLOSED, Capitals.select(st, m, "u3", q2, 101, set));
+        final Nation k = faction(st, "cnk", NationKind.PLAYER, null);
+        k.members.put("u4", FactionRank.SOVEREIGN);
+        final Settlement k1 = town(st, k, "cn7", 60, 0, SettlementTier.HAMLET, 5, -1);
+        final Settlement k2 = town(st, k, "cn8", 70, 0, SettlementTier.HAMLET, 5, -1);
+        k1.ownerUuid = "u4";
+        k2.ownerUuid = "u4";
+        final CapitalRecord kr = Capitals.ensure(st, k, 100);
+        Capitals.refresh(st, 129, set);
+        assertTrue(kr.open(), "29 days: still open");
+        Capitals.refresh(st, 130, set);
+        assertFalse(kr.open(), "30 days: closed");
+        assertEquals(Capitals.Select.CLOSED, Capitals.select(st, k, "u4", k2, 130, set));
+        final Nation ai = faction(st, "cna", NationKind.AI, "monarchy");
+        town(st, ai, "cn9", 80, 0, SettlementTier.HAMLET, 5, -1);
+        assertFalse(Capitals.ensure(st, ai, 100).open(), "AI capitals are always confirmed");
+        assertEquals(Capitals.Select.AI_FACTION, Capitals.select(st, ai, "u1", null, 100, set));
+        assertEquals(Capitals.Select.DISABLED, Capitals.select(st, n, "u1", p1, 100, set.withEnabled(false)));
+    }
+
+    @Test
+    void anAdminSetsAnyStandingSettlement()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "cnf", NationKind.AI, "monarchy");
+        final Settlement a = town(st, n, "cna", 0, 0, SettlementTier.TOWN, 20, 100);
+        final Settlement b = town(st, n, "cnb", 5, 0, SettlementTier.HAMLET, 3, 50);
+        assertFalse(Capitals.set(st, n, a, 1), "already the capital");
+        assertTrue(Capitals.set(st, n, b, 1));
+        assertEquals("cnb", n.capital);
+        assertEquals(Capitals.ADMIN, st.capitals.get(n.id).last().cause);
+        b.state = SettlementState.RUIN;
+        assertFalse(Capitals.set(st, n, b, 2));
+    }
+
+    // ------------------------------------------------------------------------------------------------ design 2, 5
+
+    @Test
+    void recordsAreRebuiltFollowTheNationAndSurviveASaveAndLoad()
+    {
+        final WorldState st = new WorldState();
+        st.day = 5;
+        final Nation n = faction(st, "cnf", NationKind.AI, "monarchy");
+        n.foundedDay = 2;
+        town(st, n, "cna", 0, 0, SettlementTier.TOWN, 20, 100);
+        town(st, n, "cnb", 5, 0, SettlementTier.HAMLET, 3, 50);
+        Capitals.Refresh r = Capitals.refresh(st, 5, Capitals.settings);
+        assertEquals(List.of("cnf"), r.created());
+        final CapitalRecord rec = st.capitals.get("cnf");
+        assertEquals("cna", rec.settlement);
+        assertEquals(2, rec.designatedDay);
+        assertEquals(Capitals.FOUNDED, rec.last().cause);
+        n.capital = "cnb"; // changed by code that did not report it
+        r = Capitals.refresh(st, 6, Capitals.settings);
+        assertEquals(List.of("cnf"), r.mismatched());
+        assertEquals("cnb", rec.settlement);
+        assertEquals(Capitals.TRANSFERRED, rec.last().cause);
+        final List<String> warnings = new ArrayList<>();
+        final WorldState back = WorldStateJson.read(WorldStateJson.write(st), warnings::add);
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals(WorldStateJson.write(st), WorldStateJson.write(back));
+        assertEquals(2, back.capitals.get("cnf").history.size());
+        // An older save (no "capitals") loads with an empty map; a broken record is repaired.
+        final com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString(WorldStateJson.write(st)).getAsJsonObject();
+        json.remove("capitals");
+        assertTrue(WorldStateJson.read(json.toString(), warnings::add).capitals.isEmpty());
+        final CapitalRecord bad = new CapitalRecord();
+        bad.selection = "maybe";
+        bad.history = null;
+        bad.changesLeft = -3;
+        bad.repair();
+        assertEquals(Capitals.CONFIRMED, bad.selection);
+        assertNotNull(bad.history);
+        assertEquals(0, bad.changesLeft);
+        st.nations.remove("cnf");
+        Capitals.refresh(st, 7, Capitals.settings);
+        assertFalse(st.capitals.containsKey("cnf"), "records of factions gone from the save are dropped");
+    }
+
+    @Test
+    void theCapitalGrowsFaster()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "cnf", NationKind.AI, "monarchy");
+        final Settlement a = town(st, n, "cna", 0, 0, SettlementTier.TOWN, 20, 100);
+        final Settlement b = town(st, n, "cnb", 5, 0, SettlementTier.TOWN, 20, 100);
+        assertEquals(1.25, Capitals.growthFactor(n, a, Capitals.settings));
+        assertEquals(1.0, Capitals.growthFactor(n, b, Capitals.settings));
+        assertEquals(1.0, Capitals.growthFactor(n, a, Capitals.settings.withEnabled(false)));
+        final Settlement o = outpost(st, n, "cno", 1, 0);
+        n.capital = o.id;
+        assertEquals(1.0, Capitals.growthFactor(n, o, Capitals.settings), "an outpost capital stays an outpost (R-C24)");
+        n.capital = a.id;
+        // Design 5.1's worked example: a capital that would grow by 0.4 people today grows by 0.5.
+        assertEquals(0.5, 0.4 * Capitals.growthFactor(n, a, Capitals.settings), 1e-12);
+    }
+
+    @Test
+    void playerSettlementsTakeTheTierTheirColonyHas()
+    {
+        final Settlement s = new Settlement();
+        s.id = "cnp";
+        s.tier = SettlementTier.HAMLET;
+        s.population = 26;
+        for (int i = 0; i < 12; i++)
+        {
+            s.buildings.add(new BuildingRecord(i == 0 ? "townhall" : "residence", i == 0 ? 3 : 1));
+        }
+        assertEquals(SettlementTier.TOWN, Capitals.playerTier(s));
+        final Settlement t = new Settlement();
+        t.id = "cnq";
+        t.tier = SettlementTier.HAMLET;
+        t.population = 24;
+        t.buildings.addAll(s.buildings);
+        assertEquals(SettlementTier.VILLAGE, Capitals.playerTier(t), "below the Town minimum of 25");
+    }
+}

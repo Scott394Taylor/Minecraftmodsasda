@@ -225,6 +225,8 @@ public final class SiteWatcher
         service.markDirty();
         ColonyNations.LOGGER.debug("[colonynations] planned {} ({}) at {} {} in {}", s.name, s.tier.id(), s.x, s.z, dim);
         NeoForge.EVENT_BUS.post(new SettlementPlannedEvent(s.id, s.nation, dim, s.x, s.z));
+        // Capitals (spec 08, docs/capitals/design.md 3.1): a new faction's first settlement is its capital.
+        com.aexm.colonynations.core.CapitalService.afterFounding(service, s);
     }
 
     static long dist2(final BlockPos a, final int x, final int z)

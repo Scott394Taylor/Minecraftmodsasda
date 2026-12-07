@@ -66,6 +66,8 @@ public final class NationsService
     private final TickStats stats = new TickStats();
     private long ticks;
     private boolean coloniesSynced;
+    /** Capitals (spec 08): the cost hook and records were set up for this world. */
+    private boolean capitalsStarted;
     private int errors;
 
     private NationsService(final MinecraftServer server)
@@ -102,6 +104,7 @@ public final class NationsService
         com.aexm.colonynations.economy.EconomySettings.reset();
         OutpostColonies.clear();
         com.aexm.colonynations.religion.Religion.reset();
+        com.aexm.colonynations.capital.Capitals.reset();
         if (s != null)
         {
             s.territory.close();
@@ -280,6 +283,13 @@ public final class NationsService
         // Emerald Economy (spec 06): the config's settings for the ledger and bankruptcy
         EconomyService.applySettings();
         ReligionService.applySettings();
+        // Capitals (spec 08): the config's settings, and once per world the cost hook and the capital records
+        CapitalService.applySettings();
+        if (!capitalsStarted)
+        {
+            capitalsStarted = true;
+            CapitalService.start(this);
+        }
         // Outposts Phase 1b: real outpost colonies held to their hut and population caps (design 5.2, 5.3, 6)
         OutpostColonies.tick(this);
         // Balance of Power: one stage of a pending dawn run, before the clock moves (never on the dawn tick itself)
@@ -398,6 +408,9 @@ public final class NationsService
         trade.onNewDay(state.day);
         projects.onNewDay(state.day);
         events.onNewDay(state.day);
+        // Capitals (spec 08, docs/capitals/design.md 4.3): player settlements read from their colonies and the capital
+        // records refreshed, before the faction day checks capitals.
+        CapitalService.beforeFactionDay(this);
         factions.onNewDay(state.day);
         governments.onNewDay(state.day);
         // Religion (spec 07, docs/religion/design.md section 10.1): after the government day, before the Balance of Power.

@@ -63,5 +63,10 @@
   "captiveExits": [
     "ransom",
     "exchange"
-  ]
+  ],
+  "capitalLoss": {
+    "band": "low",
+    "basis": "basis-capitals-shock C74",
+    "fit": "game_reading"
+  }
 }

@@ -217,6 +217,9 @@ public final class WorldStateJson
         com.aexm.colonynations.outpost.Outposts.refresh(s);
         if (s.religion == null) s.religion = d.religion;
         s.religion.repair();
+        if (s.capitals == null) s.capitals = d.capitals;
+        s.capitals.values().removeIf(java.util.Objects::isNull);
+        s.capitals.values().forEach(com.aexm.colonynations.capital.CapitalRecord::repair);
         return s;
     }
 }
