@@ -20,7 +20,7 @@ import java.util.function.Consumer;
  * projects, trade_goods, name_lists, building_profiles, settlement_templates, encounters, government_traits, leader_traits,
  * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
  * government_events, terrain_costs, expansion_drive, bop_weights, threat_coefficients, trait_modifiers, strategy_weights,
- * outpost_rules, outpost_buildings, traditions, wall_styles, customs, core_buildings, core_unlocks.
+ * outpost_rules, outpost_buildings, traditions, wall_styles, customs, core_buildings, core_unlocks, exchange_modes, valuations, price_rules.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -31,7 +31,8 @@ public final class Content
         "leader_traits", "climates", "settlement_roles", "goals", "goal_interactions", "policies", "leader_lines", "casus_belli", "war_goals", "peace_terms",
         "government_events", "terrain_costs", "expansion_drive", "bop_weights", "threat_coefficients",
         "trait_modifiers", "strategy_weights", "outpost_rules", "outpost_buildings", "traditions", "wall_styles", "customs",
-        "core_buildings", "core_unlocks");
+        "core_buildings", "core_unlocks",
+        "exchange_modes", "valuations", "price_rules");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -88,6 +89,12 @@ public final class Content
     /** Capitals Phase 5: the core buildings and the unlocks per government (docs/capitals/design.md 7.2, 7.3). */
     public final Map<String, CoreBuildingDef> coreBuildings;
     public final Map<String, CoreUnlockDef> coreUnlocks;
+    /** Emerald Economy (spec 06): exchange modes by government id (docs/economy/design.md 7.1). */
+    public final Map<String, ExchangeModeDef> exchangeModes;
+    /** Emerald Economy: the shared valuation table, files merged in id order (design 8.1). */
+    public final Map<String, ValuationDef> valuations;
+    /** Emerald Economy: price and barter rules by id ({@code default}, {@code controlled}; design 8.2, 9.1). */
+    public final Map<String, PriceRulesDef> priceRules;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -131,6 +138,9 @@ public final class Content
         customs = Collections.unmodifiableMap(b.customs);
         coreBuildings = Collections.unmodifiableMap(b.coreBuildings);
         coreUnlocks = Collections.unmodifiableMap(b.coreUnlocks);
+        exchangeModes = Collections.unmodifiableMap(b.exchangeModes);
+        valuations = Collections.unmodifiableMap(b.valuations);
+        priceRules = Collections.unmodifiableMap(b.priceRules);
         problems = List.copyOf(b.problems);
     }
 
@@ -254,6 +264,9 @@ public final class Content
         final Map<String, CustomDef> customs = new LinkedHashMap<>();
         final Map<String, CoreBuildingDef> coreBuildings = new LinkedHashMap<>();
         final Map<String, CoreUnlockDef> coreUnlocks = new LinkedHashMap<>();
+        final Map<String, ExchangeModeDef> exchangeModes = new LinkedHashMap<>();
+        final Map<String, ValuationDef> valuations = new java.util.TreeMap<>();
+        final Map<String, PriceRulesDef> priceRules = new LinkedHashMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -394,6 +407,18 @@ public final class Content
                         d.repair();
                     });
                     case "core_unlocks" -> put(coreUnlocks, id, GSON.fromJson(json, CoreUnlockDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "exchange_modes" -> put(exchangeModes, id, GSON.fromJson(json, ExchangeModeDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "valuations" -> put(valuations, id, GSON.fromJson(json, ValuationDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "price_rules" -> put(priceRules, id, GSON.fromJson(json, PriceRulesDef.class), d -> {
                         d.id = id;
                         d.repair();
                     });

@@ -33,6 +33,7 @@ FOLDERS = {
     "wall_styles": "wall_style",
     "customs": "custom",
     "core_buildings": "core_building", "core_unlocks": "core_unlocks",
+    "exchange_modes": "exchange_mode", "valuations": "valuation", "price_rules": "price_rules",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -667,6 +668,56 @@ def scripture_like(text):
     return None
 
 
+def economy_checks(mod_dir, data, lang, need):
+    """Emerald Economy Phase 2a (spec 06; docs/economy/design.md 7.1, 8.1): every government has an exchange mode;
+    every cited field names sources of Historical Basis section 19 (anchor basis-economy) that the government's own rows
+    of that section cite, or says UNVERIFIED; the valuation table agrees with the trade goods' base prices and names a
+    known reference item per resource; mode names and default price rules exist."""
+    path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
+    text = open(path, encoding="utf-8").read()
+    mark = '<a id="basis-economy"></a>'
+    need(mark in text, "economy: Historical Basis section 19 (basis-economy) not found")
+    section = text.split(mark, 1)[1].split("\n<a id=", 1)[0] if mark in text else ""
+    sources = set(re.findall(r"^- (X\d+) ", section, re.M))
+    for gov in data["governments"]:
+        need(gov in data["exchange_modes"], f"exchange_modes: government {gov} has no mode")
+    for gid, m in data["exchange_modes"].items():
+        where = f"exchange_modes {gid}"
+        need(gid in data["governments"], f"{where}: unknown government")
+        need(f"colonynations.economy.mode.{m['mode']}" in lang, f"{where}: no lang name for mode {m['mode']}")
+        rows = [ln for ln in section.split("\n") if ln.startswith(f"| {gid} |")]
+        need(len(rows) >= 3, f"{where}: section 19 has {len(rows)} rows for it, expected 3 (mode, mint, practices)")
+        cited = " ".join(rows)
+        for field, b in m["basis"].items():
+            if b == "UNVERIFIED":
+                continue
+            for one in b.split(" ")[1:]:
+                if one.startswith("X"):
+                    need(one in sources, f"{where} {field}: {one} is not in section 19's source list")
+                need(re.search(rf"\b{one}\b", cited), f"{where} {field}: section 19's rows for {gid} do not cite {one}")
+        if m["mode"] in ("coin",):
+            need(all(v == 1 for v in m["coinShare"].values()), f"{where}: a coin mode runs fully in coin")
+        if m["mode"] in ("barter", "rations", "redistribution"):
+            need(all(v == 0 for v in m["coinShare"].values()), f"{where}: a {m['mode']} mode has no coin share")
+        if m["mode"] == "mixed":
+            shares = [m["coinShare"][t] for t in ("hamlet", "village", "town", "city")]
+            need(shares == sorted(shares) and 0 < shares[0] and shares[-1] < 1, f"{where}: mixed shares must rise by tier inside (0, 1)")
+        need(not m.get("localBarter") or m["mode"] == "rations", f"{where}: localBarter only with rations")
+        need(not m["mint"] or m["mode"] in ("coin", "mixed"), f"{where}: a mint needs a coin or mixed mode")
+    goods = {g["item"]: g["basePrice"] for g in data["trade_goods"].values()}
+    for vid, v in data["valuations"].items():
+        for item, price in v.get("items", {}).items():
+            if item in goods:
+                need(abs(goods[item] - price) < 1e-9, f"valuations {vid}: {item} is {price}, its trade good says {goods[item]}")
+        need(v.get("items", {}).get("minecraft:emerald", 1.0) == 1.0, f"valuations {vid}: an emerald is worth 1")
+        for res, item in v.get("resources", {}).items():
+            need(item in v.get("items", {}) or item in goods, f"valuations {vid}: reference item {item} for {res} has no value")
+    need("default" in data["valuations"], "valuations: no default.json")
+    need("default" in data["price_rules"], "price_rules: no default.json")
+    for rid, r in data["price_rules"].items():
+        need(r.get("floor", 0.5) <= r.get("ceiling", 2.0), f"price_rules {rid}: floor above ceiling")
+
+
 def religion_checks(mod_dir, data, lang, need):
     """Religion (spec 07; docs/religion/design.md sections 2.3 and 11.3): every basis names an anchor of Historical Basis
     section 20 and F ids that its own subsection cites and the source list holds; each government has exactly one state
@@ -881,6 +932,7 @@ def main(mod_dir):
     strategy_checks(mod_dir, data, lang, need)
     outpost_checks(data, lang, need)
     wall_style_checks(mod_dir, data, lang, need)
+    economy_checks(mod_dir, data, lang, need)
     religion_checks(mod_dir, data, lang, need)
     capital_checks(mod_dir, data, lang, need)
     core_checks(mod_dir, data, lang, need)

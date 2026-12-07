@@ -23,7 +23,6 @@ import com.aexm.colonynations.util.MathUtil;
 import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -79,19 +78,6 @@ public final class Projects
     public static final String CANNOT_AFFORD = "colonynations.reason.cannot_afford";
     public static final String TOO_MANY = "colonynations.reason.too_many_projects";
     public static final String EXISTS = "colonynations.reason.project_exists";
-
-    /** Price per item of the good one unit is made of (16 items): wheat, log, cobblestone, coal, wool, pumpkin pie. */
-    private static final Map<Resource, Double> REFERENCE_PRICE = new EnumMap<>(Resource.class);
-
-    static
-    {
-        REFERENCE_PRICE.put(Resource.FOOD, 0.05);
-        REFERENCE_PRICE.put(Resource.WOOD, 0.10);
-        REFERENCE_PRICE.put(Resource.STONE, 0.02);
-        REFERENCE_PRICE.put(Resource.ORE, 0.07);
-        REFERENCE_PRICE.put(Resource.GOODS, 0.10);
-        REFERENCE_PRICE.put(Resource.LUXURY, 0.25);
-    }
 
     private Projects()
     {
@@ -166,9 +152,14 @@ public final class Projects
 
     // ------------------------------------------------------------------------------------------------ value of goods
 
+    /**
+     * Price per item of the good one unit is made of (wheat, log, cobblestone, coal, wool, pumpkin pie). Emerald Economy
+     * Phase 2a (docs/economy/design.md 8.1): read from the shared valuation table, so projects, barter and the economy
+     * value goods alike.
+     */
     public static double referencePrice(final Resource r)
     {
-        return REFERENCE_PRICE.getOrDefault(r, 0.1);
+        return com.aexm.colonynations.economy.barter.Valuation.current().referencePrice(r);
     }
 
     /** Resource units that {@code items} of a good are worth to a project. */

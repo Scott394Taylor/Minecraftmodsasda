@@ -810,6 +810,13 @@ paths:
   hut can replace it with `EconomyService.setTreasuryStorage`). `Treasury.wealth` (count for players) feeds the
   tribute shares; `Treasury.funds` unchanged. Currency is always the emerald while `economy.enabled`. Faction panel
   Economy tab and Trade Post coins moved to Phase 2a.
+- Emerald Economy (spec 06) Phase 2a (0.78.0-economy2a, design 20.3): `exchange_modes/` for the 13 governments (each
+  field cites Historical Basis section 19 or says UNVERIFIED; `tools/validate_data.py` economy_checks), the shared
+  valuation table `valuations/` (D-E15: a resource unit = 16 of its reference item, so joint projects cost the same),
+  `price_rules/`, `economy/barter` (fair barter within 10%, 2% for Jarldom's weighed emeralds), the 30-day reform
+  transition of the coin share with a Stability cost, barter at the Town Hall market when both factions' modes barter,
+  the Faction panel's sixth tab "Economy", plunder delivered to a player's faction. `no_internal_market` moves to 2b and
+  `ration_economy` to 4b (D-E17). Next: Phase 2b (Market hut, prices).
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,
@@ -1052,7 +1059,7 @@ paths:
   trade, price drift and storehouse numbers go into `GovState.capital` for Economy 2b, 4a and 4b. The Luxury Workshop
   makes 0.5 x L x s units a day of the luxury trade goods as items in its racks. GameTest 6 gained three stages. Next:
   Phase 5 (core buildings; register the `great_temple` pilgrimage provider).
-- Capital Settlements (spec 08) Phase 5 part 1, core building rules and the AI side (0.78.0-capitals5a, PR #99; capitals design
+- Capital Settlements (spec 08) Phase 5 part 1, core building rules and the AI side (0.80.0-capitals5a, PR #99; capitals design
   15.13, D-C58 to D-C63, R-C58 to R-C60): data `core_buildings/` (15) and `core_unlocks/` (13 governments, 77 unlocks)
   from `tools/textgen/capitals_core.py`, which copies HB 21's unlock tables row by row and fails if they drift; validator
   `core_checks`. Pure `capital/CoreBuildings` (frame, slots, fourth refused, cooldown, discount, AI score and 1.5x
