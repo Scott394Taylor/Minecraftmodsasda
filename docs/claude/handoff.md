@@ -518,6 +518,19 @@ check every addon still needs.
   [<policy>]`. `ConquestTest` (10; worked example 3 corrected to 17 Norse x 0.0036). D-R39, R-R41..R-R43. Next: Phase 5a
   (relations, friction, holy war, incidents, Jarldom conversion event, player state-religion reform, pilgrimages: message
   Capitals first).
+- Religion Phase 5a part 1 (0.65.0-religion5a1; religion design section 20): pure `religion/FaithRelations`, run in
+  `ReligionDay` after conversion: FIXED opinion modifiers `colonynations.modifier.shared_faith` (toward +10 by 0.5 a day
+  for one state religion) and `religious_friction` (toward -8 f plus each pious leader's `otherFaithOpinion` -5, only for
+  pairs in contact: Territory border or a mission/congregation between them), f = F_type (1.0 / 0.4 / 0) x (1 + 0.5 x
+  mission) kept in `ReligionRecord.friction` for `ThreatDay.facts` (intent.religion 0.10 in `power.py`); treaty value +5
+  in `Diplomacy.evaluate` and `AiDiplomacy.value`; Goals' `other_religion` case; religious bloc min(3, sum BoP_j / 100)
+  over co-religionists at opinion >= 25, registered by `ReligionService` through `PowerService.register` as
+  `diplomacy.latent.ext_religious_bloc`; incidents (`mission_refused` at most once a pair in 60 days, `congregation_closed`
+  by a registration ban, `festival_dispute` 0.01 a festival day on a border): DECAY -10 for 60 days, at most 3,
+  `ReligionRecord.incidents` kept 120 days, `ReligiousIncidentEvent`, ledger news. Config `religion.relations`; command
+  `religion relations [<faction>]`. `FrictionTest` (14; 60 factions all bordering 0.66-0.79 ms a day); `ThreatTest`
+  expects 0.10. D-R40, R-R44..R-R46. Next: Phase 5a part 2 (`holy_war` in `war.py`, Jarldom conversion event, player
+  state-religion reform, pilgrimages: message Capitals first, Colony Relations IMC, BoP soak).
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through

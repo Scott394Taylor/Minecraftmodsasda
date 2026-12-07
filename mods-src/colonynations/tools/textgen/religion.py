@@ -325,6 +325,21 @@ LANG = {
     "colonynations.religion.policy_change.fail.already": "%1$s already holds %2$s.",
     "colonynations.religion.policy_change.fail.cooldown": "The council of %1$s turned a change down lately; try again later.",
     "colonynations.religion.policy_change.fail.influence": "%1$s lacks the Influence.",
+    # Phase 5a part 1 (design 8 and 20): religion between factions.
+    "colonynations.modifier.shared_faith": "Shared faith",
+    "colonynations.modifier.religious_friction": "Religious friction",
+    "colonynations.modifier.religious_incident": "Religious incident",
+    "colonynations.news.religion.incident.mission_refused": "%2$s turned away a missionary of %1$s in %3$s. Opinion -10 both ways.",
+    "colonynations.news.religion.incident.congregation_closed": "%2$s closed the congregation of %1$s in %3$s. Opinion -10 both ways.",
+    "colonynations.news.religion.incident.festival_dispute": "A festival brought a dispute between the border towns of %1$s and %2$s. "
+                                                             "Opinion -10 both ways.",
+    "colonynations.command.religion.relations": "Religion between factions: %1$s pairs in friction, %2$s incidents in the last 120 days",
+    "colonynations.command.religion.relation_line": "  %1$s and %2$s: friction %3$s; shared faith %4$s, friction opinion %5$s",
+    "colonynations.command.religion.incident_line": "  Day %1$s: %2$s, %3$s and %4$s%5$s",
+    "colonynations.command.religion.bloc": "%1$s's religious bloc: %2$s (co-religionists at opinion 25 or more, BoP / 100, at most 3)",
+    "colonynations.religion.incident.mission_refused": "missionary turned away",
+    "colonynations.religion.incident.congregation_closed": "congregation closed",
+    "colonynations.religion.incident.festival_dispute": "festival dispute",
 }
 
 

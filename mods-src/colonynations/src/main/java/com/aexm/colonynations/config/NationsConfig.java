@@ -93,6 +93,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue RELIGION_CONQUEST;
     public static final ModConfigSpec.IntValue RELIGION_CONQUEST_DAYS;
     public static final ModConfigSpec.DoubleValue RELIGION_POLICY_INFLUENCE;
+    public static final ModConfigSpec.BooleanValue RELIGION_RELATIONS;
     public static final ModConfigSpec.BooleanValue CAPITALS;
     public static final ModConfigSpec.IntValue CAPITAL_SELECTION_DAYS;
     public static final ModConfigSpec.DoubleValue CAPITAL_LOSS_LEGITIMACY;
@@ -853,6 +854,9 @@ public final class NationsConfig
             .defineInRange("conquestDays", 100, 1, 3650);
         RELIGION_POLICY_INFLUENCE = b.comment("Influence a change of the policy toward other religions costs; the leader or council must agree",
                 "(design 6.3 and 19.4).").defineInRange("policyChangeInfluence", 25.0, 0.0, 1000.0);
+        RELIGION_RELATIONS = b.comment("Phase 5a religion in relations (design 8 and 20): shared faith drifts opinion up to +10, friction between",
+                "faiths drifts it down (-8 x friction) and raises threat, religious incidents (-10, fade 60 days) and a religious bloc",
+                "diplomacy input. Off: religion leaves opinion, threat, treaties, goals and power alone.").define("relations", true);
         b.pop();
 
         b.push("capitals");
@@ -1098,6 +1102,16 @@ public final class NationsConfig
         }
         return new com.aexm.colonynations.religion.Conquests.Settings(RELIGION_CONQUEST.get(), RELIGION_CONQUEST_DAYS.get(),
             RELIGION_POLICY_INFLUENCE.get());
+    }
+
+    /** Religion Phase 5a religion in relations; the defaults while the config is not loaded. */
+    public static com.aexm.colonynations.religion.FaithRelations.Settings faithRelationSettings()
+    {
+        if (!loaded())
+        {
+            return com.aexm.colonynations.religion.FaithRelations.Settings.defaults();
+        }
+        return new com.aexm.colonynations.religion.FaithRelations.Settings(RELIGION_RELATIONS.get());
     }
 
     /** Capitals (spec 08) settings; the defaults while the config is not loaded. */

@@ -8,7 +8,7 @@ package com.aexm.colonynations.data;
  *       faction has {@code b} and the other {@code a});</li>
  *   <li>{@code weaker}: the other faction's military strength is at most {@code weakerShare} of this one's;</li>
  *   <li>{@code any}: any other faction;</li>
- *   <li>{@code other_religion}: a faction of another state religion (inactive until spec 07 adds religions).</li>
+ *   <li>{@code other_religion}: a faction of another state religion (Religion Phase 5a: the two factions' state religions are known and differ).</li>
  * </ul>
  * {@code kind} is conflict, competition, friction or solution (shown to players). {@code opinionPerDay} drifts the
  * relation's opinion each day (negative for conflict); {@code treatyValue} is added to the value the AI gives every

@@ -73,6 +73,7 @@ public final class Religion
         Spread.reset();
         Missions.reset();
         Conquests.reset();
+        FaithRelations.reset();
     }
 
     /**

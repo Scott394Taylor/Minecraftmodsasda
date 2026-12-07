@@ -3,6 +3,7 @@ package com.aexm.colonynations.core;
 import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.api.event.CongregationFoundedEvent;
 import com.aexm.colonynations.api.event.ConversionEvent;
+import com.aexm.colonynations.api.event.ReligiousIncidentEvent;
 import com.aexm.colonynations.api.event.StateReligionChangedEvent;
 import com.aexm.colonynations.clergy.BuildingTemple;
 import com.aexm.colonynations.clergy.ClergyLook;
@@ -16,6 +17,7 @@ import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.religion.Conquests;
+import com.aexm.colonynations.religion.FaithRelations;
 import com.aexm.colonynations.religion.Missions;
 import com.aexm.colonynations.religion.Religion;
 import com.aexm.colonynations.religion.ReligionDay;
@@ -59,6 +61,39 @@ public final class ReligionService
 
     private static NationsService vetoFor;
 
+    /** The server whose state the religious bloc input reads (Phase 5a, design 8.1). */
+    private static volatile NationsService blocFor;
+
+    /** Phase 5a (design 8.1): the religious bloc as one more latent input of the Diplomacy pillar (spec 04 provider API). */
+    private static final com.aexm.colonynations.power.PowerInputs.Provider BLOC = new com.aexm.colonynations.power.PowerInputs.Provider()
+    {
+        @Override
+        public String id()
+        {
+            return com.aexm.colonynations.religion.FaithRelations.BLOC_ID;
+        }
+
+        @Override
+        public com.aexm.colonynations.power.Pillar pillar()
+        {
+            return com.aexm.colonynations.power.Pillar.DIPLOMACY;
+        }
+
+        @Override
+        public boolean latent()
+        {
+            return true;
+        }
+
+        @Override
+        public double value(final String factionId)
+        {
+            final NationsService svc = blocFor;
+            return svc == null ? 0 : com.aexm.colonynations.religion.FaithRelations.bloc(svc.state(), factionId, svc.state().day);
+        }
+    };
+    private static boolean blocRegistered;
+
     /** Phase 4b (design 19.1): a ceded settlement counts as taken by its new holder. */
     private static final Cession.Listener CEDED = (state, r) -> Conquests.ceded(state.religion, r.settlement(), r.from(), r.to(), r.day());
 
@@ -68,6 +103,13 @@ public final class ReligionService
         Spread.settings = NationsConfig.spreadSettings();
         Missions.settings = NationsConfig.missionSettings();
         Conquests.settings = NationsConfig.conquestSettings();
+        com.aexm.colonynations.religion.FaithRelations.settings = NationsConfig.faithRelationSettings();
+        blocFor = svc;
+        if (!blocRegistered)
+        {
+            blocRegistered = true;
+            PowerService.register(BLOC);
+        }
         if (!Cession.LISTENERS.contains(CEDED))
         {
             Cession.LISTENERS.add(CEDED);
@@ -114,6 +156,10 @@ public final class ReligionService
         {
             rose(svc, x);
         }
+        for (final ReligionRecord.Incident i : r.incidents())
+        {
+            incident(svc, i);
+        }
         if (r.ran())
         {
             svc.markDirty();
@@ -136,6 +182,53 @@ public final class ReligionService
             svc.markDirty();
         }
         return r;
+    }
+
+    /**
+     * Phase 5a (design 8.4): posts {@link ReligiousIncidentEvent} and tells the players of either faction, and those who
+     * met both, in their news.
+     */
+    private static void incident(final NationsService svc, final ReligionRecord.Incident i)
+    {
+        NeoForge.EVENT_BUS.post(new ReligiousIncidentEvent(i.kind, i.a, i.b, i.settlement));
+        final WorldState state = svc.state();
+        final Nation a = state.nation(i.a);
+        final Nation b = state.nation(i.b);
+        if (a == null || b == null)
+        {
+            return;
+        }
+        final Settlement s = i.settlement == null ? null : state.settlement(i.settlement);
+        final String key = "colonynations.news.religion.incident." + i.kind;
+        final Component text = Component.translatable(key, DiplomacyService.name(a), DiplomacyService.name(b), s == null ? "-" : s.name)
+            .withStyle(ChatFormatting.GOLD);
+        final List<String> args = List.of(Ledger.nation(a.id), Ledger.nation(b.id), s == null ? "-" : Ledger.town(s.id));
+        for (final Nation p : List.copyOf(state.nations.values()))
+        {
+            if (p.isAi() || p.ended())
+            {
+                continue;
+            }
+            final boolean own = p.id.equals(a.id) || p.id.equals(b.id);
+            if (!own && (p.ownerUuid == null || !Diplomacy.knows(a, p.ownerUuid) || !Diplomacy.knows(b, p.ownerUuid)))
+            {
+                continue;
+            }
+            state.log(new LedgerEntry(state.day, p.id, null, key, args), DiplomacyService.cap());
+            final Set<String> to = new HashSet<>();
+            if (p.ownerUuid != null)
+            {
+                to.add(p.ownerUuid);
+            }
+            if (own)
+            {
+                to.addAll(p.members.keySet());
+            }
+            for (final String uuid : to)
+            {
+                svc.diplomacy().tell(uuid, text);
+            }
+        }
     }
 
     /** News for a player faction whose conquered settlement rose (design 6.4). */
@@ -174,6 +267,16 @@ public final class ReligionService
         {
             arrived(svc, sender.id, target.id, c.tradition(), "colonynations.news.religion.mission");
             svc.markDirty();
+        }
+        else if (Missions.refuses(c.failure()) && sender != null && target != null)
+        {
+            // Phase 5a (design 8.4): turned away, an incident (once in 60 days a pair).
+            final ReligionRecord.Incident i = FaithRelations.refused(state, sender.id, target.nation, target.id, state.day);
+            if (i != null)
+            {
+                incident(svc, i);
+                svc.markDirty();
+            }
         }
         return c;
     }

@@ -1313,3 +1313,97 @@ day kept, dropped after a war without cession and for a ruin, off); risings (Sta
 window, another policy); policy changes (refusals, decree, vote, refund, cooldown, lang lines); the allowed table; the
 reset on a reform; communal autonomy (37.5 for a 25% community, 20 for 5%, 20 with the institutions off); dervishes in an
 occupied town and missions into a held town at war; the save.
+
+## 20. Phase 5a part 1 as built (0.65.0-religion5a1)
+
+Phase 5a part 1 builds section 8's relations except the casus belli: shared faith (8.1), friction (8.2), the religious
+bloc (8.1), incidents (8.4) and Goals' `other_religion` (8.2). Part 2 adds `holy_war` (8.3), the Jarldom's conversion and
+the player's reform (9.4), pilgrimages and the Colony Relations message. Readings are D-R40. Pure `religion/FaithRelations`
+does the work once a day, after composition and conversion (`ReligionDay`); the other modules read it through one-line
+additive hooks.
+
+### 20.1 Shared faith (8.1)
+
+- An opinion modifier "Shared faith" (`colonynations.modifier.shared_faith`, FIXED) moves toward +10 by 0.5 a day on
+  every relation between two standing factions of one state religion, and toward 0 otherwise; it is removed at 0.
+- Treaty value: `Diplomacy.evaluate` (how an AI judges a proposal from another faction) and `AiDiplomacy.value` (AI to
+  AI) add +5 between
+  factions of one state religion (`FaithRelations.treatyValue`), next to Goals, strategy and subordination values.
+
+### 20.2 Friction (8.2)
+
+```
+f = F_type x (1 + 0.5 x [a mission or congregation between them])     for a pair in contact
+target = -8 x f + otherFaithOpinion(leader A) + otherFaithOpinion(leader B)
+```
+
+- `F_type`: 1.0 for two different universalizing religions (Latin Christianity, Islam, Utraquism), 0.4 for a
+  universalizing one and an ethnic or mixed one, 0 for two ethnic ones or when either has none.
+- **Contact:** a shared Territory border (the same adjacency Phase 3 uses for contact across borders) or a mission or
+  congregation of either faction in the other's settlements. Out of contact the target is 0.
+- An opinion modifier "Religious friction" (`colonynations.modifier.religious_friction`, FIXED) moves toward the
+  target by 0.5 a day.
+- **The pious leader:** its data drawback is `otherFaithOpinion -5` (`tools/textgen/government.py`), a number of
+  opinion points, not the multiplier design 8.2's `t_pious` describes, so it adds to the target of a pair in contact
+  (-8 - 5 = -13 for F_type 1 without a mission) and does not change f (D-R40).
+- Today's f of each pair in contact is kept in `ReligionRecord.friction` (relation key). `ThreatDay.facts` passes it as
+  the `religion` fact instead of the literal 0, and `Threat.intent` adds `intent.religion x min(1, f)`;
+  `threat_coefficients` `intent.religion` is 0.10 (from 0.0, `tools/textgen/power.py`).
+- **Worked example (`FrictionTest`).** A Sultanate and a Monarchy share a border and the Monarchy runs a mission in a
+  Sultanate town: f = 1.0 x 1.5 = 1.5; the modifier falls 0.5 a day to -12 (24 days) and the threat intent gets
+  0.10 x min(1, 1.5) = 0.10. When the mission ends, f = 1.0 and the modifier rises back to -8.
+
+### 20.3 The religious bloc (8.1)
+
+`bloc_i = min(3, sum of BoP_j / 100)` over the other standing factions j of i's state religion whose relation with i has
+an opinion of at least 25 (their last computed BoP, `PowerRecord.bop`). `core/ReligionService` registers it once through
+`PowerService.register` as a latent Diplomacy input (key `diplomacy.latent.ext_religious_bloc`), so Balance of Power code
+is unchanged. Spec 04's index takes the mean of a pillar's latent inputs, each normalized over all factions, so the bloc
+weighs as one more latent Diplomacy input; 8.1's "its weight is data (`bop_weights`)" has no per-input weight to fill
+(D-R40). An input that is 0 for every faction is left out of the index.
+
+### 20.4 Incidents (8.4)
+
+| Kind | When | Factions (a, b) |
+|---|---|---|
+| `mission_refused` | A missionary is turned away: the target's holder bans the religion (`registration_ban`) or is Hostile toward the sender. AI: the first refusal of a review; player: the `religion mission` command. At most one a pair in 60 days. | sender, holder |
+| `congregation_closed` | The host's policy no longer allows the congregation's religion (a registration ban). | founder, host |
+| `festival_dispute` | Two bordering factions of two different universalizing religions, one of them keeping a festival today: chance 0.01 a day (stable draw of the pair and the day). | the pair |
+
+Each incident adds an opinion modifier "Religious incident" (-10 both ways, fading to 0 over 60 days, at most 3 at
+once), is kept 120 days in `ReligionRecord.incidents` for the casus belli of part 2 (`FaithRelations.recentIncident`),
+fires `ReligiousIncidentEvent` (kind, factionA, factionB, settlementId) and writes a news line to the ledger of every
+player faction that is one of the two or whose owner met both (`colonynations.news.religion.incident.<kind>`).
+
+### 20.5 Goals' `other_religion`
+
+`Goals.interactions` matches the target `other_religion` (data `faith_other_religion`: faith_propagation toward a
+faction of another state religion, opinion -0.2 a day, treaty value -1) when both state religions are known and differ.
+Before this phase it never matched.
+
+### 20.6 Config, commands, save, API
+
+- Config `religion.relations` (true). Off: no modifier moves up, every Shared faith and Religious friction modifier
+  fades by 0.5 a day, f is 0, and there is no treaty value, bloc or incident. With `religion.enabled` off the same
+  fading happens on the religion day.
+- Command (admin): `/colonynations religion relations [<faction>]` lists the pairs in friction with their modifiers, the
+  incidents remembered, and with a faction its bloc.
+- Save: `ReligionRecord.friction` and `ReligionRecord.incidents`, repaired on load; record version 1, schema 2.
+- Event: `api/event/ReligiousIncidentEvent` (9.2).
+
+### 20.7 Performance (Rule 5)
+
+`FrictionTest#sixtyFactionsInContactCostLittle` (sandbox 2026-12-07): 60 factions, all 1,770 pairs related and
+bordering (the worst case), 75 missions: 0.656, 0.684 and 0.785 ms a day in three runs, under the 1 ms budget (hard limit
+10 ms in CI). The pairs with a mission or congregation are collected once a day; a first version that searched the
+missions for every pair cost about 3 ms.
+
+### 20.8 Tests
+
+`FrictionTest` (14): F_type; the worked example (f, the modifier, threat intent 0.10, the end of the mission); contact
+(none, a mission alone, two ethnic religions, 0.4 for a mixed pair); shared faith up to +10, the treaty value, the fade
+after a conversion, off and religion off; the pious leader (-13, -5 for an ethnic pair, nothing out of contact); the bloc
+(opinion 25, the cap of 3, ended factions, another faith, off); incidents (the stack of 3, the 60-day fade, 120-day
+memory, one refusal a pair in 60 days, off); a congregation closed by a registration ban; an AI missionary turned away by
+the Shogunate who then goes on to the next town; a festival dispute; Goals' `other_religion`; cost; lang lines; save and
+repair. `ThreatTest` now expects intent 0.10 for the religion fact.

@@ -33,6 +33,10 @@ public final class ReligionRecord
     public long missionsDay = -1;
     /** Phase 4b (design 6.4, 19): settlement id -> who took it, when, and the risings since. */
     public Map<String, Conquest> conquests = new LinkedHashMap<>();
+    /** Phase 5a (design 8.2, 20): today's friction f per pair of factions in contact (relation key), for the threat intent. */
+    public Map<String, Double> friction = new LinkedHashMap<>();
+    /** Phase 5a (design 8.4, 20): religious incidents of the last 120 days, oldest first. */
+    public java.util.List<Incident> incidents = new java.util.ArrayList<>();
 
     public static final class Faith
     {
@@ -127,6 +131,18 @@ public final class ReligionRecord
         public long day;
     }
 
+    /** Phase 5a (design 8.4): a religious incident between factions {@code a} and {@code b}. */
+    public static final class Incident
+    {
+        /** mission_refused, congregation_closed or festival_dispute. */
+        public String kind;
+        public String a;
+        public String b;
+        /** The settlement concerned, or null. */
+        public String settlement;
+        public long day;
+    }
+
     public State state(final String faction)
     {
         return faction == null ? null : states.get(faction);
@@ -146,6 +162,10 @@ public final class ReligionRecord
         if (missions == null) missions = new java.util.ArrayList<>();
         if (congregations == null) congregations = new java.util.ArrayList<>();
         if (conquests == null) conquests = new LinkedHashMap<>();
+        if (friction == null) friction = new LinkedHashMap<>();
+        if (incidents == null) incidents = new java.util.ArrayList<>();
+        friction.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !Double.isFinite(e.getValue()));
+        incidents.removeIf(i -> i == null || i.kind == null || i.a == null || i.b == null);
         conquests.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue().holder == null);
         conquests.forEach((k, c) -> c.settlement = k);
         missions.removeIf(m -> m == null || m.id == null || m.tradition == null || m.faction == null || m.target == null);

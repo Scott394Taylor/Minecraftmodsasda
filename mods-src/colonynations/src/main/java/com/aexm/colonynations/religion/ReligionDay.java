@@ -74,10 +74,18 @@ public final class ReligionDay
     /**
      * {@code missions}: Phase 4a (design 18), what the missions step did today (sent, founded, ended, closed).
      * {@code risings}: Phase 4b (design 19.3), the risings rolled today in conquered settlements.
+     * {@code incidents}: Phase 5a (design 8.4, 20), today's religious incidents (missions refused, congregations closed,
+     * festival disputes).
      */
     public record Result(boolean ran, List<Change> changes, int towns, int citizens, int converts, Missions.Day missions,
-                         List<Conquests.Rising> risings)
+                         List<Conquests.Rising> risings, List<ReligionRecord.Incident> incidents)
     {
+        public Result(final boolean ran, final List<Change> changes, final int towns, final int citizens, final int converts,
+                      final Missions.Day missions, final List<Conquests.Rising> risings)
+        {
+            this(ran, changes, towns, citizens, converts, missions, risings, List.of());
+        }
+
         public Result(final boolean ran, final List<Change> changes, final int towns, final int citizens)
         {
             this(ran, changes, towns, citizens, 0, Missions.Day.NONE, List.of());
@@ -196,6 +204,8 @@ public final class ReligionDay
                 }
             }
             Religion.publishMinorities(Map.of());
+            // Phase 5a: with religion off, shared faith and friction fade from every relation (no incident is rolled).
+            FaithRelations.day(state, content, borders, day, false);
             return new Result(false, List.of(), 0, 0);
         }
         final List<Change> changes = new ArrayList<>();
@@ -313,9 +323,12 @@ public final class ReligionDay
         rec.faiths.values().removeIf(f -> day - f.seenDay > FORGET_DAYS);
         // Phase 4b (design 19.3): risings in settlements taken under conquest_conversion, from today's counts.
         final List<Conquests.Rising> risings = Conquests.risings(state, content, day);
+        // Phase 5a (design 8, 20): shared faith, friction and festival disputes on every relation.
+        final List<ReligionRecord.Incident> incidents = new ArrayList<>(mday.incidents());
+        incidents.addAll(FaithRelations.day(state, content, borders, day, true));
         rec.day = day;
         Religion.publishMinorities(minor);
-        return new Result(true, changes, towns, citizens, converts, mday, risings);
+        return new Result(true, changes, towns, citizens, converts, mday, risings, incidents);
     }
 
     /** The border pull with the missions' and congregations' channels added (sum per settlement and tradition). */

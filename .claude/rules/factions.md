@@ -842,6 +842,12 @@ paths:
   a reform). Occupied towns count as the sender's own for missions. Both institutions `mechanic`. Config
   `religion.conquest`, `conquestDays`, `policyChangeInfluence`; admin `religion conquests|policy`. `ConquestTest` (10).
   D-R39, R-R41..R-R43. Next: 5a.
+- Religion Phase 5a part 1 (0.65.0-religion5a1; religion design section 20): pure `religion/FaithRelations` (Shared faith
+  +10, Religious friction -8 f for pairs in contact by border or mission, pious leader -5 added, f in
+  `ReligionRecord.friction` for `ThreatDay.facts`, intent.religion 0.10; treaty value +5 in `Diplomacy.evaluate` and
+  `AiDiplomacy.value`; Goals `other_religion`; bloc provider `diplomacy.latent.ext_religious_bloc`; incidents -10 fading
+  60 days, kept 120 days, `ReligiousIncidentEvent`). Config `religion.relations`; admin `religion relations`.
+  `FrictionTest` (14). D-R40, R-R44..R-R46. Next: 5a part 2.
 - Capital Settlements (spec 08) Phase 0 (docs only, version unchanged; cloud thread "Build Capital Settlements faction
   module", branch `claude/project-thread-votj4i`): `mods-src/colonynations/docs/capitals/` (ground-truth at MineColonies
   1.1.1420 / Structurize 1.0.840: addon huts and jobs through `BuildingEntry`/`JobEntry`, capital-only placement through
