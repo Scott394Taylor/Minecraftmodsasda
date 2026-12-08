@@ -94,6 +94,11 @@ page; a Faith policy change from the book.
 
 ## Phase 3c: migration of earlier screens
 
+Status: part 1 built in 0.114.0-ledger3c (provisional), design section 14, checklist `docs/ledger/migration.md`: the
+Town Hall bookmark windows open their page in the book, chapter keys (unbound), the Capitals "Show" link opens the
+book, settlement rows link to spec 10's settlement page when it exists. Part 2: "Open hut window" in range and
+"Locate building" (D-L2), the hut-window rows of the checklist (D-L32).
+
 - Spec section 7 table, as the code really is (R-L15): Faction panel merged into the book and retired; Town Hall
   Nations and Government bookmarks link to their chapters; the Nations Ledger page becomes the Chronicle (Phase 4) and
   links there meanwhile; hut windows (Market, Treasury, Outpost, temple, Core Buildings, Warehouse Dispatch tab) stay and

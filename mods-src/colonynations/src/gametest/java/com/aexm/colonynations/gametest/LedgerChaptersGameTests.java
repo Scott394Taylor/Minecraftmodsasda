@@ -11,6 +11,7 @@ import com.aexm.colonynations.ledger.api.PageSnapshot;
 import com.aexm.colonynations.ledger.book.Chapter;
 import com.aexm.colonynations.ledger.book.LinkId;
 import com.aexm.colonynations.ledger.imc.LedgerImc;
+import com.aexm.colonynations.ledger.pages.TownHallLinks;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.nation.PlayerNations;
 import com.aexm.colonynations.persist.WorldState;
@@ -249,6 +250,30 @@ public final class LedgerChaptersGameTests
             check(imc.blocks().get(1).link().equals("diplomacy/cover") && imc.blocks().get(2).action().equals("ping")
                 && !imc.blocks().get(3).hasLink() && !imc.blocks().get(4).hasAction(), "IMC blocks were not read as the contract says: " + it);
             note("IMC page people/cnlc_imc built with the player's context; bad link and client action dropped; duplicate and closed chapter refused");
+            // 6. Phase 3c part 1: the Town Hall bookmark windows link to their pages in the book.
+            final Map<String, String> expected = new java.util.LinkedHashMap<>();
+            expected.put("gov", "government/cover");
+            expected.put("gov:council", "government/council");
+            expected.put("gov:treasury", "economy/treasury");
+            expected.put("rel", "faith/cover");
+            expected.put("rel:customs", "faith/customs");
+            expected.put("out", "settlements/outposts");
+            expected.put("open", "diplomacy/cover");
+            expected.put("board", "economy/trade");
+            expected.put("pboard", "economy/projects");
+            expected.put("nation:" + met.id, "diplomacy/talks/" + met.id);
+            for (final Map.Entry<String, String> e : expected.entrySet())
+            {
+                final String link = TownHallLinks.linkFor(e.getKey());
+                check(e.getValue().equals(link), "the bookmark request " + e.getKey() + " links to " + link + ", not " + e.getValue());
+                check(LedgerApi.page(LinkId.parse(link)) != null, link + " is served by no page");
+            }
+            final com.aexm.colonynations.network.NationsViewPayload raw = svc.diplomacy().view(player, colony.getID(), level.dimension().location(), "gov:council");
+            check(raw != null && raw.left().stream().noneMatch(r -> r.action().startsWith(TownHallLinks.PREFIX)), "the book's own path carries a book row");
+            final com.aexm.colonynations.network.NationsViewPayload window = TownHallLinks.decorate(raw, "gov:council");
+            check(window.left().size() == raw.left().size() + 1 && (TownHallLinks.PREFIX + "government/council").equals(window.left().get(0).action()),
+                "the Government window's first row does not open the book at government/council");
+            note("Town Hall bookmarks link to " + expected.size() + " book pages; the window's first row opens the book");
             note("PASSED");
         }
         finally

@@ -364,3 +364,35 @@ Order: 40, 4.0, 1.0, 0.6.
   context and the contract's rules, a duplicate and a Colony Nations chapter are refused. Pure test `ImcContractTest`
   (3). The neighbours list is not GameTested with real adjacency (R-L19).
 
+## 14. As built: Phase 3c part 1, links from the earlier screens and the chapter keys (0.114.0-ledger3c, provisional)
+
+Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book and adds the chapter keys; part 2 adds
+"Open hut window" within range and "Locate building" (D-L2). The checklist per earlier screen is
+`docs/ledger/migration.md`.
+
+- **Town Hall bookmarks** (`ledger/pages/TownHallLinks`, D-L29): while the book is on, every page the Nations,
+  Government, Religion or Outpost bookmark window gets from the server starts with the row "Open this page in the Realm
+  Ledger" and a "Book" button. Its action is `book:<link>`: the same page in the book where there is one
+  (`TownHallPages.linkFor`, `BookmarkPages.linkFor`), else the chapter's cover; a trade action leads to
+  `economy/trade`, a project action to `economy/projects`, an Outpost page to `settlements/outposts`. The row is added
+  only in `DiplomacyService.handle` (the window's request path), never in `view`, so the book's own pages never carry
+  it; `WindowNations.click` closes the window and opens the book at the link on the client (`LedgerClient.openAt`).
+  With the book off the server adds nothing, so the windows are as before.
+- **Chapter keys** (D-L30): `key.colonynations.ledger.<chapter>` for all 15 chapters, unbound by default (spec 7);
+  a bound key opens the book at the chapter's cover. Listed in `faction/KeybindRegistry` (`UNBOUND`; unbound keys do
+  not count as a conflict) and `docs/factions/keybinds.md`.
+- **Capitals "Show"** (D-L31): the capital news line's link (`CapitalService.show`, `OpenFactionPanelPayload`) opens
+  the book at that faction's Diplomacy Settlements page (`diplomacy/settlements/<faction>`), over the chat screen it was
+  clicked from; with the book off, the Faction panel on that faction as before. `LedgerClient.openAt(link, whenOff)`
+  carries the fallback.
+- **Settlement pages** (spec 10): after each settlement row of a Settlements tab (Realm, a faction's Diplomacy
+  Settlements page, the Settlements cover) a link "This settlement's page" to `settlements/settlement/<settlement id>`
+  appears while a module serves that page (spec 10's Overhaul, module "overhaul"); its provider applies the discovery
+  rule to the id. Without such a module nothing changes.
+- **Faction panel**: the book's key replaced it in Phase 1; it now opens only while the book is off, from a chapter
+  cover the server does not serve, or as the "Show" fallback. It is kept, not deleted, because switching the book off
+  must restore it (D-L14).
+- **Tests**: `LedgerChaptersGameTests` step 6: ten bookmark requests map to the expected book pages, each served; the
+  book's own path carries no book row; the Government window's first row opens `government/council`.
+  `KeybindRegistryTest#everyLedgerChapterHasAKeyThatIsUnboundByDefault`.
+

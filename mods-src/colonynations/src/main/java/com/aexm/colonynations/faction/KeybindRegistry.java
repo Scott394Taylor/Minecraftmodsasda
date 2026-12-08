@@ -22,13 +22,27 @@ public final class KeybindRegistry
     {
     }
 
+    /** The default of a key that is not bound (Minecraft's option name for GLFW_KEY_UNKNOWN). */
+    public static final String UNBOUND = "key.keyboard.unknown";
+
     /** Every key the in-house addons register, with its default after the 2026-12-06 conflict check. */
-    public static final List<Entry> IN_HOUSE = List.of(
+    public static final List<Entry> IN_HOUSE = withChapterKeys(List.of(
         new Entry("colonynations", "key.colonynations.panel", "key.keyboard.comma", "", "Realm Ledger (spec 09 D-L3; Faction panel while the Ledger is off)"),
         new Entry("colonynations", "key.colonynations.territory_layer", "key.keyboard.semicolon", "", "Territory layer on or off (spec 03 section 3.1)"),
         new Entry("colonynations", "key.colonynations.territory_map", "key.keyboard.f6", "", "Schematic territory map without Xaero (spec 03 Phase 2)"),
         new Entry("colonyrelations", "key.colonyrelations.talk", "key.mouse.4", "", "Talk to the citizen under the crosshair"),
-        new Entry("colonyrelations", "key.colonyrelations.journal", "key.keyboard.left.alt", "SHIFT", "Relationship Journal"));
+        new Entry("colonyrelations", "key.colonyrelations.journal", "key.keyboard.left.alt", "SHIFT", "Relationship Journal")));
+
+    /** Spec 09 section 7: one Realm Ledger key per chapter, unbound by default (Ledger Phase 3c). */
+    private static List<Entry> withChapterKeys(final List<Entry> base)
+    {
+        final java.util.ArrayList<Entry> out = new java.util.ArrayList<>(base);
+        for (final com.aexm.colonynations.ledger.book.Chapter c : com.aexm.colonynations.ledger.book.Chapter.values())
+        {
+            out.add(new Entry("colonynations", "key.colonynations.ledger." + c.id(), UNBOUND, "", "Realm Ledger at the " + c.id() + " chapter"));
+        }
+        return List.copyOf(out);
+    }
 
     /**
      * Keys the specs or the pack say are taken. K and J: Xaero's World Map x MineColonies (spec 02 section 3, its
@@ -84,7 +98,7 @@ public final class KeybindRegistry
             {
                 final Entry a = IN_HOUSE.get(i);
                 final Entry b = IN_HOUSE.get(j);
-                if (a.defaultKey().equals(b.defaultKey()) && a.modifier().equals(b.modifier()))
+                if (!UNBOUND.equals(a.defaultKey()) && a.defaultKey().equals(b.defaultKey()) && a.modifier().equals(b.modifier()))
                 {
                     out.add(a.id() + " = " + b.id());
                 }
