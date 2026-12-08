@@ -85,6 +85,7 @@ public final class RegionService
 
     private static final Map<String, Dim> DIMS = new LinkedHashMap<>();
     private static final OverhaulPerf PERF = new OverhaulPerf();
+    private static final RegionSync SYNC = new RegionSync();
     private static RegionWorker worker;
     private static Set<String> emerald;
     private static int errors;
@@ -140,6 +141,7 @@ public final class RegionService
             worker = null;
         }
         DIMS.clear();
+        SYNC.clear();
         PERF.reset();
         emerald = null;
         errors = 0;
@@ -201,6 +203,12 @@ public final class RegionService
                 PERF.add("region.ownership", System.nanoTime() - o0);
                 worked = true;
             }
+        }
+        final long s0 = System.nanoTime();
+        if (SYNC.tick(svc, deadline))
+        {
+            PERF.add("region.sync", System.nanoTime() - s0);
+            worked = true;
         }
         if (worked)
         {
@@ -552,6 +560,12 @@ public final class RegionService
     public static OverhaulPerf perf()
     {
         return PERF;
+    }
+
+    /** The region layer sender (design 1.3). */
+    public static RegionSync sync()
+    {
+        return SYNC;
     }
 
     /** The region thread, or null before the first cell was asked for. */

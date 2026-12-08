@@ -2,6 +2,7 @@ package com.aexm.colonynations.integration.xaero;
 
 import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.config.TerritoryClientConfig;
+import com.aexm.colonynations.overhaul.client.RegionMapClient;
 import com.aexm.colonynations.territory.RegionCodec;
 import com.aexm.colonynations.territory.TerritoryColors;
 import com.aexm.colonynations.ui.TerritoryClient;
@@ -49,7 +50,9 @@ public final class MinimapTerritoryHighlighter extends ChunkHighlighter
     {
         try
         {
-            return on() && TerritoryClient.STORE.hasRegion(TerritoryClient.dimensionId(dimension), regionX, regionZ);
+            final String dim = TerritoryClient.dimensionId(dimension);
+            // spec 10 (overhaul design 1.3): region and province lines are drawn with the territory layer
+            return on() && (TerritoryClient.STORE.hasRegion(dim, regionX, regionZ) || RegionMapClient.hasBlock(dim, regionX, regionZ));
         }
         catch (final RuntimeException e)
         {
@@ -63,7 +66,8 @@ public final class MinimapTerritoryHighlighter extends ChunkHighlighter
     {
         try
         {
-            return on() && RegionCodec.owner(TerritoryClient.STORE.cell(TerritoryClient.dimensionId(dimension), chunkX, chunkZ)) != 0;
+            final String dim = TerritoryClient.dimensionId(dimension);
+            return on() && (RegionCodec.owner(TerritoryClient.STORE.cell(dim, chunkX, chunkZ)) != 0 || RegionMapClient.highlit(dim, chunkX, chunkZ));
         }
         catch (final RuntimeException e)
         {
@@ -82,8 +86,8 @@ public final class MinimapTerritoryHighlighter extends ChunkHighlighter
                 return null;
             }
             final int[] out = COLORS.get();
-            return TerritoryColors.xaeroColors(TerritoryClient.STORE, TerritoryClient.dimensionId(dimension), chunkX, chunkZ, TerritoryClient.style(), out)
-                ? out : null;
+            // 03's colours (TerritoryColors.colors) with the region layer added where territory draws no edge
+            return RegionMapClient.xaeroColors(TerritoryClient.dimensionId(dimension), chunkX, chunkZ, TerritoryClient.style(), out) ? out : null;
         }
         catch (final RuntimeException e)
         {
