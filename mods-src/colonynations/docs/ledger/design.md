@@ -297,13 +297,20 @@ Order: 40, 4.0, 1.0, 0.6.
   Diplomacy Talks page, where the War Room is. Links to `war/captives`.
 - **II. Settlements** cover: the Faction panel's Settlements tab of the own faction; `settlements/outposts` is the
   Government bookmark's Outposts page (charter, walls, abandon).
-- **Not in part 1** (D-L23): "Open hut window" in range and "Locate building" (D-L2, R-L7), the capital and Core
-  Buildings pages, and Ledger controls for op-only commands (SP-12, R-L10) come in part 2.
+- **Part 2 (0.110.0-ledger3a2, provisional)**: `settlements/capital`, the Faction panel's capital page (Capitals: the
+  capital, its Core Buildings slots and the Sovereign's Demolish with its confirmation), reached from the capital's row
+  on the Settlements pages ("capital" buttons become this link). Op-only controls (SP-12, R-L10) for these chapters:
+  none needed. The player's own controls here are already on pages (Government bookmark, Faction panel); the commands a
+  player uses without cheats (`/colonynations faction`, `capital select|confirm|show`, `talk`, `event`) are permission
+  level 0, and every level-2 command of Government, War and Settlements (`government`, `war`, `power`, `outpost`,
+  `capital info|set|core|preview|gen`) is admin or test tooling (D-L24). "Open hut window" and "Locate building" (D-L2,
+  R-L7) move to Phase 3c with the other Town Hall screens (D-L24).
 - **Click paths**: Today -> Government (ribbon or contents, 1) -> a Government page (2) -> an appointment or a
-  government to confirm (3). Today -> War (1) -> an enemy's Talks page (2). Today -> Settlements (1) -> Outposts (2).
+  government to confirm (3). Today -> War (1) -> an enemy's Talks page (2). Today -> Settlements (1) -> Outposts or the
+  capital (2).
 - **Tests**: GameTest `LedgerTownHallGameTests` (batch `colonynations_ledger`, X 720000): a real colony for a
   QuietPlayer, wars with a met and an unmet AI faction; every page of Government, War, Settlements and Economy builds
   under 32 KB with its links resolving and never names the unmet faction; the Government cover carries its menu as
   links; War names and links the met enemy and not the unmet one; a non-"gov:" action through a Government page is
-  ignored; a player without a faction gets the "no faction" line.
+  ignored; a player without a faction gets the "no faction" line; the capital page shows the core buildings view.
 

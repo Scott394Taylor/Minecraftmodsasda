@@ -39,7 +39,8 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | D-L20 | The answer to a button pressed on a page stays in its status line for 100 server ticks (5 seconds) of updates, then the page's own status returns | Ours (Phase 2) | design 11 |
 | D-L21 | A paused game sends no updates (they count server ticks); the book shows the page as built and says so, and a page asked for while paused shows a "opening" line with a hint to reopen the book | Reading of design 6 (Phase 2) | design 11 |
 | D-L22 | Government, Captives, Outposts, Treasury and Markets pages are the Town Hall's Government bookmark, asked through the window's own server entry and checks (a colony of the faction the player manages; the capital first). Only "gov:" actions run through them | Ours (Phase 3a) | design 12 |
-| D-L23 | Phase 3a in two parts: part 1 the pages; part 2 the hut-window and "Locate building" controls (D-L2), the capital and Core Buildings pages and Ledger controls for op-only commands (SP-12) | Ours (Phase 3a) | design 12 |
+| D-L23 | Phase 3a in two parts: part 1 the pages; part 2 the capital and Core Buildings page and the op-only command review (SP-12) | Ours (Phase 3a) | design 12 |
+| D-L24 | SP-12 for Government, War and Settlements: no Ledger control is added, because the player's controls are already on pages and the player-facing commands are permission level 0; the level-2 commands are admin and test tooling. "Open hut window" and "Locate building" (D-L2) move to Phase 3c, which moves the Town Hall screens | Ours (Phase 3a part 2) | design 12 |
 
 ## Risks (R-L)
 
