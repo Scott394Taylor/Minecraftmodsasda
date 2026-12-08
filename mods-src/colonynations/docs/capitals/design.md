@@ -176,8 +176,9 @@ capital is read as "the chief seat", a labeled departure (D-C20, HB 21.1, 21.2, 
 | `ADMIN` | `/colonynations capital set` (op) | moves |
 
 All of these already end in `Factions.loseSettlement` / `checkCapitals` (GT 11.2), which calls `nextCapital`.
-Capitals adds the cause, the order of 4.3, and the effects of 4.4-4.6. A capital that is liberated later does **not**
-get its status back by itself (spec: status transfers "immediately"; Q-C6 asks whether it should within the same war).
+Capitals adds the cause, the order of 4.3, and the effects of 4.4-4.6. A capital an enemy's occupation took **is the
+capital again** when it is freed in that same war (Scott's answer to Q-C6, 2026-12-08; D-C81, section 15.24; config
+`capitals.liberationReturns`, default true). Freed by the peace, ceded, or retaken after the war has ended, it is not.
 
 Today capture is abstract and never moves the capital (GT 11.3): Phase 1 adds the `CAPTURED` loss; Phase 2 adds
 cession. A player colony never changes MineColonies ownership (D-C6): capture moves capital status and the faction
@@ -635,7 +636,7 @@ person as an item).
 | `capitalHuts` | true | 6 |
 | `slots`, `citySlots` | 3, 0 | 7.1 |
 | `replaceCost`, `replaceCooldownDays` | 30, 20 | 7.5 |
-| `liberationReturns` | false | Q-C6 |
+| `liberationReturns` | true (Scott, Q-C6, 2026-12-08) | 4.2, 15.24 |
 | `mitma`, `mitmaShare` | true, 0.25 | 15.4 (built in Phase 2 part 2) |
 | `gen.runtime`, `gen.maxAttempts` | true, 5 | 8.6, 15.22 (`gen.tickBudgetMicros` dropped, D-C79) |
 
@@ -839,7 +840,8 @@ Built (sections 4.2 and 13, D-C19), as agreed with the Outposts thread on 2026-1
   held capital with no free settlement to go to stays. `Capitals.lossOf` gives `CAPTURED` with the occupier as captor,
   so succession runs for an AI faction (4.4). Nothing changes hands: the town is still the faction's settlement. The
   check runs at dawn and right after a war news item that can change who holds what (siege won, capture, liberation,
-  peace, ultimatum accepted; `WarService.announce`). A town liberated later does not get the capital back (D-C24).
+  peace, ultimatum accepted; `WarService.announce`). A town liberated later did not get the capital back (D-C24); since 15.24 the capital taken in a war does, when freed
+  in that war (Q-C6, D-C81).
   With `capitals.enabled` false nothing here applies: a held capital stays, as before spec 08.
 - **The peace term `cede_settlement` (`war/Cession`).** With the war goal `capture_capital` the loser cedes the last
   capital the winner captured in this war, if the loser still holds it, else its current capital. Only the settlement's
@@ -1756,10 +1758,12 @@ materials.
   shipped Minecolonies Original blueprints of the same building and form, with the pack fields of their block entities
   renamed to the new pack; one warning line names the pack, building, form and the failed check. One
   `BlueprintGeneratedEvent` per building and form (pack, source, building, form, attempts, level-1 seed, fallback,
-  failure) is posted on the server thread when a pack is written, not when it is reused. The server thread hands out
-  at most 8 log lines and events a tick (`CapitalGenService.STEPS_PER_TICK`), so a 62-building pack's summary line and
-  events take 8 ticks, and its status turns GENERATED only after the last event (the first CI run measured the
-  service's longest tick at 0.996 ms against the 1 ms limit while all 62 events went out in one tick).
+  failure) is posted on the server thread when a pack is written, not when it is reused. The background thread writes
+  the log lines and builds the events and the final status; the server thread only posts at most 8 events a tick
+  (`CapitalGenService.EVENTS_PER_TICK`, so a 62-building pack's events take 8 ticks) and sets the status GENERATED after
+  the last one. Measured in CI: the service's longest tick was 0.996 ms (run 47951429226) and 1.018 ms (run 47957673199,
+  over the 1 ms limit) while the server thread still logged and built the events; the GameTest now also logs how many
+  events were posted in the longest tick.
 - **Log lines:** `generated pack "<pack>" from style pack <source> (310 blueprints, N fallbacks, S s)`, `is up to
   date`, `no pack generated for style pack <source> (it has no hut blueprints | it is not installed)`, `no pack for
   style pack <source> (<error>)`.
@@ -1791,3 +1795,28 @@ materials.
    them a level (R-C73: how the materials look).
 3. `/colonynations capital gen` shows the pack as generated; after a restart it shows "up to date".
 4. Uninstall note (R-C72): the generated folders stay in `blueprints/` until deleted by hand.
+
+### 15.24 Scott's answers to Q-C4 to Q-C8, and the freed capital (0.94.0-capitals8, 2026-12-08)
+
+Scott answered the five open questions in the thread on 2026-12-08: "Q-C4: All style packs should have a unique
+capital building eventually, for now keep Medieval Oak, Nordic Spruce, and Minecolonies Orginal as is. Q-C5: Yes
+Q-C6: Yes Q-C7: yes Q-C8: I will manually review in game".
+
+- **Q-C4** (D-C82): the three shipped packs stay as they are. Every other style pack already gets its own generated
+  capital pack at runtime (15.22); hand-made or reviewed sets for more style packs are a later goal, not scheduled.
+- **Q-C5**: capitals already in the TEST world stay as they are; nothing changes (the built default).
+- **Q-C6** (D-C81): built in this version. When an enemy's occupation takes a faction's capital (4.2, `CAPTURED` with
+  the town still the faction's), `Factions.checkCapitals` calls `Capitals.noteOccupied`, which keeps the town and the
+  war in the faction's record (`CapitalRecord.takenCapital`, `takenWar`, additive fields; the save schema stays 2). The
+  first capital taken in a war is kept while that war runs: a later capital taken in the same war does not replace it.
+  At dawn and after each war news item, `Capitals.liberatedCapital` checks it: once the town is free again, still the
+  faction's, not a ruin, and the war still runs, `checkCapitals` moves the capital back (one `CAPITAL_CHANGED`
+  change). `Capitals.transferred` records the cause `liberated`, gives no Legitimacy or Stability shock, no succession
+  and no new rebuild discount, and the news line reads "<faction> freed <town> in the war, and it is the capital again
+  (instead of <town>)". The record forgets the town once it can no longer come back: the war ended (peace frees
+  occupied towns but is not a liberation in the war), the town was ceded, given up or destroyed, or it is the capital
+  already. Config `capitals.liberationReturns` (true) turns the rule off. Pure test
+  `CapitalsTest.aCapitalFreedInTheSameWarIsTheCapitalAgain`.
+- **Q-C7**: "Envoy Hall" stays (the built default).
+- **Q-C8**: Scott reviews the 930 capital blueprints in game himself; the check lists in 15.8, 15.16, 15.18 and 15.23
+  are his guide.

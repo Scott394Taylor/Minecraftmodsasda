@@ -47,6 +47,8 @@ public final class Capitals
     public static final String LEFT = "left";
     public static final String TRANSFERRED = "transferred";
     public static final String ADMIN = "admin";
+    /** Q-C6 (Scott, 2026-12-08): a capital an enemy took is freed in the same war and becomes the capital again. */
+    public static final String LIBERATED = "liberated";
 
     /** Shock bands of Historical Basis 21.14, mildest first. */
     public static final List<String> BANDS = List.of("low", "normal", "high", "severe");
@@ -57,20 +59,28 @@ public final class Capitals
      *
      * @param syncPlayers player settlements' tier, population and buildings are read from their colony each dawn
      *                    (design 4.3, D-C8)
+     * @param liberationReturns a capital lost to an enemy's occupation is the capital again when it is freed in the same
+     *                    war (Q-C6, Scott 2026-12-08; design 4.2, D-C81)
      */
     public record Settings(boolean enabled, int selectionDays, double lossLegitimacy, double lossStability, double bandLow, double bandNormal,
                            double bandHigh, double bandSevere, double rebuildDiscount, int rebuildDiscountDays, int rebuildDiscountCount,
-                           double capitalGrowthBonus, boolean syncPlayers)
+                           double capitalGrowthBonus, boolean syncPlayers, boolean liberationReturns)
     {
         public static Settings defaults()
         {
-            return new Settings(true, 30, 15, 10, 0.5, 1.0, 1.5, 2.0, 0.5, 120, 3, 1.25, true);
+            return new Settings(true, 30, 15, 10, 0.5, 1.0, 1.5, 2.0, 0.5, 120, 3, 1.25, true, true);
         }
 
         public Settings withEnabled(final boolean on)
         {
             return new Settings(on, selectionDays, lossLegitimacy, lossStability, bandLow, bandNormal, bandHigh, bandSevere, rebuildDiscount,
-                rebuildDiscountDays, rebuildDiscountCount, capitalGrowthBonus, syncPlayers);
+                rebuildDiscountDays, rebuildDiscountCount, capitalGrowthBonus, syncPlayers, liberationReturns);
+        }
+
+        public Settings withLiberationReturns(final boolean on)
+        {
+            return new Settings(enabled, selectionDays, lossLegitimacy, lossStability, bandLow, bandNormal, bandHigh, bandSevere, rebuildDiscount,
+                rebuildDiscountDays, rebuildDiscountCount, capitalGrowthBonus, syncPlayers, on);
         }
     }
 
@@ -436,6 +446,13 @@ public final class Capitals
      */
     public static String occupier(final WorldState state, final Settlement s)
     {
+        final com.aexm.colonynations.war.War w = occupation(state, s);
+        return w == null ? null : w.enemyOf(s.nation);
+    }
+
+    /** The running war in which an enemy holds {@code s}, or null (see {@link #occupier}). */
+    public static com.aexm.colonynations.war.War occupation(final WorldState state, final Settlement s)
+    {
         if (s == null || s.nation == null)
         {
             return null;
@@ -447,11 +464,75 @@ public final class Capitals
                 final String enemy = w.enemyOf(s.nation);
                 if (enemy != null && w.heldBy(enemy).contains(s.id))
                 {
-                    return enemy;
+                    return w;
                 }
             }
         }
         return null;
+    }
+
+    // ------------------------------------------------------------------------------------------------ liberation (Q-C6)
+
+    /**
+     * Q-C6 (Scott, 2026-12-08; design 4.2, D-C81): {@code Factions.checkCapitals} calls this when an enemy's occupation
+     * takes the capital {@code cap} from {@code n}. The record keeps the first capital taken in a war while that war runs
+     * (a later capital taken in the same war does not replace it), so freeing the old capital brings the status back there.
+     */
+    public static void noteOccupied(final WorldState state, final Nation n, final Settlement cap, final long day)
+    {
+        final com.aexm.colonynations.war.War w = occupation(state, cap);
+        final CapitalRecord r = w == null ? null : ensure(state, n, day);
+        if (r == null)
+        {
+            return;
+        }
+        if (r.takenCapital != null && warRunning(state, r.takenWar) && n.id.equals(nationOf(state, r.takenCapital)))
+        {
+            return;
+        }
+        r.takenCapital = cap.id;
+        r.takenWar = w.id;
+    }
+
+    /**
+     * Q-C6: the faction's capital taken by an enemy in a war that still runs, now free again and still the faction's, so it
+     * becomes the capital again; null otherwise. Forgets the taken capital once it can no longer come back (the war ended,
+     * the town is gone, a ruin or another faction's, or it is the capital already). Null with the module or the rule off.
+     */
+    public static Settlement liberatedCapital(final WorldState state, final Nation n)
+    {
+        final CapitalRecord r = state.capitals.get(n.id);
+        if (!settings.enabled() || !settings.liberationReturns() || r == null || r.takenCapital == null)
+        {
+            return null;
+        }
+        final Settlement s = state.settlement(r.takenCapital);
+        if (s == null || s.state == SettlementState.RUIN || !n.id.equals(s.nation) || !n.settlements.contains(s.id) || s.id.equals(n.capital)
+            || !warRunning(state, r.takenWar))
+        {
+            r.takenCapital = null;
+            r.takenWar = null;
+            return null;
+        }
+        return occupier(state, s) == null ? s : null;
+    }
+
+    private static boolean warRunning(final WorldState state, final String warId)
+    {
+        for (final com.aexm.colonynations.war.War w : state.wars)
+        {
+            if (w.id != null && w.id.equals(warId))
+            {
+                return w.running();
+            }
+        }
+        return false;
+    }
+
+    private static String nationOf(final WorldState state, final String settlementId)
+    {
+        final Settlement s = state.settlement(settlementId);
+        return s == null ? null : s.nation;
     }
 
     /** With the module on: {@code s} is occupied by an enemy, so it cannot stay or become the capital while others are free. */
@@ -498,8 +579,18 @@ public final class Capitals
     public static Transfer transferred(final WorldState state, final Content content, final Nation n, final String oldId, final String newId,
                                        final long day, final Settings set)
     {
-        final Loss loss = lossOf(state, n, oldId);
         final CapitalRecord r = ensure(state, n, day);
+        if (r != null && newId != null && newId.equals(r.takenCapital))
+        {
+            // Q-C6 (D-C81): the capital taken in this war was freed and is the capital again; no shock, no new discount
+            r.add(new CapitalRecord.Entry(day, newId, LIBERATED, ""));
+            r.settlement = newId;
+            r.designatedDay = day;
+            r.takenCapital = null;
+            r.takenWar = null;
+            return new Transfer(n.id, oldId, newId, LIBERATED, "", band(content, n), 0, 0, false);
+        }
+        final Loss loss = lossOf(state, n, oldId);
         if (r != null)
         {
             if (oldId != null && !TRANSFERRED.equals(loss.cause()))
@@ -718,5 +809,5 @@ public final class Capitals
     }
 
     /** History causes known to the lang file (for views and tests). */
-    public static final List<String> CAUSES = List.of(FOUNDED, SELECTED, CAPTURED, DESTROYED, ABANDONED, LEFT, TRANSFERRED, ADMIN);
+    public static final List<String> CAUSES = List.of(FOUNDED, SELECTED, CAPTURED, DESTROYED, ABANDONED, LEFT, TRANSFERRED, ADMIN, LIBERATED);
 }

@@ -552,7 +552,7 @@ check every addon still needs.
   off: the old treasury credit). D-E34, D-E35, R-E35 (an AI town players keep selling to can run out of money: in-game
   check), R-E36. Next: 4b part 3 (Mineral Wealth, contested emerald ground, emerald-poor factions), then storehouses,
   adequacy, kind and labour taxes.
-- Emerald Economy (spec 06) Phase 4b parts 3 and 4 (0.95.0-economy4b4 provisional, design 20.13 and 20.14): an AI
+- Emerald Economy (spec 06) Phase 4b parts 3 and 4 (0.95.0-economy4b4, PR #115, after Capitals PR #113 0.94.0, design 20.13 and 20.14): an AI
   faction near emerald country it does not hold weighs its Mineral Wealth goal more, a war to take a rival's emerald
   country scores +2 when the attacker holds none, a faction whose income stays below its upkeep for 30 days trades,
   raids and asks for tribute more, and an emerald border raises border pressure (the "Shared border" opinion moves
@@ -897,8 +897,11 @@ check every addon still needs.
   to the instance's `blueprints/colonynations_capitals_<name>_<hash>/` with an index, registers it with Structurize from
   that thread, falls back per building and form to Minecolonies Original with one log line. Config
   `capitals.gen.runtime`, `capitals.gen.maxAttempts`; `/colonynations capital gen [<pack>]`; GameTests
-  `CapitalGenGameTests` ("Caledonia"). Spec 08's roadmap is complete; Scott's in-game check lists (15.8, 15.16, 15.18,
-  15.23) and Q-C8 stay open.
+  `CapitalGenGameTests` ("Caledonia"). Merged as PR #110 (7f988b0, CI green, 52 of 52 GameTests). Spec 08's roadmap is complete.
+- Capitals: Scott's answers to Q-C4 to Q-C8 (2026-12-08, 0.94.0-capitals8, capitals design 15.24, D-C81, D-C82): a
+  capital an enemy took is the capital again when freed in the same war (`capitals.liberationReturns` true); the three
+  shipped packs stay; TEST capitals untouched; "Envoy Hall" stays; Scott reviews the 930 blueprints in game himself
+  (check lists 15.8, 15.16, 15.18, 15.23). Q-C1 to Q-C3 stay open with their defaults.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

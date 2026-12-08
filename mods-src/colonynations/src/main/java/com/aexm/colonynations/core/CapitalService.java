@@ -273,6 +273,13 @@ public final class CapitalService
         {
             extra.add(Component.translatable("colonynations.news.capital.footing", next.name));
         }
+        if (Capitals.LIBERATED.equals(t.cause()) && next != null)
+        {
+            // Q-C6 (D-C81): the capital an enemy took was freed in the same war and is the capital again
+            news(svc, n, "colonynations.news.capital.returned", List.of(Ledger.nation(n.id), Ledger.town(next.id), old != null ? Ledger.town(oldId) : oldName),
+                Component.translatable("colonynations.news.capital.returned", DiplomacyService.name(n), next.name, oldName), extra);
+            return;
+        }
         news(svc, n, "colonynations.news.capital.lost", List.of(Ledger.nation(n.id), old != null ? Ledger.town(oldId) : oldName,
                 Ledger.key("colonynations.capital.cause." + t.cause()), next == null ? "-" : Ledger.town(next.id)),
             Component.translatable("colonynations.news.capital.lost", DiplomacyService.name(n), oldName,

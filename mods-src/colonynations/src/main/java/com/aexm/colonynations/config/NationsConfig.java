@@ -131,6 +131,7 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue CAPITAL_REBUILD_DISCOUNT_COUNT;
     public static final ModConfigSpec.DoubleValue CAPITAL_GROWTH_BONUS;
     public static final ModConfigSpec.BooleanValue CAPITAL_SYNC_PLAYERS;
+    public static final ModConfigSpec.BooleanValue CAPITAL_LIBERATION_RETURNS;
     public static final ModConfigSpec.BooleanValue CAPITAL_MITMA;
     public static final ModConfigSpec.DoubleValue CAPITAL_MITMA_SHARE;
     public static final ModConfigSpec.BooleanValue CAPITAL_HUTS;
@@ -987,6 +988,8 @@ public final class NationsConfig
         CAPITAL_SYNC_PLAYERS = b.comment("Each dawn, player settlements' tier, population and buildings are read from their colony (read only), so the",
                 "transfer order and other modules see what the colony has (design 4.3). Off: player settlements keep the last values read.")
             .define("syncPlayerSettlements", true);
+        CAPITAL_LIBERATION_RETURNS = b.comment("A capital an enemy took in a war is the capital again when it is freed in that same war (design 4.2;",
+                "Scott's answer to Q-C6, 2026-12-08). Off: capital status stays where it moved.").define("liberationReturns", true);
         CAPITAL_MITMA = b.comment("Phase 2 part 2 (design 15.4): an AI faction whose government has the mitma institution (Sapa Empire) resettles",
                 "part of a town it gains by treaty into its towns of the same climate and moves as many settlers in from its most populous",
                 "towns (simulated towns only; Historical Basis section 5, S4).").define("mitma", true);
@@ -1308,7 +1311,8 @@ public final class NationsConfig
         }
         return new com.aexm.colonynations.capital.Capitals.Settings(ENABLED.get() && FACTIONS.get() && CAPITALS.get(), CAPITAL_SELECTION_DAYS.get(),
             CAPITAL_LOSS_LEGITIMACY.get(), CAPITAL_LOSS_STABILITY.get(), b[0], b[1], b[2], b[3], CAPITAL_REBUILD_DISCOUNT.get(),
-            CAPITAL_REBUILD_DISCOUNT_DAYS.get(), CAPITAL_REBUILD_DISCOUNT_COUNT.get(), CAPITAL_GROWTH_BONUS.get(), CAPITAL_SYNC_PLAYERS.get());
+            CAPITAL_REBUILD_DISCOUNT_DAYS.get(), CAPITAL_REBUILD_DISCOUNT_COUNT.get(), CAPITAL_GROWTH_BONUS.get(), CAPITAL_SYNC_PLAYERS.get(),
+            CAPITAL_LIBERATION_RETURNS.get());
     }
 
     public static com.aexm.colonynations.outpost.Outposts.Settings outpostSettings()
