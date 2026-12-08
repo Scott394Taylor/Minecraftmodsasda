@@ -52,6 +52,7 @@ public final class LeaderPage
     private static final String ASK = "ask_";
     private static final String YES = "promise_yes";
     private static final String NO = "promise_no";
+    private static final String TYPE = "alliance_";
 
     private LeaderPage()
     {
@@ -134,6 +135,16 @@ public final class LeaderPage
                 c.service().markDirty();
                 status = Component.translatable(v.key());
             }
+            else if (c.action() != null && c.action().startsWith(TYPE)
+                && com.aexm.colonynations.overhaul.diplomacy.Alliances.Type.of(c.action().substring(TYPE.length())) != null)
+            {
+                final com.aexm.colonynations.overhaul.diplomacy.Alliances.Type type =
+                    com.aexm.colonynations.overhaul.diplomacy.Alliances.Type.of(c.action().substring(TYPE.length()));
+                final String refused = com.aexm.colonynations.overhaul.diplomacy.Alliances.choose(state, own.id, other.id, type, day);
+                c.service().markDirty();
+                status = refused == null ? Component.translatable(KEY + "alliance_chosen", other.name, Component.translatable(type.key()))
+                    : Component.translatable(refused);
+            }
             else if (YES.equals(c.action()) || NO.equals(c.action()))
             {
                 final Promise req = request(state, other.id, own.id);
@@ -168,6 +179,7 @@ public final class LeaderPage
         grievance(out, state, own.id, other.id, "grievance_you");
         agendas(c, out, state, own, other, day);
         friendship(c, out, state, own, other, day);
+        alliance(out, state, own, other, day, may);
         denouncements(out, state, own, other, day);
         promises(c, out, state, own, other, day, may);
         if (may)
@@ -530,6 +542,38 @@ public final class LeaderPage
             return;
         }
         out.add(LedgerBlock.styled(Component.translatable(KEY + "friends_none"), LedgerBlock.MUTED));
+    }
+
+    /** Part 3b (design 8.12): the Military Alliance's type, level and bonus, and buttons to change the type. */
+    private static void alliance(final List<LedgerBlock> out, final WorldState state, final Nation own, final Nation other, final long day,
+                                 final boolean may)
+    {
+        final com.aexm.colonynations.overhaul.diplomacy.Alliances.Bond bond =
+            com.aexm.colonynations.overhaul.diplomacy.Alliances.bond(state, own.id, other.id, day);
+        if (bond == null)
+        {
+            return;
+        }
+        final long days = Math.max(0, day - bond.since);
+        final int level = com.aexm.colonynations.overhaul.diplomacy.Alliances.level(days);
+        final long next = com.aexm.colonynations.overhaul.diplomacy.Alliances.daysToNext(days);
+        out.add(LedgerBlock.styled(next < 0
+            ? Component.translatable(KEY + "alliance_top", Component.translatable(bond.type().key()), String.valueOf(level))
+            : Component.translatable(KEY + "alliance_level", Component.translatable(bond.type().key()), String.valueOf(level), String.valueOf(next)),
+            LedgerBlock.GOOD));
+        out.add(LedgerBlock.styled(Component.translatable(bond.type().key() + ".bonus", String.valueOf(level)), LedgerBlock.MUTED));
+        if (!may)
+        {
+            return;
+        }
+        for (final com.aexm.colonynations.overhaul.diplomacy.Alliances.Type t : com.aexm.colonynations.overhaul.diplomacy.Alliances.Type.values())
+        {
+            if (t != bond.type())
+            {
+                out.add(LedgerBlock.action(Component.translatable(KEY + "alliance_change", Component.translatable(t.key())), TYPE + t.id(),
+                    Component.translatable(KEY + "alliance_choose")));
+            }
+        }
     }
 
     private static void denouncements(final List<LedgerBlock> out, final WorldState state, final Nation own, final Nation other, final long day)

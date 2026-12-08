@@ -474,7 +474,9 @@ public final class Wars
             final Nation o = state.nation(id);
             if (o != null && !o.ended())
             {
-                total += ALLY_SHARE * strength(state, content, o);
+                // spec 10 Phase 5 part 3b: a military alliance adds 5 % a level to the ally's share (overhaul design 8.12)
+                total += ALLY_SHARE * strength(state, content, o)
+                    * com.aexm.colonynations.overhaul.diplomacy.Alliances.warFactor(state, n.id, o.id, state.day);
             }
         }
         return total;

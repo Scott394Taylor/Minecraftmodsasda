@@ -16,7 +16,8 @@ import com.aexm.colonynations.war.War;
  *       nearest settlement has its engagement interval multiplied by {@code effects.stagingFactor} (0.75): round(5 x
  *       0.75) = 4 days. Game balance; the spec's "shortens war campaigns and raids launched from the outpost".</li>
  * </ul>
- * Both are inert while the Outposts module is off. Pure.
+ * Both are inert while the Outposts module is off. Pure. Spec 10's Military Access adds a partner's towns to the reach
+ * ({@code Alliances.accessReach}, overhaul design 8.12), inert while that rule is off.
  */
 public final class Staging
 {
@@ -28,6 +29,9 @@ public final class Staging
     public static double reach(final WorldState state, final Nation attacker, final Settlement home, final Settlement there)
     {
         double best = Math.hypot(home.x - there.x, home.z - there.z);
+        // Spec 10 Phase 5 part 3b (overhaul design 8.12): towns of factions that grant the attacker Military Access are
+        // staging points too, whether or not the Outposts module runs (the war target's own towns never count).
+        best = Math.min(best, com.aexm.colonynations.overhaul.diplomacy.Alliances.accessReach(state, attacker, there));
         if (!Outposts.settings.enabled() || attacker == null)
         {
             return best;

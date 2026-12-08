@@ -88,6 +88,8 @@ public final class OverhaulConfig
     public static final ModConfigSpec.IntValue MAX_PAYMENT;
     public static final ModConfigSpec.BooleanValue AI_PAYMENTS;
     public static final ModConfigSpec.IntValue COUNTER_DAYS;
+    public static final ModConfigSpec.BooleanValue MILITARY_ACCESS;
+    public static final ModConfigSpec.BooleanValue ALLIANCE_TYPES;
     /**
      * GameTest servers set this to false (build.gradle): Reliability, grievances, friendship and denouncement then stay off
      * for the other modules' tests; {@code DiplomacyGameTests} of the overhaul turns them on itself.
@@ -319,6 +321,14 @@ public final class OverhaulConfig
             .define("aiPayments", true);
         COUNTER_DAYS = b.comment("Days a counter-offer holds (it is judged again when accepted).")
             .defineInRange("counterDays", 10, 1, 60);
+        MILITARY_ACCESS = b.comment("Military Access (design 8.7, 8.12): a treaty separate from Open Borders. The two sides' guards and armies",
+                "may cross and resupply: outposts may be founded on the other's land, and an AI's war reach counts the other's towns.",
+                "A Military Alliance grants it too. Off: the treaty is not offered; running ones stay until they end.")
+            .define("militaryAccess", true);
+        ALLIANCE_TYPES = b.comment("Alliance types (design 8.7, 8.12): a Military Alliance is economic, research, religious or military and",
+                "rises from level 1 to 2 after 30 days and to 3 after 90. Per level: trade prices -5 % between the two; knowledge",
+                "bonus +10 %; devotion +2 a day; each ally's share of a war +5 % on the same side. Off: no bonus; types stay saved.")
+            .define("allianceTypes", true);
         b.pop();
         b.pop();
         SPEC = b.build();
@@ -530,6 +540,20 @@ public final class OverhaulConfig
         }
         return new com.aexm.colonynations.overhaul.diplomacy.Deals.Settings(on && DEALS.get(), EMERALD_UTILITY.get(), MAX_PAYMENT.get(),
             AI_PAYMENTS.get(), COUNTER_DAYS.get());
+    }
+
+    /**
+     * Phase 5 part 3b (design 8.7, 8.12), read each tick into {@code Alliances.settings}. Like {@link #diplomacySettings}:
+     * the master switch only; off on a GameTest server unless a test sets them.
+     */
+    public static com.aexm.colonynations.overhaul.diplomacy.Alliances.Settings allianceSettings()
+    {
+        final boolean on = enabled() && !"false".equals(System.getProperty(DIPLOMACY_PROPERTY));
+        if (!loaded())
+        {
+            return new com.aexm.colonynations.overhaul.diplomacy.Alliances.Settings(on, on);
+        }
+        return new com.aexm.colonynations.overhaul.diplomacy.Alliances.Settings(on && MILITARY_ACCESS.get(), on && ALLIANCE_TYPES.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */

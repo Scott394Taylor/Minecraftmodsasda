@@ -60,7 +60,7 @@ public final class DiplomacyRules
     /** The module system {@code system} (a treaty's {@code TreatyDef.system}) runs now. */
     public static boolean offers(final String system)
     {
-        return SYSTEM.equals(system) && settings.friendship();
+        return SYSTEM.equals(system) && settings.friendship() || Alliances.offers(system);
     }
 
     // ------------------------------------------------------------------------------------------------ 01's treaties

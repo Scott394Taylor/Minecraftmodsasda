@@ -45,6 +45,8 @@ public final class OverhaulHooks
      */
     public static double devotion(final WorldState state, final Settlement s)
     {
-        return Governors.FAITH_DEVOTION * Governors.share(state, s, Governors.Spec.FAITH) + Decrees.effect(state, s, Decrees.DEVOTION);
+        return Governors.FAITH_DEVOTION * Governors.share(state, s, Governors.Spec.FAITH) + Decrees.effect(state, s, Decrees.DEVOTION)
+            // Phase 5 part 3b: a religious alliance, +2 a level (design 8.12)
+            + com.aexm.colonynations.overhaul.diplomacy.Alliances.devotion(state, s.nation, state.day);
     }
 }

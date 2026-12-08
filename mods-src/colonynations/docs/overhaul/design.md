@@ -1606,6 +1606,43 @@ Part 2 is two parts (D-V89): 2a is visibility (8.1) and agendas (8.2); 2b is pro
 
 ---
 
+### 8.12 As built (Phase 5 part 3b1, 0.139.0-overhaul17): Military Access and alliance types
+
+- **Switches**: `[overhaul.diplomacy]` gains `militaryAccess` (true) and `allianceTypes` (true). They run with the
+  master switch, with or without the other diplomacy rules. Off, the treaty is not offered, every factor is 1, every
+  bonus 0 and nobody grants access; saved bonds stay. The GameTest server has them off with the other diplomacy rules.
+- **Military Access** (D-V114): a new treaty `military_access` (system `military_access`, needs Neutral standing or better, 60
+  days; signing +6 opinion, breaking -20 opinion and -15 trust; game numbers) from `tools/textgen/content.py`.
+  It is the second of spec 10's "two separate treaties" (01's `open_borders` stays the caravans-and-citizens one). The
+  two sides' guards and armies may cross and resupply: 05's outposts may be founded on the other's land (`treatiesAllow`
+  in `outpost_rules`, agreed with the Outposts thread) and an AI's war reach (05's `Staging.reach`) also measures from
+  the towns of a faction that grants it access. A Military Alliance grants access too, and a vassal treaty grants it to
+  the lord (`Alliances.grantsAccess`). The target's own towns never count, nor ruins or other dimensions.
+- **Names** (D-V115): 01's `defensive_pact` is shown as "Defensive Alliance" and `alliance` as "Military Alliance", as
+  in spec 10's table. Ids, saves and 04's treaty order are unchanged.
+- **Alliance types and levels** (D-V116, `overhaul/diplomacy/Alliances`, pure): a Military Alliance carries one type,
+  economic, research, religious or military, saved per pair in `DiplomacyRecord.bonds` (key `Relation.key`, so a
+  renewal keeps its level). Level 1 at signing, 2 after 30 days, 3 after 90. Effects per level (game balance):
+  economic: trade prices between the two -5 % (`TradeService` terms and in-person terms); research: 02's knowledge bonus
+  in the faction's towns +10 % (`Network.day`, best level with anyone); religious: 07 devotion +2 a day in the faction's
+  towns (`OverhaulHooks.devotion`, best level) and the ally's missionaries are welcome (no MISSIONARIES agenda opinion,
+  no AI promise asking them to stop); military: the ally's share of a war's strength +5 % (`Wars.side`).
+- **Who picks the type** (D-V117): an AI faction's alliances take the type of its primary goal (maritime commerce,
+  mineral wealth, provisioning: economic; civic prestige, monumental legacy, seclusion: research; faith propagation:
+  religious; any other: military). Between two AI factions the first side's goal decides; a new alliance with a player's
+  faction takes the AI's. The player's Sovereign or a Lord changes the type on the leader page ("Make it ..."); a change
+  starts again at level 1. Bonds are made and dropped once a day (`Alliances.day` in `DiplomacyDay`).
+- **Leader page**: under the friendship rows, "Military Alliance, <type>, level n; the next level in d days" (or "top
+  level"), the type's bonus line, and change buttons for the Sovereign or a Lord.
+- **Commands** (op): `diplomacy alliance <a> <b> [type]` (show, or set the type as either side would).
+- **Saved** in `DiplomacyRecord` (additive): `bonds` (a, b, type, since); invalid entries dropped on load.
+- **Tests**: `OverhaulAlliancesTest` (9: levels by days, the AI type by goal, bonds made and dropped with the treaty,
+  trade prices, a chosen type restarting the level, research, religious and military effects, access from the three
+  treaties, reach from a partner's town but never the target's, a save round trip, off is neutral). No GameTest: the
+  hooks are one line each in 01, 02, 05 and 07 code that their own GameTests run with the rules off (R-V75).
+- **Not in this part**: war coordination, client states sharing wars and relations, and recurring payments (part
+  3b2); confederation (part 3c).
+
 ## 9. Minor factions, envoys and suzerains
 
 ### 9.1 Minor factions

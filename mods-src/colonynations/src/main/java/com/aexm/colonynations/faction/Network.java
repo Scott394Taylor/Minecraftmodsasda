@@ -524,6 +524,15 @@ public final class Network
             out.add(moved);
         }
         stats.knowledge = knowledge(nodes, cfg);
+        // spec 10 Phase 5 part 3b: a research alliance raises the knowledge bonus by 10 % a level (overhaul design 8.12)
+        final double research = com.aexm.colonynations.overhaul.diplomacy.Alliances.knowledgeFactor(state, n.id, day);
+        if (research != 1.0)
+        {
+            for (final Settlement s : nodes)
+            {
+                s.knowledgeBonus = MathUtil.round2(s.knowledgeBonus * research);
+            }
+        }
         assignRoles(content, n, nodes);
         n.network = stats;
         return out;

@@ -20,7 +20,7 @@ OUTPOST_RULES = {
     "supply": {"start": 5, "sendCap": 3, "max": 10, "starveMorale": 5, "cutOffMorale": 1, "moraleRest": 60, "moraleStep": 2,
                "readinessStep": 0.1, "readinessMin": 0.3, "enemyChunks": 3, "lowMorale": 20},
     # Design 3.1 rule 4, D-O11: an alliance, or the founder is the lord of a vassal treaty with the territory's owner.
-    "treatiesAllow": ["alliance", "vassal_treaty"],
+    "treatiesAllow": ["alliance", "vassal_treaty", "military_access"],
     # Phase 2a, design 7.1, 7.3, 7.4: wall cell in blocks, tower spacing in cells, blocks read as road for the gate.
     "wallCell": 5,
     "towerSpacing": 8,

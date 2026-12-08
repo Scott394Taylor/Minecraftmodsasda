@@ -1,0 +1,14 @@
+{
+  "system": "military_access",
+  "requiresStanding": "neutral",
+  "durationDays": 60,
+  "risk": 5,
+  "factors": {
+    "security": 4,
+    "expansion": 2,
+    "independence": -4
+  },
+  "signOpinion": 6,
+  "breakOpinion": -20,
+  "breakTrust": -15
+}

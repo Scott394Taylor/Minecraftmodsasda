@@ -135,15 +135,20 @@ PERSONALITIES = {
 TREATIES = {
     "open_borders": dict(name="Open Borders", requiresStanding="neutral", durationDays=60, risk=3,
                          factors={"trade": 3, "peace": 2, "independence": -3}, signOpinion=8, breakOpinion=-20, breakTrust=-15),
+    # Spec 10 Phase 5 part 3b (docs/overhaul/design.md 8.12): separate from Open Borders; guards and armies may cross and
+    # resupply (05's outposts on the other's land, an AI's war reach from the other's towns). Offered only while
+    # overhaul.diplomacy.militaryAccess is on (system "military_access", diplomacy/Treaties#offered). Game rules.
+    "military_access": dict(name="Military Access", system="military_access", requiresStanding="neutral", durationDays=60, risk=5,
+                            factors={"security": 4, "expansion": 2, "independence": -4}, signOpinion=6, breakOpinion=-20, breakTrust=-15),
     "trade_agreement": dict(name="Trade Agreement", requiresStanding="cordial", durationDays=60, risk=4,
                             factors={"trade": 8, "peace": 1}, signOpinion=12, breakOpinion=-25, breakTrust=-20),
     "non_aggression": dict(name="Non-Aggression Pact", requiresStanding="neutral", durationDays=90, risk=2,
                            factors={"peace": 6, "security": 3, "expansion": -2}, signOpinion=10, breakOpinion=-40, breakTrust=-35),
     "research_exchange": dict(name="Research Exchange", requiresStanding="friendly", durationDays=60, risk=3,
                               factors={"knowledge": 8, "independence": -1}, signOpinion=10, breakOpinion=-20, breakTrust=-15),
-    "defensive_pact": dict(name="Defensive Pact", requiresStanding="friendly", requiresTreaties=["non_aggression"], durationDays=90, risk=10,
+    "defensive_pact": dict(name="Defensive Alliance", requiresStanding="friendly", requiresTreaties=["non_aggression"], durationDays=90, risk=10,
                            factors={"security": 8, "peace": 2, "independence": -2}, signOpinion=15, breakOpinion=-40, breakTrust=-35),
-    "alliance": dict(name="Alliance", requiresStanding="allied", requiresTreaties=["non_aggression"], durationDays=120, risk=15,
+    "alliance": dict(name="Military Alliance", requiresStanding="allied", requiresTreaties=["non_aggression"], durationDays=120, risk=15,
                      factors={"security": 8, "trade": 4, "prestige": 3, "peace": 3, "independence": -4}, signOpinion=20, breakOpinion=-60, breakTrust=-50,
                      includes=["open_borders", "trade_agreement", "non_aggression", "defensive_pact"]),
     "marriage_alliance": dict(name="Marriage Alliance", requiresStanding="friendly", requiresMod="colonyrelations", durationDays=0, risk=2,
