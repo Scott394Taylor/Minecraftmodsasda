@@ -19,7 +19,7 @@ paths:
   chose "Fix it plus a ground-levelling structure"): planned sites are screened from the generator on a background
   thread (`worldgen/SiteScreen`, `core/SiteScreenWorker`), a town refused for water or terrain moves to the nearest land
   that fits (`SiteWatcher#rescreen`, at most twice), founding levels the ground (cut 10 / fill 8, `levelledRoughness`
-  7.0) and retries a ground refusal after 1,200 ticks. One AI town per world is planned 300 to 1,200 blocks due N/E/S/W of spawn (`worldgen/NearSpawn`, config `nearSpawnTown/Min/Max`, docs 17.6; Scott's "between 300 - 1200 blocks of at least 1 cardinal direction", reading D-S4); `minSpawnDistance` default 1000 -> 300. Cause found in Scott's AExM logs: Wickstead, Marlmere,
+  7.0), blends the land around each building to a one-in-one slope out to `blendApron` 8 (`settlement/GroundBlend`) and drains/banks water and lava there (Scott: "blend smoothly ... liquid properly contained", D-S5), and retries a ground refusal after 1,200 ticks. One AI town per world is planned 300 to 1,200 blocks due N/E/S/W of spawn (`worldgen/NearSpawn`, config `nearSpawnTown/Min/Max`, docs 17.6; Scott's "between 300 - 1200 blocks of at least 1 cardinal direction", reading D-S4); `minSpawnDistance` default 1000 -> 300. Cause found in Scott's AExM logs: Wickstead, Marlmere,
   Hollowdale refused for water/terrain and never founded while their borders showed. Part 2 (not built yet): a
   world-gen piece that only flattens future town sites in new chunks. Scott said 2026-12-08: test and install only in
   the "MineColonies Addons Test" instance from now on.

@@ -57,12 +57,25 @@ town planned on a lake or a hillside could keep its borders and never get a buil
    territory's input signature includes each source's chunk). At most twice per settlement
    (`Settlement.rescreens`); not for outposts (they keep their own site rules, outposts design 3.1) or player
    settlements.
-3. **Level the ground** (`Materializer`, config `levelGround`, default on). Founding now accepts ground up to
-   `levelledRoughness` (7.0) instead of `maxRoughness` (3.5). After the anchors are chosen, natural blocks (dirt, stone,
-   sand, gravel, clay, terracotta, snow, plants, logs, leaves, three surface ores; never a block entity or a fluid) are
-   cut from each building's floor up to 10 blocks above it, on its footprint and a one-block ring, 2,048 blocks a tick
-   (new phase `LEVELLING`); the existing dirt fill (up to 8 below) is unchanged. If founding then fails before the
-   colony exists, the cut blocks are put back. Later buildings (`Construction`) and farm fields are not levelled.
+3. **Level and blend the ground** (`Materializer`, pure `settlement/GroundBlend`, config `levelGround`, default on,
+   and `blendApron`, default 8). Founding now accepts ground up to `levelledRoughness` (7.0) instead of `maxRoughness`
+   (3.5). Scott, 2026-12-08: "I want the terrain surrounding the settlements hut buildings to blend smoothly with the hut
+   and ensure that things like liquid are properly contained outside of the structure." After the anchors are chosen
+   (the existing dirt fill under each footprint, up to 8, is unchanged), each building gets a pad: its footprint plus
+   a one-block walkway at the height of its ground layer. Around the walkway, out to `blendApron` blocks, every column's
+   ground is cut or filled to a slope of at most one block up or down per block (`GroundBlend.target`: the natural top
+   clamped to `pad +- distance`; where two buildings' aprons meet, a height that fits both slopes, else the nearer
+   building's), so the land meets the building without a cliff or a pit. Cuts take natural blocks only (dirt, stone,
+   sand, gravel, clay, terracotta, snow, plants, logs, leaves, three surface ores; never a block entity), at most 10
+   deep, and trees and plants above the new ground within 10 blocks; a cut dirt face gets the column's grass (or podzol,
+   mycelium, moss) back. Fills use the column's own stone or sand, else dirt, at most 8 high, topped with the column's
+   own surface block. Liquids: water or lava standing above the new ground inside the worked area is drained (water
+   plants too); where water or lava outside the worked area touches the space above the new ground, a bank block of the
+   column's ground (stone for lava, dirt for sand) is placed instead, and a solid natural block there is left standing.
+   A column whose top is not natural ground (paths, planks, any block entity) is left alone. The work runs in a new phase
+   `LEVELLING`: 256 columns planned a tick, then 2,048 blocks changed a tick, solid blocks first and air after them, so
+   water finds no opening while it runs. If founding then fails before the colony exists, every changed block still as
+   levelling left it is put back. Later buildings (`Construction`) and farm fields are not levelled.
 4. **Retry in a minute.** A site refused for terrain, water or a structure is tried again after 1,200 ticks
    (`Materializer.RETRY_TICKS`, `Settlement.blockedTick`) instead of after a day; other refusals (a colony nearby, no
    style pack, blueprints) still wait a day. After two refusals the far ring (144 to 288 blocks) is searched, as
@@ -77,6 +90,7 @@ town planned on a lake or a hillside could keep its borders and never get a buil
 | `relocateShift` | 320 | Farthest a refused town moves (blocks; 0 = never) |
 | `levelGround` | true | Cut and fill under buildings at founding |
 | `levelledRoughness` | 7.0 | Ground spread accepted while `levelGround` is on |
+| `blendApron` | 8 | Width of the sloped ground around each building's walkway (0 = walkway only) |
 | `nearSpawnTown` | true | Plan one AI settlement due N/E/S/W of world spawn (17.6) |
 | `nearSpawnMin` | 300 | Nearest that settlement may be to spawn (blocks) |
 | `nearSpawnMax` | 1200 | Farthest that settlement may be from spawn (blocks) |
@@ -94,7 +108,13 @@ town planned on a lake or a hillside could keep its borders and never get a buil
   before, and the refusal then triggers a move (item 2).
 - R-S2: generator calls off the server thread are `UNVERIFIED` from source, the same risk as the territory's
   terrain thread (R-T25; its GameTest compares thread answers with server-thread ones). Fallback: the thread turns itself off.
-- R-S3: levelling changes the land around a new town (up to 10 blocks cut, 8 filled). Not seen in game yet.
+- R-S3: levelling changes the land around a new town (up to 10 blocks cut, 8 filled, out to 9 blocks past each
+  footprint). Not seen in game yet. Where the ground differs by more than the slope allows at the apron's edge, a step
+  remains there. A building next to a deep lake gets a drained, banked hollow on the lake side (site screening keeps
+  such sites rare). Trees taller than 10 blocks above the new ground may keep floating logs.
+- D-S5 (a reading): "blend smoothly" read as a one-in-one slope (one block per block, walkable without jumping more
+  than one block) out to 8 blocks, and "liquid properly contained" as drain inside, bank at the edge. Both are game
+  choices; `blendApron` changes the width.
 - D-S3 (a reading): the near-spawn settlement's explored check reads only chunks that are loaded at that moment
   (`getChunkNow`), because loading chunks near spawn to read them would cost a tick spike. Unloaded chunks count as
   unexplored, so on an old world a town can be planned on land the player has visited but left.
@@ -125,8 +145,13 @@ names the town, its direction and its distance.
 - `worldgen/NearSpawnTest` (6, pure): direction order is a seed-stable rotation and varies across seeds; the planned
   spot is half-way along the band in each direction; the shift reaches both ends; the cone keeps the band and
   rejects diagonal or opposite spots; rolls differ by direction.
+- `settlement/GroundBlendTest` (8, pure): flat ground untouched; a hill cut to a one-in-one slope that meets it; a drop
+  filled to a slope; nothing past the apron; two pads share a height that fits both; pads too far apart in height
+  follow the nearer; column keys; outside neighbours.
 - GameTest `FoundingSiteGameTests#aStoneBankIsLevelledWhereItTouchesTheTownHall` (batch
   `colonynations_foundingsite`, X 520000): the site thread answers a search over the real generator; a hamlet founded
-  next to a 6-block stone bank is founded, cuts blocks, and leaves no stone in the column east of its Town Hall.
+  next to a 6-block stone bank is founded, cuts blocks, and leaves no stone in the column east of its Town Hall; one
+  column further east the bank is at most one block above the pad; a pond sunk into the bank's top leaves no liquid on
+  the Town Hall's footprint or walkway 100 ticks later.
 - In game for Scott (the MineColonies Addons Test pack, a new world): fly to a few AI settlements on the F6 map; each
   one with borders should have a town; on hills the ground under buildings should be flat.

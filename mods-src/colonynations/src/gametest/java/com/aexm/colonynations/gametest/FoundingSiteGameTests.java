@@ -37,6 +37,9 @@ import java.util.Locale;
  *   <li><b>Level</b>: a stone bank 6 blocks high covers the east part of an abstract hamlet's site. Founding cuts it
  *       where it touches the Town Hall: the column just east of the Town Hall's footprint holds no stone from its floor up
  *       to 5 blocks above it, and the hamlet is founded with its Town Hall.</li>
+ *   <li><b>Blend</b>: one column further east the cut bank is at most one block above the pad (a slope, not a cliff).</li>
+ *   <li><b>Contain</b>: a pond sunk into the bank's top is drained where the levelling reaches it and banked where it
+ *       does not; 100 ticks later no liquid stands on the Town Hall's footprint or walkway.</li>
  * </ol>
  * Lines starting with {@code [colonynations-test]} in the log tell what happened.
  */
@@ -52,6 +55,10 @@ public final class FoundingSiteGameTests
     private static final int BANK_TO = 30;
     private static final int BANK_HALF = 24;
     private static final int BANK_HEIGHT = 6;
+    /** A pond sunk into the top two layers of the bank: x from X + 14 to X + 24, z within 6 of Z. */
+    private static final int POND_FROM = 14;
+    private static final int POND_TO = 24;
+    private static final int POND_HALF = 6;
 
     private FoundingSiteGameTests()
     {
@@ -63,6 +70,7 @@ public final class FoundingSiteGameTests
         WAIT_SCREEN,
         FOUND,
         WAIT_FOUND,
+        SETTLE,
         DONE,
         FAILED
     }
@@ -77,6 +85,7 @@ public final class FoundingSiteGameTests
         SiteScreenWorker worker;
         Settlement s;
         int ground;
+        Materializer.Levelling levelled;
 
         Scenario(final ServerLevel level)
         {
@@ -192,6 +201,16 @@ public final class FoundingSiteGameTests
                             }
                         }
                     }
+                    for (int x = X + POND_FROM; x <= X + POND_TO; x++)
+                    {
+                        for (int z = Z - POND_HALF; z <= Z + POND_HALF; z++)
+                        {
+                            for (int y = ground + BANK_HEIGHT - 1; y <= ground + BANK_HEIGHT; y++)
+                            {
+                                level.setBlock(p.set(x, y, z), Blocks.WATER.defaultBlockState(), 2);
+                            }
+                        }
+                    }
                     s = plan(svc);
                     if (s == null)
                     {
@@ -258,6 +277,55 @@ public final class FoundingSiteGameTests
                     if (stone > 0)
                     {
                         fail(stone + " stone block(s) still stand against the Town Hall");
+                        return;
+                    }
+                    // Blending: the column just past the walkway is at most one block above the pad (the bank rose 6).
+                    int steep = 0;
+                    for (int z = Math.max(l.hallMinZ(), Z - BANK_HALF); z <= Math.min(l.hallMaxZ(), Z + BANK_HALF); z++)
+                    {
+                        for (int y = l.floor() + 1; y <= ground + BANK_HEIGHT; y++)
+                        {
+                            if (level.getBlockState(p.set(ring + 1, y, z)).is(Blocks.STONE))
+                            {
+                                steep++;
+                            }
+                        }
+                    }
+                    note("stone above one block over the pad one column past the walkway: " + steep);
+                    if (steep > 0)
+                    {
+                        fail(steep + " stone block(s) make a cliff beside the walkway (no slope)");
+                        return;
+                    }
+                    levelled = l;
+                    next(Stage.SETTLE);
+                }
+                case SETTLE -> {
+                    if (waited() < 100)
+                    {
+                        return; // let any water that found an opening run
+                    }
+                    final Materializer.Levelling l = levelled;
+                    int wet = 0;
+                    final BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+                    for (int x = l.hallMinX() - 1; x <= l.hallMaxX() + 1; x++)
+                    {
+                        for (int z = l.hallMinZ() - 1; z <= l.hallMaxZ() + 1; z++)
+                        {
+                            for (int y = l.floor(); y <= l.floor() + BANK_HEIGHT; y++)
+                            {
+                                if (!level.getFluidState(p.set(x, y, z)).isEmpty())
+                                {
+                                    wet++;
+                                }
+                            }
+                        }
+                    }
+                    note("liquid blocks on the Town Hall's footprint and walkway after 100 ticks: " + wet + " (levelling drained or banked "
+                        + l.liquids() + ", filled " + l.raised() + ")");
+                    if (wet > 0)
+                    {
+                        fail(wet + " liquid block(s) reached the Town Hall from the pond");
                         return;
                     }
                     stage = Stage.DONE;

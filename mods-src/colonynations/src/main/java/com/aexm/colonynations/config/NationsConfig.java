@@ -216,6 +216,7 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue RELOCATE_SHIFT;
     public static final ModConfigSpec.BooleanValue LEVEL_GROUND;
     public static final ModConfigSpec.DoubleValue LEVELLED_ROUGHNESS;
+    public static final ModConfigSpec.IntValue BLEND_APRON;
     public static final ModConfigSpec.BooleanValue NEAR_SPAWN_TOWN;
     public static final ModConfigSpec.IntValue NEAR_SPAWN_MIN;
     public static final ModConfigSpec.IntValue NEAR_SPAWN_MAX;
@@ -393,10 +394,16 @@ public final class NationsConfig
                 "settlement. 0 = never move.")
             .defineInRange("relocateShift", 320, 0, 800);
         LEVEL_GROUND = b.comment("Level the ground under each building when a settlement is founded: cut natural blocks up to 10 above",
-                "the building's floor and fill dirt up to 8 below it, so sites up to levelledRoughness are founded instead of refused.")
+                "the building's floor and fill up to 8 below it, blend the land around it (blendApron) and keep water and lava out, so",
+                "sites up to levelledRoughness are founded instead of refused.")
             .define("levelGround", true);
         LEVELLED_ROUGHNESS = b.comment("Largest standard deviation of ground height (blocks) on a founding site while levelGround is on.")
             .defineInRange("levelledRoughness", 7.0, 0.5, 20.0);
+        BLEND_APRON = b.comment("While levelGround is on: how far (blocks) around each building's one-block walkway the ground is cut or",
+                "filled to a slope of one block up or down per block, so it meets the land around without a cliff or a pit. Water and",
+                "lava beside the worked ground are banked off with a block of the ground there (stone for lava). 0 = footprint and",
+                "walkway only.")
+            .defineInRange("blendApron", 8, 0, 16);
         NEAR_SPAWN_TOWN = b.comment("Plan one AI settlement near world spawn, due north, east, south or west of it (the first direction",
                 "with land that fits, picked from the world seed), between nearSpawnMin and nearSpawnMax blocks from spawn, as soon as a",
                 "player is online in the overworld. Once per world (Scott, 2026-12-08).")

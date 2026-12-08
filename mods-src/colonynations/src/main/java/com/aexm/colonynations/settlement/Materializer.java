@@ -100,14 +100,19 @@ public final class Materializer
     private static final Set<String> GROUND = Set.of("terrain", "water", "structure");
     /** Levelling (docs/17-founding-sites.md): natural blocks cut above a building's floor, at most this many. */
     static final int MAX_CUT = 10;
-    /** Blocks cut per tick while levelling, so a rough site does not stall one tick. */
+    /** Blocks changed per tick while levelling, so a rough site does not stall one tick. */
     private static final int CUT_PER_TICK = 2048;
+    /** Columns planned per tick while levelling (each reads up to about 60 block states). */
+    private static final int COLUMNS_PER_TICK = 256;
+    /** Blended ground rises or falls at most this many blocks per block away from a building's walkway. */
+    static final int SLOPE = 1;
 
     /**
      * What the last founding levelled (GameTest {@code FoundingSiteGameTests}; written in play too, read by nothing else):
      * the settlement, blocks cut, the Town Hall's footprint (inclusive) and its floor (first block above the ground layer).
      */
-    public record Levelling(String settlementId, int cut, int hallMinX, int hallMinZ, int hallMaxX, int hallMaxZ, int floor)
+    public record Levelling(String settlementId, int cut, int hallMinX, int hallMinZ, int hallMaxX, int hallMaxZ, int floor, int raised,
+                            int liquids)
     {
     }
 
@@ -180,11 +185,27 @@ public final class Materializer
         final ServerLevel level;
         final List<Entry> entries = new ArrayList<>();
         final List<BlockPos> filled = new ArrayList<>();
-        /** Blocks to cut while levelling, then the states they had (restored if founding fails before the colony exists). */
-        final List<BlockPos> toCut = new ArrayList<>();
-        final List<BlockPos> cutPos = new ArrayList<>();
-        final List<BlockState> cutWas = new ArrayList<>();
-        int cutNext;
+        /**
+         * Levelling and blending (docs/17-founding-sites.md): the pads, the columns still to plan, then the planned changes,
+         * solid blocks first (fills, banks against water, surface blocks) and air after them (cuts, drained water), so
+         * water never finds an opening while the work runs. What each changed block was is kept and put back if founding
+         * fails before the colony exists.
+         */
+        final List<GroundBlend.Pad> pads = new ArrayList<>();
+        List<Long> columns = List.of();
+        Set<Long> worked = Set.of();
+        int planNext;
+        final List<BlockPos> editPos = new ArrayList<>();
+        final List<BlockState> editTo = new ArrayList<>();
+        final List<BlockPos> airPos = new ArrayList<>();
+        final List<BlockState> airTo = new ArrayList<>();
+        int editNext;
+        final List<BlockPos> donePos = new ArrayList<>();
+        final List<BlockState> doneWas = new ArrayList<>();
+        final List<BlockState> doneTo = new ArrayList<>();
+        int cut;
+        int raised;
+        int liquids;
         Entry townHall;
         Phase phase = Phase.RESOLVING;
         long phaseStart;
@@ -644,12 +665,11 @@ public final class Materializer
             {
                 if (e.anchor != null)
                 {
-                    cuts(j.level, e.resolved.blueprint(), e.anchor, j.toCut);
+                    j.pads.add(pad(e.resolved.blueprint(), e.anchor));
                 }
             }
-        }
-        if (!j.toCut.isEmpty())
-        {
+            j.columns = new ArrayList<>(GroundBlend.columns(j.pads, NationsConfig.BLEND_APRON.get()));
+            j.worked = new java.util.HashSet<>(j.columns);
             j.phase = Phase.LEVELLING;
             j.phaseStart = now;
             return;
@@ -657,34 +677,187 @@ public final class Materializer
         create(service, j, now);
     }
 
-    /**
-     * Levelling (docs/17-founding-sites.md): the natural blocks above each building's floor, at most {@value #MAX_CUT}
-     * high, on its footprint and a one-block ring around it, so no hillside stands inside or against a building. Only
-     * blocks without a block entity that are ground, rock, plants or trees ({@link #natural}) are listed; the fill below
-     * the floor is {@link #anchorFor}'s. Loaded chunks only (founding checked them).
-     */
-    static void cuts(final ServerLevel level, final Blueprint bp, final BlockPos anchor, final List<BlockPos> out)
+    /** A building's pad: its footprint and the y of its ground layer (the block below its floor). */
+    static GroundBlend.Pad pad(final Blueprint bp, final BlockPos anchor)
     {
         final BlockPos off = bp.getPrimaryBlockOffset();
         final int minX = anchor.getX() - off.getX();
         final int minZ = anchor.getZ() - off.getZ();
         final int floor = anchor.getY() - BlueprintTagUtils.getGroundAnchorOffset(bp, 1) + 1; // first block above the ground layer
-        final BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int x = minX - 1; x <= minX + bp.getSizeX(); x++)
+        return new GroundBlend.Pad(minX, minZ, minX + bp.getSizeX() - 1, minZ + bp.getSizeZ() - 1, floor - 1);
+    }
+
+    /**
+     * Plans one column of the levelling (docs/17-founding-sites.md section 17.3 item 3): its target ground top from
+     * {@link GroundBlend#target} (the pad's height on a footprint and its walkway, a slope of {@value #SLOPE} around it),
+     * then cuts natural blocks above the target (at most {@value #MAX_CUT}), fills below it (at most {@value #MAX_FILL};
+     * the column's own surface block on top, its stone or sand under it, else dirt), and keeps liquids out: water or lava
+     * standing above the new ground inside the worked area is drained, and where water or lava outside the area touches
+     * the space above the new ground, a bank block is placed there instead. A column whose top is not natural ground
+     * (a path, planks, anything with a block entity) is left alone. Loaded chunks only (never loads one).
+     */
+    private static void planColumn(final Job j, final long key)
+    {
+        final ServerLevel level = j.level;
+        final int x = GroundBlend.x(key);
+        final int z = GroundBlend.z(key);
+        final BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, level.getSeaLevel(), z);
+        if (!level.isLoaded(p))
         {
-            for (int z = minZ - 1; z <= minZ + bp.getSizeZ(); z++)
+            return;
+        }
+        final int natural = solidTop(level, x, z);
+        final BlockState surface = level.getBlockState(p.setY(natural));
+        if (!natural(surface))
+        {
+            return;
+        }
+        final int target = GroundBlend.target(j.pads, NationsConfig.BLEND_APRON.get(), SLOPE, x, z, natural);
+        final BlockState fill = fillFor(surface);
+        final BlockState top = surfaceFor(surface, fill);
+        final int highest = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+        final List<long[]> outside = GroundBlend.outside(j.worked, x, z);
+        int newTop = natural;
+        if (target > natural)
+        {
+            for (int y = natural + 1; y <= target && y <= natural + MAX_FILL; y++)
             {
-                final int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
-                for (int y = floor; y <= Math.min(top, floor + MAX_CUT - 1); y++)
+                final BlockState was = level.getBlockState(p.setY(y));
+                if (!was.canBeReplaced() || was.hasBlockEntity())
                 {
-                    p.set(x, y, z);
-                    if (natural(level.getBlockState(p)))
-                    {
-                        out.add(p.immutable());
-                    }
+                    break;
                 }
+                edit(j, p, y == target ? top : fill);
+                j.raised++;
+                newTop = y;
             }
         }
+        else if (target < natural)
+        {
+            newTop = Math.max(target, natural - MAX_CUT);
+            final BlockState face = level.getBlockState(p.setY(newTop));
+            if (face.is(net.minecraft.tags.BlockTags.DIRT) && !face.is(top.getBlock()) && top.is(net.minecraft.tags.BlockTags.DIRT))
+            {
+                edit(j, p, top); // the cut face gets the hill's grass back
+            }
+        }
+        // Above the new ground: bank the edge against outside water or lava, drain liquids, and cut what is natural (trees and
+        // plants too, so nothing is left floating).
+        for (int y = newTop + 1; y <= newTop + MAX_CUT; y++)
+        {
+            final BlockState was = level.getBlockState(p.setY(y));
+            if (was.hasBlockEntity())
+            {
+                continue;
+            }
+            final boolean wet = !was.getFluidState().isEmpty();
+            final BlockState bank = outside.isEmpty() ? null : bankFor(level, outside, y, fill);
+            if (bank != null)
+            {
+                if (wet || !was.blocksMotion())
+                {
+                    edit(j, p, bank);
+                    j.liquids++;
+                }
+                continue; // a solid block here already holds the liquid back: leave it
+            }
+            if (wet)
+            {
+                if (was.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock || drained(was))
+                {
+                    air(j, p);
+                    j.liquids++;
+                }
+            }
+            else if (y <= highest && natural(was))
+            {
+                air(j, p);
+                j.cut++;
+            }
+        }
+    }
+
+    /** The bank block for a cell whose outside neighbour holds water or lava at that height, else null. */
+    private static BlockState bankFor(final ServerLevel level, final List<long[]> outside, final int y, final BlockState fill)
+    {
+        final BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (final long[] o : outside)
+        {
+            q.set((int) o[0], y, (int) o[1]);
+            if (!level.isLoaded(q))
+            {
+                continue;
+            }
+            final net.minecraft.world.level.material.FluidState f = level.getFluidState(q);
+            if (f.is(net.minecraft.tags.FluidTags.LAVA))
+            {
+                return Blocks.STONE.defaultBlockState();
+            }
+            if (!f.isEmpty())
+            {
+                return fill.is(Blocks.SAND) || fill.is(Blocks.RED_SAND) ? Blocks.DIRT.defaultBlockState() : fill;
+            }
+        }
+        return null;
+    }
+
+    /** Water plants that go with the water they stand in. */
+    private static boolean drained(final BlockState state)
+    {
+        return state.is(Blocks.SEAGRASS) || state.is(Blocks.TALL_SEAGRASS) || state.is(Blocks.KELP) || state.is(Blocks.KELP_PLANT);
+    }
+
+    /** What a raised column is made of: its own stone or sand, else dirt. */
+    static BlockState fillFor(final BlockState surface)
+    {
+        if (surface.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || surface.is(Blocks.SANDSTONE) || surface.is(Blocks.RED_SANDSTONE)
+            || surface.is(Blocks.SAND) || surface.is(Blocks.RED_SAND) || surface.is(Blocks.TERRACOTTA))
+        {
+            return surface.getBlock().defaultBlockState();
+        }
+        return Blocks.DIRT.defaultBlockState();
+    }
+
+    /** The top block of a raised column: the column's own surface block when it is one, else the fill. */
+    static BlockState surfaceFor(final BlockState surface, final BlockState fill)
+    {
+        if (surface.is(Blocks.GRASS_BLOCK) || surface.is(Blocks.PODZOL) || surface.is(Blocks.MYCELIUM) || surface.is(Blocks.COARSE_DIRT)
+            || surface.is(Blocks.MOSS_BLOCK) || surface.is(Blocks.GRAVEL) || surface.is(Blocks.SNOW_BLOCK) || surface.is(Blocks.MUD))
+        {
+            return surface.getBlock().defaultBlockState();
+        }
+        return fill;
+    }
+
+    /** Y of the top solid ground block of a loaded column, looking through trees, plants and liquids. */
+    static int solidTop(final ServerLevel level, final int x, final int z)
+    {
+        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        final int min = level.getMinBuildHeight();
+        final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, y, z);
+        int steps = 0;
+        while (y > min && steps++ < 64)
+        {
+            final BlockState state = level.getBlockState(pos.setY(y));
+            if (state.blocksMotion() && state.getFluidState().isEmpty() && !TerrainProbe.notGround(state))
+            {
+                break;
+            }
+            y--;
+        }
+        return y;
+    }
+
+    private static void edit(final Job j, final BlockPos p, final BlockState to)
+    {
+        j.editPos.add(p.immutable());
+        j.editTo.add(to);
+    }
+
+    private static void air(final Job j, final BlockPos p)
+    {
+        j.airPos.add(p.immutable());
+        j.airTo.add(Blocks.AIR.defaultBlockState());
     }
 
     /** Ground, rock, sand, snow, plants and trees without a block entity: what levelling may cut. */
@@ -703,24 +876,46 @@ public final class Materializer
             || state.is(Blocks.COAL_ORE) || state.is(Blocks.IRON_ORE) || state.is(Blocks.COPPER_ORE);
     }
 
-    /** Cuts up to {@value #CUT_PER_TICK} listed blocks; true when all are done. */
+    /**
+     * One tick of levelling: plans up to {@value #COLUMNS_PER_TICK} columns, then changes up to {@value #CUT_PER_TICK}
+     * blocks, solid ones first; true when all are done.
+     */
     private static boolean level(final Job j)
     {
-        final int end = Math.min(j.toCut.size(), j.cutNext + CUT_PER_TICK);
-        final BlockState air = Blocks.AIR.defaultBlockState();
-        for (int i = j.cutNext; i < end; i++)
+        if (j.planNext < j.columns.size())
         {
-            final BlockPos p = j.toCut.get(i);
-            final BlockState was = j.level.getBlockState(p);
-            if (natural(was))
+            final int end = Math.min(j.columns.size(), j.planNext + COLUMNS_PER_TICK);
+            for (int i = j.planNext; i < end; i++)
             {
-                j.cutPos.add(p);
-                j.cutWas.add(was);
-                j.level.setBlock(p, air, 2);
+                planColumn(j, j.columns.get(i));
             }
+            j.planNext = end;
+            if (j.planNext >= j.columns.size())
+            {
+                j.editPos.addAll(j.airPos);
+                j.editTo.addAll(j.airTo);
+                j.airPos.clear();
+                j.airTo.clear();
+            }
+            return false;
         }
-        j.cutNext = end;
-        return j.cutNext >= j.toCut.size();
+        final int end = Math.min(j.editPos.size(), j.editNext + CUT_PER_TICK);
+        for (int i = j.editNext; i < end; i++)
+        {
+            final BlockPos p = j.editPos.get(i);
+            final BlockState was = j.level.getBlockState(p);
+            final BlockState to = j.editTo.get(i);
+            if (was == to || was.hasBlockEntity())
+            {
+                continue;
+            }
+            j.donePos.add(p);
+            j.doneWas.add(was);
+            j.doneTo.add(to);
+            j.level.setBlock(p, to, 2);
+        }
+        j.editNext = end;
+        return j.editNext >= j.editPos.size();
     }
 
     /** Creates the colony and queues the pastes (town hall first). */
@@ -728,16 +923,17 @@ public final class Materializer
     {
         final Settlement s = j.settlement;
         final Entry townHall = j.townHall;
-        if (!j.cutPos.isEmpty())
+        if (!j.donePos.isEmpty())
         {
-            ColonyNations.LOGGER.info("[colonynations] {}: levelled the ground, {} block(s) cut", s.name, j.cutPos.size());
+            ColonyNations.LOGGER.info("[colonynations] {}: levelled the ground, {} block(s) cut, {} filled, {} liquid block(s) drained or banked",
+                s.name, j.cut, j.raised, j.liquids);
         }
         final Blueprint hallBp = townHall.resolved.blueprint();
         final BlockPos hallOff = hallBp.getPrimaryBlockOffset();
         final int hallMinX = townHall.anchor.getX() - hallOff.getX();
         final int hallMinZ = townHall.anchor.getZ() - hallOff.getZ();
-        lastLevelling = new Levelling(s.id, j.cutPos.size(), hallMinX, hallMinZ, hallMinX + hallBp.getSizeX() - 1, hallMinZ + hallBp.getSizeZ() - 1,
-            townHall.anchor.getY() - BlueprintTagUtils.getGroundAnchorOffset(hallBp, 1) + 1);
+        lastLevelling = new Levelling(s.id, j.cut, hallMinX, hallMinZ, hallMinX + hallBp.getSizeX() - 1, hallMinZ + hallBp.getSizeZ() - 1,
+            townHall.anchor.getY() - BlueprintTagUtils.getGroundAnchorOffset(hallBp, 1) + 1, j.raised, j.liquids);
         final Nation nation = service.state().nation(s.nation);
         if (nation == null)
         {
@@ -900,12 +1096,12 @@ public final class Materializer
                     j.level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
                 }
             }
-            // ... and put back what levelling cut, last first.
-            for (int i = j.cutPos.size() - 1; i >= 0; i--)
+            // ... and put back what levelling changed, last first (only blocks still as levelling left them).
+            for (int i = j.donePos.size() - 1; i >= 0; i--)
             {
-                if (j.level.getBlockState(j.cutPos.get(i)).isAir())
+                if (j.level.getBlockState(j.donePos.get(i)) == j.doneTo.get(i))
                 {
-                    j.level.setBlock(j.cutPos.get(i), j.cutWas.get(i), 2);
+                    j.level.setBlock(j.donePos.get(i), j.doneWas.get(i), 2);
                 }
             }
             j.settlement.state = SettlementState.ABSTRACT;
