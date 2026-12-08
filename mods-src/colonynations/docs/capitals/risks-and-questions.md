@@ -39,7 +39,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | D-C21 | Archetypes are keyed by government (the historical model), not by the five invented cultures; materials come from the style pack (the Outposts precedent, HB 18) | Reading | design 8.1 |
 | D-C22 | The Great Temple's building class extends the Religion module's temple building and uses its clergy job, so its clergy count for devotion; Capitals reads religion only through `INationsApi` (agreed with the Religion thread, 2026-12-07) | Agreed | design 7.1, 13 |
 | D-C23 | Leader capture is abstract: losing the capital by capture (or the leader leaving) counts as the leader captured and runs succession; destruction or abandonment moves the leader. No leader entity, no leader death | Reading | design 4.2, 4.4 |
-| D-C24 | Capital status does not return by itself when a lost capital is liberated (`capitals.liberationReturns` false). Alternative in Q-C6 | Reading | design 4.2 |
+| D-C24 | Capital status does not return by itself when a lost capital is liberated (`capitals.liberationReturns` false). Alternative in Q-C6. **Replaced by D-C81** (Scott answered Q-C6 on 2026-12-08) | Reading | design 4.2 |
 | D-C25 | Loss cause `LEFT` (not `CAPTURED`) when the old capital is now held by a player faction its owner belongs to: leaving, joining another faction and grouping are membership moves, not captures, so they never run succession | Reading | design 15.1 |
 | D-C26 | The shock band's citation anchor is `basis-capitals-shock` (HB 21.14) plus that government's C ids, or the government's own `basis-<gov> S<n>`; the validator checks the band against the HB 21.14 row | Reading | design 15.1 |
 | D-C27 | The player's capital choice lives in the own faction's Settlements tab of the Faction panel until the Core Buildings window exists (Phase 5); the actions are the panel's `cap:` strings, checked again on the server | Reading | design 15.2 |
@@ -96,6 +96,8 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | D-C78 | A runtime pack is written into the instance's `blueprints/` folder (Structurize's local packs, read by Structurize itself at the next start) as `colonynations_capitals_<name>_<6 hex>`, built in `colonynations/capitalgen/` and moved in whole, with an index file whose key (source, source version, palette digest, generator version, pack version, attempts) decides reuse; nothing goes in the world save | Reading | design 15.22 |
 | D-C79 | The background thread also registers the pack (`StructurePacks.discoverPackAtPath`, as Structurize's own loader does from its IO pool), so the server thread does no generation, file or registration work; the planned `capitals.gen.tickBudgetMicros` key is dropped and the service's longest server tick is measured instead (GameTest limit 1 ms x runner speed) | Reading (Rule 5) | design 8.6, 10.3, 15.22 |
 | D-C80 | A building and form with no passing attempt falls back to the shipped Minecolonies Original blueprints with the pack fields renamed (one warning line each); `BlueprintGeneratedEvent` is posted once per building and form (all five levels) with attempts, level-1 seed and failure, not once per level as design 11 first listed | Reading | design 11, 15.22 |
+| D-C81 | A capital an enemy's occupation took is the capital again when freed in the same war (`capitals.liberationReturns` true). Scott answered "Yes" to Q-C6 on 2026-12-08. Readings: the first capital taken in a war is the one that comes back; no shock, succession or rebuild discount on the return; a peace, a cession or the end of the war ends the chance | Decided by Scott (2026-12-08); readings marked | design 4.2, 15.24 |
+| D-C82 | Q-C4: the three shipped packs stay as they are; every style pack should eventually have a unique capital set (Scott, 2026-12-08). Runtime generation (15.22) already gives each other style pack its own generated set; hand-made sets for more packs are a later goal, not scheduled | Decided by Scott (2026-12-08) | design 15.22, 15.24 |
 
 ---
 
@@ -111,6 +113,10 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | Q-C6 | Should a capital lost by capture regain its status if liberated in the same war? | No | config `capitals.liberationReturns` true |
 | Q-C7 | Is "Envoy Hall" acceptable as the corrected Embassy (per-government names from HB 21)? | Yes | another name; the function stays |
 | Q-C8 | About 315 blueprints (6 huts and 15 core buildings, 5 levels, 3 packs) need review; the count is 930 after Phase 6 (390 + 540). Review per phase in a test world with the preview command? | Yes, in batches per phase | a smaller first set (for example levels 1-3 first) |
+
+**Answered by Scott on 2026-12-08** (design 15.24): Q-C4 keep the three packs as they are, every style pack should
+eventually have a unique capital set (D-C82); Q-C5 yes; Q-C6 yes, built in 0.92.0-capitals8 (D-C81); Q-C7 yes; Q-C8 he
+reviews the blueprints in game himself. Q-C1 to Q-C3 stay open with their defaults.
 
 ---
 

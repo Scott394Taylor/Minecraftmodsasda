@@ -209,6 +209,11 @@ Split into parts (D-C37, D-C44).
   generation is deterministic and reused); an installed pack with no shipped theme generates or falls back with one log
   line. Spec 08's roadmap is complete; Scott's review (Q-C8, check lists 15.8, 15.16, 15.18, 15.23) stays open.
 
+### After the roadmap: Scott's answers (0.92.0-capitals8, design 15.24)
+
+- Q-C6 built: a capital an enemy took is the capital again when freed in the same war (D-C81). Q-C4, Q-C5, Q-C7 and
+  Q-C8 answered with no code change (D-C82). Q-C1 to Q-C3 stay open.
+
 ## Dependencies
 
 | On | For | Phase |

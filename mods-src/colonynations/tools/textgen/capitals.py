@@ -45,6 +45,7 @@ CAUSES = {
     "left": "its owner left the faction",
     "transferred": "capital status moved here",
     "admin": "set by an admin",
+    "liberated": "freed in the same war, the capital again",
 }
 
 BANDS = {"low": "low", "normal": "normal", "high": "high", "severe": "severe"}
@@ -83,6 +84,7 @@ LANG = {
     # News (design 4.4, 9.4): a political event, no depiction of violence (Rule 1)
     "colonynations.news.capital.lost": "%1$s lost its capital %2$s (%3$s). Its capital is now %4$s.",
     "colonynations.news.capital.lost_last": "%1$s lost its capital %2$s (%3$s) and holds no settlement any more.",
+    "colonynations.news.capital.returned": "%1$s freed %2$s in the war, and it is the capital again (instead of %3$s).",
     "colonynations.news.capital.selected": "%1$s made %2$s its capital.",
     "colonynations.news.capital.set": "%1$s's capital is now %2$s.",
     "colonynations.news.capital.shock": "Legitimacy %1$s, Stability %2$s (capital loss: %3$s).",

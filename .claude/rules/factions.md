@@ -1427,5 +1427,10 @@ paths:
   is a string and takes a registered runtime pack's source. GameTests `CapitalGenGameTests` (batches
   `colonynations_capitalpalette`, `colonynations_capitalgen`; no world position used). Merged as PR #110 (7f988b0).
   Spec 08's roadmap is complete.
+- Capitals Q-C6 (Scott 2026-12-08, 0.92.0-capitals8, design 15.24, D-C81): `Factions.checkCapitals` calls
+  `Capitals.noteOccupied` when occupation takes the capital (`CapitalRecord.takenCapital`/`takenWar`, first capital of the
+  war kept) and `Capitals.liberatedCapital` first each run: freed in the same running war, still the faction's -> capital
+  again; `Capitals.transferred` cause `liberated` (no shock, succession or discount); news `colonynations.news.capital.returned`;
+  config `capitals.liberationReturns` true. Q-C4/5/7/8 answered with no code change (D-C82).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

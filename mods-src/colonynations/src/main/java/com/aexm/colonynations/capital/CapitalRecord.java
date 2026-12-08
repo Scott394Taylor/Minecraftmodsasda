@@ -56,6 +56,12 @@ public final class CapitalRecord
     public long coreDay = -1;
     /** The last day an AI faction could not pay its core upkeep in full (its buildings work at s = 0 that day). */
     public long coreUnpaidDay = -1;
+    /**
+     * Q-C6 (Scott, 2026-12-08; design 4.2, D-C81): the capital an enemy's occupation took from this faction, and the war's
+     * id, while that war runs; it becomes the capital again when freed in that war. Null = none. Additive.
+     */
+    public String takenCapital;
+    public String takenWar;
 
     /** One core building (design 7.1, 7.3). */
     public static final class Core
