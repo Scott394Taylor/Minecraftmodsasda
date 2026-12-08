@@ -84,7 +84,13 @@ check every addon still needs.
   Officer or Friend ranks in every faction colony (hand-set ranks never touched); a lost capital passes by spec 08's
   order and a faction with no settlement left ends; faction events and API queries. Docs:
   `mods-src/colonynations/docs/factions/` (ground-truth, design, roadmap, risks-and-questions). No save schema change.
-- Installed: 0.76.0-religion5b since 2026-12-07 18:21 UTC (main run 47888048147 on 21ee4f8, the PR #93 merge; jar
+- Installed: 0.94.0-capitals8 since 2026-12-08 about 01:26 UTC (Scott asked for it; main run 47961029337 on 446b23b1,
+  the PR #113 merge; jar 4,333,952 bytes, SHA-256 1A6C79CB01F58772FF62C63FD8B1C812D7F28100BF4FC05366D5381C3A457528),
+  replacing 0.76.0-religion5b. Backup `colonynations-update-20261207-1826` (full `saves\TEST`, 3,663 world files,
+  2.42 GB; the old jar in `removed-from-mods`; `config\colonynations-server.toml` with its .bak files and
+  `colonynations-client.toml`; TEST has no `serverconfig\colonynations-server.toml`). The first load runs everything
+  from 0.77 to 0.94 on TEST for the first time; never go back to 0.76.0 except by restoring that backup. Not played yet.
+- Before that: 0.76.0-religion5b from 2026-12-07 18:21 UTC (main run 47888048147 on 21ee4f8, the PR #93 merge; jar
   2,993,233 bytes, SHA-256 916A816472B1C6596B6600AA30E784FF5853F669E7707795D6CDD947E3309193), replacing 0.36.0-power4,
   together with Colony Relations 0.6.0-faith. Backup `colonynations-update-20261207-1121` (full `saves\TEST`, 3,663
   files, 2.59 GB; both old jars in `removed-from-mods`; the instance's Colony Nations and Colony Relations configs with
