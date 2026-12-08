@@ -998,7 +998,7 @@ check every addon still needs.
   opens MineColonies' own window within 15 blocks, else outlines the hut and says where it is (design 15). Merged as
   PR #143. Phase 4 part 1 (0.119.0-ledger4a, provisional): alerts on Today (grouped, dismiss, mute per chapter, expiry
   on a tick clock that survives reload) and the Chronicle with 120-day retention (design 16). Merged as PR #145.
-  Phase 4 part 2 (0.121.0-ledger4b, provisional): the decision queue on Today with decision cards, toasts for Critical
+  Phase 4 part 2 (0.122.0-ledger4b, provisional): the decision queue on Today with decision cards, toasts for Critical
   alerts, "since you last looked" for the Chronicle (design 17). Next: HUD trackers (Phase 4 part 3), Phases 5 and 6,
   in-game checks.
 

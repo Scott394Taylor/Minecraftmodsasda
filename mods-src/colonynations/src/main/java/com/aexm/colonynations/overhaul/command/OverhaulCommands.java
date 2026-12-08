@@ -24,6 +24,10 @@ import com.aexm.colonynations.overhaul.server.RegionService;
 import com.aexm.colonynations.overhaul.server.RegionWorker;
 import com.aexm.colonynations.settlement.Settlement;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.aexm.colonynations.overhaul.order.GovernorRecord;
+import com.aexm.colonynations.overhaul.order.Governors;
+import net.minecraft.commands.SharedSuggestionProvider;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -45,6 +49,9 @@ import java.util.Locale;
  * that settlement's border, design 2) and {@code migrate [retry]} (the dimension's move from 03, design 15). Phase 2 part 3:
  * {@code buy} (the caller buys the chunk they stand in for their faction, design 2.3; {@code border} quotes its price).
  * Phase 3 part 1: {@code tier} (the site tier, counted huts and hut cap of each settlement in the caller's region, design 3.3).
+ * Phase 3 part 4: {@code governor} (the caller's faction's governors), {@code governor appoint <seat> province|settlement
+ * <specialisation>} and {@code governor dismiss province|settlement} for the caller's faction's settlement nearest them or
+ * its province (design 6.2; its Sovereign or a Lord).
  * Registered under the existing root by its own listener (Brigadier merges the
  * {@code colonynations} literal), so the shared command class is not edited.
  */
@@ -65,6 +72,20 @@ public final class OverhaulCommands
             .then(Commands.literal("buy").executes(OverhaulCommands::buy))
             .then(Commands.literal("tier").executes(OverhaulCommands::tier))
             .then(Commands.literal("allegiance").executes(OverhaulCommands::allegiance))
+            .then(Commands.literal("governor").executes(OverhaulCommands::governors)
+                .then(Commands.literal("appoint")
+                    .then(Commands.argument("seat", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(com.aexm.colonynations.government.Council.MINISTRIES, b))
+                        .then(Commands.argument("target", StringArgumentType.word())
+                            .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("province", "settlement"), b))
+                            .then(Commands.argument("spec", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                    java.util.Arrays.stream(Governors.Spec.values()).map(Governors.Spec::id).toList(), b))
+                                .executes(OverhaulCommands::appoint)))))
+                .then(Commands.literal("dismiss")
+                    .then(Commands.argument("target", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("province", "settlement"), b))
+                        .executes(OverhaulCommands::dismiss))))
             .then(Commands.literal("migrate").executes(c -> migrate(c, false))
                 .then(Commands.literal("retry").executes(c -> migrate(c, true))))));
     }
@@ -293,6 +314,12 @@ public final class OverhaulCommands
             {
                 say(ctx, "tier_row_open", s.name, n == null ? "-" : n.name, tier, huts);
             }
+            // Phase 3 part 5 (design 3.4): an AI capital's wall.
+            final Component wall = com.aexm.colonynations.overhaul.ledger.SettlementPage.wallLine(svc.content(), svc.state(), s);
+            if (wall != null)
+            {
+                say(ctx, "tier_wall", wall);
+            }
             shown++;
         }
         if (shown == 0)
@@ -383,6 +410,159 @@ public final class OverhaulCommands
             say(ctx, "allegiance_empty");
         }
         return 1;
+    }
+
+    /** The caller's faction's governors (design 6.2): target, holder, seat, specialisation, since. */
+    private static int governors(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        if (svc == null || !Governors.settings.enabled())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.governor_off"));
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation n = player == null ? null : factionOf(state, player.getStringUUID());
+        if (n == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.governor_no_town"));
+            return 0;
+        }
+        final java.util.Map<String, GovernorRecord> mine = Governors.of(state, n.id);
+        say(ctx, "governor_head", n.name, mine.size());
+        final com.aexm.colonynations.data.GovernorOfficeDef office = n.government == null ? null : svc.content().governorOffices.get(n.government);
+        if (office != null && office.departure)
+        {
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.overhaul.governor.departure",
+                OrderService.office(svc.content(), n)), false);
+        }
+        for (final GovernorRecord g : mine.values())
+        {
+            say(ctx, "governor_row", OrderService.targetName(state, g.target), g.name, Component.translatable("colonynations.ministry." + g.seat),
+                Component.translatable("colonynations.overhaul.governor.spec." + g.spec), g.since);
+        }
+        if (mine.isEmpty())
+        {
+            say(ctx, "governor_empty");
+        }
+        return 1;
+    }
+
+    /** Appoints the holder of a council seat of the caller's faction to its settlement nearest the caller or that one's province. */
+    private static int appoint(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        if (svc == null || player == null || !Governors.settings.enabled())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.governor_off"));
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation n = factionOf(state, player.getStringUUID());
+        if (!Governors.mayAppoint(n, player.getStringUUID()))
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.governor_not_yours"));
+            return 0;
+        }
+        final String seat = StringArgumentType.getString(ctx, "seat");
+        final String spec = StringArgumentType.getString(ctx, "spec");
+        final String target = governorTarget(ctx, state, n, StringArgumentType.getString(ctx, "target"));
+        if (target == null)
+        {
+            return 0;
+        }
+        final String holder = com.aexm.colonynations.government.Council.MINISTRIES.contains(seat)
+            ? OrderService.seatHolder(state, n, seat, null) : null;
+        final Governors.Verdict v = Governors.appoint(state, n, target, seat, holder, spec, Math.max(0, com.aexm.colonynations.overhaul.OverhaulClock.day()));
+        if (v != Governors.Verdict.OK)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.governor_no", Component.translatable(v.key())));
+            return 0;
+        }
+        svc.markDirty();
+        com.aexm.colonynations.ColonyNations.LOGGER.info("[colonynations] governors: {} of {} ({} seat) appointed to {} ({}) by {}", holder, n.name, seat,
+            OrderService.targetName(state, target).getString(), spec, player.getGameProfile().getName());
+        say(ctx, "governor_ok", holder, OrderService.targetName(state, target), OrderService.office(svc.content(), n),
+            Component.translatable("colonynations.overhaul.governor.spec." + spec));
+        return 1;
+    }
+
+    /** Dismisses the caller's faction's governor of its settlement nearest the caller or that one's province. */
+    private static int dismiss(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        if (svc == null || player == null || !Governors.settings.enabled())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.governor_off"));
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation n = factionOf(state, player.getStringUUID());
+        if (!Governors.mayAppoint(n, player.getStringUUID()))
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.governor_not_yours"));
+            return 0;
+        }
+        final String target = governorTarget(ctx, state, n, StringArgumentType.getString(ctx, "target"));
+        if (target == null)
+        {
+            return 0;
+        }
+        final GovernorRecord g = Governors.dismiss(state, n, target);
+        if (g == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.governor_none_here", OrderService.targetName(state, target)));
+            return 0;
+        }
+        svc.markDirty();
+        com.aexm.colonynations.ColonyNations.LOGGER.info("[colonynations] governors: {} of {} dismissed from {} by {}", g.name, n.name,
+            OrderService.targetName(state, target).getString(), player.getGameProfile().getName());
+        say(ctx, "governor_dismissed", OrderService.targetName(state, target));
+        return 1;
+    }
+
+    /**
+     * {@code settlement:<id>} of the faction's counted settlement nearest the caller within 64 chunks in this dimension, or
+     * {@code province:<key>} of its province; null (with a failure said) when there is none.
+     */
+    private static String governorTarget(final CommandContext<CommandSourceStack> ctx, final WorldState state, final Nation n, final String kind)
+    {
+        Governors.keys(state, RegionRules.stores);
+        final String dim = ctx.getSource().getLevel().dimension().location().toString();
+        final double px = ctx.getSource().getPosition().x;
+        final double pz = ctx.getSource().getPosition().z;
+        Settlement best = null;
+        double bestD = Double.MAX_VALUE;
+        for (final Settlement s : state.settlements.values())
+        {
+            final double d = Math.hypot(s.x - px, s.z - pz);
+            if (n.id.equals(s.nation) && dim.equals(s.dimension) && com.aexm.colonynations.overhaul.order.OrderDay.counts(state, s)
+                && d / 16.0 <= com.aexm.colonynations.overhaul.order.Allegiance.RADIUS && d < bestD)
+            {
+                best = s;
+                bestD = d;
+            }
+        }
+        if (best == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.governor_no_town"));
+            return null;
+        }
+        if (!"province".equals(kind))
+        {
+            return Governors.SETTLEMENT + best.id;
+        }
+        final com.aexm.colonynations.overhaul.order.OrderRecord rec = state.overhaul.orders.get(best.id);
+        if (rec == null || rec.province == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.governor_no",
+                Component.translatable(Governors.Verdict.NO_PROVINCE.key())));
+            return null;
+        }
+        return Governors.PROVINCE + rec.province;
     }
 
     /** The caller buys the chunk they stand in for their faction's settlement next to it (design 2.3). */

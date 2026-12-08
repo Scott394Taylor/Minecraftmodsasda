@@ -1696,7 +1696,7 @@ paths:
   `ledger/pages/TrackPages`: Today alert lines and latest entries, `chronicle/cover[/<chapter>]`, `settings/alerts`
   (server page, D-L36). Chronicle entries show only when the reader knows every faction named (D-L37). GameTest
   `LedgerTrackingGameTests`. R-L21: pause = no ticks is `UNVERIFIED`.
-- Ledger Phase 4 part 1 merged as PR #145 (0.119.0). Part 2 (0.121.0-ledger4b, provisional; design 17):
+- Ledger Phase 4 part 1 merged as PR #145 (0.119.0). Part 2 (0.122.0-ledger4b, provisional; design 17):
   `ledger/pages/DecisionPages` (module "decisions"): queue of open diplomatic events (`WorldState.events`) and the
   pending government event, ordered by pure `ledger/track/Urgency` (D-L8); Today lists 5, page `today/decisions`;
   card `today/decision/<event id>` = Nations bookmark `event:<id>` through `BookmarkPages` (Choose = `evchoose:`,
@@ -1802,3 +1802,37 @@ paths:
   -2%); hook `testNoRaid`; news `colonynations.overhaul.order.band`. Config `overhaul.order` (`enabled`, `rebelBands`,
   `rebellions`). `PublicOrderTest` (11); GameTest `PublicOrderGameTests` (X 870000). R-V36 (REAL colonies' MineColonies
   output untouched), R-V37, R-V38; R-V34 resolved for simulated towns.
+- Spec 10 Phase 3 part 4 (0.120.0-overhaul8; overhaul design 6.3): governors. Data `governor_offices/` (13, from
+  `tools/textgen/overhaul.py` `GOVERNOR_OFFICES`, schema, `data/GovernorOfficeDef`, validator `governor_checks` against
+  Historical Basis 22.8; departures Polis, Clan Chiefdom, Mining Free Town). Pure `overhaul/order/Governors` +
+  `GovernorRecord` in `OverhaulRecord.governors` keyed `province:<dim|province|faction>` or `settlement:<id>`;
+  `OrderRecord.province`/`provinceSeat` written by `Governors.keys`; `Governors.day` runs first in `OrderDay.run` (ends
+  GONE/LOST/VACANT, pays `Treasury.upkeep` `Category.UPKEEP`, AI appoints on `Ministries.councilDay`, `aiMax` 2).
+  Councillors only (D-V51). Share 1 province / 0.5 settlement, larger applies (D-V53): `Allegiance` +10, `PublicOrder`
+  +15 x share, `WorldSim` economy x1.10, growth x1.15, building defence +0.20 (simulated only, R-V39), `Culture`
+  culture and temple factors (`BorderService`), 07 devotion +5 (`ReligionDay`, Religion thread's file), seat VACANT via
+  `Governors.seatsAway` in 01's `GovernmentDay`. Server `OrderService` holders/news, hook `testStores`; command
+  `overhaul governor [appoint|dismiss]` (op 2, R-V41); Ledger settlement line. Config `overhaul.governors`.
+  `GovernorsTest` (9); GameTest `GovernorGameTests` (X 880000). D-V49..D-V53, R-V39..R-V41.
+- Spec 10 Phase 3 part 5a (0.121.0-overhaul9; overhaul design 3.4): walls of AI capitals in simulated towns. Data
+  `settlement_tiers/` `wallMaxLevel` (faction capital 3, province capital 2) and `wallPiecesPerDay` 4 (schema,
+  `SettlementTierDef`, validator `tier_checks`). Pure `overhaul/tier/CapitalWalls` (`maxLevel`: AI, not outpost or
+  player, Town+, tier data; `plan` = 05's `WallPlanner` on flat ground around a 2 x radius square, gate to the faction
+  capital; `decide` = 05's D-O54 with fee x loop/36 via `Category.CONSTRUCTION`; `build` = `WallBuild.simulateDay`
+  repeated to the tier's pieces; `rate` = 05's rating; `planBudget` one plan a server tick) + `CapitalWallRecord` in
+  `OverhaulRecord.walls`. `WorldSim.catchUp` reads the tier once and adds `CapitalWalls.day` to defence for
+  non-outposts. Config `overhaul.tiers.capitalWalls` (set in `TierCapService.tick`). Ledger settlement line and `tier`
+  command line (`SettlementPage.wallLine`). Capital transfer: hook `Factions.preferredCapital` (null by default; set to
+  `SiteTiers::provinceCapital` in `TierCapService.tick`, cleared in `off`, `clear` and `NationsService.clear`) makes
+  `nextCapital` try free held province capitals first (agreed with Capitals and Outposts, D-V57). `CapitalWallsTest`
+  (8). D-V54..D-V57, R-V42..R-V44.
+- Spec 10 Phase 3 part 5b (same PR and version as 5a; overhaul design 3.5): walls of AI capitals that are real
+  colonies. Server `overhaul/server/CapitalWallWorks` (ticked by `RegionService` after `TierCapService` while tiers
+  run; cleared in `RegionService.clear`): every 100 ticks per `OverhaulRecord.walls` entry (REAL, AI, colony loaded) a
+  simulated plan is planned again on real ground (footprint = buildings' corners + centre, 3 cells pad, square, at most
+  40 cells else `KEPT`; one chunk read a tick, planner in 300 us slices; `WallPlace.carry` keeps the level, else the
+  simulated plan is kept unpasted), then simulated pieces are pasted one at a time (`CreativeStructureHandler`, loaded
+  cells only, 2,400-tick timeout). Copied from 05's `OutpostWalls`/`OutpostWallWorks` at the Outposts thread's wish
+  (D-V58; message Outposts before changing `WallSite`/`WallPlace`). GameTest hook `CapitalWallWorks.testOnly`
+  (null in play). GameTest `CapitalWallGameTests` (batch `colonynations_capitalwall`, X 890000). D-V58, D-V59,
+  R-V45..R-V47 (R-V42 resolved).

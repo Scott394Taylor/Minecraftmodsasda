@@ -129,6 +129,12 @@ public final class SettlementPage
                 : cap >= 0 ? Component.translatable(KEY + "tier_cap", name, String.valueOf(huts), String.valueOf(cap))
                 : Component.translatable(KEY + "tier", name, String.valueOf(huts))));
         }
+        // Phase 3 part 5 (design 3.4): an AI capital's wall.
+        final Component wall = wallLine(c.service().content(), state, st);
+        if (wall != null)
+        {
+            out.add(LedgerBlock.text(wall));
+        }
         // Phase 3 part 2 (design 4.3): Allegiance, a Free City, a rebellion.
         if (com.aexm.colonynations.overhaul.order.Allegiance.settings.enabled() && com.aexm.colonynations.overhaul.order.OrderDay.counts(state, st))
         {
@@ -144,6 +150,16 @@ public final class SettlementPage
                 out.add(LedgerBlock.text(Component.translatable(KEY + "order", String.format(java.util.Locale.ROOT, "%.0f", ar.order),
                     String.format(java.util.Locale.ROOT, "%.0f", ar.orderTarget), String.format(java.util.Locale.ROOT, "%.0f", ar.po),
                     String.format(java.util.Locale.ROOT, "%.2f", com.aexm.colonynations.overhaul.order.PublicOrder.outputFactor(state, st)))));
+            }
+            // Phase 3 part 4 (design 6.2): the governor whose rule reaches it.
+            if (com.aexm.colonynations.overhaul.order.Governors.settings.enabled())
+            {
+                final com.aexm.colonynations.overhaul.order.GovernorRecord g = com.aexm.colonynations.overhaul.order.Governors.of(state, st);
+                out.add(g == null ? LedgerBlock.styled(Component.translatable(KEY + "governor_none"), LedgerBlock.MUTED)
+                    : LedgerBlock.text(Component.translatable(KEY + "governor", g.name,
+                        com.aexm.colonynations.overhaul.server.OrderService.office(c.service().content(), state.nation(g.faction)),
+                        Component.translatable("colonynations.overhaul.governor.spec." + g.spec),
+                        com.aexm.colonynations.overhaul.server.OrderService.targetName(state, g.target))));
             }
             final com.aexm.colonynations.overhaul.order.MinorRecord minor = state.overhaul.minors.get(st.nation);
             if (minor != null)
@@ -245,5 +261,35 @@ public final class SettlementPage
     private static String n2(final double v)
     {
         return String.format(Locale.ROOT, "%.2f", v);
+    }
+    /**
+     * Phase 3 part 5 (design 3.4): the wall line of a settlement with a capital wall record, or null: being raised (level,
+     * pieces of that level standing, rating), standing (level, rating), or planned with nothing built. Also used by
+     * {@code /colonynations overhaul tier}.
+     */
+    public static Component wallLine(final com.aexm.colonynations.data.Content content, final WorldState state, final Settlement st)
+    {
+        final com.aexm.colonynations.overhaul.tier.CapitalWallRecord r = state.overhaul == null ? null : state.overhaul.walls.get(st.id);
+        if (r == null || r.wall == null)
+        {
+            return null;
+        }
+        final Nation n = st.nation == null ? null : state.nation(st.nation);
+        final com.aexm.colonynations.data.WallStyleDef style = com.aexm.colonynations.overhaul.tier.CapitalWalls.style(content, n, r);
+        final int level = com.aexm.colonynations.outpost.wall.WallBuild.level(r.wall);
+        final String rating = String.format(Locale.ROOT, "%.2f", r.defense);
+        if (r.target > level)
+        {
+            final int[] p = com.aexm.colonynations.overhaul.tier.CapitalWalls.pieces(r.wall, r.target);
+            return Component.translatable("colonynations.overhaul.wall.raising",
+                Component.translatable(com.aexm.colonynations.data.WallStyleDef.levelKey(style, r.target)), String.valueOf(p[1]),
+                String.valueOf(p[0]), rating);
+        }
+        if (level > 0)
+        {
+            return Component.translatable("colonynations.overhaul.wall.standing",
+                Component.translatable(com.aexm.colonynations.data.WallStyleDef.levelKey(style, level)), rating);
+        }
+        return Component.translatable("colonynations.overhaul.wall.planned", String.valueOf(r.wall.loop.size()));
     }
 }

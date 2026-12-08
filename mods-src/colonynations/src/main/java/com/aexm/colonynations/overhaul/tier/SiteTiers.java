@@ -167,6 +167,15 @@ public final class SiteTiers
         return stores == null || s.dimension == null ? null : of(state, s, stores.store(s.dimension));
     }
 
+    /**
+     * Spec 10 section 3.1 (design 3.4): a lost faction capital passes preferably to a held province capital; this is the
+     * test {@code Factions.preferredCapital} gets while tiers are on (in-memory stores only).
+     */
+    public static boolean provinceCapital(final WorldState state, final Settlement s)
+    {
+        return tierNow(state, s) == Tier.PROVINCE_CAPITAL;
+    }
+
     /** True when no further counted hut may enter (the count is at or above the cap). */
     public static boolean full(final int counted, final int cap)
     {

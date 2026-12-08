@@ -74,13 +74,19 @@ public final class WorldSim
         // other towns keep exactly the institutions' growth term.
         final double ownGrowth = Institutions.town(content, nation, s, "growth", state.day);
         final double capitalFactor = com.aexm.colonynations.capital.Capitals.growthFactor(nation, s, com.aexm.colonynations.capital.Capitals.settings);
-        final double growth = capitalFactor == 1.0 ? ownGrowth : (1 + ownGrowth) * capitalFactor - 1;
+        // Spec 10 governors (docs/overhaul/design.md 6.2): Growth x 1.15 in a governed province (half in one governed town).
+        final double growthFactor = capitalFactor * com.aexm.colonynations.overhaul.order.Governors.factor(state, s,
+            com.aexm.colonynations.overhaul.order.Governors.Spec.GROWTH, com.aexm.colonynations.overhaul.order.Governors.GROWTH);
+        final double growth = growthFactor == 1.0 ? ownGrowth : (1 + ownGrowth) * growthFactor - 1;
         final double production = Policies.effect(content, gov, "production") + Ministries.effect(gov, "production")
             + com.aexm.colonynations.government.Reforms.output(gov, state.day) + com.aexm.colonynations.government.GovEvents.effect(gov, "production")
             + Institutions.town(content, nation, s, "production", state.day) + rites.production();
         // Spec 10 Public Order (docs/overhaul/design.md 5.3): output x m, m = 1 + min(0, PO) / 200, 0 while a rebellion
         // stops it; 1 with the module off.
-        final double orderFactor = com.aexm.colonynations.overhaul.order.PublicOrder.outputFactor(state, s);
+        // Governors (design 6.2): Economy x 1.10 on the same output.
+        final double orderFactor = com.aexm.colonynations.overhaul.order.PublicOrder.outputFactor(state, s)
+            * com.aexm.colonynations.overhaul.order.Governors.factor(state, s, com.aexm.colonynations.overhaul.order.Governors.Spec.ECONOMY,
+                com.aexm.colonynations.overhaul.order.Governors.ECONOMY);
         final Economy.Mods mods = new Economy.Mods(orderFactor == 1.0 ? production : (1 + production) * orderFactor - 1,
             Policies.effect(content, gov, "build") + Ministries.effect(gov, "build") + Institutions.town(content, nation, s, "build", state.day),
             Policies.effect(content, gov, "consumption") + Ministries.effect(gov, "consumption")
@@ -88,12 +94,21 @@ public final class WorldSim
             growth);
         final double defense = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "defense") + Ministries.effect(gov, "defense");
         // Commanderies: a share of the town's own building defence on top (design section 27).
-        final double ownDefence = Institutions.town(content, nation, s, "defence", state.day);
+        final double ownDefence = Institutions.town(content, nation, s, "defence", state.day)
+            // Spec 10 governors (docs/overhaul/design.md 6.2): Military x 1.20 on the town's building defence.
+            + com.aexm.colonynations.overhaul.order.Governors.MILITARY
+                * com.aexm.colonynations.overhaul.order.Governors.share(state, s, com.aexm.colonynations.overhaul.order.Governors.Spec.MILITARY);
         // Government Phase 7 (design section 23.3): captives at documented work add to the capital's output of one resource.
         final com.aexm.colonynations.settlement.Resource work = com.aexm.colonynations.war.Captives.work(content, nation);
         final double labour = com.aexm.colonynations.war.Captives.labourShare(state, content, nation, s);
         // Capitals Phase 5 (docs/capitals/design.md 7.3): the core buildings standing here (mine, farms, craft, garrison, calendar).
         final java.util.Map<String, Double> core = com.aexm.colonynations.capital.CoreDay.town(state, content, s.id);
+        // Spec 10 Phase 3 part 5 (docs/overhaul/design.md 3.4): a walled AI capital's site tier, read once a catch-up.
+        final boolean outpostWall = s.kind != null || state.outposts.containsKey(s.id);
+        final com.aexm.colonynations.overhaul.tier.SiteTiers.Tier wallTier = outpostWall
+            || !com.aexm.colonynations.overhaul.tier.SiteTiers.settings.enabled() ? null
+            : com.aexm.colonynations.overhaul.tier.SiteTiers.tierNow(state, s);
+        final boolean capitalWall = !outpostWall && (wallTier != null || state.overhaul.walls.containsKey(s.id));
         for (long i = 0; i < days && s.state != SettlementState.RUIN; i++)
         {
             reports.add(Economy.simulateDay(s, content, culture, planner, morale, mods));
@@ -101,10 +116,18 @@ public final class WorldSim
             // Outposts Phase 2b part 2 (docs/outposts/design.md 7.6 to 7.8): an AI outpost raises and builds its wall; its
             // defense rating adds to the settlement's defense, which Wars.power reads.
             // Phase 5a (design 9.4): a settlement chartered from an outpost keeps its record and its wall's term.
-            if (s.kind != null || state.outposts.containsKey(s.id))
+            if (outpostWall)
             {
                 s.defense = com.aexm.colonynations.util.MathUtil.round2(s.defense
                     + com.aexm.colonynations.outpost.WallDay.day(state, content, nation, s, state.day - days + i + 1));
+            }
+            // Spec 10 Phase 3 part 5 (docs/overhaul/design.md 3.4): an AI capital of either kind raises and builds its wall
+            // from Town size; a town that stops being one keeps the rating of what stands.
+            else if (capitalWall)
+            {
+                s.defense = com.aexm.colonynations.util.MathUtil.round2(s.defense
+                    + com.aexm.colonynations.overhaul.tier.CapitalWalls.day(state, content, nation, s, wallTier, state.day - days + i + 1,
+                        com.aexm.colonynations.overhaul.OverhaulClock.day()));
             }
             if (!core.isEmpty())
             {

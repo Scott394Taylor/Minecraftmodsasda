@@ -1,8 +1,8 @@
 """Settlement and Diplomacy Overhaul (spec 10), Phase 1: region generation data and the overhaul commands' lang keys.
 
 Writes data/colonynations/colonynations/region_gen/*.json (docs/overhaul/design.md sections 1.1 and 14.3) and, since Phase 3
-part 1, settlement_tiers/*.json (design 3.1 and 3.3). Called by
-gen_content.py; never hand-edit the generated files.
+part 1, settlement_tiers/*.json (design 3.1 and 3.3), and since Phase 3 part 4, governor_offices/*.json (design 6 and
+6.1; Historical Basis 22.1). Called by gen_content.py; never hand-edit the generated files.
 
 Everything here is game balance (design 1.1), not a historical claim: the suitability weights, the biome habitability
 and resource values, and the neutral name parts. Biome tags are the ones Colony Nations already uses (NeoForge's `c:`
@@ -98,12 +98,36 @@ def rule_resources():
 
 # Site tiers (design 3.1 and 3.3; spec 10 section 3.1): hutCap = counted huts (as outposts count them) a settlement of the
 # tier may hold, -1 for no cap; outposts keep 05's own cap. walls = an AI settlement of the tier is walled (Phase 3 part 2).
-# Spec 10's starting values, game balance.
+# Spec 10's starting values, game balance. Phase 3 part 5 (design 3.4): wallMaxLevel = the highest wall level an AI
+# settlement of the tier raises once it is a Town (05's levels: 1 palisade, 2 stone, 3 towers; 0 = none here, outposts
+# keep 05's own walls), wallPiecesPerDay = wall pieces its builders put up a simulated day (05's outposts: 2).
 SETTLEMENT_TIERS = {
-    "faction_capital": dict(hutCap=-1, walls=True),
-    "province_capital": dict(hutCap=-1, walls=True),
-    "minor": dict(hutCap=15, walls=False),
-    "outpost": dict(hutCap=-1, walls=True),
+    "faction_capital": dict(hutCap=-1, walls=True, wallMaxLevel=3, wallPiecesPerDay=4),
+    "province_capital": dict(hutCap=-1, walls=True, wallMaxLevel=2, wallPiecesPerDay=4),
+    "minor": dict(hutCap=15, walls=False, wallMaxLevel=0, wallPiecesPerDay=0),
+    "outpost": dict(hutCap=-1, walls=True, wallMaxLevel=0, wallPiecesPerDay=0),
+}
+
+# Governors (design 6 and 6.1; Historical Basis 22.1, spec 00 Rule 1): each government's documented office, the two
+# specialisations its documented powers support (the other four stay available as a labeled game choice), whether a
+# governor is a labeled departure for it (the model had no appointed governor), and the Historical Basis sources (V ids,
+# listed in docs/overhaul/historical-basis.md 22.8). The office names and notes are the historical claim; the effects are
+# game balance (design 6).
+GOVERNOR_SPECS = ["economy", "order", "military", "faith", "growth", "culture"]
+GOVERNOR_OFFICES = {
+    "monarchy": dict(office="sheriff", specialisations=["economy", "order"], departure=False, sources=["V1", "V2", "V3", "V4"]),
+    "jarldom": dict(office="jarl", specialisations=["military", "order"], departure=False, sources=["V12", "V13"]),
+    "shogunate": dict(office="daikan", specialisations=["economy", "order"], departure=False, sources=["V16", "V17"]),
+    "pharaonic_throne": dict(office="nomarch", specialisations=["economy", "order"], departure=False, sources=["V21", "V22", "V23", "V24"]),
+    "sapa_empire": dict(office="toqrikoq", specialisations=["economy", "order"], departure=False, sources=["V29", "V30"]),
+    "polis": dict(office="episkopos", specialisations=["order", "military"], departure=True, sources=["V35", "V36", "V37"]),
+    "merchant_republic": dict(office="rettore", specialisations=["order", "military"], departure=False, sources=["V42", "V43", "V44"]),
+    "clan_chiefdom": dict(office="uirri", specialisations=["military", "economy"], departure=True, sources=["V47", "V48", "V49"]),
+    "holy_lordship": dict(office="sajal", specialisations=["military", "economy"], departure=False, sources=["V53", "V54", "V55"]),
+    "ecclesiastical_principality": dict(office="amtmann", specialisations=["order", "economy"], departure=False, sources=["V61", "V62"]),
+    "mining_free_town": dict(office="urburer", specialisations=["economy", "order"], departure=True, sources=["V68", "V69"]),
+    "military_order_state": dict(office="komtur", specialisations=["military", "order"], departure=False, sources=["V71", "V72", "V73"]),
+    "sultanate": dict(office="sancakbeyi", specialisations=["military", "order"], departure=False, sources=["V79", "V81"]),
 }
 
 LANG = {
@@ -215,6 +239,11 @@ LANG = {
     "colonynations.command.overhaul.tier_row": "  %1$s (%2$s): %3$s, %4$s of %5$s huts",
     "colonynations.command.overhaul.tier_row_open": "  %1$s (%2$s): %3$s, %4$s huts, no cap from its site tier",
     "colonynations.command.overhaul.tier_empty": "  No settlement stands in this region.",
+    # walls of AI capitals (design 3.4)
+    "colonynations.overhaul.wall.raising": "Wall: being raised to %1$s, %2$s of %3$s pieces built; defence +%4$s",
+    "colonynations.overhaul.wall.standing": "Wall: %1$s; defence +%2$s",
+    "colonynations.overhaul.wall.planned": "Wall: planned around the town (%1$s pieces), none built yet",
+    "colonynations.command.overhaul.tier_wall": "    %1$s",
     "colonynations.command.overhaul.tier_not_generated": "The region here is not generated yet.",
     # Allegiance and Free Cities (design 4.3, Phase 3 part 2)
     "colonynations.overhaul.allegiance.free_city": "%1$s has risen against %2$s and is now the Free City %3$s.",
@@ -238,6 +267,70 @@ LANG = {
     "colonynations.command.overhaul.order_row": "    public order %1$s, moving toward %2$s; province %3$s, output x %4$s",
     "colonynations.command.overhaul.order_terms": "    happiness %1$s, food %2$s, tax %3$s, guards %4$s, decrees %5$s, conquest %6$s, captives %7$s, religion %8$s",
     "colonynations.command.overhaul.allegiance_empty": "  No settlement of a faction stands within 64 chunks.",
+    # governors (design 6 and 6.1, Phase 3 part 4; offices from Historical Basis 22.1)
+    "colonynations.overhaul.governor.spec.economy": "Economy",
+    "colonynations.overhaul.governor.spec.order": "Order",
+    "colonynations.overhaul.governor.spec.military": "Military",
+    "colonynations.overhaul.governor.spec.faith": "Faith",
+    "colonynations.overhaul.governor.spec.growth": "Growth",
+    "colonynations.overhaul.governor.spec.culture": "Culture",
+    "colonynations.overhaul.governor.office.generic": "Governor",
+    "colonynations.overhaul.governor.office.sheriff": "Sheriff",
+    "colonynations.overhaul.governor.office.jarl": "Jarl",
+    "colonynations.overhaul.governor.office.daikan": "Daikan",
+    "colonynations.overhaul.governor.office.nomarch": "Nomarch",
+    "colonynations.overhaul.governor.office.toqrikoq": "T'oqrikoq",
+    "colonynations.overhaul.governor.office.episkopos": "Episkopos",
+    "colonynations.overhaul.governor.office.rettore": "Rettore",
+    "colonynations.overhaul.governor.office.uirri": "Uirrí",
+    "colonynations.overhaul.governor.office.sajal": "Sajal",
+    "colonynations.overhaul.governor.office.amtmann": "Amtmann",
+    "colonynations.overhaul.governor.office.urburer": "Urburéř",
+    "colonynations.overhaul.governor.office.komtur": "Komtur",
+    "colonynations.overhaul.governor.office.sancakbeyi": "Sancakbeyi",
+    "colonynations.overhaul.governor.note.monarchy": "The sheriff (shire-reeve) kept the king's justice and revenue in a shire and could summon the posse comitatus (V1). Appointed by the king and removable: in 1170 the Inquest of Sheriffs dismissed most of them (V2); held at the king's pleasure (V3, antiquarian). Magna Carta clause 24 took crown pleas from sheriffs (V4).",
+    "colonynations.overhaul.governor.note.jarldom": "A jarl ruled under a king; the Lade earls held Norway as fief-holders of the Danish crown, the title nearly hereditary (V12). The later lendmann held a royal land grant, formally not hereditary; its dating is uncertain, late Viking Age (V13).",
+    "colonynations.overhaul.governor.note.shogunate": "The daikan was the intendant of the shogunal lands under the kanjō bugyō (V16, V17), a hatamoto appointed by the shogunate (V16). Daimyo were hereditary vassal rulers, not governors.",
+    "colonynations.overhaul.governor.note.pharaonic_throne": "The nomarch governed a nome: taxes, justice and an army (V21); nomarchs lived in their nomes from the mid-5th Dynasty (V22); the title Governor of Upper Egypt is also documented (V23). Installed by the central government in one of two models (V24).",
+    "colonynations.overhaul.governor.note.sapa_empire": "The t'oqrikoq was the Inca provincial governor, an ethnic Inca, with an apu over each quarter, usually a close relative of the Sapa Inca; local kurakas kept their offices (V29). Also spelled tukriquq (V30).",
+    "colonynations.overhaul.governor.note.polis": "A departure: Athens had no governor of a province. It sent overseers (episkopoi) and garrison commanders to allied cities (V35) and had officials in the cities (V36); the charter of 378/7 promised members no garrison and no governor (V37).",
+    "colonynations.overhaul.governor.note.merchant_republic": "Venice sent a rettore to each subject territory; in Crete the Duke of Candia served two-year terms with councillors (V42); other titles were podestà, capitano, provveditore and bailo, elected from the patriciate (V43); syndics heard subjects' appeals (V44).",
+    "colonynations.overhaul.governor.note.clan_chiefdom": "A departure: Gaelic overlords appointed no governors. Subject lordships kept their own lords, the uirríthe (V49), who owed muster, cattle tribute and billeting (V47); the overlord's stewards and marshals were hereditary service families (V48).",
+    "colonynations.overhaul.governor.note.holy_lordship": "The sajal was a subordinate lord governing a secondary site, acceding to sajal-ship with the ruler's recognition (V53, V55). Documented only in the western Maya Lowlands (V53, V54).",
+    "colonynations.overhaul.governor.note.ecclesiastical_principality": "The Amtmann (sometimes Vogt) ran an Amt for the prince-bishop: finance, justice and military (V61); in Bamberg also tax, levy, court and escort (V62). From 1316 almost every Würzburg Amt was pledged and its creditor sat as Amtmann (V61).",
+    "colonynations.overhaul.governor.note.mining_free_town": "A departure: Kutná Hora had no provinces. The king's urburéř oversaw the mines and the town's administration (V68); the mint master renewed the town council in place of the ruler (V69).",
+    "colonynations.overhaul.governor.note.military_order_state": "The Komtur ruled a commandery: district rule, land courts, taxes, settlement, security and troops (V71); a Vogt where no convent stood (V71, V72). Mostly appointed by the Grand Master (V73) and rotated by the Order's rule (V72).",
+    "colonynations.overhaul.governor.note.sultanate": "The sancakbeyi governed a sancak under a beylerbeyi, appointed by the sultan's berat (V81) and moved after two or three years (V79). Justice was not his: he could punish only on the kadı's judgment (V81, V79).",
+    "colonynations.overhaul.governor.departure": "%1$s: a governor is a labeled departure for this government (the model had no appointed governor).",
+    "colonynations.overhaul.governor.appointed": "%1$s (%2$s seat) now governs %3$s as %4$s, with the %5$s specialisation.",
+    "colonynations.overhaul.governor.ended": "%1$s no longer governs %2$s: %3$s.",
+    "colonynations.overhaul.governor.reason.dismissed": "dismissed",
+    "colonynations.overhaul.governor.reason.lost": "the faction no longer holds it",
+    "colonynations.overhaul.governor.reason.vacant": "the seat is empty",
+    "colonynations.overhaul.governor.reason.gone": "the faction is gone",
+    "colonynations.overhaul.ledger.governor": "Governor: %1$s, %2$s (%3$s) of %4$s",
+    "colonynations.overhaul.ledger.governor_none": "Governor: none",
+    "colonynations.command.overhaul.governor_off": "Governors are off (overhaul.governors.enabled, or Allegiance or regions are off).",
+    "colonynations.command.overhaul.governor_head": "Governors of %1$s (%2$s):",
+    "colonynations.command.overhaul.governor_row": "  %1$s: %2$s (%3$s seat), %4$s, since overhaul day %5$s",
+    "colonynations.command.overhaul.governor_empty": "  No governor is appointed.",
+    "colonynations.command.overhaul.governor_ok": "Appointed: %1$s governs %2$s as %3$s (%4$s). It costs 1 emerald a day and the seat counts as vacant while it governs.",
+    "colonynations.command.overhaul.governor_dismissed": "Dismissed the governor of %1$s.",
+    "colonynations.command.overhaul.governor_no": "Cannot appoint: %1$s",
+    "colonynations.command.overhaul.governor_none_here": "No governor of your faction governs %1$s.",
+    "colonynations.command.overhaul.governor_not_yours": "Only your faction's Sovereign or a Lord may appoint or dismiss its governors.",
+    "colonynations.command.overhaul.governor_no_town": "No settlement of your faction stands within 64 chunks.",
+    "colonynations.overhaul.governor.verdict.off": "governors are off",
+    "colonynations.overhaul.governor.verdict.no_government": "the faction has no government yet",
+    "colonynations.overhaul.governor.verdict.bad_spec": "unknown specialisation",
+    "colonynations.overhaul.governor.verdict.bad_seat": "not a council seat",
+    "colonynations.overhaul.governor.verdict.seat_empty": "no councillor holds that seat",
+    "colonynations.overhaul.governor.verdict.seat_busy": "that councillor already governs elsewhere",
+    "colonynations.overhaul.governor.verdict.taken": "it already has a governor (dismiss that one first)",
+    "colonynations.overhaul.governor.verdict.not_held": "your faction holds no settlement there",
+    "colonynations.overhaul.governor.verdict.no_seat": "your faction does not hold the province capital",
+    "colonynations.overhaul.governor.verdict.no_province": "this settlement is not in a province",
+    "colonynations.overhaul.governor.target.province": "the province %1$s",
     # region and province names on the maps' tooltips (design 1.3)
     "colonynations.overhaul.map.tooltip.region": "Region: %1$s",
     "colonynations.overhaul.map.tooltip.island": "Island: %1$s",
@@ -257,4 +350,6 @@ def write(data, lang, write_json):
                dict(type="names", kind="province", first=PROVINCE_FIRST, second=PROVINCE_SECOND))
     for tid, t in SETTLEMENT_TIERS.items():
         write_json(os.path.join(data, "settlement_tiers", tid + ".json"), t)
+    for gid, g in GOVERNOR_OFFICES.items():
+        write_json(os.path.join(data, "governor_offices", gid + ".json"), g)
     lang.update(LANG)

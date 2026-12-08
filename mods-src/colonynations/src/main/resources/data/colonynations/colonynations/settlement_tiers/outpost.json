@@ -1,4 +1,6 @@
 {
   "hutCap": -1,
-  "walls": true
+  "walls": true,
+  "wallMaxLevel": 0,
+  "wallPiecesPerDay": 0
 }

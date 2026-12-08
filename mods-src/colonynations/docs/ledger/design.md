@@ -461,7 +461,7 @@ Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book a
   moves the clock by 0; a war declared on a player faction writes the Chronicle entry and a Critical alert linking to
   the War chapter, shows on Today and the Chronicle, is hidden from a stranger, and Dismiss clears it.
 
-## 17. As built: Phase 4 part 2, decisions, toasts and "since you last looked" (0.121.0-ledger4b, provisional)
+## 17. As built: Phase 4 part 2, decisions, toasts and "since you last looked" (0.122.0-ledger4b, provisional)
 
 - **Decision queue** (`ledger/pages/DecisionPages`, module "decisions"; order in pure `ledger/track/Urgency`, D-L8):
   the faction's open diplomatic events (`WorldState.events`, open, addressed to the player's faction) and the
