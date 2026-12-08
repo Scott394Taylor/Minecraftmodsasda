@@ -37,7 +37,8 @@ import java.util.Locale;
  * Part 2 (design 8.9) adds the visibility level with the delegation and embassy exchanges, hides the other faction's
  * Reliability and grievance below a delegation, and shows the other leader's agendas (the hidden one only when known).
  * Part 2b (design 8.10) adds promises: those running and ended between the two, a request to answer (Promise, Refuse),
- * and the three requests the reader's faction may make. Every number is shown with what it does (Rule 10).
+ * and the three requests the reader's faction may make. Part 3a (design 8.11) links an AI faction's deal page
+ * ({@link DealPage}). Every number is shown with what it does (Rule 10).
  */
 public final class LeaderPage
 {
@@ -74,7 +75,8 @@ public final class LeaderPage
         final Nation own = c.own();
         final List<LedgerBlock> out = new ArrayList<>();
         final Component title = Component.translatable(KEY + "title");
-        if (!DiplomacyRules.settings.any() && !Visibility.settings.any() && !Promises.settings.any())
+        if (!DiplomacyRules.settings.any() && !Visibility.settings.any() && !Promises.settings.any()
+            && !com.aexm.colonynations.overhaul.diplomacy.Deals.settings.any())
         {
             out.add(LedgerBlock.styled(Component.translatable(KEY + "off"), LedgerBlock.MUTED));
             return new PageSnapshot(title, out);
@@ -143,6 +145,11 @@ public final class LeaderPage
             }
         }
         out.add(LedgerBlock.styled(DiplomacyService.name(other), LedgerBlock.HEADER));
+        if (com.aexm.colonynations.overhaul.diplomacy.Deals.settings.any() && other.isAi())
+        {
+            // Part 3a (design 8.11): the deal page with the willingness bar.
+            out.add(LedgerBlock.link(Component.translatable(KEY + "deals", other.name), DealPage.link(other.id)));
+        }
         visibility(c, out, state, own, other, day, may);
         final boolean seen = Visibility.shows(state, own.id, other.id, day, Visibility.DELEGATION);
         if (seen)

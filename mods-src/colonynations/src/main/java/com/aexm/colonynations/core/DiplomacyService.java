@@ -368,8 +368,8 @@ public final class DiplomacyService
         }
     }
 
-    /** An envoy's day has come: it was lost, or the other nation answers. */
-    void arrive(final Envoy e, final long day)
+    /** An envoy's day has come: it was lost, or the other nation answers. Public for the deal GameTest (spec 10 design 8.11). */
+    public void arrive(final Envoy e, final long day)
     {
         final Nation from = state().nation(e.from);
         final Nation to = state().nation(e.to);
@@ -394,7 +394,7 @@ public final class DiplomacyService
                 final TreatyDef def = content().treaties.get(e.treaty);
                 if (def != null)
                 {
-                    tell(e.player, answerText(to, def, propose(from, to, def, day), false));
+                    tell(e.player, answerText(from, to, def, propose(from, to, def, day, e.amount), false));
                 }
             }
             case RENEW -> {
@@ -405,7 +405,7 @@ public final class DiplomacyService
                 }
                 else
                 {
-                    tell(e.player, answerText(to, content().treaties.get(t.type), renew(from, to, t, day), true));
+                    tell(e.player, answerText(from, to, content().treaties.get(t.type), renew(from, to, t, day), true));
                 }
             }
             case GIFT -> {
@@ -419,7 +419,14 @@ public final class DiplomacyService
 
     private Diplomacy.Answer propose(final Nation from, final Nation to, final TreatyDef def, final long day)
     {
-        final Diplomacy.Answer a = Diplomacy.propose(state(), content(), from, to, def, day, aggressiveness(), DiplomacyService::modLoaded, cap());
+        return propose(from, to, def, day, 0);
+    }
+
+    /** Same, with {@code payment} emeralds offered (spec 10's deal page; ignored while its deal rules are off). */
+    private Diplomacy.Answer propose(final Nation from, final Nation to, final TreatyDef def, final long day, final int payment)
+    {
+        final Diplomacy.Answer a = Diplomacy.propose(state(), content(), from, to, def, day, aggressiveness(), DiplomacyService::modLoaded, cap(),
+            Math.max(0, payment));
         if (a.accepted())
         {
             signed(from, to, a.treaty());
@@ -453,7 +460,7 @@ public final class DiplomacyService
         syncEffects();
     }
 
-    private Component answerText(final Nation ai, final TreatyDef def, final Diplomacy.Answer a, final boolean renewal)
+    private Component answerText(final Nation from, final Nation ai, final TreatyDef def, final Diplomacy.Answer a, final boolean renewal)
     {
         final Component text = a.accepted()
             ? Component.translatable(renewal ? "colonynations.diplomacy.renewed" : "colonynations.diplomacy.accepted", name(ai),
@@ -462,7 +469,17 @@ public final class DiplomacyService
                 treatyName(def.id), Component.translatable(a.result().reason().key)).withStyle(ChatFormatting.RED);
         // Government Phase 3 (design section 17): the leader answers in character, then the reason in plain words.
         final Component says = service.governments().leaderSays(ai, a.accepted() ? "accept" : "refuse", null, day() * 31 + def.id.hashCode());
-        return says == null ? text : Component.empty().append(says).append(" ").append(text);
+        final MutableComponent out = says == null ? text.copy() : Component.empty().append(says).append(" ").append(text);
+        // Spec 10 Phase 5 part 3a (docs/overhaul/design.md 8.11): a counter-offer made with this answer.
+        final Nation self = renewal || a.accepted() ? null : from;
+        final com.aexm.colonynations.overhaul.diplomacy.Deals.Counter c = self == null ? null
+            : com.aexm.colonynations.overhaul.diplomacy.Deals.counterOf(state(), self.id, ai.id, def.id, day());
+        if (c != null && c.day == day())
+        {
+            out.append(" ").append(Component.translatable("colonynations.overhaul.deal.counter_answer", name(ai), treatyName(def.id),
+                String.valueOf(c.ask), String.valueOf(c.daysLeft(day()) + 1)).withStyle(ChatFormatting.GOLD));
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------------------------------------ actions
@@ -494,7 +511,7 @@ public final class DiplomacyService
                 }
                 if (inPerson)
                 {
-                    final Component text = answerText(ai, def, propose(self, ai, def, day), false);
+                    final Component text = answerText(self, ai, def, propose(self, ai, def, day), false);
                     service.markDirty();
                     return text;
                 }
@@ -514,7 +531,7 @@ public final class DiplomacyService
                 }
                 if (inPerson)
                 {
-                    final Component text = answerText(ai, def, renew(self, ai, t, day), true);
+                    final Component text = answerText(self, ai, def, renew(self, ai, t, day), true);
                     service.markDirty();
                     return text;
                 }
@@ -577,6 +594,54 @@ public final class DiplomacyService
     Component sendEnvoy(final ServerPlayer player, final Nation self, final Settlement from, final Nation ai, final Envoy.Kind kind,
                         final String treaty, final String treatyId, final int amount)
     {
+        return sendEnvoy(player.getStringUUID(), player.getGameProfile().getName(), self, from, ai, kind, treaty, treatyId, amount);
+    }
+
+    /**
+     * Spec 10 Phase 5 part 3a (docs/overhaul/design.md 8.11): the deal page's proposal of {@code def} with
+     * {@code payment} emeralds, by envoy from the faction's capital, with the Talks page's checks (insight met,
+     * cooldown, one envoy on the road). The answer comes with the envoy, as any proposal's.
+     */
+    public Component proposeDeal(final String uuid, final String playerName, final Nation self, final Nation ai, final TreatyDef def,
+                                 final int payment)
+    {
+        if (self == null || ai == null || def == null || !ai.isAi() || Diplomacy.insight(ai, insightHolder(uuid, self, ai)) < Diplomacy.MET)
+        {
+            return error("colonynations.diplomacy.unknown_nation");
+        }
+        final Relation r = state().relation(self.id, ai.id);
+        if (Treaties.onCooldown(r, def.id, day()))
+        {
+            return error("colonynations.diplomacy.cooldown", treatyName(def.id), String.valueOf(Treaties.cooldownLeft(r, def.id, day())));
+        }
+        final Settlement from = state().settlement(self.capital);
+        if (from == null)
+        {
+            return Component.translatable("colonynations.panel.audience_no_capital");
+        }
+        return sendEnvoy(uuid, playerName == null ? "?" : playerName, self, from, ai, Envoy.Kind.PROPOSE, def.id, null, Math.max(0, payment));
+    }
+
+    /**
+     * Spec 10 Phase 5 part 3a (design 8.11): accepts {@code ai}'s counter-offer for {@code def}. The deal is judged again
+     * with the asked payment: signed (the payment paid or owed), countered again, or refused (then the usual cooldown).
+     */
+    public Component acceptCounter(final Nation self, final Nation ai, final TreatyDef def)
+    {
+        final com.aexm.colonynations.overhaul.diplomacy.Deals.Counter c = self == null || ai == null || def == null ? null
+            : com.aexm.colonynations.overhaul.diplomacy.Deals.counterOf(state(), self.id, ai.id, def.id, day());
+        if (c == null)
+        {
+            return error("colonynations.overhaul.deal.lapsed");
+        }
+        final Component text = answerText(self, ai, def, propose(self, ai, def, day(), c.ask), false);
+        service.markDirty();
+        return text;
+    }
+
+    private Component sendEnvoy(final String uuid, final String playerName, final Nation self, final Settlement from, final Nation ai,
+                                final Envoy.Kind kind, final String treaty, final String treatyId, final int amount)
+    {
         final WorldState state = state();
         if (Envoys.onTheRoad(state, self.id, ai.id) != null)
         {
@@ -586,7 +651,7 @@ public final class DiplomacyService
         final double distance = distance(from, target);
         final Relation r = state.relation(self.id, ai.id);
         final boolean hostileLand = r != null && !Diplomacy.view(state, self, ai, day()).standing().atLeast(Standing.COLD);
-        final Envoy e = Envoys.send(state, kind, self.id, ai.id, player.getStringUUID(), player.getGameProfile().getName(), distance,
+        final Envoy e = Envoys.send(state, kind, self.id, ai.id, uuid, playerName, distance,
             NationsConfig.CARAVAN_BLOCKS_PER_DAY.get(), NationsConfig.CARAVAN_RISK_PER_1000.get(),
             com.aexm.colonynations.project.Projects.route(state, content(), self.id, ai.id), hostileLand,
             content().governments.get(ai.government), rng.nextDouble(), day(), cap(),
