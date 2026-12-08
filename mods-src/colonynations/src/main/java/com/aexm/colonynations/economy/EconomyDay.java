@@ -20,6 +20,7 @@ import java.util.List;
  * <ol>
  *   <li>every AI town's purse refills for today (it used to refill only when something read it, so a read changed the
  *       save), and every refill since the last dawn is booked as {@code town_income} created from the world;</li>
+ *   <li>attrition takes its share of every AI town purse and citizen purse (Phase 4b part 2, design 4.1);</li>
  *   <li>arrears are paid from what came in, old arrears are written off, solvent factions stop being bankrupt;</li>
  *   <li>on the first dawn the baseline of the conservation identity is set.</li>
  * </ol>
@@ -51,6 +52,11 @@ public final class EconomyDay
             }
         }
         final double booked = bookAccruals(state, day);
+        // Phase 4b part 2 (design 4.1): attrition, the sink that keeps the supply bounded.
+        if (EconomySettings.get().enabled())
+        {
+            MoneyLedger.attrition(state, EconomySettings.get().attrition(), day);
+        }
         payOutOldTreasuries(state, day);
         // Phase 3b (design 10.2): purses and payroll of settlements that are gone leave the economy.
         com.aexm.colonynations.economy.citizen.CitizenTrade.dropGone(state, day);

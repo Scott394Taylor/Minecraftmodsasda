@@ -17,7 +17,9 @@ default chosen is said to be ours. Numbers are game balance unless marked as the
 - **D-E3 Players selling to AI markets.** Spec default: "yes at Friendly standing or better, at the AI market's prices".
   Kept for the Market hut's stalls (design 7.3). Reading (ours): the state-to-state spot trade at the Town Hall that
   exists today keeps its rule (any standing but Hostile), because it is the faction trading, not its market. Scott may
-  prefer the Friendly rule everywhere.
+  prefer the Friendly rule everywhere. Built in Phase 4a part 3 (design 20.10): AI towns build no Market hut, so the
+  town's market a player meets is the in-person trade of the talk menu; selling there needs Friendly, buying keeps
+  its rule.
 
 ## Readings and defaults with no spec default (ours, flagged)
 
@@ -203,4 +205,77 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
   reported 766 passed, 1 failed; the output was cut before the failure's name. No source changed before the next full
   run, which passed 767 of 767. Not identified, so not known to be a timing test or a real defect. If it recurs, run
   with the full log kept (`TAIL=3000`) and read the `Failures` block.
+
+
+## Added in Phase 4a part 2
+
+- **D-E28 Player colonies are taxed on wages, through the Market.** Design 11.1 says taxes move citizen purses to the
+  player's treasury "only while a Market exists". Built: the tax base is each citizen's wages of the day before, at the
+  same rate formula as AI towns (with the Treasury hut's bonus), so only Market colonies pay, and gifts are not taxed
+  twice. A player colony's wages come from the player's own payroll deposit, so the tax hands back part of what the
+  player paid. In effect the player pays lower wages, and the citizens see lower purchasing power and happiness. The
+  money returns as emerald items in the treasury, where dues and fees can use it.
+- **D-E29 The Coin Mint is a Treasury page button using the player's inventory.** Design 6 planned a Town Hall worker
+  module. Built: a button, because the faction's capital stands in for the Mint as it does for AI capitals, and a module
+  inventory would need new MineColonies UI. The rate generalises design 6's `r / 16` per reference ore item to the same
+  share of value for any ore in the tag. Raw ores are valued as their ingots, and raw gold is left out (no value). The
+  minted emeralds are booked and delivered at dawn, not handed over at once, so the player's treasury stays the
+  capital's storage (2.5).
+- **R-E30 The Coin Mint pays less than a market.** At 0.22 emeralds a raw iron (valued 1.0) and a cap of 2 a day
+  (Treasury and Mint and the `mint` institution raise it), selling ore at an AI market pays more where one will buy.
+  The Mint is the path when none will: war, embargo, or a closed mode. The rates are `price_rules` balance, tuned in the
+  Phase 5 soak. In-game check for Scott: is the Mint worth pressing?
+- **R-E31 Taxing a player colony moves money out of its circulation.** Wages flow from the payroll to purses, and
+  purchases flow back to the payroll. The tax takes a share out to the treasury as items, so the payroll needs more
+  deposits to keep wages flowing. This is the intended cost, but it is unseen in game.
+
+## Added in Phase 4a part 3
+
+- **D-E30 The Exchange's bonus is paid by the buying town.** Capitals' Exchange gives "trade income + 4% x L x s". Built:
+  what the player faction is paid for a sale to an AI market (in person and state to state) is x (1 + trade). The town's
+  purse pays the extra, so no money is created, and buying is unchanged. `priceDrift` damps the faction's own towns'
+  dawn factors toward the value. Both are 0 for AI factions, which build no capital huts.
+- **R-E32 In-person selling now needs Friendly.** Before this phase a player could sell in person at Unfriendly or
+  Neutral. With the economy on, that now needs Friendly or better (the spec's default), and in-person trade with a Sapa
+  Empire or Shogunate town is refused (design 7.3). Selling through the Town Hall's Nations page is unchanged. In-game
+  check for Scott: is Friendly the right bar for selling in person?
+
+## Added in Phase 4b part 1
+
+- **D-E31 Emerald country is the tag plus the ore scan plus the config list.** Design 5.1 asked for a runtime scan with
+  the tag as a fallback. Built: all three are joined, so a biome the scan misses (Terralith's emerald peaks, which has an
+  emerald geode rather than an ore feature) still counts through the tag. The Terralith entries are optional and their
+  ids `UNVERIFIED` for 2.6.2.
+- **D-E32 Richness is the surface biome in a 9 x 9 chunk square.** Design 5.2 used the town's territory when there is
+  one. Built: every town uses the 4-chunk square around its centre (the design's case without territory), and the biome
+  is read at y 256, so it is the surface biome a player sees on the map. Sampled once and kept; sampled again when the
+  biome set changes. A game choice.
+- **D-E33 Mining is for AI towns, the rate lives in price_rules.** Design 5.2 named a config key
+  `economy.geography.emeraldsPerMineLevel`. Built: the rate is the `price_rules` field `emeraldsPerMineLevel` (0.10), like
+  the other money rates, and the config has an on/off switch `economy.geography.mining`. Materialized AI towns mine too
+  (their real miners' ore goes to no one). Player colonies never get simulated emeralds.
+- **R-E33 Mining adds money while the purse refill still runs.** Until 4b part 2 turns the refill off, a town in emerald
+  country with mines gains both. With the default rate a town with R = 1 and 10 mine levels mines 1 emerald a day, less
+  than the refill of a town of 20 people (6 a day), so the effect is small. The soak in part 2 measures it.
+- **R-E34 Underground biomes are not counted.** Emerald ore is placed by the biome at the ore's own position, so a
+  mountain chunk whose underground is a cave biome has less ore than its surface suggests. Richness reads the surface
+  only. The GameTest world is flat, so richness on a real server is only checked for range and for not loading chunks;
+  in-game check for Scott: the log line at start lists the emerald biomes his pack has.
+
+## Added in Phase 4b part 2
+
+- **D-E34 The purse refill is off by default.** Design 4.3 planned it; the soak (design 20.12, 3 seeds, 200 days) showed
+  no faction bankrupt with the refill off and the money supply on day 200 between 3.5 and 4.7 times lower than with it
+  on, where it was still speeding up. `economy.money.legacyPurseIncome = true` restores it. The supply still grows
+  slowly with it off; Phase 5's soak checks whether it levels.
+- **D-E35 With the economy off, jizya and the metics' tax keep the old rule.** Design 11.1 makes them tax lines paid by
+  town purses. Built that way when the economy is on; when it is off (`economy.enabled = false`) the treasury is credited
+  the same amounts as before 06, so turning the module off changes nothing for the Sultanate and the Polis.
+- **R-E35 An AI town can run out of money to buy with.** Without the refill, a town that players keep selling to spends
+  its purse and stops buying until trade, wages, mining or the Mint bring money back. In-game check for Scott: after a
+  few days of selling to one AI town, does it still buy, and how long does it take to recover? The refill can be turned
+  back on in the config.
+- **R-E36 A poor Sultanate town pays less jizya than its formula.** A purse pays only what it holds, so the jizya the
+  Government page shows (`jizyaToday`) can be below the formula's sum. Not a bug, but the Sultanate's income now depends
+  on its towns' money.
 

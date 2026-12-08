@@ -2273,7 +2273,7 @@ new owner, and a wall with no piece takes the owner's; a standing wall saved bef
 style's blueprints are files of the pack. `WallBuildTest#theStyleIsTheGovernmentsThenTheCulturesThenGeneric` now expects
 polis -> polis, pharaonic -> generic and 9 styles. GameTest `OutpostWallBuildGameTests#theWallBlueprintsLoadFromTheJar`
 loads every style's blueprints (now 135) and checks the 5 x 5 size and the anchor; its timeout is 800 ticks (was 400).
-Pure suite 824 of 824 (sandbox 2026-12-08, before rebasing onto main) and 833 of 833 after it. The new
+Pure suite 824 of 824 (sandbox 2026-12-08, before rebasing onto main) and 833 of 833 after it, 849 of 849 after merging main 446b23b. The new
 shapes are unseen in game (R-O71, 18.1 check 14).
 
 ### 18.1 In-game checks for Scott (Phase 2b)

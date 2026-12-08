@@ -171,4 +171,52 @@ public final class EconomyGameTests
             svc.markDirty();
         });
     }
+
+    /**
+     * Phase 4b part 1 (design 5.1, 5.2, 20.11): the server reads emerald country from the biome tag and from the biomes'
+     * own ore features, and samples a town's richness from the biome source without loading a chunk.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "colonynations_economy")
+    public static void emeraldCountryIsReadWithoutLoadingChunks(final GameTestHelper helper)
+    {
+        final ServerLevel level = helper.getLevel();
+        final java.util.Set<String> set = com.aexm.colonynations.core.EmeraldCountryService.scan(level.getServer());
+        final List<String> vanilla = List.of("minecraft:cherry_grove", "minecraft:frozen_peaks", "minecraft:grove",
+            "minecraft:jagged_peaks", "minecraft:meadow", "minecraft:snowy_slopes", "minecraft:stony_peaks",
+            "minecraft:windswept_forest", "minecraft:windswept_gravelly_hills", "minecraft:windswept_hills");
+        for (final String b : vanilla)
+        {
+            check(set.contains(b), "emerald country lacks " + b + ": " + set);
+        }
+        check(!set.contains("minecraft:plains") && !set.contains("minecraft:desert"), "plains or desert counted as emerald country: " + set);
+        // The ore scan alone (not the tag) finds the vanilla ten.
+        final net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> reg =
+            level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        int byOre = 0;
+        for (final String b : vanilla)
+        {
+            final var biome = reg.get(net.minecraft.resources.ResourceLocation.parse(b));
+            check(biome != null, "biome " + b + " is not registered");
+            if (com.aexm.colonynations.core.EmeraldCountryService.placesEmerald(biome))
+            {
+                byOre++;
+            }
+        }
+        final var plains = reg.get(net.minecraft.resources.ResourceLocation.parse("minecraft:plains"));
+        check(plains != null && !com.aexm.colonynations.core.EmeraldCountryService.placesEmerald(plains), "plains place emerald ore");
+        check(byOre == vanilla.size(), "the ore scan found " + byOre + " of the 10 vanilla emerald biomes");
+        // Richness far from anything loaded: no chunk is loaded or generated for it.
+        final int fx = X + 160_000;
+        final int fz = Z + 160_000;
+        check(!level.hasChunk(fx >> 4, fz >> 4), "the far chunk was loaded before the test");
+        final long t0 = System.nanoTime();
+        final double r = com.aexm.colonynations.core.EmeraldCountryService.richnessNow(level, fx, fz);
+        final long nanos = System.nanoTime() - t0;
+        check(r >= 0 && r <= 1, "richness " + r + " is outside 0..1");
+        check(!level.hasChunk(fx >> 4, fz >> 4), "sampling richness loaded the chunk");
+        note("emerald country: " + set.size() + " biomes, ore scan " + byOre + " of 10 vanilla, richness at " + fx + "," + fz + " = " + r
+            + " (" + com.aexm.colonynations.core.EmeraldCountryService.biomeAt(level, fx >> 4, fz >> 4) + "), 81 lookups in "
+            + (nanos / 1000) + " us");
+        helper.succeed();
+    }
 }

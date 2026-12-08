@@ -150,7 +150,8 @@ class PowerSourcesTest
         assertEquals(20, rb.trendDays(W.trend.days));
         // income = (funds now - funds on day 10) / 20 days; funds = treasury currency + the capital market's purse
         final double income = (rb.points.get(1).funds - rb.points.get(0).funds) / 20.0;
-        assertTrue(income > 10, "200 emeralds in 20 days, plus the purse: " + income);
+        // Emerald Economy Phase 4b part 2 (D-E34): the capital's purse no longer refills by itself, so exactly 10 a day
+        assertTrue(income >= 10 - 1e-9, "200 emeralds in 20 days, plus any purse refill: " + income);
         assertEquals(PowerDay.round(income), rb.raw.get(PowerInputs.INCOME.name()), 0.011);
         // history keeps 30 days: after day 45 the day-10 point is gone
         PowerDay.run(s, C, PowerSources.Extras.none(), 45);

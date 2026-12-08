@@ -604,6 +604,16 @@ public final class Factions
             // Capitals (spec 08, docs/capitals/design.md 4.2): a capital an enemy occupies in a running war is lost
             // ("captured"), but only to a settlement of the faction that is not occupied itself; false with the module off.
             final boolean occupied = held && com.aexm.colonynations.capital.Capitals.lostToOccupation(state, cap);
+            // Capitals Q-C6 (Scott 2026-12-08, design 4.2): a capital an enemy took is the capital again once freed in that war.
+            final Settlement freed = com.aexm.colonynations.capital.Capitals.liberatedCapital(state, n);
+            if (freed != null)
+            {
+                final String was = n.capital;
+                n.capital = freed.id;
+                record(n, day, FactionEvent.CAPITAL, freed.name, cap == null ? null : cap.name);
+                changes.add(new Change(Type.CAPITAL_CHANGED, n.id, freed.id, was));
+                continue;
+            }
             if (held && !occupied)
             {
                 continue;
@@ -617,6 +627,10 @@ public final class Factions
             {
                 end(n, day, changes);
                 continue;
+            }
+            if (occupied)
+            {
+                com.aexm.colonynations.capital.Capitals.noteOccupied(state, n, cap, day);
             }
             final String old = n.capital;
             n.capital = next.id;

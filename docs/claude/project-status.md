@@ -47,8 +47,8 @@ player's charter and abandon buttons, and real outposts chartered; 0.88.0 went t
 merged as 08b8952 (CI green, 50 of 50 GameTests, run 47945802553); `main` is 0.89.0-outposts5a3 at that merge (Capitals
 PR #107, merge 13975fe, did not change the version). PR #111 (Outposts Phase 5b part 1, 0.92.0-outposts5b1, after Economy PR #109, 0.90.0, merge 0be1207, and Capitals PR #110, 0.91.0, merge 7f988b0: government outpost
 forms, their game effects, `allowsOutposts` and the codex) merged as dc48b3a (2026-12-08, CI green, 52 of 52
-GameTests). Outposts Phase 5b part 2 (0.93.0-outposts5b2, provisional: the next free minor on `main` at merge;
-government wall styles for sunreach and jadecourt) is built on the branch, PR pending. Next in this thread:
+GameTests). Outposts Phase 5b part 2 (0.95.0-outposts5b2; 0.93.0 went to Economy PR #112, merge 622bf5d, and 0.94.0 to Capitals PR #113, merge 446b23b;
+government wall styles for sunreach and jadecourt) is PR #114. Next in this thread:
 Outposts Phase 5b part 3 (soak, completion report). Versioning
 (agreed with Capitals and Religion, 2026-12-07): no thread reserves numbers; each PR takes the next free minor on
 `main` when it merges `main` before its final CI. Since 2026-12-07 02:14, 02:16

@@ -45,6 +45,7 @@ CAUSES = {
     "left": "its owner left the faction",
     "transferred": "capital status moved here",
     "admin": "set by an admin",
+    "liberated": "freed in the same war, the capital again",
 }
 
 BANDS = {"low": "low", "normal": "normal", "high": "high", "severe": "severe"}
@@ -83,6 +84,7 @@ LANG = {
     # News (design 4.4, 9.4): a political event, no depiction of violence (Rule 1)
     "colonynations.news.capital.lost": "%1$s lost its capital %2$s (%3$s). Its capital is now %4$s.",
     "colonynations.news.capital.lost_last": "%1$s lost its capital %2$s (%3$s) and holds no settlement any more.",
+    "colonynations.news.capital.returned": "%1$s freed %2$s in the war, and it is the capital again (instead of %3$s).",
     "colonynations.news.capital.selected": "%1$s made %2$s its capital.",
     "colonynations.news.capital.set": "%1$s's capital is now %2$s.",
     "colonynations.news.capital.shock": "Legitimacy %1$s, Stability %2$s (capital loss: %3$s).",
@@ -125,8 +127,8 @@ LANG = {
     "colonynations.capital.huts.upkeep": "Upkeep: %1$s emeralds a day, owed on the Treasury page.",
     "colonynations.capital.huts.upkeep_off": "Upkeep: %1$s emeralds a day, not charged while the Emerald Economy is off.",
     "colonynations.capital.huts.unpaid": "Upkeep has been owed since day %1$s, more than %2$s days: the capital huts give nothing until it is paid on the Treasury page.",
-    "colonynations.capital.huts.tax": "Treasury: tax collection +%1$s%%, used once the Emerald Economy collects taxes.",
-    "colonynations.capital.huts.trade": "Exchange: trade income +%1$s%% and price drift %2$s%% smaller, used once the Emerald Economy sets market prices.",
+    "colonynations.capital.huts.tax": "Treasury: tax collection +%1$s%% on your colonies' taxes (Emerald Economy).",
+    "colonynations.capital.huts.trade": "Exchange: your sales to other factions' markets pay +%1$s%%, and your towns' prices drift %2$s%% less from their value (Emerald Economy).",
     "colonynations.capital.huts.storehouse": "Storehouse administration: storehouse adequacy +%1$s, used once the Emerald Economy runs storehouses.",
     "colonynations.capital.huts.treasury_racks": "Your faction's emeralds are the ones in the Treasury's %1$s racks.",
     "colonynations.capital.huts.treasury_empty": "The Treasury has no rack registered, so your faction's treasury counts no emeralds. Its builder registers the racks as it builds.",

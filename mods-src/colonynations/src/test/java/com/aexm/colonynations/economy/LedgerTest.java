@@ -218,4 +218,38 @@ class LedgerTest
         assertEquals(-1, fromOld.economy.baseline, EPS);
         assertNull(fromOld.economy.arrears.get("c"));
     }
+
+    /** Phase 4b part 2 (design 4.1): attrition takes 0.2% of AI town purses and citizen purses, booked as destroyed. */
+    @Test
+    void attritionTakesItsShareOfPursesAndIsBookedAsDestroyed()
+    {
+        final WorldState state = new WorldState();
+        final com.aexm.colonynations.nation.Nation n = new com.aexm.colonynations.nation.Nation();
+        n.id = "ai";
+        n.kind = com.aexm.colonynations.nation.NationKind.AI;
+        state.nations.put(n.id, n);
+        final com.aexm.colonynations.settlement.Settlement rich = new com.aexm.colonynations.settlement.Settlement();
+        rich.id = "rich";
+        rich.nation = n.id;
+        rich.purse = 100;
+        rich.purseDay = 5;
+        state.settlements.put(rich.id, rich);
+        final com.aexm.colonynations.settlement.Settlement small = new com.aexm.colonynations.settlement.Settlement();
+        small.id = "small";
+        small.nation = n.id;
+        small.purse = 2;
+        small.purseDay = 5;
+        state.settlements.put(small.id, small);
+        final com.aexm.colonynations.economy.EconomyRecord rec = MoneyLedger.record(state);
+        rec.households.put("rich|7", 50.0);
+        final double drift = com.aexm.colonynations.economy.treasury.MoneySupply.drift(state);
+
+        assertEquals(0.3, MoneyLedger.attrition(state, EconomySettings.ATTRITION, 5), 1e-9, "0.2 + 0.1; 2 x 0.002 rounds to nothing");
+        assertEquals(99.8, rich.purse, 1e-9);
+        assertEquals(2, small.purse, 1e-9);
+        assertEquals(49.9, rec.households.get("rich|7"), 1e-9);
+        assertEquals(0.3, rec.destroyed.get(Category.ATTRITION.id()), 1e-9);
+        assertEquals(drift, com.aexm.colonynations.economy.treasury.MoneySupply.drift(state), 1e-9, "attrition is booked");
+        assertEquals(0, MoneyLedger.attrition(state, 0, 6), 1e-9, "rate 0: nothing");
+    }
 }

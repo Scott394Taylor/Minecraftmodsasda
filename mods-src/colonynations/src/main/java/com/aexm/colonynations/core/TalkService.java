@@ -611,6 +611,18 @@ public final class TalkService
             player.sendSystemMessage(Component.translatable("colonynations.trade.refusal.embargo").withStyle(ChatFormatting.RED));
             return;
         }
+        // Emerald Economy Phase 4a part 3 (design 7.3, D-E3): state trade only, and selling at Friendly or better.
+        final String closed = service.trade().personRefusal(player, s, true, terms);
+        if (closed != null)
+        {
+            player.sendSystemMessage(Component.translatable(closed).withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        final String noSale = service.trade().personRefusal(player, s, false, terms);
+        if (noSale != null)
+        {
+            player.sendSystemMessage(Component.translatable(noSale).withStyle(ChatFormatting.GRAY));
+        }
         final List<TradeService.PersonRow> rows = service.trade().personMarket(player, s);
         if (rows.isEmpty())
         {

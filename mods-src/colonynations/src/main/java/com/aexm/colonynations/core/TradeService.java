@@ -156,7 +156,17 @@ public final class TradeService
         return new Market.Terms(v.standing(), agreement, thirdParty(self, ai, day),
             r != null && r.embargo || com.aexm.colonynations.war.Wars.atWar(state(), self.id, ai.id)
                 || com.aexm.colonynations.government.Institutions.portsClosed(content(), ai, agreement),
-            Projects.fair(state(), content(), self.id, ai.id, day));
+            Projects.fair(state(), content(), self.id, ai.id, day)).withTrade(tradeBonus(self));
+    }
+
+    /**
+     * Emerald Economy Phase 4a part 3 (docs/economy/design.md 20.10): the trade income bonus of a player faction's capital
+     * Exchange (spec 08, {@code GovState.capital} "trade", 0.04 x L x s) on what it sells; 0 with the economy off.
+     */
+    static double tradeBonus(final Nation self)
+    {
+        return com.aexm.colonynations.economy.EconomySettings.get().enabled() && self != null && !self.isAi()
+            ? com.aexm.colonynations.economy.tax.Taxes.capital(self, com.aexm.colonynations.economy.tax.Taxes.CAPITAL_TRADE) : 0;
     }
 
     /** Price terms in person: what this town thinks of the player, with the treaties and embargoes of the player's nations. */
@@ -183,7 +193,38 @@ public final class TradeService
         }
         // Government Phase 7 part 3c: a Shogunate's closed ports open only to a holder of a trade agreement.
         embargo |= com.aexm.colonynations.government.Institutions.portsClosed(content(), ai, agreement);
-        return new Market.Terms(standing, agreement, third, embargo, fair);
+        double bonus = 0;
+        for (final Nation mine : Diplomacy.nationsOf(state, player.getStringUUID()))
+        {
+            bonus = Math.max(bonus, tradeBonus(mine));
+        }
+        return new Market.Terms(standing, agreement, third, embargo, fair).withTrade(bonus);
+    }
+
+    /**
+     * Emerald Economy Phase 4a part 3 (docs/economy/design.md 7.3, 20.10; spec 06 open decision "Can players sell to AI
+     * markets directly? Default: yes at Friendly standing or better"): why this player may not trade in person at the
+     * town's market, or null. With the economy on, a town whose government lets no citizen trade with foreigners
+     * ({@code foreignCitizenTrade} false: Sapa Empire, Shogunate) trades only state to state, and selling needs Friendly.
+     */
+    public String personRefusal(final ServerPlayer player, final Settlement town, final boolean buy, final Market.Terms terms)
+    {
+        if (!com.aexm.colonynations.economy.EconomySettings.get().enabled())
+        {
+            return null;
+        }
+        final Nation ai = state().nation(town.nation);
+        if (ai != null && !town.playerOwned)
+        {
+            for (final Nation mine : Diplomacy.nationsOf(state(), player.getStringUUID()))
+            {
+                if (!com.aexm.colonynations.economy.mode.ExchangeModes.citizensTrade(content(), ai, mine))
+                {
+                    return "colonynations.trade.refusal.state_only";
+                }
+            }
+        }
+        return !buy && !terms.standing().atLeast(Standing.FRIENDLY) ? "colonynations.trade.refusal.sell_friendly" : null;
     }
 
     /** Spec B4: dealing with a rival's partner costs 15 % more (the buyer has a treaty with a nation this one embargoes). */
@@ -595,6 +636,11 @@ public final class TradeService
         }
         final long day = day();
         final Market.Terms terms = personTerms(player, town, day);
+        final String refusal = personRefusal(player, town, buy, terms);
+        if (refusal != null)
+        {
+            return error(refusal);
+        }
         final Item goods = item(good.item);
         final Item money = currency();
         final Market.Quote q = buy ? Market.quoteBuy(good, goodId, town, terms, lots, day) : Market.quoteSell(good, goodId, town, terms, lots, day);
@@ -638,11 +684,18 @@ public final class TradeService
         final long day = day();
         final Market.Terms terms = personTerms(player, town, day);
         final List<PersonRow> out = new ArrayList<>();
+        if (personRefusal(player, town, true, terms) != null)
+        {
+            return out;
+        }
+        final boolean maySell = personRefusal(player, town, false, terms) == null;
         for (final String id : goods())
         {
             final TradeGoodDef good = content().tradeGoods.get(id);
             final Market.Quote b = Market.quoteBuy(good, id, town, terms, 1, day);
-            final Market.Quote s = Market.quoteSell(good, id, town, terms, 1, day);
+            final Market.Quote q = Market.quoteSell(good, id, town, terms, 1, day);
+            final Market.Quote s = maySell ? q : new Market.Quote(q.good(), false, q.lots(), q.items(), q.units(), q.unitPrice(), q.total(),
+                Market.Refusal.NOT_FRIENDLY);
             final int carried = player.getInventory().countItem(item(good.item));
             if (b.ok() || (s.ok() && carried >= s.items()))
             {
