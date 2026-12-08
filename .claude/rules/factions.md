@@ -2065,7 +2065,7 @@ paths:
   grievance rule `sack`. Config `[overhaul.capture]` enabled/razeOutcome/razePlayerColonies,
   `DiplomacyService.testCapture`; command `overhaul capture`. `OverhaulCaptureTest` (8), GameTests
   `OverhaulCaptureGameTests` (X 980000; next 990000).
-- Spec 10 Phase 7 part 2b (0.150.0-overhaul27 provisional; overhaul design 12.2, D-V151..D-V153, R-V94/95): Liberate
+- Spec 10 Phase 7 part 2b (0.151.0-overhaul27 provisional; overhaul design 12.2, D-V151..D-V153, R-V94/95): Liberate
   (`OverhaulRecord.origins` filled by `Captures.noteOrigins` in `Wars.day`; restores the ended founder, `Captures.drain()`
   posted in `WarService.announce`) and Subjugate (`OverhaulRecord.subjugations`; `Wars.day` makes the `vassal_treaty`
   peace). `Wars.siegeWon` public. `OverhaulRecord.razedBy` + `Captures.razedBy` for 08's loss cause (Capitals maps it).

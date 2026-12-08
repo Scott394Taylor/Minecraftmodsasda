@@ -171,6 +171,9 @@ class OverhaulCaptureTest
         assertEquals(6, r.captivesFreed());
         assertEquals(0, Captives.held(state, d.id, x.id));
         assertEquals(0, Captives.held(state, a.id, x.id));
+        // 08 (capitals design 15.29): the capital record reads the restoration, by the liberator
+        assertEquals(com.aexm.colonynations.capital.Capitals.RESTORED, state.capitals.get(x.id).last().cause);
+        assertEquals(a.id, state.capitals.get(x.id).last().by);
         assertEquals(40.0, state.relation(x.id, a.id).modifiers.stream().filter(m -> m.reason.endsWith("liberate")).mapToDouble(m -> m.valueAt(DAY + 5)).sum(), 1e-9);
         assertTrue(Captures.drain().stream().anyMatch(c -> c.faction().equals(x.id)
             && c.type() == com.aexm.colonynations.faction.Factions.Type.FOUNDED), "the server posts the restored faction");

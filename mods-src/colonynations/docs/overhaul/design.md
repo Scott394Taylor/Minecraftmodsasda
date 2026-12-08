@@ -2162,7 +2162,7 @@ worked example, captives, off); GameTests `OverhaulCaptureGameTests` (batch `col
 is refused against player colonies by default" and "raze follows razeOutcome (casualties by default, refugees when
 set)".
 
-### 12.2 As built (Phase 7 part 2b, 0.150.0-overhaul27 provisional): Liberate and Subjugate
+### 12.2 As built (Phase 7 part 2b, 0.151.0-overhaul27 provisional): Liberate and Subjugate
 
 Two more options in `capture_options/` and `Captures`:
 

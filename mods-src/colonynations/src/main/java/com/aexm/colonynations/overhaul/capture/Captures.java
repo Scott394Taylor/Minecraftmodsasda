@@ -453,7 +453,7 @@ public final class Captures
         }
         if (restored != null)
         {
-            restore(state, restored, owner, s, day);
+            restore(state, restored, owner, s, captor.id, day);
         }
         final boolean subjugated = "client".equals(o.holds);
         if (subjugated)
@@ -473,15 +473,18 @@ public final class Captures
 
     /**
      * Liberate: {@code n} (ended) is restored with {@code s} as its capital; the town leaves {@code owner}, whose capital
-     * moves on or who ends when it was its last town (spec 08 section 1.3, {@code Factions.checkCapitals}).
+     * moves on or who ends when it was its last town (spec 08 section 1.3, {@code Factions.checkCapitals}). 08's capital
+     * record notes the restoration by {@code liberator} ({@code Capitals.restored}) before the changes are posted.
      */
-    static void restore(final WorldState state, final Nation n, final Nation owner, final Settlement s, final long day)
+    static void restore(final WorldState state, final Nation n, final Nation owner, final Settlement s, final String liberator, final long day)
     {
         final List<Factions.Change> changes = new ArrayList<>();
         n.endedDay = -1;
         Factions.moveSettlement(state, owner, n, s.id, day, changes);
         final String was = n.capital;
         n.capital = s.id;
+        // 08 (capitals design 15.29): the CAPITAL_CHANGED below is the restoration, not a loss.
+        com.aexm.colonynations.capital.Capitals.restored(state, n, s.id, liberator, day);
         Factions.record(n, day, com.aexm.colonynations.faction.FactionEvent.CAPITAL, s.name, null);
         changes.add(new Factions.Change(Factions.Type.FOUNDED, n.id, null, null));
         changes.add(new Factions.Change(Factions.Type.CAPITAL_CHANGED, n.id, s.id, was));
