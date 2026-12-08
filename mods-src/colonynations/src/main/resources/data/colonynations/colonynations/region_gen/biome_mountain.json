@@ -1,0 +1,16 @@
+{
+  "type": "biome",
+  "priority": 40,
+  "tags": [
+    "c:is_mountain",
+    "minecraft:is_mountain",
+    "c:is_mountain/peak",
+    "c:is_mountain/slope"
+  ],
+  "habitability": 0.3,
+  "farmland": 0.1,
+  "timber": 0.3,
+  "stone": 1.0,
+  "ore": 0.8,
+  "fish": 0.3
+}

@@ -39,7 +39,7 @@ API; 15 migration from the territory model; 16 pages in the Realm Ledger; 17 how
 - **Single player** (spec "Target environment"): one human faction, Scott's; every other faction is AI. No
   player-versus-player rule, no multi-owner faction, no per-player permission logic is designed or tested. Code stays
   side-safe (client classes only under `client/` and loaded through the client entry point, as today).
-- **Toggles (Rule 8).** Config section `overhaul` in `colonynations-server.toml`: `enabled` (master) and one switch per
+- **Toggles (Rule 8).** Config section `overhaul` in its own file `colonynations-overhaul-server.toml` (D-V20): `enabled` (master) and one switch per
   system (`regions`, `cultureBorders`, `chunkPurchase`, `tiers`, `tierCaps`, `playerSettlementCaps`, `allegiance`,
   `publicOrder`, `governors`, `decrees`, `visibility`, `agendas`, `grievances`, `promises`, `reliability`,
   `newTreaties`, `minorFactions`, `crises`, `grandCouncil` (default false), `sieges`, `captureChoices`,
@@ -158,6 +158,77 @@ On Xaero's World Map and Minimap through the two existing highlighters (D-T1), d
 - names and resource icons of explored, unclaimed regions: on the schematic territory map (F6) and in the Ledger.
   Putting text or icons on Xaero's map needs a fourth Mixin (code survey 1.5), which Scott has not allowed (Q-V6;
   default: no new Mixin).
+
+### 1.4 As built (Phase 1 part 1, 0.106.0-overhaul1, PR #133)
+
+Code: pure `overhaul/region/` (`RegionParams`, `ParcelSample`, `ParcelCache`, `BiomeProfiles`, `RegionNames`,
+`RegionGenerator`, `CellResult`, `RegionRecord`, `ProvinceRecord`, `RegionStore`, `RegionStoreCodec`); server
+`overhaul/server/` (`RegionWorker`, `RegionService`, `RegionSampling`, `RegionSavedData`); `overhaul/config/OverhaulConfig`;
+`overhaul/OverhaulModule` (one line in the mod constructor); `overhaul/command/OverhaulCommands`; `overhaul/OverhaulPerf`;
+`api/OverhaulApi`; `api/event/RegionClaimedEvent`, `ProvinceCompletedEvent`. Tests `RegionGeneratorTest` (9) and
+GameTests `RegionGameTests` (2).
+
+- **Config** lives in its own file `colonynations-overhaul-server.toml` (D-V20), section `overhaul`: `enabled`, `regions`,
+  `budgetMicros` (1,000), and `overhaul.regionGen`: `planRadiusCells` 2, `parcelChunks` 2, `cellChunks` 48, `cellMargin`
+  8, `siteCandidates` 6, `maxRegionChunks` 40, `coastReach` 3, `islandMinParcels` 16, `levelledRoughness` 7.0. The other
+  switches of section 0 are added by the phases that build their systems.
+- **Data** `region_gen/` from `tools/textgen/overhaul.py`: `weights.json` (0.35 / 0.25 / 0.20 / 0.20, `roughnessFull`
+  8), 15 biome profiles (priority, biome tags, habitability and the six resource values; `other` is the tagless
+  fallback) and the neutral name lists `names_region.json`, `names_province.json` (a name is first part + second part
+  by hash). Validator `overhaul_checks`: one weights file summing to 1, exactly one tagless profile, at most 255
+  profiles, every tag known to `terrain_costs/`, `climates/` or `cultures/`, both name lists present. The profile
+  values are game choices (Rule 9), not historical claims.
+- **Windows** (what makes the order free). A candidate's score reads the 5 x 5 parcels around it. A site's cost field
+  reads the parcels within `windowParcels` = ceil(`maxRegionChunks` / `parcelChunks`) of its parcel (plus one for
+  slopes). A parcel's region is chosen among the sites of the cells within `cellReach` = 1 + floor((`maxRegionChunks` -
+  `cellMargin` - 1 + `parcelChunks`) / `cellChunks`) of its cell; with the defaults that is the 3 x 3 cells around it
+  (the 5 x 5 of 1.1 includes cells whose sites can never reach it). Slope of a parcel = the largest height step to its
+  four neighbours over (`parcelChunks` x 16); step cost = `TerrainRules.cost(rule, slope, false, false)` x
+  `parcelChunks`, x 1.414 diagonally. A parcel no site reaches within its window has no region.
+- **Water score** as built: 1.0 when a parcel of the 5 x 5 window has 03's river rule, or water above the ground (depth >
+  0) under a rule that is not ocean; 0.5 when only ocean rule parcels are there; else 0. **Resources** of a parcel:
+  dry land adds its profile's farmland, timber, stone and ore; a wet parcel adds fish; emerald country adds emerald 1
+  (the Economy module's emerald biome set, `core/EmeraldCountryService.scan`); the candidate's resources = min(1, mean
+  over the 25 parcels of the sum / 3).
+- **Islands and provinces at the edges (D-V19).** An island is a 4-connected group of land parcels that the site's
+  Dijkstra reached only across water, found inside that site's window; with at least `islandMinParcels` parcels it is
+  region `r<cx>.<cz>.i<k>` (k in order of the group's lowest parcel index, at most 120 per site) with its site at its
+  most suitable parcel (ties by hash) and its own province `p<cx>.<cz>.i<k>`. A province cell (2 x 2 site cells) with
+  one site picks the edge-neighbouring province cell (east, south, west, north) with 2 or 3 sites and the fewest,
+  ties by lower x then z; the target accepts lone sites (sorted by x then z) until it would pass 4; a refused one stays
+  a province of 1. Province ids are `p<x>.<z>` of the province cell, region ids `r<x>.<z>` of the site cell.
+- **Server.** `RegionService` (static, its own `ServerTickEvent.Post` listener; nothing in `NationsService` changed)
+  makes a dimension's store the first time the dimension has a player, a settlement or a request. Every 100 ticks it
+  queues at most 4 cells a dimension: cells asked for by a command or test, then the player's own cell and the ring
+  around it, then the cells holding settlements, then the rest of the `planRadiusCells` rings (D-V21). Each tick it
+  puts finished cells into the store until `budgetMicros` is spent (at least one) and, after new cells or every 200
+  ticks, refreshes ownership (1.2). The whole cell (estimates, sites, fields, islands, provinces) is generated on the
+  thread "Colony Nations regions"; a cell takes seconds of that thread's time, so there is no server-thread fallback:
+  after 8 failures generation stops for the session (R-V6). The world seed is used as is in the overworld and mixed
+  with the dimension's id elsewhere.
+- **Saved.** `colonynations_overhaul_regions.dat` per dimension (gzip, magic "CNRG", store version 1, region record
+  version 1, cell maps run-length coded). The geometry (`parcelChunks`, `cellChunks`) is fixed when the dimension's
+  first cell is stored. When the data or the config later changes the generator's signature (parameters, terrain
+  rules, profiles, names, emerald set), stored cells keep their regions and their saved sites are pinned, so new cells
+  meet the old ones (D-V2); the log says so once.
+- **Ownership** as built: settlements in the dimension that are not ruins; the earliest founded (then lower id) of
+  those standing in a neutral region becomes its settlement, the region takes its name and its site moves to the
+  settlement's chunk; an outpost never holds a region (3.2); a settlement gone, ruined or turned into an outpost frees
+  its region (name and site back to the generated ones). Each change posts `RegionClaimedEvent` (dimension, region,
+  name, province, settlement, faction, previous settlement) and logs a line. A province's owner is recomputed at each
+  refresh; a change after the first refresh of a session posts `ProvinceCompletedEvent` (new owner or null, previous
+  owner). Province capital: the region of a faction capital in the province, else the generated one (D-V18).
+- **API** `api/OverhaulApi` version 1: `generated`, `regionAt`, `region`, `province` with `RegionInfo` (site now,
+  climate, settlement, owner, resource means) and `ProvinceInfo` (regions, capital region, owner).
+- **Commands** (op 2): `/colonynations overhaul region [x z]` (the region and province at the position: name, id,
+  site, suitability, climate, owner or neutral, resource means, province size, capital site and owner; queues the cell
+  when it is not generated yet) and `/colonynations overhaul perf` (cells, regions, provinces and waiting cells per
+  dimension; the region thread's cells, time, estimates and errors; the module's ticks with work and its worst tick;
+  units `region.plan`, `region.apply`, `region.ownership`).
+- **GameTests.** The GameTest world is superflat, so both tests estimate from the vanilla overworld noise generator
+  built from the server's registries and seed, at parcels of 2 chunks and cells of 16, near a dry spot found by
+  probing (X 700,000). GameTest servers run with `-Dcolonynations.overhaul.autoPlan=false`, so other tests' settlements
+  cause no generation; `RegionService.testSource` points the service at the test's sampler (R-V16).
 
 ---
 

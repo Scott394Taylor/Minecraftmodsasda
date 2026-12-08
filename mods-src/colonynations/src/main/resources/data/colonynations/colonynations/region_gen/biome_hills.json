@@ -1,0 +1,16 @@
+{
+  "type": "biome",
+  "priority": 70,
+  "tags": [
+    "c:is_hill",
+    "minecraft:is_hill",
+    "c:is_windswept",
+    "c:is_plateau"
+  ],
+  "habitability": 0.6,
+  "farmland": 0.4,
+  "timber": 0.4,
+  "stone": 0.8,
+  "ore": 0.6,
+  "fish": 0.4
+}

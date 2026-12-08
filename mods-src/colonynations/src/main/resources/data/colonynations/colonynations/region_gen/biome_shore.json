@@ -1,0 +1,14 @@
+{
+  "type": "biome",
+  "priority": 25,
+  "tags": [
+    "c:is_beach",
+    "c:is_stony_shores"
+  ],
+  "habitability": 0.6,
+  "farmland": 0.2,
+  "timber": 0.0,
+  "stone": 0.2,
+  "ore": 0.0,
+  "fish": 0.8
+}

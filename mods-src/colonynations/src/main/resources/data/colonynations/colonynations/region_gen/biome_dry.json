@@ -1,0 +1,15 @@
+{
+  "type": "biome",
+  "priority": 60,
+  "tags": [
+    "c:is_desert",
+    "c:is_badlands",
+    "minecraft:is_badlands"
+  ],
+  "habitability": 0.3,
+  "farmland": 0.1,
+  "timber": 0.0,
+  "stone": 0.6,
+  "ore": 0.5,
+  "fish": 0.3
+}

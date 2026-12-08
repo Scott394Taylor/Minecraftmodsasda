@@ -60,6 +60,8 @@ public final class ColonyNations
         com.aexm.colonynations.capitalhut.CoreHutBuildings.register(modBus);
         // Realm Ledger (spec 09) Phase 1: the book, its configs, item and packets (docs/ledger/design.md).
         com.aexm.colonynations.ledger.LedgerModule.init(modBus, container);
+        // Settlement and Diplomacy Overhaul (spec 10) Phase 1: regions and provinces (docs/overhaul/design.md section 1).
+        com.aexm.colonynations.overhaul.OverhaulModule.init(modBus, container);
 
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, NationsService::onServerTick);
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, NationsDataLoader::register);
