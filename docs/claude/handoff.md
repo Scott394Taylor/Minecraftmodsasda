@@ -462,7 +462,7 @@ check every addon still needs.
   Republic outpost.
 - Open: Outposts Phase 5b part 2 (0.93.0-outposts5b2, provisional: the next free minor on `main` at merge; Economy
   PR #112 and Capitals PR #113 also want the next minor; branch `claude/project-thread-y3grm8`, restarted from main
-  dc48b3a, commit 1197e98; built, PR pending): government wall styles for sunreach and jadecourt (outposts design
+  dc48b3a, commit d148d15; built, PR pending): government wall styles for sunreach and jadecourt (outposts design
   12.2). Five styles keyed by government, each citing its `basis-outposts` labels: polis (O25) a rubble enclosure,
   then a limestone-faced wall; sultanate (O26) a palanka, then a tall palanka; shogunate (O15, O17) a wooden
   barrier, then a granite wall; holy_lordship (O29) a wooden palisade, then a masonry wall with a palisade;

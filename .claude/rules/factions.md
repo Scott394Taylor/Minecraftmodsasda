@@ -1082,7 +1082,7 @@ paths:
   outpost; a market in a Merchant Republic outpost.
 - Outposts Phase 5b part 2 (0.93.0-outposts5b2, provisional: the next free minor on `main` at merge; Economy PR #112
   and Capitals PR #113 also want the next minor; branch `claude/project-thread-y3grm8`, restarted from main dc48b3a
-  after PR #111 merged, commit 1197e98 (cherry-pick of 8c57941); built, PR pending): government wall styles for
+  after PR #111 merged, commit d148d15; built, PR pending): government wall styles for
   sunreach and jadecourt; as-built notes in outposts design 12.2 (and 2.2, 5.5, 7.6, 7.7, 7.9, 13, 14, 17, 18; in-game
   check 14 in 18.1). `wall_styles/<id>.json` (9 files from `tools/textgen/outposts.py`; schema `wall_style.schema.json`
   gains `named`): polis (O25) level 1 rubble enclosure (cobblestone, 2 high, no crenels), level 2 limestone-faced wall
