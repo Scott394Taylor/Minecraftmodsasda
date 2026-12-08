@@ -1095,7 +1095,7 @@ of the same tree reported 766 passed and 1 failed; the failing test was not capt
 the cause is unknown (R-E29).
 
 
-### 20.9 Phase 4a part 2 (0.92.0-economy4a2, player colony taxes, the Coin Mint, the capital's Treasury)
+### 20.9 Phase 4a part 2 (0.93.0-economy4b2, player colony taxes, the Coin Mint, the capital's Treasury)
 
 The player side of 11.1 and 6, and the two Capitals keys this phase reads (`GovState.capital`, spec 08, read only).
 
@@ -1134,7 +1134,7 @@ under the cap and the daily reset. TradeGameTests stage 8e has the player press 
 10 raw copper: struck up to the cap and owed to the faction, a second press takes nothing, and the Sapa Empire is
 refused. Pure suite 818 of 818 on top of 0.90.0 (sandbox 2026-12-08).
 
-### 20.10 Phase 4a part 3 (selling to AI markets, the capital Exchange)
+### 20.10 Phase 4a part 3 (0.93.0-economy4b2, selling to AI markets, the capital Exchange)
 
 Code: `trade/Market` (`Terms.trade`, `withTrade`, `Refusal.NOT_FRIENDLY`; `unitSell` pays x (1 + trade)),
 `core/TradeService` (`tradeBonus`, `personRefusal`; `terms` and `personTerms` carry the bonus; `personTrade` and
@@ -1159,7 +1159,7 @@ after a dawn). TradeGameTests stage 5b covers two cases: selling in person is re
 Friendly or better, buying is not refused; and a town switched to the Sapa Empire refuses in-person trade and lists no
 goods.
 
-### 20.11 Phase 4b part 1 (emerald country and mining)
+### 20.11 Phase 4b part 1 (0.93.0-economy4b2, emerald country and mining)
 
 Code: pure `economy/geo/EmeraldCountry` (the biome set, `richness`, `mineLevels`, `mined`, `mines`, `dawn`, `applySet`,
 `fingerprint`), server `core/EmeraldCountryService` (scan, sampling, `biomeAt`, `richnessNow`), `Settlement.emeraldRichness`
@@ -1192,7 +1192,7 @@ mine, booked as created, `mining` off; a changed set resamples). GameTest `Econo
 (batch `colonynations_economy`): the ten vanilla biomes are in the set, plains and desert are not, the ore scan alone
 finds all ten and not plains, and richness far away is in 0..1 without loading the chunk (the 81 lookups' time is logged).
 
-### 20.12 Phase 4b part 2 (the purse refill off, attrition, jizya and the metics' tax from purses)
+### 20.12 Phase 4b part 2 (0.93.0-economy4b2, the purse refill off, attrition, jizya and the metics' tax from purses)
 
 Code: `EconomySettings` fields `legacyPurseIncome` (default false) and `attrition` (0.002) with `purseRefill()`,
 `Market.purse` (the refill runs only when `purseRefill()`), `MoneyLedger.attrition`, `EconomyDay.dawn` (attrition after the
@@ -1234,4 +1234,5 @@ Tests: `LedgerTest.attritionTakesItsShareOfPursesAndIsBookedAsDestroyed` (100 an
 taken, the small purse's 0.004 rounds to 0, booked destroyed, no drift; rate 0 takes nothing), `TaxesTest.theJizyaAndTheMeticsTaxAreTownLines`
 (jizya 0.9 from a capital and 0.2 from a town that owed 0.45 but held 0.2; metics 0.1; economy off credits the treasury
 and leaves purses alone), `MarketTest` (no refill by default; the refill pinned on still gives 41 and 64). `SultanateTest`
-runs with the economy off (the pre-06 jizya numbers).
+runs with the economy off (the pre-06 jizya numbers). Pure suite 827 of 827 for 4a part 2 to 4b part 2 together on top of
+0.90.0 (sandbox 2026-12-08).
