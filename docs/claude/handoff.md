@@ -999,8 +999,9 @@ check every addon still needs.
   PR #143. Phase 4 part 1 (0.119.0-ledger4a, provisional): alerts on Today (grouped, dismiss, mute per chapter, expiry
   on a tick clock that survives reload) and the Chronicle with 120-day retention (design 16). Merged as PR #145.
   Phase 4 part 2 (0.122.0-ledger4b, provisional): the decision queue on Today with decision cards, toasts for Critical
-  alerts, "since you last looked" for the Chronicle (design 17). Next: HUD trackers (Phase 4 part 3), Phases 5 and 6,
-  in-game checks.
+  alerts, "since you last looked" for the Chronicle (design 17). Merged as PR #149. Phase 4 part 3
+  (0.124.0-ledger4c, provisional): up to 5 pinned trackers on the HUD (design 18); Phase 4 complete. Next: Phases 5
+  and 6, in-game checks.
 
 ## Colony Freight (`colonyfreight`)
 

@@ -490,3 +490,32 @@ Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book a
   reload); GameTest `LedgerDecisionsGameTests.ledgerDecisionQueueToastsAndSince`: two open events on Today with the
   sooner first, the decisions page and the card; a Critical alert asks for a toast, an Info alert and a muted
   chapter's do not; a new Chronicle entry is counted on Today, marked in the Chronicle, then read.
+
+## 18. As built: Phase 4 part 3, HUD trackers (0.124.0-ledger4c, provisional)
+
+- **Registry**: `LedgerApi.registerTracker(TrackerDef(kind, module, provider))`; a provider builds a `TrackerSnapshot`
+  (label, progress 0 to 1 or none, countdown text, link) for the entity of a tracker id `<kind>:<entity>`, or null
+  when the thing is over, which unpins it. Kinds now: `event` (a diplomatic event's deadline, progress from its start
+  to its due day, link to its decision card) and `govevent` (the government's pending event, link to the Government
+  events page). Spec 10 and other modules can register their own (sieges, ransoms, festivals).
+- **Pins** (pure `ledger/track/Trackers`, D-L5): at most 5 per player, in pin order, saved with the player's Ledger
+  memory (`pins`). Every decision on Today and on the decisions page has Pin or Unpin; any page may carry the actions
+  `track:pin:<id>` and `track:unpin:<id>`, which `LedgerPages.build` handles before the page provider (status line:
+  pinned, unpinned, full, cannot). Settings has a "Pinned trackers" page with Unpin; Today lists the pinned trackers
+  with their countdowns ("where you left off").
+- **Sync**: once a second (every 20 Ledger ticks) each online player with pins gets `LedgerTrackersPayload` (up to 5
+  snapshots), and one empty list after the last pin goes. Pausing stops it with the server (design 16).
+- **HUD** (`ledger/client/TrackerHud`, D-L40): layer `colonynations:ledger_trackers` registered above
+  `minecraft:boss_overlay` (`RegisterGuiLayersEvent#registerAbove`, NeoForge 1.21.1
+  `client/event/RegisterGuiLayersEvent.java:71`). One box per tracker, 124 x 24 GUI pixels: label, countdown in gold,
+  progress bar. Right edge, 52 pixels from the top (below two rows of effect icons) by default. The layer returns early
+  when the GUI is hidden (F1) or the F3 screen shows (ground truth section 4). Over the chat and any container screen
+  (the inventory included) the boxes are drawn on top instead (`ScreenEvent.Render.Post`) and a left click opens the
+  tracker's page in the book (`ScreenEvent.MouseButtonPressed.Pre`, cancelled only on a hit). Client options:
+  `hudScale` (0.5 to 2), `hudOpacity` (0.1 to 1), `hudLeft`, `hudTop`.
+- **Not built**: per-chapter "since you last looked" marks and unread dots on chapters other than the Chronicle, and
+  chapter cover status lines (moved to Phase 5 with the index, D-L41); trackers for war and siege timers wait for
+  spec 10 to register them.
+- **Tests**: `TrackersTest` (2); GameTest `LedgerDecisionsGameTests.ledgerTrackersPinSurviveReloadAndEnd`: Pin from
+  Today, the tracker's countdown and link, Today lists it, the pin survives a save and reload, a sixth pin is
+  refused, and the tracker ends and unpins itself when the event is answered.

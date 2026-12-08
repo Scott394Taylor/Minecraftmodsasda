@@ -28,6 +28,8 @@ public final class LedgerMemory
     private boolean bookGiven;
     /** The Chronicle's sequence number up to which this player has looked ("since you last looked", Phase 4). */
     private long chronicleSeen;
+    /** Pinned HUD trackers (Phase 4 part 3, D-L5). */
+    private final com.aexm.colonynations.ledger.track.Trackers trackers = new com.aexm.colonynations.ledger.track.Trackers();
     private final com.aexm.colonynations.ledger.track.Alerts alerts = new com.aexm.colonynations.ledger.track.Alerts();
 
     /** The player's alerts and muted chapters (Phase 4). */
@@ -49,6 +51,11 @@ public final class LedgerMemory
     public Map<Chapter, History.Place> places()
     {
         return Map.copyOf(places);
+    }
+
+    public com.aexm.colonynations.ledger.track.Trackers trackers()
+    {
+        return trackers;
     }
 
     public long chronicleSeen()

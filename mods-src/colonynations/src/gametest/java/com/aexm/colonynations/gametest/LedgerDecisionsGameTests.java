@@ -9,6 +9,7 @@ import com.aexm.colonynations.ledger.LedgerPages;
 import com.aexm.colonynations.ledger.LedgerTracking;
 import com.aexm.colonynations.ledger.api.LedgerBlock;
 import com.aexm.colonynations.ledger.api.PageSnapshot;
+import com.aexm.colonynations.ledger.api.TrackerSnapshot;
 import com.aexm.colonynations.ledger.book.Chapter;
 import com.aexm.colonynations.ledger.book.LinkId;
 import com.aexm.colonynations.ledger.data.LedgerSavedData;
@@ -20,6 +21,7 @@ import com.aexm.colonynations.persist.WorldState;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,6 +40,9 @@ import java.util.List;
  *       does not either.</li>
  *   <li><b>Since you last looked</b>: a Chronicle entry added after the player's marker is counted on Today and marked on
  *       the Chronicle page; opening the Chronicle moves the marker, so Today no longer counts it.</li>
+ *   <li><b>Trackers</b> (Phase 4 part 3, spec deliverable 8 "trackers survive save and reload mid-timer"): an open
+ *       event pinned from Today shows as a tracker with its countdown and link; the pin survives a save and reload;
+ *       a sixth pin is refused; once the event is answered the tracker ends and unpins itself.</li>
  * </ol>
  */
 @GameTestHolder(ColonyNations.MOD_ID)
@@ -167,6 +172,73 @@ public final class LedgerDecisionsGameTests
             cleanup(state, data, uuid, added, chronicleBefore);
             throw e;
         }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "colonynations_ledger")
+    public static void ledgerTrackersPinSurviveReloadAndEnd(final GameTestHelper helper)
+    {
+        final ServerLevel level = helper.getLevel();
+        final MinecraftServer server = level.getServer();
+        final WorldState state = NationsService.of(server).state();
+        final ServerPlayer player = QuietPlayer.create(level, "CNLedgerPins");
+        final String uuid = player.getStringUUID();
+        final LedgerSavedData data = LedgerSavedData.get(server);
+        final int chronicleBefore = data.chronicle().entries().size();
+        final List<GameEvent> added = new ArrayList<>();
+        try
+        {
+            if (!EventService.enabled())
+            {
+                note("diplomatic events are off on this server: trackers skipped");
+                note("PASSED");
+                cleanup(state, data, uuid, added, chronicleBefore);
+                helper.succeed();
+                return;
+            }
+            final Nation mine = nation(state, "cnld_mine", "Ostmark", NationKind.PLAYER, uuid);
+            mine.members.put(uuid, FactionRank.SOVEREIGN);
+            final Nation foe = nation(state, "cnld_foe", "Weidenau", NationKind.AI, null);
+            final long day = state.day;
+            final GameEvent e = event("cnld_pin", "border_dispute", mine, foe, uuid, day - 1, day + 3);
+            added.add(e);
+            state.events.add(e);
+            final LinkId today = LinkId.cover(Chapter.TODAY);
+            final String pin = LedgerTracking.PIN + "event:cnld_pin";
+            check(text(LedgerPages.build(player, today, "")).contains(pin), "Today has no Pin button for the decision");
+            final PageSnapshot after = LedgerPages.build(player, today, pin);
+            check("colonynations.ledger.trackers.pinned".equals(keyOf(after.status())), "pinning said " + after.status());
+            check(data.of(uuid).trackers().pinned("event:cnld_pin"), "the pin was not kept");
+            final List<TrackerSnapshot> shown = LedgerTracking.trackers(player);
+            check(shown.size() == 1 && "today/decision/cnld_pin".equals(shown.get(0).link()) && shown.get(0).progress() >= 0
+                && shown.get(0).progress() <= 1, "the tracker is not the event's: " + shown);
+            check(text(LedgerPages.build(player, today, "")).contains("colonynations.ledger.trackers.header"), "Today does not list the pinned tracker");
+            // Save and reload mid-timer: the pin comes back.
+            final LedgerSavedData loaded = LedgerSavedData.load(data.save(new CompoundTag(), level.registryAccess()), level.registryAccess());
+            check(loaded.of(uuid).trackers().pins().equals(List.of("event:cnld_pin")), "the pin did not survive the reload: " + loaded.of(uuid).trackers().pins());
+            // At most five.
+            for (int i = 0; i < 4; i++)
+            {
+                data.of(uuid).trackers().pin("event:cnld_other" + i);
+            }
+            check("colonynations.ledger.trackers.full".equals(LedgerTracking.pinAction(server, uuid, LedgerTracking.PIN + "event:cnld_sixth")), "a sixth pin was not refused");
+            // The event is answered: its tracker ends and unpins itself (the four others name no event and go too).
+            e.state = GameEvent.State.ANSWERED;
+            check(LedgerTracking.trackers(player).isEmpty() && data.of(uuid).trackers().pins().isEmpty(), "ended trackers stayed pinned: " + data.of(uuid).trackers().pins());
+            note("pinned from Today, tracker with countdown and link, kept through a reload, sixth refused, ended with the event");
+            note("PASSED");
+            cleanup(state, data, uuid, added, chronicleBefore);
+            helper.succeed();
+        }
+        catch (final RuntimeException ex)
+        {
+            cleanup(state, data, uuid, added, chronicleBefore);
+            throw ex;
+        }
+    }
+
+    private static String keyOf(final net.minecraft.network.chat.Component c)
+    {
+        return c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : c.getString();
     }
 
     private static void cleanup(final WorldState state, final LedgerSavedData data, final String uuid, final List<GameEvent> added, final int chronicleBefore)

@@ -112,7 +112,9 @@ Status: part 1 built in 0.119.0-ledger4a (provisional), design section 16: alert
 in Ledger ticks, mute per chapter on a Settings page, Dismiss), the Chronicle (D-L9 retention, chapter filters,
 discovery rule) and the GameTests for expiry, reload mid-timer and the tick-only clock. Part 2 in 0.122.0-ledger4b
 (provisional), design section 17: the decision queue and cards, Critical toasts, "since you last looked" for the
-Chronicle. Still to build (part 3): HUD trackers, per-chapter unread marks, cover status lines.
+Chronicle. Part 3 in 0.124.0-ledger4c
+(provisional), design section 18: HUD trackers (pins, sync, layer, clicks over chat and inventory). Phase 4 is complete
+except per-chapter unread marks and cover status lines, moved to Phase 5 (D-L41).
 
 - Alerts (priority, message, deep link, expiry in ticks, module; toasts for Critical; grouping; mute per chapter).
 - Decision queue ordered by D-L8; the earlier event windows open as the decision card (D-L10).
@@ -130,6 +132,7 @@ Chronicle. Still to build (part 3): HUD trackers, per-chapter unread marks, cove
   carry its source ids (validator, Rule 1).
 - Search over pages, entities and Codex articles, results by chapter; a compact index sent by the server and updated by
   difference, built off the main thread; A-Z index.
+- From Phase 4 (D-L41): per-chapter "since you last looked" marks, unread dots, chapter cover status lines.
 - Exit: UX tasks "Open the Historical Basis for the Jarldom" and "Find Frostholm's leader's hidden agenda" (or its
   equivalent with the real data) within three clicks of the table of contents.
 

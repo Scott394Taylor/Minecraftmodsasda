@@ -91,6 +91,7 @@ public final class LedgerTracking
             if (data.ticks() % 20 == 0)
             {
                 expire(data);
+                sendTrackers(event.getServer(), data);
             }
             NationsService.current().ifPresent(svc -> {
                 final long day = svc.state().day;
@@ -125,9 +126,129 @@ public final class LedgerTracking
         return any;
     }
 
+    // ------------------------------------------------------------------------------------------------ trackers
+
+    /** Players last sent a non-empty tracker list (they get one empty list after their last pin goes). */
+    private static final Set<String> SHOWING = new java.util.HashSet<>();
+    public static final String PIN = "track:pin:";
+    public static final String UNPIN = "track:unpin:";
+
+    /** Sends every online player with pins their trackers (once a second, from the tick). */
+    static void sendTrackers(final MinecraftServer server, final LedgerSavedData data)
+    {
+        for (final net.minecraft.server.level.ServerPlayer p : server.getPlayerList().getPlayers())
+        {
+            final String uuid = p.getStringUUID();
+            final LedgerMemory m = data.all().get(uuid);
+            final boolean pins = m != null && !m.trackers().pins().isEmpty();
+            if (!pins && !SHOWING.contains(uuid))
+            {
+                continue;
+            }
+            final List<com.aexm.colonynations.ledger.api.TrackerSnapshot> list = pins ? trackers(p) : List.of();
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new com.aexm.colonynations.ledger.net.LedgerTrackersPayload(list));
+            if (list.isEmpty())
+            {
+                SHOWING.remove(uuid);
+            }
+            else
+            {
+                SHOWING.add(uuid);
+            }
+        }
+    }
+
+    /**
+     * The player's pinned trackers as the HUD draws them, in pin order. A tracker whose provider says it is over (null)
+     * is unpinned; one whose kind is not registered (its module is off) is kept but not shown.
+     */
+    public static List<com.aexm.colonynations.ledger.api.TrackerSnapshot> trackers(final net.minecraft.server.level.ServerPlayer player)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        if (svc == null || !LedgerConfig.enabled())
+        {
+            return List.of();
+        }
+        final LedgerSavedData data = LedgerSavedData.get(player.server);
+        final String uuid = player.getStringUUID();
+        final LedgerMemory m = data.of(uuid);
+        final com.aexm.colonynations.ledger.api.LedgerContext ctx = new com.aexm.colonynations.ledger.api.LedgerContext(player, uuid, svc, svc.state(),
+            LedgerService.factionOf(svc.state(), uuid), svc.state().day, LinkId.cover(Chapter.TODAY), "");
+        final List<com.aexm.colonynations.ledger.api.TrackerSnapshot> out = new ArrayList<>();
+        for (final String id : m.trackers().pins())
+        {
+            final com.aexm.colonynations.ledger.api.LedgerApi.TrackerDef def =
+                com.aexm.colonynations.ledger.api.LedgerApi.tracker(com.aexm.colonynations.ledger.track.Trackers.kind(id));
+            if (def == null)
+            {
+                continue;
+            }
+            com.aexm.colonynations.ledger.api.TrackerSnapshot snap;
+            try
+            {
+                snap = def.provider().build(ctx, com.aexm.colonynations.ledger.track.Trackers.entity(id));
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.error("[colonynations] Ledger tracker {} ({}) failed", id, def.module(), e);
+                continue;
+            }
+            if (snap == null)
+            {
+                m.trackers().unpin(id);
+                data.setDirty();
+            }
+            else
+            {
+                out.add(snap);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A page's pin or unpin action ({@code track:pin:<id>}, {@code track:unpin:<id>}); returns the status line key, or
+     * null when {@code action} is not one. Only registered kinds can be pinned.
+     */
+    public static String pinAction(final MinecraftServer server, final String uuid, final String action)
+    {
+        if (action == null || !(action.startsWith(PIN) || action.startsWith(UNPIN)))
+        {
+            return null;
+        }
+        final boolean pin = action.startsWith(PIN);
+        final String id = action.substring((pin ? PIN : UNPIN).length());
+        final LedgerSavedData data = LedgerSavedData.get(server);
+        final com.aexm.colonynations.ledger.track.Trackers t = data.of(uuid).trackers();
+        if (!pin)
+        {
+            if (t.unpin(id))
+            {
+                data.setDirty();
+            }
+            return "colonynations.ledger.trackers.unpinned";
+        }
+        if (!com.aexm.colonynations.ledger.track.Trackers.valid(id) || com.aexm.colonynations.ledger.api.LedgerApi.tracker(com.aexm.colonynations.ledger.track.Trackers.kind(id)) == null)
+        {
+            return "colonynations.ledger.trackers.cannot";
+        }
+        if (t.pinned(id))
+        {
+            return "colonynations.ledger.trackers.pinned";
+        }
+        if (t.full())
+        {
+            return "colonynations.ledger.trackers.full";
+        }
+        t.pin(id);
+        data.setDirty();
+        return "colonynations.ledger.trackers.pinned";
+    }
+
     /** Forget the per-server state (server stopped). */
     public static void clear()
     {
+        SHOWING.clear();
         compressedDay = Long.MIN_VALUE;
     }
 

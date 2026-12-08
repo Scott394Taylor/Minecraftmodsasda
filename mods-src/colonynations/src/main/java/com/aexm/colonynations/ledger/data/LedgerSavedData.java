@@ -124,6 +124,7 @@ public final class LedgerSavedData extends SavedData
                 m.places(places);
                 m.bookGiven(p.getBoolean("given"));
                 m.chronicleSeen(p.getLong("seen"));
+                m.trackers().restore(stringList(p.getList("pins", Tag.TAG_STRING)));
                 final List<Alert> alerts = new ArrayList<>();
                 final ListTag al = p.getList("alerts", Tag.TAG_COMPOUND);
                 for (int i = 0; i < al.size(); i++)
@@ -186,6 +187,7 @@ public final class LedgerSavedData extends SavedData
             p.put("places", list);
             p.putBoolean("given", e.getValue().bookGiven());
             p.putLong("seen", e.getValue().chronicleSeen());
+            p.put("pins", stringTags(e.getValue().trackers().pins()));
             final ListTag al = new ListTag();
             for (final Alert a : e.getValue().alerts().all())
             {

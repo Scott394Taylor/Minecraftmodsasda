@@ -156,6 +156,9 @@ final class BookPages
         // Phase 4: muting alerts per chapter is kept with the world, so its page comes from the server.
         final LinkId alerts = new LinkId(Chapter.SETTINGS, "alerts", "");
         rows.add(new Row(Component.translatable("colonynations.ledger.alerts.settings_title"), Component.literal(">"), () -> book.open(alerts)));
+        // Phase 4 part 3: the pinned trackers are kept with the world too.
+        final LinkId trackers = new LinkId(Chapter.SETTINGS, "trackers", "");
+        rows.add(new Row(Component.translatable("colonynations.ledger.trackers.title"), Component.literal(">"), () -> book.open(trackers)));
     }
 
     /** A server page not here yet. */
