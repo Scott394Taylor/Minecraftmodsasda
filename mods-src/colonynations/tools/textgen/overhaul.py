@@ -63,6 +63,32 @@ PROVINCE_FIRST = ["North", "South", "East", "West", "High", "Low", "Fair", "Gree
 PROVINCE_SECOND = [" March", " Reach", " Marches", " Downs", " Vales", " Lands", " Weald", " Fells", " Moors", " Shires", " Coast",
                    " Uplands"]
 
+# Culture borders (design 2.2), game balance. Culture per day: Town Hall 1, +1 per level of religious buildings, +3 on a
+# festival day, +2 per core building, +2 more for a Monument, +1 per luxury workshop (08's capital hut luxury_workshop),
+# +2 x max(0, (H - 5) / 5) for happiness H 0..10, +3 for the faction capital, x 1.25 with a Culture governor (Phase 3).
+# Thresholds T(n) = 2.0 x (1 + n / 200). Next chunk: 1.0 R - 0.6 K - d / 16 + 0.8 G, G = clamp((owned 8-neighbours - 3) / 5).
+CULTURE = dict(townHall=1.0, templeLevel=1.0, festival=3.0, core=2.0, monument=2.0, luxury=1.0,
+               happinessWeight=2.0, happinessFloor=5.0, happinessSpan=5.0, capital=3.0, governor=1.25,
+               thresholdBase=2.0, thresholdScale=200.0,
+               wResource=1.0, wCost=0.6, distanceScale=16.0, wConcave=0.8, concaveFrom=3, concaveSpan=5)
+
+# R of a chunk = the best land resource (farmland, timber, stone, ore) of the biome profile(s) its terrain rule stands for
+# (D-V25, a game reading: the terrain cache keeps the rule, not the biome). Rules of terrain_costs/ -> BIOMES profiles.
+RULE_PROFILES = {
+    "plains": ["plains"], "forest": ["forest"], "hills": ["hills"], "mountain": ["mountain"], "jungle_swamp": ["jungle", "swamp"],
+    "desert_badlands": ["dry"], "river": ["river"], "lake": ["river"], "ocean": ["ocean"],
+}
+
+
+def land_value(profile):
+    b = BIOMES[profile]
+    return max(b["farmland"], b["timber"], b["stone"], b["ore"])
+
+
+def rule_resources():
+    return {rule: round(sum(land_value(p) for p in profiles) / len(profiles), 3) for rule, profiles in RULE_PROFILES.items()}
+
+
 LANG = {
     # /colonynations overhaul region | perf (design 14.5)
     "colonynations.command.overhaul.off": "The Settlement and Diplomacy Overhaul is off (overhaul.enabled) or its regions are off (overhaul.regions).",
@@ -85,6 +111,26 @@ LANG = {
     "colonynations.command.overhaul.perf_sync": "  Map layer: %1$s blocks sent to players (%2$s KB), %3$s blocks checked",
     "colonynations.command.overhaul.found_ok": "  A new settlement for %1$s may stand here: %2$s",
     "colonynations.command.overhaul.found_no": "  A new settlement for %1$s may not stand here: %2$s",
+    # culture borders and the move from 03 (design 2 and 15)
+    "colonynations.command.overhaul.border_off": "Culture borders are off here (overhaul.borders), or this dimension has not moved to them yet: "
+                                                 "see /colonynations overhaul migrate.",
+    "colonynations.command.overhaul.border_none": "No settlement holds chunk %1$s, %2$s.",
+    "colonynations.command.overhaul.border_chunk": "Chunk %1$s, %2$s is held by %3$s of %4$s%5$s",
+    "colonynations.command.overhaul.border_overflow": ", as an overflow chunk outside the region it holds",
+    "colonynations.command.overhaul.border_settlement": "  Border: %1$s chunks in its region and %2$s overflow chunks; culture %3$s on the "
+                                                        "last day, %4$s points towards the next chunk (costs %5$s); %6$s chunks taken by "
+                                                        "culture, surplus %7$s",
+    "colonynations.command.overhaul.migrate_none": "%1$s has not started its move to culture borders (overhaul.borders off, or no "
+                                                   "settlement there yet).",
+    "colonynations.command.overhaul.migrate_status": "%1$s: move to culture borders %2$s (day %3$s); %4$s chunks under Territory 03, "
+                                                     "%5$s kept, %6$s of them as overflow chunks, %7$s missing",
+    "colonynations.command.overhaul.migrate_faction": "  %1$s: %2$s chunks before, %3$s after (%4$s overflow)",
+    "colonynations.command.overhaul.migrate_missing": "  First missing chunks (%1$s listed): %2$s",
+    "colonynations.command.overhaul.migrate.waiting": "waiting for the regions of every settlement and owned chunk",
+    "colonynations.command.overhaul.migrate.done": "done",
+    "colonynations.command.overhaul.migrate.failed": "stopped, chunks would be lost; Territory 03 keeps running and it is tried again tomorrow",
+    "colonynations.command.overhaul.perf_border": "  Culture borders in %1$s: %2$s settlement updates, %3$s chunks taken by culture, %4$s "
+                                                  "settlements waiting",
     # where a new settlement may stand under regions (design 1.2 and 1.6, D-V17)
     "colonynations.overhaul.found.settled": "%1$s is already settled: %2$s stands in this region, and a region holds one settlement.",
     "colonynations.overhaul.found.not_adjacent": "%1$s may only found a new settlement in a neutral region next to one it holds or one "
@@ -109,6 +155,8 @@ def write(data, lang, write_json):
         write_json(os.path.join(data, "region_gen", "biome_" + bid + ".json"), dict(type="biome", **b))
     write_json(os.path.join(data, "region_gen", "names_region.json"),
                dict(type="names", kind="region", first=REGION_FIRST, second=REGION_SECOND))
+    write_json(os.path.join(data, "region_gen", "culture.json"),
+               dict(type="culture", ruleResources=rule_resources(), fallbackResource=round(land_value("other"), 3), **CULTURE))
     write_json(os.path.join(data, "region_gen", "names_province.json"),
                dict(type="names", kind="province", first=PROVINCE_FIRST, second=PROVINCE_SECOND))
     lang.update(LANG)

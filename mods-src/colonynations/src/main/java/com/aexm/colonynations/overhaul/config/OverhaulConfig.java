@@ -18,6 +18,11 @@ public final class OverhaulConfig
      * the other tests' settlements do not keep the region thread busy.
      */
     public static final String AUTO_PLAN_PROPERTY = "colonynations.overhaul.autoPlan";
+    /**
+     * GameTest servers set this to false (build.gradle): culture borders then run only in the dimension a test names
+     * ({@code BorderService.testDimension}), so the other tests keep 03's influence model.
+     */
+    public static final String BORDERS_PROPERTY = "colonynations.overhaul.cultureBorders";
 
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.BooleanValue ENABLED;
@@ -37,6 +42,10 @@ public final class OverhaulConfig
     public static final ModConfigSpec.IntValue MAP_SYNC_BYTES;
     public static final ModConfigSpec.IntValue MAP_SYNC_BURST;
     public static final ModConfigSpec.IntValue MAP_SYNC_CHECKS;
+    public static final ModConfigSpec.BooleanValue BORDERS;
+    public static final ModConfigSpec.IntValue BORDER_RING;
+    public static final ModConfigSpec.IntValue BORDER_OUTPOST_RING;
+    public static final ModConfigSpec.IntValue BORDER_MAX_PER_DAY;
 
     static
     {
@@ -96,6 +105,20 @@ public final class OverhaulConfig
         MAP_SYNC_CHECKS = b.comment("Most map blocks checked for changes per player per tick.")
             .defineInRange("checksPerTick", 4, 1, 64);
         b.pop();
+        b.push("borders");
+        BORDERS = b.comment("Culture borders (design section 2): each settlement holds the chunks it claimed and grows by culture inside",
+                "the region it holds; Territory 03's influence model no longer decides owners, its map shows these borders. The first",
+                "time a dimension runs with this on, every chunk a faction held under 03 is kept (design 15). Off (or regions off): 03's",
+                "influence model again; the saved borders stay and are used when this is back on.")
+            .define("enabled", true);
+        BORDER_RING = b.comment("A new settlement first claims the square of this many chunks around its Town Hall chunk (4 = 9 x 9), or",
+                "MineColonies' initialColonySize when that is larger (design 2.1).")
+            .defineInRange("initialRing", 4, 1, 12);
+        BORDER_OUTPOST_RING = b.comment("An outpost's border: its colony claims and the square of this many chunks around it (2 = 5 x 5).")
+            .defineInRange("outpostRing", 2, 0, 8);
+        BORDER_MAX_PER_DAY = b.comment("Most chunks a settlement acquires by culture in one day; culture left over carries to the next day.")
+            .defineInRange("maxChunksPerDay", 24, 1, 256);
+        b.pop();
         b.pop();
         SPEC = b.build();
     }
@@ -154,6 +177,25 @@ public final class OverhaulConfig
     public static int mapSyncChecks()
     {
         return loaded() ? MAP_SYNC_CHECKS.get() : 4;
+    }
+
+    /** Culture borders replace 03's influence model (design 2) in every dimension (see {@link #BORDERS_PROPERTY} for tests). */
+    public static boolean borders()
+    {
+        return regions() && (!loaded() || BORDERS.get()) && !"false".equals(System.getProperty(BORDERS_PROPERTY));
+    }
+
+    /** Borders are on in the config, ignoring the GameTest property (a test turns them on for its own dimension). */
+    public static boolean bordersConfigured()
+    {
+        return regions() && (!loaded() || BORDERS.get());
+    }
+
+    public static com.aexm.colonynations.overhaul.border.BorderMap.Settings borderSettings(final int initialColonySize)
+    {
+        final int ring = loaded() ? BORDER_RING.get() : 4;
+        return new com.aexm.colonynations.overhaul.border.BorderMap.Settings(Math.max(ring, initialColonySize),
+            loaded() ? BORDER_OUTPOST_RING.get() : 2, loaded() ? BORDER_MAX_PER_DAY.get() : 24);
     }
 
     /** Cells around players are generated on their own (false on GameTest servers, see {@link #AUTO_PLAN_PROPERTY}). */

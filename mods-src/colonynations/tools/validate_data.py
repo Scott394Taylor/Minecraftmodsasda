@@ -209,6 +209,16 @@ def overhaul_checks(data, lang, need):
             need(t in known, f"region_gen {gid}: biome tag {t} is not one Colony Nations already uses (terrain_costs, climates, cultures)")
     kinds = [g.get("kind") for g in gen.values() if g["type"] == "names"]
     need(sorted(kinds) == ["province", "region"], f"region_gen: need one names file each for region and province, found {kinds}")
+    # Phase 2 part 2 (design 2.2): one culture file; its resource values name terrain rules that classify chunks.
+    culture = [g for g in gen.values() if g["type"] == "culture"]
+    need(len(culture) == 1, f"region_gen: need exactly one culture file, found {len(culture)}")
+    classifying = {rid for rid, r in data["terrain_costs"].items() if r["type"] in ("biome", "depth")}
+    for c in culture:
+        for rule in c.get("ruleResources", {}):
+            need(rule in classifying, f"region_gen culture: ruleResources names {rule}, not a biome or depth rule of terrain_costs")
+        need(set(c.get("ruleResources", {})) == classifying,
+             f"region_gen culture: ruleResources should give every biome and depth rule of terrain_costs a value; missing "
+             f"{sorted(classifying - set(c.get('ruleResources', {})))}")
 
 
 def power_checks(data, lang, need):

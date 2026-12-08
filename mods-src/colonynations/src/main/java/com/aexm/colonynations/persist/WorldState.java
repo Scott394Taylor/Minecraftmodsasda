@@ -108,6 +108,11 @@ public final class WorldState
      * the schema stays 2 (an additive field, as {@link #outposts}). A missing record is rebuilt from {@code Nation.capital}.
      */
     public java.util.Map<String, com.aexm.colonynations.capital.CapitalRecord> capitals = new java.util.LinkedHashMap<>();
+    /**
+     * Settlement and Diplomacy Overhaul (spec 10; docs/overhaul/design.md section 14.1): culture borders and the migration
+     * from 03, later the other module state. Record version 1; the schema stays 2 (an additive field, as {@link #outposts}).
+     */
+    public com.aexm.colonynations.overhaul.border.OverhaulRecord overhaul = new com.aexm.colonynations.overhaul.border.OverhaulRecord();
 
     public String newId(final String prefix)
     {

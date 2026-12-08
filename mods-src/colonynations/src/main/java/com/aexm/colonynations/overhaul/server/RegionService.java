@@ -143,6 +143,7 @@ public final class RegionService
             worker = null;
         }
         RegionRules.stores = null;
+        BorderService.clear();
         DIMS.clear();
         SYNC.clear();
         PERF.reset();
@@ -155,6 +156,7 @@ public final class RegionService
         if (!OverhaulConfig.regions())
         {
             RegionRules.stores = null;
+            BorderService.off(svc);
             return;
         }
         // Phase 2 part 1 (design 1.6, D-V17): the founding checks of other modules read the stores through RegionRules.
@@ -209,6 +211,13 @@ public final class RegionService
                 PERF.add("region.ownership", System.nanoTime() - o0);
                 worked = true;
             }
+        }
+        // Phase 2 part 2 (design 2 and 15): culture borders, written into 03's owner map.
+        final long b0 = System.nanoTime();
+        BorderService.tick(svc, DIMS.values(), deadline, PERF::add);
+        if (System.nanoTime() - b0 > 20_000)
+        {
+            worked = true;
         }
         final long s0 = System.nanoTime();
         if (SYNC.tick(svc, deadline))

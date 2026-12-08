@@ -59,6 +59,8 @@ neoForge {
             systemProperty 'colonynations.aiCapitalKit', 'false'
             // Overhaul design 1.1: no region cells for other tests' players and settlements; RegionGameTests asks for its own
             systemProperty 'colonynations.overhaul.autoPlan', 'false'
+            // Spec 10 culture borders replace 03's model only in the dimension a test names (BorderService.testDimension).
+            systemProperty 'colonynations.overhaul.cultureBorders', 'false'
             jvmArgument '-Xmx4G'
         }
     }
