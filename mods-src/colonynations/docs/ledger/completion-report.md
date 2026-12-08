@@ -1,6 +1,6 @@
 # Spec 09 Realm Ledger: completion report
 
-As of Phase 6 part 3 (version 0.133.0-ledger6c, provisional). Spec: `docs/specs/factions/09_Unified_Book_UI_Prompt.md`.
+As of Phase 6 part 3 (version 0.134.0-ledger6c, provisional). Spec: `docs/specs/factions/09_Unified_Book_UI_Prompt.md`.
 Design: [design.md](design.md) (sections 1 to 9 the plan, 10 to 24 as built per phase). Risks, decisions and questions:
 [risks-and-questions.md](risks-and-questions.md). Roadmap: [roadmap.md](roadmap.md). Ground truth:
 [ground-truth.md](ground-truth.md). Also [single-player-audit.md](single-player-audit.md),
@@ -142,6 +142,6 @@ Open risks: R-L1 to R-L30; the register marks none resolved.
 | 5 part 3 | 156 | 0.128.0-ledger5c |
 | 6 part 1 | 157 | 0.130.0-ledger6a |
 | 6 part 2 | 159 (open) | 0.132.0-ledger6b (provisional) |
-| 6 part 3 | not opened | 0.133.0-ledger6c (provisional) |
+| 6 part 3 | not opened | 0.134.0-ledger6c (provisional) |
 
 All merged except 159 and part 3.

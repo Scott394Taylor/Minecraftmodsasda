@@ -8,14 +8,18 @@ import com.aexm.colonynations.overhaul.OverhaulClock;
 import com.aexm.colonynations.overhaul.diplomacy.Denouncement;
 import com.aexm.colonynations.overhaul.diplomacy.Denouncements;
 import com.aexm.colonynations.overhaul.diplomacy.DiplomacyDay;
+import com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord;
 import com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules;
 import com.aexm.colonynations.overhaul.diplomacy.GrievanceScore;
 import com.aexm.colonynations.overhaul.diplomacy.Grievances;
+import com.aexm.colonynations.overhaul.diplomacy.Promise;
+import com.aexm.colonynations.overhaul.diplomacy.Promises;
 import com.aexm.colonynations.overhaul.diplomacy.Reliability;
 import com.aexm.colonynations.overhaul.diplomacy.Agendas;
 import com.aexm.colonynations.overhaul.diplomacy.Visibility;
 import com.aexm.colonynations.overhaul.server.DiplomacyService;
 import com.aexm.colonynations.persist.WorldState;
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -36,7 +40,10 @@ import java.util.Locale;
  * next overhaul day's diplomacy now), {@code diplomacy denounce <from> <to>}, {@code diplomacy grievance <holder> <target>
  * <rule>} (adds one transgression's grievance) and {@code diplomacy reliability <faction> <value>} (test tooling); part 2:
  * {@code diplomacy visibility <a> <b>}, {@code diplomacy exchange <from> <to> <delegation|embassy>} and
- * {@code diplomacy agendas <faction>} (both agendas, hidden included, and where each stands toward every faction met).
+ * {@code diplomacy agendas <faction>} (both agendas, hidden included, and where each stands toward every faction met);
+ * part 2b: {@code diplomacy promise <asker> <promiser> <border|missionaries|outpost> [outpost id]},
+ * {@code diplomacy answer <promiser> <asker> <true|false>} (a player's faction's answer) and
+ * {@code diplomacy promises <faction>}.
  */
 final class DiplomacyCommands
 {
@@ -63,7 +70,16 @@ final class DiplomacyCommands
                 .then(Commands.argument("kind", StringArgumentType.word())
                     .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("delegation", "embassy"), b))
                     .executes(DiplomacyCommands::exchange)))))
-            .then(Commands.literal("agendas").then(faction("faction").executes(DiplomacyCommands::agendas)));
+            .then(Commands.literal("agendas").then(faction("faction").executes(DiplomacyCommands::agendas)))
+            .then(Commands.literal("promise").then(faction("asker").then(faction("promiser")
+                .then(Commands.argument("kind", StringArgumentType.word())
+                    .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("border", "missionaries", "outpost"), b))
+                    .executes(c -> promise(c, null))
+                    .then(Commands.argument("outpost", StringArgumentType.word())
+                        .executes(c -> promise(c, StringArgumentType.getString(c, "outpost"))))))))
+            .then(Commands.literal("answer").then(faction("promiser").then(faction("asker")
+                .then(Commands.argument("yes", BoolArgumentType.bool()).executes(DiplomacyCommands::answer)))))
+            .then(Commands.literal("promises").then(faction("faction").executes(DiplomacyCommands::promises)));
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> faction(final String name)
@@ -81,7 +97,7 @@ final class DiplomacyCommands
     private static NationsService on(final CommandContext<CommandSourceStack> ctx)
     {
         final NationsService svc = NationsService.current().orElse(null);
-        if (svc == null || !DiplomacyRules.settings.any() && !Visibility.settings.any())
+        if (svc == null || !DiplomacyRules.settings.any() && !Visibility.settings.any() && !Promises.settings.any())
         {
             ctx.getSource().sendFailure(Component.translatable(K + "off"));
             return null;
@@ -174,6 +190,100 @@ final class DiplomacyCommands
         say(ctx, "day_visibility", r.visibility().expelled(), r.visibility().closed(), r.visibility().gossip(),
             r.visibility().exchanged().isEmpty() ? "-" : String.join(", ", r.visibility().exchanged()), r.agendas(),
             String.join(", ", state(svc).overhaul.diplomacy.envoyHalls));
+        say(ctx, "day_promises", r.promises().asked(), r.promises().promised(), r.promises().refused(), r.promises().kept(),
+            r.promises().broken(), r.promises().lapsed());
+        return 1;
+    }
+
+    /** {@code promise <asker> <promiser> <kind> [outpost]}: asks as the asker would (an AI promiser answers at once). */
+    private static int promise(final CommandContext<CommandSourceStack> ctx, final String outpost)
+    {
+        final NationsService svc = on(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation asker = nation(ctx, state, StringArgumentType.getString(ctx, "asker"));
+        final Nation promiser = asker == null ? null : nation(ctx, state, StringArgumentType.getString(ctx, "promiser"));
+        if (promiser == null)
+        {
+            return 0;
+        }
+        final Promises.Kind kind = Promises.Kind.byId(StringArgumentType.getString(ctx, "kind"));
+        if (kind == null || kind == Promises.Kind.OUTPOST && outpost == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable(K + "promise_bad"));
+            return 0;
+        }
+        final Promises.Verdict v = Promises.ask(state, svc.content(), kind, asker.id, promiser.id, kind == Promises.Kind.OUTPOST ? outpost : null,
+            state.day, DiplomacyService.ledgerCap());
+        svc.markDirty();
+        say(ctx, "promise_result", asker.name, promiser.name, Component.translatable("colonynations.overhaul.promise.kind." + kind.id()),
+            Component.translatable(v.key()));
+        return v == Promises.Verdict.OK || v == Promises.Verdict.PENDING || v == Promises.Verdict.REFUSED ? 1 : 0;
+    }
+
+    /** {@code answer <promiser> <asker> <yes>}: a player's faction answers a request as its leader page would. */
+    private static int answer(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = on(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation promiser = nation(ctx, state, StringArgumentType.getString(ctx, "promiser"));
+        final Nation asker = promiser == null ? null : nation(ctx, state, StringArgumentType.getString(ctx, "asker"));
+        if (asker == null)
+        {
+            return 0;
+        }
+        final Promises.Verdict v = Promises.answer(state, svc.content(), promiser.id, asker.id, BoolArgumentType.getBool(ctx, "yes"), state.day,
+            DiplomacyService.ledgerCap());
+        svc.markDirty();
+        say(ctx, "answer_result", promiser.name, asker.name, Component.translatable(v.key()));
+        return v == Promises.Verdict.OK || v == Promises.Verdict.REFUSED ? 1 : 0;
+    }
+
+    /** {@code promises <faction>}: every promise and request the faction is part of. */
+    private static int promises(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = on(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation n = nation(ctx, state, StringArgumentType.getString(ctx, "faction"));
+        if (n == null)
+        {
+            return 0;
+        }
+        final DiplomacyRecord rec = state.overhaul.diplomacy;
+        int shown = 0;
+        for (final Promise p : rec.promises)
+        {
+            if (n.id.equals(p.asker) || n.id.equals(p.promiser))
+            {
+                say(ctx, "promise_line", p.promiser, p.asker, Component.translatable("colonynations.overhaul.promise.kind." + p.kind),
+                    p.target == null ? "-" : p.target, p.state, p.day, p.until);
+                shown++;
+            }
+        }
+        for (final Promise p : rec.requests)
+        {
+            if (n.id.equals(p.asker) || n.id.equals(p.promiser))
+            {
+                say(ctx, "request_line", p.asker, p.promiser, Component.translatable("colonynations.overhaul.promise.kind." + p.kind),
+                    p.target == null ? "-" : p.target, p.until);
+                shown++;
+            }
+        }
+        if (shown == 0)
+        {
+            say(ctx, "promises_none", n.name);
+        }
         return 1;
     }
 

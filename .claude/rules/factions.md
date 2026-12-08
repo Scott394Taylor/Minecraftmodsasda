@@ -1739,7 +1739,7 @@ paths:
   `ledger.textSize`, `ledger.palette` (Settings rows); `WindowLedger` Up/Down/Enter rows ("> " marker), Page Up/Down,
   Tab to the search box; XML `tooltip` on back/fwd/contents/find; `tools/l10n/ledger_text.py` (`pseudo <dir>` resource
   pack over en_us.json, `check` overflow estimate, a CI step; UNVERIFIED glyph widths). Results in `ux-test-plan.md`.
-- Ledger Phase 6 part 3 (0.133.0-ledger6c, provisional; design 24, D-L50, D-L51, R-L30): `ledger/pages/WorldSettingsPages`
+- Ledger Phase 6 part 3 (0.134.0-ledger6c, provisional; design 24, D-L50, D-L51, R-L30): `ledger/pages/WorldSettingsPages`
   (`settings/world`; every SERVER config of colonynations captured from ModConfigEvent; owner or op only; `ConfigValue.set`
   in memory, then `ModConfigSpec.save()` if `<world>/serverconfig/<file>` is in use, else TomlWriter REPLACE_ATOMIC to that
   copy; the shared `config/` file is never written), pure `ledger/book/SettingSteps` (`SettingStepsTest` 3), GameTest
@@ -1938,3 +1938,15 @@ paths:
   `DiplomacyService.testVisibility`. Leader page: level line, exchange buttons, "not seen" below Delegation, agenda
   rows. Commands `diplomacy visibility|exchange|agendas`; API `OverhaulApi.visibility`, `agendas`. `OverhaulVisibilityTest`
   (10); GameTest `OverhaulVisibilityGameTests` (batch `colonynations_ovisibility`, X 920000). D-V89..D-V98, R-V63..R-V66.
+- Spec 10 Phase 5 part 2b (0.133.0-overhaul14; overhaul design 8.10): promises. Pure `overhaul/diplomacy/Promises`
+  + saved `Promise` (`DiplomacyRecord.promises`, `requests`, `asked`): kinds border (no new settlement/outpost within 32
+  chunks of the asker's border: 03's map via `Pressure.owners`, else settlements within 32 x 16 + radius), missionaries
+  (07's missions recalled, none sent), outpost (named outpost given up within 20 days). AI answers at once (grudge 40,
+  opinion 25/40, BoP lead 10/20); a player's faction answers on the leader page within 5 days, silence refuses; one
+  request per pair in 30 days. Refused: grievance `refused_promise` 10. Broken (player only; AI keeps them through
+  `Founding.joinable`, `Outposts.check` failure `PROMISE`, `Missions.targets`, outpost abandoned with reason "promise"):
+  grievance 25, Reliability -10, 01 casus belli `broken_promise` (war.py), `api/event/PromiseBrokenEvent`. Kept: +2. War
+  lapses. AI requests on review day offset 7. Config `[overhaul.diplomacy]` `promises`, `promiseDays` 60, `aiPromises`;
+  hook `DiplomacyService.testPromises`. Leader page rows and actions `ask_<kind>`, `promise_yes`, `promise_no`; commands
+  `diplomacy promise|answer|promises`; `OverhaulApi.promises`. D-V99..D-V105, R-V67..R-V70. `OverhaulPromisesTest` (9),
+  GameTest `OverhaulPromiseGameTests` (batch `colonynations_opromise`, X 930000).

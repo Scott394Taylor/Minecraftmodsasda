@@ -105,6 +105,13 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V96 | An agenda moves the pair's one opinion (01 keeps one relation per pair), at most +-15 per agenda; with a public and a hidden agenda on each side a pair can move up to +-60. | this thread (Phase 5 part 2a) | 8.9 |
 | D-V97 | A hidden agenda once seen (embassy) or told (gossip) stays known while the same leader rules, even after the embassy closes; the gossip roll is a fixed daily draw so a save and reload gives the same result. | this thread (Phase 5 part 2a) | 8.9 |
 | D-V98 | Level 4 (Shared) sets 04's alliance band only; sharing territory and settlements on the map waits (03's map layer sends only what a player's faction has met). | this thread (Phase 5 part 2a) | 8.9 |
+| D-V99 | The three promises are spec 10's three examples; "near our border" = within 32 chunks of the asker's own chunks (03's map), or without territory of its standing settlements (32 x 16 blocks plus radius); a border promise covers settlements and outposts founded after it, so a capture (old founding day) is no breach. 32 chunks and 20 days for an outpost are this project's game numbers. | this thread (Phase 5 part 2b) | 8.10 |
+| D-V100 | Design 8.6 had every answer given at once; a player's faction answers on the leader page within 5 days instead (single player: the request must reach the person), and no answer is a refusal. An AI answers at once by grudge (40), opinion (25, outpost 40) or fear (Balance of Power 10, outpost 20 above its own): game numbers. | this thread (Phase 5 part 2b) | 8.10 |
+| D-V101 | AI factions keep their promises by construction (01's founding, 05's AI outpost check and 07's AI missions skip what they promised; an AI promising an outpost abandons it at once); only a player's faction can break one, and breaches are found once per overhaul day. | this thread (Phase 5 part 2b) | 8.10 |
+| D-V102 | Broken: grievance 25 and Reliability -10 (part 1's numbers) plus a new 01 casus belli `broken_promise` (120 days, justification 0.8, the goals of a limited war); kept to the end: Reliability +2 as a treaty kept; a missionaries promise recalls running missions that day. | this thread (Phase 5 part 2b) | 8.10 |
+| D-V103 | A war between the two or a side gone lapses promises and drops requests with no cost; one request per asker and promiser in 30 days whatever the answer (so repeated asking cannot farm grievances), one open request per pair. | this thread (Phase 5 part 2b) | 8.10 |
+| D-V104 | AI factions ask on their own review day (offset 7 of 10), one request at most, to the first faction by id that fits (outpost first, then border, then missionaries), players' factions included; never friends, allies or enemies at war. | this thread (Phase 5 part 2b) | 8.10 |
+| D-V105 | Ended promises stay on the record (leader page, command) for 30 days, then are forgotten; the world's log keeps the line. | this thread (Phase 5 part 2b) | 8.10 |
 
 ## Risks
 
@@ -176,6 +183,10 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V64 | Agenda modifiers add up to +-60 to a pair's opinion over weeks; AI standings (and so treaties and wars) may drift further than before. Unmeasured. | Phase 8 soak; `agendas` false takes every agenda modifier away. |
 | R-V65 | Embassies between AI factions need real capitals with an Envoy Hall; with simulated capitals AI factions stop at delegations, so hidden agendas mostly spread by gossip from players' embassies. | Documented (D-V92). |
 | R-V66 | The leader page's visibility rows, the exchange buttons and the dues are unseen in game. | In-game check for Scott. |
+| R-V67 | "Near the border" from 03's map can cover a wide band around a sprawling neighbour, so one border promise may keep an AI from most of its free land for 60 days. Unmeasured. | Phase 8 soak; `promiseDays` or `promises` false. |
+| R-V68 | A player who founds a colony near the asker's border (Town Hall placed by hand) breaks a border promise without a warning at the moment of placing; the leader page states the rule and the 32 chunks, but not where the line runs on the map. | In-game check for Scott; a map hint could follow. |
+| R-V69 | An AI's request to the player shows in chat and on the leader page only; a player away for 5 days refuses by silence and the AI gains a grievance of 10. | Documented; in-game check for Scott. |
+| R-V70 | The leader page's promise rows and buttons, the chat news and the commands are unseen in game; the rules are off on the GameTest server for the other GameTests and in the faction soaks. | In-game check for Scott; Phase 8 soak runs them on. |
 
 ## Questions for Scott
 

@@ -668,7 +668,7 @@ for overflow tests. The pure rules are in `ledger/book/BookAccess` (`BookAccessT
   with the pseudo pack is what counts. Results at this version are in `ux-test-plan.md` ("Accessibility and
   localization checks").
 
-## 24. As built: Phase 6 part 3, World Settings (0.133.0-ledger6c, provisional)
+## 24. As built: Phase 6 part 3, World Settings (0.134.0-ledger6c, provisional)
 
 Spec 09's Settings chapter holds "World Settings (every module's world options, editable in game)"; D-L6 and ground
 truth section 8 planned how. Built in `ledger/pages/WorldSettingsPages` (server pages, module `world_settings`) and the

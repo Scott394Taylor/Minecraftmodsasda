@@ -331,7 +331,9 @@ public final class Outposts
         /** Phase 5b (design 12.1, D-O22): the government's outpost form sets {@code allowsOutposts} false. */
         FORM,
         /** Scott 2026-12-08 (docs/territory/expansion-border.md): outside the faction's outpost border (2 x expansion border). */
-        BORDER;
+        BORDER,
+        /** Spec 10 promises (overhaul design 8.10): an AI faction promised not to settle near another's border here. */
+        PROMISE;
 
         public String id()
         {
@@ -551,6 +553,12 @@ public final class Outposts
         if (!regions && !ExpansionBorder.allows(state, content, n, site.dimension(), site.x(), site.z(), ExpansionBorder.Kind.OUTPOST))
         {
             f.add(Failure.BORDER);
+        }
+        // Spec 10 promises (overhaul design 8.10): the AI path keeps a promise not to settle near another's border (a
+        // player's charter may break it, and the promise breaks).
+        if (charter == null && com.aexm.colonynations.overhaul.diplomacy.Promises.forbids(state, n.id, site.dimension(), site.x(), site.z()))
+        {
+            f.add(Failure.PROMISE);
         }
         // Rule 3: straight distance to every other faction's settlement and outpost.
         for (final Settlement s : state.settlements.values())
