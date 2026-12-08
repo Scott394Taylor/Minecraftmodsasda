@@ -273,6 +273,13 @@ public final class CapitalService
         {
             extra.add(Component.translatable("colonynations.news.capital.footing", next.name));
         }
+        if (Capitals.RESTORED.equals(t.cause()) && next != null)
+        {
+            // Spec 10 Liberate (design 15.29): an ended faction restored by a liberator
+            news(svc, n, "colonynations.news.capital.restored", List.of(Ledger.nation(n.id), Ledger.town(next.id)),
+                Component.translatable("colonynations.news.capital.restored", DiplomacyService.name(n), next.name), List.of());
+            return;
+        }
         if (Capitals.LIBERATED.equals(t.cause()) && next != null)
         {
             // Q-C6 (D-C81): the capital an enemy took was freed in the same war and is the capital again

@@ -1984,3 +1984,19 @@ post `CapitalLostEvent` and send news of a captured capital. So:
 - Unchanged: capital huts in the old capital stay standing (AI huts have no effects, R-C51); core buildings there follow
   design 7.7 (used by the new owner if its government unlocks them, otherwise disabled).
 - Tests: `CapitalsTest#aMergerIsNotACapture` (pure).
+
+### 15.29 An ended faction restored by a liberator, and a razed capital (0.150.0-capitals14, 2026-12-08)
+
+Spec 10's Liberate (Faction Settlement Overhaul, part 2b) restores an ended AI faction in a freed town:
+`Captures.restore` sets the town as its capital and posts `FOUNDED` and `CAPITAL_CHANGED`. Read alone, that change
+would look like a second loss of the old capital (still held by its captor): a loss entry, a shock, `CapitalLostEvent`
+and news of a lost capital. So:
+- `Capitals.restored(state, n, townId, by, day)` (pure; spec 10 calls it after `n.capital = townId`, before posting)
+  makes the record if missing, notes the cause `restored` ("restored by a liberator", `by` = the liberator), points the
+  record at the town and clears an old war's `takenCapital`/`takenWar` (D-C94).
+- `Capitals.transferred` reads a `restored` entry of the same day for the same town as the restoration: no entry, no
+  shock, no succession. `CapitalService` sends the news "X is restored, with Y as its capital." and posts only
+  `CapitalTransferredEvent`. `FOUNDED` finds the record already there and does nothing.
+- Raze (spec 10 PR #181): a capital an enemy razed into a ruin (`Captures.razedBy`, saved in `OverhaulRecord.razedBy`)
+  is lost as `destroyed`, by the razer, instead of `abandoned` (D-C95).
+- Tests: `CapitalsTest#aRestoredFactionLosesNothing`, `#aRazedCapitalWasDestroyedByTheRazer` (pure).
