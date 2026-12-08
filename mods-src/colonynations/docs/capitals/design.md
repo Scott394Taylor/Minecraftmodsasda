@@ -1900,3 +1900,65 @@ faction leader should serve the highest government position in the townhall".
 - In game for Scott: in an AI capital, the citizen named as the faction's leader (Faction panel) sits in the Town Hall's
   leader seat and has the Palace as home.
 
+
+### 15.27 The AI faction leader's own skin (0.103.0-capitals11 provisional, 2026-12-08)
+
+Scott's request of 2026-12-08: "I want the faction leader of an AI faction to have a unique skin that matches their
+factions settlement type and government type". Reading (D-C89): the settlement type is the faction's culture (Valeborn,
+Northfolk, Stonehold, Sunreach, Jadecourt), which also picks its style packs; the government is `Nation.government`.
+
+- **Looks** (pure `capital/LeaderLook`): one per culture and government, all 65 combinations, because a faction can
+  change its government (`Governments.reform`). Model id `colonynations:leader_<culture>_<government>`. Each look has a
+  male and a female skin in each of MineColonies' four citizen skin tones (suffixes `_a`, `_b`, `_d`, `_w`,
+  `CitizenData.SUFFIXES`, `core/colony/CitizenData.java:101` at tag v1.21.1-1.1.1420), so the leader keeps the tone it
+  was born with: 520 PNGs under `assets/colonynations/textures/entity/citizen/default/leader/`.
+- **How MineColonies picks it** (verified at the tag): the server sets a citizen's model from its job
+  (`CitizenJobHandler#setModelDependingOnJob` -> `IJob#getModel`, lines 48-90) and syncs it as `DATA_MODEL`; the client
+  looks the id up in `IModelTypeRegistry` (`RenderBipedCitizen.java:82-99`) and asks that model type for the texture
+  (`AbstractEntityCitizen#setTexture`, lines 245-262). `JobCouncillor#getModel` returns the look published for the
+  colony's leader seat (`LeaderLook.forColony`), else the aristocrat as before. The client registers all 65 looks at
+  client setup (`ui/LeaderModelTypes`), whatever the server config says, because `ModModelTypeInitializer#init` only
+  adds MineColonies' own ids and an unknown id would leave the renderer without a model. A look draws MineColonies'
+  plain player-shaped model for custom skins (`ModModelTypes.CUSTOM`, `CitizenModel` on `ModelLayers.PLAYER`) for both
+  sexes, so the skins use the vanilla 64 x 64 layout (base and hat layers only: `CitizenModel` extends
+  `HumanoidModel`). The texture path sits under `citizen/default/` and ends with the tone suffix, because
+  `AbstractEntityCitizen#getTexture` (lines 277-287) recomputes a texture whose path lacks the colony's texture style or
+  the tone (a colony with another texture style recomputes the leader's texture each frame, a cheap string join).
+- **Keeper**: `core/CapitalLeaderKeeper` publishes colony -> look each run (every 200 ticks), then gives a loaded
+  leader whose entity wears another model its job's model again (`setModelDependingOnJob`), so a new government or the
+  switch shows within 10 s. Config `capitals.aiLeaderLook` (true; needs `aiLeaderCitizen`).
+- **The leader's sex** (D-C90): the leader name lists now say which first names are women's (`NameList.leaderFemale`,
+  `tools/textgen/content.py`; the others are men's, a game choice for these invented names). The keeper chooses the
+  leader among citizens of the name's sex while the town has one who may be, and replaces a leader of the other sex
+  then (the 0.102 GameTest named a man "Ingrid Skarsson").
+- **The skins** (`tools/art/gen_leader_skins.py`, original pixel art; CI step `--check`): the culture sets the colours
+  (a game choice: the cultures are invented): Valeborn green and cream with gold, Northfolk blue and red, Stonehold
+  slate and iron with copper, Sunreach sand with terracotta and turquoise, Jadecourt jade and black with red. The
+  government sets the dress, after the society it is modelled on (Historical Basis sections 1 to 13). Sources were
+  opened and read on 2026-12-08; everything not in a source is a game choice and labelled so in the script:
+
+| Government (model) | Dress | Source (quoted) | Game choice / `UNVERIFIED` |
+|---|---|---|---|
+| Monarchy (Angevin England) | gold crown with jewels, mantle | "A crown is a traditional form of head adornment, or hat, worn by monarchs as a symbol of their power and dignity"; "Gold and precious jewels are common in western and oriental crowns" (Wikipedia, "Crown (headgear)") | red mantle, tunic colours |
+| Jarldom (Viking-Age Norway) | tunic, trousers, cloak with a brooch, blue and red | "The Viking male often wore a tunic, trousers and a cloak"; "Over his shoulders the man wore a cloak, which was fastened with a brooch"; "His red and blue clothes were those of a magnate" (National Museum of Denmark, "Clothes and jewellery") | brooch on the right shoulder |
+| Shogunate (Tokugawa Japan) | naga-hitatare in purplish red-grey, long trousers, black eboshi | "Shogun, the lords of "Gosanke" ... wore it in ceremonial occasions"; the shogun's hitatare was "purplish red containing gray in color"; "the formal "eboshi" headgear" (The Costume Museum, Kyoto, "naga-hitatare") | white inner collar, culture colour at the collar |
+| Pharaonic Throne (Old Kingdom Egypt) | striped nemes with lappets in front of the shoulders | "striped head cloth worn by pharaohs"; "lappets, two large flaps which hung down behind the ears and in front of both shoulders" (Wikipedia, "Nemes"); "dates back to the Old Kingdom" (FIT Fashion History, "nemes headdress", Hill 2011) | blue and gold stripes (Tutankhamun's mask, a later king), bare chest and linen kilt `UNVERIFIED`, broad collar |
+| Sapa Empire (Inca) | red woollen fringe over the forehead with gold | "a fringe of the finest red wool, with red tassels fixed to gold tubes", "worn only by the Sapa Inca" (Wikipedia, "Mascapaicha") | headband colour, tunic with a band of squares `UNVERIFIED` |
+| Polis (Classical Athens; ruler "Leading Strategos") | white himation over the left shoulder, helmet | himation "usually worn over a chiton", "draped over the left shoulder", "usually in the color white" (Wikipedia, "Himation"); "the helmet was actually the symbol of his official rank as strategos (general)" (Wikipedia, "Pericles") | bronze colour, crest colour |
+| Merchant Republic (Venice; Doge) | corno ducale in crimson with a gold circlet over a linen cap | "a stiff horn-like bonnet ... worn over a camauro"; "made of crimson velvet, with a gold circlet around its brim" (Wikipedia, "Corno ducale") | long robe with gold buttons |
+| Clan Chiefdom (Gaelic Ireland) | saffron léine to the ground, wool mantle | "Léinte were saffron-yellow"; "long linen tunics that extended to the ground"; mantles "composed of wool" (Wikipedia, "Irish clothing") | mantle colour, pins |
+| Holy Lordship (Classic Maya) | quetzal feather headdress, jade pectoral, jade bracelets and anklets | "a headdress ... topped with a panache of quetzal feathers", "a mosaic pectoral likely made of jade", "bracelets and anklets also made of jade" (The Met, Stela 5, Piedras Negras) | hip cloth and cape `UNVERIFIED` |
+| Ecclesiastical Principality (prince-bishops) | mitre with two peaks and lappets | "a tall folding cap, consisting of two similar parts (the front and back) rising to a peak"; "Two short lappets always hang down from the back"; "headdress of bishops" (Wikipedia, "Mitre") | vestment colours, gold cross bands |
+| Military Order State (Teutonic Order) | white surcoat with a black cross | "The Knights wore white surcoats with a black cross" (Wikipedia, "Teutonic Order") | mail under it |
+| Sultanate (Ottoman Empire; Sultan) | kavuk turban, robe of gold cloth over a robe in another colour | Suleiman I "wearing the Ottoman imperial turban, known as kavuk" (Wikipedia, "Turban"); robes of honour "made from gold cloth (seraser)"; "\"Layering\" was a main feature of Ottoman dress" (Smithsonian, "Style and Status") | the turban's white, the inner robe's colour |
+| Mining Free Town (Kutná Hora; Mintmaster) | burgher's gown, chain of office, hammer-and-pick badge, felt cap | none read for the mintmaster's dress | all `UNVERIFIED` (game choice) |
+
+  Female leaders wear the same office dress as a gown to the feet with long hair; what women of each society wore was
+  not researched (`UNVERIFIED`, a game choice). Only the dress of the ruler's office is drawn; no religious figure is
+  shown as a character (Rule 1 presentation limits).
+- Tests: pure `LeaderLookTest` (4: every culture and government of the datapack has a look and all 8 skins exist; path
+  keeps the style and tone; unknown ids have no look and the switch hides them; every name list names women's names and
+  the leader is chosen to match); GameTest `CapitalKitGameTests` LEADER stage also checks the seat's job model is the
+  look, the leader's sex matches its name when the town has an adult of that sex, and a loaded leader wears the look.
+- In game for Scott: an AI capital's leader (Faction panel name) wears its culture's colours and its government's dress;
+  a Jarldom leader in blue with a red cloak, a Pharaonic one in a striped headcloth, and so on.
