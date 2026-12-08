@@ -67,6 +67,7 @@ public final class FactionPages
         out.add(LedgerBlock.styled(Component.translatable("colonynations.ledger.today.day", String.valueOf(c.day())), LedgerBlock.HEADER));
         // Phase 4: the player's alerts first (spec 09 section 4.1: "All alerts appear on Today").
         TrackPages.today(c, out);
+        DecisionPages.today(c, out);
         final Nation own = c.own();
         if (own == null)
         {

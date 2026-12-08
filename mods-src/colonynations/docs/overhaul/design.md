@@ -1055,7 +1055,7 @@ the institution and its drawback are the historical part. Spec 10's own examples
 the Peace (10 Influence; 2 emeralds a day; output x 0.95) and `derbend_villages` (10 Influence; road security; those
 towns' tax 0). With Authority 70 a third slot opens.
 
-### 7.1 As built (Phase 4 part 1, 0.122.0-overhaul10 provisional): Provincial Decrees
+### 7.1 As built (Phase 4 part 1, 0.123.0-overhaul10 provisional): Provincial Decrees
 
 - **Data** (Rule 1 and Rule 9): `decrees/<id>.json` (24 in part 1, from `tools/textgen/overhaul.py` `DECREES`; schema
   `decree.schema.json`; `data/DecreeDef` in `Content.decrees`): `government` (none = the shared pool), `effects` and

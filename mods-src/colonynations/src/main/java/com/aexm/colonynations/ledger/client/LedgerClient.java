@@ -166,6 +166,15 @@ public final class LedgerClient
         return CACHE.get(link.toString());
     }
 
+    /** A Critical alert arrived: a toast when the option is on (Phase 4 part 2). */
+    public static void onToast(final com.aexm.colonynations.ledger.net.LedgerToastPayload payload)
+    {
+        if (LedgerClientConfig.toasts())
+        {
+            Minecraft.getInstance().getToasts().addToast(new LedgerToast(payload.text()));
+        }
+    }
+
     public static void onPage(final LedgerPagePayload payload)
     {
         if (payload.found())
