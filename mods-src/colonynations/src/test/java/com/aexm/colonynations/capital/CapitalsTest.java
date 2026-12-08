@@ -337,6 +337,39 @@ class CapitalsTest
     }
 
     @Test
+    void aRestoredFactionLosesNothing()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "cnr", NationKind.AI, "monarchy");
+        final Nation captor = faction(st, "cnc", NationKind.AI, "monarchy");
+        final Settlement a = town(st, n, "cna", 0, 0, SettlementTier.TOWN, 20, 100);
+        final Settlement b = town(st, n, "cnb", 5, 0, SettlementTier.VILLAGE, 10, 50);
+        n.capital = a.id;
+        final CapitalRecord r = Capitals.ensure(st, n, 1);
+        r.takenCapital = a.id;
+        r.takenWar = "w1";
+        a.nation = captor.id; // the capital was taken and the faction ended
+        b.nation = captor.id;
+        // Spec 10 Liberate: town b is freed and the faction restored there
+        b.nation = n.id;
+        n.capital = b.id;
+        assertTrue(Capitals.restored(st, n, b.id, "cnl", 9));
+        assertEquals(b.id, r.settlement);
+        assertNull(r.takenCapital, "the old war's capture is closed");
+        final int entries = r.history.size();
+        final Capitals.Transfer t = Capitals.transferred(st, content(), n, a.id, b.id, 9, Capitals.settings);
+        assertEquals(Capitals.RESTORED, t.cause());
+        assertEquals("cnl", t.by());
+        assertEquals(0, t.legitimacy());
+        assertFalse(t.succession());
+        assertFalse(Capitals.isLoss(Capitals.RESTORED));
+        assertEquals(entries, r.history.size(), "the CAPITAL_CHANGED that follows adds no entry");
+        final Capitals.Transfer later = Capitals.transferred(st, content(), n, a.id, b.id, 10, Capitals.settings);
+        assertEquals(new Capitals.Loss(Capitals.CAPTURED, "cnc").cause(), later.cause(), "only the same day counts as the restoration");
+        assertTrue(Capitals.CAUSES.contains(Capitals.RESTORED));
+    }
+
+    @Test
     void lossCausesAndTheCapturedLeader()
     {
         final WorldState st = new WorldState();

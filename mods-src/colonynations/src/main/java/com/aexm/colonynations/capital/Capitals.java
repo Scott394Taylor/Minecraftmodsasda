@@ -51,6 +51,8 @@ public final class Capitals
     public static final String LIBERATED = "liberated";
     /** Spec 10 confederation: the faction merged for good into another AI faction; not a loss (no shock, no news of a loss). */
     public static final String MERGED = "merged";
+    /** Spec 10 Liberate: an ended AI faction is restored by a liberator in one of its towns; not a loss. */
+    public static final String RESTORED = "restored";
 
     /** Shock bands of Historical Basis 21.14, mildest first. */
     public static final List<String> BANDS = List.of("low", "normal", "high", "severe");
@@ -589,6 +591,27 @@ public final class Capitals
         return true;
     }
 
+    /**
+     * Spec 10 Liberate (design 15.29): the ended faction {@code n} is restored in {@code townId} by {@code by} (the
+     * liberator's faction id). Call after {@code n.capital = townId} and before the faction changes are posted: the
+     * record (made if missing) notes {@link #RESTORED} and points at the town, so the {@code CAPITAL_CHANGED} that follows
+     * is read as the restoration (no loss, shock or succession). Returns false when no record can be made.
+     */
+    public static boolean restored(final WorldState state, final Nation n, final String townId, final String by, final long day)
+    {
+        final CapitalRecord r = n == null || townId == null ? null : ensure(state, n, day);
+        if (r == null)
+        {
+            return false;
+        }
+        r.add(new CapitalRecord.Entry(day, townId, RESTORED, by == null ? "" : by));
+        r.settlement = townId;
+        r.designatedDay = day;
+        r.takenCapital = null;
+        r.takenWar = null;
+        return true;
+    }
+
     /** Whether the record's last entry says the faction merged into another (spec 10 confederation). */
     public static boolean wasMerged(final CapitalRecord r)
     {
@@ -626,6 +649,12 @@ public final class Capitals
             r.takenCapital = null;
             r.takenWar = null;
             return new Transfer(n.id, oldId, newId, LIBERATED, "", band(content, n), 0, 0, false);
+        }
+        final CapitalRecord.Entry last = r == null ? null : r.last();
+        if (last != null && RESTORED.equals(last.cause) && last.day == day && newId != null && newId.equals(r.settlement))
+        {
+            // Spec 10 Liberate (design 15.29): restored today in this town by Capitals.restored; nothing was lost
+            return new Transfer(n.id, oldId, newId, RESTORED, last.by, band(content, n), 0, 0, false);
         }
         final Loss loss = lossOf(state, n, oldId);
         if (r != null)
@@ -846,5 +875,5 @@ public final class Capitals
     }
 
     /** History causes known to the lang file (for views and tests). */
-    public static final List<String> CAUSES = List.of(FOUNDED, SELECTED, CAPTURED, DESTROYED, ABANDONED, LEFT, TRANSFERRED, ADMIN, LIBERATED, MERGED);
+    public static final List<String> CAUSES = List.of(FOUNDED, SELECTED, CAPTURED, DESTROYED, ABANDONED, LEFT, TRANSFERRED, ADMIN, LIBERATED, MERGED, RESTORED);
 }
