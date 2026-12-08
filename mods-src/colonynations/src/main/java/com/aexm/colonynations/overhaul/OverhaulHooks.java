@@ -28,10 +28,15 @@ public final class OverhaulHooks
         return Decrees.factor(state, s, Decrees.TAX);
     }
 
-    /** 06's price factor of {@code r} in {@code s} is multiplied by this: food x (1 + the decrees' {@code food_price}), else 1. */
+    /**
+     * 06's price factor of {@code r} in {@code s} is multiplied by this: (1 + the decrees' {@code price} terms) for every
+     * resource (Athenian Standards x 0.95), times (1 + their {@code food_price} terms) for food (Grain Distribution x 1.1,
+     * Reserve Rice x 1.2); 1 with no decree.
+     */
     public static double priceFactor(final WorldState state, final Settlement s, final Resource r)
     {
-        return r == Resource.FOOD ? Decrees.factor(state, s, Decrees.FOOD_PRICE) : 1;
+        final double all = Decrees.factor(state, s, Decrees.PRICE);
+        return r == Resource.FOOD ? all * Decrees.factor(state, s, Decrees.FOOD_PRICE) : all;
     }
 
     /**

@@ -44,7 +44,9 @@ import java.util.TreeSet;
  * {@code happiness}, {@code rebellion} and {@code food_days} by Public Order, {@code allegiance} and {@code happiness} by
  * Allegiance, {@code output}, {@code growth}, {@code build} and {@code food_days} by the simulated towns, {@code culture}
  * by the culture borders, {@code walls_minor} by the AI capitals' walls; {@code legitimacy}, {@code legitimacy_unstable}
- * and {@code dismiss_governor} act once, when issued. All sizes are game balance.
+ * and {@code dismiss_governor} act once, when issued. Part 2 (design 7.2): {@code output_wood}, {@code output_ore},
+ * {@code defence} and {@code famine} by the simulated towns, {@code price} by 06's market, {@code levy} and {@code rent}
+ * each day, {@code pledge}, {@code plunder} and {@code migrate} once, when issued. All sizes are game balance.
  */
 public final class Decrees
 {
@@ -65,14 +67,47 @@ public final class Decrees
     public static final String LEGITIMACY = "legitimacy";
     public static final String LEGITIMACY_UNSTABLE = "legitimacy_unstable";
     public static final String DISMISS_GOVERNOR = "dismiss_governor";
+    // Phase 4 part 2 (design 7.2)
+    /** Simulated wood (timber) and ore output x (1 + term). */
+    public static final String OUTPUT_WOOD = "output_wood";
+    public static final String OUTPUT_ORE = "output_ore";
+    /** Added to the town's own building defence in simulation (as the governors' Military term). */
+    public static final String DEFENCE = "defence";
+    /** Days of food need given to a simulated town in a famine (its stock below one day's need). */
+    public static final String FAMINE = "famine";
+    /** Above 0: that famine food is drawn from the faction capital's stock instead of a reserve. */
+    public static final String FAMINE_FROM_CAPITAL = "famine_from_capital";
+    /** Every resource's price x (1 + term) in 06's market (with {@code food_price} for food). */
+    public static final String PRICE = "price";
+    /** Emeralds a day per 10 people of each town in the province, from the town's purse to the faction (06's town line). */
+    public static final String LEVY = "levy";
+    /** Emeralds a day paid in from outside (a lease). */
+    public static final String RENT = "rent";
+    /** Emeralds per 10 people of the target paid in once when issued, paid back when revoked (a pledge). */
+    public static final String PLEDGE = "pledge";
+    /** Emeralds per 10 people of the province's towns paid in once when issued (plunder). */
+    public static final String PLUNDER = "plunder";
+    /** Share of each other simulated town's people of the province moved to the target once when issued. */
+    public static final String MIGRATE = "migrate";
     public static final List<String> KEYS = List.of(TAX, ORDER, OUTPUT, GROWTH, BUILD, GARRISON, FOOD_DAYS, FOOD_PRICE, DEVOTION, CULTURE,
-        ALLEGIANCE, HAPPINESS, REBELLION, WALLS_MINOR, LEGITIMACY, LEGITIMACY_UNSTABLE, DISMISS_GOVERNOR);
-    /** A term only for the decree's target settlement, for towns where the state religion is a minority, for villages. */
+        ALLEGIANCE, HAPPINESS, REBELLION, WALLS_MINOR, LEGITIMACY, LEGITIMACY_UNSTABLE, DISMISS_GOVERNOR, OUTPUT_WOOD, OUTPUT_ORE, DEFENCE,
+        FAMINE, FAMINE_FROM_CAPITAL, PRICE, LEVY, RENT, PLEDGE, PLUNDER, MIGRATE);
+    /**
+     * A term only for the decree's target settlement, for towns where the state religion is a minority, for villages, for
+     * towns once captured (part 2), for towns by water (part 2).
+     */
     public static final String TARGET = "_target";
     public static final String MINORITY = "_minority";
     public static final String VILLAGE = "_village";
+    public static final String CONQUERED = "_conquered";
+    public static final String WATER = "_water";
+    public static final List<String> SCOPES = List.of(TARGET, MINORITY, VILLAGE, CONQUERED, WATER);
     public static final String SEAT = "seat";
     public static final String TEMPLE = "temple";
+    /** The province's town of the faction with the most people that is not its faction capital (a pledged district). */
+    public static final String LARGEST = "largest";
+    /** The province's simulated town of the faction with the fewest people (a place to repopulate). */
+    public static final String SMALLEST = "smallest";
     /** Design 7: one slot, plus one per 34 Authority. */
     public static final double AUTHORITY_PER_SLOT = 34;
     /** Food days a decree tops a town up to. */
@@ -258,7 +293,8 @@ public final class Decrees
     /**
      * The sum of term {@code key} of every decree in force in {@code s}'s province for its faction, with the scoped terms
      * that reach it ({@code key_target} when it is the decree's target, {@code key_minority} where the state religion is
-     * a minority, {@code key_village} below Town size); 0 with decrees off or none.
+     * a minority, {@code key_village} below Town size, {@code key_conquered} in a town once captured, {@code key_water} in a
+     * town whose region lies by water); 0 with decrees off or none.
      */
     public static double effect(final WorldState state, final Settlement s, final String key)
     {
@@ -301,6 +337,16 @@ public final class Decrees
             if (v != null && village(s))
             {
                 sum += v;
+            }
+            final Double c = d.terms.get(key + CONQUERED);
+            if (c != null && rec.captured >= 0)
+            {
+                sum += c;
+            }
+            final Double w = d.terms.get(key + WATER);
+            if (w != null && rec.water)
+            {
+                sum += w;
             }
         }
         return sum;
@@ -354,11 +400,20 @@ public final class Decrees
     public static void feed(final WorldState state, final Settlement s, final double need)
     {
         final double fd = effect(state, s, FOOD_DAYS);
-        if (fd == 0 || !(need > 0))
+        final double famine = effect(state, s, FAMINE);
+        if (fd == 0 && famine <= 0 || !(need > 0))
         {
             return;
         }
         final com.aexm.colonynations.settlement.Resource food = com.aexm.colonynations.settlement.Resource.FOOD;
+        if (famine > 0 && s.stock(food) < need)
+        {
+            relieve(state, s, famine * need);
+        }
+        if (fd == 0)
+        {
+            return;
+        }
         final double stock = Math.max(0, s.stock(food));
         if (fd > 0)
         {
@@ -371,6 +426,32 @@ public final class Decrees
         else
         {
             s.setStock(food, MathUtil.round2(Math.max(0, stock + fd * need)));
+        }
+    }
+
+    /**
+     * Part 2 (design 7.2): famine relief of {@code amount} food for a simulated town whose stock fell below one day's need:
+     * from a reserve (Reserve Rice), or drawn from the faction capital's stock while a {@code famine_from_capital} term is in
+     * force (Open the Storehouses; up to what the capital holds; the capital itself gets nothing from itself).
+     */
+    static void relieve(final WorldState state, final Settlement s, final double amount)
+    {
+        final com.aexm.colonynations.settlement.Resource food = com.aexm.colonynations.settlement.Resource.FOOD;
+        double give = amount;
+        if (effect(state, s, FAMINE_FROM_CAPITAL) > 0)
+        {
+            final Nation n = state.nation(s.nation);
+            final Settlement cap = n == null || n.capital == null ? null : state.settlement(n.capital);
+            if (cap == null || cap == s)
+            {
+                return;
+            }
+            give = Math.min(give, Math.max(0, cap.stock(food)));
+            cap.setStock(food, MathUtil.round2(Math.max(0, cap.stock(food) - give)));
+        }
+        if (give > 0)
+        {
+            s.setStock(food, MathUtil.round2(Math.max(0, s.stock(food)) + give));
         }
     }
 
@@ -467,6 +548,7 @@ public final class Decrees
         {
             dismissed = Governors.dismiss(state, n, Governors.PROVINCE + province);
         }
+        once(state, n, d);
         return new Issued(Verdict.OK, d, dismissed);
     }
 
@@ -481,13 +563,95 @@ public final class Decrees
         }
         state.overhaul.decrees.remove(key);
         state.overhaul.decreeCooldowns.put(key, overhaulDay + Math.max(0, settings.cooldownDays()));
+        repay(state, n, d, state.day);
         return d;
+    }
+
+    /**
+     * Part 2 (design 7.2), the terms that act once when a decree is issued: a pledge's lump sum (per 10 people of its
+     * target, from outside, {@code Category.OTHER}, kept in {@link DecreeRecord#lump} to be paid back), plunder (per 10
+     * people of the faction's towns in the province, {@code Category.PLUNDER}), and a resettlement: {@code migrate} of each
+     * other simulated town's people of the faction in the province (rounded down, at least one stays) moved to the target,
+     * when the target is a simulated town too. Real colonies and player settlements are never moved.
+     */
+    static void once(final WorldState state, final Nation n, final DecreeRecord d)
+    {
+        final double pledge = d.terms.getOrDefault(PLEDGE, 0.0);
+        final Settlement target = d.target == null ? null : state.settlement(d.target);
+        if (pledge > 0 && target != null)
+        {
+            d.lump = MathUtil.round2(pledge * Math.max(0, target.population) / 10.0);
+            Treasury.income(state, n, d.lump, state.day, Category.OTHER);
+        }
+        final double plunder = d.terms.getOrDefault(PLUNDER, 0.0);
+        if (plunder > 0)
+        {
+            int people = 0;
+            for (final Settlement s : towns(state, d))
+            {
+                people += Math.max(0, s.population);
+            }
+            Treasury.income(state, n, MathUtil.round2(plunder * people / 10.0), state.day, Category.PLUNDER);
+        }
+        final double migrate = d.terms.getOrDefault(MIGRATE, 0.0);
+        if (migrate > 0 && simulated(target))
+        {
+            int moved = 0;
+            for (final Settlement s : towns(state, d))
+            {
+                if (s == target || !simulated(s))
+                {
+                    continue;
+                }
+                final int m = Math.min((int) Math.floor(migrate * s.population), s.population - 1);
+                if (m > 0)
+                {
+                    s.population -= m;
+                    moved += m;
+                }
+            }
+            target.population += moved;
+        }
+    }
+
+    /** A town Colony Nations simulates for an AI faction: ABSTRACT and not a player's. */
+    private static boolean simulated(final Settlement s)
+    {
+        return s != null && !s.playerOwned && s.state == com.aexm.colonynations.settlement.SettlementState.ABSTRACT;
+    }
+
+    /** The faction's counted towns in the decree's province, by id. */
+    static List<Settlement> towns(final WorldState state, final DecreeRecord d)
+    {
+        final List<Settlement> out = new ArrayList<>();
+        for (final String id : new TreeSet<>(state.settlements.keySet()))
+        {
+            final Settlement s = state.settlement(id);
+            final OrderRecord rec = state.overhaul.orders.get(id);
+            if (rec != null && d.province.equals(rec.province) && d.faction.equals(s.nation) && OrderDay.counts(state, s))
+            {
+                out.add(s);
+            }
+        }
+        return out;
+    }
+
+    /** A pledge paid back (revoked, lapsed, its government changed or its time out): its lump through {@code Treasury.upkeep}. */
+    private static void repay(final WorldState state, final Nation n, final DecreeRecord d, final long day)
+    {
+        if (d.lump > 0 && n != null)
+        {
+            Treasury.upkeep(state, n, d.lump, day, Category.OTHER);
+            d.lump = 0;
+        }
     }
 
     /**
      * The settlement a decree's {@code _target} terms reach: {@code seat} the faction's province capital there (a capital
      * of either kind, {@code OrderRecord.provinceSeat}); {@code temple} its town there with the highest temple (07's
-     * {@code ReligionRecord.Town.temple}; ties: the seat, then the id). Null for none.
+     * {@code ReligionRecord.Town.temple}; ties: the seat, then the id); {@code largest} its town there with the most people
+     * that is not its faction capital, {@code smallest} its simulated town there with the fewest (ties: the first id).
+     * Null for none.
      */
     public static String target(final WorldState state, final DecreeDef def, final Nation n, final String province)
     {
@@ -511,6 +675,21 @@ public final class Decrees
                 if (rec.provinceSeat)
                 {
                     return id;
+                }
+                continue;
+            }
+            if (LARGEST.equals(def.target) || SMALLEST.equals(def.target))
+            {
+                final boolean largest = LARGEST.equals(def.target);
+                if (largest ? id.equals(n.capital) : !simulated(s))
+                {
+                    continue;
+                }
+                // bestTemple holds the best population so far (ties: the first id)
+                if (best == null || (largest ? s.population > bestTemple : s.population < bestTemple))
+                {
+                    best = id;
+                    bestTemple = s.population;
                 }
                 continue;
             }
@@ -580,6 +759,11 @@ public final class Decrees
             if (end != null)
             {
                 state.overhaul.decrees.remove(key);
+                // A pledge is paid back unless the land itself went (lost, or the faction gone): part 2, D-V71.
+                if (end != End.LOST && end != End.GONE)
+                {
+                    repay(state, n, d, day);
+                }
                 news.add(new News(d, end, null));
                 continue;
             }
@@ -593,6 +777,7 @@ public final class Decrees
                 {
                     Treasury.upkeep(state, n, cost, day, Category.UPKEEP);
                 }
+                income(state, n, d, day);
             }
         }
         if (set.aiIssues() && set.aiMax() > 0)
@@ -611,6 +796,26 @@ public final class Decrees
             }
         }
         return news;
+    }
+
+    /**
+     * Part 2 (design 7.2), a decree's daily income: {@code levy} emeralds per 10 people of each of the faction's towns in
+     * the province from the town's purse (06's {@code Taxes.townLine}: a move, up to what the purse holds; player
+     * settlements pay nothing; with the economy off the treasury gains it as before 06), and {@code rent} emeralds from
+     * outside ({@code Category.TAX}).
+     */
+    static void income(final WorldState state, final Nation n, final DecreeRecord d, final long day)
+    {
+        final double levy = d.terms.getOrDefault(LEVY, 0.0);
+        if (levy > 0)
+        {
+            com.aexm.colonynations.economy.tax.Taxes.townLine(state, n, towns(state, d), s -> levy * Math.max(0, s.population) / 10.0, day);
+        }
+        final double rent = d.terms.getOrDefault(RENT, 0.0);
+        if (rent > 0)
+        {
+            Treasury.income(state, n, MathUtil.round2(rent), day, Category.TAX);
+        }
     }
 
     /** Emeralds a day: the fixed part plus one per {@code perPeople} people of the faction's towns in the province. */
@@ -709,7 +914,7 @@ public final class Decrees
         {
             String k = e.getKey();
             double scope = 1;
-            for (final String suffix : List.of(TARGET, MINORITY, VILLAGE))
+            for (final String suffix : SCOPES)
             {
                 if (k.endsWith(suffix))
                 {
@@ -737,10 +942,21 @@ public final class Decrees
                 case LEGITIMACY -> 0.5;
                 case LEGITIMACY_UNSTABLE -> n.gov.stability < UNSTABLE ? 0.5 : 0;
                 case DISMISS_GOVERNOR -> governor ? 8 : 0;
+                // part 2 (design 7.2)
+                case OUTPUT_WOOD, OUTPUT_ORE -> 30;
+                case DEFENCE -> po < 0 ? 20 : 10;
+                case FAMINE -> 1;
+                case FAMINE_FROM_CAPITAL -> 2;
+                case PRICE -> 30;
+                case LEVY -> 2 * people / 10.0;
+                case RENT -> 2;
+                case PLEDGE, PLUNDER -> 0.5;
+                case MIGRATE -> 20;
                 default -> 0;
             };
-            // food price, rebellion and a dismissed governor are costs when positive
-            final boolean costWhenUp = FOOD_PRICE.equals(k) || REBELLION.equals(k) || DISMISS_GOVERNOR.equals(k);
+            // food price, any price, rebellion, a dismissed governor and famine food from the capital are costs when positive
+            final boolean costWhenUp = FOOD_PRICE.equals(k) || PRICE.equals(k) || REBELLION.equals(k) || DISMISS_GOVERNOR.equals(k)
+                || FAMINE_FROM_CAPITAL.equals(k);
             sc += (costWhenUp ? -1 : 1) * w * v * scope;
         }
         final double emeralds = def.upkeep.emeralds + (def.upkeep.perPeople > 0 ? people / (double) def.upkeep.perPeople : 0);

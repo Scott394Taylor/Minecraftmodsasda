@@ -21,7 +21,7 @@
     "gameCost": {"type": "boolean"},
     "status": {"enum": ["confirmed", "corrected", "thesis"]},
     "sources": {"type": "array", "items": {"type": "string", "pattern": "^([A-Z][0-9]+|[A-Z][a-z]+ S[0-9]+)$"}, "minItems": 1, "uniqueItems": true},
-    "target": {"enum": ["seat", "temple"]}
+    "target": {"enum": ["seat", "temple", "largest", "smallest"]}
   },
   "required": ["effects", "drawbacks", "upkeep", "durationDays", "gameCost"],
   "additionalProperties": false,
@@ -29,7 +29,7 @@
     "terms": {
       "type": "object",
       "propertyNames": {
-        "pattern": "^(tax|order|output|growth|build|garrison|food_days|food_price|devotion|culture|allegiance|happiness|rebellion|walls_minor|legitimacy|legitimacy_unstable|dismiss_governor)(_target|_minority|_village)?$"
+        "pattern": "^(tax|order|output|growth|build|garrison|food_days|food_price|devotion|culture|allegiance|happiness|rebellion|walls_minor|legitimacy|legitimacy_unstable|dismiss_governor|output_wood|output_ore|defence|famine|famine_from_capital|price|levy|rent|pledge|plunder|migrate)(_target|_minority|_village|_conquered|_water)?$"
       },
       "additionalProperties": {"type": "number"},
       "minProperties": 1
