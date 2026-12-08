@@ -13,6 +13,7 @@ import com.ldtteam.blockui.Pane;
 import com.ldtteam.blockui.controls.Button;
 import com.ldtteam.blockui.controls.ButtonHandler;
 import com.ldtteam.blockui.controls.Text;
+import com.ldtteam.blockui.controls.TextField;
 import com.ldtteam.blockui.views.BOWindow;
 import com.ldtteam.blockui.views.ScrollingList;
 import net.minecraft.client.Minecraft;
@@ -49,6 +50,8 @@ public class WindowLedger extends BOWindow implements ButtonHandler
     private final ScrollingList rowList;
     private final ScrollingList tocList;
     private final PageTurnPane turn;
+    /** Phase 5 part 2: the search box under the contents (spread) or the page (single), design section 20. */
+    private final TextField find;
     private final int textWithButton;
     private final int textFull;
 
@@ -75,6 +78,8 @@ public class WindowLedger extends BOWindow implements ButtonHandler
             tocList.setDataProvider(provider(() -> toc, "tact"));
             findPaneOfTypeByID("toctitle", Text.class).setText(Component.translatable("colonynations.ledger.contents").copy());
         }
+
+        find = findPaneOfTypeByID("find", TextField.class);
 
         final RibbonPane ribbons = new RibbonPane(this::openChapter, () -> history.current().chapter(), this::stepChapter);
         ribbons.setPosition(spread ? BookLayout.SPREAD_WIDTH - RibbonPane.WIDTH : BookLayout.SINGLE_WIDTH - RibbonPane.WIDTH, 8);
@@ -333,6 +338,7 @@ public class WindowLedger extends BOWindow implements ButtonHandler
             case "contents" -> go(LinkId.CONTENTS, 0, false);
             case "ract" -> act(rowList, rows, button);
             case "tact" -> act(tocList, toc, button);
+            case "findgo" -> find();
             default ->
             {
             }
@@ -359,9 +365,28 @@ public class WindowLedger extends BOWindow implements ButtonHandler
         return super.click(mx, my);
     }
 
+    /** Searches the index for what the search box holds (nothing happens while it is empty). */
+    private void find()
+    {
+        final LinkId link = find == null ? null : com.aexm.colonynations.ledger.book.SearchIndex.link(find.getText());
+        if (link != null)
+        {
+            go(link, 0, true);
+        }
+    }
+
     @Override
     public boolean onUnhandledKeyTyped(final int ch, final int key)
     {
+        if (find != null && com.ldtteam.blockui.Pane.getFocus() == find && key != GLFW.GLFW_KEY_ESCAPE)
+        {
+            // While the search box has the focus, Enter searches and no other key turns pages or closes the book.
+            if (ch == 0 && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER))
+            {
+                find();
+            }
+            return true;
+        }
         if (ch == 0)
         {
             final boolean alt = net.minecraft.client.gui.screens.Screen.hasAltDown();

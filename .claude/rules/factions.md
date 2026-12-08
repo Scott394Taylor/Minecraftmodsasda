@@ -1716,7 +1716,14 @@ paths:
   design 19): `ledger/pages/CodexPages` (module "codex"): `codex/cover`, `codex/governments`, `codex/government/<id>`,
   `codex/faiths`, `codex/faith/<id>`, built only from existing lang keys and data; sources = `basis` anchor (+ `<anchor>
   S<n>` per institution); no anchor = not shown (D-L42). `validate_data.py` `codex_checks`. GameTest
-  `LedgerCodexGameTests` (Jarldom in three clicks).
+  `LedgerCodexGameTests` (Jarldom in three clicks). Merged as PR #153.
+- Ledger Phase 5 part 2 (0.127.0-ledger5b, provisional; design 20): `ledger/book/SearchIndex` (pure: normalize,
+  `toEntity`/`fromEntity`/`link`, prefix match per word, order by chapter, max 100, `byLetter`) and
+  `ledger/pages/IndexPages` (module "index": `index/cover`, `index/letter/<a..z|0>`, `index/search/<words>`). Entries
+  built per request for the reader: chapters, own faction and settlements, `FactionDirectory.visible` names, leader and
+  settlements only at `Diplomacy.MET` (D-L44), Codex articles by id words (D-L43). Search box `find`/`findgo` in
+  `book.xml` and `book_single.xml`; `WindowLedger` swallows keys while the box has focus (Enter searches). R-L24
+  (cost, Phase 6). GameTest `LedgerIndexGameTests`.
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying

@@ -52,12 +52,12 @@ class LedgerLayoutTest
     {
         final Document spread = read("book.xml");
         assertEquals(BookLayout.SPREAD_WIDTH + " " + BookLayout.SPREAD_HEIGHT, spread.getDocumentElement().getAttribute("size"));
-        assertTrue(ids(spread).containsAll(List.of("crumb", "title", "rows", "text", "ract", "back", "contents", "fwd", "toc", "toctitle", "tact")),
+        assertTrue(ids(spread).containsAll(List.of("crumb", "title", "rows", "text", "ract", "back", "contents", "fwd", "toc", "toctitle", "tact", "find", "findgo")),
             "spread ids: " + ids(spread));
 
         final Document single = read("book_single.xml");
         assertEquals(BookLayout.SINGLE_WIDTH + " " + BookLayout.SINGLE_HEIGHT, single.getDocumentElement().getAttribute("size"));
-        assertTrue(ids(single).containsAll(List.of("crumb", "title", "rows", "text", "ract", "back", "contents", "fwd")),
+        assertTrue(ids(single).containsAll(List.of("crumb", "title", "rows", "text", "ract", "back", "contents", "fwd", "find", "findgo")),
             "single ids: " + ids(single));
         assertTrue(!ids(single).contains("toc"), "the single page has no contents list of its own");
     }
