@@ -26,8 +26,15 @@ public final class LeaderCitizen
     }
 
     /** A citizen the leader may be: its id and UUID, and what rules it in or out. */
-    public record Candidate(int id, String uuid, boolean child, boolean captive, boolean jobless, boolean guard, boolean seated)
+    public record Candidate(int id, String uuid, boolean child, boolean captive, boolean jobless, boolean guard, boolean seated,
+                            boolean female)
     {
+        public Candidate(final int id, final String uuid, final boolean child, final boolean captive, final boolean jobless,
+                         final boolean guard, final boolean seated)
+        {
+            this(id, uuid, child, captive, jobless, guard, seated, false);
+        }
+
         boolean eligible()
         {
             return !child && !captive;
@@ -50,11 +57,51 @@ public final class LeaderCitizen
     }
 
     /**
-     * Which citizen is the leader: the current one ({@code current} UUID) while it is still an eligible citizen there; else
-     * the one already in the leader seat; else a jobless adult; else an adult worker who is not a guard; lowest id first
-     * in each group; null when nobody may be (children and captives never are).
+     * Whether {@code leaderName} is a woman's name: TRUE when its first word is in the name list's {@code leaderFemale},
+     * FALSE when it is another of {@code leaderFirst}, null when the list does not say (design 15.27).
      */
+    public static Boolean femaleName(final List<String> leaderFirst, final List<String> leaderFemale, final String leaderName)
+    {
+        if (leaderName == null || leaderName.isBlank())
+        {
+            return null;
+        }
+        final String first = leaderName.strip().split("\\s+", 2)[0];
+        if (leaderFemale != null && leaderFemale.contains(first))
+        {
+            return Boolean.TRUE;
+        }
+        return leaderFirst != null && leaderFirst.contains(first) ? Boolean.FALSE : null;
+    }
+
+    /** {@link #choose(List, String, Boolean)} with no preference for a man or a woman. */
     public static Candidate choose(final List<Candidate> citizens, final String current)
+    {
+        return choose(citizens, current, null);
+    }
+
+    /**
+     * Which citizen is the leader. When {@code female} is known (the leader's name is a man's or a woman's), only citizens of
+     * that sex are considered while there is one who may be (so the leader's name, body and skin agree, design 15.27);
+     * otherwise everyone. Among those: the current one ({@code current} UUID) while it is still an eligible citizen there;
+     * else the one already in the leader seat; else a jobless adult; else an adult worker who is not a guard; lowest id
+     * first in each group; null when nobody may be (children and captives never are).
+     */
+    public static Candidate choose(final List<Candidate> citizens, final String current, final Boolean female)
+    {
+        if (female != null)
+        {
+            final List<Candidate> same = citizens.stream().filter(c -> c.female() == female).toList();
+            final Candidate pick = pick(same, current);
+            if (pick != null)
+            {
+                return pick;
+            }
+        }
+        return pick(citizens, current);
+    }
+
+    private static Candidate pick(final List<Candidate> citizens, final String current)
     {
         if (current != null)
         {

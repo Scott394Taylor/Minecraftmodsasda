@@ -5,6 +5,10 @@ import com.aexm.colonynations.capital.CapitalHuts;
 import com.aexm.colonynations.capital.CapitalRecord;
 import com.aexm.colonynations.capital.Capitals;
 import com.aexm.colonynations.capital.LeaderCitizen;
+import com.aexm.colonynations.capital.LeaderLook;
+import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.CultureDef;
+import com.aexm.colonynations.data.NameList;
 import com.aexm.colonynations.capitalhut.CapitalHutBuildings;
 import com.aexm.colonynations.council.CouncilSeatModule;
 import com.aexm.colonynations.government.Council;
@@ -17,10 +21,14 @@ import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.buildings.IBuilding;
 import com.minecolonies.api.colony.buildings.modules.IAssignsJob;
 import com.minecolonies.api.colony.jobs.IJob;
+import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
 import com.minecolonies.core.colony.buildings.modules.LivingBuildingModule;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The AI faction leader as a citizen of its capital (docs/capitals/design.md 15.26; pure rules in {@link LeaderCitizen}).
@@ -61,9 +69,12 @@ public final class CapitalLeaderKeeper
     {
         if (!LeaderCitizen.enabled)
         {
+            LeaderLook.publish(Map.of());
             return; // off: names, seats and homes stay as they are
         }
         final WorldState state = svc.state();
+        final Map<Integer, String> looks = new HashMap<>();
+        final List<ICitizenData> leaders = new ArrayList<>();
         for (final Nation n : List.copyOf(state.nations.values()))
         {
             if (!n.isAi() || n.ended())
@@ -72,16 +83,65 @@ public final class CapitalLeaderKeeper
             }
             try
             {
-                keep(svc, state, n);
+                final ICitizenData leader = keep(svc, state, n);
+                if (leader != null)
+                {
+                    leaders.add(leader);
+                    final String look = LeaderLook.modelId(n.culture, n.government);
+                    if (look != null && leader.getColony() != null)
+                    {
+                        looks.put(leader.getColony().getID(), look);
+                    }
+                }
             }
             catch (final RuntimeException e)
             {
                 ColonyNations.LOGGER.error("[colonynations] leader citizen of {} failed", n.name, e);
             }
         }
+        LeaderLook.publish(looks);
+        for (final ICitizenData leader : leaders)
+        {
+            try
+            {
+                dress(leader);
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.error("[colonynations] leader look of {} failed", leader.getName(), e);
+            }
+        }
     }
 
-    private static void keep(final NationsService svc, final WorldState state, final Nation n)
+    /**
+     * Gives a loaded leader its job's model again when it wears another one (a new look, a government change, the look
+     * switched off), as MineColonies does on a job change.
+     */
+    private static void dress(final ICitizenData leader)
+    {
+        final IJob<?> job = leader.getJob();
+        if (job == null)
+        {
+            return;
+        }
+        final ResourceLocation want = job.getModel();
+        final AbstractEntityCitizen entity = leader.getEntity().orElse(null);
+        if (entity != null && want != null && !want.equals(entity.getModelType()))
+        {
+            entity.getCitizenJobHandler().setModelDependingOnJob(job);
+        }
+    }
+
+    /** {@code true}/{@code false} when {@code n}'s leader name is a woman's/man's name in its culture's list, else null. */
+    public static Boolean femaleLeader(final Content content, final Nation n)
+    {
+        final CultureDef culture = content == null || n.culture == null ? null : content.cultures.get(n.culture);
+        final NameList names = culture == null || culture.names == null ? null : content.nameLists.get(culture.names);
+        return names == null ? null : LeaderCitizen.femaleName(names.leaderFirst, names.leaderFemale, n.leaderName);
+    }
+
+    /** Keeps {@code n}'s leader citizen; returns it, or null when it has none now. */
+    private static ICitizenData keep(final NationsService svc, final WorldState state, final Nation n)
     {
         final CapitalRecord r = Capitals.record(state, n.id);
         final Settlement s = LeaderCitizen.seat(state, n);
@@ -91,17 +151,17 @@ public final class CapitalLeaderKeeper
         }
         if (s == null)
         {
-            return;
+            return null;
         }
         final IColony colony = RealColonies.colony(s);
         if (colony == null)
         {
-            return;
+            return null;
         }
         final CapitalRecord rec = r != null ? r : Capitals.ensure(state, n, state.day);
         if (rec == null)
         {
-            return;
+            return null;
         }
         final List<LeaderCitizen.Candidate> candidates = new ArrayList<>();
         final CouncilSeatModule seat = GovernmentService.seatModule(colony, Council.LEADER);
@@ -110,18 +170,18 @@ public final class CapitalLeaderKeeper
             final IJob<?> job = c.getJob();
             candidates.add(new LeaderCitizen.Candidate(c.getId(), c.getUUID().toString(), c.isChild(),
                 CaptiveCitizens.isCaptive(state, c.getUUID().toString()), job == null, job != null && job.isGuard(),
-                seat != null && seat.hasAssignedCitizen(c)));
+                seat != null && seat.hasAssignedCitizen(c), c.isFemale()));
         }
         final String current = s.id.equals(rec.leaderSettlement) ? rec.leaderCitizen : null;
-        final LeaderCitizen.Candidate pick = LeaderCitizen.choose(candidates, current);
+        final LeaderCitizen.Candidate pick = LeaderCitizen.choose(candidates, current, femaleLeader(svc.content(), n));
         if (pick == null)
         {
-            return; // nobody yet (the town fills with people over time)
+            return null; // nobody yet (the town fills with people over time)
         }
         final ICitizenData leader = colony.getCitizenManager().getCivilian(pick.id());
         if (leader == null)
         {
-            return;
+            return null;
         }
         if (!pick.uuid().equals(current))
         {
@@ -147,6 +207,7 @@ public final class CapitalLeaderKeeper
         }
         seat(colony, seat, leader);
         home(colony, leader);
+        return leader;
     }
 
     /** The leader seat for {@code leader}: off any other job, other holders dismissed. */
