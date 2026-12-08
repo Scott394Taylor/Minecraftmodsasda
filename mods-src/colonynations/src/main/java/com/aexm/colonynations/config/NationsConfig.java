@@ -85,6 +85,7 @@ public final class NationsConfig
     // Emerald Economy Phase 4b part 1 (design 5.1, 5.2, 20.11): emerald country and mining
     public static final ModConfigSpec.BooleanValue ECONOMY_MINING;
     public static final ModConfigSpec.BooleanValue ECONOMY_POLITICS;
+    public static final ModConfigSpec.DoubleValue ECONOMY_BORDER_WEIGHT;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> ECONOMY_EXTRA_BIOMES;
     // Emerald Economy Phase 4b part 2 (design 4.1, 4.3, 20.12): the purse refill switch and attrition
     public static final ModConfigSpec.BooleanValue ECONOMY_LEGACY_PURSE_INCOME;
@@ -877,6 +878,9 @@ public final class NationsConfig
                 "(x 1 + 0.5 x the share nearby), conquering a rival's emerald country when it holds none adds 2 to a war plan, and a",
                 "faction whose income is below its upkeep over 30 days trades (x1.25), raids (x1.15) and conquers (x1.15) more and asks",
                 "weaker factions for tribute. Off: none of these.").define("politics", true);
+        ECONOMY_BORDER_WEIGHT = b.comment("Phase 4b part 4 (design 5.3, contested ground): with politics on and the Territory module, a shared border's",
+                "pressure (territory.adjacency) gains this x the share of its border chunks that are emerald country, capped at 1. 0: none.")
+            .defineInRange("borderWeight", 0.25, 0.0, 1.0);
         b.pop();
         b.pop();
 

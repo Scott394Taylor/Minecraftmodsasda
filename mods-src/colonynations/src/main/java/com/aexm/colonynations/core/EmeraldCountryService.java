@@ -9,6 +9,9 @@ import com.aexm.colonynations.faction.Goals;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.territory.Adjacency;
+import com.aexm.colonynations.territory.BorderEffects;
+import com.aexm.colonynations.territory.Grid;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.QuartPos;
@@ -30,8 +33,11 @@ import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.List;
 import java.util.Set;
@@ -81,6 +87,8 @@ public final class EmeraldCountryService
     private static final Deque<String> NEAR_DUE = new ArrayDeque<>();
     private static String nearFaction;
     private static NationsService hooked;
+    /** Territory adjacencies that carry this server's emerald test (Phase 4b part 4); a new one gets it on the next tick. */
+    private static final Set<Adjacency> TESTED = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private EmeraldCountryService()
     {
@@ -95,10 +103,12 @@ public final class EmeraldCountryService
         hits = 0;
         total = 0;
         GRID.clear();
+        TESTED.clear();
         NEAR_DUE.clear();
         nearFaction = null;
         hooked = null;
         EmeraldPolitics.enabled = true;
+        BorderEffects.emeraldWeight = 0;
         Goals.resetHooks();
     }
 
@@ -107,6 +117,8 @@ public final class EmeraldCountryService
     {
         final boolean economy = com.aexm.colonynations.economy.EconomySettings.get().enabled();
         EmeraldPolitics.enabled = economy && (!NationsConfig.loaded() || NationsConfig.ECONOMY_POLITICS.get());
+        BorderEffects.emeraldWeight = EmeraldPolitics.enabled && NationsConfig.territory()
+            ? (NationsConfig.loaded() ? NationsConfig.ECONOMY_BORDER_WEIGHT.get() : EmeraldPolitics.BORDER_WEIGHT) : 0;
         hook(svc);
         if (!economy)
         {
@@ -122,16 +134,72 @@ public final class EmeraldCountryService
                 svc.markDirty();
             }
             GRID.clear();
+            TESTED.clear(); // the adjacencies get a test over the new samples and count again
             dueAll(svc.state());
         }
         if (sample(svc, CHUNKS_PER_TICK))
         {
             svc.markDirty();
         }
+        else if (current == null && BorderEffects.emeraldWeight > 0 && borders(svc, CHUNKS_PER_TICK) > 0)
+        {
+            return; // this tick's samples went to border chunks
+        }
         else if (current == null && EmeraldPolitics.enabled && sampleNear(svc, CHUNKS_PER_TICK))
         {
             svc.markDirty();
         }
+    }
+
+    /**
+     * Phase 4b part 4 (design 5.3, contested ground): border pressure counts the emerald share of shared borders. Each
+     * territory dimension's adjacency gets the emerald test over this service's chunk samples once (and counts its map
+     * again); the border chunks it did not know are sampled here, up to {@code budget} a tick, and their regions counted
+     * again. Returns the number of chunks sampled.
+     */
+    static int borders(final NationsService svc, final int budget)
+    {
+        int used = 0;
+        for (final TerritoryService.Dim d : svc.territory().dims().values())
+        {
+            if (d.engine == null)
+            {
+                continue;
+            }
+            final Map<Long, Boolean> grid = GRID.computeIfAbsent(d.id, k -> new HashMap<>());
+            if (TESTED.add(d.adjacency))
+            {
+                d.adjacency.emerald((cx, cz) ->
+                {
+                    final Boolean e = grid.get(Grid.key(cx, cz));
+                    return e == null ? -1 : e ? 1 : 0;
+                });
+                d.adjacency.rebuild(d.engine.map);
+            }
+            if (used >= budget)
+            {
+                continue;
+            }
+            final List<Long> todo = d.adjacency.drainUnknownEmerald(budget - used);
+            if (todo.isEmpty())
+            {
+                continue;
+            }
+            final Set<String> set = EmeraldCountry.biomes();
+            final Set<Long> regions = new LinkedHashSet<>();
+            for (final long k : todo)
+            {
+                if (!grid.containsKey(k))
+                {
+                    final String id = biomeAt(d.level, Grid.x(k), Grid.z(k));
+                    grid.put(k, id != null && set.contains(id));
+                    used++;
+                }
+                regions.add(Grid.regionKey(Grid.x(k), Grid.z(k)));
+            }
+            d.adjacency.update(d.engine.map, regions);
+        }
+        return used;
     }
 
     /**

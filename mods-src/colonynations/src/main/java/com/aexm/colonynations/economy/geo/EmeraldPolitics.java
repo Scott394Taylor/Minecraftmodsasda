@@ -41,6 +41,12 @@ public final class EmeraldPolitics
     public static final int NEAR_STEP = 4;
     /** Added to a conquest plan's D when the target holds emerald country and the attacker holds none. */
     public static final double CONTESTED_BONUS = 2;
+    /**
+     * Phase 4b part 4: weight of a shared border's emerald share in its border pressure (design 5.3, "0.25 x emerald share
+     * of the shared border chunks"; Territory's {@code BorderEffects.emeraldWeight}; config {@code economy.geography.borderWeight}).
+     * Game balance.
+     */
+    public static final double BORDER_WEIGHT = 0.25;
     public static final double POOR_TRADE = 1.25;
     public static final double POOR_RAID = 1.15;
     public static final double POOR_CONQUEST = 1.15;

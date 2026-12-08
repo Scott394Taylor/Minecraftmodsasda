@@ -7,7 +7,8 @@ package com.aexm.colonynations.territory;
  * <pre>
  *   a = min(1, border / borderFull)                 how long the shared border is, 0..1
  *   c = min(1, contested / contestedFull)           how much of it is contested, 0..1
- *   pressure = 0.5 a + 0.5 c                        0..1
+ *   e = emerald / (2 border)                        emerald share of the border chunks, 0..1 (Emerald Economy)
+ *   pressure = min(1, 0.5 a + 0.5 c + emeraldWeight x e)   0..1; emeraldWeight 0 without the economy
  *   target T = +cap x pressure  with Open Borders or an Alliance in force
  *            = -cap x pressure  otherwise
  *   the border opinion modifier B moves towards T each day:
@@ -33,8 +34,20 @@ public final class BorderEffects
         }
     }
 
+    /**
+     * Emerald Economy Phase 4b part 4 (economy design 5.3, "contested ground"): how much the emerald share of a shared
+     * border adds to its pressure. 0 (no effect) unless the economy sets it; game balance, not a historical claim.
+     */
+    public static volatile double emeraldWeight = 0;
+
     private BorderEffects()
     {
+    }
+
+    /** e: share of the border's chunks (counted per edge, both sides) that are emerald country, 0..1. */
+    public static double emeraldShare(final Adjacency.Counts c)
+    {
+        return c.border() <= 0 ? 0 : Math.min(1.0, Math.max(0, c.emerald()) / (2.0 * c.border()));
     }
 
     /** a: share of a "full" border, 0..1. */
@@ -52,7 +65,9 @@ public final class BorderEffects
     /** Border pressure 0..1. */
     public static double pressure(final Params p, final Adjacency.Counts c)
     {
-        return 0.5 * borderShare(p, c.border()) + 0.5 * contestedShare(p, c.contested());
+        final double base = 0.5 * borderShare(p, c.border()) + 0.5 * contestedShare(p, c.contested());
+        final double w = emeraldWeight;
+        return w <= 0 ? base : Math.min(1.0, base + w * emeraldShare(c));
     }
 
     /** Opinion drift per day; {@code friendly} = Open Borders or an Alliance in force between the two. */

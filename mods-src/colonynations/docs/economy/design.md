@@ -1265,7 +1265,7 @@ weight (02) and become contested ground (03, 04). Emerald-poor factions must tra
   being emerald-poor.
 - **Not built in this part:** the border pressure term of design 5.3 (`0.25 x the emerald share of the shared border
   chunks`, Territory design 10). It needs the biome of each border chunk inside the territory's adjacency count, so it
-  is part 4 (roadmap).
+  is part 4 (section 20.14).
 
 Soak (`FactionSoakTest.twoHundredDaysWithAndWithoutEmeraldPolitics`, 200 days, events on, no purse refill, soak
 richness): with the rules on, factions were emerald-poor on 18, 8 and 36 of 2,000 faction-days (seeds 1, 2, 3); wars,
@@ -1281,3 +1281,36 @@ in `Wars.plan`, tribute asked only as the stronger, nothing before 30 days of bo
 `EconomyGameTests.emeraldCountryIsReadWithoutLoadingChunks` also reads R_near far away with `nearNow` (in 0..1, no chunk
 loaded, time logged). Pure suite 831 of 831 (sandbox 2026-12-08, on top of PR #112's 4b part 2).
 
+
+### 20.14 Phase 4b part 4 (contested ground: emerald borders raise border pressure)
+
+Design 5.3's last rule: "border pressure (Territory design 10, `BorderEffects`) adds 0.25 x emerald share of the shared
+border chunks". Built as follows (D-E39):
+
+- **What is counted.** Territory's `Adjacency` counts, per pair of factions, the chunk edges of their shared border
+  (Territory design 10.1). It now also counts, when the economy gives it an emerald test, how many of the two chunks on
+  each of those edges are emerald country (0, 1 or 2 an edge), region by region like the other counts. The emerald
+  share is `e = emerald / (2 x border)`, 0..1. A chunk is emerald country when the biome at its centre (y 256, the
+  biome source, no chunk loaded) is in the emerald set (design 20.11), the same test as a town's richness and R_near.
+- **Pressure.** `pressure = min(1, 0.5 a + 0.5 c + w x e)`, w = 0.25 (config `economy.geography.borderWeight`, 0..1).
+  The cap keeps Territory's opinion cap (driftCap 20): a border already at full pressure gains nothing. Pressure drives
+  the daily "Shared border" opinion drift and its target (Territory design 10.3), so an emerald border sours relations
+  faster and further between factions without Open Borders or an Alliance, and warms them faster with one. Disputes,
+  proximity, caravan risk and border projects keep their own terms (they read a and c, not pressure).
+- **Sampling.** The economy's tick gives each territory dimension's adjacency the test once (then counts that map
+  again); a border chunk the test does not know counts 0 and is queued. Each tick, after the towns' richness and before
+  R_near, up to 9 queued chunks are sampled and their regions counted again (`EmeraldCountryService.borders`). The
+  samples are the same cache R_near uses, emptied when the emerald set changes; nothing is saved.
+- **When it applies.** Economy on, `economy.geography.politics` on and the Territory module on; otherwise w = 0 and
+  Territory is exactly as before (its own tests unchanged). `TerritoryGameTests`' check that the region-by-region
+  counts equal a full count compares the three territory counts only, since the emerald count follows the samples.
+- **Shown.** `/colonynations territory adjacency <faction>` adds a line under a neighbour whose border has emerald
+  country: the emerald chunk sides, all chunk sides, the share and the border pressure.
+
+Worked example (unit test `AdjacencyTest#anEmeraldBorderAddsAQuarterOfItsShareToBorderPressure`): a border of 32
+edges, nothing contested, half of its 64 chunk sides emerald: a = 0.5, pressure 0.25 without the economy; with it
+0.25 + 0.25 x 0.5 = **0.375**, so the target opinion without a treaty is -20 x 0.375 = **-7.5** instead of -5.
+
+Tests: `AdjacencyTest` (+2: emerald sides counted across a region line, an unknown chunk queued and counted once known,
+a full count equals the kept count, no test = the old counts; the worked example, the cap at 1, weight 0 = unchanged).
+The soak has no world to sample, so it does not exercise this rule (as with Mineral Wealth).

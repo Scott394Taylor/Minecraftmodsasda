@@ -296,5 +296,18 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
   faction-days a seed) and nothing else changed. Once players drain AI purses (R-E35) more factions may be poor; Phase
   5's soak measures it.
 - **R-E38 The border pressure term is not built yet.** Design 5.3's contested ground for Territory (03) waits for part 4;
-  the war side (04) is built.
+  the war side (04) is built. Closed by part 4 (design 20.14).
 
+## Added in Phase 4b part 4
+
+- **D-E39 The emerald share of a border is counted per border edge, both sides, and pressure stays at most 1.** Design
+  5.3 said "0.25 x emerald share of the shared border chunks" added to border pressure. Built: the share of the chunk
+  sides of the shared edges that are emerald country (a long emerald stretch weighs more than a corner), added with
+  weight 0.25 (config `economy.geography.borderWeight`) and capped at 1 so Territory's opinion cap of 20 holds. Only
+  the opinion drift reads pressure; disputes, proximity, caravan risk and border projects are unchanged. Game choices.
+- **R-E39 Emerald borders take a while to count after a start.** Nothing is saved: after each server start the border
+  chunks are sampled again at 9 a tick (after the towns' richness), and until a chunk is sampled it counts as not
+  emerald. At 20 ticks a second that is up to 180 chunks a second, so a few thousand border chunks are counted within
+  about a minute once the towns' richness is done. In-game check for Scott: with `/colonynations territory adjacency
+  <faction>`, do neighbours across emerald mountains show an "emerald country" line under them, and does their
+  "Shared border" modifier grow faster than elsewhere?
