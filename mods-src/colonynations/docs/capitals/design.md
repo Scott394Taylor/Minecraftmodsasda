@@ -1865,11 +1865,12 @@ the leader (a citizen of the capital who lives in the Palace and holds the counc
 - Tests: pure `CapitalKitTest` (5); GameTest `CapitalKitGameTests#anAiCapitalIsFoundedWithItsCapitalHuts` (batch
   `colonynations_capitalkit`, X 560000 Z 40000): a new AI faction's first settlement is its capital, its records hold the
   six huts at level 1 and three level-3 residences, the huts that fit stand at level 1 from a Colony Nations capital pack
-  (the Palace among them), and 60 ticks later none was taken down.
+  (the Palace among them), and 60 ticks later none was taken down. Merged as PR #123 (391f89d, CI 55 of 55): all six huts
+  stood in a Jarldom capital of style Caledonia, from the generated Caledonia pack, the Palace in its Jarldom form.
 - In game for Scott: walk to a new AI faction's capital (a new world, or a town not yet built); the six capital huts and
   three level-3 residences stand by the Town Hall, in the town's style where a capital pack exists for it.
 
-### 15.26 The AI faction leader as a citizen of the capital (0.101.0-capitals9, 2026-12-08)
+### 15.26 The AI faction leader as a citizen of the capital (0.102.0-capitals10, 2026-12-08)
 
 The second half of Scott's request of 2026-12-08 (15.25): "The capital should be where the faction leader lives and the
 faction leader should serve the highest government position in the townhall".

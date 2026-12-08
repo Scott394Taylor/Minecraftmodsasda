@@ -216,9 +216,9 @@ Split into parts (D-C37, D-C44).
 
 ### After the roadmap: AI capitals with their huts and leader (0.101.0-capitals9, design 15.25)
 
-- Part 1: an AI faction's capital is founded with the six capital huts at level 1 and three level-3
+- Part 1 (PR #123, merged 391f89d): an AI faction's capital is founded with the six capital huts at level 1 and three level-3
   residences (D-C84), its huts from its style's capital pack (D-C85).
-- Part 2 (same version, design 15.26): the faction leader is a citizen of the capital who lives in the Palace and
+- Part 2 (0.102.0-capitals10, design 15.26): the faction leader is a citizen of the capital who lives in the Palace and
   holds the council leader seat in the Town Hall (D-C87, D-C88).
 
 ## Dependencies
