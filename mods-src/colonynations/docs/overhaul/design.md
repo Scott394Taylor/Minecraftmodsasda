@@ -617,7 +617,7 @@ second field, `siteTier`, set from where the settlement stands (D-V6):
   same town grows past it uncapped, remembered ranks after a save); GameTest `TierGameTests#theBuildingCapIsEnforcedPerTier`
   (batch `colonynations_tier`, X 830000, Z -60000; tiers from the hook `SiteTiers.testTiers`, D-V38).
 
-### 3.4 As built (Phase 3 part 5a, provisional version): walls of AI capitals
+### 3.4 As built (Phase 3 part 5a, 0.121.0-overhaul9): walls of AI capitals
 
 3.1 gives walls to both capital tiers and says AI province capitals get one "from Outposts' wall code (05 wall styles
 per government) when they reach Town size". Part 5a does this for towns Colony Nations simulates; part 5b pastes the
@@ -670,7 +670,7 @@ blocks into AI capitals that are real colonies (D-V54, R-V42).
   capital first, not to an occupied one; the record after a save). `CapitalsTest` unchanged and green. No GameTest:
   nothing in this part reaches the world.
 
-### 3.5 As built (Phase 3 part 5b, provisional version): walls of AI capitals on real ground
+### 3.5 As built (Phase 3 part 5b, 0.121.0-overhaul9): walls of AI capitals on real ground
 
 Part 5b places the wall of an AI capital that is a real colony (materialized, a player nearby) in the world, the way 05
 places a simulated AI outpost's wall (outposts design 7.6, 7.9; D-O60). The code is `overhaul/server/CapitalWallWorks`,
