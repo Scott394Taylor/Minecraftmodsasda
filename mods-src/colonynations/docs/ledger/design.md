@@ -274,7 +274,8 @@ Order: 40, 4.0, 1.0, 0.6.
   province legend and the migration report. They register through this API in spec 10's own phases.
 - **Tests**: GameTest `LedgerPagesGameTests` (batch `colonynations_ledger`): a player faction, a met, a heard-of and an
   unmet AI faction; every registered page is built for every faction (no error line, at most 32 KB), passed through the
-  page packet's codec, and no page or panel action carries the unmet faction's name, leader or ids (raw bytes and
+  page packet's codec, and no page or panel action carries the unmet faction's name, leader or settlement, nor its id
+  unless the link the client sent holds it (raw bytes and
   decoded text searched; the met faction's name must arrive); every link on every page resolves; pin and unpin through
   a Diplomacy page; a 256-line page trimmed under 32 KB; requests start and stop updates. The CI server has no Xaero
   maps, so the book's pages are tested without them. Pure tests unchanged (`BookTest`, `LedgerLayoutTest`).

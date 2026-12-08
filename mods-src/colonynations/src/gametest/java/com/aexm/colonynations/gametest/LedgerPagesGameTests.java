@@ -40,8 +40,9 @@ import java.util.List;
  * <ol>
  *   <li>Every registered page builds without an error line and under {@link PageSnapshot#MAX_BYTES}.</li>
  *   <li>Server filtering: no page, for any link the client could send (including the unmet faction's id and every action
- *       the panel knows), carries the unmet faction's name, leader or ids, also after the page packet is encoded and
- *       decoded (the raw bytes are searched). The met faction's name does arrive, so the check is not empty.</li>
+ *       the panel knows), carries the unmet faction's name, leader or settlement, also after the page packet is encoded
+ *       and decoded (the raw bytes are searched), nor its id unless the client sent that id in the link (the answer
+ *       echoes the link). The met faction's name does arrive, so the check is not empty.</li>
  *   <li>Deep links: every link a page offers resolves to a registered page, or to the book's own contents.</li>
  *   <li>Actions: "pin" on a faction page runs the panel's code and answers in the page's status line.</li>
  *   <li>A page larger than 32 KB is trimmed to fit with a line saying so.</li>
@@ -202,7 +203,11 @@ public final class LedgerPagesGameTests
                 final String w = wire(level, link.toString(), page);
                 for (final String secret : secrets)
                 {
-                    check(!w.contains(secret), "page " + link + " carries the unmet faction's '" + secret + "'");
+                    // The link the client asked for comes back in the answer; its own id tells the client nothing new.
+                    if (!secret.equals(link.entity()))
+                    {
+                        check(!w.contains(secret), "page " + link + " carries the unmet faction's '" + secret + "'");
+                    }
                 }
                 if (link.isCover() || "faction".equals(link.page()))
                 {
