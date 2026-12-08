@@ -983,8 +983,11 @@ check every addon still needs.
   Q-L1 (does a slept night count as a day). The audit's change requests go to the module threads. Phase 0 merged as
   PR #129. Phase 1, the book shell (0.105.0-ledger1, provisional): the comma key opens the book (Faction panel while
   `ledger.enabled` is false), contents, ribbons, page turn, back and forward, places saved per world, the Realm Ledger
-  item; ledger design section 10. Next: the in-game checks of Phase 1 (pause R-L3, GUI scales), then Phase 2 (registry
-  API; Today, Realm, Diplomacy).
+  item; ledger design section 10. Phase 1 merged as PR #131 (0.105.0-ledger1). Phase 2 (0.108.0-ledger2, provisional):
+  page registry API version 1 (`ledger/api/LedgerApi`, server-side providers returning page snapshots, updates every 10
+  server ticks on change), Today, Realm and Diplomacy pages built from the Faction panel's server code; ledger design
+  section 11. Spec 10's pages register through it. Next: in-game checks (pause R-L3, GUI scales, live pages), then
+  Phase 3a (Government, War, Settlements).
 
 ## Colony Freight (`colonyfreight`)
 

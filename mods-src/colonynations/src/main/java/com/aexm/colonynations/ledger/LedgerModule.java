@@ -8,12 +8,15 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.loading.FMLEnvironment;
+import com.aexm.colonynations.ledger.pages.FactionPages;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Factions module 09, the Realm Ledger (docs/ledger/design.md): one call from the mod constructor wires its configs,
- * item, packets and server tick. Client classes are reached only through {@code ledger.client} on the client.
+ * item, packets, server tick and its own pages in the page registry. Client classes are reached only through {@code ledger.client} on the client.
  */
 public final class LedgerModule
 {
@@ -27,6 +30,11 @@ public final class LedgerModule
         LedgerItems.register(modBus);
         modBus.addListener(LedgerNetwork::register);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, LedgerService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, LedgerPages::onServerTick);
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, LedgerPages::onLogout);
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, LedgerPages::onStopped);
+        // Version 1 of the page registry (LedgerApi): the book's own Today, Realm and Diplomacy pages.
+        FactionPages.register();
         if (FMLEnvironment.dist.isClient())
         {
             container.registerConfig(ModConfig.Type.CLIENT, LedgerClientConfig.SPEC, LedgerClientConfig.FILE);

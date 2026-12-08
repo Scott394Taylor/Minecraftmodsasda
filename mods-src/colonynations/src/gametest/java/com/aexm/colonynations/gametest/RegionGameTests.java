@@ -8,6 +8,7 @@ import com.aexm.colonynations.data.RegionGenDef;
 import com.aexm.colonynations.government.GovState;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.overhaul.config.OverhaulConfig;
+import com.aexm.colonynations.overhaul.map.RegionLayer;
 import com.aexm.colonynations.overhaul.region.BiomeProfiles;
 import com.aexm.colonynations.overhaul.region.CellResult;
 import com.aexm.colonynations.overhaul.region.ProvinceRecord;
@@ -23,6 +24,7 @@ import com.aexm.colonynations.overhaul.server.RegionWorker;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.territory.ExploredSet;
 import com.aexm.colonynations.territory.TerrainRules;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
@@ -66,7 +68,10 @@ import java.util.concurrent.atomic.AtomicLong;
  *       thread), no tick of the module takes 5 ms or more (Phase 1 exit criterion, times the runner-speed factor), an
  *       abstract town claims its region and posts {@link RegionClaimedEvent}, the saved data read back equals the live
  *       store, a fresh generator with a fresh random state (a new session) makes the same cells, and the region is
- *       neutral again once the town is gone.</li>
+ *       neutral again once the town is gone. Part 2 adds the map layer (design 1.5): the block the server would send for
+ *       the claimed region puts every chunk in its stored region, hides the owner from a viewer who never met the
+ *       faction, never sends the town's name, and names regions only where the viewer explored (all of them in
+ *       visibility "everything").</li>
  * </ul>
  * The GameTest world is superflat, so both tests estimate from the vanilla overworld noise generator built from this
  * server's registries and seed (as TerritoryGameTests step 8 does), at a small geometry (parcels of 2 chunks, cells of
@@ -633,6 +638,7 @@ public final class RegionGameTests
             check(AI_NATION.equals(RegionService.owner(claimed)), "the region's owner is " + RegionService.owner(claimed));
             check(SEEN.stream().anyMatch(e -> claimed.id.equals(e.regionId()) && AI_TOWN.equals(e.settlementId()) && AI_NATION.equals(e.factionId())),
                 "no RegionClaimedEvent for " + claimed.id);
+            layer(svc);
             // save and read back
             final RegionStore live = store();
             final RegionSavedData saved = RegionSavedData.get(level);
@@ -651,6 +657,46 @@ public final class RegionGameTests
             }
             note("server: region claimed by its town, event posted; the save reads back equal; generating again in a fresh session");
             stage = Stage.FRESH;
+        }
+
+        /**
+         * Part 2 (design 1.3, 14.2): what the map layer would send for the claimed region's block to a viewer who met
+         * nobody: every chunk in its region as in the store; the town's faction not named as owner; no settlement name;
+         * names only for explored regions, and every unclaimed region named in visibility "everything".
+         */
+        private void layer(final NationsService svc)
+        {
+            final RegionStore live = store();
+            final int bx = RegionLayer.blockOf(claimed.genX);
+            final int bz = RegionLayer.blockOf(claimed.genZ);
+            final String viewer = "00000000-0000-0000-0000-00000000c0de";
+            final RegionLayer.Block hidden = RegionService.sync().preview(svc, viewer, dim, bx, bz, new ExploredSet());
+            check(hidden != null, "no map layer block at the claimed region's block " + bx + "," + bz);
+            for (int i = 0; i < RegionLayer.CELLS; i++)
+            {
+                final int cx = (bx << RegionLayer.SHIFT) + (i & (RegionLayer.SIDE - 1));
+                final int cz = (bz << RegionLayer.SHIFT) + (i >> RegionLayer.SHIFT);
+                final RegionRecord r = live.regionAt(cx, cz);
+                final int v = hidden.cells()[i];
+                check(r == null ? v == 0 : v > 0 && hidden.entries().get(v - 1).key() == live.indexOf(r.id),
+                    "map layer chunk " + cx + "," + cz + " is not in region " + (r == null ? "none" : r.id));
+            }
+            final int key = live.indexOf(claimed.id);
+            final RegionLayer.Entry e = hidden.entries().stream().filter(x -> x.key() == key).findFirst().orElse(null);
+            check(e != null, "the claimed region is not in its own block");
+            check(e.owner().isEmpty(), "a faction the viewer never met reached the client as owner");
+            check(e.settled() && e.name().isEmpty(), "the settled region's name (its town's) was sent");
+            check(hidden.entries().stream().allMatch(x -> x.name().isEmpty() && x.provinceName().isEmpty()), "names sent for unexplored regions");
+            final ExploredSet near = new ExploredSet();
+            near.mark(claimed.genX, claimed.genZ);
+            final RegionLayer.Block seen = RegionService.sync().preview(svc, viewer, dim, bx, bz, near);
+            final RegionLayer.Entry se = seen.entries().stream().filter(x -> x.key() == key).findFirst().orElseThrow();
+            check(claimed.province == null || !se.provinceName().isEmpty(), "explored: the province's name was not sent");
+            check(se.name().isEmpty(), "explored: the settled region's name was sent");
+            final RegionLayer.Block all = RegionService.sync().preview(svc, viewer, dim, bx, bz, null);
+            check(all.entries().stream().allMatch(x -> x.settled() || !x.name().isEmpty()), "visibility everything: an unclaimed region has no name");
+            note(String.format(Locale.ROOT, "server: map layer block %d,%d: %d regions, %d bytes coded; owner hidden, names only where explored",
+                bx, bz, all.entries().size(), RegionLayer.encode(all).length));
         }
 
         private void fresh()
