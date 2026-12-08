@@ -155,7 +155,7 @@ public final class CapitalGenService
             if (svc.ticks() >= nextScan)
             {
                 nextScan = svc.ticks() + SCAN_TICKS;
-                for (final String source : wanted(svc.state()))
+                for (final String source : wanted(svc.state(), svc.content()))
                 {
                     request(source, false);
                 }
@@ -199,20 +199,39 @@ public final class CapitalGenService
     /** The style packs of player factions' real capital colonies that may get a generated pack, sorted. */
     public static Set<String> wanted(final WorldState state)
     {
+        return wanted(state, null);
+    }
+
+    /**
+     * {@link #wanted(WorldState)}, and with {@code content} also AI factions' capitals while the AI capital kit is on
+     * (design 15.25, D-C85): a real one by its colony's pack, one not built yet by the first pack it would be built in
+     * ({@code Materializer.packs}), so its capital huts can come from a pack of its own style.
+     */
+    public static Set<String> wanted(final WorldState state, final com.aexm.colonynations.data.Content content)
+    {
         final Set<String> out = new TreeSet<>();
         for (final Nation n : state.nations.values())
         {
-            if (n.isAi() || n.ended())
+            if (n.ended() || n.isAi() && (content == null || !com.aexm.colonynations.capital.CapitalKit.enabled))
             {
                 continue;
             }
             final Settlement s = Capitals.capital(state, n);
-            if (s == null || s.state != SettlementState.REAL)
+            if (s == null)
             {
                 continue;
             }
-            final IColony colony = RealColonies.colony(s);
-            final String pack = colony == null ? null : colony.getStructurePack();
+            String pack = null;
+            if (s.state == SettlementState.REAL)
+            {
+                final IColony colony = RealColonies.colony(s);
+                pack = colony == null ? null : colony.getStructurePack();
+            }
+            else if (n.isAi() && s.state == SettlementState.ABSTRACT && !s.playerOwned)
+            {
+                final java.util.List<String> packs = com.aexm.colonynations.settlement.Materializer.packs(s, content.cultures.get(n.culture));
+                pack = packs.isEmpty() ? null : packs.get(0);
+            }
             if (refusal(pack) == null)
             {
                 out.add(pack);

@@ -118,6 +118,7 @@ public final class NationsService
         CapitalGenService.clear();
         CapitalHutKeeper.clear();
         com.aexm.colonynations.capital.CapitalHuts.enabled = true;
+        com.aexm.colonynations.capital.CapitalKit.enabled = true;
         com.aexm.colonynations.clergy.ClergyLook.reset();
         ServiceKeeper.clear();
         CitizenTradeService.clear();

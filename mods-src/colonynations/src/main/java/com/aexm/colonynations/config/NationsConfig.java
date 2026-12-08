@@ -137,6 +137,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue CAPITAL_MITMA;
     public static final ModConfigSpec.DoubleValue CAPITAL_MITMA_SHARE;
     public static final ModConfigSpec.BooleanValue CAPITAL_HUTS;
+    public static final ModConfigSpec.BooleanValue CAPITAL_AI_KIT;
     public static final ModConfigSpec.IntValue CAPITAL_HUT_GRACE;
     public static final ModConfigSpec.BooleanValue CAPITAL_CORE;
     public static final ModConfigSpec.IntValue CAPITAL_SLOTS;
@@ -1058,6 +1059,9 @@ public final class NationsConfig
                 "Feast Hall) may be placed and upgraded only in your faction's capital, one of each; a creative placement elsewhere is",
                 "taken down. Off: no new capital hut is placed or upgraded; huts already standing stay and nothing is taken down.")
             .define("capitalHuts", true);
+        CAPITAL_AI_KIT = b.comment("Design 15.25 (Scott 2026-12-08): an AI faction's capital is built in the world with the six capital huts at",
+                "level 1 and at least three level-3 residences. Off: AI capitals are built from their settlement template only.")
+            .define("aiCapitalKit", true);
         CAPITAL_HUT_GRACE = b.comment("Phase 4 part 3 (design 15.12): with the Emerald Economy on, a player faction's capital huts charge their upkeep",
                 "as a due on the Treasury page; once the faction's upkeep due has been owed for more than this many days, its capital huts",
                 "work at a staffed share of 0 until it is paid (game balance).")
