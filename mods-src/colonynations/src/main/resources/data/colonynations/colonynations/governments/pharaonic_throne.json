@@ -52,8 +52,7 @@
     {
       "id": "ration_economy",
       "source": "S4",
-      "status": "waits",
-      "module": "06"
+      "status": "mechanic"
     },
     {
       "id": "flood_measure",

@@ -218,12 +218,16 @@ PRICE_RULES = {
                 "coverDays": 7, "historyDays": 30, "spikeRatio": 1.5,
                 "purchasingBeta": 1.5, "moraleWeight": 10, "shareRate": 0.5, "shareAbove": 1.2,
                 "taxCoin": 0.10, "wagePerWorker": 0.05, "unpaidWagesStability": 2,
-                "mintPerOreUnit": 0.25, "mintCap": 2, "mintBufferDays": 7, "emeraldsPerMineLevel": 0.10},
+                "mintPerOreUnit": 0.25, "mintCap": 2, "mintBufferDays": 7, "emeraldsPerMineLevel": 0.10,
+                "taxKind": 0.10, "labourShare": 0.20, "issueDays": 1, "adequacyFloor": 0.8,
+                "adequacyFood": 3, "adequacyGoods": 1, "adequacyLuxury": 0.5},
     "controlled": {"barterFriction": 0.10, "weighedFriction": 0.02, "epsilon": 0.6, "floor": 0.5, "ceiling": 2.0,
                    "foodCeiling": 1.25, "coverDays": 7, "historyDays": 30, "spikeRatio": 1.5,
                    "purchasingBeta": 1.5, "moraleWeight": 10, "shareRate": 0.5, "shareAbove": 1.2,
                 "taxCoin": 0.10, "wagePerWorker": 0.05, "unpaidWagesStability": 2,
-                "mintPerOreUnit": 0.25, "mintCap": 2, "mintBufferDays": 7, "emeraldsPerMineLevel": 0.10},
+                "mintPerOreUnit": 0.25, "mintCap": 2, "mintBufferDays": 7, "emeraldsPerMineLevel": 0.10,
+                "taxKind": 0.10, "labourShare": 0.20, "issueDays": 1, "adequacyFloor": 0.8,
+                "adequacyFood": 3, "adequacyGoods": 1, "adequacyLuxury": 0.5},
 }
 
 

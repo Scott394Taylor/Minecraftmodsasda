@@ -311,3 +311,31 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
   about a minute once the towns' richness is done. In-game check for Scott: with `/colonynations territory adjacency
   <faction>`, do neighbours across emerald mountains show an "emerald country" line under them, and does their
   "Shared border" modifier grow faster than elsewhere?
+
+## Added in Phase 4b part 5
+
+- **D-E40 The labour tax is a share of the town's output delivered to the storehouse.** Design 11.1 wrote T_labour =
+  lambda x pi x workers as "labour days for state projects". Simulated towns have no state projects to work on, so the
+  built reading (labeled): the state's share of the town's working time, 0.20 x pi, is the same share of what that time
+  produced, moved to the capital's storehouse (Historical Basis section 19, Sapa X5: "people owed only labor time to
+  the state, nothing in kind"; what they worked on state land filled the storehouses). Kind and labour shares together
+  are capped at 0.9 of output, and nothing beyond the town's stock is taken. The morale cost of taxes (-40 x tau_eff)
+  stays out as in D-E27. Game choices.
+- **D-E41 Simulated towns ration by people, not by rank, and the issue fills the shortfall.** Design 12.1 weighed people
+  by rank (specialists 1.25, officials 1.5). Simulated towns have no ranks, so N = their people. Design 12.1's issue
+  `I_k = min(S_k, n_k x N_eff x issueDays)` would hand out a full ration even to a town that grew enough food; built:
+  the storehouse issues only what a town is short of against a day's need (`issueDays` 1), shared by need when short,
+  and adequacy is measured from what the town holds after the issue. Real colonies (their Warehouse as the storehouse,
+  ranks from jobs and council seats) are not built (R-E40).
+- **R-E40 Player colonies and real AI colonies have no storehouse yet.** A real AI colony pays kind and labour taxes
+  from its simulated stock like any town (as coin taxes in 4a), but its citizens neither receive rations nor have their
+  happiness read from adequacy, and a player's Sapa or Pharaonic faction gets nothing of this. The Storehouse page
+  (spec 06 section 5) is not built either. Later part.
+- **R-E41 Only the two ration governments issue.** The Shogunate, Ecclesiastical Principality, Military Order State and
+  Merchant Republic have `storehouse` true in their exchange modes but are mixed or coin economies, so their kind taxes
+  pile up at the capital (up to its storage) without an issue. A famine reserve issue (with Capitals' `famineReserve`)
+  would use it; not built.
+- **R-E42 Kind taxes feed the Mint.** Ore taken in kind reaches the capital, where the simulated Mint (20.8) strikes it,
+  so with the storehouse on the soak's money supply on day 200 is 2 to 4% higher (design 20.15). The supply stays
+  bounded in the soak; Phase 5's soak measures it against the sinks. If it grows too fast, ore could be left out of the
+  kind tax.

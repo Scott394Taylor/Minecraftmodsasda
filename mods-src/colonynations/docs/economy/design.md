@@ -1320,3 +1320,60 @@ Tests: `AdjacencyTest` (+2: emerald sides counted across a region line, an unkno
 a full count equals the kept count, no test = the old counts; the worked example, the cap at 1, weight 0 = unchanged).
 The soak has no world to sample, so it does not exercise this rule (as with Mineral Wealth). Pure suite 849 of 849 for parts 3 and 4
 on top of 0.93.0 (main 622bf5de, sandbox 2026-12-08).
+
+### 20.15 Phase 4b part 5 (taxes in kind and labour, the storehouse, rations and adequacy)
+
+Design 11.1's kind and labour taxes and design 12's storehouse and adequacy, for AI factions (pure
+`economy/tax/Storehouse`, run in `EconomyService.onNewDay` right after `Taxes.dawn`, and in `FactionSoakTest`):
+
+- **Who pays.** Each standing AI faction with a capital that is not a ruin. Its holdings other than the capital that are
+  simulated (ABSTRACT) or real (REAL) towns pay; player colonies never do (their taxes are coin on wages, 20.9). Outposts are not levied while the Outposts module is on (garrisons fed by their parent's supply,
+  Outposts design 8; asked by the Outposts thread), though they are issued to and measured. The
+  government's exchange mode (`exchange_modes/`, Historical Basis section 19) says which taxes exist: `kind` in its
+  `tax` list (Monarchy, Jarldom, Shogunate, Sultanate, Clan Chiefdom, Holy Lordship, Ecclesiastical Principality,
+  Military Order State, Pharaonic Throne, Mining Free Town), `labour` (Sapa Empire: labour only, X5 "people owed only
+  labor time to the state, nothing in kind"; Pharaonic Throne and Holy Lordship: kind and labour). The Polis and the
+  Merchant Republic tax in coin only.
+- **How much.** Per town and resource, with pi = tax policy x (1 + the capital Treasury's `tax`) as for coin taxes:
+
+      kind share   = taxKind x pi x (1 - c_s)        taxKind 0.10, c_s the town's coin share (design 7)
+      labour share = labourShare x pi                labourShare 0.20 (D-E40)
+      T_k = min(stock_k, min(0.9, kind + labour) x output_k, storage cap - capital stock_k)
+
+  moved from the town's stock into the capital's stock (the storehouse). The Mining Free Town lists `kind` but its coin
+  share is 1 at every tier, so it pays nothing in kind. Goods move; no emerald moves (`MoneySupply.drift` unchanged,
+  asserted in `StorehouseTest`), so the ledger is untouched.
+- **The issue (design 12.1).** Governments whose mode is `rations` or `redistribution` and has `storehouse` true (the
+  Pharaonic Throne and the Sapa Empire) issue from the capital's stock each dawn, after the taxes: for food, goods and
+  luxury, a town's shortfall is `max(0, n_k x N x issueDays - stock_k)` (n_k as `sim/EconomyRules`: food 1.0, goods
+  0.2, luxury 0.05 a person; N = the town's people, D-E41; `issueDays` 1); the storehouse fills every shortfall when it
+  holds enough, else each in proportion to its size (`Storehouse.share`). Wood, stone and ore are building stock and are
+  not issued.
+- **Adequacy (design 12.2).** For those two governments, every town and the capital: A = sum_k w_k x min(1, stock_k /
+  (n_k x N)) / sum_k w_k (w 3, 1, 0.5), measured on what the town holds after the issue; h = clamp((A - 0.8) / 0.2, -1, 1);
+  the town's economy morale term becomes `moraleWeight` (10) x h, replacing the purchasing-power term of 10.3 for that
+  day ("exactly like 10.3"). The capital is measured but neither taxed nor issued to (its stock is the storehouse).
+- **Institution.** `ration_economy` (Pharaonic Throne, S4) is now a mechanic (audit 69 mechanics, 1 waits); the Sapa
+  Empire's `storehouse_network` was a mechanic already (Government design 27).
+- **Switch and numbers.** Config `economy.storehouse` (default true; off = none of the above, the soak compares), and
+  `-Dcolonynations.storehouseOff=true`. `price_rules` fields `taxKind`, `labourShare`, `issueDays`, `adequacyFloor`,
+  `adequacyFood`, `adequacyGoods`, `adequacyLuxury` (both rule files; game balance, not historical claims).
+- **Not built.** The morale cost of taxes (`-40 x tau_eff`, 11.1) is still left out (D-E27). Real colonies' Warehouse
+  as the storehouse, ranks of the ration, and a Storehouse page wait (D-E41, R-E40). Other storehouse governments
+  (Shogunate, Ecclesiastical Principality, Military Order State, Merchant Republic) collect in kind but do not issue;
+  a reserve issue in famine (with Capitals' `famineReserve`) is left for later (R-E41).
+
+Worked examples (unit tests `StorehouseTest`): the Monarchy village of 11.1 (c = 0.6, food output 20) pays 0.10 x 1 x
+0.4 x 20 = **0.8 food**. Adequacy: 20 people holding food 16.4, goods 8, luxury 0.328: A = (3 x 0.82 + 1 x 1 + 0.5 x
+0.328) / 4.5 = **0.805**, h = **0.027** (12.2's example with N = 20 people instead of N_eff 30.5). A Sapa faction: a
+town with food output 50 and stock 50 gives 0.20 x 50 = **10 food**; a town of 10 people holding 2 food is issued
+**8**; the capital keeps 2; the first town (food covered, no goods or luxury) has A = 3 / 4.5 = 0.667 and morale term
+10 x (0.667 - 0.8) / 0.2 = **-6.67**. A Pharaonic capital holding 45 food with storage 50 takes only **5**.
+
+Soak (`FactionSoakTest#twoHundredDaysWithAndWithoutTheStorehouse`, 10 AI factions, 200 days, 3 seeds, off then on;
+sandbox 2026-12-08): goods taken in kind and labour 13,985.17 / 5,274.32 / 7,882.35 units; rations issued 389.87 /
+327.05 / 318.70 units over 400 ration faction-days (the Sapa and Pharaonic factions); lowest town adequacy 0.78 /
+0.67 / 0.67; no faction bankrupt at the end with or without. Side effect: ore taken in kind reaches the capitals, whose
+Mint strikes it (minted 620.21 -> 714.24, 704.75 -> 737.25, 660.41 -> 709.19), so money supply on day 200 is
+1,593.55 -> 1,659.48, 1,480.10 -> 1,517.00, 1,577.05 -> 1,641.74 (R-E42). Lowest Stability 48.6 / 46.9 -> 47.2 / 50.1.
+In seed 3 the one war declared without the storehouse is not declared with it; the cause was not traced.

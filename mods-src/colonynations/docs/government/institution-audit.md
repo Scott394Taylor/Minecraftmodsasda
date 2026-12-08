@@ -13,10 +13,10 @@ this table and the data disagree. The source column is the label in the governme
 
 | Status | Meaning | Count |
 |---|---|---|
-| `mechanic` | It has a rule of its own in play: a policy, a succession rule, a government event, captives, the Sultanate's institutions or (since part 3c) a rule in `government/Institutions.java`; since Religion Phase 2b part 2 also the temple exemption, since Capital Settlements Phase 2 part 2 mitma (`capital/Mitma.java`), and since Religion Phase 4b conquest conversion and communal autonomy (`religion/Conquests.java`), and since Emerald Economy Phase 2b the Sapa Empire's closed markets and Phase 4a the Mining Free Town's mint and mine wages. | 68 |
+| `mechanic` | It has a rule of its own in play: a policy, a succession rule, a government event, captives, the Sultanate's institutions or (since part 3c) a rule in `government/Institutions.java`; since Religion Phase 2b part 2 also the temple exemption, since Capital Settlements Phase 2 part 2 mitma (`capital/Mitma.java`), and since Religion Phase 4b conquest conversion and communal autonomy (`religion/Conquests.java`), and since Emerald Economy Phase 2b the Sapa Empire's closed markets Phase 4a the Mining Free Town's mint and mine wages, and Phase 4b the Pharaonic ration economy. | 69 |
 | `office` | It is a council seat (design section 6): the seat carries the institution's historical name, and its holder's effectiveness E drives that ministry's results (design section 16.1). The institution adds no rule beyond the seat. | 7 |
 | `planned` | Not in play yet. Part 3b found 33; part 3c built them all. | 0 |
-| `waits NN` | It needs Factions module NN: vassals (04) or the Emerald Economy's exchange modes, wages and mint (06). | 2 |
+| `waits NN` | It needs Factions module NN: vassals (04). | 1 |
 
 ## The table
 
@@ -44,7 +44,7 @@ this table and the data disagree. The source column is the label in the governme
 | pharaonic_throne | inundation_corvee | S3 | mechanic | Unique policy Inundation Corvée, event `poor_flood` (design 11, 22) | |
 | pharaonic_throne | vizier | S2 | office | Envoy seat "Vizier" | |
 | pharaonic_throne | nome_governors | S3 | mechanic | AI: a famished simulated town gets food from the capital, min(25% of its stock, 3 days of need) (design 27) |  |
-| pharaonic_throne | ration_economy | S4 | waits 06 | | Wages paid in provisions are the Pharaonic exchange mode of module 06 (spec 06: "state project workers were paid in provisions rather than coin"). |
+| pharaonic_throne | ration_economy | S4 | mechanic | Emerald Economy Phase 4b part 5: the kind and labour taxes fill the capital's storehouse and each dawn it issues every town's food, goods and luxury shortfall, shared by need when short; adequacy of what a town holds sets its economy morale (`economy/tax/Storehouse`, design 12, 20.15) | Wages paid in provisions are the Pharaonic exchange mode of module 06 (spec 06: "state project workers were paid in provisions rather than coin"). Ranks of the ration (specialists, officials) are not modelled for simulated towns (D-E41). |
 | pharaonic_throne | flood_measure | S4 | mechanic | River towns' output + the year's flood, -15% to +15% (120-day year) (design 27); event `poor_flood` |  |
 | pharaonic_throne | temple_exemption | S5 | mechanic | The clergy of a town's temples are not levied: its war strength counts 1 - clergy / population (Religion Phase 2b part 2, religion design 16.5) | No corvee is drawn per person in the game (Inundation Corvee is a faction-wide policy), so the corvee half has nothing to exempt from. |
 | pharaonic_throne | crown_estate_captives | S5 | mechanic | Captive farm labour on crown estates, labeled inference (design 23, 25) | |
@@ -110,7 +110,7 @@ this table and the data disagree. The source column is the label in the governme
 | Jarldom: compensation for killings and feuds | Confirmed (S5, S6) | Yes (feud_compensation, part 3c) |
 | Shogunate: hostage effect of alternate attendance; status order; restricted foreign trade | Alternate attendance (S1) and closed ports (S5) in the appendix; status order **corrected** to "samurai status is hereditary and samurai may not trade" (S6) | Alternate attendance yes; status order and closed ports yes (part 3c) |
 | Shogunate: captive labour | **Removed**: no source places it in the Tokugawa period | No, by design |
-| Pharaonic Throne: inundation-season corvée paid in provisions | In the appendix (S3, S4) | Yes (policy); payment in provisions waits for 06 (ration_economy) |
+| Pharaonic Throne: inundation-season corvée paid in provisions | In the appendix (S3, S4) | Yes (policy); payment in provisions since Emerald Economy 4b part 5 (ration_economy) |
 | Pharaonic Throne: war captives put to labour | POWs enslaved confirmed (S5); kind of labour an inference (S6), labeled | Yes (crown_estate_captives) |
 | Sapa Empire: labour tax (mit'a) | Confirmed (S1) | Yes (labour_tribute) |
 | Sapa Empire: resettlement (mitma) | Confirmed (S4) | Yes (Capital Settlements Phase 2 part 2) |

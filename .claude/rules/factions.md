@@ -1186,6 +1186,15 @@ paths:
   = min(1, base + `emeraldWeight` x emerald / (2 border)), `emeraldWeight` 0 unless the economy sets it (config
   `economy.geography.borderWeight` 0.25). `EmeraldCountryService.borders` samples 9 queued chunks a tick.
   `TerritoryGameTests` adjacency check compares the three territory counts only.
+- Emerald Economy Phase 4b part 5 (design 20.15): pure `economy/tax/Storehouse.dawn` after `Taxes.dawn` (server
+  `EconomyService.onNewDay`, `FactionSoakTest`): AI factions' non-capital ABSTRACT/REAL holdings (not outposts while
+  `Outposts.settings.enabled()`) move min(stock, min(0.9, kind + labour) x output, room) per resource to the capital
+  stock; kind = taxKind x pi x (1 - c) where the mode's `tax` has "kind", labour = labourShare x pi where it has
+  "labour"; modes `rations`/`redistribution` with `storehouse` issue shortfalls (need x issueDays - stock, shared by
+  need) and set `Settlement.economyMorale` = moraleWeight x h(adequacy, adequacyFloor). Goods only, no money.
+  `price_rules` taxKind, labourShare, issueDays, adequacyFloor, adequacyFood/Goods/Luxury; config `economy.storehouse`;
+  `Storehouse.active` (soak switch); `ration_economy` mechanic (audit 69/7/0/1). `StorehouseTest` (6), soak
+  `twoHundredDaysWithAndWithoutTheStorehouse` prints `[storehouse-soak]`.
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,

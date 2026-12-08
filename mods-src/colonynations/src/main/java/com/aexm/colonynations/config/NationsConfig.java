@@ -90,6 +90,8 @@ public final class NationsConfig
     // Emerald Economy Phase 4b part 2 (design 4.1, 4.3, 20.12): the purse refill switch and attrition
     public static final ModConfigSpec.BooleanValue ECONOMY_LEGACY_PURSE_INCOME;
     public static final ModConfigSpec.DoubleValue ECONOMY_ATTRITION;
+    // Emerald Economy Phase 4b part 5 (design 11.1, 12, 20.15): taxes in kind and labour, the storehouse, rations
+    public static final ModConfigSpec.BooleanValue ECONOMY_STOREHOUSE;
     /** Factions module 07 (Religion, docs/religion/design.md section 9.5): section {@code religion}. */
     public static final ModConfigSpec.BooleanValue RELIGION;
     public static final ModConfigSpec.BooleanValue RELIGION_GENERIC_LABELS;
@@ -869,6 +871,10 @@ public final class NationsConfig
                 "hoarded); the sink that keeps the money supply bounded. Game balance, not history.")
             .defineInRange("attrition", com.aexm.colonynations.economy.EconomySettings.ATTRITION, 0.0, 0.1);
         b.pop();
+        ECONOMY_STOREHOUSE = b.comment("Phase 4b (design 11.1, 12): AI towns pay taxes in kind and labour (goods from their stock to the capital's,",
+                "the faction storehouse) where their government's exchange mode has them, and the storehouse of a rations or",
+                "redistribution government (Pharaonic Throne, Sapa Empire) issues food, goods and luxury to its towns, whose morale",
+                "then follows how well they are supplied (adequacy). Off: none of these.").define("storehouse", true);
         b.push("geography");
         ECONOMY_MINING = b.comment("Phase 4b (design 5.2): simulated AI towns mine emeralds each dawn, price_rules emeraldsPerMineLevel x richness",
                 "x their miner levels. Richness is the share of the 9 x 9 chunks around a town whose biome is emerald country.").define("mining", true);

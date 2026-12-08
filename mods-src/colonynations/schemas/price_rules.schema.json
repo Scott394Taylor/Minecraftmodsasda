@@ -87,6 +87,44 @@
     "emeraldsPerMineLevel": {
       "type": "number",
       "minimum": 0
+    },
+    "taxKind": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Kind tax rate on the non-coin share of output (design 11.1)"
+    },
+    "labourShare": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.9,
+      "description": "Share of output owed as labour on the state's land (design 11.1, D-E40)"
+    },
+    "issueDays": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Days a ration issue covers (design 12.1)"
+    },
+    "adequacyFloor": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.99,
+      "description": "Adequacy A0 that is neutral (design 12.2)"
+    },
+    "adequacyFood": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Weight in adequacy (design 12.2)"
+    },
+    "adequacyGoods": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Weight in adequacy (design 12.2)"
+    },
+    "adequacyLuxury": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Weight in adequacy (design 12.2)"
     }
   }
 }

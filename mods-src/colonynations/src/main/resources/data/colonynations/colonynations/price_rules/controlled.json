@@ -18,5 +18,12 @@
   "mintPerOreUnit": 0.25,
   "mintCap": 2,
   "mintBufferDays": 7,
-  "emeraldsPerMineLevel": 0.1
+  "emeraldsPerMineLevel": 0.1,
+  "taxKind": 0.1,
+  "labourShare": 0.2,
+  "issueDays": 1,
+  "adequacyFloor": 0.8,
+  "adequacyFood": 3,
+  "adequacyGoods": 1,
+  "adequacyLuxury": 0.5
 }

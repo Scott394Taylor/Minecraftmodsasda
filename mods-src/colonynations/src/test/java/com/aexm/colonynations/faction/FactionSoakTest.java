@@ -86,6 +86,8 @@ class FactionSoakTest
 
     /** Emerald Economy Phase 4b part 3 (design 5.3): emeralds in AI choices; off for a comparison run, reset after each run. */
     static boolean emeraldPolitics = true;
+    /** Emerald Economy Phase 4b part 5: taxes in kind and labour, the storehouse and rations (on in play). */
+    static boolean storehouse = true;
 
     /**
      * Emerald Economy Phase 4b part 1 (design 5.2) in the soak, a soak choice (no world is sampled here): one town in four
@@ -224,6 +226,7 @@ class FactionSoakTest
             {
                 com.aexm.colonynations.economy.geo.EmeraldPolitics.enabled = false;
             }
+            com.aexm.colonynations.economy.tax.Storehouse.active = storehouse;
             if (purseRefill != null)
             {
                 com.aexm.colonynations.economy.EconomySettings.set(com.aexm.colonynations.economy.EconomySettings.DEFAULT.withPurseRefill(purseRefill));
@@ -234,6 +237,7 @@ class FactionSoakTest
         {
             com.aexm.colonynations.economy.EconomySettings.reset();
             com.aexm.colonynations.economy.geo.EmeraldPolitics.enabled = true;
+            com.aexm.colonynations.economy.tax.Storehouse.active = true;
             Goals.resetHooks();
             // static hooks the power pipeline sets, back to their defaults for the other tests
             com.aexm.colonynations.power.strategy.StrategyEffects.enabled = true;
@@ -365,6 +369,17 @@ class FactionSoakTest
                 econ.merge("wages due", td.wagesDue(), Double::sum);
                 econ.merge("wages paid", td.wagesPaid(), Double::sum);
                 econ.merge("minted", td.minted(), Double::sum);
+            }
+            // Phase 4b part 5: taxes in kind and labour, rations and adequacy, as in EconomyService#onNewDay.
+            for (final com.aexm.colonynations.economy.tax.Storehouse.Day sd : com.aexm.colonynations.economy.tax.Storehouse.dawn(state, content, day))
+            {
+                econ.merge("kind and labour (units)", sd.collectedTotal(), Double::sum);
+                econ.merge("rations issued (units)", sd.issuedTotal(), Double::sum);
+                if (!Double.isNaN(sd.adequacy()))
+                {
+                    econ.merge("ration faction-days", 1.0, Double::sum);
+                    econ.merge("lowest adequacy", sd.adequacy(), Math::min);
+                }
             }
             // Phase 4b part 3: emerald-poor factions for today's AI choices, as in EconomyService#onNewDay.
             com.aexm.colonynations.economy.geo.EmeraldPolitics.dawn(state, day);
@@ -1314,6 +1329,43 @@ class FactionSoakTest
             }
         }
         assertTrue(poorDays > 0, "some faction ran short of emeralds in 6,000 faction-days of soak");
+    }
+
+    /**
+     * Emerald Economy Phase 4b part 5 (design 11.1, 12, 20.15): the 200-day soak run for each seed without and with taxes
+     * in kind and labour, the storehouse and rations, so their effect on the factions is measured.
+     */
+    @Test
+    void twoHundredDaysWithAndWithoutTheStorehouse()
+    {
+        double collected = 0;
+        for (final long seed : new long[] {1, 2, 3})
+        {
+            for (final boolean on : new boolean[] {false, true})
+            {
+                storehouse = on;
+                final Report r;
+                try
+                {
+                    r = run(seed, 200, true);
+                }
+                finally
+                {
+                    storehouse = true;
+                }
+                final int signed = r.signedByClass().values().stream().mapToInt(Integer::intValue).sum();
+                System.out.printf("[storehouse-soak] seed %d storehouse %s: wars %s, treaties %d, raids %d, hostile pairs %d, lowest Stability %.1f; %s%n",
+                    seed, on, r.wars(), signed, r.raids(), r.hostilePairs(), r.lowestStability(), r.econ());
+                final double c = r.econ().getOrDefault("kind and labour (units)", 0.0);
+                if (!on)
+                {
+                    assertEquals(0.0, c, 1e-9, "storehouse off: nothing collected in kind");
+                }
+                assertEquals(0.0, r.econ().getOrDefault("bankrupt factions at the end", 0.0), 1e-9);
+                collected += on ? c : 0;
+            }
+        }
+        assertTrue(collected > 0, "taxes in kind or labour were collected");
     }
 
     /**

@@ -42,6 +42,18 @@ public final class PriceRulesDef
     public int mintBufferDays = 7;
     /** Emerald country (design 5.2; Phase 4b): emeralds a simulated town mines a day per miner level x its richness. */
     public double emeraldsPerMineLevel = 0.10;
+    /**
+     * Taxes in kind and labour, the storehouse and adequacy (design 11.1, 12.1, 12.2; Phase 4b part 5): the kind tax rate
+     * on the non-coin share of output, the labour share of output owed to the state, days a ration issue covers, the
+     * adequacy that is neutral (A0) and the weights of food, goods and luxury in adequacy.
+     */
+    public double taxKind = 0.10;
+    public double labourShare = 0.20;
+    public int issueDays = 1;
+    public double adequacyFloor = 0.8;
+    public double adequacyFood = 3;
+    public double adequacyGoods = 1;
+    public double adequacyLuxury = 0.5;
 
     public void repair()
     {
@@ -62,6 +74,13 @@ public final class PriceRulesDef
         mintCap = Math.max(0, mintCap);
         mintBufferDays = Math.max(0, mintBufferDays);
         emeraldsPerMineLevel = Math.max(0, emeraldsPerMineLevel);
+        taxKind = clamp(taxKind, 0, 1);
+        labourShare = clamp(labourShare, 0, 0.9);
+        issueDays = Math.max(1, issueDays);
+        adequacyFloor = clamp(adequacyFloor, 0, 0.99);
+        adequacyFood = Math.max(0, adequacyFood);
+        adequacyGoods = Math.max(0, adequacyGoods);
+        adequacyLuxury = Math.max(0, adequacyLuxury);
     }
 
     private static double clamp(final double v, final double lo, final double hi)
