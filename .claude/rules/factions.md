@@ -1761,4 +1761,26 @@ paths:
   a hut above the cap, D-V37; MineColonies events subscribed from `OverhaulModule`'s common setup, `MineColoniesHooks`
   unedited). Config `overhaul.tiers` (`enabled`, `playerSettlementCaps`, `undoExtraHuts`), command `overhaul tier`, a
   line on the Ledger page `settlements/settlement`. `SiteTiersTest` (5); GameTest `TierGameTests` (X 830000, hook
-  `SiteTiers.testTiers`, D-V38). R-V28..R-V30. Walls of AI province capitals are part 2.
+  `SiteTiers.testTiers`, D-V38). R-V28..R-V30. Walls of AI province capitals come after Public Order.
+- Spec 10 Phase 3 part 2 (0.118.0-overhaul7; overhaul design 4.3): Allegiance and Free Cities. `overhaul/OverhaulClock`
+  (overworld game time / 24000, D-V15), pure `overhaul/order/` (`Allegiance` terms and step, `OrderRecord` in
+  `OverhaulRecord.orders`, `OrderDay` once per overhaul day, `FreeCities` form and join rule, `MinorRecord` in
+  `OverhaulRecord.minors`), `BorderRecord.lastSurplus`. Minor factions are AI nations with `Nation.minor` (D-V39); they
+  found nothing (`Founding.joinable`, `AiSites.Skip.MINOR`, `CapitalKit.applies`, `SiteTiers`). Outposts have no
+  Allegiance; a player's colony at 0 rebels unless `playerFreeCities` and the faction's FakePlayer owns it
+  (`FreeCities.factionHeld`, D-V40); Free Cities join AI factions only (D-V41); a day run twice counts once (D-V42).
+  Server `overhaul/server/OrderService` (REAL colony handed over as `OutpostFates.handOver`; Cession listener sets 40;
+  hook `testInputs`). `FactionEvent.FREE_CITY`. Config `overhaul.allegiance`, command `overhaul allegiance`, Ledger line.
+  `AllegianceTest` (8); GameTest `AllegianceGameTests` (X 850000). R-V31..R-V35.
+- Spec 10 Phase 3 part 3 (0.118.0-overhaul7; overhaul design 5.3): Public Order. Pure `overhaul/order/PublicOrder`
+  (terms of 5.1: Hap, Food from CN food days or a player colony's mean saturation, Tax from 06's AI coin tax +
+  storehouse shares or the player's wage rate, Gar, Conq, Capt, Rel from 07's conquest risings; Dec and governor 0;
+  step 0.2 max 10; m = 1 + min(0, PO)/200; bands below -50; rebellion at -100) and `OrderDay.province` (PO per province
+  AND faction, key `dim|province|faction` or `s|id`, D-V43; bands strike the lowest O, D-V46; rebellion once per key per
+  `rebellionCooldown` via `OverhaulRecord.orderRebellions`, D-V47; a repeated day skips the pass). `OrderRecord` gains
+  `order`, `orderTarget`, `po` (O starts 0, new Free City 0, D-V44). `WorldSim` multiplies simulated production and
+  captives' labour by `PublicOrder.outputFactor` (0 while rebelling; core buildings unscaled, D-V45). Server
+  `OrderService`: BAND = MineColonies raid under `WarService.launchRaid`'s rules else abstract (defence -10%, stocks
+  -2%); hook `testNoRaid`; news `colonynations.overhaul.order.band`. Config `overhaul.order` (`enabled`, `rebelBands`,
+  `rebellions`). `PublicOrderTest` (11); GameTest `PublicOrderGameTests` (X 870000). R-V36 (REAL colonies' MineColonies
+  output untouched), R-V37, R-V38; R-V34 resolved for simulated towns.

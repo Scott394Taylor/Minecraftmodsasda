@@ -77,6 +77,13 @@ public final class Nation
     public String goalReason;
     public Map<String, Double> goalScores = new LinkedHashMap<>();
 
+    /**
+     * Spec 10 (docs/overhaul/design.md 4.3 and 9.1, D-V39): a minor faction (a Free City; in Phase 6 also those placed at
+     * world generation). It stays kind AI; it founds no settlement or outpost, no new town joins it, it takes no capital
+     * kit, and its settlement's site tier comes from its site. False for every older save.
+     */
+    public boolean minor;
+
     public boolean ended()
     {
         return endedDay >= 0;

@@ -10,6 +10,7 @@ import com.aexm.colonynations.data.RegionGenDef;
 import com.aexm.colonynations.economy.geo.EmeraldCountry;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.outpost.Outposts;
+import com.aexm.colonynations.overhaul.OverhaulClock;
 import com.aexm.colonynations.overhaul.OverhaulPerf;
 import com.aexm.colonynations.overhaul.config.OverhaulConfig;
 import com.aexm.colonynations.overhaul.region.BiomeProfiles;
@@ -145,6 +146,7 @@ public final class RegionService
         RegionRules.stores = null;
         BorderService.clear();
         TierCapService.clear();
+        OrderService.clear();
         DIMS.clear();
         SYNC.clear();
         PERF.reset();
@@ -154,11 +156,14 @@ public final class RegionService
 
     static void tick(final NationsService svc)
     {
+        // Design 13.1 (D-V15): spec 10's daily rules count the overworld's game time.
+        OverhaulClock.set(svc.server().overworld().getGameTime());
         if (!OverhaulConfig.regions())
         {
             RegionRules.stores = null;
             BorderService.off(svc);
             TierCapService.off(svc);
+            OrderService.off();
             return;
         }
         // Phase 2 part 1 (design 1.6, D-V17): the founding checks of other modules read the stores through RegionRules.
@@ -234,6 +239,14 @@ public final class RegionService
         if (System.nanoTime() - t1 > 20_000)
         {
             PERF.add("tier.caps", System.nanoTime() - t1);
+            worked = true;
+        }
+        // Phase 3 part 2 (design 4.3): Allegiance and Free Cities, once per overhaul day.
+        final long a1 = System.nanoTime();
+        OrderService.tick(svc);
+        if (System.nanoTime() - a1 > 20_000)
+        {
+            PERF.add("allegiance.day", System.nanoTime() - a1);
             worked = true;
         }
         final long s0 = System.nanoTime();

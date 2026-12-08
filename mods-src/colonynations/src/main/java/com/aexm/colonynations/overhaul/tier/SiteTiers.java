@@ -83,7 +83,8 @@ public final class SiteTiers
             return Tier.OUTPOST;
         }
         final Nation n = state.nation(s.nation);
-        if (n != null && s.id.equals(n.capital))
+        // A minor faction's town takes the tier of its site (design 9.1), not FACTION_CAPITAL.
+        if (n != null && !n.minor && s.id.equals(n.capital))
         {
             return Tier.FACTION_CAPITAL;
         }
