@@ -7,6 +7,7 @@ import com.aexm.colonynations.config.NationsConfig.ExistingWorldMode;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.SiteScreenWorker;
 import com.aexm.colonynations.nation.Founding;
+import com.aexm.colonynations.overhaul.region.RegionRules;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
@@ -190,6 +191,11 @@ public final class SiteWatcher
             reject(service, key, "settlement"); // the near-spawn settlement, a moved site or an outpost is already there
             return;
         }
+        if (regionSettled(service, dim, site.x(), site.z(), null))
+        {
+            reject(service, key, "region");
+            return;
+        }
         final IColony near = IColonyManager.getInstance().getClosestColony(level, new BlockPos(site.x(), level.getSeaLevel(), site.z()));
         if (near != null && dist2(near.getCenter(), site.x(), site.z()) < (long) NationsConfig.MIN_COLONY_DISTANCE.get() * NationsConfig.MIN_COLONY_DISTANCE.get())
         {
@@ -355,6 +361,11 @@ public final class SiteWatcher
         if (tooCloseToASettlement(service, dim, x, z, planner(level.getSeed()).settings().minSettlementDistance()))
         {
             nearSpawnReason = name + " settlement";
+            return;
+        }
+        if (regionSettled(service, dim, x, z, null))
+        {
+            nearSpawnReason = name + " region"; // an older world's town already holds the region there (D-V17)
             return;
         }
         if (NationsConfig.EXISTING_WORLD.get() == ExistingWorldMode.UNEXPLORED_ONLY)
@@ -635,6 +646,12 @@ public final class SiteWatcher
                 NationsConfig.RELOCATE_SHIFT.get(), r.best() == null ? r.reason() : "the planned spot looks fine", s.x, s.z);
             return;
         }
+        if (regionSettled(service, s.dimension, r.best().x(), r.best().z(), s.id))
+        {
+            ColonyNations.LOGGER.info("[colonynations] {}: the better land at {} {} lies in a region that already has its settlement; it stays at {} {}",
+                s.name, r.best().x(), r.best().z(), s.x, s.z);
+            return;
+        }
         ColonyNations.LOGGER.info("[colonynations] {} moved from {} {} to {} {} (founding refused its ground: {})", s.name, s.x, s.z, r.best().x(),
             r.best().z(), s.blockedReason);
         s.x = r.best().x();
@@ -648,6 +665,11 @@ public final class SiteWatcher
 
     private void found(final NationsService service, final ServerLevel level, final String dim, final String key, final SitePlanner.Site site)
     {
+        if (regionSettled(service, dim, site.x(), site.z(), null))
+        {
+            reject(service, key, "region"); // the region was settled while the site was screened or explored
+            return;
+        }
         if (plan(service, level, dim, key, site) == null)
         {
             reject(service, key, "biome");
@@ -672,6 +694,17 @@ public final class SiteWatcher
         // Capitals (spec 08, docs/capitals/design.md 3.1): a new faction's first settlement is its capital.
         com.aexm.colonynations.core.CapitalService.afterFounding(service, s);
         return s;
+    }
+
+    /**
+     * Spec 10's one settlement per region (overhaul design 1.2 and 1.6): true when regions are on and (x, z) lies in a
+     * region that already has its settlement ({@code exceptId}, the settlement being moved, left out). A spot whose region
+     * is not generated yet keeps the planner's own rules (overhaul D-V24). Server thread.
+     */
+    private static boolean regionSettled(final NationsService service, final String dim, final int x, final int z, final String exceptId)
+    {
+        final RegionRules.Verdict v = RegionRules.settlement(service.state(), null, dim, x, z, exceptId);
+        return v != null && v.reason() == RegionRules.Reason.SETTLED;
     }
 
     static long dist2(final BlockPos a, final int x, final int z)

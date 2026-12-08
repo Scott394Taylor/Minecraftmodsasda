@@ -15,6 +15,7 @@ import com.aexm.colonynations.overhaul.region.ProvinceRecord;
 import com.aexm.colonynations.overhaul.region.RegionGenerator;
 import com.aexm.colonynations.overhaul.region.RegionParams;
 import com.aexm.colonynations.overhaul.region.RegionRecord;
+import com.aexm.colonynations.overhaul.region.RegionRules;
 import com.aexm.colonynations.overhaul.region.RegionStore;
 import com.aexm.colonynations.overhaul.region.RegionStoreCodec;
 import com.aexm.colonynations.overhaul.server.RegionSampling;
@@ -639,6 +640,7 @@ public final class RegionGameTests
             check(SEEN.stream().anyMatch(e -> claimed.id.equals(e.regionId()) && AI_TOWN.equals(e.settlementId()) && AI_NATION.equals(e.factionId())),
                 "no RegionClaimedEvent for " + claimed.id);
             layer(svc);
+            founding(svc);
             // save and read back
             final RegionStore live = store();
             final RegionSavedData saved = RegionSavedData.get(level);
@@ -697,6 +699,72 @@ public final class RegionGameTests
             check(all.entries().stream().allMatch(x -> x.settled() || !x.name().isEmpty()), "visibility everything: an unclaimed region has no name");
             note(String.format(Locale.ROOT, "server: map layer block %d,%d: %d regions, %d bytes coded; owner hidden, names only where explored",
                 bx, bz, all.entries().size(), RegionLayer.encode(all).length));
+        }
+
+        /**
+         * Phase 2 part 1 (design 1.6, D-V17): the founding rules read the live store through the server's hook. The town's
+         * region is settled; a region next to it is open to its faction; a region further off is not, but is open to a
+         * faction with nothing here yet; the expansion border no longer limits outposts in the town's region.
+         */
+        private void founding(final NationsService svc)
+        {
+            final RegionStore live = store();
+            final WorldState state = svc.state();
+            check(RegionRules.active(), "the region service did not hand its stores to the founding rules");
+            final Settlement t = state.settlement(AI_TOWN);
+            final RegionRules.Verdict here = RegionRules.settlement(state, null, dim, t.x, t.z, null);
+            check(here != null && here.reason() == RegionRules.Reason.SETTLED && AI_TOWN.equals(here.holder().id),
+                "the town's own region is not settled for a newcomer: " + (here == null ? "null" : here.reason()));
+            check(RegionRules.replacesBorder(dim, t.x, t.z), "the regions do not replace the expansion border in the town's region");
+            // which regions border the town's depends on the world's seed; the pure RegionRulesTest checks the rule on fixed cells
+            final Set<String> next = live.neighbours(claimed.id);
+            int adjacent = 0;
+            int far = 0;
+            for (final RegionRecord r : live.regions())
+            {
+                final int[] at = chunkIn(live, r);
+                if (at == null || r == claimed)
+                {
+                    continue;
+                }
+                final RegionRules.Verdict v = RegionRules.settlement(state, AI_NATION, dim, (at[0] << 4) + 8, (at[1] << 4) + 8, null);
+                check(v != null && v.decides() && v.region() == r, "region " + r.id + " is not found at its own chunk");
+                if (next.contains(r.id))
+                {
+                    check(v.reason() == RegionRules.Reason.ADJACENT, "neighbour " + r.id + " is " + v.reason() + ", not ADJACENT");
+                    adjacent++;
+                }
+                else
+                {
+                    check(v.reason() == RegionRules.Reason.NOT_ADJACENT, "region " + r.id + " is " + v.reason() + ", not NOT_ADJACENT");
+                    final RegionRules.Verdict other = RegionRules.settlement(state, "cnr_region_nobody", dim, (at[0] << 4) + 8, (at[1] << 4) + 8,
+                        null);
+                    check(other.reason() == RegionRules.Reason.FIRST, "a faction with nothing here is refused region " + r.id);
+                    far++;
+                }
+            }
+            check(adjacent == next.stream().filter(id -> chunkIn(live, live.region(id)) != null).count(), "a neighbour region was not checked");
+            note(String.format(Locale.ROOT, "server: founding rules: town's region settled; %d neighbour regions open to its faction, %d others "
+                + "closed to it and open to a newcomer", adjacent, far));
+        }
+
+        /** A chunk of the region in the generated cells, or null. */
+        private int[] chunkIn(final RegionStore live, final RegionRecord r)
+        {
+            final int idx = live.indexOf(r.id);
+            final int cp = live.cellParcels();
+            for (final long[] c : cells)
+            {
+                final int[] parcels = live.cellParcels((int) c[0], (int) c[1]);
+                for (int i = 0; parcels != null && i < parcels.length; i++)
+                {
+                    if (parcels[i] == idx)
+                    {
+                        return new int[] {((int) c[0] * cp + i % cp) * live.parcelChunks, ((int) c[1] * cp + i / cp) * live.parcelChunks};
+                    }
+                }
+            }
+            return null;
         }
 
         private void fresh()
