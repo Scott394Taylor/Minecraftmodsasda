@@ -1173,6 +1173,19 @@ paths:
   booked destroyed `attrition`), `Taxes.townLine` (each town purse pays its line to the faction; economy off =
   `Treasury.income`), used by `Sultanate.day` (jizya) and `Institutions` (metics). `SultanateTest` runs with the economy
   off. `FactionSoakTest.twoHundredDaysWithAndWithoutThePurseRefill` prints `[refill-soak]`.
+- Emerald Economy Phase 4b part 3 (0.95.0-economy4b4, PR #115, after Capitals PR #113 (0.94.0, merge 446b23b), design 20.13): pure `economy/geo/EmeraldPolitics`
+  (Mineral Wealth x(1 + 0.5 R_near), R_near on a 4-chunk grid within 24 chunks stored in `EconomyRecord.near`;
+  `contestedBonus` +2 to `Wars.Plan.emerald` for `Cession.cedes` goals when the target holds richness > 0 and the
+  attacker none; emerald-poor = 30-day income < upkeep (`EconomyRecord.poor`): `propose_trade` x1.25, `raid` x1.15,
+  conquest V x1.15, `AiDiplomacy.tributeFits` asks tribute as the stronger side). Hooks `Goals.goalHook`/`actionHook`
+  (default 1; `Goals.resetHooks()`), set by `EmeraldCountryService.hook`; config `economy.geography.politics`.
+  `Wars.Plan` has a new component `emerald` before `score`. `FactionSoakTest.twoHundredDaysWithAndWithoutEmeraldPolitics`.
+- Emerald Economy Phase 4b part 4 (same version, design 20.14): `territory/Adjacency.Counts` has a 4th component
+  `emerald` (emerald-country chunk sides of shared border edges; the 3-arg constructor stays; `Counts.plus`), counted
+  only while `Adjacency.emerald(test)` is set (unknown chunks queued, `drainUnknownEmerald`); `BorderEffects.pressure`
+  = min(1, base + `emeraldWeight` x emerald / (2 border)), `emeraldWeight` 0 unless the economy sets it (config
+  `economy.geography.borderWeight` 0.25). `EmeraldCountryService.borders` samples 9 queued chunks a tick.
+  `TerritoryGameTests` adjacency check compares the three territory counts only.
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,

@@ -1223,6 +1223,10 @@ mining on with 1 town in 4 given a richness between 0.25 and 1.0, a soak choice)
 | 2 | 259.52 / 2,802.71 / 6,398.29 | 259.52 / 979.90 / 1,569.88 |
 | 3 | 279.56 / 2,597.60 / 5,851.01 | 279.56 / 961.39 / 1,677.29 |
 
+(Measured on 4b part 2's base. Rerun on 0.93.0 with parts 3 and 4, main 622bf5de, the same soak gives on day 200
+8,219.73 / 6,398.06 / 5,850.52 with the refill and 1,593.55 / 1,480.10 / 1,577.05 without it. The cause of the move
+was not traced (part 3's rules on and off give identical runs, so not them); still no faction bankrupt in any run.)
+
 With the refill on, the supply grew faster in days 101 to 200 than in days 1 to 100 in every seed (seed 1: +3,528 then
 +4,412). With it off it grew +884 then +592 (seed 1), +720 then +590 (seed 2) and +682 then +716 (seed 3), so it is not
 yet flat; Phase 5's soak checks design 18.2's growth test. In both settings no faction was bankrupt on any day, wages paid
@@ -1236,3 +1240,83 @@ taken, the small purse's 0.004 rounds to 0, booked destroyed, no drift; rate 0 t
 and leaves purses alone), `MarketTest` (no refill by default; the refill pinned on still gives 41 and 64). `SultanateTest`
 runs with the economy off (the pre-06 jizya numbers). Pure suite 827 of 827 for 4a part 2 to 4b part 2 together on top of
 0.90.0 (sandbox 2026-12-08).
+
+### 20.13 Phase 4b part 3 (emeralds in AI choices: Mineral Wealth, conquest, emerald-poor factions)
+
+Code: pure `economy/geo/EmeraldPolitics`, hooks `Goals.goalHook` and `Goals.actionHook` (with `Goals.resetHooks`), a new
+`Wars.Plan` component `emerald` (before `score`), one condition in `AiDiplomacy.tributeFits`, `EconomyRecord.near` and
+`EconomyRecord.poor`, server `core/EmeraldCountryService` (`sampleNear`, `nearNow`, `politicsDawn`), config
+`economy.geography.politics` (default true). Spec 06 section 2.3: "Emerald-rich regions raise the Mineral Wealth goal
+weight (02) and become contested ground (03, 04). Emerald-poor factions must trade, raid, or conquer to stay solvent."
+
+- **Mineral Wealth** (5.3, D-E36). An AI faction's R_near is the share of emerald country among sample points it does
+  not hold: one point in every 4 x 4 chunks (multiples of 4) within 24 chunks (Euclidean) of its towns in its capital's
+  dimension. Held means owned by it on the territory map when the Territory module runs, else inside one of its towns'
+  9 x 9 squares. Each point's biome is read from the biome source at y 256, as richness is (no chunk loaded), 9 points a
+  tick after the towns' richness, and kept in memory for the server's run; every dawn each AI faction is measured again,
+  one at a time, and R_near is saved (`EconomyRecord.near`). The goal score of Mineral Wealth is multiplied by
+  `1 + 0.5 x R_near` (the factor shows as `emerald_country` in `/colonynations goals`); goals are chosen again at the
+  usual review (every 30 days) or on a change of ruler, government or capital.
+- **Conquest of emerald country** (5.3, D-E37). A war plan whose goal takes a settlement (border settlement, capture of
+  the capital) gets D + 2 (Government design 18.4) when the target has a standing town with richness above 0 and the
+  attacker has none. Shown as `Plan.emerald`.
+- **Emerald-poor factions** (5.3, D-E38). Each dawn after taxes, an AI faction is emerald-poor when, over the last 30
+  days of its books, its income (money in less money paid to other factions, as Balance of Power reads it) is below its
+  upkeep (categories `upkeep`, `wages`, `janissaries`, `companies`); not before the ledger covers 30 days. While it is:
+  the `propose_trade` action weight x 1.25 (so it proposes treaties more often), `raid` x 1.15, the value V of a war
+  goal that takes a settlement x 1.15, and it puts a tribute treaty forward to a weaker faction as the lord even when the
+  weaker one does not bandwagon toward it (the other side still decides). The log says when a faction becomes or stops
+  being emerald-poor.
+- **Not built in this part:** the border pressure term of design 5.3 (`0.25 x the emerald share of the shared border
+  chunks`, Territory design 10). It needs the biome of each border chunk inside the territory's adjacency count, so it
+  is part 4 (section 20.14).
+
+Soak (`FactionSoakTest.twoHundredDaysWithAndWithoutEmeraldPolitics`, 200 days, events on, no purse refill, soak
+richness): with the rules on, factions were emerald-poor on 18, 8 and 36 of 2,000 faction-days (seeds 1, 2, 3); wars,
+treaties (36, 25, 49), raids, hostile pairs, the lowest Stability, the money supply on day 200 (1,593.55, 1,480.10,
+1,577.05) and treasuries were the same with the rules off. No faction was bankrupt. Mineral Wealth is not exercised by
+the soak (no world to sample).
+
+Tests: `EmeraldPoliticsTest` (4: x1.2 at R_near 0.4 on Mineral Wealth only, listed as a factor, off with the switch;
+13 grid points within 8 chunks, 9 of them the town's own, 0.25 with one emerald point, NaN while a point is unknown;
++2 for border settlement and capture of the capital only, not when the attacker has its own, carried by `Wars.plan`;
+income 30 against upkeep 60 over 30 days makes a faction poor, trade x1.25, raid x1.15 through `Goals.action`, V x1.15
+in `Wars.plan`, tribute asked only as the stronger, nothing before 30 days of books, players never poor). GameTest
+`EconomyGameTests.emeraldCountryIsReadWithoutLoadingChunks` also reads R_near far away with `nearNow` (in 0..1, no chunk
+loaded, time logged). Pure suite 831 of 831 (sandbox 2026-12-08, on top of PR #112's 4b part 2).
+On 0.93.0 (main 622bf5de) with part 4 the soak gives the same numbers.
+
+
+### 20.14 Phase 4b part 4 (contested ground: emerald borders raise border pressure)
+
+Design 5.3's last rule: "border pressure (Territory design 10, `BorderEffects`) adds 0.25 x emerald share of the shared
+border chunks". Built as follows (D-E39):
+
+- **What is counted.** Territory's `Adjacency` counts, per pair of factions, the chunk edges of their shared border
+  (Territory design 10.1). It now also counts, when the economy gives it an emerald test, how many of the two chunks on
+  each of those edges are emerald country (0, 1 or 2 an edge), region by region like the other counts. The emerald
+  share is `e = emerald / (2 x border)`, 0..1. A chunk is emerald country when the biome at its centre (y 256, the
+  biome source, no chunk loaded) is in the emerald set (design 20.11), the same test as a town's richness and R_near.
+- **Pressure.** `pressure = min(1, 0.5 a + 0.5 c + w x e)`, w = 0.25 (config `economy.geography.borderWeight`, 0..1).
+  The cap keeps Territory's opinion cap (driftCap 20): a border already at full pressure gains nothing. Pressure drives
+  the daily "Shared border" opinion drift and its target (Territory design 10.3), so an emerald border sours relations
+  faster and further between factions without Open Borders or an Alliance, and warms them faster with one. Disputes,
+  proximity, caravan risk and border projects keep their own terms (they read a and c, not pressure).
+- **Sampling.** The economy's tick gives each territory dimension's adjacency the test once (then counts that map
+  again); a border chunk the test does not know counts 0 and is queued. Each tick, after the towns' richness and before
+  R_near, up to 9 queued chunks are sampled and their regions counted again (`EmeraldCountryService.borders`). The
+  samples are the same cache R_near uses, emptied when the emerald set changes; nothing is saved.
+- **When it applies.** Economy on, `economy.geography.politics` on and the Territory module on; otherwise w = 0 and
+  Territory is exactly as before (its own tests unchanged). `TerritoryGameTests`' check that the region-by-region
+  counts equal a full count compares the three territory counts only, since the emerald count follows the samples.
+- **Shown.** `/colonynations territory adjacency <faction>` adds a line under a neighbour whose border has emerald
+  country: the emerald chunk sides, all chunk sides, the share and the border pressure.
+
+Worked example (unit test `AdjacencyTest#anEmeraldBorderAddsAQuarterOfItsShareToBorderPressure`): a border of 32
+edges, nothing contested, half of its 64 chunk sides emerald: a = 0.5, pressure 0.25 without the economy; with it
+0.25 + 0.25 x 0.5 = **0.375**, so the target opinion without a treaty is -20 x 0.375 = **-7.5** instead of -5.
+
+Tests: `AdjacencyTest` (+2: emerald sides counted across a region line, an unknown chunk queued and counted once known,
+a full count equals the kept count, no test = the old counts; the worked example, the cap at 1, weight 0 = unchanged).
+The soak has no world to sample, so it does not exercise this rule (as with Mineral Wealth). Pure suite 849 of 849 for parts 3 and 4
+on top of 0.93.0 (main 622bf5de, sandbox 2026-12-08).

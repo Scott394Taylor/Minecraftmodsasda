@@ -80,6 +80,13 @@ public final class EconomyRecord
      * against; a different set (a pack change) makes every town sample again.
      */
     public String emeraldSet = "";
+    /**
+     * Phase 4b part 3 (design 5.3, 20.13): R_near per AI faction, the share of emerald country among the sampled chunks
+     * within reach of its towns that it does not hold (Mineral Wealth). Absent until sampled.
+     */
+    public Map<String, Double> near = new LinkedHashMap<>();
+    /** Phase 4b part 3: emerald-poor AI factions (income below upkeep over the last 30 days), with the first such dawn. */
+    public Map<String, Long> poor = new LinkedHashMap<>();
 
     /** A faction's exchange-mode state: the government seen at the last dawn and the transition it started. */
     public static final class ModeState
@@ -176,5 +183,10 @@ public final class EconomyRecord
         if (paydays == null) paydays = new LinkedHashMap<>();
         if (minted == null) minted = new LinkedHashMap<>();
         minted.values().removeIf(v -> v == null || !(v > 0));
+        if (emeraldSet == null) emeraldSet = "";
+        if (near == null) near = new LinkedHashMap<>();
+        near.values().removeIf(v -> v == null || !(v >= 0));
+        if (poor == null) poor = new LinkedHashMap<>();
+        poor.values().removeIf(java.util.Objects::isNull);
     }
 }

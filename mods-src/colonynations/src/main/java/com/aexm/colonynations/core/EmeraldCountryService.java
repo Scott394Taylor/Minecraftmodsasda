@@ -3,8 +3,15 @@ package com.aexm.colonynations.core;
 import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.economy.geo.EmeraldCountry;
+import com.aexm.colonynations.economy.geo.EmeraldPolitics;
+import com.aexm.colonynations.faction.Factions;
+import com.aexm.colonynations.faction.Goals;
+import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.territory.Adjacency;
+import com.aexm.colonynations.territory.BorderEffects;
+import com.aexm.colonynations.territory.Grid;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.QuartPos;
@@ -23,7 +30,15 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -66,6 +81,14 @@ public final class EmeraldCountryService
     private static int done;
     private static int hits;
     private static int total;
+    /** Phase 4b part 3 (design 5.3): emerald country at the near-richness sample points, per dimension (memory only). */
+    private static final Map<String, Map<Long, Boolean>> GRID = new HashMap<>();
+    /** AI factions whose R_near is to be computed again (all of them each dawn). */
+    private static final Deque<String> NEAR_DUE = new ArrayDeque<>();
+    private static String nearFaction;
+    private static NationsService hooked;
+    /** Territory adjacencies that carry this server's emerald test (Phase 4b part 4); a new one gets it on the next tick. */
+    private static final Set<Adjacency> TESTED = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private EmeraldCountryService()
     {
@@ -79,12 +102,25 @@ public final class EmeraldCountryService
         done = 0;
         hits = 0;
         total = 0;
+        GRID.clear();
+        TESTED.clear();
+        NEAR_DUE.clear();
+        nearFaction = null;
+        hooked = null;
+        EmeraldPolitics.enabled = true;
+        BorderEffects.emeraldWeight = 0;
+        Goals.resetHooks();
     }
 
     /** Each tick: reads the set once, then samples one slice of one town. */
     static void tick(final NationsService svc)
     {
-        if (!com.aexm.colonynations.economy.EconomySettings.get().enabled())
+        final boolean economy = com.aexm.colonynations.economy.EconomySettings.get().enabled();
+        EmeraldPolitics.enabled = economy && (!NationsConfig.loaded() || NationsConfig.ECONOMY_POLITICS.get());
+        BorderEffects.emeraldWeight = EmeraldPolitics.enabled && NationsConfig.territory()
+            ? (NationsConfig.loaded() ? NationsConfig.ECONOMY_BORDER_WEIGHT.get() : EmeraldPolitics.BORDER_WEIGHT) : 0;
+        hook(svc);
+        if (!economy)
         {
             return;
         }
@@ -97,17 +133,214 @@ public final class EmeraldCountryService
                 ColonyNations.LOGGER.info("Colony Nations economy: emerald country changed, {} towns sample their richness again", again);
                 svc.markDirty();
             }
+            GRID.clear();
+            TESTED.clear(); // the adjacencies get a test over the new samples and count again
+            dueAll(svc.state());
         }
         if (sample(svc, CHUNKS_PER_TICK))
         {
             svc.markDirty();
         }
+        else if (current == null && BorderEffects.emeraldWeight > 0 && borders(svc, CHUNKS_PER_TICK) > 0)
+        {
+            return; // this tick's samples went to border chunks
+        }
+        else if (current == null && EmeraldPolitics.enabled && sampleNear(svc, CHUNKS_PER_TICK))
+        {
+            svc.markDirty();
+        }
+    }
+
+    /**
+     * Phase 4b part 4 (design 5.3, contested ground): border pressure counts the emerald share of shared borders. Each
+     * territory dimension's adjacency gets the emerald test over this service's chunk samples once (and counts its map
+     * again); the border chunks it did not know are sampled here, up to {@code budget} a tick, and their regions counted
+     * again. Returns the number of chunks sampled.
+     */
+    static int borders(final NationsService svc, final int budget)
+    {
+        int used = 0;
+        for (final TerritoryService.Dim d : svc.territory().dims().values())
+        {
+            if (d.engine == null)
+            {
+                continue;
+            }
+            final Map<Long, Boolean> grid = GRID.computeIfAbsent(d.id, k -> new HashMap<>());
+            if (TESTED.add(d.adjacency))
+            {
+                d.adjacency.emerald((cx, cz) ->
+                {
+                    final Boolean e = grid.get(Grid.key(cx, cz));
+                    return e == null ? -1 : e ? 1 : 0;
+                });
+                d.adjacency.rebuild(d.engine.map);
+            }
+            if (used >= budget)
+            {
+                continue;
+            }
+            final List<Long> todo = d.adjacency.drainUnknownEmerald(budget - used);
+            if (todo.isEmpty())
+            {
+                continue;
+            }
+            final Set<String> set = EmeraldCountry.biomes();
+            final Set<Long> regions = new LinkedHashSet<>();
+            for (final long k : todo)
+            {
+                if (!grid.containsKey(k))
+                {
+                    final String id = biomeAt(d.level, Grid.x(k), Grid.z(k));
+                    grid.put(k, id != null && set.contains(id));
+                    used++;
+                }
+                regions.add(Grid.regionKey(Grid.x(k), Grid.z(k)));
+            }
+            d.adjacency.update(d.engine.map, regions);
+        }
+        return used;
+    }
+
+    /**
+     * Phase 4b part 3 (design 5.3): the Goals hooks read this server's record (Mineral Wealth from R_near; an
+     * emerald-poor faction's trade and raid weights). Set once per server, put back by {@link #clear()}.
+     */
+    private static void hook(final NationsService svc)
+    {
+        if (hooked == svc)
+        {
+            return;
+        }
+        hooked = svc;
+        Goals.goalHook = (n, goal) -> EmeraldPolitics.MINERAL_WEALTH.equals(goal) && n != null
+            ? EmeraldPolitics.mineralFactor(EmeraldPolitics.near(svc.state(), n.id)) : 1.0;
+        Goals.actionHook = (n, action) -> n == null ? 1.0 : EmeraldPolitics.actionFactor(svc.state(), n.id, action);
+    }
+
+    /** Each dawn (and once the set is read): every AI faction's R_near is computed again, one faction at a time. */
+    static void dueAll(final WorldState state)
+    {
+        NEAR_DUE.clear();
+        for (final Nation n : state.nations.values())
+        {
+            if (n.isAi() && !n.ended())
+            {
+                NEAR_DUE.add(n.id);
+            }
+        }
+    }
+
+    /**
+     * Samples up to {@code budget} near-richness points of the faction being measured (or the next due one) and stores
+     * its R_near when every point it does not hold is known. Points are the 4-chunk grid within 24 chunks of its towns in
+     * its capital's dimension; held = its territory with the Territory module, else its towns' own squares. Returns true
+     * when an R_near was stored.
+     */
+    static boolean sampleNear(final NationsService svc, final int budget)
+    {
+        final WorldState state = svc.state();
+        Nation n = nearFaction == null ? null : state.nation(nearFaction);
+        if (n == null)
+        {
+            final String next = NEAR_DUE.poll();
+            nearFaction = next;
+            n = next == null ? null : state.nation(next);
+            if (n == null)
+            {
+                return false;
+            }
+        }
+        final Settlement cap = state.settlement(n.capital);
+        final ServerLevel level = cap == null ? null : svc.trade().level(cap.dimension);
+        if (!n.isAi() || n.ended() || level == null)
+        {
+            nearFaction = null;
+            return false;
+        }
+        final List<int[]> towns = new ArrayList<>();
+        for (final Settlement s : Factions.holdings(state, n))
+        {
+            if (cap.dimension.equals(s.dimension))
+            {
+                towns.add(new int[] {s.x >> 4, s.z >> 4});
+            }
+        }
+        final List<int[]> points = EmeraldPolitics.points(towns, EmeraldPolitics.NEAR_REACH, EmeraldPolitics.NEAR_STEP);
+        final EmeraldPolitics.Held held = held(svc, cap.dimension, n.id, towns);
+        final Map<Long, Boolean> grid = GRID.computeIfAbsent(cap.dimension, k -> new HashMap<>());
+        final Set<String> set = EmeraldCountry.biomes();
+        int left = budget;
+        for (final int[] p : points)
+        {
+            final long key = ((long) p[0] << 32) | (p[1] & 0xffffffffL);
+            if (grid.containsKey(key) || held.held(p[0], p[1]))
+            {
+                continue;
+            }
+            if (left-- <= 0)
+            {
+                return false;
+            }
+            final String id = biomeAt(level, p[0], p[1]);
+            grid.put(key, id != null && set.contains(id));
+        }
+        final double r = EmeraldPolitics.near(points, held, (cx, cz) ->
+        {
+            final Boolean e = grid.get(((long) cx << 32) | (cz & 0xffffffffL));
+            return e == null ? -1 : e ? 1 : 0;
+        });
+        nearFaction = null;
+        if (Double.isNaN(r))
+        {
+            return false;
+        }
+        com.aexm.colonynations.economy.treasury.MoneyLedger.record(state).near.put(n.id, r);
+        return true;
+    }
+
+    /** R_near around town chunks at once, without territory (GameTest; the server samples in slices instead). */
+    public static double nearNow(final ServerLevel level, final List<int[]> towns)
+    {
+        final Set<String> set = EmeraldCountry.biomes();
+        return EmeraldPolitics.near(EmeraldPolitics.points(towns, EmeraldPolitics.NEAR_REACH, EmeraldPolitics.NEAR_STEP),
+            EmeraldPolitics.nearTowns(towns), (cx, cz) ->
+            {
+                final String id = biomeAt(level, cx, cz);
+                return id != null && set.contains(id) ? 1 : 0;
+            });
+    }
+
+    /** Whether faction {@code id} holds a chunk: its territory when the Territory module runs, else its towns' squares. */
+    private static EmeraldPolitics.Held held(final NationsService svc, final String dimension, final String id, final List<int[]> towns)
+    {
+        final TerritoryService.Dim d = NationsConfig.territory() ? svc.territory().dim(dimension) : null;
+        if (d == null || d.engine == null)
+        {
+            return EmeraldPolitics.nearTowns(towns);
+        }
+        return (cx, cz) -> id.equals(d.engine.map.ownerAt(cx, cz));
     }
 
     /** Each dawn, before taxes: the config's mining switch. */
     static void applySettings()
     {
         EmeraldCountry.mining = !NationsConfig.loaded() || NationsConfig.ECONOMY_MINING.get();
+    }
+
+    /** Phase 4b part 3, each dawn after taxes: the emerald-poor factions, and every R_near measured again. */
+    static void politicsDawn(final NationsService svc)
+    {
+        final WorldState state = svc.state();
+        for (final String c : EmeraldPolitics.dawn(state, state.day))
+        {
+            ColonyNations.LOGGER.info("Colony Nations economy: faction {} {} emerald-poor on day {}", c.substring(1),
+                c.startsWith("+") ? "is now" : "is no longer", state.day);
+        }
+        if (EmeraldPolitics.enabled && EmeraldCountry.scanned())
+        {
+            dueAll(state);
+        }
     }
 
     /** The emerald biome ids of this server's biome registry (logged once). */

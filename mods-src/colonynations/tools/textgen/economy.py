@@ -23,6 +23,8 @@ LANG = {
     "colonynations.command.economy.row": "day %1$s: %2$s from %3$s to %4$s (%5$s) %6$s",
     "colonynations.command.economy.given": "%1$s emeralds to %2$s (admin): %3$s",
     "colonynations.command.economy.taken": "%1$s emeralds from %2$s (admin): %3$s",
+    # Phase 4b part 4 (design 20.14): under each neighbour of /colonynations territory adjacency
+    "colonynations.command.economy.emerald_border": "  emerald country: %1$s of the %2$s chunk sides on this border (share %3$s); border pressure %4$s",
     # Phase 1b: the Treasury page of the Government bookmark (design 2.5 and 14)
     "colonynations.economy.title": "Treasury",
     "colonynations.economy.menu": "Treasury: %1$s emeralds, owes %2$s",

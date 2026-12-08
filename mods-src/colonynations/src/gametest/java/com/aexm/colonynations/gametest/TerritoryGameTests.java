@@ -643,7 +643,9 @@ public final class TerritoryGameTests
             fresh.rebuild(engine.map);
             for (final String[] p : new String[][] {{fa, fb}, {fb, AI_NATION}, {fa, AI_NATION}})
             {
-                final Adjacency.Counts kept = d.adjacency.between(engine.map, p[0], p[1]);
+                // the emerald count (Emerald Economy 4b part 4) follows the economy's biome samples, so only the territory's own three counts
+                final Adjacency.Counts k = d.adjacency.between(engine.map, p[0], p[1]);
+                final Adjacency.Counts kept = new Adjacency.Counts(k.border(), k.aContested(), k.bContested());
                 check(kept.equals(fresh.between(engine.map, p[0], p[1])), "adjacency " + p[0] + "/" + p[1] + " kept by changed regions " + kept
                     + " differs from a full count " + fresh.between(engine.map, p[0], p[1]));
             }

@@ -97,6 +97,7 @@ public final class EmeraldCountry
             return 0;
         }
         rec.emeraldSet = f;
+        rec.near.clear();
         int n = 0;
         for (final Settlement s : state.settlements.values())
         {
