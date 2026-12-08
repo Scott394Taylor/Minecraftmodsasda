@@ -65,6 +65,10 @@ it, and the slowest single tick per run was 4.9-15.0 ms (it was up to 40.8 ms be
 Dispatcher keeps MineColonies' own courier behaviour. Five GameTests (reservations, preemption, vanilla toggle, addon
 removal, Depot restock) pass.
 
+**Days (0.6.2):** Colony Freight's days follow the sun, like Colony Nations': a slept night starts a new day for the
+KPIs, the daily count and every "last N days" window; with the daylight cycle off the days stand still. Lead and wait
+times still count game ticks, so sleeping never makes a task look late (docs/09 D34).
+
 ## Build
 
 CI (`.github/workflows/colonyfreight.yml`) builds against the pack's exact jars through CurseMaven and uploads the

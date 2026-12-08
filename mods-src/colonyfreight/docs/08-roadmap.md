@@ -147,6 +147,7 @@ All five pass (run 47591340130, commit a7b1adf):
 | `preemption` | 2 | 30 normal orders, then 6 Critical bread orders at once (more than the free queue slots); at least one is slotted into a busy courier's queue; all delivered, no item lost | Pass: 36/36 delivered, 4 preemptions. With a single Critical order no preemption happens: it simply takes the next free slot |
 | `toggleRoundTrip` | 1/2 | One day of orders in dispatch mode, switched to vanilla at +3000 ticks and back at +6000 | Pass: 26/26 delivered, none failed |
 | `addonRemoval` | 1/2 | Colony Freight assigns orders into couriers' queues, then its master switch goes off; MineColonies alone delivers everything | Pass: 10/10 delivered, no item lost. Simulated in one run (D30) |
+| `sunDays` | 0.6.2 | A jump to the next morning (sleeping) starts a new Colony Freight day; with the daylight cycle off the day clock stands still; `/time set` backwards never takes the day back (D34) | New in 0.6.2 |
 | `depotReplenishment` | 4 | Depot rule 64..160 cobblestone, empty rack: exactly one restock order of 192 (rounded up to whole stacks), none while it is open | Pass: 1 order of 192 |
 
 Not built (D31): Dock put-away and KPI sampling GameTests.
@@ -154,4 +155,6 @@ Not built (D31): Dock put-away and KPI sampling GameTests.
 JUnit tests cover all pure logic: Phase 1 `AgingModelTest`, `PriorityRulesTest`, `DispatcherProfileTest`,
 `QueuePlannerTest` (including the native pick formula example), `TaskBoardTest`, `KpiWindowTest`; Phase 2
 `BatcherTest`, `AssignmentScorerTest` (docs worked example), `SolverTest`; Phase 5 `CrewPairingTest`,
-`RouteMetricTest`, `PlannedDemandTest`, `DockPlannerTest`; Phase 6 `KpiReportTest`, `BoardFilterTest`, `NetworkMapTest`.
+`RouteMetricTest`, `PlannedDemandTest`, `DockPlannerTest`; Phase 6 `KpiReportTest`, `BoardFilterTest`, `NetworkMapTest`;
+0.6.1 `PassProfileTest`, `StepClockTest`; 0.6.2 `FreightClockTest` (slept night, stopped sun, `/time set` backwards,
+save and load).

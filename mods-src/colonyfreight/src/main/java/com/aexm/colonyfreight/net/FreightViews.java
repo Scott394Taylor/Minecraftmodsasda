@@ -7,7 +7,7 @@ import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.core.DepotService;
 import com.aexm.colonyfreight.core.FreightText;
 import com.aexm.colonyfreight.data.ColonyFreightData;
-import com.aexm.colonyfreight.dispatch.KpiDays;
+import com.aexm.colonyfreight.dispatch.FreightClock;
 import com.aexm.colonyfreight.dispatch.KpiReport;
 import com.aexm.colonyfreight.dispatch.PriorityClass;
 import com.aexm.colonyfreight.dispatch.TaskBoard;
@@ -37,7 +37,6 @@ import java.util.function.LongPredicate;
  */
 public final class FreightViews
 {
-    static final long WEEK = KpiReport.WINDOW * KpiDays.TICKS_PER_DAY;
     /** A district's own lead times are used for an ETA once it has this many finished tasks of the class. */
     static final int MIN_DISTRICT_SAMPLES = 5;
 
@@ -47,17 +46,24 @@ public final class FreightViews
 
     // ---------------------------------------------------------------- ETA
 
+    /** Game ticks covered by the last {@link KpiReport#WINDOW} days by the sun (SP-3). */
+    static long week(final long now)
+    {
+        return FreightClock.current().span(now, KpiReport.WINDOW);
+    }
+
+
     /** Expected remaining wait for a board task in ticks, -1 for no data (docs/04, {@link KpiReport#eta}). */
     public static long eta(final ColonyFreightData data, final TaskBoard.Record r, final long now)
     {
-        return KpiReport.eta(data.board.kpis().samples(), r.classification.priorityClass(), now - r.firstSeen, now, WEEK,
+        return KpiReport.eta(data.board.kpis().samples(), r.classification.priorityClass(), now - r.firstSeen, now, week(now),
             districtFilter(data, r.hutPos), MIN_DISTRICT_SAMPLES);
     }
 
     /** Expected lead time for a new task of this class at this hut, -1 for no data. */
     public static long expectedLead(final ColonyFreightData data, final long hut, final PriorityClass c, final long now)
     {
-        return KpiReport.expectedLead(data.board.kpis().samples(), c, now, WEEK, districtFilter(data, hut), MIN_DISTRICT_SAMPLES);
+        return KpiReport.expectedLead(data.board.kpis().samples(), c, now, week(now), districtFilter(data, hut), MIN_DISTRICT_SAMPLES);
     }
 
     /** Huts in the same district as {@code hut}; null (colony-wide) when the hut has no district. */
@@ -240,7 +246,7 @@ public final class FreightViews
                 }
             }
         }
-        final List<TrafficMap.Line> traffic = TrafficMap.lines(data.ledger.entries(), now - WEEK,
+        final List<TrafficMap.Line> traffic = TrafficMap.lines(data.ledger.entries(), now - week(now),
             Math.min(FreightConfig.MAP_LINES.get(), DispatchViewPayload.MAX_MAP_LINES));
         final int busiest = traffic.isEmpty() ? 0 : traffic.get(0).stacks();
         final List<DispatchViewPayload.MapLine> lines = new ArrayList<>();

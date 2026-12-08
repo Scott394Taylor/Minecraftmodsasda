@@ -2,6 +2,7 @@ package com.aexm.colonyfreight.data;
 
 import com.aexm.colonyfreight.ColonyFreight;
 import com.aexm.colonyfreight.config.FreightConfig;
+import com.aexm.colonyfreight.dispatch.FreightClock;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -14,7 +15,8 @@ import java.util.Map;
 /**
  * Colony Freight's own save file, {@code <world>/data/colonyfreight.dat}, stored with the overworld.
  * <p>
- * Layout: {@code { "schema": <int>, "colonies": { "<dimension>|<colonyId>": ColonyFreightData } }}.
+ * Layout: {@code { "schema": <int>, "colonies": { "<dimension>|<colonyId>": ColonyFreightData }, "clock": long[] }}
+ * ("clock" since 0.6.2, {@link FreightClock#encode()}; older builds ignore it).
  * MineColonies' own NBT is never extended. Phase 1 changes only the ORDER of tokens in the Warehouse request
  * queue (and, if boostCritical is on, raises a Critical request's native priority the way MineColonies'
  * aging does), so deleting this file or removing the mod leaves a working colony with no items lost.
@@ -27,6 +29,8 @@ public final class FreightSavedData extends SavedData
     public static final int SCHEMA_VERSION = 1;
 
     private final Map<String, ColonyFreightData> colonies = new HashMap<>();
+    /** SP-3: the sun clock all of Colony Freight's days are counted on (key "clock"; older saves start a new one). */
+    private FreightClock clock = new FreightClock();
 
     public static final SavedData.Factory<FreightSavedData> FACTORY =
         new SavedData.Factory<>(FreightSavedData::new, FreightSavedData::load, null);
@@ -59,6 +63,11 @@ public final class FreightSavedData extends SavedData
         return colonies;
     }
 
+    public FreightClock clock()
+    {
+        return clock;
+    }
+
     private static int kpiCapacity()
     {
         return FreightConfig.loaded() ? FreightConfig.KPI_SAMPLES.get() : 2048;
@@ -68,6 +77,10 @@ public final class FreightSavedData extends SavedData
     {
         final FreightSavedData data = new FreightSavedData();
         final CompoundTag migrated = migrate(tag);
+        if (migrated.contains("clock"))
+        {
+            data.clock = FreightClock.decode(migrated.getLongArray("clock"));
+        }
         final CompoundTag colonies = migrated.getCompound("colonies");
         for (final String key : colonies.getAllKeys())
         {
@@ -105,6 +118,7 @@ public final class FreightSavedData extends SavedData
         final CompoundTag colonies = new CompoundTag();
         this.colonies.forEach((k, v) -> colonies.put(k, v.save()));
         tag.put("colonies", colonies);
+        tag.putLongArray("clock", clock.encode());
         return tag;
     }
 }

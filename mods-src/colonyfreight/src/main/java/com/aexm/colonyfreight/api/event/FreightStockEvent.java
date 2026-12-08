@@ -49,6 +49,10 @@ public abstract class FreightStockEvent extends Event
             return delta;
         }
 
+        /**
+         * The day the count ran on. Since 0.6.2 this is Colony Freight's day by the sun ({@code FreightClock}: a slept
+         * night counts as a day, the same days as the KPI panel); before, it was MineColonies' colony day.
+         */
         public int getColonyDay()
         {
             return colonyDay;

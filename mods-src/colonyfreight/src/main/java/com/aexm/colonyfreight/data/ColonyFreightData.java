@@ -58,7 +58,7 @@ public final class ColonyFreightData
     /** Recent cycle-count findings, newest last (bounded). */
     public final Deque<CountLine> countHistory = new ArrayDeque<>();
 
-    /** One cycle-count finding: colony day, item, unexplained change (negative = left without a courier task). */
+    /** One cycle-count finding: day (by the sun, {@code FreightClock}), item, unexplained change (negative = left without a courier task). */
     public record CountLine(int day, String item, int delta)
     {
     }

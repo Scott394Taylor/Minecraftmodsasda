@@ -152,7 +152,7 @@ public final class FreightConfig
             .defineInRange("shortHoldTicks", 1200, 0, 72000);
         STOCK_SCAN_TICKS = b.comment("How often Warehouse racks are read for the Stock page (fill, ABC classes, advice).")
             .defineInRange("stockScanTicks", 1200, 200, 72000);
-        DAILY_COUNT = b.comment("Count every Warehouse once per colony day and report items that left without a courier task.")
+        DAILY_COUNT = b.comment("Count every Warehouse once per day (days follow the sun: a slept night counts) and report items that left without a courier task.")
             .define("dailyCount", true);
         LEDGER_MAX_ENTRIES = b.comment("Movement ledger entries kept per colony.")
             .defineInRange("ledgerMaxEntries", 5000, 100, 100000);
