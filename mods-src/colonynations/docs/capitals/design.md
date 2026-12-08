@@ -1824,3 +1824,48 @@ Q-C6: Yes Q-C7: yes Q-C8: I will manually review in game".
 - **Q-C7**: "Envoy Hall" stays (the built default).
 - **Q-C8**: Scott reviews the 930 capital blueprints in game himself; the check lists in 15.8, 15.16, 15.18 and 15.23
   are his guide.
+
+### 15.25 AI capitals founded with their capital huts (0.101.0-capitals9, 2026-12-08)
+
+Scott asked on 2026-12-08: "I want first settlement of a faction to be its capital settlement, with all capital buildings
+spawning at level one upon generation and 3 level 3 residences. The capital should be where the faction leader lives and
+the faction leader should serve the highest government position in the townhall". This part builds the first sentence;
+the leader (a citizen of the capital who lives in the Palace and holds the council leader seat) is the next part.
+
+- **First settlement = capital**: already so. `Founding.found` makes a new AI faction around the settlement it founds
+  (`newNation`, `n.capital = s.id`); nothing changes there.
+- **The kit** (pure `capital/CapitalKit`, D-C84): when an AI faction's capital is built in the world
+  (`Materializer.start`, after the style pack is chosen), `CapitalKit.apply` adds to its building records what is
+  missing: residences below level 3 are raised (highest first) and new level-3 residences added until three stand at 3
+  or more, then each of the six capital huts (`CapitalHuts.HUTS`) it has no record of at level 1. The records go right
+  after the Town Hall and the residences, ahead of the template's other buildings, so the founding grid places them
+  first; what does not fit the initial claim is placed by `Construction` while a player is near, as any unplaced
+  record. Applies only to the capital of a standing AI faction, not to an outpost or a ruin, and only once (idempotent;
+  a capital that moves later gets no second kit). The abstract simulation never sees the kit before the town is built,
+  so the soaks are unchanged. Readings: "capital buildings" = the six capital huts (spec 08 section 6), not the 15 core
+  buildings (section 3, which AI factions already choose and build, design 7); AI factions only (a player builds their
+  own huts).
+- **Blueprints** (`CapitalKit.candidates`, game side `settlement/CapitalKitBlueprints`, also used by
+  `Construction.start`): the capital pack of the town's style pack: the shipped theme for Medieval Oak, Nordic Spruce
+  and Minecolonies Original, else the style pack's generated runtime pack (15.22) when it is registered, else the
+  Minecolonies Original theme (`GenPack.FALLBACK_THEME`); in each, the government's form of the hut when the packs have
+  one (`CapitalHuts.FORMS`), else the default form. Loaded as the temple is
+  (`StructurePacks.getBlueprintFuture(pack, path, true, provider)`).
+- **Runtime packs for AI capitals** (D-C85, replaces D-C77's "AI capitals keep the shipped themes"):
+  `CapitalGenService.wanted(state, content)` also lists AI capitals while the kit is on: a real one by its colony's
+  pack, one not built yet by the first pack `Materializer.packs` would build it in. A pack still being generated when
+  the capital is founded gives the fallback theme's huts (R-C74).
+- **Take-down net**: `CapitalHutKeeper.check` uses `CapitalHuts.standing(..., aiCapitals = true)`, so an AI capital
+  keeps its huts; placing and upgrading by players are unchanged (`check`, `standing` without the flag).
+- **Effects**: none for AI factions (R-C51 stands: `CapitalHutDay` skips AI factions). The huts stand, hire workers
+  through MineColonies' own hiring, and the Palace and Envoy Hall give beds.
+- Config `capitals.aiCapitalKit` (true). The GameTest server starts with the kit off (system property
+  `colonynations.aiCapitalKit=false` in `build.gradle`, read by `CapitalKit.DEFAULT_ON`) so other tests' founded towns
+  keep their template layouts (D-C86); `CapitalKit.testOn` is the GameTest hook.
+- Tests: pure `CapitalKitTest` (5); GameTest `CapitalKitGameTests#anAiCapitalIsFoundedWithItsCapitalHuts` (batch
+  `colonynations_capitalkit`, X 560000 Z 40000): a new AI faction's first settlement is its capital, its records hold the
+  six huts at level 1 and three level-3 residences, the huts that fit stand at level 1 from a Colony Nations capital pack
+  (the Palace among them), and 60 ticks later none was taken down.
+- In game for Scott: walk to a new AI faction's capital (a new world, or a town not yet built); the six capital huts and
+  three level-3 residences stand by the Town Hall, in the town's style where a capital pack exists for it.
+

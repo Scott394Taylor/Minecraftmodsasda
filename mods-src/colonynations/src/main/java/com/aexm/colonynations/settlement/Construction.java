@@ -237,8 +237,11 @@ public final class Construction
                     continue;
                 }
                 // Religion (spec 07 Phase 2a): a temple's blueprint comes from the temple packs (Materializer.templeBlueprint).
+                // Capitals (design 15.25): a capital hut's blueprint comes from the capital pack of the town's style.
+                final String hut = com.aexm.colonynations.capital.CapitalHuts.hutOfType(record.type);
                 w.future = com.aexm.colonynations.religion.Temples.TYPE.equals(record.type)
                     ? Materializer.templeBlueprint(content, service.state(), nation, w.level, level)
+                    : hut != null ? CapitalKitBlueprints.future(nation, s.stylePack != null ? s.stylePack : packs.get(0), hut, w.level, level)
                     : Materializer.resolve(packs, 0, base + w.level, level);
             }
             b.work.add(w);

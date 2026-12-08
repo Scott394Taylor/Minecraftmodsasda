@@ -214,6 +214,13 @@ Split into parts (D-C37, D-C44).
 - Q-C6 built: a capital an enemy took is the capital again when freed in the same war (D-C81). Q-C4, Q-C5, Q-C7 and
   Q-C8 answered with no code change (D-C82). Q-C1 to Q-C3 stay open.
 
+### After the roadmap: AI capitals with their huts and leader (0.101.0-capitals9, design 15.25)
+
+- Part 1 (this version): an AI faction's capital is founded with the six capital huts at level 1 and three level-3
+  residences (D-C84), its huts from its style's capital pack (D-C85).
+- Part 2 (next): the faction leader is a citizen of the capital who lives in the Palace and holds the council leader
+  seat in the Town Hall.
+
 ## Dependencies
 
 | On | For | Phase |

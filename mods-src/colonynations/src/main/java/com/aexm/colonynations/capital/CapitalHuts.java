@@ -278,6 +278,15 @@ public final class CapitalHuts
      */
     public static Refusal standing(final WorldState state, final boolean on, final String dimension, final int colonyId)
     {
+        return standing(state, on, dimension, colonyId, false);
+    }
+
+    /**
+     * {@link #standing}, and with {@code aiCapitals} an AI faction's capital may keep its huts too (design 15.25: the AI
+     * capital kit places them; the take-down net must leave them standing).
+     */
+    public static Refusal standing(final WorldState state, final boolean on, final String dimension, final int colonyId, final boolean aiCapitals)
+    {
         if (!on)
         {
             return Refusal.DISABLED;
@@ -288,7 +297,7 @@ public final class CapitalHuts
             return Refusal.NOT_SETTLEMENT;
         }
         final Nation n = state.nations.get(s.nation);
-        if (n == null || n.ended() || n.isAi())
+        if (n == null || n.ended() || n.isAi() && !aiCapitals)
         {
             return Refusal.NOT_MEMBER;
         }
