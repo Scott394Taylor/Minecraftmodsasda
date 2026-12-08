@@ -139,6 +139,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue CAPITAL_HUTS;
     public static final ModConfigSpec.BooleanValue CAPITAL_AI_KIT;
     public static final ModConfigSpec.BooleanValue CAPITAL_AI_LEADER;
+    public static final ModConfigSpec.BooleanValue CAPITAL_AI_LEADER_LOOK;
     public static final ModConfigSpec.IntValue CAPITAL_HUT_GRACE;
     public static final ModConfigSpec.BooleanValue CAPITAL_CORE;
     public static final ModConfigSpec.IntValue CAPITAL_SLOTS;
@@ -1072,6 +1073,9 @@ public final class NationsConfig
         CAPITAL_AI_LEADER = b.comment("Design 15.26 (Scott 2026-12-08): while the AI capital kit is on, one citizen of an AI faction's capital carries the",
                 "faction leader's name, lives in the Palace and holds the council's leader seat in the Town Hall. Off: AI capitals have no",
                 "leader citizen (a citizen already named stays as it is).").define("aiLeaderCitizen", true);
+        CAPITAL_AI_LEADER_LOOK = b.comment("Design 15.27 (Scott 2026-12-08): the AI faction leader citizen wears its own skin for its culture and",
+                "government (original art; dress from the government's historical society, design 15.27). Off: the leader seat's",
+                "stock MineColonies aristocrat look.").define("aiLeaderLook", true);
         CAPITAL_HUT_GRACE = b.comment("Phase 4 part 3 (design 15.12): with the Emerald Economy on, a player faction's capital huts charge their upkeep",
                 "as a due on the Treasury page; once the faction's upkeep due has been owed for more than this many days, its capital huts",
                 "work at a staffed share of 0 until it is paid (game balance).")

@@ -36,6 +36,13 @@
         "type": "string"
       },
       "minItems": 4
+    },
+    "leaderFemale": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The leaderFirst names that are women's names (capitals design 15.27); the others are men's."
     }
   },
   "required": [

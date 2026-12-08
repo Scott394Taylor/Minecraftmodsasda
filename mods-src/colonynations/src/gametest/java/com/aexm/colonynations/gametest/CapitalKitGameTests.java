@@ -5,6 +5,7 @@ import com.aexm.colonynations.capital.CapitalHuts;
 import com.aexm.colonynations.capital.CapitalKit;
 import com.aexm.colonynations.capital.CapitalRecord;
 import com.aexm.colonynations.capital.Capitals;
+import com.aexm.colonynations.capital.LeaderLook;
 import com.aexm.colonynations.core.CapitalLeaderKeeper;
 import com.aexm.colonynations.core.GovernmentService;
 import com.aexm.colonynations.council.CouncilSeatModule;
@@ -306,6 +307,31 @@ public final class CapitalKitGameTests
                     }
                     note("leader " + leader.getName() + " (citizen " + leader.getId() + ", born " + rec.leaderBornName + ") holds the leader seat and"
                         + " lives in the Palace");
+                    // Design 15.27: the leader's look and sex.
+                    final String look = LeaderLook.modelId(n.culture, n.government);
+                    final String model = leader.getJob() == null ? null : String.valueOf(leader.getJob().getModel());
+                    if (look == null || !look.equals(model))
+                    {
+                        fail("the leader seat's model is " + model + ", want the look " + look + " (" + n.culture + ", " + n.government + ")");
+                    }
+                    final Boolean female = CapitalLeaderKeeper.femaleLeader(svc.content(), n);
+                    boolean other = false;
+                    for (final ICitizenData c : colony.getCitizenManager().getCitizens())
+                    {
+                        other |= female != null && !c.isChild() && c.isFemale() == female;
+                    }
+                    if (other && leader.isFemale() != female)
+                    {
+                        fail("the leader " + leader.getName() + " is " + (leader.isFemale() ? "a woman" : "a man") + " though the town has an adult "
+                            + (female ? "woman" : "man"));
+                    }
+                    final String worn = leader.getEntity().map(e -> String.valueOf(e.getModelType())).orElse("not loaded");
+                    note("leader look " + look + ", job model " + model + ", entity model " + worn + ", name "
+                        + (female == null ? "of either sex" : female ? "a woman's" : "a man's") + ", leader " + (leader.isFemale() ? "a woman" : "a man"));
+                    if (leader.getEntity().isPresent() && !look.equals(worn))
+                    {
+                        fail("the loaded leader wears " + worn + ", want " + look);
+                    }
                     stage = Stage.DONE;
                     finish();
                     note("PASSED");

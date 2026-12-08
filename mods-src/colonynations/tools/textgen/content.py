@@ -64,38 +64,45 @@ CULTURES = {
         weight=0.9),
 }
 
-# Name lists: proper nouns (not translated); nationForms are translation keys.
+# Name lists: proper nouns (not translated); nationForms are translation keys. leaderFemale: the leaderFirst names
+# that are women's names (a game choice for these invented names), so the leader citizen's sex matches its name
+# (capitals design 15.27); every other leaderFirst name is a man's.
 NAMES = {
     "valeborn": dict(
         settlementPrefixes=["Ash", "Bram", "Wil", "Elder", "Thorn", "Hollow", "Mead", "Oak", "Briar", "Fen", "Glen", "Ald", "Hart", "Lark", "Wick", "Marl"],
         settlementSuffixes=["ford", "ton", "bury", "field", "wick", "dale", "stead", "worth", "ley", "mere"],
         nationForms=["colonynations.nationform.kingdom", "colonynations.nationform.duchy", "colonynations.nationform.realm"],
         leaderFirst=["Aldric", "Bertram", "Cecily", "Edwyn", "Rowena", "Godric", "Maud", "Osric", "Wynne", "Tobias", "Elinor", "Hugh"],
-        leaderLast=["Ashford", "Bramley", "Thornwick", "Halloway", "Meadows", "Oakridge", "Fenwick", "Larkin"]),
+        leaderLast=["Ashford", "Bramley", "Thornwick", "Halloway", "Meadows", "Oakridge", "Fenwick", "Larkin"],
+        leaderFemale=["Cecily", "Rowena", "Maud", "Wynne", "Elinor"]),
     "northfolk": dict(
         settlementPrefixes=["Frost", "Kald", "Ulf", "Rav", "Skar", "Hrim", "Bjorn", "Vind", "Isk", "Graf", "Thal", "Sval"],
         settlementSuffixes=["heim", "vik", "gard", "holm", "fjell", "by", "stad", "nes"],
         nationForms=["colonynations.nationform.jarldom", "colonynations.nationform.clanhold", "colonynations.nationform.kingdom"],
         leaderFirst=["Sigrun", "Halvard", "Ragna", "Eirik", "Ingrid", "Torvald", "Astrid", "Ulfar", "Brynja", "Ketil"],
-        leaderLast=["Frostborn", "Ironhand", "Ravensdottir", "Skarsson", "Wolfsbane", "Stormvald"]),
+        leaderLast=["Frostborn", "Ironhand", "Ravensdottir", "Skarsson", "Wolfsbane", "Stormvald"],
+        leaderFemale=["Sigrun", "Ragna", "Ingrid", "Astrid", "Brynja"]),
     "sunreach": dict(
         settlementPrefixes=["Qas", "Zah", "Mir", "Sal", "Kar", "Ash", "Tam", "Nur", "Dar", "Sef", "Ba", "Il"],
         settlementSuffixes=["ara", "im", "abad", "esh", "oun", "ir", "ah", "et"],
         nationForms=["colonynations.nationform.league", "colonynations.nationform.emirate", "colonynations.nationform.republic"],
         leaderFirst=["Samira", "Idris", "Layla", "Karim", "Nadia", "Tariq", "Zaina", "Rami", "Yasmin", "Omar"],
-        leaderLast=["al-Qasar", "ibn Salim", "Mirabi", "Darwen", "of the Seven Wells", "Kharif"]),
+        leaderLast=["al-Qasar", "ibn Salim", "Mirabi", "Darwen", "of the Seven Wells", "Kharif"],
+        leaderFemale=["Samira", "Layla", "Nadia", "Zaina", "Yasmin"]),
     "jadecourt": dict(
         settlementPrefixes=["Jin", "Lan", "Mei", "Shu", "Tao", "Yun", "Hua", "Lin", "Qing", "Ren", "Bai", "Xiu"],
         settlementSuffixes=["zhou", "an", "ling", "he", "shan", "tai", "men", "ping"],
         nationForms=["colonynations.nationform.court", "colonynations.nationform.dominion", "colonynations.nationform.realm"],
         leaderFirst=["Lian", "Wei", "Mei", "Jun", "Xiulan", "Hao", "Yue", "Shen", "Ying", "Bo"],
-        leaderLast=["of the Jade Gate", "Lantai", "Qingshan", "of the Nine Terraces", "Yunhe", "Baili"]),
+        leaderLast=["of the Jade Gate", "Lantai", "Qingshan", "of the Nine Terraces", "Yunhe", "Baili"],
+        leaderFemale=["Lian", "Mei", "Xiulan", "Yue", "Ying"]),
     "stonehold": dict(
         settlementPrefixes=["Karak", "Dun", "Grim", "Iron", "Khaz", "Brun", "Durn", "Thror", "Bar", "Gor", "Hald", "Rok"],
         settlementSuffixes=["hold", "delve", "mount", "gate", "deep", "crag", "forge", "barrow"],
         nationForms=["colonynations.nationform.hold", "colonynations.nationform.thanedom", "colonynations.nationform.league"],
         leaderFirst=["Brunhild", "Durgan", "Hilda", "Torin", "Gerda", "Balin", "Runa", "Thrain", "Ketra", "Morgrim"],
-        leaderLast=["Ironfoot", "Stonebrow", "Deepdelver", "Hammerfall", "Granitehand", "Coalbeard"]),
+        leaderLast=["Ironfoot", "Stonebrow", "Deepdelver", "Hammerfall", "Granitehand", "Coalbeard"],
+        leaderFemale=["Brunhild", "Hilda", "Gerda", "Runa", "Ketra"]),
 }
 
 NATION_FORMS = {

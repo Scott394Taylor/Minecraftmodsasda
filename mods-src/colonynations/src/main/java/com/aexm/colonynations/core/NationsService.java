@@ -120,6 +120,7 @@ public final class NationsService
         com.aexm.colonynations.capital.CapitalHuts.enabled = true;
         com.aexm.colonynations.capital.CapitalKit.enabled = true;
         com.aexm.colonynations.capital.LeaderCitizen.enabled = true;
+        com.aexm.colonynations.capital.LeaderLook.reset();
         com.aexm.colonynations.clergy.ClergyLook.reset();
         ServiceKeeper.clear();
         CitizenTradeService.clear();

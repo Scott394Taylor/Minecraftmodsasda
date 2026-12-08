@@ -1589,9 +1589,15 @@ paths:
   `CapitalKitGameTests`. Part 2 (0.102.0-capitals10 provisional, design 15.26, D-C87, D-C88, R-C76): pure `capital/LeaderCitizen`,
   server `core/CapitalLeaderKeeper` (every 200 ticks): one capital citizen renamed to `Nation.leaderName` (old name in
   `CapitalRecord.leaderBornName`), in the council leader seat and living in the Palace; config `capitals.aiLeaderCitizen`.
+  Merged as PR #124 (28c7d00, 0.102.0-capitals10). Leader skins (0.103.0-capitals11 provisional, design 15.27, D-C89..D-C91,
+  R-C77, R-C78): pure `capital/LeaderLook` (65 looks `colonynations:leader_<culture>_<government>`, published colony ->
+  look), `JobCouncillor#getModel` returns it for an AI capital's leader seat, client `ui/LeaderModelTypes` registers all
+  65 as MineColonies model types on `ModModelTypes.CUSTOM`'s player-shaped model; 520 skins (64 x 64, male/female x 4
+  tones) from `tools/art/gen_leader_skins.py` (CI `--check`); the keeper re-dresses a loaded leader; leader chosen by
+  its name's sex (`NameList.leaderFemale`); config `capitals.aiLeaderLook`.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
-- Expansion border (0.103.0-border provisional, Outposts thread, Scott 2026-12-08 05:19Z/05:20Z/05:40Z):
+- Expansion border (0.104.0-border provisional, Outposts thread, Scott 2026-12-08 05:19Z/05:20Z/05:40Z):
   `territory/ExpansionBorder` (pure). A new settlement must lie within min(5 x a holding's territory border radius
   (`TerritoryInputs.borderRadius`), 15 chunks) of one of the faction's standing settlements or outposts in that
   dimension; a new outpost within twice that (30 chunks) and still `outposts.maxDistanceChunks` 30 (Scott kept it).
