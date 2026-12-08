@@ -20,6 +20,7 @@ import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.settlement.SettlementTier;
 import com.aexm.colonynations.sim.EconomyRules;
 import com.aexm.colonynations.territory.CapitalPath;
+import com.aexm.colonynations.territory.ExpansionBorder;
 import com.aexm.colonynations.util.MathUtil;
 import com.aexm.colonynations.war.Wars;
 
@@ -327,7 +328,9 @@ public final class Outposts
         HUB_ITEM,
         FUNDS,
         /** Phase 5b (design 12.1, D-O22): the government's outpost form sets {@code allowsOutposts} false. */
-        FORM;
+        FORM,
+        /** Scott 2026-12-08 (docs/territory/expansion-border.md): outside the faction's outpost border (2 x expansion border). */
+        BORDER;
 
         public String id()
         {
@@ -499,7 +502,13 @@ public final class Outposts
         double distance = CapitalPath.INFINITY;
         boolean straight = false;
         boolean any = false;
-        final double reach = set.maxDistanceChunks() / Math.max(1e-3, world.minCost());
+        // Expansion border (docs/territory/expansion-border.md): while it is on and replaces the cap, the outpost border
+        // (2 x the expansion border) is the limit, so the parent search is pruned by the widest outpost border instead.
+        final ExpansionBorder.Settings border = ExpansionBorder.settings;
+        final boolean borderCap = border.enabled() && border.replacesOutpostDistance();
+        final double cap = borderCap ? ExpansionBorder.widestChunks(state, content, n, site.dimension(), ExpansionBorder.Kind.OUTPOST)
+            : set.maxDistanceChunks();
+        final double reach = cap / Math.max(1e-3, world.minCost());
         for (final Settlement s : full(state, n))
         {
             if (!site.dimension().equals(s.dimension))
@@ -530,9 +539,14 @@ public final class Outposts
         {
             f.add(Failure.NO_PARENT);
         }
-        else if (parent == null || distance > set.maxDistanceChunks() + 1e-9)
+        else if (borderCap ? parent == null : parent == null || distance > set.maxDistanceChunks() + 1e-9)
         {
             f.add(Failure.TOO_FAR);
+        }
+        // Expansion border: the site must lie inside the outpost border of one of the faction's holdings here.
+        if (!ExpansionBorder.allows(state, content, n, site.dimension(), site.x(), site.z(), ExpansionBorder.Kind.OUTPOST))
+        {
+            f.add(Failure.BORDER);
         }
         // Rule 3: straight distance to every other faction's settlement and outpost.
         for (final Settlement s : state.settlements.values())

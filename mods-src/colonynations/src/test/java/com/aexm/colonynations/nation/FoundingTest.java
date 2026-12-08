@@ -68,6 +68,10 @@ class FoundingTest
     {
         final Content c = TestContent.get();
         final Founding.Settings settings = new Founding.Settings(1.0, 3000, 4, 0.30, 0.10, 3500);
+        // joinDistance is the rule only while the expansion border (ExpansionBorderTest) is off.
+        com.aexm.colonynations.territory.ExpansionBorder.settings = com.aexm.colonynations.territory.ExpansionBorder.settings.withEnabled(false);
+        try
+        {
         for (final boolean expanding : new boolean[] {false, true})
         {
             final WorldState state = new WorldState();
@@ -100,6 +104,11 @@ class FoundingTest
             {
                 assertFalse(joined.id.startsWith("n_"), "4000 blocks > 3000 without goals: a new nation");
             }
+        }
+        }
+        finally
+        {
+            com.aexm.colonynations.territory.ExpansionBorder.settings = com.aexm.colonynations.territory.ExpansionBorder.Settings.defaults();
         }
     }
 }
