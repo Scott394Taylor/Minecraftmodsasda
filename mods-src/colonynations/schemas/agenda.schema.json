@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A leader agenda (spec 10 section 6.2; docs/overhaul/design.md 8.2 and 8.9): public (a goal's) or hidden (drawn per leader)",
+  "type": "object",
+  "properties": {
+    "kind": {"enum": ["public", "hidden"]},
+    "goal": {"type": "string"},
+    "traits": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0, "maximum": 100}},
+    "likes": {"type": "array", "items": {"type": "string", "pattern": "^(treaty:[a-z_]+|[a-z_]+)$"}},
+    "dislikes": {"type": "array", "items": {"type": "string", "pattern": "^(treaty:[a-z_]+|[a-z_]+)$"}}
+  },
+  "required": ["kind", "likes", "dislikes"],
+  "additionalProperties": false
+}

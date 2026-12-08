@@ -707,6 +707,120 @@ DIPLOMACY_LANG = {
 for _gid, _name in GRIEVANCE_NAMES.items():
     DIPLOMACY_LANG["colonynations.overhaul.grievance." + _gid] = _name
 
+# Phase 5 part 2 (design 8.2, 8.9): leader agendas (data agendas/). A public agenda belongs to one of 02's goals: goals
+# data weighs each goal by the governments' documented aims (Historical Basis section 14), and the agenda follows the
+# goal; the likes and dislikes are this project's game rules. Hidden agendas: drawn per leader with weight 1 plus the
+# leader traits' weights; game mechanics with no historical claim. Conditions: the vocabulary of
+# overhaul/diplomacy/Agendas.java ("treaty:<type>" = that treaty in force with them).
+AGENDAS = {
+    # public, one per goal
+    "civic_prestige": dict(kind="public", goal="civic_prestige", likes=["treaty:research_exchange", "reliable"], dislikes=["unreliable"]),
+    "faith_propagation": dict(kind="public", goal="faith_propagation", likes=["same_faith"], dislikes=["other_faith"]),
+    "hegemony": dict(kind="public", goal="hegemony", likes=["treaty:tribute_treaty", "treaty:vassal_treaty"], dislikes=["stronger"]),
+    "homeland_defense": dict(kind="public", goal="homeland_defense", likes=["treaty:non_aggression", "treaty:defensive_pact"], dislikes=["near"]),
+    "maritime_commerce": dict(kind="public", goal="maritime_commerce", likes=["treaty:trade_agreement", "trade_partner"], dislikes=["embargo"]),
+    "mineral_wealth": dict(kind="public", goal="mineral_wealth", likes=["trade_partner"], dislikes=["near", "embargo"]),
+    "monumental_legacy": dict(kind="public", goal="monumental_legacy", likes=["gift", "treaty:marriage_alliance"], dislikes=["at_war"]),
+    "provisioning_and_infrastructure": dict(kind="public", goal="provisioning_and_infrastructure",
+                                            likes=["treaty:open_borders", "trade_partner"], dislikes=["embargo"]),
+    "raiding_and_tribute": dict(kind="public", goal="raiding_and_tribute", likes=["treaty:tribute_treaty", "shared_enemy"], dislikes=["larger"]),
+    "self_sufficient_seclusion": dict(kind="public", goal="self_sufficient_seclusion", likes=[], dislikes=["many_treaties", "missionaries", "near"]),
+    "territorial_expansion": dict(kind="public", goal="territorial_expansion", likes=["weaker"], dislikes=["near", "larger"]),
+    # hidden, drawn per leader
+    "hoarder": dict(kind="hidden", traits={"greedy": 3}, likes=["gift", "trade_partner"], dislikes=["richer"]),
+    "fortifier": dict(kind="hidden", traits={"cautious": 3, "paranoid": 1}, likes=["treaty:non_aggression", "treaty:defensive_pact"],
+                      dislikes=["at_war"]),
+    "expansionist": dict(kind="hidden", traits={"ambitious": 3}, likes=["weaker"], dislikes=["larger"]),
+    "zealot": dict(kind="hidden", traits={"pious_leader": 3}, likes=["same_faith"], dislikes=["other_faith"]),
+    "honour_bound": dict(kind="hidden", traits={"honorable": 3}, likes=["reliable"], dislikes=["unreliable"]),
+    "warmonger": dict(kind="hidden", traits={"brave": 2, "cruel": 2}, likes=["at_war", "shared_enemy"], dislikes=["treaty:non_aggression"]),
+    "schemer": dict(kind="hidden", traits={"cunning": 3}, likes=["weaker"], dislikes=["embassy"]),
+    "sage": dict(kind="hidden", traits={"wise": 3}, likes=["treaty:research_exchange"], dislikes=["at_war"]),
+    "courtier": dict(kind="hidden", traits={"charismatic": 3, "generous": 2}, likes=["many_treaties", "delegation"], dislikes=["embargo"]),
+    "recluse": dict(kind="hidden", traits={"paranoid": 3}, likes=[], dislikes=["delegation", "embassy", "near"]),
+}
+
+AGENDA_NAMES = {
+    "civic_prestige": "Civic prestige", "faith_propagation": "Spreading the faith", "hegemony": "Hegemony",
+    "homeland_defense": "Defending the homeland", "maritime_commerce": "Maritime commerce", "mineral_wealth": "Mineral wealth",
+    "monumental_legacy": "A monumental legacy", "provisioning_and_infrastructure": "Provisions and roads",
+    "raiding_and_tribute": "Raiding and tribute", "self_sufficient_seclusion": "Seclusion", "territorial_expansion": "Expansion",
+    "hoarder": "Hoarder", "fortifier": "Fortifier", "expansionist": "Expansionist", "zealot": "Zealot", "honour_bound": "Honour-bound",
+    "warmonger": "Warmonger", "schemer": "Schemer", "sage": "Sage", "courtier": "Courtier", "recluse": "Recluse",
+}
+
+AGENDA_CONDITIONS = {
+    "treaty": "%1$s with them",
+    "embargo": "an embargo between you", "trade_partner": "trading with them", "gift": "a recent gift to them",
+    "at_war": "being at war with anyone", "shared_enemy": "fighting an enemy of theirs", "stronger": "being stronger than them",
+    "weaker": "being weaker than them", "richer": "being much richer than them", "larger": "holding more settlements than them",
+    "near": "settlements within 32 chunks of theirs", "same_faith": "sharing their faith", "other_faith": "holding another faith",
+    "missionaries": "missionaries in their settlements", "reliable": "a Reliability of 60 or more", "unreliable": "a Reliability below 40",
+    "many_treaties": "three or more treaties with anyone", "delegation": "delegations exchanged with them",
+    "embassy": "embassies exchanged with them",
+}
+
+_VIS_NAMES = ["None", "Contact", "Delegation", "Embassy", "Shared"]
+_VIS_SHOWS = [
+    "You have not met them.",
+    "You see their public agenda. Balance of Power estimates of them are within 40%. Their Reliability and grievances do not show.",
+    "You also see their Reliability and grievances. Estimates within 20%.",
+    "You also see their leader's hidden agenda. Estimates within 15%.",
+    "Allies: you see everything above. Estimates within 5%.",
+]
+for _i in range(5):
+    DIPLOMACY_LANG[f"colonynations.overhaul.visibility.level.{_i}"] = _VIS_NAMES[_i]
+    DIPLOMACY_LANG[f"colonynations.overhaul.visibility.shows.{_i}"] = _VIS_SHOWS[_i]
+DIPLOMACY_LANG.update({
+    # Visibility.Verdict
+    "colonynations.overhaul.visibility.ok": "Exchanged.",
+    "colonynations.overhaul.visibility.off": "Visibility levels are off in this world.",
+    "colonynations.overhaul.visibility.invalid": "There is no such faction.",
+    "colonynations.overhaul.visibility.unmet": "Your faction has not met them.",
+    "colonynations.overhaul.visibility.at_war": "You are at war with them: no delegation or embassy while it lasts.",
+    "colonynations.overhaul.visibility.denounced": "A denouncement between you is running: delegations and embassies were sent home.",
+    "colonynations.overhaul.visibility.already": "You have that exchange with them already.",
+    "colonynations.overhaul.visibility.no_delegation": "An embassy needs delegations exchanged first.",
+    "colonynations.overhaul.visibility.no_hall": "An embassy needs an Envoy Hall in your capital and in theirs.",
+    "colonynations.overhaul.visibility.refused": "They do not think well enough of you (a delegation needs their opinion of you at -20 or more, an embassy at 0 or more).",
+    "colonynations.overhaul.visibility.poor": "Not enough emeralds in the treasury.",
+    "colonynations.overhaul.log.delegation": "%1$s and %2$s exchanged delegations.",
+    "colonynations.overhaul.log.embassy": "%1$s and %2$s exchanged embassies.",
+    "colonynations.overhaul.agenda.cond.treaty": AGENDA_CONDITIONS["treaty"],
+    # leader page
+    _LEADER + "visibility": "Visibility: %1$s (%2$s of 4). %3$s",
+    _LEADER + "unseen": "Their Reliability and their grievance against you show from a delegation.",
+    _LEADER + "row_unseen": "%1$s: visibility %2$s; your grievance against them %3$s %4$s",
+    _LEADER + "delegation_offer": "Exchange delegations with %1$s: it costs you %2$s emeralds, and they accept if their opinion of you is -20 or more.",
+    _LEADER + "delegation_button": "Exchange delegations",
+    _LEADER + "embassy_offer": "Exchange embassies with %1$s: it costs you %2$s emeralds, needs an Envoy Hall in each capital, and they accept at opinion 0 or more.",
+    _LEADER + "embassy_button": "Exchange embassies",
+    _LEADER + "exchanged_delegation": "You exchanged delegations with %1$s.",
+    _LEADER + "exchanged_embassy": "You exchanged embassies with %1$s.",
+    _LEADER + "agenda_public": "Public agenda: %1$s. Their opinion of you from it: %2$s (0.5 a day, at most 15).",
+    _LEADER + "agenda_hidden": "Hidden agenda: %1$s. Their opinion of you from it: %2$s (0.5 a day, at most 15).",
+    _LEADER + "agenda_hidden_unknown": "Hidden agenda: unknown. An embassy reveals it, and an ally that knows it may tell you.",
+    _LEADER + "likes": "  Likes %1$s",
+    _LEADER + "likes_now": "  Likes %1$s: you do",
+    _LEADER + "dislikes": "  Dislikes %1$s",
+    _LEADER + "dislikes_now": "  Dislikes %1$s: you do",
+    # commands
+    "colonynations.command.overhaul.diplomacy_day_visibility": "  visibility: %1$s exchange(s) expelled, %2$s embassy(ies) closed, %3$s agenda(s) passed on by gossip; AI exchanges: %4$s; %5$s agenda modifier(s); Envoy Halls: %6$s",
+    "colonynations.command.overhaul.diplomacy_visibility": "%1$s and %2$s: visibility %3$s (%4$s), intelligence %5$s (rule %6$s); Envoy Hall: %7$s / %8$s; %1$s knows the hidden agenda: %9$s",
+    "colonynations.command.overhaul.diplomacy_exchange_bad": "Kind is delegation or embassy.",
+    "colonynations.command.overhaul.diplomacy_exchanged_delegation": "%1$s and %2$s exchanged delegations.",
+    "colonynations.command.overhaul.diplomacy_exchanged_embassy": "%1$s and %2$s exchanged embassies.",
+    "colonynations.command.overhaul.diplomacy_agendas_none": "%1$s has no agenda (a player's faction, or no goal).",
+    "colonynations.command.overhaul.diplomacy_agenda": "%1$s %2$s agenda %3$s: likes [%4$s], dislikes [%5$s]",
+    "colonynations.command.overhaul.diplomacy_agenda_toward": "  toward %1$s: %2$s, holding now: %3$s",
+})
+for _aid, _name in AGENDA_NAMES.items():
+    DIPLOMACY_LANG["colonynations.overhaul.agenda." + _aid] = _name
+    DIPLOMACY_LANG["colonynations.overhaul.agenda.modifier." + _aid] = "Agenda: " + _name
+for _cid, _text in AGENDA_CONDITIONS.items():
+    if _cid != "treaty":
+        DIPLOMACY_LANG["colonynations.overhaul.agenda.cond." + _cid] = _text
+
 
 def write(data, lang, write_json):
     write_json(os.path.join(data, "region_gen", "weights.json"), dict(type="weights", **WEIGHTS))
@@ -727,6 +841,9 @@ def write(data, lang, write_json):
     assert set(GRIEVANCE_RULES) == set(GRIEVANCE_NAMES)
     for gid, g in GRIEVANCE_RULES.items():
         write_json(os.path.join(data, "grievance_rules", gid + ".json"), g)
+    assert set(AGENDAS) == set(AGENDA_NAMES)
+    for aid, a in AGENDAS.items():
+        write_json(os.path.join(data, "agendas", aid + ".json"), a)
     lang.update(LANG)
     lang.update(DECREE_LANG)
     lang.update(DIPLOMACY_LANG)

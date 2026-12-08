@@ -39,6 +39,7 @@ FOLDERS = {
     "governor_offices": "governor_office",
     "decrees": "decree",
     "grievance_rules": "grievance_rule",
+    "agendas": "agenda",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -305,6 +306,40 @@ def grievance_checks(mod_dir, data, lang, need):
     need(friendship.get("system") == "friendship", "treaty declared_friendship: needs system friendship (DiplomacyRules.FRIENDSHIP)")
     for tid, t in data["treaties"].items():
         need(t.get("system") in (None, "friendship"), f"treaty {tid}: unknown system {t.get('system')}")
+
+
+def agenda_checks(mod_dir, data, lang, need):
+    """Spec 10 Phase 5 part 2 (docs/overhaul/design.md 8.2 and 8.9): exactly one public agenda per goal (02), hidden
+    agendas weighted only by known leader traits, every condition one the code knows (overhaul/diplomacy/Agendas.java,
+    or treaty:<a treaty>), and every agenda and condition with a lang name and an opinion-modifier name."""
+    src = open(os.path.join(mod_dir, "src", "main", "java", "com", "aexm", "colonynations", "overhaul", "diplomacy",
+                            "Agendas.java"), encoding="utf-8").read()
+    names = dict(re.findall(r'public static final String ([A-Z_]+) = "([a-z_:]+)";', src))
+    listed = re.search(r"CONDITIONS = List\.of\(([^)]*)\)", src)
+    need(listed is not None, "Agendas.java: CONDITIONS list not found")
+    known = {names[c.strip()] for c in listed.group(1).replace("\n", " ").split(",") if c.strip() in names} if listed else set()
+    agendas = data.get("agendas", {})
+    goals = set(data.get("goals", {}))
+    public = [a for a in agendas.values() if a.get("kind") == "public"]
+    need(sorted(a.get("goal") for a in public) == sorted(goals),
+         f"agendas: one public agenda per goal; goals {sorted(goals)}, public agendas for {sorted(a.get('goal') for a in public)}")
+    for aid, a in agendas.items():
+        need(f"colonynations.overhaul.agenda.{aid}" in lang, f"agenda {aid}: no lang name")
+        need(f"colonynations.overhaul.agenda.modifier.{aid}" in lang, f"agenda {aid}: no opinion-modifier name")
+        need(a.get("likes") or a.get("dislikes"), f"agenda {aid}: no condition")
+        if a.get("kind") == "hidden":
+            need(not a.get("goal"), f"agenda {aid}: a hidden agenda belongs to no goal")
+            for t in a.get("traits", {}):
+                need(t in data["leader_traits"], f"agenda {aid}: unknown leader trait {t}")
+        else:
+            need(not a.get("traits"), f"agenda {aid}: a public agenda has no trait weights")
+        for c in a.get("likes", []) + a.get("dislikes", []):
+            if c.startswith("treaty:"):
+                need(c[len("treaty:"):] in data["treaties"], f"agenda {aid}: unknown treaty in {c}")
+            else:
+                need(c in known, f"agenda {aid}: unknown condition {c} (known: {sorted(known)})")
+                need(f"colonynations.overhaul.agenda.cond.{c}" in lang, f"agenda condition {c}: no lang text")
+    need("colonynations.overhaul.agenda.cond.treaty" in lang, "agenda condition treaty: no lang text")
 
 
 def decree_checks(mod_dir, data, lang, need):
@@ -1161,6 +1196,7 @@ def main(mod_dir):
     governor_checks(mod_dir, data, lang, need)
     decree_checks(mod_dir, data, lang, need)
     grievance_checks(mod_dir, data, lang, need)
+    agenda_checks(mod_dir, data, lang, need)
     strategy_checks(mod_dir, data, lang, need)
     outpost_checks(data, lang, need)
     wall_style_checks(mod_dir, data, lang, need)

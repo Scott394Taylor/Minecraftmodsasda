@@ -1,0 +1,11 @@
+{
+  "kind": "public",
+  "goal": "raiding_and_tribute",
+  "likes": [
+    "treaty:tribute_treaty",
+    "shared_enemy"
+  ],
+  "dislikes": [
+    "larger"
+  ]
+}

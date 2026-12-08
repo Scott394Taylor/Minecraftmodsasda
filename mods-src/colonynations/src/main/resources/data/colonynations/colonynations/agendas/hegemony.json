@@ -1,0 +1,11 @@
+{
+  "kind": "public",
+  "goal": "hegemony",
+  "likes": [
+    "treaty:tribute_treaty",
+    "treaty:vassal_treaty"
+  ],
+  "dislikes": [
+    "stronger"
+  ]
+}

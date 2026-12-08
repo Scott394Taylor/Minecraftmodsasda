@@ -119,6 +119,50 @@ public final class OverhaulApi
             .DiplomacyRules.friends(state, svc.content(), aId, bId, state.day)).orElse(false);
     }
 
+    /**
+     * Phase 5 part 2 (design 8.1, 8.9): the visibility level between two factions, the same both ways: 0 none (never met),
+     * 1 contact, 2 delegation, 3 embassy, 4 shared (an alliance, defensive pact or vassal treaty), or -1 while visibility
+     * is off (then everything shows).
+     */
+    public static int visibility(final String aId, final String bId)
+    {
+        final com.aexm.colonynations.persist.WorldState state = state();
+        if (state == null || !com.aexm.colonynations.overhaul.diplomacy.Visibility.settings.visibility())
+        {
+            return -1;
+        }
+        return com.aexm.colonynations.overhaul.diplomacy.Visibility.level(state, aId, bId, state.day);
+    }
+
+    /**
+     * Phase 5 part 2 (design 8.2): an AI leader's agendas as ids of {@code agendas/}, public first; the hidden one only
+     * when {@code observerId}'s faction knows it (null observer: never). Empty for a player's faction or while agendas
+     * are off.
+     */
+    public static java.util.List<String> agendas(final String factionId, final String observerId)
+    {
+        final com.aexm.colonynations.persist.WorldState state = state();
+        if (state == null || !com.aexm.colonynations.overhaul.diplomacy.Visibility.settings.agendas())
+        {
+            return java.util.List.of();
+        }
+        return com.aexm.colonynations.core.NationsService.current().map(svc -> {
+            final com.aexm.colonynations.nation.Nation n = state.nation(factionId);
+            final java.util.List<String> out = new java.util.ArrayList<>();
+            final com.aexm.colonynations.data.AgendaDef p = com.aexm.colonynations.overhaul.diplomacy.Agendas.publicOf(svc.content(), n);
+            if (p != null)
+            {
+                out.add(p.id);
+            }
+            final com.aexm.colonynations.data.AgendaDef h = com.aexm.colonynations.overhaul.diplomacy.Agendas.hiddenOf(svc.content(), n);
+            if (h != null && com.aexm.colonynations.overhaul.diplomacy.Agendas.knows(state, observerId, factionId, state.day))
+            {
+                out.add(h.id);
+            }
+            return (java.util.List<String>) out;
+        }).orElse(java.util.List.of());
+    }
+
     private static RegionInfo info(final String dimension, final RegionRecord r)
     {
         return new RegionInfo(dimension, r.id, r.name, r.province, r.island, r.siteX, r.siteZ, r.climate, r.settlement, RegionService.owner(r),

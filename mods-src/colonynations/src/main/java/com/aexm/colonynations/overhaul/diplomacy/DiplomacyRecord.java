@@ -21,6 +21,14 @@ public final class DiplomacyRecord
     public Map<String, Long> lastDenounced = new LinkedHashMap<>();
     /** Last Colony Nations day a declared friendship ran between a pair ({@code Relation.key}): "held in the last 30 days". */
     public Map<String, Long> friendships = new LinkedHashMap<>();
+    /** Part 2 (design 8.1, 8.9): delegations exchanged, by {@code Relation.key}, to the Colony Nations day of the exchange. */
+    public Map<String, Long> delegations = new LinkedHashMap<>();
+    /** Part 2: embassies exchanged, by {@code Relation.key}, to the Colony Nations day of the exchange. */
+    public Map<String, Long> embassies = new LinkedHashMap<>();
+    /** Part 2: the factions whose capital has an Envoy Hall (08), as the server last counted them. */
+    public List<String> envoyHalls = new ArrayList<>();
+    /** Part 2 (design 8.1): "observer&gt;target" to the target leader's seed whose hidden agenda the observer knows. */
+    public Map<String, Long> revealed = new LinkedHashMap<>();
     /** The last overhaul day whose daily run ran (-1: never). */
     public long day = -1;
     /** Grievances added since the server last posted them as events (memory only, not saved). */
@@ -51,6 +59,14 @@ public final class DiplomacyRecord
         lastDenounced.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
         if (friendships == null) friendships = new LinkedHashMap<>();
         friendships.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        if (delegations == null) delegations = new LinkedHashMap<>();
+        delegations.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getKey().contains("|"));
+        if (embassies == null) embassies = new LinkedHashMap<>();
+        embassies.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getKey().contains("|"));
+        if (envoyHalls == null) envoyHalls = new ArrayList<>();
+        envoyHalls.removeIf(java.util.Objects::isNull);
+        if (revealed == null) revealed = new LinkedHashMap<>();
+        revealed.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getKey().contains(">"));
         if (day < -1) day = -1;
         if (added == null) added = new ArrayList<>();
         if (breaks == null) breaks = new LinkedHashMap<>();

@@ -1,0 +1,11 @@
+{
+  "kind": "public",
+  "goal": "territorial_expansion",
+  "likes": [
+    "weaker"
+  ],
+  "dislikes": [
+    "near",
+    "larger"
+  ]
+}

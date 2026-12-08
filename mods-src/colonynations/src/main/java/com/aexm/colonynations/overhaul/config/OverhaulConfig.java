@@ -74,6 +74,12 @@ public final class OverhaulConfig
     public static final ModConfigSpec.IntValue EARLY_BREAK_DAYS;
     public static final ModConfigSpec.IntValue DENOUNCE_DAYS;
     public static final ModConfigSpec.BooleanValue AI_DENOUNCES;
+    public static final ModConfigSpec.BooleanValue VISIBILITY;
+    public static final ModConfigSpec.BooleanValue AGENDAS;
+    public static final ModConfigSpec.DoubleValue DELEGATION_COST;
+    public static final ModConfigSpec.DoubleValue EMBASSY_COST;
+    public static final ModConfigSpec.DoubleValue GOSSIP_CHANCE;
+    public static final ModConfigSpec.BooleanValue AI_EXCHANGES;
     /**
      * GameTest servers set this to false (build.gradle): Reliability, grievances, friendship and denouncement then stay off
      * for the other modules' tests; {@code DiplomacyGameTests} of the overhaul turns them on itself.
@@ -261,6 +267,25 @@ public final class OverhaulConfig
         AI_DENOUNCES = b.comment("AI factions denounce: one holding a grievance of 40 or more (at most every 60 days per faction), and",
                 "one about to go to war without a casus belli, which then waits 10 days so its war is no surprise.")
             .define("aiDenounces", true);
+        VISIBILITY = b.comment("Visibility (design 8.1, 8.9): per pair of factions none, contact (met), delegation, embassy (each capital",
+                "has an Envoy Hall) or shared (an alliance, defensive pact or vassal treaty). It sets Balance of Power's intelligence band",
+                "(contact 40%, delegation 20%, embassy 15%, shared 5%; treaties and spies can still raise it), what the leader page",
+                "shows, and whether a hidden agenda is known. A denouncement or a war sends delegations and embassies home.",
+                "Off: Balance of Power's own rule (met = 20%) and the page shows everything; exchanges stay saved.")
+            .define("visibility", true);
+        AGENDAS = b.comment("Leader agendas (design 8.2, 8.9): each AI leader has a public agenda (from its faction's goal) and a hidden",
+                "one (drawn by its traits). A leader likes or dislikes a faction by what it does (0.5 a day, at most 15 per agenda),",
+                "shown as opinion modifiers. Off: the agenda modifiers are taken away.")
+            .define("agendas", true);
+        DELEGATION_COST = b.comment("Emeralds a delegation costs the faction that asks (a player's faction: a due on its Treasury page).")
+            .defineInRange("delegationCost", 5.0, 0.0, 10000.0);
+        EMBASSY_COST = b.comment("Emeralds an embassy costs the faction that asks (a player's faction: a due on its Treasury page).")
+            .defineInRange("embassyCost", 15.0, 0.0, 10000.0);
+        GOSSIP_CHANCE = b.comment("Daily chance a faction that knows a leader's hidden agenda tells each of its allies.")
+            .defineInRange("gossipChance", 0.05, 0.0, 1.0);
+        AI_EXCHANGES = b.comment("AI factions exchange delegations and embassies among themselves (one exchange every 10 days at most).",
+                "A player's faction is never asked: the player asks on the leader page.")
+            .define("aiExchanges", true);
         b.pop();
         b.pop();
         SPEC = b.build();
@@ -422,6 +447,24 @@ public final class OverhaulConfig
         }
         return new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.Settings(on && RELIABILITY.get(), on && GRIEVANCES.get(),
             on && FRIENDSHIP.get(), EARLY_BREAK_DAYS.get(), DENOUNCE_DAYS.get(), AI_DENOUNCES.get());
+    }
+
+    /**
+     * Phase 5 part 2 (design 8.1, 8.2, 8.9), read each tick into {@code Visibility.settings}. Like {@link #diplomacySettings}:
+     * the master switch only; off on a GameTest server unless a test sets them.
+     */
+    public static com.aexm.colonynations.overhaul.diplomacy.Visibility.Settings visibilitySettings()
+    {
+        final boolean on = enabled() && !"false".equals(System.getProperty(DIPLOMACY_PROPERTY));
+        final com.aexm.colonynations.overhaul.diplomacy.Visibility.Settings d =
+            com.aexm.colonynations.overhaul.diplomacy.Visibility.Settings.defaults();
+        if (!loaded())
+        {
+            return new com.aexm.colonynations.overhaul.diplomacy.Visibility.Settings(on && d.visibility(), on && d.agendas(),
+                d.delegationCost(), d.embassyCost(), d.gossipChance(), d.aiExchanges());
+        }
+        return new com.aexm.colonynations.overhaul.diplomacy.Visibility.Settings(on && VISIBILITY.get(), on && AGENDAS.get(),
+            DELEGATION_COST.get(), EMBASSY_COST.get(), GOSSIP_CHANCE.get(), AI_EXCHANGES.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */
