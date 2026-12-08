@@ -5,6 +5,7 @@ import com.aexm.colonynations.ledger.book.Chapter;
 import com.aexm.colonynations.ledger.book.LinkId;
 import com.aexm.colonynations.ledger.track.Alert;
 import com.aexm.colonynations.ledger.track.Chronicle;
+import com.aexm.colonynations.ledger.track.LedgerClock;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -27,7 +28,8 @@ import java.util.Map;
  * nothing but that memory and the "book given" marks.
  * <p>
  * Phase 4 adds, under keys that start with {@value #WORLD} (never a UUID): the Ledger clock (server ticks counted while
- * the server ticks, so a paused game freezes every Ledger timer and a reload resumes it exactly, audit fix S09-2) and the
+ * the server ticks, so a paused game freezes every Ledger timer and a reload resumes it exactly, audit fix S09-2; since
+ * Phase 6 part 3 a forward jump of the time of day, such as a slept night, counts in full, Q-L1 and D-L51) and the
  * world's Chronicle; and to each player's entry (version 2) the alerts and muted chapters.
  */
 public final class LedgerSavedData extends SavedData
@@ -40,6 +42,9 @@ public final class LedgerSavedData extends SavedData
     private final Map<String, LedgerMemory> players = new HashMap<>();
     private final Chronicle chronicle = new Chronicle();
     private long ticks;
+    /** The overworld's time of day at the last tick (not saved: the first tick after a start moves the clock by one). */
+    private long lastDayTime = -1;
+    private int sinceDirty;
 
     /** The Ledger clock: server ticks since the world first had a Ledger. */
     public long ticks()
@@ -47,12 +52,21 @@ public final class LedgerSavedData extends SavedData
         return ticks;
     }
 
-    /** One server tick passed (marks the file dirty only every 200 ticks; the save at quit catches the rest). */
-    public void tick()
+    /**
+     * One server tick passed: the clock moves by {@link LedgerClock#step} (one, or the whole forward jump of the time of
+     * day after a slept night; Q-L1, D-L51). Marks the file dirty every 200 ticks and after a jump; the save at quit
+     * catches the rest.
+     *
+     * @param dayTime the overworld's time of day now
+     */
+    public void tick(final long dayTime)
     {
-        ticks++;
-        if (ticks % 200 == 0)
+        final long step = LedgerClock.step(lastDayTime, dayTime);
+        lastDayTime = dayTime;
+        ticks += step;
+        if (++sinceDirty >= 200 || step > 1)
         {
+            sinceDirty = 0;
             setDirty();
         }
     }

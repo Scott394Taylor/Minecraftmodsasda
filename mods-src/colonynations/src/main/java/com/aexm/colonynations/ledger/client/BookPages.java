@@ -2,6 +2,7 @@ package com.aexm.colonynations.ledger.client;
 
 import com.aexm.colonynations.ledger.api.LedgerBlock;
 import com.aexm.colonynations.ledger.api.PageSnapshot;
+import com.aexm.colonynations.ledger.book.BookAccess;
 import com.aexm.colonynations.ledger.book.BookLayout;
 import com.aexm.colonynations.ledger.book.Chapter;
 import com.aexm.colonynations.ledger.book.HutAction;
@@ -167,9 +168,32 @@ final class BookPages
                 LedgerClientConfig.setToasts(!toasts);
                 book.refresh();
             }));
+        // Phase 6 part 2 (spec 5.3): text size and the colourblind-safe palette.
+        final BookAccess.TextSize size = LedgerClientConfig.textSize();
+        rows.add(new Row(Component.translatable("colonynations.ledger.settings.text_size",
+            Component.translatable("colonynations.ledger.settings.text_size." + size.name().toLowerCase(java.util.Locale.ROOT))),
+            Component.translatable("colonynations.ledger.button.change"), () -> {
+                LedgerClientConfig.setTextSize(size.next());
+                book.refresh();
+            }));
+        final BookAccess.Palette palette = LedgerClientConfig.palette();
+        rows.add(new Row(Component.translatable("colonynations.ledger.settings.palette",
+            Component.translatable("colonynations.ledger.settings.palette." + palette.name().toLowerCase(java.util.Locale.ROOT))),
+            Component.translatable("colonynations.ledger.button.change"), () -> {
+                LedgerClientConfig.setPalette(palette.next());
+                book.refresh();
+            }));
+        rows.add(Row.text(Component.literal(BookAccess.mark(BookAccess.GOOD)).append(Component.translatable("colonynations.ledger.settings.sample_good"))
+            .withStyle(st -> st.withColor(palette.good()))));
+        rows.add(Row.text(Component.literal(BookAccess.mark(BookAccess.WARN)).append(Component.translatable("colonynations.ledger.settings.sample_warn"))
+            .withStyle(st -> st.withColor(palette.warn()))));
         rows.add(Row.text(Component.translatable("colonynations.ledger.settings.pause",
             Component.translatable(book.pauses() ? "colonynations.ledger.on" : "colonynations.ledger.off_word"))));
         rows.add(Row.text(Component.translatable("colonynations.ledger.settings.keys", Component.keybind("key.colonynations.panel"))));
+        rows.add(Row.text(Component.translatable("colonynations.ledger.settings.keys_rows")));
+        // Phase 6 part 3: World Settings, every module's world options (served and saved by the server, D-L6).
+        final LinkId world = new LinkId(Chapter.SETTINGS, "world", "");
+        rows.add(new Row(Component.translatable("colonynations.ledger.world.title"), Component.literal(">"), () -> book.open(world)));
         // Phase 4: muting alerts per chapter is kept with the world, so its page comes from the server.
         final LinkId alerts = new LinkId(Chapter.SETTINGS, "alerts", "");
         rows.add(new Row(Component.translatable("colonynations.ledger.alerts.settings_title"), Component.literal(">"), () -> book.open(alerts)));
@@ -203,8 +227,11 @@ final class BookPages
             final Component text = switch (b.style())
             {
                 case LedgerBlock.HEADER -> b.text().copy().withStyle(ChatFormatting.BOLD);
-                case LedgerBlock.GOOD -> b.text().copy().withStyle(ChatFormatting.DARK_GREEN);
-                case LedgerBlock.WARN -> b.text().copy().withStyle(ChatFormatting.DARK_RED);
+                // Phase 6 part 2 (spec 5.2 "never color alone", 5.3): a text mark first, then the palette's colour.
+                case LedgerBlock.GOOD -> Component.literal(BookAccess.mark(BookAccess.GOOD)).append(b.text())
+                    .withStyle(st -> st.withColor(LedgerClientConfig.palette().good()));
+                case LedgerBlock.WARN -> Component.literal(BookAccess.mark(BookAccess.WARN)).append(b.text())
+                    .withStyle(st -> st.withColor(LedgerClientConfig.palette().warn()));
                 case LedgerBlock.MUTED -> b.text().copy().withStyle(ChatFormatting.DARK_GRAY);
                 default -> b.text();
             };

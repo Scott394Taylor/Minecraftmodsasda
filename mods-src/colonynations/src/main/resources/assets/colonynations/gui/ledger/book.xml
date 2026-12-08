@@ -16,8 +16,8 @@
     </list>
 
     <!-- Phase 5 part 2: search the index (Enter or the button opens index/search/<words>, design section 20). -->
-    <input id="find" pos="25 207" size="118 12" maxlength="32"/>
-    <button id="findgo" pos="146 205" size="39 15" label="$(colonynations.ledger.index.find)" textscale="0.6" color="black"
+    <input id="find" tooltip="$(colonynations.ledger.tip.find)" pos="25 207" size="118 12" maxlength="32"/>
+    <button id="findgo" tooltip="$(colonynations.ledger.tip.find)" pos="146 205" size="39 15" label="$(colonynations.ledger.index.find)" textscale="0.6" color="black"
             source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
 
     <!-- ===== right page: the open page ===== -->
@@ -30,8 +30,8 @@
                     source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
         </box>
     </list>
-    <button id="back" pos="193 222" size="18 10" source="minecolonies:textures/gui/builderhut/turn_page_left.png"/>
-    <button id="contents" pos="249 219" size="48 15" label="$(colonynations.ledger.contents)" textscale="0.6" color="black"
+    <button id="back" tooltip="$(colonynations.ledger.tip.back)" pos="193 222" size="18 10" source="minecolonies:textures/gui/builderhut/turn_page_left.png"/>
+    <button id="contents" tooltip="$(colonynations.ledger.tip.contents)" pos="249 219" size="48 15" label="$(colonynations.ledger.contents)" textscale="0.6" color="black"
             source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
-    <button id="fwd" pos="335 222" size="18 10" source="minecolonies:textures/gui/builderhut/turn_page_right.png"/>
+    <button id="fwd" tooltip="$(colonynations.ledger.tip.fwd)" pos="335 222" size="18 10" source="minecolonies:textures/gui/builderhut/turn_page_right.png"/>
 </window>

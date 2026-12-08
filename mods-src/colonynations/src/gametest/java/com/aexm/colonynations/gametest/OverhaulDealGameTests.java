@@ -193,10 +193,10 @@ public final class OverhaulDealGameTests
             check(links(page(svc, state, Chapter.DIPLOMACY, "leader", A, ""), DealPage.link(A)), "the leader page does not link the deal page");
             final PageSnapshot overview = page(svc, state, Chapter.DIPLOMACY, DealPage.PAGE, A, "");
             check(has(overview, ".header") && links(overview, DealPage.link(A, treaty)), "the deal page: " + keys(overview));
-            check(has(overview, ".line_full") || has(overview, ".line_hint") || has(overview, ".line_hidden"), "no willingness line: " + keys(overview));
+            check(willingLine(overview), "no willingness line: " + keys(overview));
             final String detailEntity = A + "." + treaty;
             PageSnapshot detail = page(svc, state, Chapter.DIPLOMACY, DealPage.PAGE, detailEntity, "");
-            check(has(detail, ".willing") && hasAction(detail, "propose_" + treaty + "_0") && hasAction(detail, "propose_" + treaty + "_10"),
+            check(willingLine(detail) && hasAction(detail, "propose_" + treaty + "_0") && hasAction(detail, "propose_" + treaty + "_10"),
                 "the detail page: " + keys(detail) + " actions " + actions(detail));
             // "Send" with 10 emeralds: an envoy carrying 10.
             detail = page(svc, state, Chapter.DIPLOMACY, DealPage.PAGE, detailEntity, "propose_" + treaty + "_10");
@@ -343,6 +343,12 @@ public final class OverhaulDealGameTests
             final LedgerApi.PageDef page = LedgerApi.page(link);
             check(page != null, "page " + pageId + " is not registered");
             return page.provider().build(new LedgerContext(null, UUID, svc, state, state.nation(P), state.day, link, action));
+        }
+
+        /** The willingness line: "line_full", "line_hint" or "line_hidden" (DealPage.willingLine), with "willing" as its label. */
+        private static boolean willingLine(final PageSnapshot snap)
+        {
+            return has(snap, ".line_full") || has(snap, ".line_hint") || has(snap, ".line_hidden");
         }
 
         private static boolean has(final PageSnapshot snap, final String suffix)

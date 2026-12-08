@@ -604,14 +604,18 @@ Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book a
   again, muting War hides it; closing the book marks Diplomacy; the markers survive a save and reload.
 - With it Phase 5 is complete.
 
-## 22. As built: Phase 6 part 1, server budgets, the UX test plan and the leader page link (0.130.0-ledger6a, provisional)
+## 22. As built: Phase 6 part 1, server budgets, the UX test plan and the leader page link (0.130.0-ledger6a)
 
 - **Server budgets measured** (design 8): GameTest `LedgerPerfGameTests.ledgerPagesMeetTheServerBudgets` puts a player
   faction that has met 40 AI factions of 3 settlements each into the save, then builds every registered page without an
   entity, 5 factions' overview and settlements pages, all 26 index letters and two broad searches, once to warm up and
   once measured. Each page must arrive under 32 KB (`PageSnapshot.MAX_BYTES`; a larger one is trimmed and the test
   reports which) and build in under 50 ms times the runner's speed factor (half the spec's 100 ms for opening the
-  book). Measured on CI: MEASURED_LINE.
+  book). Measured on CI (PR 157, run 48112598877, runner
+  calibration 2,099 us against the 2,900 us reference, limits x 1.00): 104 pages built in 40.34 ms in all; the slowest
+  was the Diplomacy cover (all 40 factions listed) at 3.015 ms, also the largest at 21,723 bytes (66% of the 32 KB
+  limit); no page was trimmed. Both budgets hold with room at this size; a world where the player knows about 60
+  factions (a straight-line estimate from 40: about 540 bytes each) would bring the Diplomacy cover near 32 KB, where the server trims it and says so (R-L27).
 - **Client budgets** (open under 100 ms, under 5 ms of Ledger work per frame) cannot be measured on the CI server, which
   draws nothing: they are in-game checks on Scott's PC (R-L26).
 - **UX test plan** (spec deliverable 7): `docs/ledger/ux-test-plan.md`, seven scripted tasks with paths, pass criteria,
@@ -620,3 +624,95 @@ Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book a
   (`diplomacy/leader/<faction id>`, spec 10, module overhaul) when that page is registered (`LedgerApi.page`), as
   "Leader, reliability and grievances".
 
+## 23. As built: Phase 6 part 2, accessibility and the pseudo-locale (0.132.0-ledger6b, provisional)
+
+Spec 09 section 5.3 asks for a colourblind-safe palette, a text size option, every interactive element reachable by
+keyboard and tooltips on every icon; section 5.2 for colour never alone; Rule 7 and deliverable 6 for a pseudo-locale
+for overflow tests. The pure rules are in `ledger/book/BookAccess` (`BookAccessTest`, 5 tests); the rest is the client.
+
+- **Text size** (client option `ledger.textSize`, Settings row "Text size"): SMALL 0.6, NORMAL 0.7 (the size of every
+  earlier version), LARGE 0.85, LARGEST 1.0. A row's text pane is 20 pixels high and a line is 9 pixels times the scale,
+  so 3 lines fit a row at the two smaller sizes and 2 at the larger ones (`TextSize.linesPerRow`); `WindowLedger.fit`
+  splits a longer text into more rows at that size, as it did at 0.7. The page title and breadcrumb keep their sizes.
+- **Colours with marks** (client option `ledger.palette`, Settings row "Colours"): every good line starts with "+ " and
+  every warning with "! " whatever the palette (D-L46), then takes the palette's colour: STANDARD Minecraft's dark green
+  and dark red, as before; COLORBLIND blue #0072B2 and vermillion #D55E00 from Okabe and Ito's Color Universal Design
+  palette (the values as published in the colorblindr R package's `palette_OkabeIto`, which cites Okabe and Ito,
+  "Color Universal Design"). The Settings page shows a sample line of each. Other states already carry words (the
+  contents' "N new", the status lines, alert priorities on Today), and the ribbon dot has its "(N new)" hover.
+- **Keyboard** (D-L47): every action of the book can be reached without the mouse. Up and Down choose the next row
+  with a button on the open page (rows without one are skipped, `BookAccess.step`); the chosen row starts with "> "
+  and is scrolled into view (`BookAccess.scrollTo`); Enter presses its button. Page Up and Page Down scroll the page.
+  Tab moves to the search box and Tab again back to the page; in the box, Enter searches and Escape leaves it (BlockUI's
+  own Escape rule clears the focus first, then a second Escape closes the book). Left and Right step chapters, Home
+  opens the contents, Backspace or Alt+Left goes back, Alt+Right forward, as before. The Settings page lists the keys.
+  The contents list of the two-page spread is not walked by Up and Down: the same chapters are one Left or Right away.
+- **Tooltips**: the back, forward, contents and search controls in both layouts carry `tooltip="$(key)"` (BlockUI
+  `Pane` parses `tooltip` as multiline translated text, `Pane.java` at tag v1.21.1-1.0.212; the pack's BlockUI file is
+  CurseForge 7541336, whose exact tag is not recorded: UNVERIFIED that it matches), naming the action and its key. The
+  ribbons already show their chapter's title on hover (Phase 1); row buttons are words, not icons.
+- **Labels that do not fit shrink** (D-L48): a row button's label (36 pixels at scale 0.7) and the Contents and Find
+  buttons' labels are drawn smaller when the font says they are wider than the button less 2 pixels each side, down to
+  scale 0.45 (`BookAccess.labelScale`, `MIN_LABEL_SCALE`), so a longer translation stays inside its button.
+- **Pseudo-locale** (deliverable 6, D-L49): `tools/l10n/ledger_text.py pseudo <dir>` writes a resource pack (pack format
+  34, Java Edition 1.21 to 1.21.1) whose `assets/colonynations/lang/en_us.json` holds every Colony Nations string
+  pseudo-localized: letters swapped for accented look-alikes, placeholders and colour codes kept, the text in brackets
+  and padded to 200% of its length up to 10 characters and 140% above. Minecraft reads lang files from every pack in
+  order and a later key replaces an earlier one (`ClientLanguage.loadFrom`, NeoForge 1.21.1 patch), so with the pack
+  enabled above the mods the game stays in English and shows the pseudo text. CI builds the pack on every run.
+- **Overflow check** (deliverable 9): `tools/l10n/ledger_text.py check`, a CI step, estimates the width of the book's
+  one-line texts (the XML button labels, the Ledger's own row-button labels, chapter titles with their numerals, the
+  breadcrumb) in English and pseudo text against their room and the label shrinking above. It fails when an English
+  text of the Ledger's own does not fit; pseudo overflows and other modules' labels are reported. The glyph widths are
+  estimates written from memory of Minecraft's default font, not read from it (UNVERIFIED, R-L28); the in-game check
+  with the pseudo pack is what counts. Results at this version are in `ux-test-plan.md` ("Accessibility and
+  localization checks").
+
+## 24. As built: Phase 6 part 3, World Settings (0.134.0-ledger6c, provisional)
+
+Spec 09's Settings chapter holds "World Settings (every module's world options, editable in game)"; D-L6 and ground
+truth section 8 planned how. Built in `ledger/pages/WorldSettingsPages` (server pages, module `world_settings`) and the
+pure `ledger/book/SettingSteps` (`SettingStepsTest`, 3 tests); GameTest `LedgerWorldSettingsGameTests`.
+
+- **Pages.** The Settings cover links "World settings" (`settings/world`): one row per SERVER config file of Colony
+  Nations that FML has loaded (`colonynations-server.toml` with every faction module, `colonynations-ledger-server.toml`,
+  `colonynations-overhaul-server.toml`; collected from `ModConfigEvent` Loading, Reloading and Unloading on the mod bus),
+  each saying whether this world uses its own copy, has one waiting for the next load, or shares the instance's file.
+  A file's page (`settings/world/<file>`) lists its sections with their number of options; a section's page
+  (`settings/world/<file>.<section>`) lists each option as "name: value (default d, from a to b)", marked "changed" when
+  it differs from the default and "after reload" when its spec says a restart is needed, then the first 220 characters
+  of its config comment (English: the comments are the config file's own, not lang keys).
+- **Buttons.** A true/false option has "Switch"; a choice "Next" (the next value the spec allows, wrapping round); a
+  number "+s" and, on the next row, "-s", where s is 1, 2 or 5 times a power of ten close to a fiftieth of the range (a
+  whole number at least 1; an open range steps by about a tenth of the value), kept inside the range
+  (`SettingSteps.step`, `move`); a changed option also has "Default". Lists and text are shown, with "edit it in the
+  file". The server re-checks every change with the spec's own validator (`ValueSpec.test`).
+- **Who.** Only the owner of a single-player world or an operator (permission level 2) gets buttons; anyone else sees
+  the values and a line saying so, and a forged action changes nothing (D-L50).
+- **Saving for this world only (D-L6).** The value is set in memory at once (`ConfigValue.set`, which writes no file
+  and, for an option without a restart flag, is what `get()` returns from then on). Then: if the file in use is already
+  this world's copy (`<world>/serverconfig/<file>`), `ModConfigSpec.save()` writes it as NeoForge does; otherwise the
+  whole config as it now stands is written to this world's copy with the TOML writer FML itself uses
+  (`new TomlWriter().write(config, path, WritingMode.REPLACE_ATOMIC)`, `ConfigTracker.writeConfig`, FML 4.0 source),
+  and the shared file in the game's `config/` folder is left alone, so other worlds keep their settings. FML loads the
+  copy from the next world load on (`ConfigTracker.resolveBasePath`, ground truth 8); until then the change already
+  works in memory. The page's status line says which happened; the server log names the file, option, old and new
+  value and who changed it. A file that cannot be written leaves the change in memory until the world closes and says
+  so.
+- **Test.** `LedgerWorldSettingsGameTests.ledgerWorldSettingsSaveForThisWorldOnly` walks World settings, the Realm
+  Ledger file and its section, presses "+50" on `chronicleDays` (120 -> 170, in memory at once), finds this world's copy
+  written with the new value and the shared file unchanged, presses "-50", then checks that a reader who may not edit
+  sees no buttons and that a forged action changes nothing; it deletes the copy afterwards.
+- **Q-L1 answered: the Ledger clock counts a slept night (D-L51).** Scott answered Q-L1 on 2026-12-08 at 17:35 UTC:
+  "Yes, a slept night is a day". Colony Nations' realm day already follows the sun (`dayTime / 24000`,
+  `core/NationsService.advanceClock`), so the Ledger's dates needed no change. Its own clock, which times alerts and
+  "unread since", counted server ticks only, so an alert meant to last one realm day outlived a slept night. Now each
+  server tick moves it by `LedgerClock.step(last, now)` of the overworld's time of day: 1 for a normal tick, the whole
+  forward jump when the time of day jumps (sleeping sets it to the next multiple of 24,000,
+  `ServerLevel.java.patch` lines 36-37 in NeoForge 21.1, through `EventHooks.onSleepFinished`; or `/time add`), and
+  still 1 when it stands still (daylight cycle off) or goes back (`/time set` earlier), so the clock never runs
+  backwards and a paused game still freezes it (S09-2). The time of day last seen is not saved: the first tick after a
+  start moves the clock by 1. Alerts expire and trackers are sent every 20 server ticks (`MinecraftServer.getTickCount`),
+  no longer every 20 Ledger ticks, because the clock can now jump past a multiple of 20. Tests: `LedgerClockTest` (3)
+  and step 3b of `LedgerTrackingGameTests.ledgerAlertsExpireSurviveReloadAndFreeze` (a jump of 11,458 moves the clock by
+  11,458, a step back by 1; driven through `LedgerSavedData.tick` so the world's time is not changed for other tests).

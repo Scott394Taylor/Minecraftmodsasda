@@ -1732,7 +1732,20 @@ paths:
   Phase 5 complete. Merged as PR #156 (0.128.0).
 - Ledger Phase 6 part 1 (0.130.0-ledger6a, provisional; design 22, R-L26): GameTest `LedgerPerfGameTests` (40 met
   factions; every page < 32 KB and < 50 ms x runner factor), `docs/ledger/ux-test-plan.md` (U1-U7 with GameTests and
-  results), Diplomacy faction page links spec 10's `diplomacy/leader/<id>` when registered.
+  results), Diplomacy faction page links spec 10's `diplomacy/leader/<id>` when registered. Merged as PR #157 (8461ea8).
+- Ledger Phase 6 part 2 (0.132.0-ledger6b, provisional; design 23, D-L46..D-L49, R-L28, R-L29): pure
+  `ledger/book/BookAccess` (`TextSize` 0.6/0.7/0.85/1.0 with `linesPerRow`, `Palette` STANDARD or Okabe-Ito
+  #0072B2/#D55E00, `mark` "+ "/"! ", `step`, `scrollTo`, `labelScale` floor 0.45; `BookAccessTest` 5); client options
+  `ledger.textSize`, `ledger.palette` (Settings rows); `WindowLedger` Up/Down/Enter rows ("> " marker), Page Up/Down,
+  Tab to the search box; XML `tooltip` on back/fwd/contents/find; `tools/l10n/ledger_text.py` (`pseudo <dir>` resource
+  pack over en_us.json, `check` overflow estimate, a CI step; UNVERIFIED glyph widths). Results in `ux-test-plan.md`.
+- Ledger Phase 6 part 3 (0.134.0-ledger6c, provisional; design 24, D-L50, D-L51, R-L30): `ledger/pages/WorldSettingsPages`
+  (`settings/world`; every SERVER config of colonynations captured from ModConfigEvent; owner or op only; `ConfigValue.set`
+  in memory, then `ModConfigSpec.save()` if `<world>/serverconfig/<file>` is in use, else TomlWriter REPLACE_ATOMIC to that
+  copy; the shared `config/` file is never written), pure `ledger/book/SettingSteps` (`SettingStepsTest` 3), GameTest
+  `LedgerWorldSettingsGameTests`. Scott's Q-L1 answer (2026-12-08, slept night = a day): pure `ledger/track/LedgerClock.step`
+  moves the Ledger clock by the time of day's forward jump (`LedgerClockTest` 3); alerts expire every 20 server ticks.
+  `docs/ledger/completion-report.md` maps spec 09's acceptance criteria. Next: Scott's in-game checks.
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
@@ -1925,7 +1938,7 @@ paths:
   `DiplomacyService.testVisibility`. Leader page: level line, exchange buttons, "not seen" below Delegation, agenda
   rows. Commands `diplomacy visibility|exchange|agendas`; API `OverhaulApi.visibility`, `agendas`. `OverhaulVisibilityTest`
   (10); GameTest `OverhaulVisibilityGameTests` (batch `colonynations_ovisibility`, X 920000). D-V89..D-V98, R-V63..R-V66.
-- Spec 10 Phase 5 part 2b (0.132.0-overhaul14 provisional; overhaul design 8.10): promises. Pure `overhaul/diplomacy/Promises`
+- Spec 10 Phase 5 part 2b (0.133.0-overhaul14; overhaul design 8.10): promises. Pure `overhaul/diplomacy/Promises`
   + saved `Promise` (`DiplomacyRecord.promises`, `requests`, `asked`): kinds border (no new settlement/outpost within 32
   chunks of the asker's border: 03's map via `Pressure.owners`, else settlements within 32 x 16 + radius), missionaries
   (07's missions recalled, none sent), outpost (named outpost given up within 20 days). AI answers at once (grudge 40,
@@ -1937,7 +1950,7 @@ paths:
   hook `DiplomacyService.testPromises`. Leader page rows and actions `ask_<kind>`, `promise_yes`, `promise_no`; commands
   `diplomacy promise|answer|promises`; `OverhaulApi.promises`. D-V99..D-V105, R-V67..R-V70. `OverhaulPromisesTest` (9),
   GameTest `OverhaulPromiseGameTests` (batch `colonynations_opromise`, X 930000).
-- Spec 10 Phase 5 part 3a (provisional version; overhaul design 8.11): the deal screen. Pure `overhaul/diplomacy/Deals`:
+- Spec 10 Phase 5 part 3a (0.135.0-overhaul15; overhaul design 8.11): the deal screen. Pure `overhaul/diplomacy/Deals`:
   U' = U (01's `Diplomacy.evaluate`, already with part 1's terms and the agenda opinions) + emeralds x v (config
   `emeraldUtility` 0.25, D-V106: from 01's gift rule, the valuation table has no utility scale); W = clamp(50 + 2.5 U',
   0, 100); terms TERMS, RELATION (agenda share 0.25 taken out), AGENDA, SECRET, NEEDS, RISK, BAR, RELIABILITY,
@@ -1953,7 +1966,7 @@ paths:
   `[overhaul.diplomacy]` `deals`, `emeraldUtility`, `maxPayment`, `aiPayments`, `counterDays`; hook
   `DiplomacyService.testDeals`. D-V106..D-V111, R-V71..R-V73 (R-V9 resolved). `OverhaulDealsTest` (7), GameTest
   `OverhaulDealGameTests` (batch `colonynations_odeal`, X 940000).
-- Spec 10 corrected spec (overhaul design 0.1; version on merge): Scott replaced spec 10 on 2026-12-08 17:36Z. The module
+- Spec 10 corrected spec (0.136.0-overhaul16; overhaul design 0.1): Scott replaced spec 10 on 2026-12-08 17:36Z. The module
   is exempt from Rule 1 (no Historical Basis citations or `UNVERIFIED` history labels, no presentation limits; adults-only
   romance stays). Removed: `docs/overhaul/historical-basis.md` (government file section 22 withdrawn), decree
   `sources`/`status`/`gameCost` and their notes, governor `departure`/`sources` and notes, the validator's Rule 1 checks,
