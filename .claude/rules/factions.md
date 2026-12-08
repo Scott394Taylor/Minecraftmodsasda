@@ -2007,7 +2007,7 @@ paths:
   the smaller; changes via `drain()`, posted by overhaul server `DiplomacyService.postMerged`, which hands REAL colonies
   over with `OrderService.handOver`), `day` every 30 days. Command `diplomacy confederate <a> <b> [now]`.
   `OverhaulConfederationTest` (8).
-- Spec 10 Phase 5 part 3d (0.142.0-overhaul20 provisional; overhaul design 8.15, D-V125..D-V127, R-V81, R-V82; Scott
+- Spec 10 Phase 5 part 3d (0.143.0-overhaul20 provisional; overhaul design 8.15, D-V125..D-V127, R-V81, R-V82; Scott
   answered Q-V8 "Yes, let my faction absorb them", 2026-12-08): `Confederation.check(state, content, player, ai, day)`
   -> `checkPlayer` (no kin rule, the AI's standing toward the player, `refuse.player_off`/`player_standing`; people of
   a player's real colonies through hook `Confederation.livePeople`); `merge` into a player's faction calls `own`: real

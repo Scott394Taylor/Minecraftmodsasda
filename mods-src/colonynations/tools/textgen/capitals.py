@@ -46,6 +46,7 @@ CAUSES = {
     "transferred": "capital status moved here",
     "admin": "set by an admin",
     "liberated": "freed in the same war, the capital again",
+    "merged": "its faction merged into another",
 }
 
 BANDS = {"low": "low", "normal": "normal", "high": "high", "severe": "severe"}

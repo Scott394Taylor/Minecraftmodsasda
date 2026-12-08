@@ -286,6 +286,8 @@ public final class Confederation
     public static int merge(final WorldState state, final Nation larger, final Nation smaller, final long day, final int ledgerCap)
     {
         final List<Factions.Change> changes = new ArrayList<>();
+        // 08's capital record notes a merger, not a capture (Capitals thread, PR 172): before the settlements move.
+        com.aexm.colonynations.capital.Capitals.merged(state, smaller, larger, day);
         for (final Treaty t : state.treaties)
         {
             if (!Treaties.running(t, day) || !t.involves(smaller.id))

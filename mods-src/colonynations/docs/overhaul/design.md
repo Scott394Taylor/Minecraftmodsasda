@@ -1706,7 +1706,7 @@ Part 2 is two parts (D-V89): 2a is visibility (8.1) and agendas (8.2); 2b is pro
   rule, a lord absorbing its vassal, the merger moving settlements, treasury, captives and treaties and ending the
   smaller, the 30-day AI check, the fixed roll, off is neutral). No GameTest (R-V79).
 
-### 8.15 As built (Phase 5 part 3d, 0.142.0-overhaul20 provisional): a player's faction absorbs an AI faction
+### 8.15 As built (Phase 5 part 3d, 0.143.0-overhaul20 provisional): a player's faction absorbs an AI faction
 
 Scott answered Q-V8 on 2026-12-08 (decision card, 20:44Z): "Yes, let my faction absorb them". D-V122 is replaced.
 
@@ -1733,6 +1733,9 @@ Scott answered Q-V8 on 2026-12-08 (decision card, 20:44Z): "Yes, let my faction 
   (`Confederation.settle`, `DiplomacyService.settleAbsorbed`, which runs whatever the switches say). A town that is
   razed or leaves the player's faction first leaves the list. The AI-to-AI merger now also uses `OutpostFates.handOver`
   for a real outpost (agreed with the Outposts thread).
+- **Capital record**: both mergers first call 08's `Capitals.merged(state, smaller, larger, day)` (Capitals PR 172), so
+  the smaller faction's capital record notes a merger, not a captured capital: no loss, no `CapitalLostEvent`, no
+  capture news; 08's leader keeper releases the old leader citizen.
 - **Leader page** (D-V127): toward an AI faction the reader's faction is allied with, or lord of: "Absorb <name>" with
   its towns and people, "Absorb" asks, then a warning that it cannot be undone and "Absorb <name> now". Only the
   Sovereign may press it (members see a line saying so); a refusal shows its reason. The page then shows the result

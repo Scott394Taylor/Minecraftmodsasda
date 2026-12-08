@@ -317,6 +317,26 @@ class CapitalsTest
     }
 
     @Test
+    void aMergerIsNotACapture()
+    {
+        final WorldState st = new WorldState();
+        final Nation small = faction(st, "cns", NationKind.AI, "monarchy");
+        final Nation big = faction(st, "cnl", NationKind.AI, "monarchy");
+        final Settlement a = town(st, small, "cna", 0, 0, SettlementTier.TOWN, 20, 100);
+        small.capital = a.id;
+        assertFalse(Capitals.wasMerged(Capitals.ensure(st, small, 5)));
+        assertTrue(Capitals.merged(st, small, big, 7), "spec 10 confederation notes the merger");
+        a.nation = big.id; // its settlements move to the larger faction
+        assertEquals(new Capitals.Loss(Capitals.CAPTURED, "cnl"), Capitals.lossOf(st, small, "cna"), "read alone it looks captured");
+        final CapitalRecord r = Capitals.record(st, small.id);
+        assertTrue(Capitals.wasMerged(r), "so ending the faction skips the loss");
+        assertEquals("cnl", r.last().by);
+        assertFalse(Capitals.isLoss(Capitals.MERGED), "a merger shocks nobody");
+        assertTrue(Capitals.CAUSES.contains(Capitals.MERGED));
+        assertFalse(Capitals.merged(st, faction(st, "cnx", NationKind.AI, "monarchy"), big, 7), "no record, nothing noted");
+    }
+
+    @Test
     void lossCausesAndTheCapturedLeader()
     {
         final WorldState st = new WorldState();

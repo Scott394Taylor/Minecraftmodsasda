@@ -54,6 +54,7 @@
   "colonynations.capital.cause.founded": "founded",
   "colonynations.capital.cause.left": "its owner left the faction",
   "colonynations.capital.cause.liberated": "freed in the same war, the capital again",
+  "colonynations.capital.cause.merged": "its faction merged into another",
   "colonynations.capital.cause.selected": "chosen by the Sovereign",
   "colonynations.capital.cause.transferred": "capital status moved here",
   "colonynations.capital.festival.button": "Hold festival",
