@@ -507,6 +507,12 @@ public final class RegionService
 
     // ------------------------------------------------------------------------------------------- queries and hooks
 
+    /** The dimension's store and generator, or null (package: the border service's purchases). */
+    static Dim dimOf(final String dimension)
+    {
+        return DIMS.get(dimension);
+    }
+
     /** The dimension's store, or null when nothing is generated there this session. */
     public static RegionStore store(final String dimension)
     {

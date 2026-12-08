@@ -132,7 +132,7 @@ CATEGORIES = {
     "bribe": "bribes", "compensation": "compensation", "outpost": "outposts", "upkeep": "upkeep",
     "construction": "construction", "companies": "hired companies", "janissaries": "Janissaries", "arrears": "arrears",
     "attrition": "attrition", "written_off": "written off", "plunder": "plunder", "admin": "admin", "other": "other",
-    "religion": "religion",
+    "religion": "religion", "land": "land bought",
 }
 
 

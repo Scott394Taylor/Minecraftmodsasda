@@ -19,7 +19,9 @@ import java.util.List;
  *       (the fallback).</li>
  *   <li>{@code names}: neutral name parts, {@code kind} "region" or "province", {@code first} and {@code second}.</li>
  *   <li>{@code culture} (Phase 2 part 2, design 2.2): the culture sources, thresholds and growth score weights, and
- *       {@code ruleResources}, the resource value R of each terrain rule ({@code fallbackResource} for others). One file.
+ *       {@code ruleResources}, the resource value R of each terrain rule ({@code fallbackResource} for others); and
+ *       (Phase 2 part 3, design 2.3) the prices of bought chunks and when an AI faction buys ({@code buy*}, {@code aiBuy*}).
+ *       One file.
  *       Not part of the generator's signature: changing it never changes regions.</li>
  * </ul>
  * All values are game balance (design 1.1), not historical claims.
@@ -69,6 +71,14 @@ public final class RegionGenDef
     public double wConcave = 0.8;
     public int concaveFrom = 3;
     public int concaveSpan = 5;
+    // buying chunks (defaults: design 2.3)
+    public double buyBase = 2;
+    public double buyDistanceScale = 4;
+    public double buyOwnedScale = 400;
+    public int buyRadius = 6;
+    public double aiBuyScore = 0.5;
+    public double aiBuyFundsShare = 0.1;
+    public int aiBuysPerDay = 1;
 
     public void repair()
     {
@@ -114,6 +124,12 @@ public final class RegionGenDef
         thresholdScale = thresholdScale > 0 ? thresholdScale : 200;
         distanceScale = distanceScale > 0 ? distanceScale : 16;
         concaveSpan = Math.max(1, concaveSpan);
+        buyBase = Double.isFinite(buyBase) ? Math.max(0, buyBase) : 2;
+        buyDistanceScale = buyDistanceScale > 0 ? buyDistanceScale : 4;
+        buyOwnedScale = buyOwnedScale > 0 ? buyOwnedScale : 400;
+        buyRadius = Math.max(0, Math.min(32, buyRadius));
+        aiBuyFundsShare = clamp(aiBuyFundsShare);
+        aiBuysPerDay = Math.max(0, Math.min(64, aiBuysPerDay));
     }
 
     private static double clamp(final double v)
@@ -148,6 +164,20 @@ public final class RegionGenDef
             }
         }
         return com.aexm.colonynations.overhaul.border.Culture.Params.defaults();
+    }
+
+    /** The culture file's purchase values (design 2.3), or the defaults when there is none. */
+    public static com.aexm.colonynations.overhaul.border.Purchase.Params purchase(final Collection<RegionGenDef> defs)
+    {
+        for (final RegionGenDef d : defs)
+        {
+            if ("culture".equals(d.type))
+            {
+                return new com.aexm.colonynations.overhaul.border.Purchase.Params(d.buyBase, d.buyDistanceScale, d.buyOwnedScale,
+                    d.buyRadius, d.aiBuyScore, d.aiBuyFundsShare, d.aiBuysPerDay);
+            }
+        }
+        return com.aexm.colonynations.overhaul.border.Purchase.Params.defaults();
     }
 
     public static BiomeProfiles profiles(final Collection<RegionGenDef> defs)

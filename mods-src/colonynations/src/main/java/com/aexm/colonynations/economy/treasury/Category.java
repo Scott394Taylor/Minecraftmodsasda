@@ -53,7 +53,9 @@ public enum Category
     ADMIN,
     OTHER,
     /** Tithes, alms, zakat, temple dues and offerings (spec 07 Religion Phase 2b). Saved by id, so it sits after OTHER. */
-    RELIGION;
+    RELIGION,
+    /** Chunks bought next to a settlement's border (spec 10 design 2.3). Saved by id, so it sits after RELIGION. */
+    LAND;
 
     public String id()
     {

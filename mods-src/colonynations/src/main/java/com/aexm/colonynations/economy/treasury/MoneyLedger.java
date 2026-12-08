@@ -156,6 +156,24 @@ public final class MoneyLedger
     }
 
     /**
+     * For emeralds a player paid out of the world (items outside the money supply M), so the drift stays 0. A player's
+     * faction paid {@code amount} in emerald items to nobody (spec 10's chunk purchase, design 2.3): the items
+     * are outside the money supply, so it is logged as money in and used up under {@code category} ({@link #passThrough},
+     * the supply's drift stays 0) and shown as money out in the faction's own books, as {@code Dues.settle} does for a due
+     * to the world.
+     */
+    public static void playerSpent(final WorldState state, final String faction, final double amount, final Category category, final long day,
+                                   final String note)
+    {
+        final double amt = MathUtil.round2(amount);
+        if (amt > 0 && faction != null && category != null)
+        {
+            passThrough(state, amt, category, category, day, note);
+            record(state).book(faction).row(day).out.merge(category.id(), amt, Double::sum);
+        }
+    }
+
+    /**
      * Money already taken out of balances that no longer exist (the purses and payroll of a settlement that is gone):
      * booked as destroyed under ATTRITION so the identity still holds.
      */

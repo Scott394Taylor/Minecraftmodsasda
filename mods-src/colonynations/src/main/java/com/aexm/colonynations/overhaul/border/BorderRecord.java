@@ -30,6 +30,8 @@ public final class BorderRecord
     public double points;
     /** Chunks acquired by culture so far (n of design 2.2; bought chunks are not counted). */
     public int acquired;
+    /** Chunks bought (design 2.3; counted in the price's N, not in n). */
+    public int bought;
     /** Culture of the days when the region had no neutral chunk next to the border (design 2.2 "Region limit"). */
     public double surplus;
     /** Culture of the last day it was counted, and that day (-1: never). */
@@ -95,6 +97,7 @@ public final class BorderRecord
         if (!Double.isFinite(surplus) || surplus < 0) surplus = 0;
         if (!Double.isFinite(lastCulture)) lastCulture = 0;
         if (acquired < 0) acquired = 0;
+        if (bought < 0) bought = 0;
         inside = null;
         outside = null;
     }

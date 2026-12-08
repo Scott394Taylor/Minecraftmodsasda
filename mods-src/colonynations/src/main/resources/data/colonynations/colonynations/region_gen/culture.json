@@ -30,5 +30,12 @@
   "distanceScale": 16.0,
   "wConcave": 0.8,
   "concaveFrom": 3,
-  "concaveSpan": 5
+  "concaveSpan": 5,
+  "buyBase": 2.0,
+  "buyDistanceScale": 4.0,
+  "buyOwnedScale": 400.0,
+  "buyRadius": 6,
+  "aiBuyScore": 0.5,
+  "aiBuyFundsShare": 0.1,
+  "aiBuysPerDay": 1
 }
