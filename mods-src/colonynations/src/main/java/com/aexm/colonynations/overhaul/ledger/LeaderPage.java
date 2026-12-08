@@ -18,6 +18,8 @@ import com.aexm.colonynations.overhaul.diplomacy.Reliability;
 import com.aexm.colonynations.overhaul.diplomacy.Agendas;
 import com.aexm.colonynations.overhaul.diplomacy.Confederation;
 import com.aexm.colonynations.overhaul.diplomacy.Pacts;
+import com.aexm.colonynations.overhaul.order.MinorEnvoys;
+import com.aexm.colonynations.overhaul.order.MinorRecord;
 import com.aexm.colonynations.overhaul.diplomacy.Promise;
 import com.aexm.colonynations.overhaul.diplomacy.Promises;
 import com.aexm.colonynations.overhaul.diplomacy.Visibility;
@@ -60,6 +62,8 @@ public final class LeaderPage
     private static final String HELP_CAPITAL = "help_capital_";
     private static final String ABSORB = "absorb";
     private static final String ABSORB_CONFIRM = "absorb_confirm";
+    private static final String ENVOY = "envoy_send";
+    private static final String LEVY = "envoy_levy";
 
     private LeaderPage()
     {
@@ -84,7 +88,8 @@ public final class LeaderPage
         final List<LedgerBlock> out = new ArrayList<>();
         final Component title = Component.translatable(KEY + "title");
         if (!DiplomacyRules.settings.any() && !Visibility.settings.any() && !Promises.settings.any()
-            && !com.aexm.colonynations.overhaul.diplomacy.Deals.settings.any() && !Pacts.settings.any() && !absorbing())
+            && !com.aexm.colonynations.overhaul.diplomacy.Deals.settings.any() && !Pacts.settings.any() && !absorbing()
+            && !MinorEnvoys.settings.enabled())
         {
             out.add(LedgerBlock.styled(Component.translatable(KEY + "off"), LedgerBlock.MUTED));
             return new PageSnapshot(title, out);
@@ -185,6 +190,22 @@ public final class LeaderPage
                 status = refused == null ? Component.translatable(KEY + "help_asked", target.name == null ? target.id : target.name)
                     : Component.translatable(refused);
             }
+            else if (ENVOY.equals(c.action()))
+            {
+                // Phase 6 part 2 (design 9.6): one envoy token placed with this minor faction.
+                final MinorEnvoys.Verdict v = MinorEnvoys.send(state, own.id, other.id, day);
+                c.service().markDirty();
+                status = v == MinorEnvoys.Verdict.OK ? Component.translatable(KEY + "envoy_sent", other.name) : Component.translatable(v.key());
+            }
+            else if (LEVY.equals(c.action()))
+            {
+                final MinorEnvoys.Verdict v = MinorEnvoys.levy(state, own.id, other.id, day);
+                c.service().markDirty();
+                final MinorRecord rec = state.overhaul.minors.get(other.id);
+                status = v == MinorEnvoys.Verdict.OK && rec != null
+                    ? Component.translatable(KEY + "levied", String.valueOf(rec.levyGuards), other.name, n1(rec.levyGuards * MinorEnvoys.LEVY_COST))
+                    : Component.translatable(v.key());
+            }
             else if (YES.equals(c.action()) || NO.equals(c.action()))
             {
                 final Promise req = request(state, other.id, own.id);
@@ -221,6 +242,7 @@ public final class LeaderPage
         friendship(c, out, state, own, other, day);
         alliance(out, state, own, other, day, may);
         pacts(out, state, own, other, day, may);
+        envoys(out, state, own, other, day, may);
         absorb(c, out, state, own, other, day, absorbAsking);
         denouncements(out, state, own, other, day);
         promises(c, out, state, own, other, day, may);
@@ -674,6 +696,81 @@ public final class LeaderPage
                 out.add(LedgerBlock.action(Component.translatable(KEY + "help_capital", enemy.name, cap.name == null ? cap.id : cap.name),
                     HELP_CAPITAL + w.id, Component.translatable(KEY + "help_ask")));
             }
+        }
+    }
+
+    /**
+     * Phase 6 part 2 (design 9.6): toward a minor faction, the envoys there (yours and the others' you know), its
+     * suzerain and the rule, your tokens and the next grant, "Send an envoy" and, for the suzerain, "Levy guards".
+     */
+    private static void envoys(final List<LedgerBlock> out, final WorldState state, final Nation own, final Nation other, final long day,
+                               final boolean may)
+    {
+        final MinorRecord rec = MinorEnvoys.settings.enabled() ? MinorEnvoys.minor(state, other.id) : null;
+        if (rec == null)
+        {
+            return;
+        }
+        out.add(LedgerBlock.styled(Component.translatable(KEY + "envoys_head"), LedgerBlock.HEADER));
+        final List<Component> parts = new ArrayList<>();
+        for (final java.util.Map.Entry<String, Integer> e : rec.envoys.entrySet())
+        {
+            final Nation f = state.nation(e.getKey());
+            if (f != null && (f == own || state.relation(own.id, f.id) != null))
+            {
+                parts.add(Component.translatable(KEY + "envoys_part", f == own ? Component.translatable(KEY + "envoys_you") : Component.literal(f.name),
+                    String.valueOf(e.getValue())));
+            }
+        }
+        out.add(LedgerBlock.text(parts.isEmpty() ? Component.translatable(KEY + "envoys_none")
+            : Component.translatable(KEY + "envoys_here", join(parts))));
+        final Nation suz = rec.suzerain == null ? null : state.nation(rec.suzerain);
+        out.add(LedgerBlock.text(suz == null ? Component.translatable(KEY + "suzerain_none", String.valueOf(MinorEnvoys.SUZERAIN_MIN))
+            : Component.translatable(KEY + "suzerain", suz == own ? Component.translatable(KEY + "envoys_you") : Component.literal(suz.name),
+                String.valueOf(rec.suzerainSince))));
+        if (MinorEnvoys.envoys(rec, own.id) > 0)
+        {
+            out.add(LedgerBlock.styled(Component.translatable(KEY + "envoy_opinion", n1(MinorEnvoys.OPINION)), LedgerBlock.GOOD));
+        }
+        out.add(LedgerBlock.text(Component.translatable(KEY + "envoy_tokens", String.valueOf(MinorEnvoys.tokens(state, own.id)),
+            String.valueOf(MinorEnvoys.placed(state, own.id)), String.valueOf(MinorEnvoys.grant(own)),
+            String.valueOf(MinorEnvoys.daysToGrant(state, com.aexm.colonynations.overhaul.OverhaulClock.day())))));
+        if (!may)
+        {
+            return;
+        }
+        final MinorEnvoys.Verdict send = MinorEnvoys.check(state, own.id, other.id, day);
+        if (send == MinorEnvoys.Verdict.OK)
+        {
+            out.add(LedgerBlock.action(Component.translatable(KEY + "envoy_offer", other.name), ENVOY, Component.translatable(KEY + "envoy_button")));
+        }
+        else if (send != MinorEnvoys.Verdict.OFF)
+        {
+            out.add(LedgerBlock.styled(Component.translatable(send.key()), LedgerBlock.MUTED));
+        }
+        if (!own.id.equals(rec.suzerain))
+        {
+            return;
+        }
+        final MinorEnvoys.Verdict levy = MinorEnvoys.levyCheck(state, own.id, other.id, day);
+        final int g = MinorEnvoys.guards(state, rec);
+        if (levy == MinorEnvoys.Verdict.OK)
+        {
+            out.add(LedgerBlock.action(Component.translatable(KEY + "levy_offer", String.valueOf(g), other.name, String.valueOf(MinorEnvoys.LEVY_DAYS),
+                n1(g * MinorEnvoys.LEVY_COST)), LEVY, Component.translatable(KEY + "levy_button")));
+        }
+        else if (levy == MinorEnvoys.Verdict.LEVY_RUNNING)
+        {
+            out.add(LedgerBlock.styled(Component.translatable(KEY + "levy_running", String.valueOf(rec.levyGuards),
+                String.valueOf(rec.levyDay + MinorEnvoys.LEVY_DAYS)), LedgerBlock.GOOD));
+        }
+        else if (levy == MinorEnvoys.Verdict.COOLDOWN)
+        {
+            out.add(LedgerBlock.styled(Component.translatable(KEY + "levy_wait", String.valueOf(MinorEnvoys.nextLevy(rec))), LedgerBlock.MUTED));
+        }
+        else if (levy != MinorEnvoys.Verdict.OFF)
+        {
+            out.add(LedgerBlock.styled(Component.translatable(levy.key()), LedgerBlock.MUTED));
         }
     }
 

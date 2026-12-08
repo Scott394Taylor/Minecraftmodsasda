@@ -24,6 +24,16 @@ public final class MinorRecord
     public int joinDays;
     /** The last overhaul day the join rule counted (-1 never), so a day run twice counts once. */
     public long countedDay = -1;
+    /** Phase 6 part 2 (design 9.6): envoys placed here by faction id. */
+    public java.util.Map<String, Integer> envoys = new java.util.TreeMap<>();
+    /** The suzerain (most envoys, at least 3) or null, and the Colony Nations day it became suzerain. */
+    public String suzerain;
+    public long suzerainSince = -1;
+    /** The running levy: who raised it, how many guards, the day; the last levy day for the 30-day wait. */
+    public String levyBy;
+    public int levyGuards;
+    public long levyDay = -1;
+    public long lastLevyDay = -1;
 
     public MinorRecord()
     {
@@ -50,6 +60,16 @@ public final class MinorRecord
         if (joinCandidate == null)
         {
             joinDays = 0;
+        }
+        if (envoys == null)
+        {
+            envoys = new java.util.TreeMap<>();
+        }
+        envoys.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue() <= 0);
+        if (levyGuards < 0 || levyBy == null)
+        {
+            levyGuards = 0;
+            levyBy = null;
         }
     }
 }

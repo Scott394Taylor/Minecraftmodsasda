@@ -47,6 +47,8 @@ public final class DiplomacyService
     public static volatile com.aexm.colonynations.overhaul.diplomacy.Pacts.Settings testPacts;
     /** GameTest hook: confederation settings instead of the config (null in play). */
     public static volatile com.aexm.colonynations.overhaul.diplomacy.Confederation.Settings testConfederation;
+    /** GameTest hook: envoy settings instead of the config (null in play). */
+    public static volatile com.aexm.colonynations.overhaul.order.MinorEnvoys.Settings testEnvoys;
     private static boolean wasOn;
     private static DiplomacyDay.Result last;
     private static int errors;
@@ -70,12 +72,14 @@ public final class DiplomacyService
         com.aexm.colonynations.overhaul.diplomacy.Confederation.settings = testConfederation != null ? testConfederation
             : OverhaulConfig.confederationSettings();
         com.aexm.colonynations.overhaul.diplomacy.Confederation.livePeople = x -> livePeople(svc, x);
+        com.aexm.colonynations.overhaul.order.MinorEnvoys.settings = testEnvoys != null ? testEnvoys : OverhaulConfig.envoySettings();
         final WorldState state = svc.state();
         // Part 3d: absorbed towns become the player's once they have a colony, whatever the switches say now.
         settleAbsorbed(svc);
         if (!s.any() && !v.any() && !p.any() && !d.any() && !com.aexm.colonynations.overhaul.diplomacy.Alliances.settings.types()
             && !com.aexm.colonynations.overhaul.diplomacy.Pacts.settings.any()
-            && !com.aexm.colonynations.overhaul.diplomacy.Confederation.settings.enabled())
+            && !com.aexm.colonynations.overhaul.diplomacy.Confederation.settings.enabled()
+            && !com.aexm.colonynations.overhaul.order.MinorEnvoys.settings.enabled())
         {
             if (wasOn)
             {
@@ -354,6 +358,8 @@ public final class DiplomacyService
         testPacts = null;
         com.aexm.colonynations.overhaul.diplomacy.Pacts.settings = com.aexm.colonynations.overhaul.diplomacy.Pacts.Settings.off();
         testConfederation = null;
+        testEnvoys = null;
+        com.aexm.colonynations.overhaul.order.MinorEnvoys.settings = com.aexm.colonynations.overhaul.order.MinorEnvoys.Settings.off();
         com.aexm.colonynations.overhaul.diplomacy.Confederation.settings = com.aexm.colonynations.overhaul.diplomacy.Confederation.Settings.off();
         com.aexm.colonynations.overhaul.diplomacy.Confederation.drain();
         com.aexm.colonynations.overhaul.diplomacy.Confederation.livePeople = null;

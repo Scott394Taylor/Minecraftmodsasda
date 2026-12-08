@@ -40,6 +40,11 @@ public final class OverhaulRecord
     public Map<String, com.aexm.colonynations.overhaul.decree.DecreeRecord> decrees = new LinkedHashMap<>();
     /** Phase 4 (design 7.1): a revoked decree's key -> the overhaul day from which it may be issued there again. */
     public Map<String, Long> decreeCooldowns = new LinkedHashMap<>();
+    /** Phase 6 part 2 (design 9.6): unplaced envoy tokens by faction id. */
+    public Map<String, Integer> envoyTokens = new LinkedHashMap<>();
+    /** The overhaul day of the last token grant (-1: never) and the last overhaul day the envoy step ran. */
+    public long envoyDay = -1;
+    public long envoyRunDay = -1;
     /** Phase 5 (design 8.8): Reliability, grievances, denouncements and friendships seen. Additive. */
     public com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
 
@@ -86,6 +91,8 @@ public final class OverhaulRecord
         decrees.values().forEach(com.aexm.colonynations.overhaul.decree.DecreeRecord::repair);
         if (decreeCooldowns == null) decreeCooldowns = new LinkedHashMap<>();
         decreeCooldowns.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        if (envoyTokens == null) envoyTokens = new LinkedHashMap<>();
+        envoyTokens.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue() <= 0);
         if (diplomacy == null) diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
         diplomacy.repair();
     }
