@@ -44,7 +44,9 @@ public final class WorldSim
         // Balance of Power Phase 3b (docs/power/design.md section 13.4): armament raises the defence need.
         needs.computeIfPresent("defense", (k, v) -> v * com.aexm.colonynations.power.strategy.StrategyEffects.needFactor(content, nation));
         final BuildPlanner planner = new BuildPlanner(content, traits, needs).government(nation == null ? null : nation.government)
-            .firstHut(com.aexm.colonynations.outpost.Outposts.firstHut(state, content, s, nation == null ? null : nation.government));
+            .firstHut(com.aexm.colonynations.outpost.Outposts.firstHut(state, content, s, nation == null ? null : nation.government))
+            // Spec 10 site tiers (docs/overhaul/design.md 3.3): -1 while regions are off.
+            .siteCap(com.aexm.colonynations.overhaul.tier.SiteTiers.capNow(content, state, s));
         final java.util.ArrayList<DayReport> reports = new java.util.ArrayList<>();
         if (s.lastSimDay < 0)
         {

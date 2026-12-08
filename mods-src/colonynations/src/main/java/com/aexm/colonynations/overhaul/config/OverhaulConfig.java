@@ -47,6 +47,9 @@ public final class OverhaulConfig
     public static final ModConfigSpec.IntValue BORDER_RING;
     public static final ModConfigSpec.IntValue BORDER_OUTPOST_RING;
     public static final ModConfigSpec.IntValue BORDER_MAX_PER_DAY;
+    public static final ModConfigSpec.BooleanValue TIERS;
+    public static final ModConfigSpec.BooleanValue PLAYER_SETTLEMENT_CAPS;
+    public static final ModConfigSpec.BooleanValue TIER_UNDO;
 
     static
     {
@@ -123,6 +126,21 @@ public final class OverhaulConfig
                 "Town Hall (design 2.3): the player from the Realm Ledger's settlement page or /colonynations overhaul buy, AI factions",
                 "on their own. Prices and the AI's rule are data (region_gen/culture.json).")
             .define("buying", true);
+        b.pop();
+        b.push("tiers");
+        TIERS = b.comment("Site tiers (design 3.1 and 3.3): a settlement in a region that is not its province's capital region (a minor",
+                "settlement) holds at most the hut cap of settlement_tiers/minor.json (15 counted huts, as outposts count them). Capitals",
+                "and province capitals have no cap; outposts keep the outpost rules. AI towns plan no hut past the cap; a player's",
+                "settlement gets MineColonies' place-huts permission switched off at the cap. Towns already over it keep every hut. Off",
+                "(or regions off): no cap, and every permission Colony Nations took is given back.")
+            .define("enabled", true);
+        PLAYER_SETTLEMENT_CAPS = b.comment("The caps reach the player's faction too (spec 10's open decision; default true). The faction's",
+                "capital (its first settlement) never has a cap; this reaches later settlements: captured, chartered or new ones. False:",
+                "only AI factions are capped.")
+            .define("playerSettlementCaps", true);
+        TIER_UNDO = b.comment("A hut that still enters a capped player settlement above its cap (placed by the colony's owner, who can switch",
+                "the permission back on, or by creative paste) is taken down one tick later and its item given back.")
+            .define("undoExtraHuts", true);
         b.pop();
         b.pop();
         SPEC = b.build();
@@ -207,6 +225,19 @@ public final class OverhaulConfig
         final int ring = loaded() ? BORDER_RING.get() : 4;
         return new com.aexm.colonynations.overhaul.border.BorderMap.Settings(Math.max(ring, initialColonySize),
             loaded() ? BORDER_OUTPOST_RING.get() : 2, loaded() ? BORDER_MAX_PER_DAY.get() : 24);
+    }
+
+    /** Site tiers and their hut caps (design 3.3), read each tick into {@code SiteTiers.settings}. */
+    public static com.aexm.colonynations.overhaul.tier.SiteTiers.Settings tierSettings()
+    {
+        return new com.aexm.colonynations.overhaul.tier.SiteTiers.Settings(regions() && (!loaded() || TIERS.get()),
+            !loaded() || PLAYER_SETTLEMENT_CAPS.get());
+    }
+
+    /** A hut above a player settlement's cap is taken down (design 3.3). */
+    public static boolean tierUndo()
+    {
+        return !loaded() || TIER_UNDO.get();
     }
 
     /** Cells around players are generated on their own (false on GameTest servers, see {@link #AUTO_PLAN_PROPERTY}). */

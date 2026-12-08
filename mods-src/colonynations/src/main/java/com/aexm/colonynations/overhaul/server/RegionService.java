@@ -144,6 +144,7 @@ public final class RegionService
         }
         RegionRules.stores = null;
         BorderService.clear();
+        TierCapService.clear();
         DIMS.clear();
         SYNC.clear();
         PERF.reset();
@@ -157,6 +158,7 @@ public final class RegionService
         {
             RegionRules.stores = null;
             BorderService.off(svc);
+            TierCapService.off(svc);
             return;
         }
         // Phase 2 part 1 (design 1.6, D-V17): the founding checks of other modules read the stores through RegionRules.
@@ -217,6 +219,21 @@ public final class RegionService
         BorderService.tick(svc, DIMS.values(), deadline, PERF::add);
         if (System.nanoTime() - b0 > 20_000)
         {
+            worked = true;
+        }
+        // Phase 3 part 1 (design 3.3): site tiers' hut caps on players' settlements (AI towns: BuildPlanner).
+        final long t1 = System.nanoTime();
+        if (OverhaulConfig.tierSettings().enabled())
+        {
+            TierCapService.tick(svc);
+        }
+        else
+        {
+            TierCapService.off(svc);
+        }
+        if (System.nanoTime() - t1 > 20_000)
+        {
+            PERF.add("tier.caps", System.nanoTime() - t1);
             worked = true;
         }
         final long s0 = System.nanoTime();

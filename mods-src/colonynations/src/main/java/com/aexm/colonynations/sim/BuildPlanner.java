@@ -78,6 +78,20 @@ public final class BuildPlanner
         return this;
     }
 
+    /** Spec 10 site tiers (docs/overhaul/design.md 3.3): counted huts this settlement may hold, -1 for no cap. */
+    private int siteCap = -1;
+
+    /**
+     * Sets the site tier's hut cap ({@code SiteTiers.capNow}; -1 for none, and outposts keep 05's own cap). Counted as
+     * Outposts count ({@code Outposts.counts}); a town already over it keeps its huts and plans no new one. Returns this
+     * planner.
+     */
+    public BuildPlanner siteCap(final int cap)
+    {
+        this.siteCap = cap;
+        return this;
+    }
+
     /** Sets the faction's government (Outposts: which huts its outposts may hold). Returns this planner. */
     public BuildPlanner government(final String gov)
     {
@@ -170,6 +184,8 @@ public final class BuildPlanner
         final boolean outpost = Outposts.isOutpost(s);
         final Outposts.Settings os = Outposts.settings;
         final int counted = outpost ? Outposts.countedHuts(s) : 0;
+        // Spec 10 site tiers (design 3.3): a minor settlement plans no new counted hut at its cap.
+        final int siteCounted = !outpost && siteCap >= 0 ? Outposts.countedHuts(s) : 0;
         // Design 5.6: the first counted hut follows the outpost's purpose (a guard tower, or the resource's hut).
         if (outpost && counted == 0 && firstHut != null && s.count(firstHut) == 0 && counted < os.buildingCap())
         {
@@ -207,6 +223,10 @@ public final class BuildPlanner
                 continue;
             }
             if (outpost && isNew && Outposts.counts(p.type, false) && counted >= os.buildingCap())
+            {
+                continue;
+            }
+            if (!outpost && siteCap >= 0 && isNew && Outposts.counts(p.type, false) && siteCounted >= siteCap)
             {
                 continue;
             }

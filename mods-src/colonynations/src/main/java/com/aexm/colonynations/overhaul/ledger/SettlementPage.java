@@ -116,6 +116,19 @@ public final class SettlementPage
         final RegionRecord region = store == null ? null : store.regionAt(st.x >> 4, st.z >> 4);
         out.add(LedgerBlock.text(region == null ? Component.translatable(KEY + "region_none")
             : Component.translatable(KEY + "region", region.name == null ? region.id : region.name)));
+        // Phase 3 part 1 (design 3.3): the site tier and its hut cap.
+        final com.aexm.colonynations.overhaul.tier.SiteTiers.Tier tier = com.aexm.colonynations.overhaul.tier.SiteTiers.of(state, st, store);
+        if (tier != null)
+        {
+            final int cap = com.aexm.colonynations.overhaul.tier.SiteTiers.cap(c.service().content(), state, st, tier,
+                com.aexm.colonynations.overhaul.tier.SiteTiers.settings);
+            final Component name = Component.translatable("colonynations.overhaul.tier." + tier.id());
+            final int huts = com.aexm.colonynations.overhaul.server.TierCapService.huts(st);
+            out.add(LedgerBlock.text(tier == com.aexm.colonynations.overhaul.tier.SiteTiers.Tier.OUTPOST
+                ? Component.translatable(KEY + "tier_outpost", name)
+                : cap >= 0 ? Component.translatable(KEY + "tier_cap", name, String.valueOf(huts), String.valueOf(cap))
+                : Component.translatable(KEY + "tier", name, String.valueOf(huts))));
+        }
         final BorderMap map = BorderService.map(st.dimension);
         final BorderRecord r = map == null ? null : map.record(st.id);
         if (r == null)
