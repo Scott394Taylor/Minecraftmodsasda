@@ -100,6 +100,8 @@ public final class OverhaulConfig
     public static final ModConfigSpec.BooleanValue WORLD_MINORS;
     public static final ModConfigSpec.BooleanValue CRISES;
     public static final ModConfigSpec.IntValue MAX_CRISES;
+    public static final ModConfigSpec.BooleanValue SIEGES;
+    public static final ModConfigSpec.IntValue SIEGE_LAPSE_DAYS;
     public static final ModConfigSpec.IntValue MINOR_PER_REGIONS;
     public static final ModConfigSpec.BooleanValue ENVOYS;
     public static final ModConfigSpec.BooleanValue AI_ENVOYS;
@@ -388,6 +390,14 @@ public final class OverhaulConfig
             .define("enabled", true);
         MAX_CRISES = b.comment("At most this many crises run at once.")
             .defineInRange("maxCrises", 2, 1, 10);
+        b.pop();
+        b.push("sieges");
+        SIEGES = b.comment("Sieges between AI factions (design 11): a siege camp builds works (2 days, 4 against a walled town) before",
+                "an assault, and the town surrenders when its timer (food and guards, doubled by an unblockaded harbour) runs out.",
+                "Off: every siege engagement assaults at once, as before.")
+            .define("enabled", true);
+        SIEGE_LAPSE_DAYS = b.comment("A camp is lifted when no engagement went for the town for the war's engagement interval plus this many days.")
+            .defineInRange("lapseDays", 3, 1, 30);
         b.pop();
         b.pop();
         SPEC = b.build();
@@ -683,6 +693,21 @@ public final class OverhaulConfig
             return com.aexm.colonynations.overhaul.diplomacy.Crises.Settings.defaults();
         }
         return new com.aexm.colonynations.overhaul.diplomacy.Crises.Settings(CRISES.get(), MAX_CRISES.get());
+    }
+
+    /** Sieges (design 11.3), read each tick into {@code SiegeCamps.settings}; off on GameTest servers. */
+    public static com.aexm.colonynations.overhaul.siege.SiegeCamps.Settings siegeSettings()
+    {
+        final boolean on = enabled() && !"false".equals(System.getProperty(DIPLOMACY_PROPERTY));
+        if (!on)
+        {
+            return com.aexm.colonynations.overhaul.siege.SiegeCamps.Settings.off();
+        }
+        if (!loaded())
+        {
+            return com.aexm.colonynations.overhaul.siege.SiegeCamps.Settings.defaults();
+        }
+        return new com.aexm.colonynations.overhaul.siege.SiegeCamps.Settings(SIEGES.get(), SIEGE_LAPSE_DAYS.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */

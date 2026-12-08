@@ -50,6 +50,8 @@ public final class OverhaulRecord
      * where the faction has 3 envoys or more, in its settlement nearest that town), rewritten each overhaul day. Additive.
      */
     public Map<String, Double> envoyCulture = new LinkedHashMap<>();
+    /** Phase 7 part 1 (design 11.3): siege camps by besieged settlement id. Additive. */
+    public Map<String, com.aexm.colonynations.overhaul.siege.SiegeRecord> sieges = new LinkedHashMap<>();
     /** Phase 5 (design 8.8): Reliability, grievances, denouncements and friendships seen. Additive. */
     public com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
 
@@ -99,6 +101,10 @@ public final class OverhaulRecord
         decreeCooldowns.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
         if (envoyTokens == null) envoyTokens = new LinkedHashMap<>();
         envoyTokens.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue() <= 0);
+        if (sieges == null) sieges = new LinkedHashMap<>();
+        sieges.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getKey().equals(e.getValue().settlement)
+            || !e.getValue().valid());
+        sieges.values().forEach(com.aexm.colonynations.overhaul.siege.SiegeRecord::repair);
         if (diplomacy == null) diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
         diplomacy.repair();
     }

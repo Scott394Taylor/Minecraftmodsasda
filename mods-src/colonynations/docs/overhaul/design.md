@@ -2027,6 +2027,48 @@ single-player game is paused (ground truth item 8), so quitting mid-siege and re
 game time (a paused integrated server cannot be driven from a GameTest: the test stops ticking the timers the way a
 pause does and saves and reloads the record; the real pause is an in-game check, R-V12).
 
+
+### 11.3 As built (Phase 7 part 1, 0.148.0-overhaul25 provisional): siege camps between AI factions
+
+Pure `overhaul/siege/SiegeCamps` and `SiegeRecord`, saved in `OverhaulRecord.sieges` by the besieged settlement's id
+(additive; schema stays 2). Config `[overhaul.sieges]`: `enabled` (true), `lapseDays` (3, 1..30); off on the GameTest
+server (the diplomacy property) unless `DiplomacyService.testSieges` is set. Off: every siege engagement assaults at
+once, as before Phase 7, and saved camps wait (a camp left over is lifted by the lapse rule once sieges are on again).
+
+- **Where the camp comes from.** 01's engagement (`Wars.engage`, AI against AI, the attacker ahead with p >= 0.5) picks
+  the town as before, except that a town the attacker already camps around in this war comes first
+  (`Wars.campOrTarget`, `SiegeCamps.camp`: the oldest camp). `SiegeCamps.assault` starts the camp on the first
+  engagement (base timer set then) and answers whether the works are enough; if not, the engagement is a field battle
+  and the camp keeps building. Enough works: the assault is 01's siege roll unchanged (P = S / (S + held)).
+- **Timer.** Base = clamp(2 + 0.5 x foodDays + 0.5 x guards, 2, 20) x 1.2 with a Military governor (06's `Governors.of`),
+  set when the camp starts. foodDays = food stock / the town's daily food need (`Economy.consumption`; 10 when nobody
+  eats); guards = `WallDay.guards` (guard towers 1 each, barracks its level, at most the people). Each day the timer is
+  the base x 2 while the town has a harbour and is not blockaded (checked daily, so ships arriving shorten it).
+  Harbour = role `port`, or terrain `coastal` with a fisherman's hut (D-V142). Blockaded = the besieger has naval
+  capacity (03's `TerritoryInputs.naval`: naval drive or Seafaring; or a working `bridge_harbor` project) and a standing
+  coastal settlement of its own in the same dimension within 64 chunks (1,024 blocks) of the town.
+- **Works.** +1 a day, +0.5 with a standing 08 Arsenal core building (`CapitalRecord.core` type `arsenal`); needed 2,
+  or 4 against a walled town: a faction capital, a province capital (`SiteTiers.provinceCapital`), an AI capital with a
+  wall (`OverhaulRecord.walls` level > 0) or an outpost with a wall level.
+- **Days.** `SiegeCamps.day` runs in `Wars.day` for each running war before its engagement, once per Colony Nations day
+  (`lastDay`: the same day twice counts nothing, so a paused game, which starts no day, freezes the camp; a save and
+  reload resumes it exactly). A camp is lifted when the war no longer runs, the town is a ruin, changed hands or is
+  occupied, the besieger is gone, or no engagement went for it for the war's engagement interval plus `lapseDays`
+  (D-V141). Camps of ended wars are pruned each day.
+- **Surrender.** When the days reach today's timer the town surrenders: `Wars.siegeWon` with log key
+  `siege_surrendered`, the same capture as a won assault (outposts change hands through `Cession.capture`, other towns
+  are occupied; +15, +25 for the capital; losses and captives as a won siege; news SIEGE_WON) (D-V143).
+- **Command** `/colonynations overhaul sieges`: each camp with besieger, day of today's timer, works of those needed.
+
+Not in this part: capture choices (12, part 7b), Scott's colonies under an AI siege and the Ledger siege tracker (part
+7c), and the Jarldom's ship levy decree as naval capacity (D-V144).
+
+Tests: `war/OverhaulSiegesTest` (8: the worked example of 11.1 (11, 22, 13.2, 26.4; blockaded 11), town inputs,
+works before the assault through `Wars.engage`, surrender through `Wars.day`, harbour and blockade, lifting, save
+round trip, off); GameTests `OverhaulSiegeGameTests` (batch `colonynations_osiege`, X 970000): "a harbour doubles the
+siege timer unless blockaded" (T 8, then blockaded 4, surrender on day 5) and "siege timers freeze while paused and
+resume exactly after save and reload".
+
 ---
 
 ## 12. Capture choices

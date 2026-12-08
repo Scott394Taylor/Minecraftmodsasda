@@ -90,6 +90,7 @@ public final class OverhaulCommands
                     .then(Commands.argument("trigger", StringArgumentType.word())
                         .then(Commands.argument("target", StringArgumentType.word()).executes(c -> startCrisis(c, false))
                             .then(Commands.argument("victim", StringArgumentType.word()).executes(c -> startCrisis(c, true)))))))
+            .then(Commands.literal("sieges").executes(OverhaulCommands::sieges))
             .then(Commands.literal("governor").executes(OverhaulCommands::governors)
                 .then(Commands.literal("appoint")
                     .then(Commands.argument("seat", StringArgumentType.word())
@@ -534,6 +535,31 @@ public final class OverhaulCommands
             say(ctx, "crisis_line", c.id, c.type, c.target, c.victim == null ? "-" : c.victim, c.startDay, c.endDay,
                 c.coalition.isEmpty() ? "-" : String.join(", ", c.coalition), c.supporters.isEmpty() ? "-" : String.join(", ", c.supporters),
                 status);
+        }
+        return 1;
+    }
+
+    /** Siege camps (design 11.3): town, besieger, days of the timer today, works of those needed. */
+    private static int sieges(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState state = svc.state();
+        if (state.overhaul.sieges.isEmpty())
+        {
+            say(ctx, com.aexm.colonynations.overhaul.siege.SiegeCamps.settings.enabled() ? "sieges_none" : "sieges_off");
+            return 1;
+        }
+        for (final com.aexm.colonynations.overhaul.siege.SiegeRecord r : state.overhaul.sieges.values())
+        {
+            final com.aexm.colonynations.settlement.Settlement s = state.settlement(r.settlement);
+            final double need = s == null ? 0 : com.aexm.colonynations.overhaul.siege.SiegeCamps.required(
+                com.aexm.colonynations.overhaul.siege.SiegeCamps.walled(state, s));
+            say(ctx, "siege_line", s == null ? r.settlement : s.name, r.besieger, r.days,
+                com.aexm.colonynations.overhaul.siege.SiegeCamps.timerToday(state, svc.content(), r), r.works, need, r.war);
         }
         return 1;
     }
