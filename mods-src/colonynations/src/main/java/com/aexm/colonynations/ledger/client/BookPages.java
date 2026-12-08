@@ -1,5 +1,7 @@
 package com.aexm.colonynations.ledger.client;
 
+import com.aexm.colonynations.ledger.api.LedgerBlock;
+import com.aexm.colonynations.ledger.api.PageSnapshot;
 import com.aexm.colonynations.ledger.book.BookLayout;
 import com.aexm.colonynations.ledger.book.Chapter;
 import com.aexm.colonynations.ledger.book.LinkId;
@@ -45,10 +47,6 @@ final class BookPages
         final List<Row> rows = new ArrayList<>();
         for (final Chapter c : Chapter.values())
         {
-            if (c == Chapter.TODAY)
-            {
-                continue;
-            }
             final Component text = WindowLedger.chapterTitle(c).copy().withStyle(ChatFormatting.DARK_RED)
                 .append(Component.literal("\n"))
                 .append(Component.translatable(c.descKey()).withStyle(ChatFormatting.BLACK));
@@ -132,7 +130,56 @@ final class BookPages
         rows.add(Row.text(Component.translatable("colonynations.ledger.settings.keys", Component.keybind("key.colonynations.panel"))));
     }
 
-    private static Component crumb(final LinkId link)
+    /** A server page not here yet. */
+    static Page loading(final LinkId link, final boolean paused)
+    {
+        return new Page(WindowLedger.chapterTitle(link.chapter()).copy().withStyle(ChatFormatting.DARK_RED), crumb(link),
+            List.of(Row.text(Component.translatable(paused ? "colonynations.ledger.page.paused_wait" : "colonynations.ledger.page.loading")
+                .withStyle(ChatFormatting.DARK_GRAY))));
+    }
+
+    /** A page built on the server (registry API version 1) as rows: links open pages here, actions go back to the server. */
+    static Page fromSnapshot(final LinkId link, final PageSnapshot snap, final WindowLedger book, final boolean paused)
+    {
+        final List<Row> rows = new ArrayList<>();
+        if (paused)
+        {
+            rows.add(Row.text(Component.translatable("colonynations.ledger.page.paused").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC)));
+        }
+        if (!snap.status().getString().isEmpty())
+        {
+            rows.add(Row.text(snap.status().copy().withStyle(ChatFormatting.DARK_BLUE)));
+        }
+        for (final LedgerBlock b : snap.blocks())
+        {
+            final Component text = switch (b.style())
+            {
+                case LedgerBlock.HEADER -> b.text().copy().withStyle(ChatFormatting.BOLD);
+                case LedgerBlock.GOOD -> b.text().copy().withStyle(ChatFormatting.DARK_GREEN);
+                case LedgerBlock.WARN -> b.text().copy().withStyle(ChatFormatting.DARK_RED);
+                case LedgerBlock.MUTED -> b.text().copy().withStyle(ChatFormatting.DARK_GRAY);
+                default -> b.text();
+            };
+            if (b.hasLink())
+            {
+                final LinkId to = LinkId.parse(b.link());
+                rows.add(to == null ? Row.text(text) : new Row(text, b.label(), () -> book.open(to)));
+            }
+            else if (b.hasAction())
+            {
+                final String action = b.action();
+                rows.add(new Row(text, b.label(), () -> book.act(action)));
+            }
+            else
+            {
+                rows.add(Row.text(text));
+            }
+        }
+        final Component title = snap.title().getString().isEmpty() ? WindowLedger.chapterTitle(link.chapter()) : snap.title();
+        return new Page(title.copy().withStyle(ChatFormatting.DARK_RED), crumb(link), rows);
+    }
+
+    static Component crumb(final LinkId link)
     {
         final Component book = Component.translatable("colonynations.ledger.title");
         final Component where = link.equals(LinkId.CONTENTS)
