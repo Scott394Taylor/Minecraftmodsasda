@@ -112,6 +112,7 @@ public final class NationsService
         com.aexm.colonynations.capital.Capitals.reset();
         com.aexm.colonynations.war.Cession.reset();
         CapitalService.stop();
+        CapitalGenService.clear();
         CapitalHutKeeper.clear();
         com.aexm.colonynations.capital.CapitalHuts.enabled = true;
         com.aexm.colonynations.clergy.ClergyLook.reset();
@@ -311,6 +312,9 @@ public final class NationsService
         OutpostSites.tick(this);
         // Capitals Phase 4: capital huts taken down outside the capital, capital colony sent to players (design 6.3, 9.3)
         CapitalHutKeeper.tick(this);
+        // Capitals Phase 7: capital packs generated for the capitals' style packs on a background thread (design 15.22)
+        CapitalGenService.applySettings();
+        CapitalGenService.tick(this);
         // Balance of Power: one stage of a pending dawn run, before the clock moves (never on the dawn tick itself)
         power.tick();
         advanceClock(overworld.getDayTime() / 24000L);
