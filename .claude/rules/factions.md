@@ -1598,7 +1598,7 @@ paths:
   Installed 2026-12-08 in the MineColonies Addons Test instance (see `docs/claude/handoff.md`).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
-- Expansion border (0.104.0-border provisional, Outposts thread, Scott 2026-12-08 05:19Z/05:20Z/05:40Z):
+- Expansion border (0.104.0-border, Outposts thread, Scott 2026-12-08 05:19Z/05:20Z/05:40Z):
   `territory/ExpansionBorder` (pure). A new settlement must lie within min(5 x a holding's territory border radius
   (`TerritoryInputs.borderRadius`), 15 chunks) of one of the faction's standing settlements or outposts in that
   dimension; a new outpost within twice that (30 chunks) and still `outposts.maxDistanceChunks` 30 (Scott kept it).
@@ -1607,4 +1607,6 @@ paths:
   RightClickBlock at LOWEST; build tool: taken up at tick end, item back). Config `factions.expansionBorder`,
   `expansionBorderMultiplier`, `expansionBorderMaxChunks`, `outpostBorderMultiplier`, `outpostBorderReplacesMaxDistance`
   (false). `allows(..., exceptId)` for the Sites thread's rescreen. Docs `docs/territory/expansion-border.md`,
-  D-T15..D-T19, R-T26..R-T28. FactionSoakTest runs with it off.
+  D-T15..D-T19, R-T26..R-T29. FactionSoakTest and the events GameTest soak found with it off. PR #126 merged 8ce359c,
+  CI 55 of 55 GameTests. Installed 2026-12-08 in "MineColonies Addons Test" (jar 5,785,538 bytes, SHA-256 6422F521...21569359,
+  main run 48002076686; backup `colonynations-update-20261207-2335` with the 0.103.0-capitals11 jar, configs, 4 worlds). Not played yet.
