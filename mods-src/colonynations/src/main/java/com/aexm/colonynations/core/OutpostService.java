@@ -2,13 +2,9 @@ package com.aexm.colonynations.core;
 
 import com.aexm.colonynations.api.event.OutpostCutOffEvent;
 import com.aexm.colonynations.api.event.OutpostFoundedEvent;
-import com.aexm.colonynations.data.OutpostRulesDef;
-import com.aexm.colonynations.economy.treasury.Category;
-import com.aexm.colonynations.government.Treasury;
 import com.aexm.colonynations.outpost.OutpostRecord;
 import com.aexm.colonynations.outpost.Pressure;
 import com.aexm.colonynations.outpost.Supply;
-import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.sim.WorldSim;
 import com.aexm.colonynations.war.Wars;
@@ -185,54 +181,8 @@ public final class OutpostService
      */
     static void fateDay(final NationsService svc)
     {
-        final WorldState state = svc.state();
-        final OutpostRulesDef rules = svc.content().outpostRules();
-        final long day = state.day;
-        boolean ruined = false;
-        for (final Settlement s : new java.util.ArrayList<>(state.settlements.values()))
-        {
-            if (!Outposts.isOutpost(s) || s.state == SettlementState.RUIN || s.state == SettlementState.MATERIALIZING)
-            {
-                continue;
-            }
-            final OutpostRecord r = Outposts.record(state, s);
-            final Nation n = state.nation(s.nation);
-            // unpaid: AI factions only; givesUp: a player's faction only with playerSurrender (Fates).
-            if (r == null || n == null || n.ended())
-            {
-                continue;
-            }
-            if (com.aexm.colonynations.outpost.Fates.unpaid(rules, n, r))
-            {
-                ruined |= com.aexm.colonynations.outpost.Fates.abandon(state, s, "unpaid", day);
-            }
-            else if (com.aexm.colonynations.outpost.Fates.givesUp(rules, n, r))
-            {
-                final Nation captor = com.aexm.colonynations.outpost.Fates.surrenderTo(state, s, n, nearChunks(svc, s, rules.fate.surrenderChunks));
-                if (captor != null && Factions.holdings(state, n).size() > 1)
-                {
-                    final List<Factions.Change> changes = new java.util.ArrayList<>();
-                    com.aexm.colonynations.outpost.Fates.surrender(state, svc.content(), s, n, captor, day, changes);
-                    svc.factions().post(changes);
-                }
-                else
-                {
-                    ruined |= com.aexm.colonynations.outpost.Fates.abandon(state, s, "surrendered", day);
-                }
-            }
-        }
-        if (ruined)
-        {
-            // An outpost that was its faction's capital (D-O19) passes the capital on (spec 08 section 1.3).
-            svc.factions().post(Factions.checkCapitals(state, day));
-        }
-        for (final Nation n : new java.util.ArrayList<>(state.nations.values()))
-        {
-            if (n.isAi() && !n.ended() && com.aexm.colonynations.government.Ministries.councilDay(n, day))
-            {
-                com.aexm.colonynations.outpost.Fates.aiCharter(state, rules, n, day);
-            }
-        }
+        com.aexm.colonynations.outpost.Fates.dawn(svc.state(), svc.content(), (s, radius) -> nearChunks(svc, s, radius), svc.state().day,
+            svc.factions()::post);
         postFates(svc);
     }
 
@@ -245,26 +195,9 @@ public final class OutpostService
         final java.util.Map<String, Integer> out = new java.util.TreeMap<>();
         final TerritoryService.Dim d = NationsConfig.territory() ? svc.territory().dim(s.dimension) : null;
         final TerritoryEngine e = d == null ? null : d.engine;
-        final int cx = s.x >> 4;
-        final int cz = s.z >> 4;
         if (e != null)
         {
-            for (int dx = -radius; dx <= radius; dx++)
-            {
-                for (int dz = -radius; dz <= radius; dz++)
-                {
-                    if (dx * dx + dz * dz > radius * radius)
-                    {
-                        continue;
-                    }
-                    final String owner = e.map.ownerAt(cx + dx, cz + dz);
-                    if (owner != null && !owner.equals(s.nation))
-                    {
-                        out.merge(owner, 1, Integer::sum);
-                    }
-                }
-            }
-            return out;
+            return com.aexm.colonynations.outpost.Fates.chunksNear((x, z) -> e.map.ownerAt(x, z), s, radius);
         }
         for (final Settlement o : svc.state().settlements.values())
         {
@@ -308,41 +241,19 @@ public final class OutpostService
      */
     static void supplyDay(final NationsService svc)
     {
-        final WorldState state = svc.state();
-        final OutpostRulesDef.Supply rules = svc.content().outpostRules().supply;
-        final java.util.Set<String> forced = testCutOff;
-        boolean any = false;
-        for (final Settlement s : new java.util.ArrayList<>(state.settlements.values()))
+        final List<Supply.Result> results = Supply.dawn(svc.state(), svc.content(), testCutOff, (s, parent) -> enemyChunks(svc, s, parent),
+            p -> WorldSim.simulated(p, svc.isAwake(p.id)));
+        for (final Supply.Result x : results)
         {
-            if (!Outposts.isOutpost(s) || s.state == SettlementState.RUIN)
+            final Settlement s = x.outpost();
+            final Nation n = x.owner();
+            final OutpostRecord r = x.record();
+            if (x.day().changed())
             {
-                continue;
-            }
-            final OutpostRecord r = Outposts.record(state, s);
-            final Nation n = state.nations.get(s.nation);
-            if (r == null || n == null || n.ended())
-            {
-                continue;
-            }
-            final Settlement parent = r.parent == null ? null : state.settlements.get(r.parent);
-            final int enemy = enemyChunks(svc, s, parent);
-            final boolean cut = Supply.cutOff(rules, s.cutOff || (forced != null && forced.contains(s.id)), enemy);
-            final boolean parentSimulated = parent != null && WorldSim.simulated(parent, svc.isAwake(parent.id));
-            final Supply.Day d = Supply.day(rules, s, r, parent, parentSimulated, cut, s.connectivity,
-                svc.content().outpostForm(n.government).sendCap(rules));
-            if (n.isAi())
-            {
-                // Design 3.4: an AI outpost's upkeep through the logged treasury (arrears count toward bankruptcy).
-                final double due = svc.content().outpostRules().cost.upkeep;
-                Supply.upkeep(rules, r, due, due > 0 ? Treasury.upkeep(state, n, due, state.day, Category.OUTPOST) : 0);
-            }
-            any = true;
-            if (d.changed())
-            {
-                NeoForge.EVENT_BUS.post(new OutpostCutOffEvent(s.id, n.id, cut, enemy));
+                NeoForge.EVENT_BUS.post(new OutpostCutOffEvent(s.id, n.id, x.cutOff(), x.enemyChunks()));
                 ColonyNations.LOGGER.info("[colonynations] outpost {}: {} (enemy chunks on the road {}, stores {} days)",
-                    s.name, cut ? "cut off" : "reconnected", enemy, r.supplyDays);
-                tellMembers(svc, n, Component.translatable(cut ? "colonynations.outpost.supply.cut_off" : "colonynations.outpost.supply.reconnected",
+                    s.name, x.cutOff() ? "cut off" : "reconnected", x.enemyChunks(), r.supplyDays);
+                tellMembers(svc, n, Component.translatable(x.cutOff() ? "colonynations.outpost.supply.cut_off" : "colonynations.outpost.supply.reconnected",
                     s.name, String.valueOf(r.supplyDays)));
             }
             else if (r.lowMoraleDays == 1)
@@ -350,7 +261,7 @@ public final class OutpostService
                 tellMembers(svc, n, Component.translatable("colonynations.outpost.supply.low_morale", s.name, String.valueOf(r.morale)));
             }
         }
-        if (any)
+        if (!results.isEmpty())
         {
             svc.markDirty();
         }

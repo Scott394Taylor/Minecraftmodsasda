@@ -308,6 +308,17 @@ public final class Fates
     }
 
     /**
+     * 9.3 (Phase 5b part 3, D-O109): an outpost without a real colony whose people fell below the simulation's
+     * {@code ABANDON_POPULATION} (2), for example after a siege took one of its last two; the economy leaves it standing
+     * while the module runs so that it is abandoned here, with its people and stores sent home.
+     */
+    public static boolean depopulated(final Settlement outpost)
+    {
+        return outpost != null && !real(outpost) && outpost.state != SettlementState.RUIN
+            && outpost.population < com.aexm.colonynations.sim.EconomyRules.ABANDON_POPULATION;
+    }
+
+    /**
      * Where an abandoned outpost's people go (9.3): its parent while that is a standing non-outpost settlement of the same
      * faction, else the owner's nearest standing non-outpost settlement; null when there is none.
      */
@@ -326,7 +337,7 @@ public final class Fates
      * 9.3: the settlement becomes a RUIN and leaves the per-faction count; the record stays (state RUIN) and a wall level
      * being raised is dropped. Without a real colony its people and stores go home ({@link #home}; with none they stay in
      * the ruin). A real colony's citizens are moved by the server when it drains the change ({@code abandonMode} RUINS or
-     * REMOVE, part 2). {@code reason}: abandoned, surrendered (nobody to take it), unpaid. Returns false when it is no
+     * REMOVE, part 2). {@code reason}: abandoned, surrendered (nobody to take it), unpaid, depopulated. Returns false when it is no
      * outpost, already a ruin, or a colony being pasted.
      */
     public static boolean abandon(final WorldState state, final Settlement outpost, final String reason, final long day)
@@ -558,6 +569,107 @@ public final class Fates
             return "materializing";
         }
         return home(state, outpost) == null ? "no_home" : null;
+    }
+
+    // ------------------------------------------------------------------------------------------------ the dawn
+
+    /** Factions owning chunks near an outpost, with their chunk counts (the server: {@code OutpostService.nearChunks}). */
+    @FunctionalInterface
+    public interface Near
+    {
+        Map<String, Integer> of(Settlement outpost, int radius);
+    }
+
+    /**
+     * Design 9.2: factions owning territory within {@code radius} chunks of the outpost's chunk (Euclidean circle, centre
+     * included), with their chunk counts; the outpost's own faction is left out.
+     */
+    public static Map<String, Integer> chunksNear(final Supply.Owners owners, final Settlement s, final int radius)
+    {
+        final Map<String, Integer> out = new java.util.TreeMap<>();
+        final int cx = s.x >> 4;
+        final int cz = s.z >> 4;
+        for (int dx = -radius; dx <= radius; dx++)
+        {
+            for (int dz = -radius; dz <= radius; dz++)
+            {
+                if (dx * dx + dz * dz > radius * radius)
+                {
+                    continue;
+                }
+                final String owner = owners.at(cx + dx, cz + dz);
+                if (owner != null && !owner.equals(s.nation))
+                {
+                    out.merge(owner, 1, Integer::sum);
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * One dawn of fates (Phase 5a, design 9.2, 9.3, 11.4), after supply, as the server runs it ({@code OutpostService.fateDay})
+     * and the soak does: a {@link #depopulated} outpost is abandoned ("depopulated", Phase 5b part 3); an AI outpost unpaid
+     * for {@code abandonUnpaidDays} is abandoned ("unpaid"); a garrison that
+     * {@link #givesUp} surrenders to {@link #surrenderTo} when its owner keeps another settlement, else the outpost is
+     * abandoned ("surrendered"); when an outpost became a ruin, {@code Factions.checkCapitals}; then every AI faction on
+     * its council day runs {@link #aiCharter}. {@code post} receives each surrender's faction changes and the capital
+     * check's at once, in that order. Returns true when an outpost became a ruin.
+     */
+    public static boolean dawn(final WorldState state, final Content content, final Near near, final long day,
+                               final java.util.function.Consumer<List<Factions.Change>> post)
+    {
+        final OutpostRulesDef rules = content.outpostRules();
+        boolean ruined = false;
+        for (final Settlement s : new ArrayList<>(state.settlements.values()))
+        {
+            if (!Outposts.isOutpost(s) || s.state == SettlementState.RUIN || s.state == SettlementState.MATERIALIZING)
+            {
+                continue;
+            }
+            final OutpostRecord r = Outposts.record(state, s);
+            final Nation n = state.nation(s.nation);
+            // unpaid: AI factions only; givesUp: a player's faction only with playerSurrender.
+            if (r == null || n == null || n.ended())
+            {
+                continue;
+            }
+            if (depopulated(s))
+            {
+                ruined |= abandon(state, s, "depopulated", day);
+            }
+            else if (unpaid(rules, n, r))
+            {
+                ruined |= abandon(state, s, "unpaid", day);
+            }
+            else if (givesUp(rules, n, r))
+            {
+                final Nation captor = surrenderTo(state, s, n, near.of(s, rules.fate.surrenderChunks));
+                if (captor != null && Factions.holdings(state, n).size() > 1)
+                {
+                    final List<Factions.Change> changes = new ArrayList<>();
+                    surrender(state, content, s, n, captor, day, changes);
+                    post.accept(changes);
+                }
+                else
+                {
+                    ruined |= abandon(state, s, "surrendered", day);
+                }
+            }
+        }
+        if (ruined)
+        {
+            // An outpost that was its faction's capital (D-O19) passes the capital on (spec 08 section 1.3).
+            post.accept(Factions.checkCapitals(state, day));
+        }
+        for (final Nation n : new ArrayList<>(state.nations.values()))
+        {
+            if (n.isAi() && !n.ended() && com.aexm.colonynations.government.Ministries.councilDay(n, day))
+            {
+                aiCharter(state, rules, n, day);
+            }
+        }
+        return ruined;
     }
 
     /**
