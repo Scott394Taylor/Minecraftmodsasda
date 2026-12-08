@@ -918,6 +918,37 @@ DIPLOMACY_LANG.update({
 })
 
 
+# Spec 10 Phase 5 part 3b2 (design 8.13): client states, war coordination, recurring payments. Game rules.
+_PACT = "colonynations.overhaul.pact."
+_CMD = "colonynations.command.overhaul.diplomacy_"
+DIPLOMACY_LANG.update({
+    "colonynations.overhaul.modifier.master": "Our overlord's friends and foes",
+    _PACT + "log.instalment": "%1$s paid %2$s %3$s emeralds for the %4$s (%5$s payments left).",
+    _PACT + "log.request": "%1$s asked its allies for help against %3$s of %2$s: %4$s of %5$s agreed.",
+    _PACT + "request.off": "War coordination is switched off on this server.",
+    _PACT + "request.no_war": "That war is over or you do not fight in it.",
+    _PACT + "request.no_allies": "No ally fights on your side in that war.",
+    _PACT + "request.target": "That town does not belong to your enemy in this war.",
+    _PACT + "request.open": "Your allies are already answering a request in this war.",
+    _DEAL + "offer_recurring": "Offer %1$s emeralds %2$s times, every %3$s days: willingness %4$s",
+    _DEAL + "offer_recurring_hidden": "Offer %1$s emeralds %2$s times, every %3$s days",
+    _LEADER + "plan_you": "You pay %1$s %2$s emeralds for the %5$s: %3$s payments left, the next in %4$s days.",
+    _LEADER + "plan_them": "%1$s pays you %2$s emeralds for the %5$s: %3$s payments left, the next in %4$s days.",
+    _LEADER + "help_weak": "Ask your allies to join an attack on %2$s, the weakest town of %1$s.",
+    _LEADER + "help_capital": "Ask your allies to join an attack on %2$s, the capital of %1$s.",
+    _LEADER + "help_ask": "Ask",
+    _LEADER + "help_asked": "You asked your allies for help against %1$s.",
+    _LEADER + "help_open": "Help asked against %2$s of %1$s: %3$s (%4$s days left).",
+    _LEADER + "help_used": "Help against %2$s of %1$s was given in a battle: %3$s. You can ask again in %4$s days.",
+    _LEADER + "help_yes": "%1$s agreed",
+    _LEADER + "help_no": "%1$s refused",
+    _LEADER + "help_player": "%1$s decides in person",
+    _CMD + "plan_line": "%1$s pays %2$s %3$s emeralds, %4$s payments left, next on day %5$s (%6$s).",
+    _CMD + "request_line": "%1$s asked for help in war %2$s against %3$s: agreed [%4$s], refused [%5$s], day %6$s.",
+    _CMD + "plans_none": "%1$s: no recurring payment and no help request.",
+})
+
+
 def write(data, lang, write_json):
     write_json(os.path.join(data, "region_gen", "weights.json"), dict(type="weights", **WEIGHTS))
     for bid, b in BIOMES.items():

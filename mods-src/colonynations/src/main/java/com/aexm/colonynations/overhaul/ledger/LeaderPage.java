@@ -16,12 +16,14 @@ import com.aexm.colonynations.overhaul.diplomacy.GrievanceScore;
 import com.aexm.colonynations.overhaul.diplomacy.Grievances;
 import com.aexm.colonynations.overhaul.diplomacy.Reliability;
 import com.aexm.colonynations.overhaul.diplomacy.Agendas;
+import com.aexm.colonynations.overhaul.diplomacy.Pacts;
 import com.aexm.colonynations.overhaul.diplomacy.Promise;
 import com.aexm.colonynations.overhaul.diplomacy.Promises;
 import com.aexm.colonynations.overhaul.diplomacy.Visibility;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.settlement.Settlement;
+import com.aexm.colonynations.war.War;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -53,6 +55,8 @@ public final class LeaderPage
     private static final String YES = "promise_yes";
     private static final String NO = "promise_no";
     private static final String TYPE = "alliance_";
+    private static final String HELP_WEAK = "help_weak_";
+    private static final String HELP_CAPITAL = "help_capital_";
 
     private LeaderPage()
     {
@@ -77,7 +81,7 @@ public final class LeaderPage
         final List<LedgerBlock> out = new ArrayList<>();
         final Component title = Component.translatable(KEY + "title");
         if (!DiplomacyRules.settings.any() && !Visibility.settings.any() && !Promises.settings.any()
-            && !com.aexm.colonynations.overhaul.diplomacy.Deals.settings.any())
+            && !com.aexm.colonynations.overhaul.diplomacy.Deals.settings.any() && !Pacts.settings.any())
         {
             out.add(LedgerBlock.styled(Component.translatable(KEY + "off"), LedgerBlock.MUTED));
             return new PageSnapshot(title, out);
@@ -145,6 +149,19 @@ public final class LeaderPage
                 status = refused == null ? Component.translatable(KEY + "alliance_chosen", other.name, Component.translatable(type.key()))
                     : Component.translatable(refused);
             }
+            else if (c.action() != null && (c.action().startsWith(HELP_WEAK) || c.action().startsWith(HELP_CAPITAL)))
+            {
+                // Part 3b2 (design 8.13): ask our allies in a war for help against a town of the enemy.
+                final boolean capital = c.action().startsWith(HELP_CAPITAL);
+                final War w = war(state, c.action().substring(capital ? HELP_CAPITAL.length() : HELP_WEAK.length()));
+                final Nation enemy = w == null ? null : state.nation(own.id.equals(w.attacker) ? w.defender : w.attacker);
+                final Settlement target = enemy == null ? null : capital ? state.settlement(enemy.capital) : Pacts.weakest(state, w, enemy);
+                final String refused = Pacts.ask(state, w, own.id, target == null ? null : target.id, day,
+                    com.aexm.colonynations.overhaul.server.DiplomacyService.ledgerCap());
+                c.service().markDirty();
+                status = refused == null ? Component.translatable(KEY + "help_asked", target.name == null ? target.id : target.name)
+                    : Component.translatable(refused);
+            }
             else if (YES.equals(c.action()) || NO.equals(c.action()))
             {
                 final Promise req = request(state, other.id, own.id);
@@ -180,6 +197,7 @@ public final class LeaderPage
         agendas(c, out, state, own, other, day);
         friendship(c, out, state, own, other, day);
         alliance(out, state, own, other, day, may);
+        pacts(out, state, own, other, day, may);
         denouncements(out, state, own, other, day);
         promises(c, out, state, own, other, day, may);
         if (may)
@@ -574,6 +592,77 @@ public final class LeaderPage
                     Component.translatable(KEY + "alliance_choose")));
             }
         }
+    }
+
+    /**
+     * Part 3b2 (design 8.13): recurring payments between the two, and for each war of ours in which {@code other} fights
+     * on our side the open help request or buttons to ask for one.
+     */
+    private static void pacts(final List<LedgerBlock> out, final WorldState state, final Nation own, final Nation other, final long day,
+                              final boolean may)
+    {
+        for (final Pacts.Plan p : Pacts.plans(state, own.id))
+        {
+            if (p.payer.equals(other.id) || p.payee.equals(other.id))
+            {
+                out.add(LedgerBlock.styled(Component.translatable(KEY + (p.payer.equals(own.id) ? "plan_you" : "plan_them"), other.name,
+                    String.valueOf(p.amount), String.valueOf(p.left), String.valueOf(Math.max(0, p.next - day)),
+                    DiplomacyService.treatyName(p.treaty)), LedgerBlock.MUTED));
+            }
+        }
+        if (!Pacts.settings.coordination())
+        {
+            return;
+        }
+        for (final War w : com.aexm.colonynations.war.Wars.wars(state, own.id))
+        {
+            if (!Pacts.side(w, own.id).contains(other.id))
+            {
+                continue;
+            }
+            final Nation enemy = state.nation(own.id.equals(w.attacker) ? w.defender : w.attacker);
+            if (enemy == null)
+            {
+                continue;
+            }
+            final Pacts.Request r = Pacts.request(state, w, own.id);
+            if (r != null)
+            {
+                final Settlement t = state.settlements.get(r.target);
+                out.add(LedgerBlock.styled(Component.translatable(KEY + (r.used ? "help_used" : "help_open"), enemy.name, t == null || t.name == null ? r.target : t.name,
+                    Component.translatable(KEY + (r.accepted.contains(other.id) ? "help_yes" : r.refused.contains(other.id) ? "help_no" : "help_player"),
+                        other.name), String.valueOf(Math.max(0, r.day + Pacts.REQUEST_DAYS - day))), LedgerBlock.GOOD));
+                continue;
+            }
+            if (!may)
+            {
+                continue;
+            }
+            final Settlement weak = Pacts.weakest(state, w, enemy);
+            if (weak != null)
+            {
+                out.add(LedgerBlock.action(Component.translatable(KEY + "help_weak", enemy.name, weak.name == null ? weak.id : weak.name),
+                    HELP_WEAK + w.id, Component.translatable(KEY + "help_ask")));
+            }
+            final Settlement cap = state.settlement(enemy.capital);
+            if (cap != null && cap.state != com.aexm.colonynations.settlement.SettlementState.RUIN && (weak == null || !cap.id.equals(weak.id)))
+            {
+                out.add(LedgerBlock.action(Component.translatable(KEY + "help_capital", enemy.name, cap.name == null ? cap.id : cap.name),
+                    HELP_CAPITAL + w.id, Component.translatable(KEY + "help_ask")));
+            }
+        }
+    }
+
+    private static War war(final WorldState state, final String id)
+    {
+        for (final War w : state.wars)
+        {
+            if (w.id.equals(id))
+            {
+                return w;
+            }
+        }
+        return null;
     }
 
     private static void denouncements(final List<LedgerBlock> out, final WorldState state, final Nation own, final Nation other, final long day)

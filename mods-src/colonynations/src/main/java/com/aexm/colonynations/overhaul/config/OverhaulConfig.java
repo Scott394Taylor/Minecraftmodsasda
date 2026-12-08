@@ -90,6 +90,9 @@ public final class OverhaulConfig
     public static final ModConfigSpec.IntValue COUNTER_DAYS;
     public static final ModConfigSpec.BooleanValue MILITARY_ACCESS;
     public static final ModConfigSpec.BooleanValue ALLIANCE_TYPES;
+    public static final ModConfigSpec.BooleanValue CLIENT_RELATIONS;
+    public static final ModConfigSpec.BooleanValue WAR_COORDINATION;
+    public static final ModConfigSpec.BooleanValue RECURRING_PAYMENTS;
     /**
      * GameTest servers set this to false (build.gradle): Reliability, grievances, friendship and denouncement then stay off
      * for the other modules' tests; {@code DiplomacyGameTests} of the overhaul turns them on itself.
@@ -329,6 +332,16 @@ public final class OverhaulConfig
                 "rises from level 1 to 2 after 30 days and to 3 after 90. Per level: trade prices -5 % between the two; knowledge",
                 "bonus +10 %; devotion +2 a day; each ally's share of a war +5 % on the same side. Off: no bonus; types stay saved.")
             .define("allianceTypes", true);
+        CLIENT_RELATIONS = b.comment("Client states (design 8.13): the client of a vassal treaty takes half of its master's opinion of every",
+                "faction both have met, as one opinion modifier. Off: the modifiers are removed.")
+            .define("clientRelations", true);
+        WAR_COORDINATION = b.comment("War Coordination (design 8.13): a side of a war asks the allies on its side for help against one enemy",
+                "town; AI allies accept at opinion 0 or more and Reliability Fair or better, and add their full strength (not half)",
+                "to that side's next engagement; an AI attacker's siege goes for the named town. AI sides ask when behind.")
+            .define("warCoordination", true);
+        RECURRING_PAYMENTS = b.comment("Recurring payments (design 8.13): a deal may carry 5 payments, one every 10 days, valued by the AI at",
+                "0.8 of their total; they end with the treaty. Needs the deal rules' payments.")
+            .define("recurringPayments", true);
         b.pop();
         b.pop();
         SPEC = b.build();
@@ -554,6 +567,18 @@ public final class OverhaulConfig
             return new com.aexm.colonynations.overhaul.diplomacy.Alliances.Settings(on, on);
         }
         return new com.aexm.colonynations.overhaul.diplomacy.Alliances.Settings(on && MILITARY_ACCESS.get(), on && ALLIANCE_TYPES.get());
+    }
+
+    /** Phase 5 part 3b2's switches (design 8.13), with the master switch and the GameTest property. */
+    public static com.aexm.colonynations.overhaul.diplomacy.Pacts.Settings pactSettings()
+    {
+        final boolean on = enabled() && !"false".equals(System.getProperty(DIPLOMACY_PROPERTY));
+        if (!loaded())
+        {
+            return new com.aexm.colonynations.overhaul.diplomacy.Pacts.Settings(on, on, on);
+        }
+        return new com.aexm.colonynations.overhaul.diplomacy.Pacts.Settings(on && CLIENT_RELATIONS.get(), on && WAR_COORDINATION.get(),
+            on && RECURRING_PAYMENTS.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */

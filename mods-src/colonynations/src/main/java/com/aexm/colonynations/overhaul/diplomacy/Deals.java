@@ -261,6 +261,33 @@ public final class Deals
     public static Deal judge(final WorldState state, final Content content, final Nation ai, final Nation proposer,
                              final ProposalEvaluator.Result res, final int payment, final long day)
     {
+        return judge(state, content, ai, proposer, res, payment, 1, day);
+    }
+
+    /**
+     * Same, with {@code payment} emeralds paid {@code installments} times, one every {@link Pacts#EVERY} days (part 3b2,
+     * design 8.13), counted as {@link Pacts#equivalent} emeralds now. One payment while recurring payments are off or the
+     * total is above the cap. A counter-offer asks one payment now on top of that.
+     */
+    public static Deal judge(final WorldState state, final Content content, final Nation ai, final Nation proposer,
+                             final ProposalEvaluator.Result res, final int payment, final int installments, final long day)
+    {
+        final int n = installments(payment, installments);
+        return judgeNow(state, content, ai, proposer, res, n > 1 ? Pacts.equivalent(payment, n) : payment, day);
+    }
+
+    /**
+     * How many installments a deal with {@code payment} emeralds per installment really uses: {@code installments} when
+     * recurring payments are on, there is more than one and their sum stays within {@link Settings#maxPayment()}; else 1.
+     */
+    public static int installments(final int payment, final int installments)
+    {
+        return installments > 1 && payment > 0 && Pacts.recurring() && (long) payment * installments <= settings.maxPayment() ? installments : 1;
+    }
+
+    private static Deal judgeNow(final WorldState state, final Content content, final Nation ai, final Nation proposer,
+                                 final ProposalEvaluator.Result res, final int payment, final long day)
+    {
         final Settings s = settings;
         if (!s.any() || ai == null || proposer == null || res == null)
         {

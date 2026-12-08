@@ -56,7 +56,7 @@ public final class DiplomacyDay
         final Visibility.Settings v = Visibility.settings;
         final Promises.Settings p = Promises.settings;
         final DiplomacyRecord rec = state.overhaul.diplomacy;
-        if (!s.any() && !v.any() && !p.any() && !Deals.settings.any() && !Alliances.settings.types() || overhaulDay < 0 || rec.day >= overhaulDay)
+        if (!s.any() && !v.any() && !p.any() && !Deals.settings.any() && !Alliances.settings.types() && !Pacts.settings.any() || overhaulDay < 0 || rec.day >= overhaulDay)
         {
             return new Result(0, rec.grievances.size(), 0, 0, rec.denouncements.size(), List.of(), new Visibility.Day(0, 0, 0, List.of()), 0,
                 Promises.Day.NONE, 0);
@@ -82,6 +82,9 @@ public final class DiplomacyDay
         }
         // Phase 5 part 3b: alliance types and their levels follow 01's alliances (design 8.12).
         Alliances.day(state, cnDay);
+        Pacts.clients(state, cnDay);
+        Pacts.payDue(state, cnDay, ledgerCap);
+        Pacts.day(state, content, cnDay, ledgerCap);
         int third = 0;
         int claims = 0;
         if (s.grievances())
@@ -250,5 +253,6 @@ public final class DiplomacyDay
         Grievances.clearThirdParty(state);
         Grievances.clearClaims(state);
         Agendas.clear(state);
+        Pacts.clients(state, 0);
     }
 }

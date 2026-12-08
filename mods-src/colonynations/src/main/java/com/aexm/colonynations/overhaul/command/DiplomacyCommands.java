@@ -6,6 +6,7 @@ import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.overhaul.OverhaulClock;
 import com.aexm.colonynations.overhaul.diplomacy.Deals;
+import com.aexm.colonynations.overhaul.diplomacy.Pacts;
 import com.aexm.colonynations.overhaul.diplomacy.Denouncement;
 import com.aexm.colonynations.overhaul.diplomacy.Denouncements;
 import com.aexm.colonynations.overhaul.diplomacy.DiplomacyDay;
@@ -86,9 +87,19 @@ final class DiplomacyCommands
                 .then(Commands.argument("treaty", StringArgumentType.word())
                     .suggests((c, b) -> SharedSuggestionProvider.suggest(NationsService.current()
                         .map(svc -> List.copyOf(svc.content().treaties.keySet())).orElse(List.of()), b))
-                    .executes(c -> deal(c, 0))
+                    .executes(c -> deal(c, 0, 1))
                     .then(Commands.argument("payment", IntegerArgumentType.integer(0, 100000))
-                        .executes(c -> deal(c, IntegerArgumentType.getInteger(c, "payment"))))))))
+                        .executes(c -> deal(c, IntegerArgumentType.getInteger(c, "payment"), 1))
+                        .then(Commands.literal("recurring")
+                            .executes(c -> deal(c, IntegerArgumentType.getInteger(c, "payment"), Pacts.INSTALLMENTS))))))))
+            .then(Commands.literal("plans").then(faction("faction").executes(DiplomacyCommands::plans)))
+            .then(Commands.literal("request").then(faction("from").then(Commands.argument("war", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(NationsService.current()
+                    .map(svc -> svc.state().wars.stream().filter(com.aexm.colonynations.war.War::running).map(w -> w.id).toList())
+                    .orElse(List.of()), b))
+                .executes(c -> request(c, null))
+                .then(Commands.argument("target", StringArgumentType.word())
+                    .executes(c -> request(c, StringArgumentType.getString(c, "target")))))))
             .then(Commands.literal("counters").then(faction("faction").executes(DiplomacyCommands::counters)))
             .then(Commands.literal("alliance").then(faction("a").then(faction("b").executes(c -> alliance(c, null))
                 .then(Commands.argument("type", StringArgumentType.word())
@@ -111,7 +122,8 @@ final class DiplomacyCommands
     private static NationsService on(final CommandContext<CommandSourceStack> ctx)
     {
         final NationsService svc = NationsService.current().orElse(null);
-        if (svc == null || !DiplomacyRules.settings.any() && !Visibility.settings.any() && !Promises.settings.any() && !Deals.settings.any())
+        if (svc == null || !DiplomacyRules.settings.any() && !Visibility.settings.any() && !Promises.settings.any() && !Deals.settings.any()
+            && !Pacts.settings.any())
         {
             ctx.getSource().sendFailure(Component.translatable(K + "off"));
             return null;
@@ -262,7 +274,7 @@ final class DiplomacyCommands
     }
 
     /** {@code deal <proposer> <ai> <treaty> [payment]}: how the AI judges the deal today (nothing changes). */
-    private static int deal(final CommandContext<CommandSourceStack> ctx, final int payment)
+    private static int deal(final CommandContext<CommandSourceStack> ctx, final int payment, final int installments)
     {
         final NationsService svc = on(ctx);
         if (svc == null)
@@ -281,7 +293,7 @@ final class DiplomacyCommands
         final com.aexm.colonynations.diplomacy.ProposalEvaluator.Result res = com.aexm.colonynations.diplomacy.Diplomacy.evaluate(state,
             svc.content(), proposer, ai, def, state.day, com.aexm.colonynations.config.NationsConfig.AGGRESSIVENESS.get(),
             com.aexm.colonynations.core.DiplomacyService::modLoaded, null);
-        final Deals.Deal d = Deals.judge(state, svc.content(), ai, proposer, res, payment, state.day);
+        final Deals.Deal d = Deals.judge(state, svc.content(), ai, proposer, res, payment, installments, state.day);
         say(ctx, "deal_line", ai.name, proposer.name, def.id, payment, d.verdict().name().toLowerCase(Locale.ROOT), d.willingness(),
             String.format(Locale.ROOT, "%.2f", d.utility()), d.ask(), Component.translatable(d.reason().key));
         final StringBuilder parts = new StringBuilder();
@@ -362,6 +374,76 @@ final class DiplomacyCommands
         final long days = Math.max(0, day - bond.since);
         say(ctx, "alliance_line", a.name, b.name, bond.type, com.aexm.colonynations.overhaul.diplomacy.Alliances.level(days), bond.since,
             com.aexm.colonynations.overhaul.diplomacy.Alliances.daysToNext(days));
+        return 1;
+    }
+
+    /** {@code plans <faction>}: recurring payments and war help requests of the faction (Phase 5 part 3b2). */
+    private static int plans(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = on(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation n = nation(ctx, state, StringArgumentType.getString(ctx, "faction"));
+        if (n == null)
+        {
+            return 0;
+        }
+        int shown = 0;
+        for (final Pacts.Plan p : Pacts.plans(state, n.id))
+        {
+            say(ctx, "plan_line", p.payer, p.payee, p.amount, p.left, p.next, p.treaty);
+            shown++;
+        }
+        for (final Pacts.Request r : state.overhaul.diplomacy.help)
+        {
+            if (n.id.equals(r.from) || r.accepted.contains(n.id) || r.refused.contains(n.id))
+            {
+                say(ctx, "request_line", r.from, r.war, r.target, String.join(" ", r.accepted), String.join(" ", r.refused), r.day);
+                shown++;
+            }
+        }
+        if (shown == 0)
+        {
+            say(ctx, "plans_none", n.name);
+        }
+        return 1;
+    }
+
+    /** {@code request <from> <war> [target]}: asks the faction's allies in the war for help (the weakest enemy town by default). */
+    private static int request(final CommandContext<CommandSourceStack> ctx, final String target)
+    {
+        final NationsService svc = on(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation from = nation(ctx, state, StringArgumentType.getString(ctx, "from"));
+        if (from == null)
+        {
+            return 0;
+        }
+        final String warId = StringArgumentType.getString(ctx, "war");
+        final com.aexm.colonynations.war.War w = state.wars.stream().filter(x -> x.id.equals(warId)).findFirst().orElse(null);
+        String town = target;
+        if (town == null && w != null && w.involves(from.id))
+        {
+            final Nation enemy = state.nation(from.id.equals(w.attacker) ? w.defender : w.attacker);
+            final com.aexm.colonynations.settlement.Settlement s = enemy == null ? null : Pacts.weakest(state, w, enemy);
+            town = s == null ? null : s.id;
+        }
+        final String refused = Pacts.ask(state, w, from.id, town, state.day, com.aexm.colonynations.overhaul.server.DiplomacyService.ledgerCap());
+        if (refused != null)
+        {
+            ctx.getSource().sendFailure(Component.translatable(refused));
+            return 0;
+        }
+        svc.markDirty();
+        final Pacts.Request r = Pacts.request(state, w, from.id);
+        say(ctx, "request_line", r.from, r.war, r.target, String.join(" ", r.accepted), String.join(" ", r.refused), r.day);
         return 1;
     }
 
