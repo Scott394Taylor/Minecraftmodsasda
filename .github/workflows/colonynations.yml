@@ -42,6 +42,9 @@ jobs:
         # Capitals design 15.27: tools/art/gen_leader_skins.py writes the 520 leader skins; --check fails on a stale,
         # missing or extra file in assets/colonynations/textures/entity/citizen/default/leader.
         run: python3 -I tools/art/gen_leader_skins.py . --check
+      - name: Realm Ledger item texture matches its generator
+        # Realm Ledger (spec 09) Phase 1: tools/art/realm_ledger.py draws the book item (original pixel art).
+        run: python3 -I tools/art/realm_ledger.py --check
       - name: Capital generator self-tests, shared vectors, blueprint digests and the shipped capital packs
         # Capitals Phase 3 (docs/capitals/design.md section 8, 15.6): tools/capitalgen; --check generates every capital
         # blueprint, fails on a blueprint that fails V1 to V7 and on a stale vectors.json or digests.json. Phase 4 (15.7):

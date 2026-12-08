@@ -117,7 +117,7 @@ The Factions modules (specs 01 to 08) are built inside `colonynations`: see `.cl
 | `docs/claude/pc-instance.md` | The CurseForge instance, backups, and how to install a build safely |
 | `docs/claude/ci-and-testing.md` | How to run CI and GameTests from a session, read results, benchmark, local builds |
 | `docs/claude/local-setup.md` | How Scott set up Claude Code on the PC for this repo |
-| `docs/specs/` | Scott's specs: the three addon specs and the Factions set `factions/00` to `08` |
+| `docs/specs/` | Scott's specs: the three addon specs and the Factions set `factions/00` to `09` |
 | `mods-src/<modid>/README.md`, `docs/` | Each addon's own docs (the source of truth for its design) |
 | `.claude/rules/` | Per-addon notes, loaded when you work in that addon |
 

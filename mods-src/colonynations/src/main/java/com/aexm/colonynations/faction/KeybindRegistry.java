@@ -24,7 +24,7 @@ public final class KeybindRegistry
 
     /** Every key the in-house addons register, with its default after the 2026-12-06 conflict check. */
     public static final List<Entry> IN_HOUSE = List.of(
-        new Entry("colonynations", "key.colonynations.panel", "key.keyboard.comma", "", "Faction panel (spec 02 section 5)"),
+        new Entry("colonynations", "key.colonynations.panel", "key.keyboard.comma", "", "Realm Ledger (spec 09 D-L3; Faction panel while the Ledger is off)"),
         new Entry("colonynations", "key.colonynations.territory_layer", "key.keyboard.semicolon", "", "Territory layer on or off (spec 03 section 3.1)"),
         new Entry("colonynations", "key.colonynations.territory_map", "key.keyboard.f6", "", "Schematic territory map without Xaero (spec 03 Phase 2)"),
         new Entry("colonyrelations", "key.colonyrelations.talk", "key.mouse.4", "", "Talk to the citizen under the crosshair"),

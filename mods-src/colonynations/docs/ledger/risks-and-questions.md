@@ -1,0 +1,80 @@
+# Realm Ledger (spec 09): Risks, decisions and open questions
+
+Phase 0, 2026-12-08. Spec 00 Rule 12 and spec 09 deliverable 11: every `UNVERIFIED` item and open design question is
+listed here; open decisions use the spec's stated default and are flagged. Scott chose on 2026-12-08 that his full
+permission for specs 00-08 also covers spec 09, so the defaults below are built; each question for Scott says what
+changes if he answers otherwise.
+
+Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [single-player-audit.md](single-player-audit.md)
+(SP), [roadmap.md](roadmap.md).
+
+---
+
+## Decisions (D-L)
+
+"Default" = the spec's stated default, kept and flagged. "Reading" = how this design reads an unclear spec line.
+"Ours" = a choice the spec leaves open, made here and flagged so Scott can reverse it.
+
+| Id | Decision | Kind | Where |
+|---|---|---|---|
+| D-L1 | BlockUI throughout, Codex included. Neither Patchouli nor Modonomicon shows live server data, and a second engine would split search, the index, bookmarks and links. No new mod is added (no charter approval needed) | Default | GT 3, design 2 |
+| D-L2 | "Open hut window" is offered only when the player is within 15 blocks of the hut and has `ACCESS_HUTS`, opened as a layer over the book. Farther away: "Locate building" plus the building's read-only Ledger page. Reason: away from the hut MineColonies' window shows a stale view and its building actions are dropped silently beyond 15 blocks | Ours (from GT) | GT 2, design 5 |
+| D-L3 | The book takes the Faction panel's key (comma); chapter hotkeys exist, unbound; F6 and semicolon stay with Territory; Colony Relations' Journal key (Shift + Left Alt, not J as spec section 7 says) is retired with the People chapter, in a Colony Relations release | Default + reading | design 5 |
+| D-L4 | The book pauses the single-player game while open, setting `ledger.pauseWhileOpen` (default true). The spec asks for a setting and gives no default; true matches vanilla's own menus | Ours | GT 6, design 6 |
+| D-L5 | Up to 5 pinned trackers (spec default); HUD layer `colonynations:ledger_trackers` above `minecraft:boss_overlay`, right edge below the status-effect icons, hidden under F1 and F3; position, scale and opacity are display options | Default + ours (placement) | GT 4, design 7.2 |
+| D-L6 | World Settings: the first in-game edit in a world copies the shared `config/<mod>-server.toml` into `<world>/serverconfig/`, so that world keeps its own settings from the next load on (the spec says settings are per world; NeoForge shares them unless the copy exists) | Ours (from GT) | GT 8, design 6 |
+| D-L7 | Physical book item and key, the key as the main way in (spec default). The item is given when the player's faction is founded (first colony) and can be crafted again | Default + ours (when given) | design 5 |
+| D-L8 | Decision queue order: `U = P / max(t, 0.05)` (P: Critical 3, Decision 2, Info 1; t: in-game days left); no deadline sorts last, oldest first. The spec's "time left x priority" read literally would rank later deadlines first | Reading | design 7.1 |
+| D-L9 | Chronicle retention: 120 realm days in full, then one summary per 30-day month per chapter (config). The spec says "configurable" and gives no number | Ours | design 7.2 |
+| D-L10 | The earlier standalone event windows (Colony Relations' event windows, Colony Nations' chat event cards) open as the decision card; no separate window (spec open-decision default). Built in Phase 4 | Default | design 4, 7 |
+| D-L11 | One player, offline, single-player world. Code stays side-safe (client classes only under `ledger/client`, reached through `Dist.CLIENT` subscribers) but nothing is designed or tested for multiplayer | Default (spec target) | design 1 |
+| D-L12 | Ledger state (pins, bookmarks, last pages, "since you last looked" markers, Chronicle, alerts, decision queue) lives in the world save as `SavedData` `colonynations_ledger` (versioned, namespaced); display options live in the client config | Reading (audit fix S09-5) | design 6 |
+| D-L13 | Colony Relations, Colony Freight and Colony Minds register their chapters over NeoForge InterModComms with JDK functional types only (method `ledger_register`, `api` = 1), the pattern of `integration/FaithLink`; neither mod needs the other on its classpath | Ours | design 3 |
+| D-L14 | Switch `ledger.enabled` (default true). Off: the book's key, item and HUD do nothing and every earlier screen keeps working. Earlier screens are retired only in Phase 3c, once the book covers them | Default (Rule 8) + ours (timing) | design 1 |
+| D-L15 | The Ledger's settings live in their own config files (`colonynations-ledger-server.toml`, `colonynations-ledger-client.toml`), so the module never edits the shared `colonynations-server.toml` that every faction thread adds to | Ours (Phase 1) | design 10 |
+| D-L16 | The book is given once, the first time the player belongs to a faction (member or owner of a player faction), which covers founding the first colony; the mark is kept per player in `colonynations_ledger`, so losing the book means crafting another (book and emerald) | Reading of D-L7 (Phase 1) | design 10 |
+| D-L17 | Until a chapter's pages exist, its cover names the screen that shows that information today and, where it is a window of ours, opens it (Faction panel for Realm, Settlements, Diplomacy and War; the territory map for Territory) | Ours (Phase 1) | design 10 |
+
+## Risks (R-L)
+
+| Id | Risk | Likelihood / impact | Mitigation | Phase |
+|---|---|---|---|---|
+| R-L1 | Clicking a link inside a line of text needs the style at a pixel position; whether `StringSplitter#componentStyleAtWidth` gives it in BlockUI's text element is `UNVERIFIED` | Medium / low | Fallback: each link laid out as its own transparent button over the text | 1 |
+| R-L2 | BlockUI is read at tag `v1.21.1-1.0.212-snapshot`; whether that is byte-identical to the pack's CurseForge file 7541336 is `UNVERIFIED` | Low / medium | Compile against the pack's exact CurseForge file (already done for every addon); a GameTest opens the book window on the CI server | 1 |
+| R-L3 | Whether a paused integrated server still answers client packets is `UNVERIFIED` | Medium / medium | Phase 1 (built): the server sends the pause setting and the saved place before the window opens, and the place is saved when the book closes, so the shell needs no answer while paused. Still to check in the MineColonies Addons Test instance before Phase 2's live pages: whether a page asked for while paused is answered (if not, cached pages with a "paused" mark) | 1, 2 |
+| R-L4 | At GUI scale 1 on small screens, or below 320x240, a 374-wide spread runs off the edge or its text goes soft | Medium / low | Single-page layout when the spread's scale would fall below 1 (GT 1.8); tested at GUI scales 1 to 4 on three screen sizes | 1, 6 |
+| R-L5 | BlockUI's `BOScreen` drops mouse buttons 4 and 5 (back and forward); the GLFW constant names are `UNVERIFIED` (values 3 and 4, zero-based) | Low / low | Own `BOScreen` subclass, as BlockUI's `HookWindow` does; keys and on-page buttons do the same thing | 1 |
+| R-L6 | The tracker HUD may overlap Xaero's Minimap (top left by default, movable; where Scott keeps it is `UNVERIFIED`), the raid boss bar or the effect icons | Medium / low | Right-edge default below the effect icons; position, scale and opacity options; hidden under F1 and F3 | 4 |
+| R-L7 | A player may expect any hut window to work from the book; MineColonies drops building actions beyond 15 blocks without a message | High / medium | D-L2: the button appears only in range; otherwise "Locate building" and a read-only page that says why | 3 |
+| R-L8 | Whether Patchouli is in the MineColonies Addons Test instance is `UNVERIFIED` (it is in Arcanus Ex Machina) | Low / none | D-L1 needs no guidebook mod | 0 |
+| R-L9 | Chapters for Colony Relations, Colony Freight and Colony Minds need a release of each of those mods, and none has an active thread | High / medium | IMC contract (D-L13) so they can come later; their chapters show "not installed" until then; ask the coordinator who builds them | 3 |
+| R-L10 | Many controls exist only as op-level (level 2) commands, which in single player need cheats on (`UNVERIFIED`, general knowledge) | Medium / medium | Every control the player needs gets a Ledger control (audit SP-12); checked page by page | 2, 3 |
+| R-L11 | Things that may go online: spark uploads profiler reports and vanilla fetches skins from Mojang's servers (both `UNVERIFIED`, general knowledge) | Low / low | Portraits fall back to the default skin offline; the Ledger itself makes no network call | 2 |
+| R-L12 | Large pages (all factions, a long Chronicle, the A-Z index) may exceed the 32 KB snapshot budget | Medium / medium | Paged lists, snapshot size asserted in GameTests, the index sent compressed and updated by difference | 2, 4, 5 |
+| R-L13 | The answer to Q-L1 changes how several modules count days; four definitions exist today (SP-3) | High / medium | The Ledger shows one realm day number (`WorldState.day`) whatever the answer; the modules' change requests follow Q-L1 | 0, 4 |
+| R-L14 | Phase 3 moves screens other threads own (Government, Outposts, Economy, Religion, Capitals) and touches shared files (`en_us.json`, keybind registry, Town Hall tabs) | High / medium | Pages are data from each module's provider; only additive changes to shared files; message the owner thread before changing a signature; take theirs for `en_us.json` and regenerate on merge | 2, 3 |
+| R-L15 | Spec section 7 names screens that differ from the code (the Dispatch Board is a Warehouse tab, not a "Dispatch Office"; the Outpost "hub window" is a Town Hall bookmark; Colony Relations' Dialogue window is not listed) | Certain / low | Follow the code; listed in design 4 | 3 |
+| R-L16 | A per-world `serverconfig` copy (D-L6) is read only at the next world load, and stops picking up new defaults from later mod updates | Medium / low | The page says "applies on next load"; options marked as live are applied at once through the `ModConfigSpec`; Settings shows which values differ from the defaults | 6 |
+| R-L17 | The book draws MineColonies' own textures (parchment, ribbons, seals) by reference; a MineColonies update could rename or move them | Low / medium | Pinned to MineColonies 1.1.1420; a GameTest or startup check logs one line per missing texture and the book falls back to plain panels | 1 |
+
+## Open questions for Scott (Q-L)
+
+| Id | Question | Default being built | What changes if he answers otherwise |
+|---|---|---|---|
+| Q-L1 | Should a slept night count as a day for the faction systems? (SP-3) | Spec 09 default: no; daily systems count elapsed game time, so sleeping does not advance them | If yes, day counts follow the sun, as Colony Nations does now (`dayTime / 24000`); the Ledger's dates follow either way, and the change requests to the other modules (single-player-audit section 4) change |
+
+Not questions (no decision needed unless Scott wants otherwise): the CR-00 wording for spec 00 (SP-11) waits for his
+next edit of the prompts; removing the multi-human features (SP-1) follows spec 09's own rule.
+
+## `UNVERIFIED` items
+
+| Item | Where | Risk |
+|---|---|---|
+| BlockUI tag vs the pack's CurseForge file 7541336 | GT sources | R-L2 |
+| `StringSplitter#componentStyleAtWidth` for clickable spans | GT 1.3 | R-L1 |
+| GLFW constant names for mouse buttons 4 and 5 | GT 1.7 | R-L5 |
+| Patchouli in the MineColonies Addons Test instance | GT 3 | R-L8 |
+| Where Scott keeps Xaero's Minimap | GT 4 | R-L6 |
+| A paused integrated server answering packets | GT 6 | R-L3 |
+| Op-level commands need cheats in single player | SP-12 | R-L10 |
+| spark uploads by default; skins fetched online | SP-10 | R-L11 |

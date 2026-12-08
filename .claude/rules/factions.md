@@ -1598,7 +1598,7 @@ paths:
   Installed 2026-12-08 in the MineColonies Addons Test instance (see `docs/claude/handoff.md`).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
-- Expansion border (0.104.0-border provisional, Outposts thread, Scott 2026-12-08 05:19Z/05:20Z/05:40Z):
+- Expansion border (0.104.0-border, Outposts thread, Scott 2026-12-08 05:19Z/05:20Z/05:40Z):
   `territory/ExpansionBorder` (pure). A new settlement must lie within min(5 x a holding's territory border radius
   (`TerritoryInputs.borderRadius`), 15 chunks) of one of the faction's standing settlements or outposts in that
   dimension; a new outpost within twice that (30 chunks) and still `outposts.maxDistanceChunks` 30 (Scott kept it).
@@ -1607,4 +1607,49 @@ paths:
   RightClickBlock at LOWEST; build tool: taken up at tick end, item back). Config `factions.expansionBorder`,
   `expansionBorderMultiplier`, `expansionBorderMaxChunks`, `outpostBorderMultiplier`, `outpostBorderReplacesMaxDistance`
   (false). `allows(..., exceptId)` for the Sites thread's rescreen. Docs `docs/territory/expansion-border.md`,
-  D-T15..D-T19, R-T26..R-T28. FactionSoakTest runs with it off.
+  D-T15..D-T19, R-T26..R-T29. FactionSoakTest and the events GameTest soak found with it off. PR #126 merged 8ce359c,
+  CI 55 of 55 GameTests. Installed 2026-12-08 in "MineColonies Addons Test" (jar 5,785,538 bytes, SHA-256 6422F521...21569359,
+  main run 48002076686; backup `colonynations-update-20261207-2335` with the 0.103.0-capitals11 jar, configs, 4 worlds). Not played yet.
+- Realm Ledger (spec 09, `docs/specs/factions/09_Unified_Book_UI_Prompt.md`, received 2026-12-08; thread "Build Realm
+  Ledger book UI", branch `claude/project-thread-5dwee4`). Spec 09 also owns the project-wide Single-Player
+  Verification Audit rule (one player, offline world; timers in game ticks; settings per world; no online calls).
+  Phase 0 (docs only, no version change): `mods-src/colonynations/docs/ledger/` ground-truth (BlockUI tag
+  v1.21.1-1.0.212-snapshot, MineColonies 1.1.1420, NeoForge 371c514c8 = 21.1.238), design, single-player-audit
+  (SP-1..SP-12, fixes S09-1..S09-9, change requests CR-* by owner), evidence appendices, risks-and-questions
+  (D-L1..D-L14, R-L1..R-L17, Q-L1), roadmap (0, 1, 2, 3a, 3b, 3c, 4, 5, 6). Key facts: BlockUI throughout, Codex
+  included (D-L1; neither Patchouli nor Modonomicon shows live data); MineColonies drops building actions beyond 15
+  blocks (`IRangeRestrictedPacket.DEFAULT_RANGE`), so "Open hut window" only in range (D-L2); NeoForge SERVER configs
+  are shared by all worlds unless `<world>/serverconfig/<file>` exists (D-L6 copies it on first in-game edit);
+  modded HUD layers must hide themselves under F1/F3; sleep and `/time` change only the time of day, not game time;
+  whether a paused integrated server answers packets is `UNVERIFIED` (R-L3). Module package
+  `com.aexm.colonynations.ledger`, config section `ledger`, save `colonynations_ledger`. Q-L1 (slept night = a day?)
+  is open for Scott; default no (elapsed game time).
+- Realm Ledger Phase 1, the book shell (0.105.0-ledger1, provisional): as-built notes in ledger design section 10.
+  `ledger/book` pure (`Chapter` 15 chapters with ribbon colour and phase label, `LinkId` `<chapter>/<page>[/<entity>]`,
+  `History` 64 back/forward, `BookLayout` spread 392 x 243 while BlockUI's fit >= 1, else single 208 x 243),
+  `ledger/data` (`LedgerMemory`, SavedData `colonynations_ledger` per player UUID, entry version 1), configs in their own
+  files (D-L15: `colonynations-ledger-server.toml` `ledger.enabled/pauseWhileOpen/giveBook`,
+  `colonynations-ledger-client.toml` `layout/animations`), packets `ledger_request`, `ledger_open` (sent before the
+  window opens, R-L3), `ledger_save` (on close). The comma key (`key.colonynations.panel`, now "Realm Ledger") opens the
+  book; with `ledger.enabled` false it opens the Faction panel as before (`WindowFactions.openFromLedger`, D-L14).
+  Window `ledger/client/WindowLedger` (layouts `gui/ledger/book.xml`, `book_single.xml`; MineColonies textures by
+  reference), `RibbonPane`, `PageTurnPane` (render time only), `LedgerScreen` (mouse 4/5). Item
+  `colonynations:realm_ledger` given once at first faction membership (D-L16), recipe book + emerald, texture
+  `tools/art/realm_ledger.py` (CI `--check`). Covers point at today's screens (D-L17). Lang from
+  `tools/textgen/ledger.py`. Tests `BookTest` (7), `LedgerLayoutTest`, GameTest `LedgerGameTests` (batch
+  `colonynations_ledger`). Owners' answers to the audit are in single-player-audit section 6; spec 10's screens are
+  reserved in design section 4. In game: R-L3, GUI scales 1 to 4, R-L17.
+- Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
+  2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
+  `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
+  chunks, site tiers and hut caps, Allegiance and Free Cities, Public Order, governors, Provincial Decrees, diplomacy
+  with visibility, agendas, grievances, promises, Reliability and a deal screen, minor factions and envoys, Coalition
+  Crises, sieges and capture choices). Package `com.aexm.colonynations.overhaul`, config section `overhaul` (one switch
+  per system; `regions` off keeps 03's influence model, D-V1). Phase 0 docs `mods-src/colonynations/docs/overhaul/`
+  (ground-truth, design sections 0-17, historical-basis = Historical Basis section 22 with sources V1-V89,
+  risks-and-questions D-V1..D-V18, R-V1..R-V14, Q-V1..Q-V7, roadmap phases 0-8). Scott 2026-12-08 08:38Z: full
+  permission (self-merge green PRs) covers spec 10. Scott 08:40Z on the conflicts with his chat rules: D-V17 regions
+  replace the expansion border while `overhaul.regions` is on (outposts keep 05's 30 chunks); D-V18 a faction's first
+  settlement stays its capital wherever founded and its region becomes its province's capital site; one faction capital
+  per faction. Spec 10's timers count game time (D-V15) until Q-L1 is answered. UI pages register in the Realm Ledger
+  (spec 09); no new screen or key; no new Mixin (Q-V6).
