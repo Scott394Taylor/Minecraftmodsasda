@@ -66,6 +66,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | D-L47 | Keyboard reach: Up and Down walk only the open page's rows with a button and Enter presses the chosen one; Tab enters and leaves the search box; the spread's contents list is reached through Left and Right, not walked | Ours (Phase 6), spec 5.3 | design 23 |
 | D-L48 | A button label too wide for its button (a longer translation) is drawn smaller, down to scale 0.45, instead of growing the button: the book's layout stays the same in every language | Ours (Phase 6) | design 23 |
 | D-L49 | The pseudo-locale is a resource pack that overrides en_us.json rather than a new language entry: it needs no language registration in the mod (whether a mod's pack.mcmeta can add a language is not checked) and leaves the shipped jar unchanged | Ours (Phase 6), Rule 7 | design 23 |
+| D-L50 | World Settings can be changed only by the owner of a single-player world or an operator (permission level 2); other players see the values read-only. A change is written to this world's own copy of the file, never to the instance's shared file, so one world's settings never change another's | Ours (Phase 6), from D-L6 | design 24 |
 
 ## Risks (R-L)
 
@@ -100,6 +101,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | R-L27 | The Diplomacy cover lists every known faction on one page: 40 factions took 21,723 bytes, so about 60 (a straight-line estimate) would reach the 32 KB limit and be trimmed (the last ones cut, with a line saying so) | Low / low | The Index and search reach every faction; if a world gets there, split the cover by letter or by standing | 6 |
 | R-L28 | The overflow check uses glyph widths estimated from memory of Minecraft's default font (UNVERIFIED): a label it passes may still overflow in game, or one it flags may fit | Low / low | Labels shrink to fit by the font's real width in game (D-L48), so the estimate only orders the risk; in-game check with the pseudo pack (ux-test-plan.md) | 6 |
 | R-L29 | Text size, the palette, the keyboard row marker, the tooltips and shrunk labels are unseen in game | Medium / low | In-game checks in ux-test-plan.md; all are client display only and switch back from Settings | 6 |
+| R-L30 | Once a world has its own copy of a settings file, later changes to the shared file (by hand, or new defaults after a mod update) no longer reach that world (R-L16); the option comments on the pages are English only | Medium / low | The file's row says "this world's own settings"; deleting `<world>/serverconfig/<file>` with the game closed returns the world to the shared file; new options are added to the copy with their defaults by FML's correction on load | 6 |
 
 ## Open questions for Scott (Q-L)
 
