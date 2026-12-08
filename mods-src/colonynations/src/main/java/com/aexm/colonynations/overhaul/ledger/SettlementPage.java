@@ -37,6 +37,9 @@ public final class SettlementPage
     public static final String PAGE = "settlement";
     private static final String MODULE = "overhaul";
     private static final String BUY = "buy:";
+    /** Phase 4 (design 7.1): issue or revoke a decree in the page's settlement's province. */
+    private static final String DECREE_ISSUE = "decree_issue:";
+    private static final String DECREE_REVOKE = "decree_revoke:";
     private static final String KEY = "colonynations.overhaul.ledger.";
 
     private SettlementPage()
@@ -111,6 +114,10 @@ public final class SettlementPage
             here(c, out, own, BorderService.buyerFor(state, own, dim, cx, cz), dim, cx, cz);
             return new PageSnapshot(Component.translatable(KEY + "title"), out, status);
         }
+        if (c.acting() && c.player() != null && (c.action().startsWith(DECREE_ISSUE) || c.action().startsWith(DECREE_REVOKE)))
+        {
+            status = decreeAction(c, state, own, st);
+        }
         out.add(LedgerBlock.styled(Component.literal(st.name), LedgerBlock.HEADER));
         final RegionStore store = RegionService.store(st.dimension);
         final RegionRecord region = store == null ? null : store.regionAt(st.x >> 4, st.z >> 4);
@@ -160,6 +167,12 @@ public final class SettlementPage
                         com.aexm.colonynations.overhaul.server.OrderService.office(c.service().content(), state.nation(g.faction)),
                         Component.translatable("colonynations.overhaul.governor.spec." + g.spec),
                         com.aexm.colonynations.overhaul.server.OrderService.targetName(state, g.target))));
+            }
+            // Phase 4 (design 7.1): the Provincial Decrees of its province.
+            if (com.aexm.colonynations.overhaul.decree.Decrees.settings.enabled() && ar != null && ar.province != null)
+            {
+                decreeLines(c, state, st, ar.province, out,
+                    c.player() != null && com.aexm.colonynations.overhaul.order.Governors.mayAppoint(own, c.player().getStringUUID()));
             }
             final com.aexm.colonynations.overhaul.order.MinorRecord minor = state.overhaul.minors.get(st.nation);
             if (minor != null)
@@ -291,5 +304,96 @@ public final class SettlementPage
                 Component.translatable(com.aexm.colonynations.data.WallStyleDef.levelKey(style, level)), rating);
         }
         return Component.translatable("colonynations.overhaul.wall.planned", String.valueOf(r.wall.loop.size()));
+    }
+
+    /** Design 7.1: slots and the decrees in force in the province of key {@code province}, or why none may be issued. */
+    private static void decreeLines(final LedgerContext c, final com.aexm.colonynations.persist.WorldState state, final Settlement st,
+                                    final String province, final List<LedgerBlock> out, final boolean may)
+    {
+        final com.aexm.colonynations.nation.Nation n = state.nation(st.nation);
+        final List<com.aexm.colonynations.overhaul.decree.DecreeRecord> in = com.aexm.colonynations.overhaul.decree.Decrees.in(state, province);
+        final boolean whole = n != null && com.aexm.colonynations.overhaul.decree.Decrees.whole(
+            com.aexm.colonynations.overhaul.server.OrderService.owners(c.service()), province, n.id);
+        if (!whole && in.isEmpty())
+        {
+            out.add(LedgerBlock.styled(Component.translatable(KEY + "decrees_locked"), LedgerBlock.MUTED));
+            return;
+        }
+        out.add(LedgerBlock.text(Component.translatable(KEY + "decrees", String.valueOf(in.size()),
+            String.valueOf(com.aexm.colonynations.overhaul.decree.Decrees.slots(n)))));
+        for (final com.aexm.colonynations.overhaul.decree.DecreeRecord d : in)
+        {
+            final com.aexm.colonynations.data.DecreeDef def = c.service().content().decrees.get(d.decree);
+            out.add(LedgerBlock.text(Component.translatable(KEY + "decree_row",
+                Component.translatable("colonynations.overhaul.decree.name." + d.decree), String.valueOf(d.issued),
+                d.until >= 0 ? Component.translatable(KEY + "decree_until", String.valueOf(d.until)) : Component.empty(),
+                com.aexm.colonynations.overhaul.server.OrderService.decreeTerms(d.terms, def == null ? null : def.target),
+                def == null ? Component.literal("?") : com.aexm.colonynations.overhaul.server.OrderService.decreeUpkeep(def))));
+            if (may)
+            {
+                out.add(LedgerBlock.action(Component.translatable("colonynations.overhaul.decree.name." + d.decree), DECREE_REVOKE + d.decree,
+                    Component.translatable(KEY + "decree_revoke")));
+            }
+        }
+        if (!may || !whole)
+        {
+            return;
+        }
+        final long day = Math.max(0, com.aexm.colonynations.overhaul.OverhaulClock.day());
+        final com.aexm.colonynations.overhaul.decree.Decrees.Owners owners = com.aexm.colonynations.overhaul.server.OrderService.owners(c.service());
+        for (final com.aexm.colonynations.data.DecreeDef def : c.service().content().decrees.values())
+        {
+            if (com.aexm.colonynations.overhaul.decree.Decrees.check(state, c.service().content(), owners, n, province, def.id, day)
+                == com.aexm.colonynations.overhaul.decree.Decrees.Verdict.OK)
+            {
+                out.add(LedgerBlock.action(Component.translatable(KEY + "decree_offer",
+                    Component.translatable("colonynations.overhaul.decree.name." + def.id),
+                    com.aexm.colonynations.overhaul.server.OrderService.decreeTerms(def.terms(), def.target),
+                    com.aexm.colonynations.overhaul.server.OrderService.decreeUpkeep(def)), DECREE_ISSUE + def.id,
+                    Component.translatable(KEY + "decree_issue")));
+            }
+        }
+    }
+
+    /** Runs a decree button (design 7.1), re-checked here: the Sovereign or a Lord, then the decree's own rules. */
+    private static Component decreeAction(final LedgerContext c, final WorldState state, final Nation own, final Settlement st)
+    {
+        final String action = c.action();
+        if (!com.aexm.colonynations.overhaul.decree.Decrees.settings.enabled())
+        {
+            return Component.translatable("colonynations.command.overhaul.decree_off");
+        }
+        if (!com.aexm.colonynations.overhaul.order.Governors.mayAppoint(own, c.player().getStringUUID()))
+        {
+            return Component.translatable("colonynations.command.overhaul.decree_not_yours");
+        }
+        final com.aexm.colonynations.overhaul.order.OrderRecord rec = state.overhaul.orders.get(st.id);
+        final String province = rec == null ? null : rec.province;
+        final boolean issue = action.startsWith(DECREE_ISSUE);
+        final String id = action.substring((issue ? DECREE_ISSUE : DECREE_REVOKE).length());
+        final long day = Math.max(0, com.aexm.colonynations.overhaul.OverhaulClock.day());
+        final Component decree = Component.translatable("colonynations.overhaul.decree.name." + id);
+        final Component name = province == null ? Component.literal(st.name)
+            : com.aexm.colonynations.overhaul.server.OrderService.targetName(state, com.aexm.colonynations.overhaul.order.Governors.PROVINCE + province);
+        if (issue)
+        {
+            final com.aexm.colonynations.overhaul.decree.Decrees.Issued is = com.aexm.colonynations.overhaul.decree.Decrees.issue(state,
+                c.service().content(), com.aexm.colonynations.overhaul.server.OrderService.owners(c.service()), own, province, id, day);
+            if (is.verdict() != com.aexm.colonynations.overhaul.decree.Decrees.Verdict.OK)
+            {
+                return Component.translatable("colonynations.command.overhaul.decree_no", Component.translatable(is.verdict().key()));
+            }
+            c.service().markDirty();
+            com.aexm.colonynations.overhaul.server.OrderService.decreeNews(c.service(),
+                new com.aexm.colonynations.overhaul.decree.Decrees.News(is.decree(), null, is.dismissed()));
+            return Component.translatable("colonynations.command.overhaul.decree_ok", decree, name,
+                com.aexm.colonynations.overhaul.server.OrderService.decreeUpkeep(c.service().content().decrees.get(id)));
+        }
+        if (province == null || com.aexm.colonynations.overhaul.decree.Decrees.revoke(state, own, province, id, day) == null)
+        {
+            return Component.translatable("colonynations.command.overhaul.decree_none_here", decree, name);
+        }
+        c.service().markDirty();
+        return Component.translatable("colonynations.command.overhaul.decree_revoked", decree, name);
     }
 }

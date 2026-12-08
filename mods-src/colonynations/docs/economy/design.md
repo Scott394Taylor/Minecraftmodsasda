@@ -1405,3 +1405,9 @@ In seed 3 the one war declared without the storehouse is not declared with it; t
   the spec's aim that emeralds stay valuable holds. The two findings and their candidate tunings are R-E43 and R-E44.
 - **R-E42 answered:** the extra ore the kind tax brings to the Mint is inside these numbers; the supply stays within the
   growth check.
+
+### 20.17 Spec 10 decrees (overhaul design 7.1; agreed with the spec 10 thread)
+
+- **Coin tax only.** `overhaul/OverhaulHooks.taxFactor(state, s)` multiplies the coin tax of an AI town (`Taxes.faction`, run by `Taxes.dawn`, after `coinTax`) and the rate of the player's colonies (`Taxes.playerColonies`, after `playerRate`): max(0, 1 + the sum of the `tax` terms of the decrees in force in the town's province for its faction (Tax Collection +0.25, Public Works -0.1, a village under `derbend_villages` -1, so 0). The storehouse's kind and labour taxes (20.15) are not changed by any decree.
+- **Food price.** `OverhaulHooks.priceFactor(state, s, resource)` multiplies the food price factor in `MarketDay` after `damp`, clamped to the price rules' floor and ceiling (Grain Distribution x 1.1); a NaN factor is left as it is.
+- Both are exactly 1 with spec 10's decrees off or none in force, so every economy number above is unchanged: `FactionSoakTest#twoHundredDaysEconomySoak` and `PricesTest` pass as before (sandbox 2026-12-08).

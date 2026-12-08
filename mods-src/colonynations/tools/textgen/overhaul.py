@@ -130,6 +130,94 @@ GOVERNOR_OFFICES = {
     "sultanate": dict(office="sancakbeyi", specialisations=["military", "order"], departure=False, sources=["V79", "V81"]),
 }
 
+# Provincial Decrees (design 7 and 7.1; Historical Basis 22.2; spec 00 Rules 1, 9 and 10). One file per decree. The shared
+# pool (government None) makes no historical claim; a government decree is only the institution its model documents,
+# with the documented cost as its drawback (Rule 1). Effect sizes and upkeep are game balance (Rule 10). Keys (design
+# 7.1): tax, output, growth, build, garrison, food_price, rebellion = factor terms (+0.25 = x 1.25); order = Public
+# Order's Dec; allegiance = A*; happiness = H (0..10); devotion = 07's devotion target; culture = culture a day;
+# food_days = food days a day (AI towns' stock; a player's colony: the Food term), at most 10; walls_minor = minor
+# settlements raise a palisade; legitimacy, legitimacy_unstable (only while Stability < 50) and dismiss_governor act once,
+# when the decree is issued. A key may end in _target (the decree's one settlement: "seat" = the province capital,
+# "temple" = the highest temple there), _minority (towns where the state religion is a minority) or _village (towns below
+# Town size). upkeep: emeralds a day, one emerald a day per perPeople people of the province, influence every
+# influenceEvery days. durationDays 0 = until revoked. gameCost: the documented cost is UNVERIFIED, so the drawback is a
+# labeled game cost. Sources are Historical Basis ids (V ids in 22.8; others as cited in 22.2). Part 2 adds the 15
+# decrees with mechanics of their own (design 7.1 "Not built yet").
+DECREES = {
+    # shared pool (design 7)
+    "tax_collection": dict(government=None, effects=dict(tax=0.25), drawbacks=dict(order=-10),
+                           upkeep=dict(influence=1, influenceEvery=10)),
+    "grain_distribution": dict(government=None, effects=dict(food_days=2), drawbacks=dict(food_price=0.10),
+                               upkeep=dict(perPeople=20)),
+    "keep_the_peace": dict(government=None, effects=dict(order=20), drawbacks=dict(output=-0.05), upkeep=dict(emeralds=2)),
+    "muster": dict(government=None, effects=dict(garrison=0.5), drawbacks=dict(growth=-0.10), upkeep=dict(emeralds=2)),
+    "encourage_faith": dict(government=None, effects=dict(devotion=5, culture=1), drawbacks=dict(order_minority=-5),
+                            upkeep=dict(influence=1, influenceEvery=5)),
+    "public_works": dict(government=None, effects=dict(build=0.20, walls_minor=1), drawbacks=dict(tax=-0.10),
+                         upkeep=dict(emeralds=3)),
+    # government decrees (design 7; Historical Basis 22.2)
+    "inquest_of_sheriffs": dict(government="monarchy", effects=dict(order=15), drawbacks=dict(dismiss_governor=1),
+                                upkeep=dict(emeralds=1), durationDays=30, sources=["V1", "V2"]),
+    "veitsla": dict(government="jarldom", effects=dict(legitimacy=5), drawbacks=dict(food_days=-1), upkeep=dict(emeralds=1),
+                    durationDays=10, sources=["X54"]),
+    "temple_registers": dict(government="shogunate", effects=dict(devotion=5, order=5), drawbacks=dict(allegiance_minority=-5),
+                             upkeep=dict(emeralds=1), sources=["V19"]),
+    "heavier_rice_levy": dict(government="shogunate", effects=dict(tax=0.30), drawbacks=dict(rebellion=1.0),
+                              upkeep=dict(influence=1, influenceEvery=10), sources=["V20", "Shogunate S2"]),
+    "seasonal_corvee": dict(government="pharaonic_throne", effects=dict(build=0.30), drawbacks=dict(growth=-0.10),
+                            upkeep=dict(emeralds=2), status="corrected", sources=["Pharaonic S3", "Pharaonic S4", "V25", "V26"]),
+    "count_of_the_taxable": dict(government="pharaonic_throne", effects=dict(tax=0.20), drawbacks=dict(happiness=-1),
+                                 upkeep=dict(emeralds=1), sources=["V23"]),
+    "temple_immunity": dict(government="pharaonic_throne", effects=dict(devotion=5), drawbacks=dict(tax_target=-1.0),
+                            target="temple", upkeep=dict(influence=1, influenceEvery=10), sources=["V27", "V28", "Pharaonic S5"]),
+    "mita_turn": dict(government="sapa_empire", effects=dict(build=0.30), drawbacks=dict(food_days=-0.5), upkeep=dict(emeralds=1),
+                      sources=["Sapa S1", "X5"]),
+    "overseers_and_garrison": dict(government="polis", effects=dict(order=15), drawbacks=dict(allegiance=-10),
+                                   upkeep=dict(emeralds=2), sources=["V35", "V37"]),
+    "harbour_works_tax": dict(government="merchant_republic", effects=dict(build=0.25), drawbacks=dict(order=-15),
+                              upkeep=dict(influence=1, influenceEvery=10), sources=["V42"]),
+    "military_land_grants": dict(government="merchant_republic", effects=dict(garrison=0.5), drawbacks=dict(rebellion=1.0),
+                                 upkeep=dict(emeralds=1), sources=["V42"]),
+    "syndics_tour": dict(government="merchant_republic", effects=dict(order=10), drawbacks=dict(output=-0.05),
+                         upkeep=dict(emeralds=3), gameCost=True, sources=["V44"]),
+    "coyne_and_livery": dict(government="clan_chiefdom", effects=dict(garrison=0.5), drawbacks=dict(happiness=-1),
+                             upkeep=dict(emeralds=1), sources=["V50", "C81", "C83"]),
+    "sajal_monuments": dict(government="holy_lordship", effects=dict(allegiance_target=13), drawbacks=dict(allegiance=-3),
+                            target="seat", upkeep=dict(emeralds=2), sources=["V53"]),
+    "land_tax_with_estates": dict(government="ecclesiastical_principality", effects=dict(tax=0.20),
+                                  drawbacks=dict(legitimacy_unstable=-10), upkeep=dict(influence=1, influenceEvery=10),
+                                  sources=["V64"]),
+    "renew_the_council": dict(government="mining_free_town", effects=dict(order=10), drawbacks=dict(allegiance=-5),
+                              upkeep=dict(emeralds=1), sources=["V69"]),
+    "settlers_with_free_years": dict(government="military_order_state", effects=dict(growth=0.30), drawbacks=dict(tax=-0.15),
+                                     upkeep=dict(emeralds=1), sources=["V71"]),
+    "derbend_villages": dict(government="sultanate", effects=dict(order=10), drawbacks=dict(tax_village=-1.0),
+                             upkeep=dict(emeralds=1), sources=["O27"]),
+}
+# Design 7.1 "Not built yet": government decrees whose mechanics part 2 adds (fleets, resettlement, tribute, pledges,
+# levies, plunder, trade standards); no file until then.
+DECREES_LATER = ["afforestation", "scutage", "ship_levy", "reserve_rice", "open_the_storehouses", "mitma_resettlement",
+                 "cleruchy", "athenian_standards", "hosting", "demand_tribute", "pledge_an_amt", "lease_the_urbura",
+                 "war_levy_on_estates", "border_reise", "surgun_resettlement"]
+DECREE_KEYS = ["tax", "order", "output", "growth", "build", "garrison", "food_days", "food_price", "devotion", "culture",
+               "allegiance", "happiness", "rebellion", "walls_minor", "legitimacy", "legitimacy_unstable", "dismiss_governor"]
+DECREE_SCOPES = ["", "_target", "_minority", "_village"]
+
+
+def decree_file(d):
+    out = dict(effects=d["effects"], drawbacks=d["drawbacks"],
+               upkeep=dict(emeralds=d["upkeep"].get("emeralds", 0), perPeople=d["upkeep"].get("perPeople", 0),
+                           influence=d["upkeep"].get("influence", 0), influenceEvery=d["upkeep"].get("influenceEvery", 0)),
+               durationDays=d.get("durationDays", 0), gameCost=d.get("gameCost", False))
+    if d["government"] is not None:
+        out["government"] = d["government"]
+        out["status"] = d.get("status", "confirmed")
+        out["sources"] = d["sources"]
+    if d.get("target"):
+        out["target"] = d["target"]
+    return out
+
+
 LANG = {
     # /colonynations overhaul region | perf (design 14.5)
     "colonynations.command.overhaul.off": "The Settlement and Diplomacy Overhaul is off (overhaul.enabled) or its regions are off (overhaul.regions).",
@@ -338,6 +426,110 @@ LANG = {
 }
 
 
+DECREE_NAMES = {
+    "tax_collection": "Tax Collection", "grain_distribution": "Grain Distribution", "keep_the_peace": "Keep the Peace",
+    "muster": "Muster", "encourage_faith": "Encourage Faith", "public_works": "Public Works",
+    "inquest_of_sheriffs": "Inquest of Sheriffs", "veitsla": "Veitsla", "temple_registers": "Temple Registers",
+    "heavier_rice_levy": "Heavier Rice Levy", "seasonal_corvee": "Seasonal Corvée", "count_of_the_taxable": "Count of the Taxable",
+    "temple_immunity": "Temple Immunity", "mita_turn": "Mit'a Turn", "overseers_and_garrison": "Overseers and Garrison",
+    "harbour_works_tax": "Harbour-Works Tax", "military_land_grants": "Military Land Grants", "syndics_tour": "Syndics' Tour",
+    "coyne_and_livery": "Coyne and Livery", "sajal_monuments": "The Sajal's Own Monuments",
+    "land_tax_with_estates": "Land Tax with the Estates", "renew_the_council": "Renew the Council",
+    "settlers_with_free_years": "Settlers with Free Years", "derbend_villages": "Derbend Villages",
+}
+# What the sources document (Historical Basis 22.2); every source id a decree cites is named in its note.
+DECREE_NOTES = {
+    "inquest_of_sheriffs": "In 1170 the Inquest of Sheriffs investigated the sheriffs' abuses and replaced them: 21 of 26 were dismissed (V1, V2). In game: Dec +15 for 30 days, and the province's governor is dismissed.",
+    "veitsla": "Veitsla: the Norwegian king and his following were kept free by the districts on his visits (X54). In game: Legitimacy +5 for the visit; the hosts' food stores are drawn for its 10 days.",
+    "temple_registers": "Terauke, from 1613-14 against Christianity: households registered at a temple, which helped the authorities monitor the people; households had to support the temple and refusers were branded heretics (V19). The codex records this; the game shows no persecution.",
+    "heavier_rice_levy": "The Shimabara rising of 1637-38 began in heavy taxation and the abuses of local officials (V20; Shogunate S2).",
+    "seasonal_corvee": "Corrected from the spec's 'inundation corvée': labour was drafted probably after the harvest (Pharaonic S3, workers fed from stores); estate workers were not free to move (Pharaonic S4). No source read times it to the inundation; corvée for field work is poorly attested (V25) and a rotating pyramid workforce is a hypothesis (V26).",
+    "count_of_the_taxable": "'Countable' means 'taxable': the count assessed dues and labour (V23). Gardiner read Weni's double count more harshly than Lichtheim; both readings are labeled.",
+    "temple_immunity": "Dynasty 6 decrees protected a temple and its priests (V27, V28; Pharaonic S5): its staff and dues were lost to corvée and tax. In game: the province's town with the highest temple pays no tax.",
+    "mita_turn": "Mit'a turns built roads, waystations and storehouses, and the workers were fed from state stores (Sapa S1; X5).",
+    "overseers_and_garrison": "Athens sent overseers (episkopoi) and garrisons to allied cities (V35); the charter of 378/7 renounced them among the unpopular features of the 5th-century empire (V37).",
+    "harbour_works_tax": "In 1363 new taxes for the harbour of Candia set off the revolt of St Titus in Venetian Crete (V42).",
+    "military_land_grants": "Venetian colonists in Crete held land for military service; the same feudatories rose in 1363 and their charter was revoked after 1364 (V42).",
+    "syndics_tour": "Venetian syndics heard subjects' appeals and investigated officials (V44). Its documented cost is UNVERIFIED, so the drawback is a labeled game cost.",
+    "coyne_and_livery": "Coinmheadh, coyne and livery: troops quartered on the population, the central pillar of military power (V50), at considerable stress to local populations, as a 15th-century bardic complaint records (C81, C83).",
+    "sajal_monuments": "A sajal granted his own monuments had his local standing reaffirmed; monuments with differing narratives contributed to regional instability (V53). In game: the province capital is the sajal's seat.",
+    "land_tax_with_estates": "Würzburg's land tax needed the estates: in 1397 the towns refused, in 1398 a council imposed it, and from 1400 tax consent was reserved to the chapter (V64). In game: Legitimacy -10 when issued while Stability is below 50.",
+    "renew_the_council": "At Kutná Hora the mint master renewed the town council for the ruler; councillors refused his intervention, and a compromise of 1444 brought in commune electors (V69).",
+    "settlers_with_free_years": "The Teutonic Order settled colonists under German law with some free years (wolnizna) before money, goods or labour were owed (V71).",
+    "derbend_villages": "Ottoman derbend villages kept roads and passes secure and were exempt from taxes in return (O27, c. 1560-1595). In game: the province's villages and hamlets pay no tax.",
+}
+DECREE_LANG = {
+    "colonynations.overhaul.decree.shared": "Shared decree (a game mechanic, no historical claim).",
+    "colonynations.overhaul.decree.corrected": "Corrected from the spec (Historical Basis 22.2).",
+    "colonynations.overhaul.decree.key.tax": "Tax %1$s",
+    "colonynations.overhaul.decree.key.order": "Public Order %1$s",
+    "colonynations.overhaul.decree.key.output": "Output %1$s",
+    "colonynations.overhaul.decree.key.growth": "Growth %1$s",
+    "colonynations.overhaul.decree.key.build": "Construction %1$s",
+    "colonynations.overhaul.decree.key.garrison": "Guards' weight in order %1$s",
+    "colonynations.overhaul.decree.key.food_days": "Food days a day %1$s (up to 10)",
+    "colonynations.overhaul.decree.key.food_price": "Food price %1$s",
+    "colonynations.overhaul.decree.key.devotion": "Devotion %1$s",
+    "colonynations.overhaul.decree.key.culture": "Culture a day %1$s",
+    "colonynations.overhaul.decree.key.allegiance": "Allegiance %1$s",
+    "colonynations.overhaul.decree.key.happiness": "Happiness %1$s",
+    "colonynations.overhaul.decree.key.rebellion": "Chance of rebel bands %1$s",
+    "colonynations.overhaul.decree.key.walls_minor": "Minor settlements raise a palisade",
+    "colonynations.overhaul.decree.key.legitimacy": "Legitimacy %1$s when issued",
+    "colonynations.overhaul.decree.key.legitimacy_unstable": "Legitimacy %1$s when issued while Stability is below 50",
+    "colonynations.overhaul.decree.key.dismiss_governor": "The province's governor is dismissed",
+    "colonynations.overhaul.decree.scope.seat": " (province capital only)",
+    "colonynations.overhaul.decree.scope.temple": " (the town with the highest temple only)",
+    "colonynations.overhaul.decree.scope.minority": " (where the state religion is a minority)",
+    "colonynations.overhaul.decree.scope.village": " (villages and hamlets)",
+    "colonynations.overhaul.decree.upkeep.emeralds": "%1$s emeralds a day",
+    "colonynations.overhaul.decree.upkeep.per_people": "1 emerald a day per %1$s people",
+    "colonynations.overhaul.decree.upkeep.influence": "%1$s Influence every %2$s days",
+    "colonynations.overhaul.decree.duration": "for %1$s days",
+    "colonynations.overhaul.decree.verdict.ok": "issued",
+    "colonynations.overhaul.decree.verdict.off": "decrees are off",
+    "colonynations.overhaul.decree.verdict.no_government": "the faction has no government yet",
+    "colonynations.overhaul.decree.verdict.unknown": "no such decree",
+    "colonynations.overhaul.decree.verdict.later": "this decree is not built yet",
+    "colonynations.overhaul.decree.verdict.wrong_government": "your government has no such institution",
+    "colonynations.overhaul.decree.verdict.no_province": "this settlement is not in a province",
+    "colonynations.overhaul.decree.verdict.not_whole": "your faction does not own every region of the province",
+    "colonynations.overhaul.decree.verdict.no_slot": "every decree slot of the province is taken (1 + Authority / 34)",
+    "colonynations.overhaul.decree.verdict.active": "it is already in force there",
+    "colonynations.overhaul.decree.verdict.cooldown": "it was revoked there too recently",
+    "colonynations.overhaul.decree.verdict.no_influence": "not enough Influence to issue it",
+    "colonynations.overhaul.decree.reason.revoked": "revoked",
+    "colonynations.overhaul.decree.reason.lost": "the faction no longer owns the whole province",
+    "colonynations.overhaul.decree.reason.influence": "no Influence for its upkeep",
+    "colonynations.overhaul.decree.reason.expired": "its time ran out",
+    "colonynations.overhaul.decree.reason.government": "the government changed",
+    "colonynations.overhaul.decree.reason.gone": "the faction is gone",
+    "colonynations.overhaul.decree.issued": "%1$s issued %2$s in %3$s.",
+    "colonynations.overhaul.decree.ended": "%1$s's decree %2$s in %3$s ended: %4$s.",
+    "colonynations.overhaul.ledger.decrees": "Decrees: %1$s of %2$s slots",
+    "colonynations.overhaul.ledger.decrees_locked": "Decrees: own every region of this province to issue them",
+    "colonynations.overhaul.ledger.decree_row": "  %1$s (since overhaul day %2$s%3$s): %4$s; upkeep %5$s",
+    "colonynations.overhaul.ledger.decree_until": ", until day %1$s",
+    "colonynations.overhaul.ledger.decree_offer": "%1$s: %2$s; upkeep %3$s",
+    "colonynations.overhaul.ledger.decree_issue": "Issue",
+    "colonynations.overhaul.ledger.decree_revoke": "Revoke",
+    "colonynations.command.overhaul.decree_off": "Provincial Decrees are off (overhaul.decrees.enabled, or Allegiance or regions are off).",
+    "colonynations.command.overhaul.decree_head": "Decrees of %1$s in %2$s (%3$s of %4$s slots, Influence %5$s):",
+    "colonynations.command.overhaul.decree_row": "  %1$s: %2$s",
+    "colonynations.command.overhaul.decree_empty": "  No decree is in force.",
+    "colonynations.command.overhaul.decree_can": "  Can issue: %1$s",
+    "colonynations.command.overhaul.decree_ok": "Issued %1$s in %2$s. Upkeep: %3$s.",
+    "colonynations.command.overhaul.decree_revoked": "Revoked %1$s in %2$s. It cannot be issued there again for a while (10 days by default).",
+    "colonynations.command.overhaul.decree_no": "Cannot issue: %1$s",
+    "colonynations.command.overhaul.decree_none_here": "No decree %1$s is in force in %2$s.",
+    "colonynations.command.overhaul.decree_not_yours": "Only your faction's Sovereign or a Lord may issue or revoke its decrees.",
+}
+for _did, _name in DECREE_NAMES.items():
+    DECREE_LANG["colonynations.overhaul.decree.name." + _did] = _name
+for _did, _note in DECREE_NOTES.items():
+    DECREE_LANG["colonynations.overhaul.decree.note." + _did] = _note
+
+
 def write(data, lang, write_json):
     write_json(os.path.join(data, "region_gen", "weights.json"), dict(type="weights", **WEIGHTS))
     for bid, b in BIOMES.items():
@@ -352,4 +544,7 @@ def write(data, lang, write_json):
         write_json(os.path.join(data, "settlement_tiers", tid + ".json"), t)
     for gid, g in GOVERNOR_OFFICES.items():
         write_json(os.path.join(data, "governor_offices", gid + ".json"), g)
+    for did, d in DECREES.items():
+        write_json(os.path.join(data, "decrees", did + ".json"), decree_file(d))
     lang.update(LANG)
+    lang.update(DECREE_LANG)

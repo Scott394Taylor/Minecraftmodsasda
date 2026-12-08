@@ -1,0 +1,22 @@
+{
+  "effects": {
+    "allegiance_target": 13
+  },
+  "drawbacks": {
+    "allegiance": -3
+  },
+  "upkeep": {
+    "emeralds": 2,
+    "perPeople": 0,
+    "influence": 0,
+    "influenceEvery": 0
+  },
+  "durationDays": 0,
+  "gameCost": false,
+  "government": "holy_lordship",
+  "status": "confirmed",
+  "sources": [
+    "V53"
+  ],
+  "target": "seat"
+}

@@ -36,6 +36,10 @@ public final class OverhaulRecord
     public Map<String, com.aexm.colonynations.overhaul.order.GovernorRecord> governors = new LinkedHashMap<>();
     /** Phase 3 part 5 (design 3.4): walls of walled AI capitals by settlement id. */
     public Map<String, com.aexm.colonynations.overhaul.tier.CapitalWallRecord> walls = new LinkedHashMap<>();
+    /** Phase 4 (design 7.1): Provincial Decrees in force by {@code Decrees.key} ("province key#decree"). */
+    public Map<String, com.aexm.colonynations.overhaul.decree.DecreeRecord> decrees = new LinkedHashMap<>();
+    /** Phase 4 (design 7.1): a revoked decree's key -> the overhaul day from which it may be issued there again. */
+    public Map<String, Long> decreeCooldowns = new LinkedHashMap<>();
 
     public void repair()
     {
@@ -74,5 +78,11 @@ public final class OverhaulRecord
         if (walls == null) walls = new LinkedHashMap<>();
         walls.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
         walls.values().forEach(com.aexm.colonynations.overhaul.tier.CapitalWallRecord::repair);
+        if (decrees == null) decrees = new LinkedHashMap<>();
+        decrees.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getValue().valid()
+            || !e.getKey().equals(com.aexm.colonynations.overhaul.decree.Decrees.key(e.getValue().province, e.getValue().decree)));
+        decrees.values().forEach(com.aexm.colonynations.overhaul.decree.DecreeRecord::repair);
+        if (decreeCooldowns == null) decreeCooldowns = new LinkedHashMap<>();
+        decreeCooldowns.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
     }
 }

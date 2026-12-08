@@ -1836,3 +1836,19 @@ paths:
   (D-V58; message Outposts before changing `WallSite`/`WallPlace`). GameTest hook `CapitalWallWorks.testOnly`
   (null in play). GameTest `CapitalWallGameTests` (batch `colonynations_capitalwall`, X 890000). D-V58, D-V59,
   R-V45..R-V47 (R-V42 resolved).
+- Spec 10 Phase 4 part 1 (0.123.0-overhaul10 provisional; overhaul design 7.1): Provincial Decrees. Data `decrees/` (24:
+  the shared six and 18 government decrees, every government at least one; from `tools/textgen/overhaul.py` `DECREES`,
+  schema `decree.schema.json`, `data/DecreeDef` in `Content.decrees`, validator `decree_checks`: upkeep and drawback on
+  every decree (Rule 9), sources in Historical Basis 22.2/22.8 named in the note, `UNVERIFIED` with `gameCost`). Pure
+  `overhaul/decree/Decrees` + `DecreeRecord` in `OverhaulRecord.decrees` (key `<dim|province|faction>#<decree>`,
+  `decreeCooldowns`): whole province via `RegionStore.provinceOwner` (`Decrees.Owners`), slots 1 + floor(Authority/34),
+  10 Influence, revoke cooldown 10 days, terms copied into the record (D-V61), `Decrees.day` in `OrderDay.run` after the
+  governors (ends GONE/GOVERNMENT/LOST/EXPIRED/INFLUENCE; emerald upkeep `Treasury.upkeep` `Category.UPKEEP`; AI issue on
+  `Ministries.councilDay`, aiMax 2). Hooks `overhaul/OverhaulHooks` (`taxFactor` in 06's `Taxes.faction` and
+  `playerColonies`, coin tax only, D-V63; `priceFactor` in `MarketDay` after `damp`, clamped; `devotion` = governors +
+  decrees, called by 07's `ReligionDay`), exactly neutral with no decree; terms in `PublicOrder` (Dec, Hap, Gar, Food
+  for real colonies D-V64, `bandChance(po, rebellion)`), `Allegiance` (target, Hap), `WorldSim` (growth, output,
+  build, `Decrees.feed`), `BorderService` culture, `CapitalWalls.maxLevel` (`walls_minor`). Server `OrderService`
+  (`decreeNews`, `owners`, `decreeTerms`, `decreeUpkeep`), command `overhaul decree [issue|revoke <decree>]`, Ledger
+  settlement page Issue/Revoke (D-V62). Config `overhaul.decrees`. `DecreesTest` (13); GameTest `DecreeGameTests`
+  (batch `colonynations_decree`, X 900000). D-V60..D-V68, R-V48..R-V51. Part 2: the 15 decrees needing new mechanics.

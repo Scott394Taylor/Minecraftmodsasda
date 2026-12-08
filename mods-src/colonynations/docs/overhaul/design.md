@@ -1022,7 +1022,7 @@ towns do.
 
 | Decree | Benefit | Upkeep | Drawback |
 |---|---|---|---|
-| Tax Collection | coin tax of the province x 1.25 (06's tau_c) | none | Dec -10 |
+| Tax Collection | coin tax of the province x 1.25 (06's tau_c) | 1 Influence every 10 days (D-V60; was none) | Dec -10 |
 | Grain Distribution | +2 food days a day in each settlement, up to 10 | 1 emerald a day per 20 people | the province's food price x 1.1 (06) |
 | Keep the Peace | Dec +20 | 2 emeralds a day | output x 0.95 |
 | Muster | guard huts staff first; Gar counts guards x 1.5 | 2 emeralds a day | growth x 0.9 |
@@ -1054,6 +1054,92 @@ the institution and its drawback are the historical part. Spec 10's own examples
 *Worked example (slots).* A Sultanate with Authority 52 owns a whole province: 1 + floor(52/34) = 2 slots. It issues Keep
 the Peace (10 Influence; 2 emeralds a day; output x 0.95) and `derbend_villages` (10 Influence; road security; those
 towns' tax 0). With Authority 70 a third slot opens.
+
+### 7.1 As built (Phase 4 part 1, 0.123.0-overhaul10 provisional): Provincial Decrees
+
+- **Data** (Rule 1 and Rule 9): `decrees/<id>.json` (24 in part 1, from `tools/textgen/overhaul.py` `DECREES`; schema
+  `decree.schema.json`; `data/DecreeDef` in `Content.decrees`): `government` (none = the shared pool), `effects` and
+  `drawbacks` (key to amount; a key may carry a scope: `_target`, `_minority`, `_village`), `upkeep` (`emeralds` a day,
+  one more emerald a day per `perPeople` people of the faction's towns in the province, `influence` every
+  `influenceEvery` days), `durationDays` (0 = until revoked), `target` (`seat` or `temple`), and for a government's
+  decree `status` (confirmed or corrected), `sources` (Historical Basis 22.2 and 22.8 ids) and a codex note
+  (`colonynations.overhaul.decree.note.<id>`) that names each source. Validator `decree_checks`: the six shared decrees
+  exist and carry no government, sources or status; every decree has an upkeep and a drawback (Rule 9); every decree a
+  lang name; a `_target` term needs a target; no key is both effect and drawback; a government's decree has a known
+  government, a status, sources listed in 22.8 or named in 22.2, a note naming each source, and `UNVERIFIED` in the
+  note when its cost is a labeled game cost (`gameCost`).
+- **Part 1 decrees**: the shared six as in the table above, with one change: Tax Collection's upkeep is 1 Influence
+  every 10 days, as Rule 9 needs an upkeep on every decree (D-V60). Eighteen government decrees, at least one for each of
+  the 13 governments: `inquest_of_sheriffs` (Monarchy: Dec +15 for 30 days, the province governor dismissed, 1 emerald a
+  day), `veitsla` (Jarldom: Legitimacy +5 once, food -1 day a day for 10 days, 1 emerald), `temple_registers`
+  (Shogunate: devotion +5, Dec +5, Allegiance -5 where the state religion is a minority, 1 emerald),
+  `heavier_rice_levy` (Shogunate: tax x 1.3, rebel band chance x 2, 1 Influence every 10 days), `seasonal_corvee`
+  (Pharaonic Throne, corrected: construction x 1.3, growth x 0.9, 2 emeralds), `count_of_the_taxable` (Pharaonic: tax
+  x 1.2, Hap -1, 1 emerald), `temple_immunity` (Pharaonic: devotion +5, the town with the highest temple pays no tax, 1
+  Influence every 10 days), `mita_turn` (Sapa Empire: construction x 1.3, food -0.5 day a day, 1 emerald),
+  `overseers_and_garrison` (Polis: Dec +15, Allegiance -10, 2 emeralds), `harbour_works_tax` (Merchant Republic:
+  construction x 1.25, Dec -15, 1 Influence every 10 days), `military_land_grants` (Merchant Republic: Gar x 1.5, rebel
+  band chance x 2, 1 emerald), `syndics_tour` (Merchant Republic: Dec +10, output x 0.95, 3 emeralds, a labeled game
+  cost), `coyne_and_livery` (Clan Chiefdom: Gar x 1.5, Hap -1, 1 emerald), `sajal_monuments` (Holy Lordship: Allegiance
+  +13 in the province capital and -3 in every town of the province, so +10 net there, 2 emeralds),
+  `land_tax_with_estates` (Ecclesiastical Principality: tax x 1.2; Legitimacy -10 once when issued below Stability 50;
+  1 Influence every 10 days), `renew_the_council` (Mining Free Town: Dec +10, Allegiance -5, 1 emerald),
+  `settlers_with_free_years` (Military Order State: growth x 1.3, tax x 0.85, 1 emerald), `derbend_villages` (Sultanate:
+  Dec +10, villages pay no tax, 1 emerald). The other 15 (`afforestation`, `scutage`, `ship_levy`, `reserve_rice`,
+  `open_the_storehouses`, `mitma_resettlement`, `cleruchy`, `athenian_standards`, `hosting`, `demand_tribute`,
+  `pledge_an_amt`, `lease_the_urbura`, `war_levy_on_estates`, `border_reise`, `surgun_resettlement`) need mechanics that
+  do not exist yet (fleets in sieges, a food floor, settler groups, plunder, pledged income) and come in part 2 (D-V68).
+  All sizes are game balance; the institution, its drawback and the correction are the historical part.
+- **Record** (`overhaul/decree/DecreeRecord` in `OverhaulRecord.decrees`, keyed `<dimension|province|faction>#<decree>`;
+  revokes in `OverhaulRecord.decreeCooldowns` with the day they end; additive, record version 1, schema 2): faction,
+  province key (the Public Order key of 5.3), decree, issued, until (-1 = until revoked), last day paid, next Influence
+  due, target settlement and a copy of the decree's terms, refreshed each day, so readers need no `Content` (D-V61).
+- **Rules** (pure `overhaul/decree/Decrees`): `check` gives OK or the first of OFF, NO_GOVERNMENT, UNKNOWN,
+  WRONG_GOVERNMENT, NO_PROVINCE, NOT_WHOLE (the faction does not own every region of the province:
+  `RegionStore.provinceOwner` through `Decrees.owners`), ACTIVE, COOLDOWN, NO_SLOT (1 + floor(Authority / 34) decrees
+  in the province), NO_INFLUENCE (`issueInfluence`, 10). `issue` pays the Influence, records the decree with its target
+  (`seat`: the faction's province capital there; `temple`: its town there with the highest temple, then the seat, then
+  the id), applies the one-time terms (Legitimacy; `legitimacy_unstable` only below Stability 50; a dismissed province
+  governor through `Governors.dismiss`). `revoke` is free and starts the cooldown (10 days). Who: the faction's
+  Sovereign or a Lord (`Governors.mayAppoint`), from anywhere (D-V9, D-V62).
+- **The day** (`Decrees.day`, in `OrderDay.run` after the governors and before the day's Allegiance and order read the
+  terms, once per overhaul day): a decree ends GONE (faction gone or no government), GOVERNMENT (the faction reformed to
+  a government without it), LOST (its province no longer whole), EXPIRED (its days ran out) or INFLUENCE (its Influence
+  fell due and the faction lacks it); the others refresh their terms and target and pay the emerald upkeep through
+  `Treasury.upkeep` with `Category.UPKEEP` while the economy is on (arrears and bankruptcy as for governors, no lapse)
+  (D-V66). Then each AI faction (not minor, with a government) on its council day issues at most one decree: below
+  `aiMax` (2) in force, Influence for two issues, a treasury for 20 days of the upkeep, the best `score` above 3 among
+  its government's decrees and the shared pool in a province it owns whole with a free slot (D-V65; the score weighs
+  each term by what the province needs, order four times while its Public Order is below 0, less 2 per emerald a day and
+  5 per Influence a day: game balance).
+- **Effects** (`Decrees.effect`: the sum of a key's terms over the decrees in force in the settlement's province for
+  its faction, with the scoped terms that reach it; a multiplying key uses max(0, 1 + sum)): `tax` multiplies 06's coin
+  tax of AI towns and of the player's colonies (`OverhaulHooks.taxFactor` in `Taxes`; not the storehouse's kind and
+  labour taxes, D-V63), and Public Order's Tax term reads the rate before the decree (D-V63); `order` is Public Order's
+  Dec term; `allegiance` adds to the Allegiance target; `happiness` adds to the Hap term of both; `garrison`
+  multiplies the guards in the Gar term; `rebellion` multiplies the rebel band chance of the province; `output` and
+  `growth` multiply simulated output and growth, `build` adds to simulated building speed (`WorldSim`, simulated towns
+  only, R-V51); `food_days` adds that many days of the town's food need to a simulated town's stock each simulated day,
+  up to 10 days, or draws it down, and for a real colony moves Public Order's Food term by food_days / 10 (D-V64);
+  `food_price` multiplies the town's food price in 06's `MarketDay`, inside the floor and ceiling
+  (`OverhaulHooks.priceFactor`); `devotion` adds to 07's `B_customs` (`OverhaulHooks.devotion`, with the governors'
+  term); `culture` adds to the culture a day (`BorderService`); `walls_minor` lets a minor settlement of an AI faction
+  raise a wall to level 1 (`CapitalWalls.maxLevel`). Every hook is exactly neutral with no decree in force or decrees
+  off.
+- **Server, command, Ledger**: `OrderService` logs and announces each issue and end to the players who know the faction
+  (`colonynations.overhaul.decree.issued` / `.ended`) and a dismissed governor's end. Command (op 2)
+  `/colonynations overhaul decree` (the province of the caller's faction's settlement nearest the caller: slots, decrees
+  in force with their terms and days left, what may be issued), `decree issue <decree>` and `decree revoke <decree>`.
+  The Ledger's settlement page lists the province's decrees with "Revoke" and offers "Issue" for each decree whose
+  check passes, for the Sovereign and Lords (the province page comes later; R-V50). Config `overhaul.decrees`
+  (`enabled`, `aiIssues`, `aiMax` 2 (0 to 20), `issueInfluence` 10, `cooldownDays` 10); on only while Allegiance is.
+- **Tests**: `DecreesTest` (13: the data, slots, every verdict, revoke and cooldown, neutral hooks and terms reaching
+  the province, grain and muster, scoped terms (sajal and derbend), the inquest's dismissal and expiry, Legitimacy once,
+  the day's upkeep, lapse, loss and government change, an AI issue on its council day, owners from the region stores
+  through `OrderDay.run`, save round trip). GameTest `DecreeGameTests` (X 900000, a region store made for the test):
+  with half the province held Tax Collection is refused; with the whole province it is issued, Influence 50 -> 40, tax
+  x 1.25 in both towns; the next day Public Order carries its -10; when region B falls neutral the decree ends as lost
+  and issuing is refused again.
 
 ---
 

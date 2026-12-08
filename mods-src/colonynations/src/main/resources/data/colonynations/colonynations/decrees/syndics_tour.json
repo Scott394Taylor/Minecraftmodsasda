@@ -1,0 +1,21 @@
+{
+  "effects": {
+    "order": 10
+  },
+  "drawbacks": {
+    "output": -0.05
+  },
+  "upkeep": {
+    "emeralds": 3,
+    "perPeople": 0,
+    "influence": 0,
+    "influenceEvery": 0
+  },
+  "durationDays": 0,
+  "gameCost": true,
+  "government": "merchant_republic",
+  "status": "confirmed",
+  "sources": [
+    "V44"
+  ]
+}

@@ -16,6 +16,8 @@ import com.aexm.colonynations.overhaul.OverhaulClock;
 import com.aexm.colonynations.overhaul.config.OverhaulConfig;
 import com.aexm.colonynations.overhaul.order.Allegiance;
 import com.aexm.colonynations.overhaul.order.FreeCities;
+import com.aexm.colonynations.overhaul.decree.DecreeRecord;
+import com.aexm.colonynations.overhaul.decree.Decrees;
 import com.aexm.colonynations.overhaul.order.GovernorRecord;
 import com.aexm.colonynations.overhaul.order.Governors;
 import com.aexm.colonynations.overhaul.order.OrderDay;
@@ -84,6 +86,7 @@ public final class OrderService
         Allegiance.settings = OverhaulConfig.allegianceSettings();
         PublicOrder.settings = OverhaulConfig.orderSettings();
         Governors.settings = OverhaulConfig.governorSettings();
+        Decrees.settings = OverhaulConfig.decreeSettings();
         if (!Allegiance.settings.enabled())
         {
             off();
@@ -111,6 +114,8 @@ public final class OrderService
         PublicOrder.settings = new PublicOrder.Settings(false, o.bands(), o.rebellions());
         final Governors.Settings g = Governors.settings;
         Governors.settings = new Governors.Settings(false, g.aiAppoints(), g.aiMax(), g.cost());
+        final Decrees.Settings d = Decrees.settings;
+        Decrees.settings = new Decrees.Settings(false, d.aiIssues(), d.aiMax(), d.issueInfluence(), d.cooldownDays());
     }
 
     /** Runs overhaul day {@code day} now (the daily path; also the command and GameTests). */
@@ -142,6 +147,10 @@ public final class OrderService
         {
             governorNews(svc, g);
         }
+        for (final Decrees.News d : r.decrees())
+        {
+            decreeNews(svc, d);
+        }
         svc.markDirty();
         return r;
     }
@@ -170,6 +179,90 @@ public final class OrderService
         final CouncilSeatModule m = GovernmentService.seatModule(colony, seat);
         final ICitizenData c = m == null ? null : m.getFirstCitizen();
         return c == null ? null : c.getName();
+    }
+
+    /** Province owners for decrees (design 7.1), from the daily run's region stores. */
+    public static Decrees.Owners owners(final NationsService svc)
+    {
+        return Decrees.owners(svc.state(), stores());
+    }
+
+    /** A decree's terms for the book and the command: "Tax x 1.25; Public Order -10 (where ...)". */
+    public static Component decreeTerms(final java.util.Map<String, Double> terms, final String target)
+    {
+        net.minecraft.network.chat.MutableComponent out = Component.empty();
+        boolean first = true;
+        for (final java.util.Map.Entry<String, Double> e : terms.entrySet())
+        {
+            String k = e.getKey();
+            String scope = null;
+            if (k.endsWith(Decrees.TARGET))
+            {
+                k = k.substring(0, k.length() - Decrees.TARGET.length());
+                scope = Decrees.TEMPLE.equals(target) ? "temple" : "seat";
+            }
+            else if (k.endsWith(Decrees.MINORITY))
+            {
+                k = k.substring(0, k.length() - Decrees.MINORITY.length());
+                scope = "minority";
+            }
+            else if (k.endsWith(Decrees.VILLAGE))
+            {
+                k = k.substring(0, k.length() - Decrees.VILLAGE.length());
+                scope = "village";
+            }
+            if (!Decrees.KEYS.contains(k))
+            {
+                continue;
+            }
+            final double v = e.getValue();
+            final boolean factor = switch (k)
+            {
+                case Decrees.TAX, Decrees.OUTPUT, Decrees.GROWTH, Decrees.BUILD, Decrees.GARRISON, Decrees.FOOD_PRICE, Decrees.REBELLION -> true;
+                default -> false;
+            };
+            final String amount = factor ? "x " + String.format(java.util.Locale.ROOT, "%.2f", Math.max(0, 1 + v))
+                : (v > 0 ? "+" : "") + String.format(java.util.Locale.ROOT, v == Math.rint(v) ? "%.0f" : "%.1f", v);
+            if (!first)
+            {
+                out = out.append("; ");
+            }
+            first = false;
+            out = out.append(Component.translatable("colonynations.overhaul.decree.key." + k, amount));
+            if (scope != null)
+            {
+                out = out.append(Component.translatable("colonynations.overhaul.decree.scope." + scope));
+            }
+        }
+        return out;
+    }
+
+    /** A decree's upkeep: "2 emeralds a day, 1 Influence every 10 days". */
+    public static Component decreeUpkeep(final com.aexm.colonynations.data.DecreeDef def)
+    {
+        net.minecraft.network.chat.MutableComponent out = Component.empty();
+        boolean first = true;
+        if (def.upkeep.emeralds > 0)
+        {
+            out = out.append(Component.translatable("colonynations.overhaul.decree.upkeep.emeralds",
+                String.format(java.util.Locale.ROOT, def.upkeep.emeralds == Math.rint(def.upkeep.emeralds) ? "%.0f" : "%.1f", def.upkeep.emeralds)));
+            first = false;
+        }
+        if (def.upkeep.perPeople > 0)
+        {
+            out = (first ? out : out.append(", ")).append(Component.translatable("colonynations.overhaul.decree.upkeep.per_people", def.upkeep.perPeople));
+            first = false;
+        }
+        if (def.upkeep.influence > 0 && def.upkeep.influenceEvery > 0)
+        {
+            out = (first ? out : out.append(", ")).append(Component.translatable("colonynations.overhaul.decree.upkeep.influence",
+                String.format(java.util.Locale.ROOT, "%.0f", def.upkeep.influence), def.upkeep.influenceEvery));
+        }
+        if (def.durationDays > 0)
+        {
+            out = out.append(", ").append(Component.translatable("colonynations.overhaul.decree.duration", def.durationDays));
+        }
+        return out;
     }
 
     /** The region stores of the daily run: the server's, or {@link #testStores} in a GameTest. */
@@ -201,6 +294,31 @@ public final class OrderService
             : content.governorOffices.get(n.government);
         return d == null ? Component.translatable("colonynations.overhaul.governor.office.generic")
             : Component.translatable("colonynations.overhaul.governor.office." + d.office);
+    }
+
+    /** A decree issued or ended (design 7.1): a log line and a line to the players who know the faction. */
+    public static void decreeNews(final NationsService svc, final Decrees.News news)
+    {
+        final WorldState state = svc.state();
+        final DecreeRecord d = news.decree();
+        final Nation n = state.nation(d.faction);
+        final Component province = targetName(state, Governors.PROVINCE + d.province);
+        final Component decree = Component.translatable("colonynations.overhaul.decree.name." + d.decree);
+        if (news.end() == null)
+        {
+            ColonyNations.LOGGER.info("[colonynations] decrees: {} issued {} in {}", name(n), d.decree, province.getString());
+            news(svc, n, Component.translatable("colonynations.overhaul.decree.issued", name(n), decree, province));
+        }
+        else
+        {
+            ColonyNations.LOGGER.info("[colonynations] decrees: {}'s {} in {} ended ({})", name(n), d.decree, province.getString(), news.end());
+            news(svc, n, Component.translatable("colonynations.overhaul.decree.ended", name(n), decree, province,
+                Component.translatable(news.end().key())));
+        }
+        if (news.dismissed() != null)
+        {
+            governorNews(svc, new Governors.News(news.dismissed(), Governors.End.DISMISSED));
+        }
     }
 
     /** A governor appointed or ended: a log line and a line to the players who know the faction. */
@@ -437,6 +555,7 @@ public final class OrderService
         Allegiance.settings = Allegiance.Settings.defaults();
         PublicOrder.settings = PublicOrder.Settings.defaults();
         Governors.settings = Governors.Settings.defaults();
+        Decrees.settings = Decrees.Settings.defaults();
         FreeCities.factionHeld = FreeCities::simulated;
         OverhaulClock.clear();
     }

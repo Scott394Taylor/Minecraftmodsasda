@@ -294,10 +294,9 @@ public final class ReligionDay
                     ? Customs.today(content, religion, town.devotion.getOrDefault(religion, Devotion.START), day, set, st.paid)
                         .getOrDefault("devotion", 0.0)
                     : 0)
-                    // Spec 10 governors (docs/overhaul/design.md 6.2): a Faith governor adds 5 to the state religion's
-                    // devotion target (half from one governing the town alone); 0 with the overhaul module off.
-                    + com.aexm.colonynations.overhaul.order.Governors.FAITH_DEVOTION
-                        * com.aexm.colonynations.overhaul.order.Governors.share(state, s, com.aexm.colonynations.overhaul.order.Governors.Spec.FAITH);
+                    // Spec 10 (docs/overhaul/design.md 6.2 and 7.1): a Faith governor's +5 (half from one governing the town
+                    // alone) and the Provincial Decrees' devotion terms; 0 with the overhaul module off.
+                    + com.aexm.colonynations.overhaul.OverhaulHooks.devotion(state, s);
                 // Phase 4b (design 19.2): the holder (an occupier, else the faction) decides the policy and the religion
                 // converts go to; its protected communities may run their own worship (19.5).
                 final String holder = Conquests.holder(state, s);

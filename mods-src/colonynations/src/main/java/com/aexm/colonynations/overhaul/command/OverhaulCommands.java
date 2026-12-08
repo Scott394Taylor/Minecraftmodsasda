@@ -26,6 +26,7 @@ import com.aexm.colonynations.settlement.Settlement;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.aexm.colonynations.overhaul.order.GovernorRecord;
+import com.aexm.colonynations.overhaul.decree.Decrees;
 import com.aexm.colonynations.overhaul.order.Governors;
 import net.minecraft.commands.SharedSuggestionProvider;
 import com.mojang.brigadier.context.CommandContext;
@@ -52,6 +53,8 @@ import java.util.Locale;
  * Phase 3 part 4: {@code governor} (the caller's faction's governors), {@code governor appoint <seat> province|settlement
  * <specialisation>} and {@code governor dismiss province|settlement} for the caller's faction's settlement nearest them or
  * its province (design 6.2; its Sovereign or a Lord).
+ * Phase 4: {@code decree} (the decrees in force in the province of the caller's faction's settlement nearest them, its slots,
+ * and what it may issue), {@code decree issue <id>} and {@code decree revoke <id>} there (design 7.1; its Sovereign or a Lord).
  * Registered under the existing root by its own listener (Brigadier merges the
  * {@code colonynations} literal), so the shared command class is not edited.
  */
@@ -86,6 +89,17 @@ public final class OverhaulCommands
                     .then(Commands.argument("target", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("province", "settlement"), b))
                         .executes(OverhaulCommands::dismiss))))
+            .then(Commands.literal("decree").executes(OverhaulCommands::decrees)
+                .then(Commands.literal("issue")
+                    .then(Commands.argument("decree", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(NationsService.current()
+                            .map(svc -> List.copyOf(svc.content().decrees.keySet())).orElse(List.of()), b))
+                        .executes(c -> decree(c, true))))
+                .then(Commands.literal("revoke")
+                    .then(Commands.argument("decree", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(NationsService.current()
+                            .map(svc -> List.copyOf(svc.content().decrees.keySet())).orElse(List.of()), b))
+                        .executes(c -> decree(c, false)))))
             .then(Commands.literal("migrate").executes(c -> migrate(c, false))
                 .then(Commands.literal("retry").executes(c -> migrate(c, true))))));
     }
@@ -563,6 +577,140 @@ public final class OverhaulCommands
             return null;
         }
         return Governors.PROVINCE + rec.province;
+    }
+
+    /** The decrees in force in the province of the caller's faction's settlement nearest them (design 7.1), and what it may issue. */
+    private static int decrees(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        if (svc == null || player == null || !Decrees.settings.enabled())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.decree_off"));
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation n = factionOf(state, player.getStringUUID());
+        final String province = n == null ? null : provinceHere(ctx, state, n);
+        if (province == null)
+        {
+            return 0;
+        }
+        final Decrees.Owners owners = OrderService.owners(svc);
+        final List<com.aexm.colonynations.overhaul.decree.DecreeRecord> in = Decrees.in(state, province);
+        final Component name = OrderService.targetName(state, Governors.PROVINCE + province);
+        say(ctx, "decree_head", n.name, name, in.size(), Decrees.slots(n), n2(n.gov == null ? 0 : n.gov.influence));
+        if (!Decrees.whole(owners, province, n.id))
+        {
+            ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.overhaul.ledger.decrees_locked"), false);
+        }
+        for (final com.aexm.colonynations.overhaul.decree.DecreeRecord d : in)
+        {
+            final com.aexm.colonynations.data.DecreeDef def = svc.content().decrees.get(d.decree);
+            say(ctx, "decree_row", Component.translatable("colonynations.overhaul.decree.name." + d.decree),
+                OrderService.decreeTerms(d.terms, def == null ? null : def.target));
+        }
+        if (in.isEmpty())
+        {
+            say(ctx, "decree_empty");
+        }
+        final List<String> can = new java.util.ArrayList<>();
+        final long day = Math.max(0, com.aexm.colonynations.overhaul.OverhaulClock.day());
+        for (final String id : svc.content().decrees.keySet())
+        {
+            if (Decrees.check(state, svc.content(), owners, n, province, id, day) == Decrees.Verdict.OK)
+            {
+                can.add(id);
+            }
+        }
+        if (!can.isEmpty())
+        {
+            say(ctx, "decree_can", String.join(", ", can));
+        }
+        return 1;
+    }
+
+    /** Issues or revokes a decree in the province of the caller's faction's settlement nearest them (design 7.1). */
+    private static int decree(final CommandContext<CommandSourceStack> ctx, final boolean issue)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        final ServerPlayer player = ctx.getSource().getPlayer();
+        if (svc == null || player == null || !Decrees.settings.enabled())
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.decree_off"));
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation n = factionOf(state, player.getStringUUID());
+        if (!Governors.mayAppoint(n, player.getStringUUID()))
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.decree_not_yours"));
+            return 0;
+        }
+        final String province = provinceHere(ctx, state, n);
+        if (province == null)
+        {
+            return 0;
+        }
+        final String id = StringArgumentType.getString(ctx, "decree");
+        final long day = Math.max(0, com.aexm.colonynations.overhaul.OverhaulClock.day());
+        final Component name = OrderService.targetName(state, Governors.PROVINCE + province);
+        final Component decree = Component.translatable("colonynations.overhaul.decree.name." + id);
+        if (issue)
+        {
+            final Decrees.Issued is = Decrees.issue(state, svc.content(), OrderService.owners(svc), n, province, id, day);
+            if (is.verdict() != Decrees.Verdict.OK)
+            {
+                ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.decree_no", Component.translatable(is.verdict().key())));
+                return 0;
+            }
+            svc.markDirty();
+            com.aexm.colonynations.ColonyNations.LOGGER.info("[colonynations] decrees: {} issued {} in {} by {}", n.name, id, name.getString(),
+                player.getGameProfile().getName());
+            say(ctx, "decree_ok", decree, name, OrderService.decreeUpkeep(svc.content().decrees.get(id)));
+            OrderService.decreeNews(svc, new Decrees.News(is.decree(), null, is.dismissed()));
+            return 1;
+        }
+        final com.aexm.colonynations.overhaul.decree.DecreeRecord d = Decrees.revoke(state, n, province, id, day);
+        if (d == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.decree_none_here", decree, name));
+            return 0;
+        }
+        svc.markDirty();
+        com.aexm.colonynations.ColonyNations.LOGGER.info("[colonynations] decrees: {} revoked {} in {} by {}", n.name, id, name.getString(),
+            player.getGameProfile().getName());
+        say(ctx, "decree_revoked", decree, name);
+        return 1;
+    }
+
+    /** The province key of the caller's faction's counted settlement nearest them within 64 chunks, or null (failure said). */
+    private static String provinceHere(final CommandContext<CommandSourceStack> ctx, final WorldState state, final Nation n)
+    {
+        Governors.keys(state, RegionRules.stores);
+        final String dim = ctx.getSource().getLevel().dimension().location().toString();
+        final double px = ctx.getSource().getPosition().x;
+        final double pz = ctx.getSource().getPosition().z;
+        Settlement best = null;
+        double bestD = Double.MAX_VALUE;
+        for (final Settlement s : state.settlements.values())
+        {
+            final double d = Math.hypot(s.x - px, s.z - pz);
+            if (n.id.equals(s.nation) && dim.equals(s.dimension) && com.aexm.colonynations.overhaul.order.OrderDay.counts(state, s)
+                && d / 16.0 <= com.aexm.colonynations.overhaul.order.Allegiance.RADIUS && d < bestD)
+            {
+                best = s;
+                bestD = d;
+            }
+        }
+        final com.aexm.colonynations.overhaul.order.OrderRecord rec = best == null ? null : state.overhaul.orders.get(best.id);
+        if (rec == null || rec.province == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.decree_no",
+                Component.translatable(Decrees.Verdict.NO_PROVINCE.key())));
+            return null;
+        }
+        return rec.province;
     }
 
     /** The caller buys the chunk they stand in for their faction's settlement next to it (design 2.3). */
