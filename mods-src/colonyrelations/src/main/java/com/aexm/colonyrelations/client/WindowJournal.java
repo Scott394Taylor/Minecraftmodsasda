@@ -19,7 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * The Relationship Journal (spec section 10, key J). Sort by tier, Romance, Loyalty or last visit (longest ago first);
+ * The Relationship Journal (spec section 10; opened by {@code /colonyrelations journal} since the key was retired in 0.7.0, D51). Sort by tier, Romance, Loyalty or last visit (longest ago first);
  * "Needs attention" keeps only the rows with a reason. All values come from the server ({@link JournalPayload}).
  */
 public class WindowJournal extends AbstractWindowSkeleton

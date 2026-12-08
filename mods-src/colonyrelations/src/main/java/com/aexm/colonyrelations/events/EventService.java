@@ -40,26 +40,18 @@ public final class EventService
     {
     }
 
-    /** Owner, or an officer when officersCanLead is on (spec 6 and 11). */
+    /**
+     * The player leads a colony they own, or one their faction holds: Colony Nations gives the player the Officer rank
+     * in outposts and other colonies whose owner is the faction's own stand-in player. Single player (spec 09 SP-2,
+     * D48): there is no other human to share leadership with, so this is no longer a setting.
+     */
     public static boolean canLead(final Player player, final IColony colony)
     {
         if (player.getUUID().equals(colony.getPermissions().getOwner()))
         {
             return true;
         }
-        return RelationsConfig.OFFICERS_CAN_LEAD.get() && colony.getPermissions().getRank(player).equals(colony.getPermissions().getRankOfficer());
-    }
-
-    private static boolean leaderOnline(final IColony colony)
-    {
-        for (final Player player : colony.getMessagePlayerEntities())
-        {
-            if (canLead(player, colony))
-            {
-                return true;
-            }
-        }
-        return false;
+        return colony.getPermissions().getRank(player).equals(colony.getPermissions().getRankOfficer());
     }
 
     /** The player a personal event belongs to (its "player" role), or null for a colony event. */
@@ -91,16 +83,6 @@ public final class EventService
             return player.getUUID().equals(owner(pending));
         }
         return canLead(player, colony);
-    }
-
-    private static boolean deciderOnline(final IColony colony, final ColonyBook.Pending pending)
-    {
-        final UUID owner = owner(pending);
-        if (owner == null)
-        {
-            return leaderOnline(colony);
-        }
-        return colony.getWorld().getServer() != null && colony.getWorld().getServer().getPlayerList().getPlayer(owner) != null;
     }
 
     /** Who stands behind "leader" in the effects: the event's own player, or the given leader. */
@@ -318,25 +300,6 @@ public final class EventService
         }
     }
 
-    /** Pushes waiting deadlines back while nobody who may answer them is online: that time does not count (spec 11). */
-    private static void extendWhileAway(final RelationsService svc, final long hours)
-    {
-        final List<ColonyBook.Pending> pending = svc.book().pending();
-        boolean changed = false;
-        for (int i = 0; i < pending.size(); i++)
-        {
-            if (!deciderOnline(svc.colony(), pending.get(i)))
-            {
-                pending.set(i, pending.get(i).extendedBy(hours));
-                changed = true;
-            }
-        }
-        if (changed)
-        {
-            svc.markDirty();
-        }
-    }
-
     // ---- answering ---------------------------------------------------------------------------------------------------
 
     @Nullable
@@ -455,11 +418,8 @@ public final class EventService
         final IColony colony = svc.colony();
         final long day = Math.floorDiv(hour, 24L);
         final int clockHour = timeOfDay;
-        if (!RelationsConfig.IGNORE_WHEN_OFFLINE.get())
-        {
-            // Spec 11: with ignoreWhenOffline off, the windows pause while no permitted player is online.
-            extendWhileAway(svc, 1);
-        }
+        // Response windows count colony-clock hours only (spec 09 SP-2, D48): they stand while the game is paused or the
+        // colony is inactive, and the deadline is saved with the colony, so nothing is lost on save and reload.
         for (final ColonyBook.Pending pending : new ArrayList<>(svc.book().pending()))
         {
             if (hour < pending.deadlineHour())

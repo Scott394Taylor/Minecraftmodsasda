@@ -267,6 +267,10 @@ EVENTS.update(phase4.EVENTS)
 MOODS.update(phase4.MOODS)
 LIFE_UI.update(phase4.UI)
 
+import ledger  # noqa: E402  0.7.0: the Realm Ledger's People pages
+
+LIFE_UI.update(ledger.UI)
+
 
 def build(lang):
     """Returns {file name: event json} and fills lang with every event, mood and life string."""

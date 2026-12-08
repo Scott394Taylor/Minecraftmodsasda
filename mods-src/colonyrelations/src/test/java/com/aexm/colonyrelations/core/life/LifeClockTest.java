@@ -46,4 +46,20 @@ class LifeClockTest
         // An hour still being caught up, two hours behind now, was at 5 o'clock.
         assertEquals(5, LifeClock.timeOfDay(4798, 4800, 1));
     }
+
+    @Test
+    void aSleptNightIsADayLikeColonyNations()
+    {
+        // Q-L1 (Scott, 2026-12-08): a slept night counts as a day, as Colony Nations' dayTime / 24000 does.
+        // Day 5, going to bed at dayTime 12,542 (world hour 12, 18 o'clock); vanilla wakes the world at the next
+        // multiple of 24,000 ticks, the start of day 6 (world hour 0 of that day, sunrise).
+        final long bed = Math.floorDiv(5L * 24000L + 12542L, 1000L);
+        final long wake = Math.floorDiv(6L * 24000L, 1000L);
+        final long step = LifeClock.step(bed, wake);
+        assertEquals(12, step);
+        // The colony clock, started equal to the world's hour count, crosses into the same day number Nations uses.
+        assertEquals(Math.floorDiv(5L * 24000L + 12542L, 24000L), LifeClock.dayOf(bed));
+        assertEquals(Math.floorDiv(6L * 24000L, 24000L), LifeClock.dayOf(bed + step));
+        assertEquals(6, LifeClock.timeOfDay(bed + step, bed + step, wake));
+    }
 }

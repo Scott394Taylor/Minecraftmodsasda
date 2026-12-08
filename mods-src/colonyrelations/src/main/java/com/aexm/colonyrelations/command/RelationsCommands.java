@@ -14,6 +14,7 @@ import com.aexm.colonyrelations.core.SocialScheduler;
 import com.aexm.colonyrelations.core.life.LifeEngine;
 import com.aexm.colonyrelations.core.life.LifePaths;
 import com.aexm.colonyrelations.core.romance.Household;
+import com.aexm.colonyrelations.core.romance.Journal;
 import com.aexm.colonyrelations.events.EventDef;
 import com.aexm.colonyrelations.events.EventLoader;
 import com.aexm.colonyrelations.events.EventService;
@@ -66,6 +67,7 @@ import java.util.Set;
  *     <li>{@code debug bond <a> <b> <state>}: sets the bond of two citizens; RomanceGate still applies (test helper).</li>
  *     <li>Phase 4: {@code social} (the Social page, also without a town hall window), {@code family <citizen>} (family
  *     tree), {@code reputation}, {@code household [set | surname <name>]} and {@code adopt <child>} (colony owner).</li>
+ *     <li>0.7.0: {@code journal} (the Relationship Journal window; its key is retired, D51).</li>
  * </ul>
  */
 public final class RelationsCommands
@@ -119,6 +121,8 @@ public final class RelationsCommands
             .executes(RelationsCommands::householdStatus)
             .then(Commands.literal("set").executes(RelationsCommands::householdSet))
             .then(Commands.literal("surname").then(Commands.argument("name", StringArgumentType.word()).executes(RelationsCommands::householdSurname))));
+        // 0.7.0: the Journal window, now that its key is retired (the Journal is the Realm Ledger's People cover, D51).
+        root.then(Commands.literal("journal").executes(RelationsCommands::journal));
         root.then(Commands.literal("adopt").then(Commands.argument("child", IntegerArgumentType.integer(1)).executes(RelationsCommands::adopt)));
         event.getDispatcher().register(root);
     }
@@ -374,6 +378,12 @@ public final class RelationsCommands
     }
 
     // ---- Phase 4 -------------------------------------------------------------------------------------------------------
+
+    private static int journal(final CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException
+    {
+        Journal.send(ctx.getSource().getPlayerOrException());
+        return 1;
+    }
 
     private static int social(final CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException
     {

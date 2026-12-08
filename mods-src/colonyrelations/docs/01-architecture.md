@@ -40,7 +40,7 @@ network/    payloads + registration (Phase 2: EventOpenPayload to the client, Ev
             Phase 3: DialogueRequest/DialogueView, JournalRequest/Journal; Phase 4: SocialRequest/SocialView,
             FamilyTree; protocol 3)
 client/     Relationships bookmark (ScreenEvent + BlockUI Loader), WindowCitizenRelations, WindowRelationEvent,
-            Phase 3: WindowDialogue, WindowJournal, ClientKeys (Talk G, Journal J)
+            Phase 3: WindowDialogue, WindowJournal, ClientKeys (Talk; the Journal key is retired in 0.7.0, D51)
             Phase 4: SocialTab (Town Hall bookmark), WindowSocial (Town Hall page), WindowSocialBook (stand-alone),
             SocialLists, WindowFamilyTree
 integration/ 0.5.0: Vetoes (IMC method `romance_veto`: other mods name unfree citizens, read by RomanceGate's rule 1b)
@@ -92,7 +92,8 @@ flowchart LR
   PR --> VW[DialogueViewPayload] --> WD[WindowDialogue]
   LE[LifeEngine, citizens] --> RR
   L[LifePaths each colony hour] --> PM2[PlayerMarriage: wedding, upkeep, Steward at 7, neglect] --> EV[EventService: personal events]
-  J[Journal key, Shift+Left Alt] --> JR[JournalRequestPayload] --> JB[Journal.build] --> WJ[WindowJournal]
+  J[/colonyrelations journal] --> JB[Journal.build] --> WJ[WindowJournal]
+  L[Realm Ledger People chapter, IMC ledger_register] --> LP[integration/LedgerPages] --> JB
 ```
 
 ## Phase 4 flow
