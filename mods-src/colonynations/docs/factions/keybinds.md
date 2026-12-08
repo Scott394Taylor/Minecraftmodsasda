@@ -14,15 +14,14 @@ there when a module adds a key.
 | Colony Nations | `key.colonynations.territory_map` | F6 | Schematic territory map, works without Xaero (spec 03 Phase 2) | 0.27.0-territory2 |
 | Colony Nations | `key.colonynations.ledger.<chapter>` (15: today, realm, settlements, government, diplomacy, war, territory, economy, faith, logistics, people, chronicle, codex, index, settings) | Not bound | Opens the Realm Ledger at that chapter's cover (spec 09 section 7: "Chapter hotkeys exist but are unbound by default"); bind one under Options, Controls, "Colony Nations" | 0.114.0-ledger3c (provisional) |
 | Colony Relations | `key.colonyrelations.talk` | Mouse button 4 | Talk to the citizen under the crosshair | 0.4.1-keys (was G) |
-| Colony Relations | `key.colonyrelations.journal` | Shift + Left Alt | Relationship Journal | 0.4.1-keys (was J) |
 
 All of them use NeoForge's `KeyConflictContext.IN_GAME`, so none of them fires while a screen is open. A player who
 already changed a binding keeps it: Minecraft stores bindings in `options.txt` and only uses a default for a key that
 has never been changed.
 
-The Colony Relations defaults are the bindings Scott chose in the pack (`options.txt`: `key.mouse.4` and
-`key.keyboard.left.alt:SHIFT`). Note: on Windows, Left Alt + Shift is also the default shortcut for switching the
-input language; that only matters on a PC with more than one keyboard language.
+The Colony Relations default is the binding Scott chose in the pack (`options.txt`: `key.mouse.4`). Its Journal key
+(`key.colonyrelations.journal`, Shift + Left Alt since 0.4.1-keys, J before) was retired in Colony Relations
+0.7.0-singleplayer (PR 164): the Journal is the Realm Ledger's People chapter, opened with Comma or its chapter key.
 
 ## Keys found taken
 

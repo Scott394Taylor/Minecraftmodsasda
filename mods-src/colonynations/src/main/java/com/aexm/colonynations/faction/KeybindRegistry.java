@@ -30,8 +30,9 @@ public final class KeybindRegistry
         new Entry("colonynations", "key.colonynations.panel", "key.keyboard.comma", "", "Realm Ledger (spec 09 D-L3; Faction panel while the Ledger is off)"),
         new Entry("colonynations", "key.colonynations.territory_layer", "key.keyboard.semicolon", "", "Territory layer on or off (spec 03 section 3.1)"),
         new Entry("colonynations", "key.colonynations.territory_map", "key.keyboard.f6", "", "Schematic territory map without Xaero (spec 03 Phase 2)"),
-        new Entry("colonyrelations", "key.colonyrelations.talk", "key.mouse.4", "", "Talk to the citizen under the crosshair"),
-        new Entry("colonyrelations", "key.colonyrelations.journal", "key.keyboard.left.alt", "SHIFT", "Relationship Journal")));
+        new Entry("colonyrelations", "key.colonyrelations.talk", "key.mouse.4", "", "Talk to the citizen under the crosshair")));
+    // key.colonyrelations.journal (Shift + Left Alt) was retired in Colony Relations 0.7.0-singleplayer (PR 164): the
+    // Journal is the Realm Ledger's People chapter (single-player audit section 4).
 
     /** Spec 09 section 7: one Realm Ledger key per chapter, unbound by default (Ledger Phase 3c). */
     private static List<Entry> withChapterKeys(final List<Entry> base)
