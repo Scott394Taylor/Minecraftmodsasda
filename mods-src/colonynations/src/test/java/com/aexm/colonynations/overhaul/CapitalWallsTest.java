@@ -333,6 +333,51 @@ public class CapitalWallsTest
         }
     }
 
+    /** Spec 10 section 3.1 (design 3.4): a lost faction capital passes preferably to a held province capital. */
+    @Test
+    void aLostCapitalPassesToAHeldProvinceCapitalFirst()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, NationKind.AI, 0);
+        final Nation enemy = new Nation();
+        enemy.id = "f2";
+        enemy.name = "f2";
+        enemy.kind = NationKind.AI;
+        st.nations.put(enemy.id, enemy);
+        final Settlement a = town(st, n, "cwt_a", 0);
+        a.tier = SettlementTier.CITY;
+        final Settlement b = town(st, n, "cwt_b", 300);
+        b.tier = SettlementTier.CITY;
+        b.population = 90;
+        final Settlement c = town(st, n, "cwt_c", 600);
+        c.population = 20;
+        try
+        {
+            assertSame(b, com.aexm.colonynations.faction.Factions.nextCapital(st, n, a), "no hook: 08's order (City first)");
+            SiteTiers.testTiers = Map.of(c.id, SiteTiers.Tier.PROVINCE_CAPITAL, b.id, SiteTiers.Tier.MINOR);
+            assertSame(b, com.aexm.colonynations.faction.Factions.nextCapital(st, n, a), "tiers known but no hook: unchanged");
+            com.aexm.colonynations.faction.Factions.preferredCapital = SiteTiers::provinceCapital;
+            assertSame(c, com.aexm.colonynations.faction.Factions.nextCapital(st, n, a), "the held province capital first");
+            // An occupied province capital waits behind every free town (the Capitals thread's ask).
+            final com.aexm.colonynations.war.War w = new com.aexm.colonynations.war.War();
+            w.id = "w1";
+            w.attacker = enemy.id;
+            w.defender = n.id;
+            w.startDay = 1;
+            st.wars.add(w);
+            w.occupied.add(c.id);
+            assertSame(b, com.aexm.colonynations.faction.Factions.nextCapital(st, n, a), "occupied: the free City");
+            w.occupied.clear();
+            c.state = SettlementState.RUIN;
+            assertSame(b, com.aexm.colonynations.faction.Factions.nextCapital(st, n, a), "no province capital held: 08's order");
+        }
+        finally
+        {
+            com.aexm.colonynations.faction.Factions.preferredCapital = null;
+            SiteTiers.testTiers = null;
+        }
+    }
+
     @Test
     void theWallSurvivesASave()
     {

@@ -63,6 +63,7 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V54 | Walls of AI capitals are built in simulated towns first (Phase 3 part 5a): the plan is 05's planner on flat ground around a nominal square of side 2 x radius, because a simulated town's buildings have no positions; the wall counts in `Settlement.defense` but no block is placed. Real AI colonies get their blocks in part 5b. | this thread (Phase 3 part 5a) | 3.4 |
 | D-V55 | Faction capitals raise walls up to level 3 (towers), province capitals up to level 2 (stone wall), 4 pieces a simulated day; the fee is 05's fee x the loop's length over 05's 36-cell example, paid with 05's reserve rule; Free Cities on a capital site count. Game balance in `settlement_tiers/`. | this thread (Phase 3 part 5a) | 3.4 |
 | D-V56 | A town that stops being a walled capital (site tier lost, captured, below Town size) keeps its wall and rating; it raises nothing more. The plan is made once and never re-planned in simulation. | this thread (Phase 3 part 5a) | 3.4 |
+| D-V57 | The capital transfer's "preferring a held province capital" (spec 3.1) is a first pass over the free full settlements holding their province capital, in 08's order, before 08's groups; an occupied one waits behind every free town. A hook in `Factions.nextCapital`, null with tiers or regions off. | this thread (Phase 3 part 5a), agreed with Capitals and Outposts | 3.4 |
 
 ## Risks
 

@@ -111,6 +111,7 @@ public final class TierCapService
         undone = 0;
         com.aexm.colonynations.overhaul.tier.CapitalWalls.enabled = true;
         com.aexm.colonynations.overhaul.tier.CapitalWalls.planBudget = -1;
+        com.aexm.colonynations.faction.Factions.preferredCapital = null;
     }
 
     /** Huts taken down since the server started (GameTest). */
@@ -215,6 +216,8 @@ public final class TierCapService
         SiteTiers.settings = OverhaulConfig.tierSettings();
         com.aexm.colonynations.overhaul.tier.CapitalWalls.enabled = OverhaulConfig.capitalWalls();
         com.aexm.colonynations.overhaul.tier.CapitalWalls.planBudget = 1;
+        // Design 3.4: a lost faction capital passes preferably to a held province capital (08's order otherwise).
+        com.aexm.colonynations.faction.Factions.preferredCapital = SiteTiers::provinceCapital;
         released = false;
         final long now = svc.ticks();
         if (!counted || now % RECOUNT_TICKS == 0)
@@ -263,6 +266,7 @@ public final class TierCapService
     static void off(final NationsService svc)
     {
         SiteTiers.settings = new SiteTiers.Settings(false, OverhaulConfig.tierSettings().playerCaps());
+        com.aexm.colonynations.faction.Factions.preferredCapital = null;
         if (released)
         {
             return;

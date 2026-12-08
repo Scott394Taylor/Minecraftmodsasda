@@ -1804,4 +1804,7 @@ paths:
   repeated to the tier's pieces; `rate` = 05's rating; `planBudget` one plan a server tick) + `CapitalWallRecord` in
   `OverhaulRecord.walls`. `WorldSim.catchUp` reads the tier once and adds `CapitalWalls.day` to defence for
   non-outposts. Config `overhaul.tiers.capitalWalls` (set in `TierCapService.tick`). Ledger settlement line and `tier`
-  command line (`SettlementPage.wallLine`). `CapitalWallsTest` (7). D-V54..D-V56, R-V42..R-V44. No blocks yet: part 5b.
+  command line (`SettlementPage.wallLine`). Capital transfer: hook `Factions.preferredCapital` (null by default; set to
+  `SiteTiers::provinceCapital` in `TierCapService.tick`, cleared in `off`, `clear` and `NationsService.clear`) makes
+  `nextCapital` try free held province capitals first (agreed with Capitals and Outposts, D-V57). `CapitalWallsTest`
+  (8). D-V54..D-V57, R-V42..R-V44. No blocks yet: part 5b.

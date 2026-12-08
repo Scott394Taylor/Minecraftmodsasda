@@ -653,15 +653,21 @@ blocks into AI capitals that are real colonies (D-V54, R-V42).
 - **Shown**: a line on the Realm Ledger's `settlements/settlement` page and under the settlement's row of
   `/colonynations overhaul tier` ("Wall: being raised to stone wall, 40 of 92 pieces built; defence +3.20", "Wall: stone
   wall; defence +6.40", "Wall: planned around the town (92 pieces), none built yet").
+- **Capital transfer** (3.1, D-V57): while site tiers are on, `Factions.nextCapital` (02/08) first tries the faction's
+  free full settlements that hold their province capital (`SiteTiers.provinceCapital` through the hook
+  `Factions.preferredCapital`, set each tick by `TierCapService`, cleared at stop and with tiers off), in 08's order
+  (`Capitals.best` with the same old capital); then 08's four groups unchanged. An occupied province capital waits
+  behind every free town; outposts still come last (05's D-O19). Agreed with the Capitals and Outposts threads.
 - **Worked example** (a Town of radius 48 at the faction capital, morale 60, no guards, valeborn style): grid 24 x 24
   cells, 92 loop pieces, 12 tower slots, one gate. Fees 25.56, 63.89 and 102.22 emeralds (x 92 / 36). The palisade takes
   23 days (4 pieces a day) and 552 wood, the stone wall 23 days and 1,104 stone, the towers 3 days and 360 stone with 72
   wood. Rating 4 x 0.8 = 3.20 with the palisade, 8 x 0.8 = 6.40 with the stone wall, (8 + 1.5 x 12) x 0.8 = 20.80 with
   the towers. Radius 32, 64 and 96 give 68, 116 and 156 pieces. The planner took 2.5 to 15 ms a plan in the sandbox
   (the first, cold, the slowest).
-- **Tests**: `CapitalWallsTest` (7: who raises walls; the plan's size, gate and fee; an AI capital pays, builds and is
+- **Tests**: `CapitalWallsTest` (8: who raises walls; the plan's size, gate and fee; an AI capital pays, builds and is
   rated day by day up to towers; a province capital stops at the stone wall and keeps 05's reserve; a town that stops
-  being a capital keeps its wall, one plan per tick; `WorldSim` adds the rating; the record after a save). No GameTest:
+  being a capital keeps its wall, one plan per tick; `WorldSim` adds the rating; a lost capital passes to a held province
+  capital first, not to an occupied one; the record after a save). `CapitalsTest` unchanged and green. No GameTest:
   nothing in this part reaches the world.
 
 ---
