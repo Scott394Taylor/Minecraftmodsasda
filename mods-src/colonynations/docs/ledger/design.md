@@ -280,3 +280,37 @@ Order: 40, 4.0, 1.0, 0.6.
   a Diplomacy page; a 256-line page trimmed under 32 KB; requests start and stop updates. The CI server has no Xaero
   maps, so the book's pages are tested without them. Pure tests unchanged (`BookTest`, `LedgerLayoutTest`).
 
+## 12. As built: Phase 3a part 1, Government, War and Settlements (0.109.0-ledger3a, provisional)
+
+- **Through the Town Hall** (`ledger/pages/TownHallPages`, module "townhall", D-L22): III. Government is the Town Hall's
+  Government bookmark, asked through the same server entry as that window (`DiplomacyService.view`, with its checks: a
+  player colony of the faction where the player is a colony manager, the Government switch). The book speaks through
+  the faction's capital when the player manages it, else the first colony of the faction they manage; without one the
+  page says so. Pages: `government/cover` (the bookmark's overview, with its menu as links), `government/council`,
+  `traits`, `institutions`, `basis`, `policies`, `delegation`, `reform`, `events`, `choose`, `appoint/<seat>`,
+  `confirm/<government>`; also `war/captives`, `settlements/outposts`, `economy/treasury` and `economy/markets` (the
+  bookmark's Captives, Outposts, Treasury and Markets pages, so its links land in the right chapter). A bookmark button
+  that opens one of these pages is a Ledger link; every other button is a "gov:" action that the Government code runs
+  and re-checks. A request that is not a "gov:" action sent through these pages is ignored (the page is shown).
+- **V. War** cover: the faction's running wars (`Wars.wars`), each with the enemy (named only when the player may see
+  it, `FactionDirectory.mayView`), the war goal, the days since it started and the score; a named enemy links to its
+  Diplomacy Talks page, where the War Room is. Links to `war/captives`.
+- **II. Settlements** cover: the Faction panel's Settlements tab of the own faction; `settlements/outposts` is the
+  Government bookmark's Outposts page (charter, walls, abandon).
+- **Part 2 (0.110.0-ledger3a2, provisional)**: `settlements/capital`, the Faction panel's capital page (Capitals: the
+  capital, its Core Buildings slots and the Sovereign's Demolish with its confirmation), reached from the capital's row
+  on the Settlements pages ("capital" buttons become this link). Op-only controls (SP-12, R-L10) for these chapters:
+  none needed. The player's own controls here are already on pages (Government bookmark, Faction panel); the commands a
+  player uses without cheats (`/colonynations faction`, `capital select|confirm|show`, `talk`, `event`) are permission
+  level 0, and every level-2 command of Government, War and Settlements (`government`, `war`, `power`, `outpost`,
+  `capital info|set|core|preview|gen`) is admin or test tooling (D-L24). "Open hut window" and "Locate building" (D-L2,
+  R-L7) move to Phase 3c with the other Town Hall screens (D-L24).
+- **Click paths**: Today -> Government (ribbon or contents, 1) -> a Government page (2) -> an appointment or a
+  government to confirm (3). Today -> War (1) -> an enemy's Talks page (2). Today -> Settlements (1) -> Outposts or the
+  capital (2).
+- **Tests**: GameTest `LedgerTownHallGameTests` (batch `colonynations_ledger`, X 720000): a real colony for a
+  QuietPlayer, wars with a met and an unmet AI faction; every page of Government, War, Settlements and Economy builds
+  under 32 KB with its links resolving and never names the unmet faction; the Government cover carries its menu as
+  links; War names and links the met enemy and not the unmet one; a non-"gov:" action through a Government page is
+  ignored; a player without a faction gets the "no faction" line; the capital page shows the core buildings view.
+

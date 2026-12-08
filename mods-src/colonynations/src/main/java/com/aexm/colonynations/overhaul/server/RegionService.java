@@ -18,6 +18,7 @@ import com.aexm.colonynations.overhaul.region.ProvinceRecord;
 import com.aexm.colonynations.overhaul.region.RegionGenerator;
 import com.aexm.colonynations.overhaul.region.RegionParams;
 import com.aexm.colonynations.overhaul.region.RegionRecord;
+import com.aexm.colonynations.overhaul.region.RegionRules;
 import com.aexm.colonynations.overhaul.region.RegionStore;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
@@ -57,6 +58,7 @@ public final class RegionService
     public static final int OWNERSHIP_TICKS = 200;
     /** Cells queued at once per dimension: the queue stays short, so the cells nearest the player go first when he moves. */
     public static final int MAX_QUEUED = 4;
+    private static final RegionRules.Stores STORES = RegionService::store;
     /** A dimension's store and generator. */
     static final class Dim
     {
@@ -140,6 +142,7 @@ public final class RegionService
             worker.close();
             worker = null;
         }
+        RegionRules.stores = null;
         DIMS.clear();
         SYNC.clear();
         PERF.reset();
@@ -151,8 +154,11 @@ public final class RegionService
     {
         if (!OverhaulConfig.regions())
         {
+            RegionRules.stores = null;
             return;
         }
+        // Phase 2 part 1 (design 1.6, D-V17): the founding checks of other modules read the stores through RegionRules.
+        RegionRules.stores = STORES;
         final Content content = svc.content();
         if (content.terrainCosts.isEmpty() || content.regionGen.isEmpty())
         {

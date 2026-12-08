@@ -66,6 +66,13 @@ in that dimension, at a spot no colony claims yet, and never while Colony Nation
 (`Materializer.isCreating`, `OutpostService.isCreating`). Existing settlements outside the border are kept: the rule
 only limits new settling. Captures and cessions in war are not limited.
 
+**Under spec 10's regions (Scott, 2026-12-08 08:40Z, "Regions replace it"; overhaul D-V17, design 1.6).** While
+`overhaul.regions` is on and a spot lies in a generated region, the three call sites above ask the region rules
+(`overhaul/region/RegionRules`) instead of this border: one settlement per region, and a faction's next settlement in a
+neutral region next to one it holds or holding its outpost. Outposts there skip the `BORDER` check and the
+`outpostBorderReplacesMaxDistance` cap, so `outposts.maxDistanceChunks` (30) limits them. Where the cell is not
+generated yet or no region covers the spot, this border applies as described here.
+
 ## 3. Config (section `factions`)
 
 | Key | Default | Meaning |

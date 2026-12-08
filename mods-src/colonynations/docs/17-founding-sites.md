@@ -158,7 +158,7 @@ names the town, its direction and its distance.
 - In game for Scott (the MineColonies Addons Test pack, a new world): fly to a few AI settlements on the F6 map; each
   one with borders should have a town; on hills the ground under buildings should be flat.
 
-## 17.8 The ground-levelling world-gen piece (0.109.0-flatten)
+## 17.8 The ground-levelling world-gen piece (0.112.0-flatten)
 
 The second half of Scott's choice "Fix it plus a ground-levelling structure" (2026-12-08). A world-gen feature,
 `colonynations:site_flatten` (`worldgen/SiteFlattenFeature`, registered by `worldgen/SiteFlattenWorldgen`; data

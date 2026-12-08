@@ -8,6 +8,7 @@ import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Relations;
 import com.aexm.colonynations.government.Climates;
 import com.aexm.colonynations.government.Governments;
+import com.aexm.colonynations.overhaul.region.RegionRules;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.BuildingRecord;
 import com.aexm.colonynations.settlement.Resource;
@@ -201,7 +202,8 @@ public final class Founding
     /**
      * The AI nation of the same culture a new settlement joins: the one with the smallest distance / reach among those
      * whose capital is within joinDistance x reach and that hold fewer than maxSettlements x reach settlements. While the
-     * expansion border is on, the site must lie inside the nation's expansion border instead of within joinDistance.
+     * expansion border is on, the site must lie inside the nation's expansion border instead of within joinDistance;
+     * while spec 10's regions are on and the site lies in a region, the region rules decide instead (overhaul D-V17).
      * Reach comes from the nation's goals (Factions spec 02 Phase 4, design section 13.4): 0.5 to 1.5, 1 without goals.
      */
     private static Nation joinable(final WorldState state, final Content content, final String culture, final Settlement s, final Settings settings)
@@ -225,7 +227,18 @@ public final class Founding
                 continue;
             }
             final double scaled;
-            if (ExpansionBorder.settings.enabled())
+            final RegionRules.Verdict verdict = RegionRules.settlement(state, n.id, s.dimension, s.x, s.z, s.id);
+            if (verdict != null && verdict.decides())
+            {
+                // Spec 10 regions (overhaul design 1.2, D-V17): a faction takes a town in a neutral region next to one it
+                // holds (or holding its outpost); among those, the one whose capital is nearest (distance / reach).
+                if (!verdict.allowed())
+                {
+                    continue;
+                }
+                scaled = Math.hypot(cap.x - s.x, cap.z - s.z) / reach;
+            }
+            else if (ExpansionBorder.settings.enabled())
             {
                 // Expansion border (docs/territory/expansion-border.md): the site must lie inside the faction's border;
                 // among those, the one where it lies deepest (distance / limit) takes it. Replaces joinDistance.
