@@ -15,7 +15,8 @@ import java.util.Optional;
  * version {@value #VERSION}. Phase 1: the region and province of a chunk and their owners. Server thread only. Every
  * answer is empty while {@code overhaul.regions} is off or where no region is generated yet (generation runs ahead of
  * players on a background thread, design 1.1). Later phases add Allegiance, Public Order, grievances, Reliability,
- * agendas and the registrations of section 14.4.
+ * agendas and the registrations of section 14.4. Phase 5 part 1: Reliability, grievances, denouncements and declared
+ * friendship (design 8.3 to 8.5), empty or neutral while {@code overhaul.diplomacy} is off.
  */
 public final class OverhaulApi
 {
@@ -70,6 +71,52 @@ public final class OverhaulApi
         final ProvinceRecord p = s == null ? null : s.province(provinceId);
         return p == null ? Optional.empty() : Optional.of(new ProvinceInfo(dimension, p.id, p.name, List.copyOf(p.regions), p.capital, p.island,
             RegionService.provinceOwner(s, p)));
+    }
+
+    private static com.aexm.colonynations.persist.WorldState state()
+    {
+        return com.aexm.colonynations.core.NationsService.current().map(com.aexm.colonynations.core.NationsService::state).orElse(null);
+    }
+
+    /** A faction's Reliability, 0 to 100 (design 8.3), while the rule runs. */
+    public static java.util.OptionalDouble reliability(final String factionId)
+    {
+        final com.aexm.colonynations.persist.WorldState state = state();
+        if (state == null || !com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.settings.reliability() || state.nation(factionId) == null)
+        {
+            return java.util.OptionalDouble.empty();
+        }
+        return java.util.OptionalDouble.of(com.aexm.colonynations.overhaul.diplomacy.Reliability.of(state, factionId));
+    }
+
+    /** The level of a Reliability value: oath_breaker, doubtful, fair, steadfast or honourable. */
+    public static String reliabilityLevel(final double reliability)
+    {
+        return com.aexm.colonynations.overhaul.diplomacy.Reliability.level(reliability).id;
+    }
+
+    /** G(holder &lt;- target): the grievance {@code holder} holds against {@code target} (design 8.4); 0 when none or off. */
+    public static double grievance(final String holderId, final String targetId)
+    {
+        final com.aexm.colonynations.persist.WorldState state = state();
+        return state == null || !com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.settings.grievances() ? 0
+            : com.aexm.colonynations.overhaul.diplomacy.Grievances.value(state, holderId, targetId);
+    }
+
+    /** True while {@code fromId} denounces {@code toId} (design 8.5). */
+    public static boolean denounces(final String fromId, final String toId)
+    {
+        final com.aexm.colonynations.persist.WorldState state = state();
+        return state != null && com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.settings.friendship()
+            && com.aexm.colonynations.overhaul.diplomacy.Denouncements.running(state, fromId, toId, state.day) != null;
+    }
+
+    /** True while a declared friendship between the two runs (design 8.5). */
+    public static boolean friends(final String aId, final String bId)
+    {
+        final com.aexm.colonynations.persist.WorldState state = state();
+        return state != null && com.aexm.colonynations.core.NationsService.current().map(svc -> com.aexm.colonynations.overhaul.diplomacy
+            .DiplomacyRules.friends(state, svc.content(), aId, bId, state.day)).orElse(false);
     }
 
     private static RegionInfo info(final String dimension, final RegionRecord r)

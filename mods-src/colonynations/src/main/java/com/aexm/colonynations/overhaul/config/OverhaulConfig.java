@@ -68,6 +68,17 @@ public final class OverhaulConfig
     public static final ModConfigSpec.IntValue DECREES_AI_MAX;
     public static final ModConfigSpec.DoubleValue DECREE_INFLUENCE;
     public static final ModConfigSpec.IntValue DECREE_COOLDOWN;
+    public static final ModConfigSpec.BooleanValue RELIABILITY;
+    public static final ModConfigSpec.BooleanValue GRIEVANCES;
+    public static final ModConfigSpec.BooleanValue FRIENDSHIP;
+    public static final ModConfigSpec.IntValue EARLY_BREAK_DAYS;
+    public static final ModConfigSpec.IntValue DENOUNCE_DAYS;
+    public static final ModConfigSpec.BooleanValue AI_DENOUNCES;
+    /**
+     * GameTest servers set this to false (build.gradle): Reliability, grievances, friendship and denouncement then stay off
+     * for the other modules' tests; {@code DiplomacyGameTests} of the overhaul turns them on itself.
+     */
+    public static final String DIPLOMACY_PROPERTY = "colonynations.overhaul.diplomacyRules";
 
     static
     {
@@ -226,6 +237,31 @@ public final class OverhaulConfig
         DECREE_COOLDOWN = b.comment("Days before a revoked decree may be issued again in the same province.")
             .defineInRange("cooldownDays", 10, 0, 365);
         b.pop();
+        b.push("diplomacy");
+        RELIABILITY = b.comment("Reliability (design 8.3): a rating per faction, 0 to 100 (Oath-breaker, Doubtful, Fair, Steadfast,",
+                "Honourable). Breaking treaties (early ones more), war soon after a peace, surprise wars and threats lower it; treaties",
+                "kept raise it; it recovers by 0.15 a day up to 60. Every AI faction's deals weigh 0.3 x (R - 50); no AI faction signs an",
+                "alliance or defensive pact with an Oath-breaker. Off: no effect; ratings stay saved. Does not need regions.")
+            .define("reliability", true);
+        GRIEVANCES = b.comment("Grievances (design 8.4): what a victim holds against a transgressor (denouncement 20, war 30, surprise",
+                "war 60, broken treaty 30, occupied capital 40, forced conversion 20, ...), 2% less each day. Other factions think less",
+                "of the transgressor (at most -30); at 60 the victim holds the casus belli 'grievances' and declares at no Reliability",
+                "cost; AI deals weigh 0.3 x the grievance. Off: no effect; scores stay saved.")
+            .define("grievances", true);
+        FRIENDSHIP = b.comment("Declared friendship and denouncement (design 8.5): a 30-day friendship treaty from Friendly standing;",
+                "friends cannot denounce or declare war on each other, and an alliance or defensive pact needs a friendship running",
+                "or held in the last 30 days. A denouncement runs denounceDays, ends open borders, and after 10 days gives the casus",
+                "belli 'formal war'. Off: the friendship is not offered and nobody denounces.")
+            .define("friendship", true);
+        EARLY_BREAK_DAYS = b.comment("A treaty broken within this many days of its signing is broken early (Reliability -25 instead of",
+                "-15, grievance x 1.5).")
+            .defineInRange("earlyBreakDays", 20, 0, 365);
+        DENOUNCE_DAYS = b.comment("Days a denouncement runs (at least 11, so its formal-war casus belli can start).")
+            .defineInRange("denounceDays", 30, 11, 365);
+        AI_DENOUNCES = b.comment("AI factions denounce: one holding a grievance of 40 or more (at most every 60 days per faction), and",
+                "one about to go to war without a casus belli, which then waits 10 days so its war is no surprise.")
+            .define("aiDenounces", true);
+        b.pop();
         b.pop();
         SPEC = b.build();
     }
@@ -368,6 +404,24 @@ public final class OverhaulConfig
         }
         return new com.aexm.colonynations.overhaul.decree.Decrees.Settings(allegiance && DECREES.get(), DECREES_AI.get(), DECREES_AI_MAX.get(),
             DECREE_INFLUENCE.get(), DECREE_COOLDOWN.get());
+    }
+
+    /**
+     * Phase 5 part 1 (design 8.3 to 8.5), read each tick into {@code DiplomacyRules.settings}. Needs the master switch only
+     * (not regions); all off on a GameTest server ({@link #DIPLOMACY_PROPERTY}) unless a test sets them.
+     */
+    public static com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.Settings diplomacySettings()
+    {
+        final boolean on = enabled() && !"false".equals(System.getProperty(DIPLOMACY_PROPERTY));
+        if (!loaded())
+        {
+            final com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.Settings d =
+                com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.Settings.defaults();
+            return new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.Settings(on && d.reliability(), on && d.grievances(),
+                on && d.friendship(), d.earlyBreakDays(), d.denounceDays(), d.aiDenounces());
+        }
+        return new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.Settings(on && RELIABILITY.get(), on && GRIEVANCES.get(),
+            on && FRIENDSHIP.get(), EARLY_BREAK_DAYS.get(), DENOUNCE_DAYS.get(), AI_DENOUNCES.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */

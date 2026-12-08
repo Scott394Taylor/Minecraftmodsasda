@@ -1282,7 +1282,8 @@ J 0.9 in 01's declaration formula) and its declaration costs it no Reliability (
 
 *Worked example.* B denounces A (20) and 5 days later breaks their 8-day-old non-aggression pact (30 x 1.5 = 45): G = 20 x
 0.98^5 + 45 = 18.08 + 45 = **63.08**, above 60: A may declare with casus belli `grievances` at no Reliability cost. C,
-Friendly with A, holds -0.2 x 63.08 = **-12.6** toward B. After 20 quiet days G = 63.08 x 0.98^20 = **42.15**.
+Friendly with A, holds -0.2 x 63.08 = **-12.6** toward B. After 20 quiet days G = 63.08 x 0.98^20 = **42.11** (the first
+text said 42.15, an arithmetic slip found by the Phase 5 unit test).
 
 **Casus belli** (01's `casus_belli/`, extended; Rule 1 for the historical ones): formal war (after a denouncement has
 run 10 days), joint war (an ally's casus belli), broken promise, reconquest (a settlement lost within 365 days, or
@@ -1346,6 +1347,74 @@ refuses with the largest reason.
 Reliability 15: V_rel = -10.5. The doge's public agenda likes trade agreements: V_agenda = +4.0. The doge holds G 20
 against Scott: V_griev = 6.0. U' = 3.0 - 10.5 + 4.0 - 6.0 = **-9.5**, W = 50 + 2.5 x (-9.5) = **26.25**: refused as is.
 With v = 0.5 (illustrative until Phase 5 reads 06's table) the counter-offer asks ceil(9.5 / 0.5) = **19 emeralds**.
+
+
+### 8.8 As built (Phase 5 part 1, 0.128.0-overhaul12 provisional): Reliability, grievances, friendship, denouncement
+
+Phase 5 is three parts (D-V88): part 1 is 8.3, 8.4 and 8.5; part 2 visibility (8.1), agendas (8.2) and promises (8.6);
+part 3 the new treaties, alliance types, willingness and counter-offers (8.7).
+
+- **Switches**: config section `[overhaul.diplomacy]` in `colonynations-overhaul-server.toml`: `reliability`,
+  `grievances`, `friendship` (all true), `earlyBreakDays` (20, 0..365), `denounceDays` (30, 11..365), `aiDenounces`
+  (true). They run with the master switch `overhaul.enabled`, with or without regions. Off, 01 behaves exactly as before
+  (each hook returns at once); saved ratings and scores stay; the third-party modifiers and the `grievances` claims are
+  taken away once. The GameTest server runs with them off (`-Dcolonynations.overhaul.diplomacyRules=false`).
+- **Saved** in `WorldState.overhaul.diplomacy` (`overhaul/diplomacy/DiplomacyRecord`, additive, schema unchanged):
+  Reliability per faction, grievance scores per pair (`holder<target`: value, last rule, its day, continuing
+  transgressions), running denouncements, the last denouncement per pair (AI cooldown), friendships of the last 30
+  days, and the last overhaul day run.
+- **Clocks** (D-V76): decay, recovery and the AI's review run once per overhaul day (game time, so a paused game freezes
+  them); treaties, denouncements, casus belli claims and the grievance's day count Colony Nations' days, as the 01
+  records beside them do. After a gap at most 30 days are caught up (D-V77).
+- **Reliability** (`Reliability`, 8.3): a faction is rated from its first day under the rule (60 + 2 x kept - 15 x
+  broken, once, D-V78). 01's `Treaties.breakTreaty` calls `DiplomacyRules.treatyBroken` before its counter moves: -15,
+  or -25 when the treaty was younger than `earlyBreakDays`, at most once per pair per day (D-V85), nothing for a victim
+  holding G >= 60. `Treaties.kept` gives both sides +2. `Wars.declare` calls `warDeclared`: -20 within 30 days after the
+  last peace between them (R-V60), -25 for a surprise war (no casus belli and no denouncement 10 days old). An
+  ultimatum (`Wars.ultimatum`) or a demand (`Wars.demandOf`) costs the threatening faction -5. Each overhaul day +0.15
+  while below 60.
+- **Grievances** (`Grievances`, `GrievanceScore`, data `grievance_rules/` from `tools/textgen/overhaul.py`, 11 rules, 8.4):
+  added by the hooks (denounce 20, war 30, surprise war 60, treaty break 30 x 1.5 early); capital occupied (40) and
+  forced conversion (20) are read each day from 08's and 07's records (`DiplomacyDay.continuing`: an occupied capital,
+  `Conquests.occupier` or a capital taken in a war still running; a settlement 07 converted by conquest) and slow their
+  pair's decay to x 0.995 while they last. Promises, provisional claims, loot and raze have rules but no trigger yet
+  (D-V86). Decay x 0.98 a day; a score below 0.5 with nothing continuing is forgotten. Third parties (D-V83): a FIXED
+  opinion modifier `colonynations.overhaul.modifier.grievances_seen` on C's relation with B, -0.2 x G(A <- B) x w summed
+  over every A, at least -30, replaced each day and lasting 5 days; w = 1 when C is Friendly or better with A or bound
+  to it by an alliance, defensive pact or vassal treaty, 0 when Hostile, at war or never met, else 0.5. At G >= 60 the
+  victim holds 01's casus belli `grievances` (J 0.9, renewed each day, 10 days; D-V84). An API event
+  `GrievanceAddedEvent(holder, target, rule, amount, value)` is posted for each grievance added.
+- **Declared friendship** (8.5): treaty `declared_friendship` (data `treaties/`, `system: friendship`, Friendly standing,
+  30 days, factors peace 4, prestige 2, security 1; D-V79), offered only while `friendship` is on
+  (`Treaties.offered`; 01's lists, the AI's proposals and `ProposalEvaluator` skip it otherwise; no government's
+  `allowedTreaties` limits a system treaty). Friends may not denounce each other, and `Wars.check` refuses a
+  declaration between them (`colonynations.war.refused.friends`). Breaking it is breaking a treaty.
+- **Refusals** (`DiplomacyRules.refusal`, added to `Diplomacy.evaluate` and `AiDiplomacy.value` as hard reasons; D-V80):
+  `UNRELIABLE` (an alliance or defensive pact with an Oath-breaker), `NEEDS_FRIENDSHIP` (an alliance or defensive pact
+  without a friendship running or held in the last 30 days), `DENOUNCED` (open borders or friendship while either
+  denounces the other). Never for a renewal, so no AI breaks a running treaty because of them. Deal value: every
+  proposal also gets V_rel(R of the other) - V_griev(G the evaluator holds), 8.7's first two terms (V_agenda and V_pay
+  come in parts 2 and 3).
+- **Denouncement** (`Denouncements`, `Denouncement`, 8.5): `check` (off, invalid, unmet, at war, friends, allied, already)
+  then `denounce`: runs `denounceDays` (at least 11), withdraws open borders between them (01's withdraw, not a break;
+  D-V82), opinion -20 FIXED while it runs, G 20 for the denounced, a log line `colonynations.overhaul.log.denounced`
+  and chat news to both factions' members and to players who know both. After 10 days the denouncer holds 01's casus
+  belli `formal_war` (J 0.6, lasting no longer than the denouncement); at the end it is gone (news "ended").
+- **AI** (D-V81): an AI that would declare a war without a casus belli denounces first when it may and waits 10 days
+  (`Wars.review` asks `aiHoldsBack`); once every 10 overhaul days (spread by faction) an AI with no denouncement running
+  denounces the faction it holds its highest grievance >= 40 against, at most once per pair in 60 days. A player may
+  still declare a surprise war and pays for it (spec 6.3).
+- **Where to read it**: the Realm Ledger's leader page `diplomacy/leader[/<faction>]` (`overhaul/ledger/LeaderPage`):
+  own Reliability and the factions met with their Reliability and grievances both ways; per faction: Reliability with
+  what it does, grievances both ways with the last transgression and the casus belli line, friendship and
+  denouncements with their days, and "Denounce" (asked twice; Sovereign or Lord). Visibility is not built yet, so a
+  faction met shows its numbers (D-V87). Commands (op): `/colonynations overhaul diplomacy [faction <id>]`, `diplomacy
+  day`, `diplomacy denounce <from> <to>`, `diplomacy grievance <holder> <target> <rule>`, `diplomacy reliability
+  <faction> <value>`. API: `OverhaulApi.reliability`, `reliabilityLevel`, `grievance`, `denounces`, `friends`.
+- **Tests**: `OverhaulDiplomacyTest` (8: both worked examples, surprise war and threat, the victim's free war, the
+  formal-war clock, friendship and refusals, AI hold-back, save round trip, off changes nothing); GameTest
+  `OverhaulDiplomacyGameTests` (batch `colonynations_odiplomacy`, X 910000): "Reliability falls after breaking a pact"
+  and the grievance timer across one game day, the same day twice and a save and reload (R-V12, game-time part).
 
 ---
 

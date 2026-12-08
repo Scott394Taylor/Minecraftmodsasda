@@ -1873,3 +1873,21 @@ paths:
   Scopes `_conquered` (`OrderRecord.captured` >= 0) and `_water` (`OrderRecord.water` from `Governors.water`: island or
   fish sum > 0); `Decrees.SCOPES`; targets `largest` (not the faction capital) and `smallest` (simulated). Fleets wait
   for Phase 7 (D-V69). `DecreesPart2Test` (11); no new GameTest. D-V69..D-V75, R-V52..R-V55.
+- Spec 10 Phase 5 part 1 (0.128.0-overhaul12 provisional; overhaul design 8.8): Reliability, grievances, declared
+  friendship and denouncement. Pure `overhaul/diplomacy`: `DiplomacyRules` (static volatile `settings`, off by default;
+  hooks `treatyBroken` before 01's counter, `treatyKept`, `warDeclared`, `threat`, `aiHoldsBack`, `refusal`,
+  `treatyValue`), `Reliability` (start 60, migrated once from 01's counters, levels oath_breaker..honourable, V_rel 0.3 x
+  (R - 50)), `Grievances` + `GrievanceScore` (rules from data `grievance_rules/`, decay 0.98, continuing 0.995,
+  third-party FIXED modifier `grievances_seen`, casus belli `grievances` at 60), `Denouncements` + `Denouncement`
+  (check verdicts, open borders withdrawn, -20, formal war after 10 days, AI target), `DiplomacyDay` (once per overhaul
+  day, catch-up 30), `DiplomacyRecord` in `OverhaulRecord.diplomacy`. 01 edits: `Treaties` (`offered`, hooks),
+  `ProposalEvaluator` (reasons UNRELIABLE, NEEDS_FRIENDSHIP, DENOUNCED; `hard`, `overrule`; system treaties skip
+  `allowedTreaties`), `Diplomacy.evaluate`/`AiDiplomacy.value` (value term + refusal, never on renewals), `Wars`
+  (check "friends", declare, review hold-back, ultimatum/demand threats), `NationsViews`/`DiplomacyService` lists.
+  Data: treaty `declared_friendship` (`TreatyDef.system`), casus belli `formal_war` and `grievances` (`war.py`),
+  `grievance_rules/` (11; `overhaul.py`), validator `grievance_checks`. Server `overhaul/server/DiplomacyService`
+  (ticked from `RegionService` after the clock; `testSettings`; `GrievanceAddedEvent`; chat news), Ledger page
+  `diplomacy/leader[/<id>]` (`overhaul/ledger/LeaderPage`, Denounce twice), command `overhaul diplomacy ...`,
+  `OverhaulApi` queries, config `[overhaul.diplomacy]`; GameTest server property
+  `colonynations.overhaul.diplomacyRules=false`. `OverhaulDiplomacyTest` (8; design 8.4's 42.15 corrected to 42.11);
+  GameTest `OverhaulDiplomacyGameTests` (batch `colonynations_odiplomacy`, X 910000). D-V76..D-V88, R-V56..R-V62.

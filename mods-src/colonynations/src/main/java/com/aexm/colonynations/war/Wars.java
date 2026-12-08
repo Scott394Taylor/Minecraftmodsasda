@@ -574,6 +574,11 @@ public final class Wars
         {
             return "truce";
         }
+        // Spec 10 Phase 5 (docs/overhaul/design.md 8.5): declared friends never declare war on each other.
+        if (com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.friends(state, content, attacker.id, defender.id, day))
+        {
+            return "friends";
+        }
         final WarGoalDef g = goal == null ? null : content.warGoals.get(goal);
         final CasusBelliDef c = cb == null ? null : content.casusBelli.get(cb);
         if (g == null || !g.available || !goalsFor(content, cb).contains(goal)
@@ -737,6 +742,8 @@ public final class Wars
         state.log(new LedgerEntry(day, a.id, d.id, "colonynations.ledger.news.war_declared", List.of(Ledger.nation(a.id), Ledger.nation(d.id))),
             s.ledgerCap());
         log(w, day, "declared", why + "|" + goal, 0);
+        // Spec 10 Phase 5 (design 8.3, 8.4): Reliability for a war soon after peace or by surprise, the defender's grievance.
+        com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.warDeclared(state, content, a.id, d.id, cb, day);
         return new Declaration(null, w, broken);
     }
 
@@ -899,6 +906,11 @@ public final class Wars
         {
             return null;
         }
+        // Spec 10 Phase 5 (design 8.8): without a casus belli the AI first denounces the target and waits 10 days.
+        if (com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.aiHoldsBack(state, content, n, d, best.casusBelli(), day, s.ledgerCap()))
+        {
+            return null;
+        }
         if (!d.isAi())
         {
             return demandOf(state, content, n, d, best, day, s);
@@ -926,6 +938,8 @@ public final class Wars
         {
             Cession.atUltimatum(state, p.goal(), a, d, day); // Capitals Phase 2: the capital is handed over without a war
         }
+        // Spec 10 Phase 5 (design 8.3): a threat costs the one who makes it Reliability.
+        com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.threat(state, a.id);
         final Relation r = state.relationOrCreate(a.id, d.id);
         r.truceUntil = day + s.truceDays();
         spend(state, a.id, d.id, p.casusBelli());
@@ -1441,6 +1455,8 @@ public final class Wars
         final Demand x = new Demand(state.newId("u"), n.id, d.id, p.casusBelli(), p.goal(), g == null ? WHITE_PEACE : g.term, day,
             day + Math.max(1, s.ultimatumDays()));
         state.demands.add(x);
+        // Spec 10 Phase 5 (design 8.3): a threat costs the one who makes it Reliability.
+        com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules.threat(state, n.id);
         state.log(new LedgerEntry(day, n.id, d.id, "colonynations.ledger.news.demand", List.of(Ledger.nation(n.id), Ledger.nation(d.id),
             Ledger.key("colonynations.peace_term." + x.term))), s.ledgerCap());
         return new News(Kind.DEMANDED, null, n.id, d.id, x.id, 0);

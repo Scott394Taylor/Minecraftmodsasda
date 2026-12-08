@@ -35,6 +35,7 @@ public final class OverhaulModule
         // Phase 3 part 1 (design 3.3): MineColonies' building events for the site tiers' hut caps.
         modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(com.aexm.colonynations.overhaul.server.TierCapService::registerHooks));
         com.aexm.colonynations.overhaul.ledger.SettlementPage.register();
+        com.aexm.colonynations.overhaul.ledger.LeaderPage.register();
         if (FMLEnvironment.dist.isClient())
         {
             container.registerConfig(ModConfig.Type.CLIENT, OverhaulClientConfig.SPEC, OverhaulClientConfig.FILE);

@@ -21,7 +21,7 @@ import java.util.function.Consumer;
  * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
  * government_events, terrain_costs, expansion_drive, bop_weights, threat_coefficients, trait_modifiers, strategy_weights,
  * outpost_rules, outpost_buildings, traditions, wall_styles, customs, core_buildings, core_unlocks, exchange_modes, valuations, price_rules,
- * outpost_forms, region_gen, settlement_tiers, governor_offices, decrees.
+ * outpost_forms, region_gen, settlement_tiers, governor_offices, decrees, grievance_rules.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -34,7 +34,7 @@ public final class Content
         "trait_modifiers", "strategy_weights", "outpost_rules", "outpost_buildings", "traditions", "wall_styles", "customs",
         "core_buildings", "core_unlocks",
         "exchange_modes", "valuations", "price_rules", "outpost_forms", "region_gen", "settlement_tiers",
-        "governor_offices", "decrees");
+        "governor_offices", "decrees", "grievance_rules");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -107,6 +107,8 @@ public final class Content
     public final Map<String, GovernorOfficeDef> governorOffices;
     /** Settlement and Diplomacy Overhaul (spec 10 Phase 4): Provincial Decrees by id (docs/overhaul/design.md 7 and 7.1). */
     public final Map<String, DecreeDef> decrees;
+    /** Settlement and Diplomacy Overhaul (spec 10 Phase 5): grievance rules by transgression (docs/overhaul/design.md 8.4 and 8.8). */
+    public final Map<String, GrievanceRuleDef> grievanceRules;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -158,6 +160,7 @@ public final class Content
         settlementTiers = Collections.unmodifiableMap(b.settlementTiers);
         governorOffices = Collections.unmodifiableMap(b.governorOffices);
         decrees = Collections.unmodifiableMap(b.decrees);
+        grievanceRules = Collections.unmodifiableMap(b.grievanceRules);
         problems = List.copyOf(b.problems);
     }
 
@@ -307,6 +310,7 @@ public final class Content
         final Map<String, SettlementTierDef> settlementTiers = new java.util.TreeMap<>();
         final Map<String, GovernorOfficeDef> governorOffices = new java.util.TreeMap<>();
         final Map<String, DecreeDef> decrees = new java.util.TreeMap<>();
+        final Map<String, GrievanceRuleDef> grievanceRules = new java.util.TreeMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -479,6 +483,10 @@ public final class Content
                         d.repair();
                     });
                     case "decrees" -> put(decrees, id, GSON.fromJson(json, DecreeDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "grievance_rules" -> put(grievanceRules, id, GSON.fromJson(json, GrievanceRuleDef.class), d -> {
                         d.id = id;
                         d.repair();
                     });

@@ -1165,7 +1165,7 @@ public final class DiplomacyService
         }
         for (final TreatyDef def : content().treaties.values())
         {
-            if (!def.proposable || def.subordinate && !Subordination.enabled || Treaties.onCooldown(r, def.id, day))
+            if (!def.proposable || def.subordinate && !Subordination.enabled || !Treaties.offered(def) || Treaties.onCooldown(r, def.id, day))
             {
                 continue;
             }

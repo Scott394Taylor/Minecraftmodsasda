@@ -166,6 +166,11 @@ TREATIES = {
                           includes=["alliance", "open_borders", "trade_agreement", "non_aggression", "defensive_pact", "tribute_treaty"],
                           subordinate=True, proposable=False, tributeShare=0.10, tributeMax=40, tributeDays=30,
                           revoltRatio=0.9, maxPerLord=4),
+    # Spec 10 Phase 5 part 1 (docs/overhaul/design.md 8.5): a timed pact, offered only while overhaul.diplomacy.friendship
+    # is on (system "friendship", diplomacy/Treaties#offered); every government may sign it. Friends cannot denounce or
+    # declare war on each other; an alliance or defensive pact needs one running or held in the last 30 days. Game rules.
+    "declared_friendship": dict(name="Declared Friendship", system="friendship", requiresStanding="friendly", durationDays=30, risk=1,
+                                factors={"peace": 4, "prestige": 2, "security": 1}, signOpinion=10, breakOpinion=-40, breakTrust=-35),
 }
 
 # Building profiles: type = MineColonies building registry path (api/colony/buildings/ModBuildings.java).

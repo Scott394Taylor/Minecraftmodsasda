@@ -47,4 +47,12 @@ public final class TreatyDef
     public double revoltRatio = 0;
     /** At most this many running treaties of the type per lord (0 = no limit). */
     public int maxPerLord = 0;
+
+    /**
+     * Spec 10 Phase 5 (docs/overhaul/design.md 8.5 and 8.8): the module system the treaty belongs to ({@code friendship}
+     * for declared friendship), null for every treaty of 01. Such a treaty is offered only while its system runs
+     * ({@code diplomacy/Treaties#offered}) and is outside the governments' {@code allowedTreaties} lists, which name 01's
+     * treaties.
+     */
+    public String system;
 }
