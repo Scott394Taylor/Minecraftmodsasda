@@ -187,6 +187,7 @@ LANG = {
     "colonynations.ledger.index.browse": "Browse the index from A to Z",
     "colonynations.ledger.unread": "%1$s new",
     "colonynations.ledger.unread_since": "%1$s new alerts in this chapter since you last looked (Today lists them)",
+    "colonynations.ledger.diplomacy.leader_page": "Leader, reliability and grievances",
     "colonynations.ledger.alerts.settings_intro": "A muted chapter's alerts stay off Today; they still expire. Kept with this world.",
     "colonynations.ledger.alerts.shown": "%1$s: shown",
     "colonynations.ledger.alerts.muted": "%1$s: muted",
