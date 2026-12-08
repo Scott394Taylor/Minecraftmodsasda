@@ -1533,7 +1533,7 @@ Part 2 is two parts (D-V89): 2a is visibility (8.1) and agendas (8.2); 2b is pro
   who promises on the page, a mission sent anyway breaks it on the next overhaul day (Reliability -10, grievance, casus
   belli, the event), the AI's promise still runs, save and reload.
 
-### 8.11 As built (Phase 5 part 3a, 0.134.0-overhaul15): the deal screen
+### 8.11 As built (Phase 5 part 3a, 0.135.0-overhaul15): the deal screen
 
 - **Switches**: `[overhaul.diplomacy]` gains `deals` (true), `emeraldUtility` (v, 0.25, 0..10), `maxPayment` (100,
   0..100000), `aiPayments` (true) and `counterDays` (10, 1..60). They run with the master switch, with or without part

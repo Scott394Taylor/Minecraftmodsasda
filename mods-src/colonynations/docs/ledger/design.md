@@ -668,3 +668,51 @@ for overflow tests. The pure rules are in `ledger/book/BookAccess` (`BookAccessT
   with the pseudo pack is what counts. Results at this version are in `ux-test-plan.md` ("Accessibility and
   localization checks").
 
+## 24. As built: Phase 6 part 3, World Settings (0.134.0-ledger6c, provisional)
+
+Spec 09's Settings chapter holds "World Settings (every module's world options, editable in game)"; D-L6 and ground
+truth section 8 planned how. Built in `ledger/pages/WorldSettingsPages` (server pages, module `world_settings`) and the
+pure `ledger/book/SettingSteps` (`SettingStepsTest`, 3 tests); GameTest `LedgerWorldSettingsGameTests`.
+
+- **Pages.** The Settings cover links "World settings" (`settings/world`): one row per SERVER config file of Colony
+  Nations that FML has loaded (`colonynations-server.toml` with every faction module, `colonynations-ledger-server.toml`,
+  `colonynations-overhaul-server.toml`; collected from `ModConfigEvent` Loading, Reloading and Unloading on the mod bus),
+  each saying whether this world uses its own copy, has one waiting for the next load, or shares the instance's file.
+  A file's page (`settings/world/<file>`) lists its sections with their number of options; a section's page
+  (`settings/world/<file>.<section>`) lists each option as "name: value (default d, from a to b)", marked "changed" when
+  it differs from the default and "after reload" when its spec says a restart is needed, then the first 220 characters
+  of its config comment (English: the comments are the config file's own, not lang keys).
+- **Buttons.** A true/false option has "Switch"; a choice "Next" (the next value the spec allows, wrapping round); a
+  number "+s" and, on the next row, "-s", where s is 1, 2 or 5 times a power of ten close to a fiftieth of the range (a
+  whole number at least 1; an open range steps by about a tenth of the value), kept inside the range
+  (`SettingSteps.step`, `move`); a changed option also has "Default". Lists and text are shown, with "edit it in the
+  file". The server re-checks every change with the spec's own validator (`ValueSpec.test`).
+- **Who.** Only the owner of a single-player world or an operator (permission level 2) gets buttons; anyone else sees
+  the values and a line saying so, and a forged action changes nothing (D-L50).
+- **Saving for this world only (D-L6).** The value is set in memory at once (`ConfigValue.set`, which writes no file
+  and, for an option without a restart flag, is what `get()` returns from then on). Then: if the file in use is already
+  this world's copy (`<world>/serverconfig/<file>`), `ModConfigSpec.save()` writes it as NeoForge does; otherwise the
+  whole config as it now stands is written to this world's copy with the TOML writer FML itself uses
+  (`new TomlWriter().write(config, path, WritingMode.REPLACE_ATOMIC)`, `ConfigTracker.writeConfig`, FML 4.0 source),
+  and the shared file in the game's `config/` folder is left alone, so other worlds keep their settings. FML loads the
+  copy from the next world load on (`ConfigTracker.resolveBasePath`, ground truth 8); until then the change already
+  works in memory. The page's status line says which happened; the server log names the file, option, old and new
+  value and who changed it. A file that cannot be written leaves the change in memory until the world closes and says
+  so.
+- **Test.** `LedgerWorldSettingsGameTests.ledgerWorldSettingsSaveForThisWorldOnly` walks World settings, the Realm
+  Ledger file and its section, presses "+50" on `chronicleDays` (120 -> 170, in memory at once), finds this world's copy
+  written with the new value and the shared file unchanged, presses "-50", then checks that a reader who may not edit
+  sees no buttons and that a forged action changes nothing; it deletes the copy afterwards.
+- **Q-L1 answered: the Ledger clock counts a slept night (D-L51).** Scott answered Q-L1 on 2026-12-08 at 17:35 UTC:
+  "Yes, a slept night is a day". Colony Nations' realm day already follows the sun (`dayTime / 24000`,
+  `core/NationsService.advanceClock`), so the Ledger's dates needed no change. Its own clock, which times alerts and
+  "unread since", counted server ticks only, so an alert meant to last one realm day outlived a slept night. Now each
+  server tick moves it by `LedgerClock.step(last, now)` of the overworld's time of day: 1 for a normal tick, the whole
+  forward jump when the time of day jumps (sleeping sets it to the next multiple of 24,000,
+  `ServerLevel.java.patch` lines 36-37 in NeoForge 21.1, through `EventHooks.onSleepFinished`; or `/time add`), and
+  still 1 when it stands still (daylight cycle off) or goes back (`/time set` earlier), so the clock never runs
+  backwards and a paused game still freezes it (S09-2). The time of day last seen is not saved: the first tick after a
+  start moves the clock by 1. Alerts expire and trackers are sent every 20 server ticks (`MinecraftServer.getTickCount`),
+  no longer every 20 Ledger ticks, because the clock can now jump past a multiple of 20. Tests: `LedgerClockTest` (3)
+  and step 3b of `LedgerTrackingGameTests.ledgerAlertsExpireSurviveReloadAndFreeze` (a jump of 11,458 moves the clock by
+  11,458, a step back by 1; driven through `LedgerSavedData.tick` so the world's time is not changed for other tests).

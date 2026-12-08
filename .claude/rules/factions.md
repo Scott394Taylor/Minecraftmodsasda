@@ -1739,6 +1739,13 @@ paths:
   `ledger.textSize`, `ledger.palette` (Settings rows); `WindowLedger` Up/Down/Enter rows ("> " marker), Page Up/Down,
   Tab to the search box; XML `tooltip` on back/fwd/contents/find; `tools/l10n/ledger_text.py` (`pseudo <dir>` resource
   pack over en_us.json, `check` overflow estimate, a CI step; UNVERIFIED glyph widths). Results in `ux-test-plan.md`.
+- Ledger Phase 6 part 3 (0.134.0-ledger6c, provisional; design 24, D-L50, D-L51, R-L30): `ledger/pages/WorldSettingsPages`
+  (`settings/world`; every SERVER config of colonynations captured from ModConfigEvent; owner or op only; `ConfigValue.set`
+  in memory, then `ModConfigSpec.save()` if `<world>/serverconfig/<file>` is in use, else TomlWriter REPLACE_ATOMIC to that
+  copy; the shared `config/` file is never written), pure `ledger/book/SettingSteps` (`SettingStepsTest` 3), GameTest
+  `LedgerWorldSettingsGameTests`. Scott's Q-L1 answer (2026-12-08, slept night = a day): pure `ledger/track/LedgerClock.step`
+  moves the Ledger clock by the time of day's forward jump (`LedgerClockTest` 3); alerts expire every 20 server ticks.
+  `docs/ledger/completion-report.md` maps spec 09's acceptance criteria. Next: Scott's in-game checks.
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
@@ -1943,7 +1950,7 @@ paths:
   hook `DiplomacyService.testPromises`. Leader page rows and actions `ask_<kind>`, `promise_yes`, `promise_no`; commands
   `diplomacy promise|answer|promises`; `OverhaulApi.promises`. D-V99..D-V105, R-V67..R-V70. `OverhaulPromisesTest` (9),
   GameTest `OverhaulPromiseGameTests` (batch `colonynations_opromise`, X 930000).
-- Spec 10 Phase 5 part 3a (0.134.0-overhaul15; overhaul design 8.11): the deal screen. Pure `overhaul/diplomacy/Deals`:
+- Spec 10 Phase 5 part 3a (0.135.0-overhaul15; overhaul design 8.11): the deal screen. Pure `overhaul/diplomacy/Deals`:
   U' = U (01's `Diplomacy.evaluate`, already with part 1's terms and the agenda opinions) + emeralds x v (config
   `emeraldUtility` 0.25, D-V106: from 01's gift rule, the valuation table has no utility scale); W = clamp(50 + 2.5 U',
   0, 100); terms TERMS, RELATION (agenda share 0.25 taken out), AGENDA, SECRET, NEEDS, RISK, BAR, RELIABILITY,

@@ -191,6 +191,9 @@ final class BookPages
             Component.translatable(book.pauses() ? "colonynations.ledger.on" : "colonynations.ledger.off_word"))));
         rows.add(Row.text(Component.translatable("colonynations.ledger.settings.keys", Component.keybind("key.colonynations.panel"))));
         rows.add(Row.text(Component.translatable("colonynations.ledger.settings.keys_rows")));
+        // Phase 6 part 3: World Settings, every module's world options (served and saved by the server, D-L6).
+        final LinkId world = new LinkId(Chapter.SETTINGS, "world", "");
+        rows.add(new Row(Component.translatable("colonynations.ledger.world.title"), Component.literal(">"), () -> book.open(world)));
         // Phase 4: muting alerts per chapter is kept with the world, so its page comes from the server.
         final LinkId alerts = new LinkId(Chapter.SETTINGS, "alerts", "");
         rows.add(new Row(Component.translatable("colonynations.ledger.alerts.settings_title"), Component.literal(">"), () -> book.open(alerts)));

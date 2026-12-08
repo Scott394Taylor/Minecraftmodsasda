@@ -108,14 +108,18 @@ section 4; code locations in [audit-code-evidence.md](audit-code-evidence.md) se
 | Emerald Economy thread (06) | CR-ECO-1 to 3 | none found |
 | Religion thread (07) | CR-RLG-1 and 2 | services on day time: hours skipped by sleep are skipped, not replayed (confirm `ServiceKeeper`) |
 | Capitals thread (08) | CR-CAP-1 to 6 | SP-1 capital cause `LEFT`; SP-6 generated packs as a documented cache |
-| Colony Relations (no thread now) | CR-REL-1 to 9 | SP-2 `ignoreWhenOffline`, `officersCanLead`; SP-3 the hour clock after Q-L1; SP-4 date sessions saved; Journal key retired with the People chapter |
-| Colony Freight (no thread now) | CR-LOG-1 to 4 | SP-7 split one colony's scan across ticks (its R4); SP-3 one day definition |
-| Colony Minds (no thread now) | CR-CM-1 to 7 | SP-2 the online-manager rule |
+| Colony Relations | CR-REL-1 to 9 | SP-2 `ignoreWhenOffline`, `officersCanLead`; SP-3 the hour clock after Q-L1; SP-4 date sessions saved; Journal key retired with the People chapter |
+| Colony Freight | CR-LOG-1 to 4 | SP-7 split one colony's scan across ticks (its R4); SP-3 one day definition |
+| Colony Minds | CR-CM-1 to 7 | SP-2 the online-manager rule |
 
 ## 5. What needs Scott
 
 - **Q-L1**: should a slept night count as a day for the faction systems? (SP-3; spec 09's default is no: count elapsed
-  game time.) Asked on a decision card with this report.
+  game time.) **Answered 2026-12-08 17:35 UTC: yes, a slept night is a day** (D-L51). Every module's day counts follow
+  the sun (`dayTime / 24000`).
+- **Applying the fixes**: may the other threads apply this audit's fixes to their own modules? **Answered 2026-12-08
+  17:35 UTC: yes.** The same hour each owning thread (Government modules, Capitals, Religion, Emerald Economy, spec 10,
+  Colony Relations, Colony Freight, Colony Minds) was sent its items from section 4.
 - The CR-00 wording for spec 00 (SP-11), when he next edits the prompts.
 - Removing the multi-human faction features (SP-1) follows spec 09's own rule ("remove from scope, or move behind a
   disabled `multiplayer` flag"); no decision is needed unless Scott wants to keep them.
