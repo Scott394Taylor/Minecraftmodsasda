@@ -1,6 +1,7 @@
 package com.aexm.colonynations.overhaul.order;
 
 import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.data.MinorFactionDef;
 import com.aexm.colonynations.diplomacy.OpinionModifier;
 import com.aexm.colonynations.diplomacy.Relation;
 import com.aexm.colonynations.diplomacy.Relations;
@@ -35,7 +36,10 @@ import java.util.Map;
  *   <li>The suzerain may levy up to {@link #LEVY_GUARDS} of the minor faction's guards for {@link #LEVY_DAYS} days at
  *       {@link #LEVY_COST} emeralds each, once per {@link #LEVY_COOLDOWN} days; they fight in its next engagement.</li>
  * </ul>
- * The template bonuses at 3 and 6 envoys come in part 3 of Phase 6.
+ * Part 3 (design 9.7): one envoy also lowers the minor faction's market prices for the sender by {@link #PRICE_ONE};
+ * {@link #SMALL_AT} envoys give +{@link #CULTURE} culture a day in the sender's settlement nearest the town and the
+ * template's small bonus; {@link #LARGE_AT} envoys, or being suzerain, the template's large bonus; the suzerain buys the
+ * template's resource at the town's own price.
  */
 public final class MinorEnvoys
 {
@@ -70,6 +74,22 @@ public final class MinorEnvoys
     /** AI placement: closeness falls with distance over this many blocks. */
     public static final double REACH = 2000;
     public static final String MODIFIER = "colonynations.overhaul.envoy.modifier";
+    /** Part 3 (design 9.7): one envoy lowers the minor faction's market prices for the sender by 5 %. */
+    public static final double PRICE_ONE = 0.05;
+    /** Prices never fall below half through envoys. */
+    public static final double PRICE_FLOOR = 0.5;
+    /** Envoys for the small bonus and the culture, and for the large bonus. */
+    public static final int SMALL_AT = 3;
+    public static final int LARGE_AT = 6;
+    /** Culture a day in the sender's settlement nearest the town at {@link #SMALL_AT} envoys. */
+    public static final double CULTURE = 1;
+    /** Keys of {@code GovState.envoys}. */
+    public static final String STABILITY = "stability";
+    public static final String LEGITIMACY = "legitimacy";
+    public static final String INFLUENCE = "influence";
+    public static final String STRENGTH = "warStrength";
+    public static final String DEFENSE = "defense";
+    public static final String EMERALDS = "emeralds";
     private static final int AI_REVIEW_DAYS = 10;
 
     public static volatile Settings settings = Settings.off();
@@ -433,7 +453,8 @@ public final class MinorEnvoys
         }
         state.overhaul.envoyRunDay = overhaulDay;
         int granted = 0;
-        if (state.overhaul.envoyDay < 0 || overhaulDay - state.overhaul.envoyDay >= GRANT_DAYS)
+        final boolean grantDay = state.overhaul.envoyDay < 0 || overhaulDay - state.overhaul.envoyDay >= GRANT_DAYS;
+        if (grantDay)
         {
             state.overhaul.envoyDay = overhaulDay - Math.floorMod(overhaulDay, GRANT_DAYS);
             for (final Nation n : state.nations.values())
@@ -496,6 +517,7 @@ public final class MinorEnvoys
                 }
             }
         }
+        apply(state, content, grantDay, cnDay);
         final List<String> changed = new ArrayList<>();
         for (final MinorRecord rec : state.overhaul.minors.values())
         {
@@ -611,5 +633,201 @@ public final class MinorEnvoys
         {
             r.modifiers.removeIf(m -> MODIFIER.equals(m.reason));
         }
+        for (final Nation n : state.nations.values())
+        {
+            if (n.gov != null && n.gov.envoys != null)
+            {
+                n.gov.envoys.clear();
+            }
+        }
+        state.overhaul.envoyCulture.clear();
+    }
+
+    // ------------------------------------------------------------------------------------------------ bonuses (part 3)
+
+    /**
+     * The template bonuses {@code faction} gets from {@code rec}'s minor faction (design 9.7): the small one at
+     * {@link #SMALL_AT} envoys, the large one at {@link #LARGE_AT} envoys or as suzerain. Empty without a template.
+     */
+    public static List<MinorFactionDef.Bonus> bonuses(final WorldState state, final Content content, final MinorRecord rec, final String faction)
+    {
+        final List<MinorFactionDef.Bonus> out = new ArrayList<>(2);
+        final Nation m = rec == null ? null : state.nation(rec.nation);
+        final MinorFactionDef t = m == null || content == null ? null : MinorFactions.template(content, m.government);
+        if (t == null || faction == null)
+        {
+            return out;
+        }
+        final int count = envoys(rec, faction);
+        if (count >= SMALL_AT && t.small != null && t.small.valid())
+        {
+            out.add(t.small);
+        }
+        if ((count >= LARGE_AT || faction.equals(rec.suzerain)) && t.large != null && t.large.valid())
+        {
+            out.add(t.large);
+        }
+        return out;
+    }
+
+    /** The {@code GovState.envoys} key of a template bonus kind, or null for "prices" (applied at the town's market). */
+    public static String key(final String kind)
+    {
+        return switch (kind)
+        {
+            case "influence" -> INFLUENCE;
+            case "stability" -> STABILITY;
+            case "legitimacy" -> LEGITIMACY;
+            case "emeralds" -> EMERALDS;
+            case "defense" -> DEFENSE;
+            case "strength" -> STRENGTH;
+            default -> null;
+        };
+    }
+
+    /** What all of {@code faction}'s envoys give it (design 9.7), summed by {@code GovState.envoys} key. */
+    public static Map<String, Double> effects(final WorldState state, final Content content, final String faction)
+    {
+        final Map<String, Double> out = new java.util.TreeMap<>();
+        for (final MinorRecord rec : state.overhaul.minors.values())
+        {
+            if (minor(state, rec.nation) == null)
+            {
+                continue;
+            }
+            for (final MinorFactionDef.Bonus b : bonuses(state, content, rec, faction))
+            {
+                final String k = key(b.kind);
+                if (k != null)
+                {
+                    out.merge(k, b.amount, Double::sum);
+                }
+            }
+        }
+        out.replaceAll((k, v) -> com.aexm.colonynations.util.MathUtil.round2(v));
+        return out;
+    }
+
+    /**
+     * Rewrites every faction's {@code GovState.envoys} and the culture map, and on a grant day pays the emerald bonuses
+     * (trade income, made by the minor faction's trade and not taken from its treasury: design 9.7).
+     */
+    static void apply(final WorldState state, final Content content, final boolean grantDay, final long cnDay)
+    {
+        for (final Nation n : state.nations.values())
+        {
+            if (n.gov == null)
+            {
+                continue;
+            }
+            n.gov.envoys.clear();
+            if (n.ended() || n.minor)
+            {
+                continue;
+            }
+            n.gov.envoys.putAll(effects(state, content, n.id));
+            final double em = n.gov.envoys.getOrDefault(EMERALDS, 0.0);
+            if (grantDay && em > 0)
+            {
+                Treasury.income(state, n, em, cnDay, Category.TRADE);
+            }
+        }
+        state.overhaul.envoyCulture.clear();
+        for (final MinorRecord rec : state.overhaul.minors.values())
+        {
+            final Settlement town = minor(state, rec.nation) == null ? null : state.settlement(rec.settlement);
+            if (town == null)
+            {
+                continue;
+            }
+            for (final Map.Entry<String, Integer> e : rec.envoys.entrySet())
+            {
+                if (e.getValue() >= SMALL_AT)
+                {
+                    final Settlement home = nearest(state, e.getKey(), town);
+                    if (home != null)
+                    {
+                        state.overhaul.envoyCulture.merge(home.id, CULTURE, Double::sum);
+                    }
+                }
+            }
+        }
+    }
+
+    /** {@code faction}'s settlement nearest {@code town} in its dimension (ties: the lower id), or null. */
+    public static Settlement nearest(final WorldState state, final String faction, final Settlement town)
+    {
+        final Nation n = state.nation(faction);
+        if (n == null || n.ended() || town == null)
+        {
+            return null;
+        }
+        Settlement best = null;
+        double top = Double.MAX_VALUE;
+        for (final String id : n.settlements)
+        {
+            final Settlement s = state.settlement(id);
+            if (s == null || !s.dimension.equals(town.dimension))
+            {
+                continue;
+            }
+            final double d = Math.hypot(s.x - town.x, s.z - town.z);
+            if (d < top - 1e-9 || Math.abs(d - top) <= 1e-9 && best != null && s.id.compareTo(best.id) < 0)
+            {
+                top = d;
+                best = s;
+            }
+        }
+        return best;
+    }
+
+    /** Culture a day the envoys add to settlement {@code id} (0 while envoys are off). */
+    public static double culture(final WorldState state, final String id)
+    {
+        return !settings.enabled() || id == null ? 0 : state.overhaul.envoyCulture.getOrDefault(id, 0.0);
+    }
+
+    /** The defender's bonus (x (1 + v) of its side in an engagement), 0 while envoys are off. */
+    public static double defense(final Nation n)
+    {
+        return !settings.enabled() || n == null || n.gov == null || n.gov.envoys == null ? 0 : Math.max(0, n.gov.envoys.getOrDefault(DEFENSE, 0.0));
+    }
+
+    /**
+     * The price factor at the markets of minor faction {@code seller} for {@code buyer} (design 9.7): x (1 - 0.05) with
+     * one envoy or more, x (1 - v) for each "prices" bonus, never below {@link #PRICE_FLOOR}; 1 otherwise or when off.
+     * Used like the market fair's factor: buying costs x f, selling pays x (2 - f).
+     */
+    public static double tradeFactor(final WorldState state, final Content content, final String buyer, final String seller)
+    {
+        final MinorRecord rec = settings.enabled() ? minor(state, seller) : null;
+        if (rec == null || buyer == null || envoys(rec, buyer) < 1)
+        {
+            return 1;
+        }
+        double f = 1 - PRICE_ONE;
+        for (final MinorFactionDef.Bonus b : bonuses(state, content, rec, buyer))
+        {
+            if ("prices".equals(b.kind))
+            {
+                f *= 1 - Math.max(0, b.amount);
+            }
+        }
+        return com.aexm.colonynations.util.MathUtil.round2(Math.max(PRICE_FLOOR, f));
+    }
+
+    /**
+     * The resource {@code buyer} buys at the town's own price at minor faction {@code seller}'s markets (design 9.7: the
+     * suzerain's resource access), or null.
+     */
+    public static String ownResource(final WorldState state, final Content content, final String buyer, final String seller)
+    {
+        final MinorRecord rec = settings.enabled() ? minor(state, seller) : null;
+        if (rec == null || buyer == null || !buyer.equals(rec.suzerain) || content == null)
+        {
+            return null;
+        }
+        final MinorFactionDef t = MinorFactions.template(content, state.nation(seller).government);
+        return t == null ? null : t.resource;
     }
 }

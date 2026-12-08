@@ -405,7 +405,9 @@ public final class Wars
         return (0.5 + MathUtil.clamp(stability, 0, 100) / 200.0) * Ministries.e(n.gov, Council.MARSHAL) * Math.max(0.1, 1 + guard)
             * com.aexm.colonynations.power.strategy.StrategyEffects.strengthFactor(content, n)
             // Capitals Phase 5 (docs/capitals/design.md 7.3): the Arsenal's and the Garrison Fortress's war strength.
-            * (1 + (n.gov == null || n.gov.capital == null ? 0 : Math.max(0, n.gov.capital.getOrDefault("warStrength", 0.0))));
+            * (1 + (n.gov == null || n.gov.capital == null ? 0 : Math.max(0, n.gov.capital.getOrDefault("warStrength", 0.0))))
+            // Spec 10 Phase 6 part 3 (docs/overhaul/design.md 9.7): a minor faction's strength bonus to its envoys.
+            * (1 + (n.gov == null || n.gov.envoys == null ? 0 : Math.max(0, n.gov.envoys.getOrDefault("warStrength", 0.0))));
     }
 
     /** {@code n}'s own strength: its settlements that no enemy occupies. */
@@ -995,7 +997,9 @@ public final class Wars
             com.aexm.colonynations.overhaul.order.MinorEnvoys.levyUsed(state, d.id, day);
         }
         final double sa = side(state, content, a, w.attackerAllies) + boost.attacker() + la;
-        final double sd = side(state, content, d, w.defenderAllies) + boost.defender() + ld;
+        // spec 10 Phase 6 part 3 (overhaul design 9.7): a minor faction's defense bonus to the defender's envoys.
+        final double sd = (side(state, content, d, w.defenderAllies) + boost.defender() + ld)
+            * (1 + com.aexm.colonynations.overhaul.order.MinorEnvoys.defense(d));
         final double p = chance(sa, sd);
         final double u = rng.nextDouble();
         if (player != null)

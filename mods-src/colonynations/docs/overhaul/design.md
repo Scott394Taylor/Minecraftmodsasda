@@ -1844,7 +1844,7 @@ A minor faction can be conquered (its town captured, section 12) or liberated (r
   dropped; all envoys come back when the minor faction ends.
 - **Opinion.** One envoy or more: an opinion modifier `colonynations.overhaul.envoy.modifier` of +5 (FIXED, no expiry) on
   the relation between the sender and the minor faction; gone with the last envoy and when envoys are switched off.
-  The design's -5 % prices at the minor faction's market and the 3- and 6-envoy bonuses come in part 3 (D-V132).
+  The design's -5 % prices at the minor faction's market and the 3- and 6-envoy bonuses came in part 3 (D-V132, 9.7).
 - **Suzerain.** `suzerain(envoys, current)`: the most envoys and at least 3; on a tie for the most the current suzerain
   keeps it when tied, else no one. `MinorRecord.suzerain`, `suzerainSince` (Colony Nations day). Design 9.3's worked
   example is a unit test; placed one at a time the first faction to reach 3 becomes suzerain and keeps ties.
@@ -1873,6 +1873,39 @@ A minor faction can be conquered (its town captured, section 12) or liberated (r
   once and waits 30 days, tokens from Influence with the cap, war and denouncement send envoys home and the opinion goes,
   AI placement near its prey, repair. GameTest `OverhaulEnvoyGameTests` (batch `colonynations_oenvoy`, X 950000): "the
   suzerain needs at least 3 envoys and the most envoys" through the leader page's buttons, then the levy and a save.
+
+### 9.7 As built (Phase 6 part 3, 0.146.0-overhaul23 provisional): what envoys give
+
+Pure `overhaul/order/MinorEnvoys`; recomputed at the end of each overhaul day's envoy step (`apply`), after the AI has
+placed its tokens. All numbers are this project's own (spec 10: "this project's own bonuses"; R-V10).
+
+| Envoys of the faction there | It gets |
+|---|---|
+| 1 or more | +5 opinion (part 2); the minor faction's market prices x 0.95 for it (`tradeFactor`) |
+| 3 or more | +1 culture a day in its settlement nearest the town (same dimension; ties: the lower id), `OverhaulRecord.envoyCulture`, added to C(s) in `BorderService.culture`; the template's small bonus |
+| 6 or more, or suzerain | the template's large bonus (once, not twice for a suzerain with 6) |
+| suzerain | the template's resource bought at the town's own price; the levy (part 2) |
+
+- **Bonus kinds** (data `minor_factions/`, `MinorFactionDef.BONUSES`) go to `GovState.envoys` (rewritten each overhaul day,
+  like 08's `GovState.capital`): `stability` and `legitimacy` move the stat's target (`GovStats.target`); `influence` is
+  added per day (`GovStats.influencePerDay`); `strength` multiplies 01's war factor by (1 + v) (`Wars.factor`, so AI war
+  choices see it); `defense` multiplies the defender's side by (1 + v) in an engagement (`Wars.engage`; the lang says
+  "defense of your settlements"); `emeralds` are paid every 10 overhaul days on the token grant day as trade income
+  (`Treasury.income`, `Category.TRADE`), made by the minor faction's trade and not taken from its treasury (D-V136);
+  `prices` multiplies the price factor at that minor faction's markets by (1 - v) (D-V135). Several minor factions add up.
+- **Prices.** The factor is used like the market fair's (buying x f, selling pays x (2 - f)) in `TradeService.terms` and
+  `personTerms`, never below 0.5. The trade screen's "x % lower" line already reads the fair factor.
+- **Resource access** (spec "resource access"; D-V137): `Market.Terms.own` (new component; the old constructors keep
+  null) names the resource the buyer pays the town's own price for: base x market, without the relation, agreement or
+  third-party factors, when that is lower than the normal price (at Allied the normal price can be lower and stays).
+- **Ledger.** The leader page of a minor faction lists what envoys there give (1, 3, 6 or suzerain, the resource) and, in
+  green, what the reader's envoys give it now (prices, the culture and its town, the bonuses, the resource).
+- **Off.** With `overhaul.minors.envoys` off every `GovState.envoys` and the culture map are cleared on the next overhaul
+  day, and the price factor and resource access stop at once; envoys stay placed.
+- **Tests** `OverhaulEnvoyBonusTest` (5): the 1/3/6/suzerain steps and the price factor, stat targets, war factor and
+  emeralds on the grant day only, culture to the nearest town and the defense bonus, the resource at the town's own
+  price (lower than Cold, unchanged at Allied), switching off. GameTest `OverhaulEnvoyGameTests` now uses a merchant
+  republic and checks the suzerain's rows, price factor and resource.
 
 ---
 

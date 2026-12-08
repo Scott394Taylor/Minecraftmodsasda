@@ -92,33 +92,56 @@ public final class Market
      * docs/economy/design.md 20.10) is the seller's trade income bonus from its capital Exchange (spec 08,
      * {@code GovState.capital} "trade"): selling pays x (1 + trade); 0 when there is none.
      */
-    public record Terms(Standing standing, boolean tradeAgreement, boolean thirdParty, boolean embargo, double fair, double trade)
+    /*
+     * {@code own} (spec 10 Phase 6 part 3, docs/overhaul/design.md 9.7): the resource id the buyer, a minor faction's
+     * suzerain, buys at the town's own price (base x market, without the relation, agreement or third-party factors, when
+     * that is lower); null for none.
+     */
+    public record Terms(Standing standing, boolean tradeAgreement, boolean thirdParty, boolean embargo, double fair, double trade, String own)
     {
         public Terms(final Standing standing, final boolean tradeAgreement, final boolean thirdParty, final boolean embargo)
         {
-            this(standing, tradeAgreement, thirdParty, embargo, 1.0, 0.0);
+            this(standing, tradeAgreement, thirdParty, embargo, 1.0, 0.0, null);
         }
 
         public Terms(final Standing standing, final boolean tradeAgreement, final boolean thirdParty, final boolean embargo, final double fair)
         {
-            this(standing, tradeAgreement, thirdParty, embargo, fair, 0.0);
+            this(standing, tradeAgreement, thirdParty, embargo, fair, 0.0, null);
+        }
+
+        public Terms(final Standing standing, final boolean tradeAgreement, final boolean thirdParty, final boolean embargo, final double fair,
+                     final double trade)
+        {
+            this(standing, tradeAgreement, thirdParty, embargo, fair, trade, null);
         }
 
         public Terms withFair(final double multiplier)
         {
-            return new Terms(standing, tradeAgreement, thirdParty, embargo, multiplier, trade);
+            return new Terms(standing, tradeAgreement, thirdParty, embargo, multiplier, trade, own);
         }
 
         public Terms withTrade(final double bonus)
         {
-            return new Terms(standing, tradeAgreement, thirdParty, embargo, fair, Double.isNaN(bonus) ? 0 : Math.max(0, bonus));
+            return new Terms(standing, tradeAgreement, thirdParty, embargo, fair, Double.isNaN(bonus) ? 0 : Math.max(0, bonus), own);
+        }
+
+        /** Spec 10 Phase 6 part 3: the resource bought at the town's own price (null: none). */
+        public Terms withOwn(final String resource)
+        {
+            return new Terms(standing, tradeAgreement, thirdParty, embargo, fair, trade, resource);
         }
     }
 
     /** Price per item the player pays, with the fair (B4 price x fair). */
     static double unitBuy(final TradeGoodDef good, final Settlement s, final Terms terms)
     {
-        final double p = Prices.buyPrice(good, s, terms.standing(), terms.tradeAgreement(), terms.thirdParty(), terms.embargo());
+        double p = Prices.buyPrice(good, s, terms.standing(), terms.tradeAgreement(), terms.thirdParty(), terms.embargo());
+        // spec 10 Phase 6 part 3 (overhaul design 9.7): a suzerain buys the minor faction's resource at the town's own price.
+        if (terms.own() != null && terms.own().equals(good.resource) && !Double.isNaN(p))
+        {
+            final double own = Prices.buyPrice(good, s, Standing.CORDIAL, false, false, false);
+            p = Double.isNaN(own) ? p : Math.min(p, own);
+        }
         return terms.fair() == 1.0 || Double.isNaN(p) ? p : MathUtil.round2(p * terms.fair());
     }
 

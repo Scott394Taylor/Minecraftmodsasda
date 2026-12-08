@@ -145,6 +145,13 @@ public final class GovState
      * stat-target shifts, "influence" per day, "envoyHaste", "policySlots"). Additive.
      */
     public Map<String, Double> capital = new LinkedHashMap<>();
+    /**
+     * Spec 10 Phase 6 part 3 (docs/overhaul/design.md 9.7): what the faction's envoys with minor factions give, rewritten
+     * each overhaul day by {@code overhaul/order/MinorEnvoys}: "stability" and "legitimacy" as stat-target shifts,
+     * "influence" per day, "warStrength" (x (1 + v) in {@code Wars.factor}), "defense" (x (1 + v) of its side when it
+     * defends in an engagement), "emeralds" (paid every 10 overhaul days). Additive.
+     */
+    public Map<String, Double> envoys = new LinkedHashMap<>();
 
     /** Fills collections a save left out. */
     public void repair()
@@ -161,6 +168,7 @@ public final class GovState
         if (stance == null) stance = new LinkedHashMap<>();
         if (religion == null) religion = new LinkedHashMap<>();
         if (capital == null) capital = new LinkedHashMap<>();
+        if (envoys == null) envoys = new LinkedHashMap<>();
         mods.removeIf(m -> m == null || m.key == null);
     }
 }

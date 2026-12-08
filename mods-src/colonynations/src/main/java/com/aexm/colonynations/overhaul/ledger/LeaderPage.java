@@ -19,6 +19,7 @@ import com.aexm.colonynations.overhaul.diplomacy.Agendas;
 import com.aexm.colonynations.overhaul.diplomacy.Confederation;
 import com.aexm.colonynations.overhaul.diplomacy.Pacts;
 import com.aexm.colonynations.overhaul.order.MinorEnvoys;
+import com.aexm.colonynations.overhaul.order.MinorFactions;
 import com.aexm.colonynations.overhaul.order.MinorRecord;
 import com.aexm.colonynations.overhaul.diplomacy.Promise;
 import com.aexm.colonynations.overhaul.diplomacy.Promises;
@@ -242,7 +243,7 @@ public final class LeaderPage
         friendship(c, out, state, own, other, day);
         alliance(out, state, own, other, day, may);
         pacts(out, state, own, other, day, may);
-        envoys(out, state, own, other, day, may);
+        envoys(out, state, c.service().content(), own, other, day, may);
         absorb(c, out, state, own, other, day, absorbAsking);
         denouncements(out, state, own, other, day);
         promises(c, out, state, own, other, day, may);
@@ -703,8 +704,8 @@ public final class LeaderPage
      * Phase 6 part 2 (design 9.6): toward a minor faction, the envoys there (yours and the others' you know), its
      * suzerain and the rule, your tokens and the next grant, "Send an envoy" and, for the suzerain, "Levy guards".
      */
-    private static void envoys(final List<LedgerBlock> out, final WorldState state, final Nation own, final Nation other, final long day,
-                               final boolean may)
+    private static void envoys(final List<LedgerBlock> out, final WorldState state, final com.aexm.colonynations.data.Content content,
+                               final Nation own, final Nation other, final long day, final boolean may)
     {
         final MinorRecord rec = MinorEnvoys.settings.enabled() ? MinorEnvoys.minor(state, other.id) : null;
         if (rec == null)
@@ -731,6 +732,44 @@ public final class LeaderPage
         if (MinorEnvoys.envoys(rec, own.id) > 0)
         {
             out.add(LedgerBlock.styled(Component.translatable(KEY + "envoy_opinion", n1(MinorEnvoys.OPINION)), LedgerBlock.GOOD));
+        }
+        // Part 3 (design 9.7): what envoys here give, and what the reader's give it now.
+        final com.aexm.colonynations.data.MinorFactionDef t = MinorFactions.template(content, other.government);
+        if (t != null)
+        {
+            out.add(LedgerBlock.text(Component.translatable(KEY + "envoy_offers", n1(MinorEnvoys.PRICE_ONE * 100),
+                String.valueOf(MinorEnvoys.SMALL_AT), n1(MinorEnvoys.CULTURE), bonus(t.small), String.valueOf(MinorEnvoys.LARGE_AT), bonus(t.large),
+                Component.translatable("colonynations.resource." + t.resource))));
+        }
+        final List<Component> mine = new ArrayList<>();
+        if (MinorEnvoys.envoys(rec, own.id) > 0)
+        {
+            mine.add(Component.translatable("colonynations.overhaul.minor.bonus.prices",
+                n1((1 - MinorEnvoys.tradeFactor(state, content, own.id, other.id)) * 100)));
+        }
+        if (MinorEnvoys.envoys(rec, own.id) >= MinorEnvoys.SMALL_AT)
+        {
+            final com.aexm.colonynations.settlement.Settlement home = MinorEnvoys.nearest(state, own.id, state.settlement(rec.settlement));
+            if (home != null)
+            {
+                mine.add(Component.translatable(KEY + "envoy_culture", n1(MinorEnvoys.CULTURE), home.name));
+            }
+        }
+        for (final com.aexm.colonynations.data.MinorFactionDef.Bonus b : MinorEnvoys.bonuses(state, content, rec, own.id))
+        {
+            if (!"prices".equals(b.kind))
+            {
+                mine.add(bonus(b));
+            }
+        }
+        final String res = MinorEnvoys.ownResource(state, content, own.id, other.id);
+        if (res != null)
+        {
+            mine.add(Component.translatable(KEY + "envoy_own", Component.translatable("colonynations.resource." + res)));
+        }
+        if (!mine.isEmpty())
+        {
+            out.add(LedgerBlock.styled(Component.translatable(KEY + "envoy_yours", join(mine)), LedgerBlock.GOOD));
         }
         out.add(LedgerBlock.text(Component.translatable(KEY + "envoy_tokens", String.valueOf(MinorEnvoys.tokens(state, own.id)),
             String.valueOf(MinorEnvoys.placed(state, own.id)), String.valueOf(MinorEnvoys.grant(own)),
@@ -772,6 +811,17 @@ public final class LeaderPage
         {
             out.add(LedgerBlock.styled(Component.translatable(levy.key()), LedgerBlock.MUTED));
         }
+    }
+
+    /** A template bonus as text: percentages for defense, strength and prices (design 9.7). */
+    private static Component bonus(final com.aexm.colonynations.data.MinorFactionDef.Bonus b)
+    {
+        if (b == null || !b.valid())
+        {
+            return Component.translatable(KEY + "envoy_no_bonus");
+        }
+        final boolean pct = "defense".equals(b.kind) || "strength".equals(b.kind) || "prices".equals(b.kind);
+        return Component.translatable("colonynations.overhaul.minor.bonus." + b.kind, n1(pct ? b.amount * 100 : b.amount));
     }
 
     private static boolean absorbing()
