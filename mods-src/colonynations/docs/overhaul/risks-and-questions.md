@@ -142,6 +142,9 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V132 | Part 2 builds tokens, envoys, the +5 opinion, suzerains and levies; the -5 % prices and the 3- and 6-envoy template bonuses come in part 3. | this thread | 9.6 |
 | D-V133 | A levy adds its guards' strength to the suzerain's side in its next engagement (not a raid) within 10 days, then goes home; it ends early when the suzerainty passes. | this thread, reading of design 9.3 | 9.6 |
 | D-V134 | AI envoy placement by closeness, 04's Hegemonic, Opportunist and runaway Balance records near the minor town, and a push toward suzerainty. | this thread, reading of design 9.3 | 9.6 |
+| D-V135 | A "prices" bonus (merchant republic's large bonus) lowers prices at that minor faction's markets only, like the 1-envoy 5 %, not at every market. | this thread (Phase 6 part 3), reading of the lang "lower prices at its market" | 9.7 |
+| D-V136 | An "emeralds" bonus is paid every 10 overhaul days on the token grant day as trade income created by the minor faction's trade (not taken from its treasury, which may be empty). | this thread (Phase 6 part 3), game choice | 9.7 |
+| D-V137 | Resource access = the suzerain buys the template's resource at the minor town's own price (base x market, without relation, agreement and third-party factors) when that is lower. | this thread (Phase 6 part 3), reading of spec "resource access" | 9.7 |
 ## Risks
 
 | Id | Risk | Mitigation |
@@ -232,6 +235,7 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V84 | Minor towns add about one AI faction per 6 regions, so more factions and relations to compute each day. | Phase 8 soak; `minorPerRegions`. |
 | R-V85 | AI factions with Influence 75+ gain 3 to 4 tokens every 10 days and place them all, so the strongest AI near a minor faction is usually its suzerain within a few weeks; a player competes with Influence alone. | Phase 8 soak; `TOKEN_CAP`, `aiEnvoys`. |
 | R-V86 | The levy's strength (a few guards) is small against a faction's host; it matters only between small factions. | Phase 8 soak. |
+| R-V87 | Envoy bonuses from several minor factions add up (an AI suzerain of three holy lordships has +9 Legitimacy target); with AI placement (R-V85) the strongest AI gains the most. | Phase 8 soak; template amounts in `tools/textgen/overhaul.py`. |
 
 ## Questions for Scott
 

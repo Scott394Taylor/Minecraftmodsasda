@@ -1,0 +1,10 @@
+-nowarn
+-d
+/tmp/t6c
+-cp
+/home/user/jars/junit.jar:/opt/gradle-8.14.3/lib/gson-2.10.jar
+-sourcepath
+src/main/java:src/test/java
+src/test/java/com/aexm/colonynations/overhaul/OverhaulEnvoyBonusTest.java
+src/test/java/com/aexm/colonynations/overhaul/OverhaulEnvoysTest.java
+src/main/java/com/aexm/colonynations/overhaul/ledger/LeaderPage.java

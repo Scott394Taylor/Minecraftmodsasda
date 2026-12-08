@@ -873,7 +873,9 @@ public final class BorderService
             com.aexm.colonynations.overhaul.order.Governors.share(state, st, com.aexm.colonynations.overhaul.order.Governors.Spec.CULTURE),
             com.aexm.colonynations.overhaul.order.Governors.share(state, st, com.aexm.colonynations.overhaul.order.Governors.Spec.FAITH)))
             // Provincial Decrees (design 7.1): culture a day (Encourage Faith +1), never below 0 in all.
-            + Math.max(0, com.aexm.colonynations.overhaul.decree.Decrees.effect(state, st, com.aexm.colonynations.overhaul.decree.Decrees.CULTURE));
+            + Math.max(0, com.aexm.colonynations.overhaul.decree.Decrees.effect(state, st, com.aexm.colonynations.overhaul.decree.Decrees.CULTURE))
+            // Phase 6 part 3 (design 9.7): +1 a day per minor faction where the faction has 3 envoys, in its nearest settlement.
+            + com.aexm.colonynations.overhaul.order.MinorEnvoys.culture(state, st.id);
     }
 
     /** The core building type that adds the Monument's +2 (08, {@code core_buildings/monument.json}). */

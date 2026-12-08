@@ -153,6 +153,8 @@ public final class OverhaulEnvoyGameTests
             p.goal = null;
             final Nation m = state.nation(M);
             m.minor = true;
+            // Phase 6 part 3: a merchant republic (data minor_factions/): 8 emeralds at 3 envoys, 10 % lower prices at 6 or as suzerain
+            m.government = "merchant_republic";
             final MinorRecord rec = new MinorRecord(M, M + "_s", null, 0);
             rec.origin = MinorRecord.WORLD;
             state.overhaul.minors.put(M, rec);
@@ -194,6 +196,12 @@ public final class OverhaulEnvoyGameTests
             note("4 against 3: the player is suzerain");
             page = page(svc, state, "");
             check(hasAction(page, "envoy_levy") && has(page, ".suzerain"), "no levy offer for the suzerain: " + keys(page) + " " + actions(page));
+            // Phase 6 part 3 (design 9.7): the suzerain's bonuses on the page, at the market and for its resource
+            check(has(page, ".envoy_offers") && has(page, ".envoy_yours"), "no envoy bonus rows: " + keys(page));
+            final double f = MinorEnvoys.tradeFactor(state, svc.content(), P, M);
+            check(f < 0.9 && f > 0.8, "the suzerain's price factor " + f);
+            check("goods".equals(MinorEnvoys.ownResource(state, svc.content(), P, M)), "the suzerain's resource");
+            note("suzerain bonuses: prices x " + f + ", goods at the town's own price, rows on the page");
             page = page(svc, state, "envoy_levy");
             check(key(page.status()).endsWith(".levied") && rec.levyGuards == 4 && P.equals(rec.levyBy), "the levy: " + key(page.status())
                 + " guards " + rec.levyGuards);

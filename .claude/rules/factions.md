@@ -2035,3 +2035,10 @@ paths:
   actions `envoy_send`, `envoy_levy`. Config `overhaul.minors.envoys|aiEnvoys|levies`; GameTest hook
   `DiplomacyService.testEnvoys`. Command `overhaul minors envoy|levy <faction> <minor>`. `OverhaulEnvoysTest` (7),
   GameTest `OverhaulEnvoyGameTests` (X 950000).
+- Spec 10 Phase 6 part 3 (0.146.0-overhaul23 provisional; overhaul design 9.7, D-V135..D-V137, R-V87): `MinorEnvoys.apply`
+  rewrites `GovState.envoys` (new 01 field, like `GovState.capital`; read in `GovStats.target`/`influencePerDay` and
+  `Wars.factor` "warStrength"; "defense" in `Wars.engage` for the defender; "emeralds" paid on grant days, TRADE) and
+  `OverhaulRecord.envoyCulture` (added in `BorderService.culture`). `tradeFactor` (x0.95 at 1 envoy, x(1-v) per
+  "prices") and `ownResource` (suzerain) used in `TradeService.terms`/`personTerms`; `Market.Terms` gained component
+  `own` (old constructors keep null; `withOwn`). Leader page rows `envoy_offers`, `envoy_yours`.
+  `OverhaulEnvoyBonusTest` (5).

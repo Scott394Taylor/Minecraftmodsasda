@@ -157,7 +157,10 @@ public final class TradeService
             r != null && r.embargo || com.aexm.colonynations.war.Wars.atWar(state(), self.id, ai.id)
                 || com.aexm.colonynations.government.Institutions.portsClosed(content(), ai, agreement),
             Projects.fair(state(), content(), self.id, ai.id, day)
-                * com.aexm.colonynations.overhaul.diplomacy.Alliances.tradeFactor(state(), self.id, ai.id, day)).withTrade(tradeBonus(self));
+                * com.aexm.colonynations.overhaul.diplomacy.Alliances.tradeFactor(state(), self.id, ai.id, day)
+                // spec 10 Phase 6 part 3 (overhaul design 9.7): envoys lower a minor faction's prices
+                * com.aexm.colonynations.overhaul.order.MinorEnvoys.tradeFactor(state(), content(), self.id, ai.id)).withTrade(tradeBonus(self))
+            .withOwn(com.aexm.colonynations.overhaul.order.MinorEnvoys.ownResource(state(), content(), self.id, ai.id));
     }
 
     /**
@@ -181,6 +184,7 @@ public final class TradeService
         boolean embargo = false;
         boolean third = false;
         double fair = 1;
+        String own = null;
         if (ai != null)
         {
             for (final Nation mine : Diplomacy.nationsOf(state, player.getStringUUID()))
@@ -191,7 +195,13 @@ public final class TradeService
                 third |= thirdParty(mine, ai, day);
                 // spec 10 Phase 5 part 3b: an economic alliance lowers prices by 5 % a level (overhaul design 8.12)
                 fair = Math.min(fair, Projects.fair(state, content(), mine.id, ai.id, day)
-                    * com.aexm.colonynations.overhaul.diplomacy.Alliances.tradeFactor(state, mine.id, ai.id, day));
+                    * com.aexm.colonynations.overhaul.diplomacy.Alliances.tradeFactor(state, mine.id, ai.id, day)
+                    // spec 10 Phase 6 part 3 (overhaul design 9.7): envoys lower a minor faction's prices
+                    * com.aexm.colonynations.overhaul.order.MinorEnvoys.tradeFactor(state, content(), mine.id, ai.id));
+                if (own == null)
+                {
+                    own = com.aexm.colonynations.overhaul.order.MinorEnvoys.ownResource(state, content(), mine.id, ai.id);
+                }
             }
         }
         // Government Phase 7 part 3c: a Shogunate's closed ports open only to a holder of a trade agreement.
@@ -201,7 +211,7 @@ public final class TradeService
         {
             bonus = Math.max(bonus, tradeBonus(mine));
         }
-        return new Market.Terms(standing, agreement, third, embargo, fair).withTrade(bonus);
+        return new Market.Terms(standing, agreement, third, embargo, fair).withTrade(bonus).withOwn(own);
     }
 
     /**

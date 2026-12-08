@@ -45,12 +45,18 @@ public final class OverhaulRecord
     /** The overhaul day of the last token grant (-1: never) and the last overhaul day the envoy step ran. */
     public long envoyDay = -1;
     public long envoyRunDay = -1;
+    /**
+     * Phase 6 part 3 (design 9.7): culture a day each settlement gets from its faction's envoys (+1 for each minor faction
+     * where the faction has 3 envoys or more, in its settlement nearest that town), rewritten each overhaul day. Additive.
+     */
+    public Map<String, Double> envoyCulture = new LinkedHashMap<>();
     /** Phase 5 (design 8.8): Reliability, grievances, denouncements and friendships seen. Additive. */
     public com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
 
     public void repair()
     {
         if (version < 1) version = VERSION;
+        if (envoyCulture == null) envoyCulture = new LinkedHashMap<>();
         if (borders == null) borders = new LinkedHashMap<>();
         if (migrations == null) migrations = new LinkedHashMap<>();
         if (placeHutsOff == null) placeHutsOff = new LinkedHashMap<>();
