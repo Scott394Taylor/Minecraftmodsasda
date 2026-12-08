@@ -1,9 +1,0 @@
--nowarn
--encoding
-UTF-8
--d
-/tmp/syn
--sourcepath
-src/main/java
--proc:none
-src/main/java/com/aexm/colonynations/settlement/CapitalKitBlueprints.java
