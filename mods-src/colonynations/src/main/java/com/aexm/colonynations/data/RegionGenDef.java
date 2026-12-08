@@ -18,6 +18,9 @@ import java.util.List;
  *       {@code farmland}, {@code timber}, {@code stone}, {@code ore}, {@code fish} (each 0..1). Exactly one has no tags
  *       (the fallback).</li>
  *   <li>{@code names}: neutral name parts, {@code kind} "region" or "province", {@code first} and {@code second}.</li>
+ *   <li>{@code culture} (Phase 2 part 2, design 2.2): the culture sources, thresholds and growth score weights, and
+ *       {@code ruleResources}, the resource value R of each terrain rule ({@code fallbackResource} for others). One file.
+ *       Not part of the generator's signature: changing it never changes regions.</li>
  * </ul>
  * All values are game balance (design 1.1), not historical claims.
  */
@@ -44,6 +47,28 @@ public final class RegionGenDef
     public String kind;
     public List<String> first = new ArrayList<>();
     public List<String> second = new ArrayList<>();
+    // culture (defaults: design 2.2)
+    public java.util.Map<String, Double> ruleResources = new java.util.LinkedHashMap<>();
+    public double fallbackResource = 0.5;
+    public double townHall = 1;
+    public double templeLevel = 1;
+    public double festival = 3;
+    public double core = 2;
+    public double monument = 2;
+    public double luxury = 1;
+    public double happinessWeight = 2;
+    public double happinessFloor = 5;
+    public double happinessSpan = 5;
+    public double capital = 3;
+    public double governor = 1.25;
+    public double thresholdBase = 2;
+    public double thresholdScale = 200;
+    public double wResource = 1;
+    public double wCost = 0.6;
+    public double distanceScale = 16;
+    public double wConcave = 0.8;
+    public int concaveFrom = 3;
+    public int concaveSpan = 5;
 
     public void repair()
     {
@@ -77,6 +102,18 @@ public final class RegionGenDef
         {
             roughnessFull = 8.0;
         }
+        if (ruleResources == null)
+        {
+            ruleResources = new java.util.LinkedHashMap<>();
+        }
+        ruleResources.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        ruleResources.replaceAll((k, v) -> clamp(v));
+        fallbackResource = clamp(fallbackResource);
+        happinessSpan = happinessSpan > 0 ? happinessSpan : 5;
+        thresholdBase = thresholdBase > 0 ? thresholdBase : 2;
+        thresholdScale = thresholdScale > 0 ? thresholdScale : 200;
+        distanceScale = distanceScale > 0 ? distanceScale : 16;
+        concaveSpan = Math.max(1, concaveSpan);
     }
 
     private static double clamp(final double v)
@@ -95,6 +132,22 @@ public final class RegionGenDef
             }
         }
         return base;
+    }
+
+    /** The culture file's values (design 2.2), or the defaults when there is none. */
+    public static com.aexm.colonynations.overhaul.border.Culture.Params culture(final Collection<RegionGenDef> defs)
+    {
+        for (final RegionGenDef d : defs)
+        {
+            if ("culture".equals(d.type))
+            {
+                return new com.aexm.colonynations.overhaul.border.Culture.Params(d.townHall, d.templeLevel, d.festival, d.core, d.monument,
+                    d.luxury, d.happinessWeight, d.happinessFloor, d.happinessSpan, d.capital, d.governor, d.thresholdBase, d.thresholdScale,
+                    d.wResource, d.wCost, d.distanceScale, d.wConcave, d.concaveFrom, d.concaveSpan, java.util.Map.copyOf(d.ruleResources),
+                    d.fallbackResource);
+            }
+        }
+        return com.aexm.colonynations.overhaul.border.Culture.Params.defaults();
     }
 
     public static BiomeProfiles profiles(final Collection<RegionGenDef> defs)

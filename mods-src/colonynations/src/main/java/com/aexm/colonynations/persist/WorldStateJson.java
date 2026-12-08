@@ -222,6 +222,8 @@ public final class WorldStateJson
         if (s.capitals == null) s.capitals = d.capitals;
         s.capitals.values().removeIf(java.util.Objects::isNull);
         s.capitals.values().forEach(com.aexm.colonynations.capital.CapitalRecord::repair);
+        if (s.overhaul == null) s.overhaul = d.overhaul;
+        s.overhaul.repair();
         return s;
     }
 }

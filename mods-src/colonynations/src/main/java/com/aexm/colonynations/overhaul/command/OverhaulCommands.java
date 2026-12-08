@@ -10,6 +10,11 @@ import com.aexm.colonynations.overhaul.region.ProvinceRecord;
 import com.aexm.colonynations.overhaul.region.RegionRecord;
 import com.aexm.colonynations.overhaul.region.RegionRules;
 import com.aexm.colonynations.overhaul.region.RegionStore;
+import com.aexm.colonynations.overhaul.border.BorderMap;
+import com.aexm.colonynations.overhaul.border.BorderRecord;
+import com.aexm.colonynations.overhaul.border.Culture;
+import com.aexm.colonynations.overhaul.border.MigrationRecord;
+import com.aexm.colonynations.overhaul.server.BorderService;
 import com.aexm.colonynations.overhaul.server.RegionService;
 import com.aexm.colonynations.overhaul.server.RegionWorker;
 import com.aexm.colonynations.settlement.Settlement;
@@ -28,7 +33,8 @@ import java.util.Locale;
  * {@code /colonynations overhaul ...} (spec 10; docs/overhaul/design.md section 14.5), op level 2. Phase 1:
  * {@code region [x z]} (the region and province at the caller's position or at block x z, queuing its cell when it is
  * not generated yet) and {@code perf} (cells, regions and provinces per dimension, the region thread's time and the
- * per-unit counters of design 13.3). Registered under the existing root by its own listener (Brigadier merges the
+ * per-unit counters of design 13.3). Phase 2 part 2: {@code border} (who holds the caller's chunk under culture borders and
+ * that settlement's border, design 2) and {@code migrate [retry]} (the dimension's move from 03, design 15). Registered under the existing root by its own listener (Brigadier merges the
  * {@code colonynations} literal), so the shared command class is not edited.
  */
 public final class OverhaulCommands
@@ -43,7 +49,10 @@ public final class OverhaulCommands
             .then(Commands.literal("region").executes(c -> region(c, false))
                 .then(Commands.argument("x", IntegerArgumentType.integer()).then(Commands.argument("z", IntegerArgumentType.integer())
                     .executes(c -> region(c, true)))))
-            .then(Commands.literal("perf").executes(OverhaulCommands::perf))));
+            .then(Commands.literal("perf").executes(OverhaulCommands::perf))
+            .then(Commands.literal("border").executes(OverhaulCommands::border))
+            .then(Commands.literal("migrate").executes(c -> migrate(c, false))
+                .then(Commands.literal("retry").executes(c -> migrate(c, true))))));
     }
 
     private static void say(final CommandContext<CommandSourceStack> ctx, final String key, final Object... args)
@@ -164,10 +173,86 @@ public final class OverhaulCommands
             say(ctx, "perf_none");
             return 1;
         }
+        for (final String dim : BorderService.dimensions())
+        {
+            final int[] b = BorderService.counts(dim);
+            say(ctx, "perf_border", dim, b[0], b[1], b[2]);
+        }
         say(ctx, "perf_tick", perf.ticks(), n3(perf.worstTickNanos() / 1e6), n3(perf.tickNanos() / 1e6 / perf.ticks()));
         for (final OverhaulPerf.Unit u : perf.units())
         {
             say(ctx, "perf_unit", u.id(), u.count(), n3(u.totalNanos() / 1e6), n3(u.worstNanos() / 1e6));
+        }
+        return 1;
+    }
+
+    /** Who holds the caller's chunk under culture borders, and that settlement's border (design 2). */
+    private static int border(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        final String dim = ctx.getSource().getLevel().dimension().location().toString();
+        final BorderMap map = svc == null ? null : BorderService.map(dim);
+        if (map == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.border_off"));
+            return 0;
+        }
+        final int cx = (int) Math.floor(ctx.getSource().getPosition().x) >> 4;
+        final int cz = (int) Math.floor(ctx.getSource().getPosition().z) >> 4;
+        final String id = map.settlementAt(cx, cz);
+        if (id == null)
+        {
+            say(ctx, "border_none", cx, cz);
+            return 1;
+        }
+        final BorderRecord r = map.record(id);
+        final Settlement s = svc.state().settlement(id);
+        final Nation n = r == null || r.faction == null ? null : svc.state().nation(r.faction);
+        final boolean overflow = r != null && r.outside().contains(com.aexm.colonynations.territory.Grid.key(cx, cz));
+        say(ctx, "border_chunk", cx, cz, s == null ? id : s.name, n == null ? "?" : n.name,
+            overflow ? Component.translatable("colonynations.command.overhaul.border_overflow") : "");
+        if (r != null)
+        {
+            final Culture.Params p = com.aexm.colonynations.data.RegionGenDef.culture(svc.content().regionGen.values());
+            say(ctx, "border_settlement", r.inside().size(), r.outside().size(), n2(r.lastCulture), n2(r.points), n2(Culture.threshold(p, r.acquired)),
+                r.acquired, n2(r.surplus));
+        }
+        return 1;
+    }
+
+    /** The move of the caller's dimension from 03's influence model to culture borders (design 15). */
+    private static int migrate(final CommandContext<CommandSourceStack> ctx, final boolean retry)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        final String dim = ctx.getSource().getLevel().dimension().location().toString();
+        final MigrationRecord m = svc == null ? null : svc.state().overhaul.migrations.get(dim);
+        if (m == null)
+        {
+            say(ctx, "migrate_none", dim);
+            return 0;
+        }
+        if (retry && m.failed())
+        {
+            m.day = -1;
+            BorderService.tryNow(dim);
+        }
+        int before = 0;
+        int after = 0;
+        int overflow = 0;
+        for (final int v : m.before.values()) before += v;
+        for (final int v : m.after.values()) after += v;
+        for (final int v : m.overflow.values()) overflow += v;
+        say(ctx, "migrate_status", dim, Component.translatable("colonynations.command.overhaul.migrate." + m.status), m.day, before, after, overflow,
+            m.missing);
+        for (final java.util.Map.Entry<String, Integer> e : m.before.entrySet())
+        {
+            final Nation n = svc.state().nation(e.getKey());
+            say(ctx, "migrate_faction", n == null ? e.getKey() : n.name, e.getValue(), m.after.getOrDefault(e.getKey(), 0),
+                m.overflow.getOrDefault(e.getKey(), 0));
+        }
+        if (!m.missingChunks.isEmpty())
+        {
+            say(ctx, "migrate_missing", m.missingChunks.size(), String.join("; ", m.missingChunks.subList(0, Math.min(16, m.missingChunks.size()))));
         }
         return 1;
     }
