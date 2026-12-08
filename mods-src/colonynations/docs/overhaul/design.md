@@ -1874,7 +1874,7 @@ A minor faction can be conquered (its town captured, section 12) or liberated (r
   AI placement near its prey, repair. GameTest `OverhaulEnvoyGameTests` (batch `colonynations_oenvoy`, X 950000): "the
   suzerain needs at least 3 envoys and the most envoys" through the leader page's buttons, then the levy and a save.
 
-### 9.7 As built (Phase 6 part 3, 0.146.0-overhaul23 provisional): what envoys give
+### 9.7 As built (Phase 6 part 3, 0.146.0-overhaul23): what envoys give
 
 Pure `overhaul/order/MinorEnvoys`; recomputed at the end of each overhaul day's envoy step (`apply`), after the AI has
 placed its tokens. All numbers are this project's own (spec 10: "this project's own bonuses"; R-V10).
@@ -1936,6 +1936,47 @@ capital; runaway: coalition "take any settlement of T or force a peace term with
 days". The first side whose goal is met wins; if the time runs out, the defending goal (T's) is met.
 - **Winners:** each member +15 Influence, +10 opinion with each other member for 100 days, Reliability +5.
 - **Losers:** -10 opinion with every winner for 100 days, -20 Influence; T, if it lost, also G 20 held by each winner.
+
+### 10.3 As built (Phase 6 part 4, 0.147.0-overhaul24 provisional): Coalition Crises
+
+- **Data** `crises/<id>.json` (4, from `tools/textgen/overhaul.py`, schema `crisis.schema.json`, validator
+  `crisis_checks`; `data/CrisisDef`): `capital_taken` (trigger `capital`, goal `free`, 40 days, agendas honour_bound,
+  homeland_defense), `settlement_razed` (`raze`, `take`, 60), `holy_city_taken` (`holy_city`, `free`, 40, zealot,
+  faith_propagation), `runaway_power` (`runaway`, `take_or_peace`, 80, hegemony, schemer); rewards per type (win +15
+  Influence, +10 opinion, +5 Reliability; lose -20 Influence, -10 opinion; opinion for 100 days). Grievance rule
+  `crisis_lost` (G 20). Crisis types are game design, not historical claims (corrected spec, design 0.1).
+- **Pure `overhaul/diplomacy/Crises`** (state in `DiplomacyRecord.crises`, `crisisWatch`, `crisisSeq`; at most
+  `HISTORY` 10 resolved kept). `day` (Colony Nations day, from `DiplomacyDay` after envoys) reads today's trigger
+  conditions as keys "trigger|settlement|victim|target" and starts a crisis only for a key that was not there yesterday
+  (D-V138): **capital** = 08's `CapitalRecord.takenCapital` still held by an enemy in a running war
+  (`Capitals.occupier`); **holy city** = a standing Great Temple core (level >= 1) of a faction held by an occupier or
+  owned by another faction; **runaway** = 04's `StrategyRecord.runaway` >= 0.5 from at least half (and at least 2) of the
+  AI factions that know the target (D-P40's numbers); **raze** = Phase 7 calls `Crises.razed`. One crisis per target,
+  at most `maxCrises` running.
+- **Joining** (design 10.1 exactly, `Crises.score`): the victim joins the coalition first; each AI faction that knows T
+  joins at J >= 0.25 unless bound to T, takes T's side at J <= -0.25 when bound (allied, or a client by vassal treaty);
+  agendaFit = one of its agendas (public or hidden) is named by the type. Members join every running war against T as
+  allies of T's enemy, supporters as T's allies (`War.attackerAllies` / `defenderAllies`, which add strength in
+  `Wars.side`); no new war is declared (D-V139).
+- **Goals** (`goalMet`): `free` = the settlement is neither T's nor occupied by T; `take` = a coalition member owns or
+  occupies a settlement T held at the start; `take_or_peace` = that, or a war that ended after the start with a
+  coalition member as winner against T. Coalition wins when the goal is met or T is gone; T's side wins when the time runs
+  out or the coalition is empty. Rewards (`reward`): winners Influence (clamped 0..100), Reliability, FIXED opinion
+  modifier `crisis.modifier.won` between winners who have met; losers Influence and `crisis.modifier.lost` toward each
+  winner; T, when it lost, `crisis_lost` from each winner.
+- **The player** (spec "Scott chooses his side"): the Realm Ledger page `diplomacy/crises` (`overhaul/ledger/CrisisPage`,
+  linked from the own leader page) lists running crises (goal, last day, coalition, T's side) and the last ones; the
+  Sovereign or a Lord presses "Join coalition", "Take its side" (only when bound to T) or "Stay out", once
+  (`Crises.choose`, verdicts OK/OFF/UNKNOWN/INVOLVED/NOT_BOUND/CHOSEN); each reward is shown before choosing (Rule 10).
+  A player victim is in the coalition from the start. Unmet factions show as "Unknown faction" (D-V140).
+- **News**: `CrisisStartedEvent`, `CrisisResolvedEvent` (API events) and a gold chat line to every player.
+- **Config** `[overhaul.crises]` `enabled` (true), `maxCrises` (2, 1..10); off on GameTest servers unless
+  `DiplomacyService.testCrises`. Commands `/colonynations overhaul crises` and `... crises start <trigger> <target>
+  [victim]` (op; the victim's capital is the settlement to free).
+- **Tests**: `OverhaulCrisesTest` (8: the worked example J = 0.48, a captured capital with joiners and war allies,
+  coalition win with rewards and grievances, time-out win for T, holy city and runaway triggers, the player's choice,
+  limits and a save round trip, off); GameTest `OverhaulCrisisGameTests` (batch `colonynations_ocrisis`, X 960000): a
+  crisis posts its event and the player joins the coalition from the Ledger page.
 
 ### 10.2 Grand Council (optional, Phase 8, default off)
 

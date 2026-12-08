@@ -21,7 +21,7 @@ import java.util.function.Consumer;
  * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
  * government_events, terrain_costs, expansion_drive, bop_weights, threat_coefficients, trait_modifiers, strategy_weights,
  * outpost_rules, outpost_buildings, traditions, wall_styles, customs, core_buildings, core_unlocks, exchange_modes, valuations, price_rules,
- * outpost_forms, region_gen, settlement_tiers, governor_offices, decrees, grievance_rules, agendas, minor_factions.
+ * outpost_forms, region_gen, settlement_tiers, governor_offices, decrees, grievance_rules, agendas, minor_factions, crises.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -34,7 +34,7 @@ public final class Content
         "trait_modifiers", "strategy_weights", "outpost_rules", "outpost_buildings", "traditions", "wall_styles", "customs",
         "core_buildings", "core_unlocks",
         "exchange_modes", "valuations", "price_rules", "outpost_forms", "region_gen", "settlement_tiers",
-        "governor_offices", "decrees", "grievance_rules", "agendas", "minor_factions");
+        "governor_offices", "decrees", "grievance_rules", "agendas", "minor_factions", "crises");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -113,6 +113,8 @@ public final class Content
     public final Map<String, AgendaDef> agendas;
     /** Settlement and Diplomacy Overhaul (spec 10 Phase 6): minor faction templates by id (docs/overhaul/design.md 9.1). */
     public final Map<String, MinorFactionDef> minorFactions;
+    /** Spec 10 Phase 6 part 4 (docs/overhaul/design.md 10.3): Coalition Crisis types by id. */
+    public final Map<String, CrisisDef> crises;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -167,6 +169,7 @@ public final class Content
         grievanceRules = Collections.unmodifiableMap(b.grievanceRules);
         agendas = Collections.unmodifiableMap(b.agendas);
         minorFactions = Collections.unmodifiableMap(b.minorFactions);
+        crises = Collections.unmodifiableMap(b.crises);
         problems = List.copyOf(b.problems);
     }
 
@@ -319,6 +322,7 @@ public final class Content
         final Map<String, GrievanceRuleDef> grievanceRules = new java.util.TreeMap<>();
         final Map<String, AgendaDef> agendas = new java.util.TreeMap<>();
         final Map<String, MinorFactionDef> minorFactions = new java.util.TreeMap<>();
+        final Map<String, CrisisDef> crises = new java.util.TreeMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -503,6 +507,10 @@ public final class Content
                         d.repair();
                     });
                     case "minor_factions" -> put(minorFactions, id, GSON.fromJson(json, MinorFactionDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "crises" -> put(crises, id, GSON.fromJson(json, CrisisDef.class), d -> {
                         d.id = id;
                         d.repair();
                     });

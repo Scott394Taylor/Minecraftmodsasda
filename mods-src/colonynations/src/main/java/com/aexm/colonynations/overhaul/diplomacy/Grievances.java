@@ -56,9 +56,11 @@ public final class Grievances
     public static final String LOOT = "loot";
     public static final String RAZE = "raze";
     public static final String FORCED_CONVERSION = "forced_conversion";
-    /** The eleven rules of design 8.4 (the validator and the tests check the data has exactly these). */
+    /** Phase 6 part 4 (design 10.3): a target that lost a Coalition Crisis, held by each winner. */
+    public static final String CRISIS_LOST = "crisis_lost";
+    /** The eleven rules of design 8.4 and Phase 6's crisis_lost (the validator and the tests check the data has exactly these). */
     public static final List<String> RULES = List.of(DENOUNCE, WAR, SURPRISE_WAR, BROKEN_PROMISE, REFUSED_PROMISE, TREATY_BREAK,
-        CLAIMED_REGION, CAPITAL_OCCUPIED, LOOT, RAZE, FORCED_CONVERSION);
+        CLAIMED_REGION, CAPITAL_OCCUPIED, LOOT, RAZE, FORCED_CONVERSION, CRISIS_LOST);
 
     /** 01's casus belli a victim holds at G &gt;= 60 (data {@code casus_belli/grievances.json}). */
     public static final String CASUS_BELLI = "grievances";

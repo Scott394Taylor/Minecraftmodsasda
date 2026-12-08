@@ -1,0 +1,9 @@
+{
+  "trigger": "holy_city",
+  "goal": "free",
+  "days": 40,
+  "agendas": [
+    "zealot",
+    "faith_propagation"
+  ]
+}

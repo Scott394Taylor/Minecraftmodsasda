@@ -98,6 +98,8 @@ public final class OverhaulConfig
     public static final ModConfigSpec.DoubleValue CONFEDERATION_CHANCE;
     public static final ModConfigSpec.BooleanValue CONFEDERATION_PLAYER;
     public static final ModConfigSpec.BooleanValue WORLD_MINORS;
+    public static final ModConfigSpec.BooleanValue CRISES;
+    public static final ModConfigSpec.IntValue MAX_CRISES;
     public static final ModConfigSpec.IntValue MINOR_PER_REGIONS;
     public static final ModConfigSpec.BooleanValue ENVOYS;
     public static final ModConfigSpec.BooleanValue AI_ENVOYS;
@@ -379,6 +381,14 @@ public final class OverhaulConfig
                 "they fight in its next engagement.")
             .define("levies", true);
         b.pop();
+        b.push("crises");
+        CRISES = b.comment("Coalition Crises (design 10.1): a captured capital, a razed settlement, a taken holy city or a runaway power",
+                "starts a crisis; AI factions join the coalition by threat, grievance, opinion and agenda, and join its wars.",
+                "Winners gain influence, opinion and reliability; losers take a grievance.")
+            .define("enabled", true);
+        MAX_CRISES = b.comment("At most this many crises run at once.")
+            .defineInRange("maxCrises", 2, 1, 10);
+        b.pop();
         b.pop();
         SPEC = b.build();
     }
@@ -658,6 +668,21 @@ public final class OverhaulConfig
             return com.aexm.colonynations.overhaul.order.MinorEnvoys.Settings.defaults();
         }
         return new com.aexm.colonynations.overhaul.order.MinorEnvoys.Settings(ENVOYS.get(), ENVOYS.get() && AI_ENVOYS.get(), ENVOYS.get() && LEVIES.get());
+    }
+
+    /** Coalition Crises (design 10.1), read each tick into {@code Crises.settings}; off on GameTest servers. */
+    public static com.aexm.colonynations.overhaul.diplomacy.Crises.Settings crisisSettings()
+    {
+        final boolean on = enabled() && !"false".equals(System.getProperty(DIPLOMACY_PROPERTY));
+        if (!on)
+        {
+            return com.aexm.colonynations.overhaul.diplomacy.Crises.Settings.off();
+        }
+        if (!loaded())
+        {
+            return com.aexm.colonynations.overhaul.diplomacy.Crises.Settings.defaults();
+        }
+        return new com.aexm.colonynations.overhaul.diplomacy.Crises.Settings(CRISES.get(), MAX_CRISES.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */

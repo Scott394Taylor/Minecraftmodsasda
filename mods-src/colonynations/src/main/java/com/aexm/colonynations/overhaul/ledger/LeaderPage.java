@@ -90,7 +90,7 @@ public final class LeaderPage
         final Component title = Component.translatable(KEY + "title");
         if (!DiplomacyRules.settings.any() && !Visibility.settings.any() && !Promises.settings.any()
             && !com.aexm.colonynations.overhaul.diplomacy.Deals.settings.any() && !Pacts.settings.any() && !absorbing()
-            && !MinorEnvoys.settings.enabled())
+            && !MinorEnvoys.settings.enabled() && !com.aexm.colonynations.overhaul.diplomacy.Crises.settings.enabled())
         {
             out.add(LedgerBlock.styled(Component.translatable(KEY + "off"), LedgerBlock.MUTED));
             return new PageSnapshot(title, out);
@@ -275,6 +275,11 @@ public final class LeaderPage
     {
         out.add(LedgerBlock.styled(DiplomacyService.name(own), LedgerBlock.HEADER));
         reliability(out, state, own, "reliability_you");
+        if (com.aexm.colonynations.overhaul.diplomacy.Crises.settings.enabled())
+        {
+            // Phase 6 part 4 (design 10.3): the crises page, from the reader's own leader page.
+            out.add(LedgerBlock.link(Component.translatable(KEY + "crises_link"), CrisisPage.link()));
+        }
         final List<Nation> met = new ArrayList<>();
         for (final Relation r : state.relations.values())
         {

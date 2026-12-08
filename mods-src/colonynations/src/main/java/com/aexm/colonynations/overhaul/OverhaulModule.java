@@ -37,6 +37,7 @@ public final class OverhaulModule
         com.aexm.colonynations.overhaul.ledger.SettlementPage.register();
         com.aexm.colonynations.overhaul.ledger.LeaderPage.register();
         com.aexm.colonynations.overhaul.ledger.DealPage.register();
+        com.aexm.colonynations.overhaul.ledger.CrisisPage.register();
         if (FMLEnvironment.dist.isClient())
         {
             container.registerConfig(ModConfig.Type.CLIENT, OverhaulClientConfig.SPEC, OverhaulClientConfig.FILE);

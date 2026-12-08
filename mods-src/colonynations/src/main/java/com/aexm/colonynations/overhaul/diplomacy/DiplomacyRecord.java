@@ -47,6 +47,14 @@ public final class DiplomacyRecord
     public List<String> absorbed = new ArrayList<>();
     /** The last overhaul day whose daily run ran (-1: never). */
     public long day = -1;
+    /** Phase 6 part 4 (design 10.3): Coalition Crises, running and the last resolved ones. Additive. */
+    public List<Crisis> crises = new ArrayList<>();
+    /** The crisis conditions that held at the last check ("capital|town|target" ...): a new one starts a crisis. Additive. */
+    public List<String> crisisWatch = new ArrayList<>();
+    /** The last crisis number given out. */
+    public int crisisSeq;
+    /** Crises started or resolved since the last call (the server posts them). */
+    public transient List<Crises.News> crisisNews = new ArrayList<>();
     /** Grievances added since the server last posted them as events (memory only, not saved). */
     public transient List<Added> added = new ArrayList<>();
     /** The Colony Nations day each "breaker&gt;victim" pair last cost Reliability for a broken treaty (one a day; memory only). */
@@ -65,6 +73,11 @@ public final class DiplomacyRecord
 
     public void repair()
     {
+        if (crises == null) crises = new ArrayList<>();
+        crises.removeIf(c -> c == null || c.id == null || c.type == null || c.target == null);
+        crises.forEach(Crisis::repair);
+        if (crisisWatch == null) crisisWatch = new ArrayList<>();
+        if (crisisNews == null) crisisNews = new ArrayList<>();
         if (reliability == null) reliability = new LinkedHashMap<>();
         reliability.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue().isNaN());
         reliability.replaceAll((k, v) -> Reliability.clamp(v));
@@ -148,6 +161,18 @@ public final class DiplomacyRecord
         }
         final List<Denouncements.News> out = List.copyOf(news);
         news.clear();
+        return out;
+    }
+
+    /** Hands over and forgets the crisis news since the last call (the server posts them). */
+    public List<Crises.News> drainCrisisNews()
+    {
+        if (crisisNews == null || crisisNews.isEmpty())
+        {
+            return List.of();
+        }
+        final List<Crises.News> out = List.copyOf(crisisNews);
+        crisisNews.clear();
         return out;
     }
 

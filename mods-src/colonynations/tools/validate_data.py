@@ -41,6 +41,7 @@ FOLDERS = {
     "grievance_rules": "grievance_rule",
     "agendas": "agenda",
     "minor_factions": "minor_faction",
+    "crises": "crisis",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -316,6 +317,19 @@ def minor_faction_checks(data, lang, need):
             b = m.get(part) or {}
             need(b.get("kind") in kinds, f"minor faction {mid}: {part} bonus kind {b.get('kind')} unknown")
             need(f"colonynations.overhaul.minor.bonus.{b.get('kind')}" in lang, f"minor faction {mid}: no lang for bonus {b.get('kind')}")
+
+
+def crisis_checks(data, lang, need):
+    """Spec 10 Phase 6 part 4 (docs/overhaul/design.md 10.3): one crisis type per trigger the code knows
+    (data/CrisisDef.TRIGGERS), known agendas, and a lang name for each type and goal."""
+    crises = data.get("crises", {})
+    triggers = sorted(c.get("trigger") for c in crises.values())
+    need(triggers == sorted(["capital", "raze", "holy_city", "runaway"]), f"crises: one type per trigger, found {triggers}")
+    for cid, c in crises.items():
+        for a in c.get("agendas", []):
+            need(a in data.get("agendas", {}), f"crisis {cid}: unknown agenda {a}")
+        need(f"colonynations.overhaul.crisis.type.{cid}" in lang, f"crisis {cid}: no lang name")
+        need(f"colonynations.overhaul.crisis.goal.{c.get('goal')}" in lang, f"crisis {cid}: no lang for goal {c.get('goal')}")
 
 
 def agenda_checks(mod_dir, data, lang, need):
@@ -1187,6 +1201,7 @@ def main(mod_dir):
     grievance_checks(mod_dir, data, lang, need)
     agenda_checks(mod_dir, data, lang, need)
     minor_faction_checks(data, lang, need)
+    crisis_checks(data, lang, need)
     strategy_checks(mod_dir, data, lang, need)
     outpost_checks(data, lang, need)
     wall_style_checks(mod_dir, data, lang, need)

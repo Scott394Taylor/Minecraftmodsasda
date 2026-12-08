@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A Coalition Crisis type (spec 10 section 6.7; docs/overhaul/design.md 10.1 and 10.3): trigger, the coalition's goal and days, fitting agendas, rewards and penalties",
+  "type": "object",
+  "properties": {
+    "trigger": {"enum": ["capital", "raze", "holy_city", "runaway"]},
+    "goal": {"enum": ["free", "take", "take_or_peace"]},
+    "days": {"type": "integer", "minimum": 1},
+    "agendas": {"type": "array", "items": {"type": "string"}},
+    "winInfluence": {"type": "number"},
+    "winOpinion": {"type": "number"},
+    "winReliability": {"type": "number"},
+    "loseInfluence": {"type": "number"},
+    "loseOpinion": {"type": "number"},
+    "opinionDays": {"type": "integer", "minimum": 1}
+  },
+  "required": ["trigger", "goal", "days"],
+  "additionalProperties": false
+}

@@ -1,0 +1,9 @@
+{
+  "trigger": "capital",
+  "goal": "free",
+  "days": 40,
+  "agendas": [
+    "honour_bound",
+    "homeland_defense"
+  ]
+}

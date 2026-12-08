@@ -1,0 +1,9 @@
+{
+  "trigger": "runaway",
+  "goal": "take_or_peace",
+  "days": 80,
+  "agendas": [
+    "hegemony",
+    "schemer"
+  ]
+}
