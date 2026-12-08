@@ -1223,6 +1223,10 @@ mining on with 1 town in 4 given a richness between 0.25 and 1.0, a soak choice)
 | 2 | 259.52 / 2,802.71 / 6,398.29 | 259.52 / 979.90 / 1,569.88 |
 | 3 | 279.56 / 2,597.60 / 5,851.01 | 279.56 / 961.39 / 1,677.29 |
 
+(Measured on 4b part 2's base. Rerun on 0.93.0 with parts 3 and 4, main 622bf5de, the same soak gives on day 200
+8,219.73 / 6,398.06 / 5,850.52 with the refill and 1,593.55 / 1,480.10 / 1,577.05 without it. The cause of the move
+was not traced (part 3's rules on and off give identical runs, so not them); still no faction bankrupt in any run.)
+
 With the refill on, the supply grew faster in days 101 to 200 than in days 1 to 100 in every seed (seed 1: +3,528 then
 +4,412). With it off it grew +884 then +592 (seed 1), +720 then +590 (seed 2) and +682 then +716 (seed 3), so it is not
 yet flat; Phase 5's soak checks design 18.2's growth test. In both settings no faction was bankrupt on any day, wages paid
@@ -1280,6 +1284,7 @@ income 30 against upkeep 60 over 30 days makes a faction poor, trade x1.25, raid
 in `Wars.plan`, tribute asked only as the stronger, nothing before 30 days of books, players never poor). GameTest
 `EconomyGameTests.emeraldCountryIsReadWithoutLoadingChunks` also reads R_near far away with `nearNow` (in 0..1, no chunk
 loaded, time logged). Pure suite 831 of 831 (sandbox 2026-12-08, on top of PR #112's 4b part 2).
+On 0.93.0 (main 622bf5de) with part 4 the soak gives the same numbers.
 
 
 ### 20.14 Phase 4b part 4 (contested ground: emerald borders raise border pressure)
@@ -1313,4 +1318,5 @@ edges, nothing contested, half of its 64 chunk sides emerald: a = 0.5, pressure 
 
 Tests: `AdjacencyTest` (+2: emerald sides counted across a region line, an unknown chunk queued and counted once known,
 a full count equals the kept count, no test = the old counts; the worked example, the cap at 1, weight 0 = unchanged).
-The soak has no world to sample, so it does not exercise this rule (as with Mineral Wealth).
+The soak has no world to sample, so it does not exercise this rule (as with Mineral Wealth). Pure suite 849 of 849 for parts 3 and 4
+on top of 0.93.0 (main 622bf5de, sandbox 2026-12-08).

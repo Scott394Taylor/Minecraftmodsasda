@@ -552,6 +552,12 @@ check every addon still needs.
   off: the old treasury credit). D-E34, D-E35, R-E35 (an AI town players keep selling to can run out of money: in-game
   check), R-E36. Next: 4b part 3 (Mineral Wealth, contested emerald ground, emerald-poor factions), then storehouses,
   adequacy, kind and labour taxes.
+- Emerald Economy (spec 06) Phase 4b parts 3 and 4 (0.95.0-economy4b4 provisional, design 20.13 and 20.14): an AI
+  faction near emerald country it does not hold weighs its Mineral Wealth goal more, a war to take a rival's emerald
+  country scores +2 when the attacker holds none, a faction whose income stays below its upkeep for 30 days trades,
+  raids and asks for tribute more, and an emerald border raises border pressure (the "Shared border" opinion moves
+  faster). D-E36..D-E39, R-E37, R-E39 (in-game checks: the "emerald country" line of `/colonynations territory
+  adjacency`). Next: kind and labour taxes, storehouses and adequacy, then the Phase 5 soak.
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,
