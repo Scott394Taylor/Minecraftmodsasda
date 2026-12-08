@@ -1624,3 +1624,18 @@ paths:
   whether a paused integrated server answers packets is `UNVERIFIED` (R-L3). Module package
   `com.aexm.colonynations.ledger`, config section `ledger`, save `colonynations_ledger`. Q-L1 (slept night = a day?)
   is open for Scott; default no (elapsed game time).
+- Realm Ledger Phase 1, the book shell (0.105.0-ledger1, provisional): as-built notes in ledger design section 10.
+  `ledger/book` pure (`Chapter` 15 chapters with ribbon colour and phase label, `LinkId` `<chapter>/<page>[/<entity>]`,
+  `History` 64 back/forward, `BookLayout` spread 392 x 243 while BlockUI's fit >= 1, else single 208 x 243),
+  `ledger/data` (`LedgerMemory`, SavedData `colonynations_ledger` per player UUID, entry version 1), configs in their own
+  files (D-L15: `colonynations-ledger-server.toml` `ledger.enabled/pauseWhileOpen/giveBook`,
+  `colonynations-ledger-client.toml` `layout/animations`), packets `ledger_request`, `ledger_open` (sent before the
+  window opens, R-L3), `ledger_save` (on close). The comma key (`key.colonynations.panel`, now "Realm Ledger") opens the
+  book; with `ledger.enabled` false it opens the Faction panel as before (`WindowFactions.openFromLedger`, D-L14).
+  Window `ledger/client/WindowLedger` (layouts `gui/ledger/book.xml`, `book_single.xml`; MineColonies textures by
+  reference), `RibbonPane`, `PageTurnPane` (render time only), `LedgerScreen` (mouse 4/5). Item
+  `colonynations:realm_ledger` given once at first faction membership (D-L16), recipe book + emerald, texture
+  `tools/art/realm_ledger.py` (CI `--check`). Covers point at today's screens (D-L17). Lang from
+  `tools/textgen/ledger.py`. Tests `BookTest` (7), `LedgerLayoutTest`, GameTest `LedgerGameTests` (batch
+  `colonynations_ledger`). Owners' answers to the audit are in single-player-audit section 6; spec 10's screens are
+  reserved in design section 4. In game: R-L3, GUI scales 1 to 4, R-L17.

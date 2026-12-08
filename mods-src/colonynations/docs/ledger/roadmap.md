@@ -24,6 +24,10 @@ The phases are spec 09's deliverable 12. Phase 3 is split in three because it to
 
 ## Phase 1: book shell
 
+Status: built in 0.105.0-ledger1 (provisional version), as-built notes in design section 10. Still to do in game:
+R-L3 (pause), GUI scales 1 to 4, textures (R-L17). `ledger_linktext` and `ledger_scrollbar` move to Phase 2 with the
+first pages that need inline links; BlockUI's own list scrollbar is used meanwhile.
+
 - Package `com.aexm.colonynations.ledger` with `book`, `components`, `net`, `data`, `config`; config section `ledger`
   (`enabled`, `pauseWhileOpen`), client display options.
 - Book window (BlockUI): spread and single-page layouts (GT 1.8, R-L4), table of contents, ribbon bookmarks per chapter,
@@ -32,7 +36,10 @@ The phases are spec 09's deliverable 12. Phase 3 is split in three because it to
 - Key: comma moves from the Faction panel to the book (D-L3); the panel opens from the book until Phase 3 moves its tabs.
   Book item (D-L7). `SavedData` `colonynations_ledger` version 1 (D-L12).
 - Pages in this phase are placeholders built from the registry's first, internal form.
-- Tests: GameTest opens the book on the CI server and loads every layout file; unit tests for history and link ids.
+- Tests: unit tests for history and link ids, and that every layout file parses with every pane the window uses; a
+  GameTest of the server side (book given, place saved and loaded, packets). The CI server has no client, so the book
+  window itself is opened in the MineColonies Addons Test instance (changed in Phase 1: the earlier line asked for a
+  GameTest that opens the book).
 - In the MineColonies Addons Test instance: pause behaviour of a paused integrated server (R-L3) checked, design 6
   updated with the result; textures drawn from MineColonies' jar (R-L17).
 - Exit: the shell opens, turns pages and keeps history at GUI scales 1 to 4; switch off leaves every earlier screen as

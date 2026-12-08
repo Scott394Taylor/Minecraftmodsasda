@@ -1,7 +1,6 @@
 package com.aexm.colonynations.ui;
 
 import com.aexm.colonynations.ColonyNations;
-import com.aexm.colonynations.network.RequestFactionListPayload;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -12,7 +11,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -73,8 +71,9 @@ public final class FactionKeys
         TerritoryClient.clientTick();
         while (PANEL.consumeClick())
         {
-            WindowFactions.requestOpen();
-            PacketDistributor.sendToServer(RequestFactionListPayload.INSTANCE);
+            // Realm Ledger (spec 09, D-L3): the key opens the book; the server answers with the Faction panel instead
+            // while the world has the Ledger off (D-L14).
+            com.aexm.colonynations.ledger.client.LedgerClient.keyPressed();
         }
         while (TERRITORY_LAYER.consumeClick())
         {

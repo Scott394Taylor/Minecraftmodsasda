@@ -1,0 +1,64 @@
+"""Realm Ledger (Factions spec 09) texts: the book shell of Phase 1 (docs/ledger/design.md sections 4 and 5).
+
+Called by gen_content.py. Chapter descriptions stay short: in the contents they share a three-line row with the
+chapter's title. Each "Until then" line names the screen that shows the chapter's information today (design section 4
+table); a chapter's own pages replace it in the phase its cover names.
+"""
+
+# Chapter id -> (title, one-line description). Ids and order: ledger/book/Chapter.java.
+CHAPTERS = {
+    "today": ("Today", "What needs you now: decisions, alerts, trackers."),
+    "realm": ("Realm", "Your faction at a glance: leader, power, standing."),
+    "settlements": ("Settlements", "Your towns, capital and outposts."),
+    "government": ("Government", "Council, policies, reforms and institutions."),
+    "diplomacy": ("Diplomacy", "Factions you know, treaties and proposals."),
+    "war": ("War", "Wars, war goals, sieges and captives."),
+    "territory": ("Territory", "Borders, contested land and the map."),
+    "economy": ("Economy", "Treasury, markets, prices and trade."),
+    "faith": ("Faith", "State religion, temples, customs and devotion."),
+    "logistics": ("Logistics", "Deliveries and dispatch across your colonies."),
+    "people": ("People", "Citizens, families and relationships."),
+    "chronicle": ("Chronicle", "What happened in your realm, day by day."),
+    "codex": ("Codex", "The history behind each game rule, with sources."),
+    "index": ("Index", "Every page from A to Z."),
+    "settings": ("Settings", "How the book looks and behaves."),
+}
+
+LANG = {
+    "item.colonynations.realm_ledger": "Realm Ledger",
+    "colonynations.ledger.title": "Realm Ledger",
+    "colonynations.ledger.contents": "Contents",
+    "colonynations.ledger.crumb": "%1$s › %2$s",
+    "colonynations.ledger.off": "The Realm Ledger is switched off in this world.",
+    "colonynations.ledger.given": "You received the Realm Ledger. Open it with the %1$s key or by using the book.",
+    "colonynations.ledger.today.welcome": "Welcome to the Realm Ledger. Pick a chapter from the contents, or click a ribbon on the book's right edge.",
+    "colonynations.ledger.today.soon": "This page will gather what needs you now (decisions, alerts, trackers) in later Ledger phases.",
+    "colonynations.ledger.page.missing": "This page does not exist yet: %1$s",
+    "colonynations.ledger.cover.phase": "Its pages arrive in Ledger phase %1$s.",
+    "colonynations.ledger.cover.panel": "Until then, the Faction panel shows this.",
+    "colonynations.ledger.cover.map": "Until then, the territory map shows this.",
+    "colonynations.ledger.cover.government_tab": "Until then, see the Government bookmark in a Town Hall.",
+    "colonynations.ledger.cover.religion_tab": "Until then, see the Religion bookmark in a Town Hall.",
+    "colonynations.ledger.cover.logistics": "Until then, see the Dispatch tab in a Warehouse (Colony Freight).",
+    "colonynations.ledger.cover.people": "Until then, see Colony Relations' Journal.",
+    "colonynations.ledger.cover.chronicle": "Until then, see the Nations bookmark in a Town Hall and the news in chat.",
+    "colonynations.ledger.button.open": "Open",
+    "colonynations.ledger.button.change": "Change",
+    "colonynations.ledger.settings.layout": "Layout: %1$s",
+    "colonynations.ledger.settings.layout.auto": "two pages when they fit, else one",
+    "colonynations.ledger.settings.layout.spread": "always two pages",
+    "colonynations.ledger.settings.layout.single": "always one page",
+    "colonynations.ledger.settings.animations": "Page-turn animation: %1$s",
+    "colonynations.ledger.settings.pause": "Game paused while the book is open: %1$s (a world setting, ledger.pauseWhileOpen).",
+    "colonynations.ledger.settings.keys": "Open and close the book with the %1$s key. Left and Right turn chapters, Backspace or Alt+Left goes back, Alt+Right forward, Home opens the contents.",
+    "colonynations.ledger.on": "on",
+    "colonynations.ledger.off_word": "off",
+}
+
+
+def write(data, lang, write_json):
+    """Writes the Ledger's lang keys (no data files in Phase 1)."""
+    for cid, (title, desc) in CHAPTERS.items():
+        lang[f"colonynations.ledger.chapter.{cid}"] = title
+        lang[f"colonynations.ledger.chapter.{cid}.desc"] = desc
+    lang.update(LANG)

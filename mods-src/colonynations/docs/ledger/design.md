@@ -70,7 +70,7 @@ The spec's signatures are illustrative (section 6). The real API, `ledger/api/Le
   `api` = 1, the chapter and page definitions, and a `Function<ServerPlayer, List<Map<String, Object>>>` provider
   whose blocks use the same block types. Each needs a release of that mod (R-L9).
 
-## 4. Information architecture (draft; the final tree is a Phase 1 deliverable)
+## 4. Information architecture (chapter tree fixed in Phase 1)
 
 Chapters as spec section 2. Where each one's content comes from today (audit code section 4):
 
@@ -78,10 +78,10 @@ Chapters as spec section 2. Where each one's content comes from today (audit cod
 |---|---|---|
 | Today | new; Colony Nations' chat event cards, Colony Relations' decision windows and login reminder | 09 (this thread) |
 | I. Realm | Faction panel Overview and Statistics tabs, Balance of Power rows | 02, 04 |
-| II. Settlements | Faction panel Settlements tab, capital page, Outpost bookmark (listed), Core Buildings tab (linked) | 02, 05, 08 (10 later) |
+| II. Settlements | Faction panel Settlements tab, capital page, Outpost bookmark (listed), Core Buildings tab (linked); reserved for spec 10: province page (regions, owner, Public Order, decrees, governor, decree action) and settlement page (tier, Allegiance with its pressure breakdown, culture progress, buy-chunk action, building-cap use) | 02, 05, 08, 10 |
 | III. Government | Town Hall Government bookmark (overview, council, policies, reforms, institutions, captives) | 01 |
-| IV. Diplomacy | Town Hall Nations bookmark (nations, treaties, proposals), Faction panel Relations and Diplomacy tabs, AI-town talk (linked) | Factions core, 01, 04 |
-| V. War | War Room, war rows, captives and ransom | 01 |
+| IV. Diplomacy | Town Hall Nations bookmark (nations, treaties, proposals), Faction panel Relations and Diplomacy tabs, AI-town talk (linked); reserved for spec 10: leader pages (agendas, attitude, reliability, grievances, promises), the deal screen with its willingness bar and counter-offers, minor factions, Coalition Crises, the optional Grand Council | Factions core, 01, 04, 10 |
+| V. War | War Room, war rows, captives and ransom; reserved for spec 10: siege timers (a HUD tracker, Phase 4) and the after-capture choice (a decision card, Phase 4) | 01, 10 |
 | VI. Territory | the F6 schematic map, adjacency; "Open on Xaero's World Map" | 03 |
 | VII. Economy | Government bookmark Treasury and Markets pages, Faction panel Economy tab, trade and projects boards | 06 |
 | VIII. Faith | Town Hall Religion bookmark | 07 |
@@ -183,3 +183,48 @@ Order: 40, 4.0, 1.0, 0.6.
 - Rule 9: the Ledger is an interface and adds no player or AI choice; it shows each module's choices with their costs.
 - Rule 11: "Realm Ledger", "Chronicle", "Codex" and "ribbon bookmarks" are generic words; no layout, icon or text is
   taken from another game.
+
+## 10. As built: Phase 1, the book shell (0.105.0-ledger1, provisional)
+
+- **Package** `com.aexm.colonynations.ledger`: `book/` (pure: `Chapter`, `LinkId`, `History`, `BookLayout`), `data/`
+  (`LedgerMemory` pure, `LedgerSavedData`), `config/`, `net/`, `item/`, `LedgerService`, `LedgerModule` (one call from
+  the mod constructor), and `client/` (only reached on the client). The roadmap's `components` package is not needed
+  yet: Phase 1's pages are rows of text and buttons in BlockUI lists.
+- **Chapters** (`Chapter`): Today, I Realm to XII Codex, Index, Settings, each with a ribbon colour and the Ledger
+  phase that fills it (2, 3a, 3b, 4, 5). Link ids `<chapter>/<page>[/<entity>]` (`LinkId`: ids `[a-z0-9_]{1,32}`,
+  entity at most 64 characters without `/` or `|`; anything else parses to null and is never kept). The contents is
+  `today/contents`; a chapter's cover is `<chapter>/cover`.
+- **Configs in their own files (D-L15)**: server `colonynations-ledger-server.toml`, section `ledger`: `enabled`,
+  `pauseWhileOpen`, `giveBook` (all true); client `colonynations-ledger-client.toml`: `layout` (AUTO, SPREAD, SINGLE)
+  and `animations` (true). The shared `colonynations-server.toml` is not touched. A world's own copy goes in
+  `<world>/serverconfig/` as usual (ground truth section 8).
+- **Opening (R-L3)**: the key (comma, `key.colonynations.panel`, now named "Realm Ledger") sends `ledger_request`; the
+  server answers `ledger_open` (enabled, pause, last page, the chapters' places) before any window opens, so nothing
+  waits on a paused server. With the Ledger off the answer opens the Faction panel exactly as before (D-L14). The book
+  item asks the same way; with the Ledger off it only says so.
+- **Window** (`client/WindowLedger`, layouts `gui/ledger/book.xml` 392 x 243 and `book_single.xml` 208 x 243):
+  spread = contents on the left page, the open page on the right (MineColonies' town hall book texture); single page
+  = builder paper, the contents as a page of its own. AUTO uses the spread while BlockUI would draw it at scale 1 or
+  more (`BookLayout.spread`). Breadcrumb, title, rows (long rows split into three-line pieces as the Faction panel
+  does), back, Contents and forward buttons. Ribbons (`RibbonPane`, drawn in our colours on the right edge; the open
+  chapter's sticks out, hover shows the title, the wheel over them steps chapters). Page turn (`PageTurnPane`, 180 ms
+  leaf, render time only, never takes input; off in Settings). Keys: Left and Right step chapters, Backspace or
+  Alt+Left back, Alt+Right forward, Home the contents, the book's key or Escape closes; mouse buttons 4 and 5 back and
+  forward (`LedgerScreen`). Pause: `doesWindowPauseGame()` returns the world's `pauseWhileOpen`.
+- **Memory (D-L12)**: back and forward history lives for the session (64 each way); the last page and each chapter's
+  page and scroll are sent with `ledger_save` when the book closes and kept in `colonynations_ledger` (per player
+  UUID, entry version 1; a newer or unreadable entry is dropped and logged). Clicking a chapter's ribbon opens it where
+  it was left; clicking the open chapter's ribbon goes back to its cover.
+- **Pages in Phase 1**: the contents, every chapter's cover (its description, the phase that fills it and where its
+  information is today, with an Open button to the Faction panel for Realm, Settlements, Diplomacy and War, and to the
+  territory map for Territory) and the Settings chapter (layout, animation, pause shown, keys). Any other link shows
+  "This page does not exist yet".
+- **Book item (D-L7, D-L16)**: `colonynations:realm_ledger`, one stack, Tools and Utilities tab. Given once, the first
+  time a player belongs to a faction (checked every 100 ticks; the mark is kept in `colonynations_ledger`), dropped at
+  the player's feet when the inventory is full; crafted from a book and an emerald (shapeless). Texture: original pixel
+  art from `tools/art/realm_ledger.py` (CI `--check`).
+- **Tests**: pure `ledger/book/BookTest` (7) and `ledger/LedgerLayoutTest` (both layouts parse, have the sizes the
+  layout choice assumes and every pane id the window uses); GameTest `LedgerGameTests` (batch `colonynations_ledger`:
+  book given once, place kept and bad links refused, save round trip, both packets through their codecs). The CI
+  server has no client, so the window itself is checked in the MineColonies Addons Test instance (roadmap Phase 1).
+
