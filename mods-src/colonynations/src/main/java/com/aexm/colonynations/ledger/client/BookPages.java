@@ -143,6 +143,13 @@ final class BookPages
                 LedgerClientConfig.setAnimations(!anim);
                 book.refresh();
             }));
+        final boolean toasts = LedgerClientConfig.toasts();
+        rows.add(new Row(Component.translatable("colonynations.ledger.settings.toasts",
+            Component.translatable(toasts ? "colonynations.ledger.on" : "colonynations.ledger.off_word")),
+            Component.translatable("colonynations.ledger.button.change"), () -> {
+                LedgerClientConfig.setToasts(!toasts);
+                book.refresh();
+            }));
         rows.add(Row.text(Component.translatable("colonynations.ledger.settings.pause",
             Component.translatable(book.pauses() ? "colonynations.ledger.on" : "colonynations.ledger.off_word"))));
         rows.add(Row.text(Component.translatable("colonynations.ledger.settings.keys", Component.keybind("key.colonynations.panel"))));

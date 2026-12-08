@@ -460,3 +460,33 @@ Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book a
   before; a save and load at 400 of 1,000 ticks leaves 600 and it expires at 1,000; a 250 ms stall inside one tick
   moves the clock by 0; a war declared on a player faction writes the Chronicle entry and a Critical alert linking to
   the War chapter, shows on Today and the Chronicle, is hidden from a stranger, and Dismiss clears it.
+
+## 17. As built: Phase 4 part 2, decisions, toasts and "since you last looked" (0.121.0-ledger4b, provisional)
+
+- **Decision queue** (`ledger/pages/DecisionPages`, module "decisions"; order in pure `ledger/track/Urgency`, D-L8):
+  the faction's open diplomatic events (`WorldState.events`, open, addressed to the player's faction) and the
+  government's pending event (`GovState.event`, due `GovState.eventUntil`), each Decision priority with the realm days
+  left. Today lists up to 5 after the alerts, most urgent first, each "title: n days left" linking to its card; the
+  page `today/decisions` lists them all. Both kinds take their default choice when time runs out (`Events` and
+  `GovEvents.day`), which the page says.
+- **Decision cards** (D-L10, D-L38): a diplomatic event's card `today/decision/<event id>` is the Nations bookmark's
+  event page shown through `BookmarkPages` (the text, what each choice would do, Choose), so choosing runs the
+  bookmark's own `evchoose:` action with the Town Hall's checks (`EventService.answer`: rank, stale, shortfall). The
+  government event's card is the Government chapter's existing events page. The chat card with clickable choices
+  stays; no separate window.
+- **Toasts** (spec section 4.1): a Critical alert for an online player sends `LedgerToastPayload` (the message and its
+  link); the client shows `ledger/client/LedgerToast` (vanilla toast interface, the shape Patchouli 1.21.1 uses) for
+  6 s with the first line of the message, when the client option `toasts` is on (Settings, default on). A muted
+  chapter's Critical alert sends no toast. Real time only for the display (design section 6).
+- **Since you last looked** (D-L39): the Chronicle counts every entry ever added (`Chronicle.added`, saved as
+  `#added`), and each player keeps the count they had read (`LedgerMemory.chronicleSeen`, saved as `seen`). Today's
+  "Latest in the Chronicle" says how many visible entries are new; the Chronicle marks them with `*` and moves the
+  marker when it is opened.
+- **Where you left off**: Today already lists the open decisions, the alerts and the latest Chronicle entries every time
+  it opens, which covers spec section 4.1's list except pinned trackers (part 3).
+- **Not built yet** (Phase 4 part 3): HUD trackers (D-L5), per-chapter "since you last looked" and unread dots on
+  the other chapters, chapter cover status lines.
+- **Tests**: `UrgencyTest` (3: the design 7.1 worked example, no deadline last, Chronicle sequence across folding and
+  reload); GameTest `LedgerDecisionsGameTests.ledgerDecisionQueueToastsAndSince`: two open events on Today with the
+  sooner first, the decisions page and the card; a Critical alert asks for a toast, an Info alert and a muted
+  chapter's do not; a new Chronicle entry is counted on Today, marked in the Chronicle, then read.

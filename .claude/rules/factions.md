@@ -1696,6 +1696,14 @@ paths:
   `ledger/pages/TrackPages`: Today alert lines and latest entries, `chronicle/cover[/<chapter>]`, `settings/alerts`
   (server page, D-L36). Chronicle entries show only when the reader knows every faction named (D-L37). GameTest
   `LedgerTrackingGameTests`. R-L21: pause = no ticks is `UNVERIFIED`.
+- Ledger Phase 4 part 1 merged as PR #145 (0.119.0). Part 2 (0.121.0-ledger4b, provisional; design 17):
+  `ledger/pages/DecisionPages` (module "decisions"): queue of open diplomatic events (`WorldState.events`) and the
+  pending government event, ordered by pure `ledger/track/Urgency` (D-L8); Today lists 5, page `today/decisions`;
+  card `today/decision/<event id>` = Nations bookmark `event:<id>` through `BookmarkPages` (Choose = `evchoose:`,
+  D-L38); government card = `government/events`. Critical alert -> `LedgerToastPayload` -> client `LedgerToast`
+  (client option `toasts`; muted chapter: none; `LedgerTracking.toastsWanted` for tests). Chronicle `added` (saved
+  `#added`) + `LedgerMemory.chronicleSeen` (saved `seen`): "since you last looked" (D-L39). GameTest
+  `LedgerDecisionsGameTests`. Part 3 next: HUD trackers.
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying

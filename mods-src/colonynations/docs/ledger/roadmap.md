@@ -110,8 +110,9 @@ book, settlement rows link to spec 10's settlement page when it exists; merged a
 
 Status: part 1 built in 0.119.0-ledger4a (provisional), design section 16: alerts (priority, grouping, expiry
 in Ledger ticks, mute per chapter on a Settings page, Dismiss), the Chronicle (D-L9 retention, chapter filters,
-discovery rule) and the GameTests for expiry, reload mid-timer and the tick-only clock. Still to build: Critical
-toasts, the decision queue, HUD trackers, "Where you left off", "Since you last looked", cover status lines.
+discovery rule) and the GameTests for expiry, reload mid-timer and the tick-only clock. Part 2 in 0.121.0-ledger4b
+(provisional), design section 17: the decision queue and cards, Critical toasts, "since you last looked" for the
+Chronicle. Still to build (part 3): HUD trackers, per-chapter unread marks, cover status lines.
 
 - Alerts (priority, message, deep link, expiry in ticks, module; toasts for Critical; grouping; mute per chapter).
 - Decision queue ordered by D-L8; the earlier event windows open as the decision card (D-L10).

@@ -146,8 +146,34 @@ public final class LedgerTracking
         final LedgerSavedData data = LedgerSavedData.get(server);
         final Alert stored = data.of(uuid).alerts().add(a, data.ticks());
         data.setDirty();
+        if (stored != null && stored.priority() == Alert.Priority.CRITICAL && !data.of(uuid).alerts().isMuted(stored.chapter()))
+        {
+            toastsWanted++;
+            toast(server, uuid, stored);
+        }
         return stored;
     }
+
+    /** Sends a Critical alert's toast to the player when online (the client shows it if its option is on). */
+    static void toast(final MinecraftServer server, final String uuid, final Alert a)
+    {
+        try
+        {
+            final net.minecraft.server.level.ServerPlayer p = server.getPlayerList().getPlayer(java.util.UUID.fromString(uuid));
+            if (p != null)
+            {
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,
+                    new com.aexm.colonynations.ledger.net.LedgerToastPayload(com.aexm.colonynations.ledger.pages.TrackPages.text(a.key(), a.args()), a.link()));
+            }
+        }
+        catch (final IllegalArgumentException ignored)
+        {
+            // not a player UUID (GameTest fake ids): nobody to show it to
+        }
+    }
+
+    /** Critical alerts that asked for a toast since the server started, online or not (GameTests read it). */
+    public static int toastsWanted;
 
     /** Raises an alert for every player of a player's faction (owner and members); nothing for an AI faction. */
     public static int raiseFaction(final MinecraftServer server, final WorldState state, final String factionId, final Alert a)
