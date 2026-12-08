@@ -314,3 +314,85 @@ Order: 40, 4.0, 1.0, 0.6.
   links; War names and links the met enemy and not the unmet one; a non-"gov:" action through a Government page is
   ignored; a player without a faction gets the "no faction" line; the capital page shows the core buildings view.
 
+## 13. As built: Phase 3b, Territory, Economy, Faith, Logistics and People (0.112.0-ledger3b, provisional)
+
+- **VIII. Faith** (`ledger/pages/BookmarkPages`, module "bookmarks"): the Town Hall's Religion bookmark, asked through
+  the same server entry and checks as the Government pages (`DiplomacyService.view` on the colony `TownHallPages.colony`
+  picks, D-L22). Pages `faith/cover` (overview, with the bookmark's menu as links), `faith/composition`, `customs`,
+  `clergy`, `policy`, `reform`, `codex`. Only the bookmark's own actions run through them (`rel:setpolicy:<policy>`,
+  `rel:convert:<tradition>`); any other request is ignored and the page shown.
+- **VII. Economy**: `economy/cover` (new) links the Treasury and Markets pages (Government bookmark, Phase 3a), the
+  faction's Economy tab (`realm/economy`), the trade board and joint projects (each only while its module runs).
+  The Nations bookmark's trade and projects pages through the same entry: `economy/trade` (trade board, "board"),
+  `economy/market/<town>[:<lots>]`, `economy/contracts/<town>[:<lots>]`, `economy/cancel/<contract>`,
+  `economy/projects` ("pboard"), `economy/project/<project>`, `economy/plan/<faction>[:<share>]` (the proposal
+  composer), `economy/leave/<project>`. The bookmark's "back to the nation" button opens that faction's Talks page in
+  IV. Diplomacy. Actions run there: trade (buy, sell, barter, contract, cancel) and projects (propose, fund, accept,
+  decline, leave, draw), re-checked by the trade and project code.
+- **Buttons** (D-L28): a bookmark button that opens a page the book has becomes a link; a button that is the
+  bookmark's own action stays an action; any other button (a page the book does not have yet, such as the Nations
+  bookmark's events or its ledger) is shown as plain text, so no button in the book does nothing.
+- **VI. Territory** (`ledger/pages/TerritoryPages`, module "territory"): `territory/cover` has the button that opens
+  the schematic territory map (F6 by default), a client action of the book (D-L25); a note that Xaero's maps draw the
+  borders too when Xaero's World Map is installed; the faction's land per dimension in chunks; and its neighbours from
+  Territory's adjacency (design of spec 03, section 10): a faction the player or their faction has met (insight MET or
+  more, the map's own rule D-T8) is named with the shared border (chunk edges), contested chunks both ways, crossings a
+  day and proximity, and links to its Diplomacy page; borders with factions not met are only counted together (D-L27).
+  The map tile is the existing schematic map screen opened from the page, not a tile drawn inside the book; "Open on
+  Xaero's World Map" is not a button, because opening Xaero's map from code needs a Xaero class this repo has not
+  verified (`UNVERIFIED`, R-L19).
+- **IX. Logistics and X. People** (D-L26): the IMC route of D-L13 is built on Colony Nations' side
+  (`ledger/imc/LedgerImc`, contract in `ledger/imc/ImcContract`). Method `ledger_register`, payload a `Map` with `api`
+  1, `chapter` ("logistics" or "people" only; the other chapters belong to Colony Nations' modules), `page`, optional
+  `parent` and `title`, and `provider`, a `BiFunction<ServerPlayer, Map<String, String>, List<Map<String, Object>>>`
+  called with the context keys `entity`, `action`, `day`, `faction`; its blocks are maps with `text`, `style`, `link`,
+  `action`, `label` (Components or translation keys). A link that is not a Ledger link is dropped, a client action is
+  never accepted from another mod, a second page with the same id is refused, each page is registered under the module
+  "imc:<sender>". Until Colony Freight, Colony Relations or Colony Minds send pages (each needs its own release, R-L9),
+  the two covers are drawn by the book: per mod "installed, but this version does not send pages yet" or "not
+  installed", and where the information is meanwhile (the Warehouse's Dispatch tab; Colony Relations' Journal).
+- **Op-only controls (SP-12, R-L10)** for these chapters: none needed. Faith and Economy controls are the bookmarks'
+  own buttons, now on the pages; the Territory, Religion and Economy commands are admin and test tooling
+  (`territory`, `religion`, `economy` are permission level 2).
+- **Click paths**: Today -> Faith (ribbon or contents, 1) -> a Faith page (2). Today -> Economy (1) -> trade board or
+  projects (2) -> a market, contracts or a project (3). Today -> Territory (1) -> a neighbour's Diplomacy page (2).
+- **Tests**: GameTest `LedgerChaptersGameTests` (batch `colonynations_ledger`, X 728000): a real colony for a
+  QuietPlayer, a met and an unmet AI faction; every page of Territory, Economy and Faith builds under 32 KB, its links
+  resolve, it never names the unmet faction or carries its id, and every button is a link, the map button or an action
+  of its bookmark; the Faith cover has the menu as links and ignores a forged action; the Economy cover links Treasury,
+  Markets and the faction's economy; the Territory cover has the map button; an IMC page builds with the player's
+  context and the contract's rules, a duplicate and a Colony Nations chapter are refused. Pure test `ImcContractTest`
+  (3). The neighbours list is not GameTested with real adjacency (R-L19).
+
+## 14. As built: Phase 3c part 1, links from the earlier screens and the chapter keys (0.114.0-ledger3c, provisional)
+
+Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book and adds the chapter keys; part 2 adds
+"Open hut window" within range and "Locate building" (D-L2). The checklist per earlier screen is
+`docs/ledger/migration.md`.
+
+- **Town Hall bookmarks** (`ledger/pages/TownHallLinks`, D-L29): while the book is on, every page the Nations,
+  Government, Religion or Outpost bookmark window gets from the server starts with the row "Open this page in the Realm
+  Ledger" and a "Book" button. Its action is `book:<link>`: the same page in the book where there is one
+  (`TownHallPages.linkFor`, `BookmarkPages.linkFor`), else the chapter's cover; a trade action leads to
+  `economy/trade`, a project action to `economy/projects`, an Outpost page to `settlements/outposts`. The row is added
+  only in `DiplomacyService.handle` (the window's request path), never in `view`, so the book's own pages never carry
+  it; `WindowNations.click` closes the window and opens the book at the link on the client (`LedgerClient.openAt`).
+  With the book off the server adds nothing, so the windows are as before.
+- **Chapter keys** (D-L30): `key.colonynations.ledger.<chapter>` for all 15 chapters, unbound by default (spec 7);
+  a bound key opens the book at the chapter's cover. Listed in `faction/KeybindRegistry` (`UNBOUND`; unbound keys do
+  not count as a conflict) and `docs/factions/keybinds.md`.
+- **Capitals "Show"** (D-L31): the capital news line's link (`CapitalService.show`, `OpenFactionPanelPayload`) opens
+  the book at that faction's Diplomacy Settlements page (`diplomacy/settlements/<faction>`), over the chat screen it was
+  clicked from; with the book off, the Faction panel on that faction as before. `LedgerClient.openAt(link, whenOff)`
+  carries the fallback.
+- **Settlement pages** (spec 10): after each settlement row of a Settlements tab (Realm, a faction's Diplomacy
+  Settlements page, the Settlements cover) a link "This settlement's page" to `settlements/settlement/<settlement id>`
+  appears while a module serves that page (spec 10's Overhaul, module "overhaul"); its provider applies the discovery
+  rule to the id. Without such a module nothing changes.
+- **Faction panel**: the book's key replaced it in Phase 1; it now opens only while the book is off, from a chapter
+  cover the server does not serve, or as the "Show" fallback. It is kept, not deleted, because switching the book off
+  must restore it (D-L14).
+- **Tests**: `LedgerChaptersGameTests` step 6: ten bookmark requests map to the expected book pages, each served; the
+  book's own path carries no book row; the Government window's first row opens `government/council`.
+  `KeybindRegistryTest#everyLedgerChapterHasAKeyThatIsUnboundByDefault`.
+

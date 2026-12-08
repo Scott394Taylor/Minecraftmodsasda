@@ -117,7 +117,7 @@ public final class FactionPages
             }
             return REALM_TABS.contains(action) ? new LinkId(Chapter.REALM, action, null).toString() : null;
         });
-        return new PageSnapshot(d.title(), out, d.status());
+        return new PageSnapshot(d.title(), settlementLinks(out), d.status());
     }
 
     // ------------------------------------------------------------------------------------------------ IV. Diplomacy
@@ -174,7 +174,37 @@ public final class FactionPages
             }
             return null;
         });
-        return new PageSnapshot(d.title(), out, d.status());
+        return new PageSnapshot(d.title(), settlementLinks(out), d.status());
+    }
+
+    /** The settlement page another module serves (spec 10's Overhaul: settlements/settlement/&lt;settlement id&gt;), if any. */
+    static final String SETTLEMENT_PAGE = "settlement";
+
+    /**
+     * Phase 3c: after each settlement row of a Settlements tab (its "show on map" button carries the settlement id), a
+     * link to that settlement's page, while a module serves {@link #SETTLEMENT_PAGE} in II. Settlements. Its provider
+     * applies the discovery rule to the id, as the panel does.
+     */
+    static List<LedgerBlock> settlementLinks(final List<LedgerBlock> blocks)
+    {
+        if (LedgerApi.page(new LinkId(Chapter.SETTLEMENTS, SETTLEMENT_PAGE, "")) == null)
+        {
+            return blocks;
+        }
+        final List<LedgerBlock> out = new ArrayList<>(blocks.size() + 8);
+        for (final LedgerBlock b : blocks)
+        {
+            out.add(b);
+            if (b.hasAction() && b.action().startsWith("map:"))
+            {
+                final String link = link(Chapter.SETTLEMENTS, SETTLEMENT_PAGE, b.action().substring("map:".length()));
+                if (link != null)
+                {
+                    out.add(LedgerBlock.link(Component.translatable("colonynations.ledger.settlements.open"), link));
+                }
+            }
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------------------------------------ rows
