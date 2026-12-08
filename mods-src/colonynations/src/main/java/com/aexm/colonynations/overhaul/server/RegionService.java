@@ -146,6 +146,7 @@ public final class RegionService
         RegionRules.stores = null;
         BorderService.clear();
         TierCapService.clear();
+        CapitalWallWorks.clear();
         OrderService.clear();
         DIMS.clear();
         SYNC.clear();
@@ -231,6 +232,8 @@ public final class RegionService
         if (OverhaulConfig.tierSettings().enabled())
         {
             TierCapService.tick(svc);
+            // Phase 3 part 5b (design 3.5): AI capitals' walls on real ground.
+            CapitalWallWorks.tick(svc);
         }
         else
         {

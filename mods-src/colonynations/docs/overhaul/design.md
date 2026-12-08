@@ -670,6 +670,44 @@ blocks into AI capitals that are real colonies (D-V54, R-V42).
   capital first, not to an occupied one; the record after a save). `CapitalsTest` unchanged and green. No GameTest:
   nothing in this part reaches the world.
 
+### 3.5 As built (Phase 3 part 5b, provisional version): walls of AI capitals on real ground
+
+Part 5b places the wall of an AI capital that is a real colony (materialized, a player nearby) in the world, the way 05
+places a simulated AI outpost's wall (outposts design 7.6, 7.9; D-O60). The code is `overhaul/server/CapitalWallWorks`,
+ticked by `RegionService` while the site tiers run, after `TierCapService`; it copies 05's server steps
+(`OutpostWalls.Job.read`, `OutpostWallWorks` paste and `Tracked`) into this module at the Outposts thread's wish, so
+05's files are unchanged (D-V58).
+
+- **Which**: every 100 ticks each `OverhaulRecord.walls` entry whose settlement is REAL, not player-owned, of a living
+  AI faction, with its colony and level loaded. A player's capital is never touched.
+- **Plan on real ground**: a plan made in simulation (`real` false) is planned again around the colony: the footprint is
+  the box of every building's corners (`IBuilding#getCorners`; a building without corners 7 blocks each way, 05's D-O42)
+  and the colony centre 7 blocks each way, 3 cells of margin on each side (the planner's margin, the loop and one spare),
+  square, in 5-block cells. Wider than 40 cells (200 blocks) it is too large for the planner's grid: the simulated plan
+  is kept and never pasted (05's `KEPT`, D-V59). Only when every chunk of the footprint is loaded (`getChunkNow`, never
+  loads one) a job reads one chunk a tick as 05 does (ground through trees, fluid depth, outside the colony's claim or a
+  block entity that is not a hut blocked), then runs 05's planner in 300 microsecond slices; one job at a time. The gate
+  faces the faction capital (a faction capital: its nearest other settlement in the dimension).
+- **Keeping the level** (05's `WallPlace.carry`): the new plan keeps every level the simulation finished. If the real
+  ground gives no plan that holds it, the simulated plan is kept and never pasted (D-O60's rule). A real plan with
+  nothing built is planned again when the colony's buildings change (`buildingsHash`); a level being raised goes on on
+  the new plan (its fee was paid; pieces built towards it on the old plan are not carried).
+- **Paste**: pieces the simulation built that do not stand yet (`WallPlace.toPlace`) are pasted one at a time with
+  Structurize's `CreativeStructureHandler` and `PlaceStructureOperation` on `Manager.addToQueue`, in the pinned style,
+  on cells whose chunks are loaded; a paste not done in 2,400 ticks is tried again later. The simulation keeps building
+  (`CapitalWalls.build` from `WorldSim` while no player is near), and each new piece is pasted the next time the town is
+  loaded. Nothing is charged twice: the simulation paid the materials.
+- **Log**: "[colonynations] capital <name>: wall planned on real terrain, ..." and "... wall piece N pasted at level L
+  (K still to paste)"; "no wall plan on real terrain (<reason>); the simulated plan is kept and not pasted".
+- **Not built**: no wall check or self-repair for capitals (05's D-O62 dawn check); a broken piece stays broken and
+  still counts in the rating (R-V46). AI towns' own construction knows nothing of the wall (R-V45).
+- **Tests**: GameTest `CapitalWallGameTests#anAiCapitalsWallIsPlannedOnRealGroundAndPasted` (batch
+  `colonynations_capitalwall`, X 890000, Z -60000): an AI faction ("cnw_ai", its faction capital an abstract town 800
+  blocks east) holds a real colony with four huts 12 blocks from its centre and a palisade built in simulation; the
+  wall is planned again on real ground (closed, every hut inside, palisade carried, gate facing east towards the
+  capital), four pieces are pasted and stand, and it stops between pastes. The test checks only this town every tick
+  (`CapitalWallWorks.testOnly`) and sleeps 25 ms a tick while it waits.
+
 ---
 
 ## 4. Allegiance (per settlement)
