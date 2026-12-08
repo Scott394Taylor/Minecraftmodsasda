@@ -104,6 +104,9 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | D-C86 | The GameTest server runs with the AI capital kit off (system property), so the founding layouts other GameTests check stay as they were; `CapitalKitGameTests` turns it on | Reading (test choice) | design 15.25 |
 | D-C87 | Scott's request of 2026-12-08 ("The capital should be where the faction leader lives and the faction leader should serve the highest government position in the townhall"): one citizen of an AI capital carries the leader's name, holds the council's leader seat and lives in the Palace. Readings: the highest position = the leader seat (`Council.LEADER`); the citizen is renamed rather than a new one spawned; a succession renames the same citizen; workers other than guards may be taken when nobody is jobless; D-G4 stays for the other seats | Requested by Scott (2026-12-08); readings marked | design 15.26 |
 | D-C88 | When the capital moves, the old leader citizen gets its own name back only if its colony is loaded at that moment; otherwise it keeps the leader's name, so the new capital never waits | Reading | design 15.26 |
+| D-C89 | Scott's request of 2026-12-08 ("a unique skin that matches their factions settlement type and government type"): the settlement type is read as the faction's culture; one look per culture and government (65), male and female, in the citizen's own skin tone; drawn on MineColonies' plain player-shaped model | Requested by Scott (2026-12-08); reading marked | design 15.27 |
+| D-C90 | The leader citizen is chosen among citizens of its name's sex (name lists now mark women's names) while the town has one, and a leader of the other sex is replaced then | Reading (game choice for the invented names) | design 15.27 |
+| D-C91 | Female leaders wear the same office dress cut as a gown; women's dress of each society not researched | Labeled simplification (`UNVERIFIED`) | design 15.27 |
 
 ---
 
@@ -190,6 +193,8 @@ reviews the blueprints in game himself. Q-C1 to Q-C3 stay open with their defaul
 | R-C74 | An AI capital founded before its style pack's runtime pack is generated (about 10 s on a worker thread, started within a minute of the faction's founding) gets the Minecolonies Original theme's huts, and keeps them | accepted; usually the pack is ready long before a player comes near. Design 15.25 |
 | R-C75 | Nine more buildings in an AI capital's founding grid: with a large Town Hall only a few plots fit the initial claim, so some template buildings (farmer, builder, lumberjack) are placed later by `Construction` while a player is near, and levelling takes a few more ticks | watched in game (design 15.25 check); `capitals.aiCapitalKit` off restores the old layout |
 | R-C76 | Taking a worker for the leader seat leaves that job empty until MineColonies hires someone else; in a small town that can be the farmer or builder for a while | watched in game; the keeper prefers the seat holder and jobless adults first |
+| R-C77 | A future MineColonies may clear `IModelTypeRegistry` or check model ids; then a leader could render without a model. Today the registry is a never-cleared map (`ModelTypeRegistry.java` at tag v1.21.1-1.1.1420) and the look falls back to the aristocrat model while `ModModelTypes.CUSTOM` is unset | watched at each MineColonies bump; `capitals.aiLeaderLook` off returns the stock aristocrat |
+| R-C78 | The skins are unseen in game; the hat layer (crowns, turbans) is drawn 0.5 px proud of the head and may look odd from some angles | in-game check (design 15.27) |
 
 ### Generator and content
 

@@ -12,4 +12,6 @@ public final class NameList
     public List<String> nationForms = new ArrayList<>();
     public List<String> leaderFirst = new ArrayList<>();
     public List<String> leaderLast = new ArrayList<>();
+    /** The leaderFirst names that are women's names; the others are men's (capitals design 15.27). */
+    public List<String> leaderFemale = new ArrayList<>();
 }

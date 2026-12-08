@@ -117,6 +117,8 @@ public final class CapitalHutKeeper
             : com.aexm.colonynations.capital.CapitalKit.DEFAULT_ON && (!NationsConfig.loaded() || NationsConfig.CAPITAL_AI_KIT.get()));
         com.aexm.colonynations.capital.LeaderCitizen.enabled = com.aexm.colonynations.capital.CapitalKit.enabled
             && (!NationsConfig.loaded() || NationsConfig.CAPITAL_AI_LEADER.get());
+        com.aexm.colonynations.capital.LeaderLook.enabled = com.aexm.colonynations.capital.LeaderCitizen.enabled
+            && (!NationsConfig.loaded() || NationsConfig.CAPITAL_AI_LEADER_LOOK.get());
         CapitalHuts.upkeepGraceDays = NationsConfig.loaded() ? NationsConfig.CAPITAL_HUT_GRACE.get() : 7;
         treasuryStorage(CapitalHuts.enabled);
     }
