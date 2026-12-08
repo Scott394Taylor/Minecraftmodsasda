@@ -1,6 +1,8 @@
 package com.aexm.colonyminds.autonomy;
 
 import com.aexm.colonyminds.config.ColonyMindsConfig;
+import com.aexm.colonyminds.core.ColonyMindsState;
+import com.aexm.colonyminds.core.GameDays;
 import com.aexm.colonyminds.data.CitizenMind;
 import com.aexm.colonyminds.data.ColonyData;
 import com.aexm.colonyminds.data.PendingRequest;
@@ -20,7 +22,6 @@ import java.util.Map;
  */
 public final class CareerAndUpgradeAdvisor
 {
-    private static final long DAY = 24000;
     private static final Map<String, Long> LAST_RUN = new HashMap<>();
 
     private CareerAndUpgradeAdvisor()
@@ -34,11 +35,13 @@ public final class CareerAndUpgradeAdvisor
             return;
         }
         final String key = citizen.getColony().getID() + "#" + citizen.getId();
-        if (now - LAST_RUN.getOrDefault(key, Long.MIN_VALUE / 2) < DAY)
+        // Once per day as defined by GameDays (a slept night starts a new day).
+        final long today = ColonyMindsState.today();
+        if (!GameDays.isNewDay(LAST_RUN.getOrDefault(key, Long.MIN_VALUE), today))
         {
             return;
         }
-        LAST_RUN.put(key, now);
+        LAST_RUN.put(key, today);
         considerUpgrade(citizen, mind, data, now);
         if (ColonyMindsConfig.CAREER_REQUESTS.get())
         {

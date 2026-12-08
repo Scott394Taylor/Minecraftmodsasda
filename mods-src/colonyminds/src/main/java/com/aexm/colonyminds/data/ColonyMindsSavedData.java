@@ -25,7 +25,7 @@ public final class ColonyMindsSavedData extends SavedData
     public static final String FILE_NAME = ColonyMinds.MOD_ID;
 
     /** Increase when the layout changes and add a step to {@link #migrate}. */
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
 
     private static final Codec<Map<String, ColonyData>> COLONIES_CODEC = Codec.unboundedMap(Codec.STRING, ColonyData.CODEC);
 
@@ -87,8 +87,12 @@ public final class ColonyMindsSavedData extends SavedData
         {
             ColonyMinds.LOGGER.warn("[colonyminds] save schema {} is newer than this build ({}); loading what is understood", version, SCHEMA_VERSION);
         }
-        // Example for the future:
-        // if (version == 1) { tag = migrate1to2(tag); version = 2; }
+        // 1 -> 2 (2026-12-08): the autonomous-upgrade budget moved from game ticks ("auto_upgrades") to day indices
+        // ("auto_upgrade_days", optional). Nothing to convert: the old key is ignored by the codec.
+        if (version == 1)
+        {
+            version = 2;
+        }
         tag.putInt("schema", SCHEMA_VERSION);
         return tag;
     }

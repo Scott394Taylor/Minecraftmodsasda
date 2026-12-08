@@ -14,3 +14,19 @@ Things I could not verify or that are Scott's decision. Nothing here was guessed
 | Q8 | Final mod name and id. "Colony Minds" / `colonyminds` is a working title. | Changing the id later renames the save file and lang keys. | `colonyminds` |
 | Q9 | Text display defaults: bubbles + Mind-tab log, chat only for raids. OK? | Chat lines can feel spammy in a big colony. | As described |
 | Q10 | Are you OK running an addon that MineColonies' team says they don't support (no Mixins, but core-class calls)? | It may affect support you get from them (Risk R0). | Built as design only until you say go |
+
+## Single-player audit (Realm Ledger, 2026-12-08)
+
+Scott approved applying the audit's fixes ("Yes, apply them", 2026-12-08 17:35Z) and answered Q-L1 "a slept night is a day". What changed in Colony Minds (source: `mods-src/colonynations/docs/ledger/single-player-audit.md` section 4, `audit-specs-evidence.md` 4.13):
+
+| Item | Change | Where |
+|---|---|---|
+| SP-2 / CR-CM-1 | Autonomous upgrades no longer wait for an "online manager". The requester is the owner, else a MANAGE_HUTS player, else the single-player host (stand-in owners) | `ApprovalService#requester`, doc 03 B4, test plan G-B4 |
+| CR-CM-2 | Timers written in ticks (they already were in code) | docs 02, 03, 04 |
+| CR-CM-3 | Performance target stated for client + integrated server on one PC | doc 06 |
+| CR-CM-4 | Settings described as world settings, edited in the Realm Ledger | doc 01 |
+| SP-3 / CR-CM-5 | Day rule: `floor(dayTime / 24000)`, so a slept night is a day (Q-L1). Daily decisions and the 7-day budget use it; save schema 2 stores the budget as day indices | `core/GameDays`, `CareerAndUpgradeAdvisor`, `ApprovalService`, doc 03 B3 |
+| CR-CM-6 | spark report saved to file, not uploaded | doc 06 |
+| CR-CM-7 | Chat lines go to the player by distance only; the MANAGE_HUTS guard on Approve stays (it keeps AI faction colonies read-only) | `TextDisplay`, docs 03, 04 |
+
+Not yet done: whether the Realm Ledger's World Settings page lists Colony Minds' options is the Ledger thread's call.

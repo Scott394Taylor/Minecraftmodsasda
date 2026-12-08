@@ -4,7 +4,6 @@ import com.aexm.colonyminds.data.CitizenMind;
 import com.aexm.colonyminds.data.ColonyData;
 import com.aexm.colonyminds.network.SpeechBubblePayload;
 import com.minecolonies.api.colony.ICitizenData;
-import com.minecolonies.api.colony.permissions.Action;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -51,8 +50,8 @@ public final class TextDisplay
             {
                 for (final ServerPlayer player : entity.getServer().getPlayerList().getPlayers())
                 {
-                    if (player.level() == entity.level() && player.distanceToSqr(entity) <= CHAT_RANGE_SQ
-                        && speaker.getColony().getPermissions().hasPermission(player, Action.RECEIVE_MESSAGES))
+                    // Distance only (single-player audit CR-CM-7): the player hears citizens they stand near.
+                    if (player.level() == entity.level() && player.distanceToSqr(entity) <= CHAT_RANGE_SQ)
                     {
                         player.sendSystemMessage(Component.translatable("colonyminds.chat.says", speaker.getName(), line));
                     }

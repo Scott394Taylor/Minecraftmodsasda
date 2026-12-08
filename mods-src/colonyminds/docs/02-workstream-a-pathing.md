@@ -33,7 +33,7 @@ Colony Minds ships `data/minecolonies/tags/block/dangerousblocks.json` with `"re
 | Field | Source |
 |---|---|
 | `hazardMemory` | immutable snapshot of the colony's `HazardMap` (A2), published through a `volatile` reference |
-| `threats` | list of `(x, y, z, radius, weight)` for hostile mobs and primed TNT / swelling creepers within 32 blocks, refreshed by the scheduler at most once per second per colony |
+| `threats` | list of `(x, y, z, radius, weight)` for hostile mobs and primed TNT / swelling creepers within 32 blocks, refreshed by the scheduler at most once every 20 ticks per colony |
 | `night`, `thunder` | `level.isNight()`, `level.isThundering()` at job start |
 | `riskMultiplier` | from health, armour, traits and job (below) |
 | `isGuard` | `IJob#isGuard()` |
@@ -97,7 +97,7 @@ MineColonies already prices road blocks at 1/6 of a normal step (`onPathCost`). 
 
 * Cleared when the area changes: `BlockEvent.BreakEvent`, `BlockEvent.EntityPlaceEvent`, `BlockEvent.FluidPlaceBlockEvent` and `BuildingConstructionModEvent` (building footprint) remove cells within 2 cells of the change.
 * Pruned when `heat < 0.05`. Hard cap 4096 cells per colony; when full, the coldest cell is replaced.
-* Snapshot: when dirty, at most every 5 seconds, a `Long2FloatOpenHashMap` copy (heat pre-decayed to "now") is published through a `volatile` field for path jobs.
+* Snapshot: when dirty, at most every 100 ticks, a `Long2FloatOpenHashMap` copy (heat pre-decayed to "now") is published through a `volatile` field for path jobs.
 * Saved in `ColonyMindsSavedData` (cells with `heat ≥ 0.1` only).
 
 ## A3. Reactive behaviour
@@ -128,7 +128,7 @@ When a cell's decayed heat ≥ 0.6, `incidents ≥ 3`, and at least 2 different 
 | Stuck level | Colony Minds action |
 |---|---|
 | ≥ 2 | record "stuck" in the hazard memory for the current cell; `navigator.recalc()` once (re-plan) |
-| ≥ 4 | mark the original destination as a "bad target" for 2 minutes in the citizen's mind; the next leisure decision picks another site (we cannot change a *job's* target without a Mixin, so for work paths this tier only records) |
+| ≥ 4 | mark the original destination as a "bad target" for 2,400 ticks in the citizen's mind; the next leisure decision picks another site (we cannot change a *job's* target without a Mixin, so for work paths this tier only records) |
 | ≥ 6 | one interaction: "I keep getting stuck near the {place}." (`colonyminds.stuck.report`), validated by "still stuck in that cell during the last day" |
 | full stuck | MineColonies' own teleport, **only if** `pathing.allowLastResortTeleport = true` (default true, as in MineColonies). If false, Colony Minds passes MineColonies a handler built without `withTeleportOnFullStuck()`. |
 
