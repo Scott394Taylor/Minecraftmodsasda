@@ -1,0 +1,13 @@
+{
+  "government": "merchant_republic",
+  "weight": 1.0,
+  "small": {
+    "kind": "emeralds",
+    "amount": 8
+  },
+  "large": {
+    "kind": "prices",
+    "amount": 0.1
+  },
+  "resource": "goods"
+}

@@ -1,0 +1,13 @@
+{
+  "government": "mining_free_town",
+  "weight": 1.0,
+  "small": {
+    "kind": "emeralds",
+    "amount": 5
+  },
+  "large": {
+    "kind": "strength",
+    "amount": 0.1
+  },
+  "resource": "ore"
+}

@@ -7,7 +7,10 @@ import com.aexm.colonynations.config.NationsConfig.ExistingWorldMode;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.SiteScreenWorker;
 import com.aexm.colonynations.nation.Founding;
+import com.aexm.colonynations.overhaul.order.MinorFactions;
+import com.aexm.colonynations.overhaul.region.RegionRecord;
 import com.aexm.colonynations.overhaul.region.RegionRules;
+import com.aexm.colonynations.overhaul.region.RegionStore;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
@@ -174,6 +177,55 @@ public final class SiteWatcher
                         consider(service, level, dim, key, p.site(rx, rz), mode);
                     }
                 }
+            }
+        }
+        planMinors(service, dims, mode, started);
+    }
+
+    /**
+     * Spec 10 Phase 6 part 1 (overhaul design 9.5): chosen minor sites of the generated regions near each player get a minor
+     * faction's town, through the same checks as a regional site (distance, colony, screen, explored). Keys start with
+     * {@link MinorFactions#KEY}, so their planned and rejected marks stay apart from the planner's regions. Server thread.
+     */
+    private void planMinors(final NationsService service, final List<? extends String> dims, final ExistingWorldMode mode, int started)
+    {
+        final MinorFactions.Settings set = MinorFactions.settings;
+        final RegionRules.Stores stores = RegionRules.stores;
+        if (!set.enabled() || stores == null)
+        {
+            return;
+        }
+        final WorldState state = service.state();
+        final long seed = service.server().overworld().getSeed();
+        final long reach = (long) NationsConfig.PLAN_RADIUS_REGIONS.get() * planner(seed).settings().regionSize() + 512;
+        for (final ServerPlayer player : service.server().getPlayerList().getPlayers())
+        {
+            final ServerLevel level = player.serverLevel();
+            final String dim = level.dimension().location().toString();
+            final RegionStore store = dims.contains(dim) ? stores.store(dim) : null;
+            if (store == null)
+            {
+                continue;
+            }
+            for (final RegionRecord r : store.regions())
+            {
+                if (started >= MAX_NEW_PER_SCAN || screening.size() >= MAX_SCREENS_IN_FLIGHT)
+                {
+                    return;
+                }
+                final String key = MinorFactions.KEY + dim + "|" + r.id;
+                if (state.plannedRegions.contains(key) || state.rejectedRegions.containsKey(key) || pending.containsKey(key)
+                    || screening.containsKey(key) || !MinorFactions.candidate(seed, store, r, set))
+                {
+                    continue;
+                }
+                final SitePlanner.Site site = MinorFactions.site(seed, r);
+                if (dist2(player.blockPosition(), site.x(), site.z()) > reach * reach)
+                {
+                    continue;
+                }
+                started++;
+                consider(service, level, dim, key, site, mode);
             }
         }
     }
@@ -682,7 +734,10 @@ public final class SiteWatcher
         final WorldState state = service.state();
         final int y = TerrainProbe.baseHeight(level, site.x(), site.z());
         final Set<String> tags = TerrainProbe.biomeTags(level, site.x(), y, site.z());
-        final Settlement s = Founding.found(state, service.content(), site, dim, y, tags, NationsConfig.foundingSettings());
+        final Settlement s = key.startsWith(MinorFactions.KEY)
+            ? MinorFactions.found(state, service.content(), site, dim, y, tags, NationsConfig.foundingSettings().relationRadius(),
+                com.aexm.colonynations.overhaul.OverhaulClock.day())
+            : Founding.found(state, service.content(), site, dim, y, tags, NationsConfig.foundingSettings());
         if (s == null)
         {
             return null;

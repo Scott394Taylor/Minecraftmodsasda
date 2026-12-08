@@ -2016,3 +2016,13 @@ paths:
   the list is not empty). Server hand-over: `OutpostFates.handOver` for outposts, else `OrderService.handOver`. Leader
   page "Absorb" + confirm, Sovereign only. Config `overhaul.diplomacy.confederationPlayer` (true).
   `OverhaulAbsorbTest` (6).
+- Spec 10 Phase 6 part 1 (0.144.0-overhaul21 provisional; overhaul design 9.5, D-V128..D-V130, R-V83, R-V84): data
+  `minor_factions/` (5 templates: government, weight, small and large bonus, resource, tiers; `data/MinorFactionDef`,
+  `Content.minorFactions`, schema, validator `minor_faction_checks`). Pure `overhaul/order/MinorFactions`: `chosen`
+  (floorMod(roll(seed, region), minorPerRegions) == 0), `minorSite` (in a province, not its capital site, neutral),
+  `found` (ABSTRACT town + minor AI faction, `MinorRecord.origin` `world`). `worldgen/SiteWatcher.planMinors` plans
+  them through the usual checks under keys `minor|<dim>|<region>` (`MinorFactions.KEY`); `plan()` calls
+  `MinorFactions.found` for those keys. `FreeCities.government` draws from `MinorFactions.governments`;
+  `FreeCities.joinDay` never moves a world minor. Config `overhaul.minors.worldMinors` (true), `minorPerRegions` (6).
+  Command `/colonynations overhaul minors`. `OverhaulMinorFactionsTest` (7). Part 2: envoys, suzerains, levies; part 3:
+  Coalition Crises.

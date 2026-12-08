@@ -1,0 +1,13 @@
+{
+  "government": "holy_lordship",
+  "weight": 1.0,
+  "small": {
+    "kind": "stability",
+    "amount": 2
+  },
+  "large": {
+    "kind": "legitimacy",
+    "amount": 3
+  },
+  "resource": "luxury"
+}

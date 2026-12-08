@@ -12,6 +12,7 @@ import com.aexm.colonynations.outpost.Outposts;
 import com.aexm.colonynations.overhaul.border.OverhaulRecord;
 import com.aexm.colonynations.overhaul.order.Allegiance;
 import com.aexm.colonynations.overhaul.order.FreeCities;
+import com.aexm.colonynations.overhaul.order.MinorFactions;
 import com.aexm.colonynations.overhaul.order.MinorRecord;
 import com.aexm.colonynations.overhaul.order.OrderDay;
 import com.aexm.colonynations.overhaul.order.OrderRecord;
@@ -183,7 +184,7 @@ class AllegianceTest
         assertEquals(s.id, free.capital);
         assertEquals(n.culture, free.culture);
         assertEquals("Aldo", free.leaderName);
-        assertTrue(FreeCities.GOVERNMENTS.contains(free.government), free.government);
+        assertTrue(MinorFactions.governments(content()).contains(free.government), free.government);
         assertNotNull(free.gov);
         assertTrue(free.settlements.contains(s.id));
         assertFalse(n.settlements.contains(s.id));
