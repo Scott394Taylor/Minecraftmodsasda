@@ -1,9 +1,8 @@
 package com.aexm.colonynations.overhaul.order;
 
 /**
- * One settlement's Allegiance (spec 10 section 4; docs/overhaul/design.md 4.3), saved in {@code OverhaulRecord.orders}
- * by settlement id. Days are overhaul days ({@code OverhaulClock}). Public Order (section 5) adds its value here in a
- * later part.
+ * One settlement's Allegiance (spec 10 section 4; docs/overhaul/design.md 4.3) and order (section 5, design 5.3), saved
+ * in {@code OverhaulRecord.orders} by settlement id. Days are overhaul days ({@code OverhaulClock}).
  */
 public final class OrderRecord
 {
@@ -19,6 +18,12 @@ public final class OrderRecord
     public long rebelUntil = -1;
     /** Overhaul day of the last such rebellion (-1: never), for the cooldown. */
     public long rebelled = -1;
+    /** Public Order (design 5.3): the settlement's order O, -100..100 (0 for a new settlement). */
+    public double order;
+    /** O* of the last daily update. */
+    public double orderTarget;
+    /** Public Order of its province for its faction (the population-weighted mean of O), which the output factor reads. */
+    public double po;
 
     public OrderRecord()
     {
@@ -41,9 +46,17 @@ public final class OrderRecord
         {
             target = -1;
         }
+        order = finite(order);
+        orderTarget = finite(orderTarget);
+        po = finite(po);
         if (day < -1) day = -1;
         if (captured < -1) captured = -1;
         if (rebelUntil < -1) rebelUntil = -1;
         if (rebelled < -1) rebelled = -1;
+    }
+
+    private static double finite(final double v)
+    {
+        return Double.isFinite(v) ? Math.max(-100, Math.min(100, v)) : 0;
     }
 }

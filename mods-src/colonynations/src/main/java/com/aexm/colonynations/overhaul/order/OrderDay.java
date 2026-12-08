@@ -32,15 +32,29 @@ public final class OrderDay
     {
         FREE_CITY,
         REBELLION,
-        JOINED
+        JOINED,
+        /** A rebel band (design 5.2 and 5.3): {@code from} the town's faction; applied already when the town is not REAL. */
+        BAND
     }
 
-    /** What happened: a Free City formed ({@code from} the old faction, {@code to} the new one), a rebellion, a join. */
-    public record Event(Kind kind, String settlement, String from, String to)
+    /**
+     * What happened: a Free City formed ({@code from} the old faction, {@code to} the new one), a rebellion, a join, a
+     * rebel band. {@code order} is true when Public Order caused it (PO at -100 or below -50), false for Allegiance.
+     */
+    public record Event(Kind kind, String settlement, String from, String to, boolean order)
     {
+        public Event(final Kind kind, final String settlement, final String from, final String to)
+        {
+            this(kind, settlement, from, to, false);
+        }
     }
 
-    public record Result(List<Event> events, List<Factions.Change> changes, Map<String, Allegiance.Terms> terms)
+    /**
+     * The day's events and faction changes; Allegiance terms and Public Order terms by settlement id; Public Order by
+     * province key ({@link PublicOrder#provinceKey}).
+     */
+    public record Result(List<Event> events, List<Factions.Change> changes, Map<String, Allegiance.Terms> terms,
+                         Map<String, PublicOrder.Terms> order, Map<String, Double> provinces)
     {
     }
 
@@ -69,10 +83,12 @@ public final class OrderDay
         final List<Event> events = new ArrayList<>();
         final List<Factions.Change> changes = new ArrayList<>();
         final Map<String, Allegiance.Terms> terms = new LinkedHashMap<>();
-        final List<Settlement> order = new ArrayList<>(state.settlements.values());
-        order.sort(java.util.Comparator.comparing(s -> s.id));
+        final Map<String, PublicOrder.Terms> orderTerms = new LinkedHashMap<>();
+        final boolean orderOn = PublicOrder.settings.enabled();
+        final List<Settlement> sorted = new ArrayList<>(state.settlements.values());
+        sorted.sort(java.util.Comparator.comparing(s -> s.id));
         final List<Settlement> atZero = new ArrayList<>();
-        for (final Settlement s : order)
+        for (final Settlement s : sorted)
         {
             if (!counts(state, s))
             {
@@ -90,6 +106,14 @@ public final class OrderDay
             rec.allegiance = Allegiance.step(rec.allegiance, t.target(), t.capital());
             rec.day = overhaulDay;
             terms.put(s.id, t);
+            if (orderOn)
+            {
+                // Public Order (design 5.3): O moves toward O* with the same day's inputs.
+                final PublicOrder.Terms o = PublicOrder.terms(state, content, s, in == null ? Allegiance.Inputs.SIMULATED : in, rec, overhaulDay, day);
+                rec.orderTarget = o.target();
+                rec.order = PublicOrder.step(rec.order, o.target());
+                orderTerms.put(s.id, o);
+            }
             if (rec.allegiance <= 0)
             {
                 atZero.add(s);
@@ -126,9 +150,109 @@ public final class OrderDay
                 events.add(new Event(Kind.JOINED, m.settlement, from, state.settlement(m.settlement).nation));
             }
         }
+        // A day run twice counts once (D-V42): provinces, bands and rebellions only the first time.
+        final Map<String, Double> provinces = orderOn && state.overhaul.orderDay != overhaulDay
+            ? province(state, content, stores, set, day, overhaulDay, events, changes) : Map.of();
         state.overhaul.orders.keySet().removeIf(id -> !counts(state, state.settlement(id)));
         state.overhaul.orderDay = overhaulDay;
-        return new Result(events, changes, terms);
+        return new Result(events, changes, terms, orderTerms, provinces);
+    }
+
+    /**
+     * Public Order of each province, per faction (design 5.3): the population-weighted mean of O over the settlements
+     * updated today, written to each one's {@code OrderRecord.po}; then a rebel band where PO is below -50 and the day's
+     * draw falls under {@link PublicOrder#bandChance}, and a rebellion where PO is at -100, at most once per province key
+     * in {@code rebellionCooldown} days. Returns PO by province key.
+     */
+    public static Map<String, Double> province(final WorldState state, final Content content, final RegionRules.Stores stores,
+                                        final Allegiance.Settings set, final long day, final long overhaulDay, final List<Event> events,
+                                        final List<Factions.Change> changes)
+    {
+        final Map<String, List<Settlement>> groups = new java.util.TreeMap<>();
+        final List<Settlement> sorted = new ArrayList<>(state.settlements.values());
+        sorted.sort(java.util.Comparator.comparing(s -> s.id));
+        for (final Settlement s : sorted)
+        {
+            final OrderRecord rec = state.overhaul.orders.get(s.id);
+            if (rec == null || rec.day != overhaulDay || !counts(state, s))
+            {
+                continue;
+            }
+            final String key = PublicOrder.provinceKey(s, stores == null ? null : stores.store(s.dimension));
+            groups.computeIfAbsent(key, k -> new ArrayList<>()).add(s);
+        }
+        final PublicOrder.Settings ps = PublicOrder.settings;
+        final Map<String, Long> last = state.overhaul.orderRebellions;
+        last.values().removeIf(d -> d == null || overhaulDay - d >= set.rebellionCooldown() || d > overhaulDay);
+        final Map<String, Double> out = new LinkedHashMap<>();
+        for (final Map.Entry<String, List<Settlement>> g : groups.entrySet())
+        {
+            double weight = 0;
+            double sum = 0;
+            for (final Settlement s : g.getValue())
+            {
+                final double w = Math.max(1, s.population);
+                weight += w;
+                sum += w * state.overhaul.orders.get(s.id).order;
+            }
+            final double po = PublicOrder.round(sum / weight);
+            out.put(g.getKey(), po);
+            for (final Settlement s : g.getValue())
+            {
+                state.overhaul.orders.get(s.id).po = po;
+            }
+            if (ps.bands() && PublicOrder.roll(g.getKey(), overhaulDay) < PublicOrder.bandChance(po))
+            {
+                final Settlement target = g.getValue().stream()
+                    .min(java.util.Comparator.<Settlement>comparingDouble(s -> state.overhaul.orders.get(s.id).order).thenComparing(s -> s.id))
+                    .orElseThrow();
+                if (target.state != SettlementState.REAL)
+                {
+                    PublicOrder.abstractBand(target);
+                }
+                events.add(new Event(Kind.BAND, target.id, target.nation, null, true));
+            }
+            if (ps.rebellions() && po <= PublicOrder.REBELLION_LINE && !last.containsKey(g.getKey()))
+            {
+                final Event e = rebellion(state, content, g.getValue(), set, day, overhaulDay, changes);
+                if (e != null)
+                {
+                    events.add(e);
+                    last.put(g.getKey(), overhaulDay);
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A rebellion in a province at PO -100 (design 5.2): the settlement with the lowest Allegiance that may break away
+     * becomes a Free City; if none may, and the faction is a player's, the lowest rebels (no output for
+     * {@code rebellionDays}, Allegiance -20). Null when nothing happened (an AI faction's capital alone, a player's
+     * rebellion cooling down).
+     */
+    public static Event rebellion(final WorldState state, final Content content, final List<Settlement> members, final Allegiance.Settings set,
+                           final long day, final long overhaulDay, final List<Factions.Change> changes)
+    {
+        final List<Settlement> byAllegiance = new ArrayList<>(members);
+        byAllegiance.sort(java.util.Comparator.<Settlement>comparingDouble(s -> state.overhaul.orders.get(s.id).allegiance)
+            .thenComparing(s -> s.id));
+        for (final Settlement s : byAllegiance)
+        {
+            final Nation n = state.nation(s.nation);
+            if (n != null && !n.ended() && FreeCities.mayBreakAway(state, s, set))
+            {
+                final Nation free = FreeCities.form(state, content, s, day, overhaulDay, changes);
+                return new Event(Kind.FREE_CITY, s.id, n.id, free.id, true);
+            }
+        }
+        final Settlement lowest = byAllegiance.get(0);
+        final Nation n = state.nation(lowest.nation);
+        if (n != null && !n.ended() && !n.isAi() && rebel(state.overhaul.orders.get(lowest.id), set, overhaulDay))
+        {
+            return new Event(Kind.REBELLION, lowest.id, n.id, null, true);
+        }
+        return null;
     }
 
     /**

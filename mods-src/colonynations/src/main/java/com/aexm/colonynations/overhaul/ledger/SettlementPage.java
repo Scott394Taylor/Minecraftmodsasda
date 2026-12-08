@@ -138,6 +138,13 @@ public final class SettlementPage
                 ? Component.translatable(KEY + "allegiance_new", String.format(java.util.Locale.ROOT, "%.0f", a))
                 : Component.translatable(KEY + "allegiance", String.format(java.util.Locale.ROOT, "%.0f", a),
                     String.format(java.util.Locale.ROOT, "%.0f", ar.target))));
+            // Phase 3 part 3 (design 5.3): Public Order and the output it leaves.
+            if (ar != null && ar.target >= 0 && com.aexm.colonynations.overhaul.order.PublicOrder.settings.enabled())
+            {
+                out.add(LedgerBlock.text(Component.translatable(KEY + "order", String.format(java.util.Locale.ROOT, "%.0f", ar.order),
+                    String.format(java.util.Locale.ROOT, "%.0f", ar.orderTarget), String.format(java.util.Locale.ROOT, "%.0f", ar.po),
+                    String.format(java.util.Locale.ROOT, "%.2f", com.aexm.colonynations.overhaul.order.PublicOrder.outputFactor(state, st)))));
+            }
             final com.aexm.colonynations.overhaul.order.MinorRecord minor = state.overhaul.minors.get(st.nation);
             if (minor != null)
             {

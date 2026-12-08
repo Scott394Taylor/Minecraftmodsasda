@@ -348,6 +348,18 @@ public final class OverhaulCommands
                 say(ctx, "allegiance_terms", n2(t.same()), n2(t.cap()), n2(t.gov()), n2(t.hap()), n2(t.gar()), n2(t.rel()), n2(t.conn()),
                     n2(t.foreign()), n2(t.conq()));
             }
+            // Phase 3 part 3 (design 5.3): Public Order of the settlement and of its province.
+            if (rec != null && rec.target >= 0 && com.aexm.colonynations.overhaul.order.PublicOrder.settings.enabled())
+            {
+                say(ctx, "order_row", n2(rec.order), n2(rec.orderTarget), n2(rec.po),
+                    n2(com.aexm.colonynations.overhaul.order.PublicOrder.outputFactor(state, s)));
+                final com.aexm.colonynations.overhaul.order.PublicOrder.Terms o = OrderService.orderTerms(s.id);
+                if (o != null)
+                {
+                    say(ctx, "order_terms", n2(o.hap()), n2(o.food()), n2(o.tax()), n2(o.gar()), n2(o.dec()), n2(o.conq()), n2(o.capt()),
+                        n2(o.rel()));
+                }
+            }
             final com.aexm.colonynations.overhaul.order.MinorRecord m = state.overhaul.minors.get(n.id);
             if (m != null)
             {

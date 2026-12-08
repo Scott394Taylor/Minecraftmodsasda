@@ -79,11 +79,17 @@ public final class Allegiance
     /**
      * What the server measures for a REAL colony. {@code happiness} 0..10 ({@code IColony#getOverallHappiness}) or NaN
      * for a simulated town (morale / 10 then); {@code guards} counted ({@code IJob#isGuard}) or -1 for the simulated
-     * count; {@code governor} (Phase 3 governors; false until then).
+     * count; {@code governor} (Phase 3 governors; false until then); {@code food} f of Public Order's Food term (design
+     * 5.1: mean citizen saturation / 10, 0..1) or NaN for the town's stock (simulated towns and AI colonies).
      */
-    public record Inputs(double happiness, int guards, boolean governor)
+    public record Inputs(double happiness, int guards, boolean governor, double food)
     {
-        public static final Inputs SIMULATED = new Inputs(Double.NaN, -1, false);
+        public static final Inputs SIMULATED = new Inputs(Double.NaN, -1, false, Double.NaN);
+
+        public Inputs(final double happiness, final int guards, final boolean governor)
+        {
+            this(happiness, guards, governor, Double.NaN);
+        }
     }
 
     /** The terms of one day, for the Ledger and the command. */

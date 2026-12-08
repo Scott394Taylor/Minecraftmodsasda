@@ -30,6 +30,8 @@ public final class OverhaulRecord
     public Map<String, com.aexm.colonynations.overhaul.order.MinorRecord> minors = new LinkedHashMap<>();
     /** The last overhaul day whose Allegiance update ran (-1: never). */
     public long orderDay = -1;
+    /** Public Order (design 5.3): province key (dimension, province, faction) -> overhaul day of its last rebellion. */
+    public Map<String, Long> orderRebellions = new LinkedHashMap<>();
 
     public void repair()
     {
@@ -59,5 +61,7 @@ public final class OverhaulRecord
             m.repair();
         });
         if (orderDay < -1) orderDay = -1;
+        if (orderRebellions == null) orderRebellions = new LinkedHashMap<>();
+        orderRebellions.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
     }
 }

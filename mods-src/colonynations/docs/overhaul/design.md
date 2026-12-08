@@ -696,7 +696,7 @@ casus belli (reconquest, section 8.4).
   one the player's own account owns (`FreeCities.factionHeld`, read by `OrderService`; a simulated town has no owner and
   may); otherwise it rebels
   (D-V40): no output for `rebellionDays` (3) and Allegiance -20, at most once in `rebellionCooldown` (20) days. The
-  output stop itself is Public Order's (section 5.2, next part); this part records it (`OrderDay.rebelling`).
+  output stop itself is Public Order's (section 5.2): built in part 3 (5.3, `PublicOrder.outputFactor`).
 - **The join rule** (`FreeCities.joinDay`, `MinorRecord` in `OverhaulRecord.minors`): each day once
   (`MinorRecord.countedDay`), the faction pressing hardest (`Allegiance.pressureByFaction`: 0.15 x pressure / (1 + d /
   16) over its standing settlements and outposts within 64 chunks) is the candidate when above 10 and at least 1.5 x
@@ -772,6 +772,58 @@ towns do.
 - **Rebellion** when PO reaches -100 (at most once per province per `rebellionCooldown` 20 days): the settlement with the
   lowest Allegiance becomes a Free City (4.2); for Scott's own colony it is instead 3 days with no output and Allegiance
   -20 (Q-V4).
+
+### 5.3 As built (Phase 3 part 3, provisional version): Public Order
+
+- **Who has an order value**: every settlement with an Allegiance (`OrderDay.counts`, 4.3). Saved in the same
+  `OrderRecord` (`order` O, `orderTarget` O*, `po` its province's Public Order; additive, a save from before reads 0).
+  A new record and a new Free City start at 0 (D-V44).
+- **Terms** (pure `overhaul/order/PublicOrder.terms`), exactly as 5.1, with these sources: Hap from the same H as
+  Allegiance (MineColonies' `IColony#getOverallHappiness` for a REAL colony, else `Settlement.morale / 10`); Food from
+  the CN food stock over the town's daily need (`Economy.consumption`) for simulated towns and AI colonies, from the
+  citizens' mean saturation (`ICitizen#getSaturation`, `MC:api/colony/ICitizen.java:36`; 10 =
+  `AVERAGE_SATURATION`, `MC:api/util/constant/CitizenConstants.java:46`) for a player's REAL colony (D-V48); Tax from
+  06 (`PublicOrder.taxShare`: an AI town's coin tax taxCoin x pi x c plus the storehouse's kind and labour shares, the
+  capital and player-owned towns 0; a player's colony the wage tax rate `Taxes.playerRate` while `Taxes.playerTaxes`;
+  0 with the economy off); Gar from the same guard count as Allegiance; Dec 0 until decrees (section 7, Phase 4); Conq
+  from `OrderRecord.captured` (loot and raze terms wait for Phase 7); Capt from 01's `GovState.captiveRatio`; Rel from
+  07's conquest risings (`PublicOrder.unrest`: a town its faction took under `conquest_conversion` within the rising
+  window while the minority is at least `Conquests.RISING_STOP`); a governor's Order specialisation 0 until section 6.
+  The worked example of 5.1 gives 22.27, -38.33, PO -23.18 and m 0.8841 in `PublicOrderTest`.
+- **The day** (`OrderDay.run`, after Allegiance, its Free Cities and the joins): O moves toward O* with the day's
+  inputs; then `OrderDay.province` groups the settlements updated today by province **and faction** (key
+  `dimension|province|faction` from the dimension's region store; a settlement with no known province is a province of
+  its own, `s|id`; D-V43), writes PO = sum(max(1, pop) x O) / sum(max(1, pop)) into each one's `po`, then per province:
+  - a **rebel band** when the day's draw (`PublicOrder.roll`, stable per key and day) is below 0.5 x (-50 - PO) / 50
+    (at most 0.5); it strikes the settlement with the lowest O (ties by id). A simulated town loses 10% of its defence
+    and 2% of every stock at once; a REAL colony gets a MineColonies raid (`IRaiderManager#raiderEvent`, raider type
+    from the faction's culture) under `core/WarService.launchRaid`'s rules (raiders may not break blocks or doors
+    unless `government.war.raidsMayBreakBlocks`; the colony active, so a player is near; not already raided;
+    MineColonies accepts), else the same abstract loss (D-V46);
+  - a **rebellion** at PO -100, at most once per province key in `allegiance.rebellionCooldown` (20) days
+    (`OverhaulRecord.orderRebellions`): the least loyal settlement that may break away (4.3's rule) becomes a Free
+    City; if none may and the faction is a player's, the least loyal one rebels as at Allegiance 0 (its own cooldown
+    too); an AI faction holding only its capital there has none (D-V47).
+  A day run twice runs this pass once (`OverhaulRecord.orderDay`).
+- **Output** (D-V45): `PublicOrder.outputFactor` = m = 1 + min(0, PO) / 200 of the town's province, 0 while a
+  rebellion runs (`OrderRecord.rebelUntil`), 1 with the module off or no record. `WorldSim` multiplies the simulated
+  town's production factor with it ((1 + p) x m - 1, as the capital's growth) and the captives' labour; the capitals'
+  core buildings' fixed outputs are not scaled. A REAL colony's MineColonies workers are not slowed (R-V36).
+- **Server** (`OrderService`): sets `PublicOrder.settings` each tick; measures food for player colonies; applies a band
+  (raid or abstract loss, log `[colonynations] public order: a rebel band struck ...`, news
+  `colonynations.overhaul.order.band` to players who know the faction); rebellions and Free Cities as in 4.3 (log
+  prefix `public order` when order caused them). Regions or Allegiance off: `PublicOrder.settings` off, no output change.
+- **Config** `overhaul.order`: `enabled` (true; needs regions and Allegiance), `rebelBands` (true), `rebellions` (true).
+- **Shown**: `/colonynations overhaul allegiance` adds per settlement "public order O, moving toward O*; province PO,
+  output x m" and the terms; the Realm Ledger's `settlements/settlement` page a "Public order" line.
+- **Not in this part**: decrees (Dec), governors, loot and raze terms, the province page's owner share (section 16).
+- **Tests**: `PublicOrderTest` (11: the worked example of 5.1; term ranges; food days; the step; the output factor and a
+  rebellion's stop; provinces per faction and lone settlements; bands below -50 and the abstract loss; a rebellion at
+  -100 once per cooldown; a player's colony rebels instead, an AI capital alone does nothing; the daily run and off;
+  the save); GameTest `PublicOrderGameTests#publicOrderAtMinusHundredSendsABandAndFreesTheTown` (batch
+  `colonynations_order`, X 870000, Z -60000: a REAL AI colony pinned at O -100 gets a band, settled abstractly with raids
+  off through `OrderService.testNoRaid`, then rises as a Free City whose FakePlayer gets the colony; the same day again
+  does nothing).
 
 ---
 

@@ -1,10 +1,13 @@
 package com.aexm.colonynations.overhaul.server;
 
 import com.aexm.colonynations.ColonyNations;
+import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.FakeOwners;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.OutpostWallWorks;
 import com.aexm.colonynations.core.RealColonies;
+import com.aexm.colonynations.core.WarService;
+import com.aexm.colonynations.data.CultureDef;
 import com.aexm.colonynations.diplomacy.Diplomacy;
 import com.aexm.colonynations.nation.Nation;
 import com.aexm.colonynations.overhaul.OverhaulClock;
@@ -12,12 +15,15 @@ import com.aexm.colonynations.overhaul.config.OverhaulConfig;
 import com.aexm.colonynations.overhaul.order.Allegiance;
 import com.aexm.colonynations.overhaul.order.FreeCities;
 import com.aexm.colonynations.overhaul.order.OrderDay;
+import com.aexm.colonynations.overhaul.order.PublicOrder;
 import com.aexm.colonynations.overhaul.region.RegionRules;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.war.Cession;
+import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.managers.interfaces.IRaiderManager;
 import com.minecolonies.api.colony.permissions.IPermissions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -41,6 +47,10 @@ public final class OrderService
 {
     /** The last day's terms by settlement id, for the command and the Realm Ledger (memory only). */
     private static final Map<String, Allegiance.Terms> TERMS = new ConcurrentHashMap<>();
+    /** The last day's Public Order terms by settlement id (memory only). */
+    private static final Map<String, PublicOrder.Terms> ORDER_TERMS = new ConcurrentHashMap<>();
+    /** GameTest hook (null in play): true makes a band on a REAL colony skip the raid and be settled abstractly. */
+    public static volatile Boolean testNoRaid;
     private static final Cession.Listener CEDED = (state, r) -> {
         if (Allegiance.settings.enabled() && r != null && r.settlement() != null)
         {
@@ -59,6 +69,7 @@ public final class OrderService
     static void tick(final NationsService svc)
     {
         Allegiance.settings = OverhaulConfig.allegianceSettings();
+        PublicOrder.settings = OverhaulConfig.orderSettings();
         if (!Allegiance.settings.enabled())
         {
             off();
@@ -76,10 +87,14 @@ public final class OrderService
         }
     }
 
-    /** Regions or Allegiance off: nothing moves (saved values stay). */
+    /** Regions or Allegiance off: nothing moves (saved values stay) and Public Order lowers no output. */
     static void off()
     {
         Cession.LISTENERS.remove(CEDED);
+        final Allegiance.Settings a = Allegiance.settings;
+        Allegiance.settings = new Allegiance.Settings(false, a.playerFreeCities(), a.joinDays(), a.rebellionDays(), a.rebellionCooldown());
+        final PublicOrder.Settings o = PublicOrder.settings;
+        PublicOrder.settings = new PublicOrder.Settings(false, o.bands(), o.rebellions());
     }
 
     /** Runs overhaul day {@code day} now (the daily path; also the command and GameTests). */
@@ -89,6 +104,8 @@ public final class OrderService
         final OrderDay.Result r = OrderDay.run(state, svc.content(), RegionRules.stores, s -> inputs(state, s), Allegiance.settings, state.day, day);
         TERMS.clear();
         TERMS.putAll(r.terms());
+        ORDER_TERMS.clear();
+        ORDER_TERMS.putAll(r.order());
         if (!r.changes().isEmpty())
         {
             svc.factions().post(r.changes());
@@ -137,7 +154,29 @@ public final class OrderService
             return null;
         }
         final double h = colony.getOverallHappiness();
-        return new Allegiance.Inputs(Double.isFinite(h) ? h : Double.NaN, OutpostWallWorks.guards(colony), false);
+        return new Allegiance.Inputs(Double.isFinite(h) ? h : Double.NaN, OutpostWallWorks.guards(colony), false, food(state, s, colony));
+    }
+
+    /**
+     * Food of Public Order for a REAL colony (design 5.1): a player's colony from its citizens' mean saturation
+     * ({@code ICitizen#getSaturation}, 10 = MineColonies' {@code AVERAGE_SATURATION}); an AI faction's colony, whose citizens'
+     * saturation stands still while no player is near, reads the stock the town keeper feeds from (NaN here).
+     */
+    private static double food(final WorldState state, final Settlement s, final IColony colony)
+    {
+        final Nation n = s.nation == null ? null : state.nation(s.nation);
+        if (n == null || n.isAi())
+        {
+            return Double.NaN;
+        }
+        double sum = 0;
+        int count = 0;
+        for (final ICitizenData c : colony.getCitizenManager().getCitizens())
+        {
+            sum += c.getSaturation();
+            count++;
+        }
+        return count == 0 ? Double.NaN : PublicOrder.saturationShare(sum / count);
     }
 
     private static void apply(final NationsService svc, final OrderDay.Event e)
@@ -155,7 +194,8 @@ public final class OrderService
         {
             case FREE_CITY -> {
                 final boolean handed = handOver(svc, s, to);
-                ColonyNations.LOGGER.info("[colonynations] allegiance: {} left {} as the Free City {} ({}){}", s.name, name(from), name(to),
+                ColonyNations.LOGGER.info("[colonynations] {}: {} left {} as the Free City {} ({}){}", e.order() ? "public order" : "allegiance",
+                    s.name, name(from), name(to),
                     to == null ? "?" : to.government, handed ? ", colony handed over" : "");
                 news(svc, from, Component.translatable("colonynations.overhaul.allegiance.free_city", s.name, name(from), name(to)));
             }
@@ -165,11 +205,49 @@ public final class OrderService
                 news(svc, to, Component.translatable("colonynations.overhaul.allegiance.joined", s.name, name(to)));
             }
             case REBELLION -> {
-                ColonyNations.LOGGER.info("[colonynations] allegiance: {} of {} rebels (no output for {} days)", s.name, name(from),
-                    Allegiance.settings.rebellionDays());
+                ColonyNations.LOGGER.info("[colonynations] {}: {} of {} rebels (no output for {} days)", e.order() ? "public order" : "allegiance",
+                    s.name, name(from), Allegiance.settings.rebellionDays());
                 news(svc, from, Component.translatable("colonynations.overhaul.allegiance.rebellion", s.name, Allegiance.settings.rebellionDays()));
             }
+            case BAND -> {
+                final boolean raid = s.state == SettlementState.REAL && raid(svc, s, from);
+                if (s.state == SettlementState.REAL && !raid)
+                {
+                    PublicOrder.abstractBand(s);
+                }
+                ColonyNations.LOGGER.info("[colonynations] public order: a rebel band struck {} of {} ({})", s.name, name(from),
+                    raid ? "MineColonies raid" : "defence -10%, stock -2%");
+                news(svc, from, Component.translatable("colonynations.overhaul.order.band", s.name));
+            }
         }
+    }
+
+    /**
+     * A rebel band as a MineColonies raid on a REAL colony (design 5.2), under {@code core/WarService.launchRaid}'s rules:
+     * refused while MineColonies' raiders may break blocks or doors and {@code raidsMayBreakBlocks} is off, when the colony
+     * is not active (no player near) or already raided, and when MineColonies refuses. The raider type follows the
+     * faction's culture. False: the band is settled abstractly.
+     */
+    private static boolean raid(final NationsService svc, final Settlement s, final Nation n)
+    {
+        if (Boolean.TRUE.equals(testNoRaid) || !NationsConfig.WAR_RAIDS_MAY_BREAK_BLOCKS.get() && WarService.raidersMayBreakBlocks())
+        {
+            return false;
+        }
+        final IColony colony = RealColonies.colony(s);
+        if (colony == null || !colony.isActive() || colony.getRaiderManager().isRaided())
+        {
+            return false;
+        }
+        final CultureDef c = n == null ? null : svc.content().cultures.get(n.culture);
+        final IRaiderManager.RaidSpawnResult r = colony.getRaiderManager()
+            .raiderEvent(new IRaiderManager.RaidSettings(false, c == null ? null : c.raidType, false, null, null));
+        if (r != IRaiderManager.RaidSpawnResult.SUCCESS)
+        {
+            ColonyNations.LOGGER.debug("[colonynations] rebel band raid on {} not started: {}", s.name, r);
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -235,6 +313,12 @@ public final class OrderService
         return TERMS.get(settlementId);
     }
 
+    /** The last day's Public Order terms of a settlement, or null (memory only). */
+    public static PublicOrder.Terms orderTerms(final String settlementId)
+    {
+        return ORDER_TERMS.get(settlementId);
+    }
+
     /** Events applied since the server started (tests). */
     public static int eventCount()
     {
@@ -246,9 +330,12 @@ public final class OrderService
     {
         off();
         TERMS.clear();
+        ORDER_TERMS.clear();
         testInputs = null;
+        testNoRaid = null;
         events = 0;
         Allegiance.settings = Allegiance.Settings.defaults();
+        PublicOrder.settings = PublicOrder.Settings.defaults();
         FreeCities.factionHeld = FreeCities::simulated;
         OverhaulClock.clear();
     }

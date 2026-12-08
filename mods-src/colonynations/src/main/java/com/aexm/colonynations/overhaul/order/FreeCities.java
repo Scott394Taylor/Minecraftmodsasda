@@ -146,6 +146,9 @@ public final class FreeCities
         state.overhaul.minors.put(n.id, new MinorRecord(n.id, s.id, from.id, overhaulDay));
         final OrderRecord rec = state.overhaul.orders.computeIfAbsent(s.id, k -> new OrderRecord());
         rec.allegiance = Allegiance.START_FREE_CITY;
+        // Public Order (design 5.3, D-V44): the new authority starts at order 0.
+        rec.order = 0;
+        rec.po = 0;
         rec.captured = -1;
         rec.target = -1;
         return n;
