@@ -53,8 +53,23 @@ public final class Goals
     public static final String GOVERNMENT = "government";
     public static final String CAPITAL = "capital";
 
+    /**
+     * Emerald Economy Phase 4b part 3 (economy design 5.3): an extra multiplier on a goal's score for a faction (Mineral
+     * Wealth with emerald country nearby), 1 until module 06 sets it. A hook, so module 02 does not depend on 06.
+     */
+    public static volatile java.util.function.ToDoubleBiFunction<Nation, String> goalHook = (n, goal) -> 1.0;
+    /** Emerald Economy Phase 4b part 3: an extra multiplier on an action's weight (an emerald-poor faction trades and raids more). */
+    public static volatile java.util.function.ToDoubleBiFunction<Nation, String> actionHook = (n, action) -> 1.0;
+
     private Goals()
     {
+    }
+
+    /** Puts both hooks back to 1 (server stop, tests). */
+    public static void resetHooks()
+    {
+        goalHook = (n, goal) -> 1.0;
+        actionHook = (n, action) -> 1.0;
     }
 
     public record Settings(int reviewDays, double hysteresis, double opinionCap, double opinionFade)
@@ -128,6 +143,11 @@ public final class Goals
             for (final String p : n.personalities)
             {
                 add(f, "personality", p, g.personalities);
+            }
+            final double extra = goalHook.applyAsDouble(n, g.id);
+            if (extra != 1.0)
+            {
+                f.add(new Factor("emerald_country", g.id, extra));
             }
             f.add(new Factor("seed", Long.toString(seed), jitter(seed, g.id)));
             double score = 1;
@@ -300,7 +320,7 @@ public final class Goals
     /** How much more (more than 1) or less a faction does {@code action} because of its goals; 1 without goals. */
     public static double action(final Content content, final Nation n, final String action)
     {
-        return n == null ? 1.0 : weight(content, n, g -> g.actions, action);
+        return n == null ? 1.0 : weight(content, n, g -> g.actions, action) * actionHook.applyAsDouble(n, action);
     }
 
     /** Multiplier on a treaty factor tag (trade, peace, security, ...) in the faction's proposal values. */

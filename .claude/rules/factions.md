@@ -1080,7 +1080,7 @@ paths:
   water chunk within 3 chunks, a game number), R-O70 (codex rows and form huts unseen in game; AI Merchant Republic
   outposts never build a market). In game for Scott (design 18.1 check 13): the codex rows; a temple in a Military Order
   outpost; a market in a Merchant Republic outpost.
-- Outposts Phase 5b part 2 (0.95.0-outposts5b2; 0.93.0 went to Economy PR #112, merge 622bf5d, and 0.94.0 to Capitals PR #113, merge 446b23b; branch `claude/project-thread-y3grm8`,
+- Outposts Phase 5b part 2 (0.96.0-outposts5b2; 0.93.0 went to Economy PR #112, merge 622bf5d, 0.94.0 to Capitals PR #113, merge 446b23b, and 0.95.0 to Economy PR #115, merge 8161478; branch `claude/project-thread-y3grm8`,
   restarted from main dc48b3a after PR #111 merged, commit d148d15, then a merge of main 446b23b; PR #114): government wall styles for
   sunreach and jadecourt; as-built notes in outposts design 12.2 (and 2.2, 5.5, 7.6, 7.7, 7.9, 13, 14, 17, 18; in-game
   check 14 in 18.1). `wall_styles/<id>.json` (9 files from `tools/textgen/outposts.py`; schema `wall_style.schema.json`
@@ -1113,7 +1113,7 @@ paths:
   built: the compact hub style (D-O106; the faction style's Town Hall meets the deliverable). Tests:
   `outpost/WallStylesTest` (6); `WallBuildTest` style test (polis -> polis, pharaonic -> generic, 9 styles); GameTest
   `OutpostWallBuildGameTests#theWallBlueprintsLoadFromTheJar` loads 135 blueprints, timeout 400 -> 800 ticks; pure
-  suite 824 of 824 (sandbox 2026-12-08, before rebasing onto main) and 833 of 833 after it, 849 of 849 after merging main 446b23b. R-O71 (new
+  suite 824 of 824 (sandbox 2026-12-08, before rebasing onto main) and 833 of 833 after it, 849 of 849 after merging main 446b23b and 856 of 856 after merging main 8161478 (Economy PR #115). R-O71 (new
   shapes unseen in game; thick walls fill rows 1 to 3 of the cell), R-O72 (a wall saved before this part assumed in its culture's
   style). In game for Scott (design 18.1 check 14): an outpost of each of the five governments raised to level 3;
   shapes, gates, towers, wall rows.
@@ -1212,6 +1212,19 @@ paths:
   booked destroyed `attrition`), `Taxes.townLine` (each town purse pays its line to the faction; economy off =
   `Treasury.income`), used by `Sultanate.day` (jizya) and `Institutions` (metics). `SultanateTest` runs with the economy
   off. `FactionSoakTest.twoHundredDaysWithAndWithoutThePurseRefill` prints `[refill-soak]`.
+- Emerald Economy Phase 4b part 3 (0.95.0-economy4b4, PR #115, after Capitals PR #113 (0.94.0, merge 446b23b), design 20.13): pure `economy/geo/EmeraldPolitics`
+  (Mineral Wealth x(1 + 0.5 R_near), R_near on a 4-chunk grid within 24 chunks stored in `EconomyRecord.near`;
+  `contestedBonus` +2 to `Wars.Plan.emerald` for `Cession.cedes` goals when the target holds richness > 0 and the
+  attacker none; emerald-poor = 30-day income < upkeep (`EconomyRecord.poor`): `propose_trade` x1.25, `raid` x1.15,
+  conquest V x1.15, `AiDiplomacy.tributeFits` asks tribute as the stronger side). Hooks `Goals.goalHook`/`actionHook`
+  (default 1; `Goals.resetHooks()`), set by `EmeraldCountryService.hook`; config `economy.geography.politics`.
+  `Wars.Plan` has a new component `emerald` before `score`. `FactionSoakTest.twoHundredDaysWithAndWithoutEmeraldPolitics`.
+- Emerald Economy Phase 4b part 4 (same version, design 20.14): `territory/Adjacency.Counts` has a 4th component
+  `emerald` (emerald-country chunk sides of shared border edges; the 3-arg constructor stays; `Counts.plus`), counted
+  only while `Adjacency.emerald(test)` is set (unknown chunks queued, `drainUnknownEmerald`); `BorderEffects.pressure`
+  = min(1, base + `emeraldWeight` x emerald / (2 border)), `emeraldWeight` 0 unless the economy sets it (config
+  `economy.geography.borderWeight` 0.25). `EmeraldCountryService.borders` samples 9 queued chunks a tick.
+  `TerritoryGameTests` adjacency check compares the three territory counts only.
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,

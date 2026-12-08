@@ -84,6 +84,9 @@ class FactionSoakTest
      */
     static Boolean purseRefill = null;
 
+    /** Emerald Economy Phase 4b part 3 (design 5.3): emeralds in AI choices; off for a comparison run, reset after each run. */
+    static boolean emeraldPolitics = true;
+
     /**
      * Emerald Economy Phase 4b part 1 (design 5.2) in the soak, a soak choice (no world is sampled here): one town in four
      * lies in emerald country with a richness drawn evenly from 0.25 to 1.0, the rest have none. Stable per seed and town.
@@ -217,6 +220,10 @@ class FactionSoakTest
     {
         try
         {
+            if (!emeraldPolitics)
+            {
+                com.aexm.colonynations.economy.geo.EmeraldPolitics.enabled = false;
+            }
             if (purseRefill != null)
             {
                 com.aexm.colonynations.economy.EconomySettings.set(com.aexm.colonynations.economy.EconomySettings.DEFAULT.withPurseRefill(purseRefill));
@@ -226,6 +233,8 @@ class FactionSoakTest
         finally
         {
             com.aexm.colonynations.economy.EconomySettings.reset();
+            com.aexm.colonynations.economy.geo.EmeraldPolitics.enabled = true;
+            Goals.resetHooks();
             // static hooks the power pipeline sets, back to their defaults for the other tests
             com.aexm.colonynations.power.strategy.StrategyEffects.enabled = true;
             com.aexm.colonynations.diplomacy.Subordination.enabled = true;
@@ -242,6 +251,8 @@ class FactionSoakTest
     {
         final Content content = content();
         final WorldState state = new WorldState();
+        // Phase 4b part 3: an emerald-poor faction trades and raids more (as EmeraldCountryService hooks it on the server).
+        Goals.actionHook = (n, a) -> n == null ? 1.0 : com.aexm.colonynations.economy.geo.EmeraldPolitics.actionFactor(state, n.id, a);
         final List<Nation> factions = new ArrayList<>();
         for (int i = 0; i < FACTIONS.length; i++)
         {
@@ -354,6 +365,12 @@ class FactionSoakTest
                 econ.merge("wages due", td.wagesDue(), Double::sum);
                 econ.merge("wages paid", td.wagesPaid(), Double::sum);
                 econ.merge("minted", td.minted(), Double::sum);
+            }
+            // Phase 4b part 3: emerald-poor factions for today's AI choices, as in EconomyService#onNewDay.
+            com.aexm.colonynations.economy.geo.EmeraldPolitics.dawn(state, day);
+            if (state.economy != null)
+            {
+                econ.merge("emerald-poor faction-days", (double) state.economy.poor.size(), Double::sum);
             }
             if (state.economy != null)
             {
@@ -1259,6 +1276,44 @@ class FactionSoakTest
                 assertTrue(r.econ().getOrDefault("mined", 0.0) > 0, "towns in emerald country mine: " + r.econ());
             }
         }
+    }
+
+    /**
+     * Emerald Economy Phase 4b part 3 (docs/economy/design.md 5.3, 20.13): the 200-day soak with events and the default
+     * money rules (no purse refill), once with emeralds in AI choices and once without. Reports emerald-poor faction-days,
+     * wars, treaties and the money supply. Mineral Wealth needs a sampled world, so only the emerald-poor rules and the
+     * conquest of emerald country (soak richness) act here.
+     */
+    @Test
+    void twoHundredDaysWithAndWithoutEmeraldPolitics()
+    {
+        double poorDays = 0;
+        for (final long seed : new long[] {1, 2, 3})
+        {
+            for (final boolean on : new boolean[] {false, true})
+            {
+                emeraldPolitics = on;
+                final Report r;
+                try
+                {
+                    r = run(seed, 200, true);
+                }
+                finally
+                {
+                    emeraldPolitics = true;
+                }
+                final int signed = r.signedByClass().values().stream().mapToInt(Integer::intValue).sum();
+                System.out.printf("[politics-soak] seed %d politics %s: wars %s, treaties %d, raids %d, hostile pairs %d, lowest Stability %.1f; %s%n",
+                    seed, on, r.wars(), signed, r.raids(), r.hostilePairs(), r.lowestStability(), r.econ());
+                final double poor = r.econ().getOrDefault("emerald-poor faction-days", 0.0);
+                if (!on)
+                {
+                    assertEquals(0.0, poor, 1e-9, "politics off: nobody is emerald-poor");
+                }
+                poorDays += on ? poor : 0;
+            }
+        }
+        assertTrue(poorDays > 0, "some faction ran short of emeralds in 6,000 faction-days of soak");
     }
 
     /**

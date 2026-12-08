@@ -297,6 +297,7 @@
   "colonynations.command.dissolved": "%1$s dissolved: %2$s",
   "colonynations.command.economy.by": "Created: %1$s. Destroyed: %2$s",
   "colonynations.command.economy.citizens": "Citizen trade: %1$s citizens with a purse; %2$s batches since start; last %3$s us, worst batch %4$s us, worst tick %5$s us (budget 2000 us)",
+  "colonynations.command.economy.emerald_border": "  emerald country: %1$s of the %2$s chunk sides on this border (share %3$s); border pressure %4$s",
   "colonynations.command.economy.given": "%1$s emeralds to %2$s (admin): %3$s",
   "colonynations.command.economy.in": "In over the last %1$s days: %2$s",
   "colonynations.command.economy.log": "Last %1$s of %2$s transfers:",

@@ -13,6 +13,10 @@ import java.util.Map;
  *     blocks of border);</li>
  *     <li><b>contested</b>: chunks of one that the other contests (the map's contested flag with the other as
  *     runner-up).</li>
+ *     <li><b>emerald</b> (Emerald Economy Phase 4b part 4, economy design 5.3): of the two chunks on each border edge,
+ *     how many are emerald country (0, 1 or 2 per edge), counted only while an {@link Emerald} test is set; a chunk
+ *     the test does not know yet counts as 0 and is queued ({@link #drainUnknownEmerald}) so its region can be counted
+ *     again once it is known.</li>
  * </ul>
  * Each region keeps its own counts, made of its cells' east and south edges (so an edge on a region boundary belongs to
  * the region west or north of it) and its contested cells. When a region changes, it and its west and north neighbours
@@ -22,11 +26,18 @@ public final class Adjacency
 {
     /**
      * Counts of one pair (a, b) as asked: {@code border} chunk edges, {@code aContested} chunks of a that b contests,
-     * {@code bContested} chunks of b that a contests.
+     * {@code bContested} chunks of b that a contests, {@code emerald} emerald-country chunk sides of the border edges
+     * (0 to 2 per edge; 0 without an {@link Emerald} test).
      */
-    public record Counts(int border, int aContested, int bContested)
+    public record Counts(int border, int aContested, int bContested, int emerald)
     {
-        public static final Counts NONE = new Counts(0, 0, 0);
+        public static final Counts NONE = new Counts(0, 0, 0, 0);
+
+        /** Counts without the emerald count (Territory alone). */
+        public Counts(final int border, final int aContested, final int bContested)
+        {
+            this(border, aContested, bContested, 0);
+        }
 
         public int contested()
         {
@@ -40,14 +51,71 @@ public final class Adjacency
 
         public Counts flip()
         {
-            return new Counts(border, bContested, aContested);
+            return new Counts(border, bContested, aContested, emerald);
+        }
+
+        /** The two pairs' counts added (one pair over several dimensions). */
+        public Counts plus(final Counts o)
+        {
+            return new Counts(border + o.border, aContested + o.aContested, bContested + o.bContested, emerald + o.emerald);
         }
     }
 
-    /** Per region: pair key (i &lt; j) to {border, chunks of i contested by j, chunks of j contested by i}. */
+    /**
+     * Whether a chunk is emerald country (Emerald Economy design 5.3): 1 yes, 0 no, -1 not known yet. Set by the economy;
+     * the territory itself never asks for biomes.
+     */
+    public interface Emerald
+    {
+        int at(int chunkX, int chunkZ);
+    }
+
+    /**
+     * Per region: pair key (i &lt; j) to {border, chunks of i contested by j, chunks of j contested by i, emerald chunk
+     * sides of the border edges}.
+     */
     private final Map<Long, Map<Integer, int[]>> byRegion = new HashMap<>();
     private final Map<Integer, int[]> totals = new HashMap<>();
     private long recounts;
+    private Emerald emerald;
+    private final java.util.LinkedHashSet<Long> unknownEmerald = new java.util.LinkedHashSet<>();
+
+    /**
+     * Sets (or with null removes) the emerald test. The caller counts the map again ({@link #rebuild}) so the totals
+     * follow the new test.
+     */
+    public void emerald(final Emerald test)
+    {
+        this.emerald = test;
+        unknownEmerald.clear();
+    }
+
+    public Emerald emerald()
+    {
+        return emerald;
+    }
+
+    /**
+     * Up to {@code max} border chunks the emerald test did not know when they were counted (chunk keys, {@link Grid#key}),
+     * oldest first, taken off the queue. Once the test knows them, {@link #update} their regions.
+     */
+    public List<Long> drainUnknownEmerald(final int max)
+    {
+        final List<Long> out = new ArrayList<>();
+        final java.util.Iterator<Long> it = unknownEmerald.iterator();
+        while (it.hasNext() && out.size() < max)
+        {
+            out.add(it.next());
+            it.remove();
+        }
+        return out;
+    }
+
+    /** Border chunks waiting for the emerald test. */
+    public int unknownEmerald()
+    {
+        return unknownEmerald.size();
+    }
 
     /** Pair key of two map indices (1..32767), order-free. */
     static int pair(final int i, final int j)
@@ -92,7 +160,7 @@ public final class Adjacency
         {
             for (final Map.Entry<Integer, int[]> e : old.entrySet())
             {
-                add(e.getKey(), -e.getValue()[0], -e.getValue()[1], -e.getValue()[2]);
+                add(e.getKey(), -e.getValue()[0], -e.getValue()[1], -e.getValue()[2], -e.getValue()[3]);
             }
         }
         final short[] owners = map.owner.region(rk);
@@ -119,16 +187,30 @@ public final class Adjacency
             final int e = cx < Grid.REGION - 1 ? owners[i + 1] : east == null ? 0 : east[cz << Grid.REGION_SHIFT];
             if (e > 0 && e != o)
             {
-                mine.computeIfAbsent(pair(o, e), k -> new int[3])[0]++;
+                final int[] t = mine.computeIfAbsent(pair(o, e), k -> new int[4]);
+                t[0]++;
+                if (emerald != null)
+                {
+                    final int wx = (rx << Grid.REGION_SHIFT) + cx;
+                    final int wz = (rz << Grid.REGION_SHIFT) + cz;
+                    t[3] += emeraldAt(wx, wz) + emeraldAt(wx + 1, wz);
+                }
             }
             final int s = cz < Grid.REGION - 1 ? owners[i + Grid.REGION] : south == null ? 0 : south[cx];
             if (s > 0 && s != o)
             {
-                mine.computeIfAbsent(pair(o, s), k -> new int[3])[0]++;
+                final int[] t = mine.computeIfAbsent(pair(o, s), k -> new int[4]);
+                t[0]++;
+                if (emerald != null)
+                {
+                    final int wx = (rx << Grid.REGION_SHIFT) + cx;
+                    final int wz = (rz << Grid.REGION_SHIFT) + cz;
+                    t[3] += emeraldAt(wx, wz) + emeraldAt(wx, wz + 1);
+                }
             }
             if (flags != null && runners != null && (flags[i] & TerritoryMap.CONTESTED) != 0 && runners[i] > 0 && runners[i] != o)
             {
-                mine.computeIfAbsent(pair(o, runners[i]), k -> new int[3])[o < runners[i] ? 1 : 2]++;
+                mine.computeIfAbsent(pair(o, runners[i]), k -> new int[4])[o < runners[i] ? 1 : 2]++;
             }
         }
         if (mine.isEmpty())
@@ -138,17 +220,30 @@ public final class Adjacency
         byRegion.put(rk, mine);
         for (final Map.Entry<Integer, int[]> e : mine.entrySet())
         {
-            add(e.getKey(), e.getValue()[0], e.getValue()[1], e.getValue()[2]);
+            add(e.getKey(), e.getValue()[0], e.getValue()[1], e.getValue()[2], e.getValue()[3]);
         }
     }
 
-    private void add(final int key, final int border, final int lowContested, final int highContested)
+    /** 1 if the chunk is emerald country, else 0; a chunk the test does not know yet is queued and counts 0 for now. */
+    private int emeraldAt(final int x, final int z)
     {
-        final int[] t = totals.computeIfAbsent(key, k -> new int[3]);
+        final int v = emerald.at(x, z);
+        if (v < 0)
+        {
+            unknownEmerald.add(Grid.key(x, z));
+            return 0;
+        }
+        return v > 0 ? 1 : 0;
+    }
+
+    private void add(final int key, final int border, final int lowContested, final int highContested, final int emeraldSides)
+    {
+        final int[] t = totals.computeIfAbsent(key, k -> new int[4]);
         t[0] += border;
         t[1] += lowContested;
         t[2] += highContested;
-        if (t[0] == 0 && t[1] == 0 && t[2] == 0)
+        t[3] += emeraldSides;
+        if (t[0] == 0 && t[1] == 0 && t[2] == 0 && t[3] == 0)
         {
             totals.remove(key);
         }
@@ -168,7 +263,7 @@ public final class Adjacency
         {
             return Counts.NONE;
         }
-        return i < j ? new Counts(t[0], t[1], t[2]) : new Counts(t[0], t[2], t[1]);
+        return i < j ? new Counts(t[0], t[1], t[2], t[3]) : new Counts(t[0], t[2], t[1], t[3]);
     }
 
     /** Every pair that touches: [faction a, faction b] with their counts. */
@@ -181,7 +276,7 @@ public final class Adjacency
             final String b = map.faction(e.getKey() & 0xFFFF);
             if (a != null && b != null)
             {
-                out.add(Map.entry(new String[] {a, b}, new Counts(e.getValue()[0], e.getValue()[1], e.getValue()[2])));
+                out.add(Map.entry(new String[] {a, b}, new Counts(e.getValue()[0], e.getValue()[1], e.getValue()[2], e.getValue()[3])));
             }
         }
         return out;

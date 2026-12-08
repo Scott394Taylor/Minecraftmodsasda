@@ -217,6 +217,16 @@ public final class EconomyGameTests
         note("emerald country: " + set.size() + " biomes, ore scan " + byOre + " of 10 vanilla, richness at " + fx + "," + fz + " = " + r
             + " (" + com.aexm.colonynations.core.EmeraldCountryService.biomeAt(level, fx >> 4, fz >> 4) + "), 81 lookups in "
             + (nanos / 1000) + " us");
+        // Phase 4b part 3 (design 5.3): R_near around the same spot, also from the biome source only.
+        final java.util.List<int[]> towns = List.of(new int[] {fx >> 4, fz >> 4});
+        final int points = com.aexm.colonynations.economy.geo.EmeraldPolitics.points(towns,
+            com.aexm.colonynations.economy.geo.EmeraldPolitics.NEAR_REACH, com.aexm.colonynations.economy.geo.EmeraldPolitics.NEAR_STEP).size();
+        final long t1 = System.nanoTime();
+        final double near = com.aexm.colonynations.core.EmeraldCountryService.nearNow(level, towns);
+        final long nearNanos = System.nanoTime() - t1;
+        check(near >= 0 && near <= 1, "R_near " + near + " is outside 0..1");
+        check(!level.hasChunk(fx >> 4, fz >> 4) && !level.hasChunk((fx >> 4) + 24, fz >> 4), "sampling R_near loaded a chunk");
+        note("R_near at " + fx + "," + fz + " = " + near + " over " + points + " points in " + (nearNanos / 1000) + " us");
         helper.succeed();
     }
 }

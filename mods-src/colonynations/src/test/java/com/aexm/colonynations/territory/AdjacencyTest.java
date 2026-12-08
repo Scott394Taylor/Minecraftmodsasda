@@ -95,6 +95,75 @@ class AdjacencyTest
     }
 
     @Test
+    void emeraldChunksOnTheBorderAreCountedOnceTheTestKnowsThem()
+    {
+        // Emerald Economy Phase 4b part 4: a (x 28..31) meets b (x 32..35) across the region line in 4 edges (z 28..31).
+        // b's column x = 32 is emerald country; a's column x = 31 is known except z = 31, which the test learns later.
+        final TerritoryMap m = new TerritoryMap();
+        own(m, 28, 28, 31, 31, "a");
+        own(m, 32, 28, 35, 31, "b");
+        final Map<Long, Integer> known = new HashMap<>();
+        for (int z = 28; z <= 31; z++)
+        {
+            known.put(Grid.key(32, z), 1);
+            if (z < 31)
+            {
+                known.put(Grid.key(31, z), z == 28 ? 1 : 0);
+            }
+        }
+        final Adjacency adj = new Adjacency();
+        adj.rebuild(m);
+        assertEquals(new Adjacency.Counts(4, 0, 0, 0), adj.between(m, "a", "b"), "without a test nothing is emerald");
+        assertEquals(0, adj.unknownEmerald());
+
+        adj.emerald((x, z) -> known.getOrDefault(Grid.key(x, z), -1));
+        adj.rebuild(m);
+        assertEquals(new Adjacency.Counts(4, 0, 0, 5), adj.between(m, "a", "b"), "4 sides of b and 1 of a; (31, 31) not known yet");
+        assertEquals(1, adj.unknownEmerald(), "only the border chunk the test does not know is queued");
+        final List<Long> todo = adj.drainUnknownEmerald(10);
+        assertEquals(List.of(Grid.key(31, 31)), todo);
+        assertEquals(0, adj.unknownEmerald());
+
+        known.put(Grid.key(31, 31), 1);
+        adj.update(m, List.of(Grid.regionKey(31, 31)));
+        assertEquals(new Adjacency.Counts(4, 0, 0, 6), adj.between(m, "a", "b"), "counted again once known");
+        assertEquals(new Adjacency.Counts(4, 0, 0, 6), adj.between(m, "b", "a"), "the emerald count has no side");
+        assertEquals(0.75, BorderEffects.emeraldShare(adj.between(m, "a", "b")), 1e-12, "6 of the 8 chunk sides");
+
+        // a full count with the same test agrees with the count kept region by region
+        final Adjacency fresh = new Adjacency();
+        fresh.emerald((x, z) -> known.getOrDefault(Grid.key(x, z), -1));
+        fresh.rebuild(m);
+        assertEquals(snapshot(fresh, m), snapshot(adj, m));
+
+        adj.emerald(null);
+        adj.rebuild(m);
+        assertEquals(new Adjacency.Counts(4, 0, 0), adj.between(m, "a", "b"), "test removed: the territory's own counts only");
+    }
+
+    @Test
+    void anEmeraldBorderAddsAQuarterOfItsShareToBorderPressure()
+    {
+        final Adjacency.Counts plain = new Adjacency.Counts(32, 0, 0);
+        final Adjacency.Counts rich = new Adjacency.Counts(32, 0, 0, 32);
+        assertEquals(0.25, BorderEffects.pressure(P, rich), 1e-12, "weight 0 (no economy): Territory's pressure, 0.5 x 32/64");
+        try
+        {
+            BorderEffects.emeraldWeight = 0.25;
+            assertEquals(0.25, BorderEffects.pressure(P, plain), 1e-12, "no emerald chunk on the border: unchanged");
+            assertEquals(0.5, BorderEffects.emeraldShare(rich), 1e-12, "32 of 64 chunk sides");
+            assertEquals(0.375, BorderEffects.pressure(P, rich), 1e-12, "0.25 + 0.25 x 0.5");
+            assertEquals(-7.5, BorderEffects.target(P, rich, false), 1e-12, "-20 x 0.375");
+            assertEquals(1.0, BorderEffects.pressure(P, new Adjacency.Counts(64, 0, 16, 128)), 1e-12, "never above 1");
+            assertEquals(0, BorderEffects.emeraldShare(Adjacency.Counts.NONE), 1e-12);
+        }
+        finally
+        {
+            BorderEffects.emeraldWeight = 0;
+        }
+    }
+
+    @Test
     void aContestedFlagWithoutAnotherRunnerUpIsNotCounted()
     {
         final TerritoryMap m = new TerritoryMap();
