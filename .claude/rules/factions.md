@@ -1461,8 +1461,8 @@ paths:
   `colonynations.capitalgen.autoScan=false`, set for the GameTest run in build.gradle); writes
   `FMLPaths.GAMEDIR/blueprints/colonynations_capitals_<slug>_<6hex>/` via scratch `colonynations/capitalgen/`; registers
   with `StructurePacks.discoverPackAtPath(dir, false, mods, false, Constants.LOCAL)` on the thread; server thread only
-  drains (logs, `BlueprintGeneratedEvent` per building and form, at most `STEPS_PER_TICK` 8 a tick; final status
-  after the last event), `worstTickNanos`. GameTests waiting on a background thread must sleep a little each tick
+  posts the `BlueprintGeneratedEvent`s the thread built (one per building and form, at most `EVENTS_PER_TICK` 8 a tick)
+  and sets the final status after the last; the thread writes the log lines; `worstTickNanos`, `worstTickEvents`. GameTests waiting on a background thread must sleep a little each tick
   (the GameTest server runs ticks back to back). `NationsService` tick and `clear()`
   call it. Config `capitals.gen.runtime`, `capitals.gen.maxAttempts`; command `capital gen [<pack>]`, `preview` theme
   is a string and takes a registered runtime pack's source. GameTests `CapitalGenGameTests` (batches

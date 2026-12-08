@@ -1758,10 +1758,12 @@ materials.
   shipped Minecolonies Original blueprints of the same building and form, with the pack fields of their block entities
   renamed to the new pack; one warning line names the pack, building, form and the failed check. One
   `BlueprintGeneratedEvent` per building and form (pack, source, building, form, attempts, level-1 seed, fallback,
-  failure) is posted on the server thread when a pack is written, not when it is reused. The server thread hands out
-  at most 8 log lines and events a tick (`CapitalGenService.STEPS_PER_TICK`), so a 62-building pack's summary line and
-  events take 8 ticks, and its status turns GENERATED only after the last event (the first CI run measured the
-  service's longest tick at 0.996 ms against the 1 ms limit while all 62 events went out in one tick).
+  failure) is posted on the server thread when a pack is written, not when it is reused. The background thread writes
+  the log lines and builds the events and the final status; the server thread only posts at most 8 events a tick
+  (`CapitalGenService.EVENTS_PER_TICK`, so a 62-building pack's events take 8 ticks) and sets the status GENERATED after
+  the last one. Measured in CI: the service's longest tick was 0.996 ms (run 47951429226) and 1.018 ms (run 47957673199,
+  over the 1 ms limit) while the server thread still logged and built the events; the GameTest now also logs how many
+  events were posted in the longest tick.
 - **Log lines:** `generated pack "<pack>" from style pack <source> (310 blueprints, N fallbacks, S s)`, `is up to
   date`, `no pack generated for style pack <source> (it has no hut blueprints | it is not installed)`, `no pack for
   style pack <source> (<error>)`.
