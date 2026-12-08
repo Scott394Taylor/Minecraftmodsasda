@@ -65,6 +65,11 @@ open; pause behaviour (R-L3).
 
 ## Phase 3a: Government, War, Settlements
 
+Status: part 1 built in 0.109.0-ledger3a (provisional), design section 12: Government through the Town Hall's
+Government bookmark, War's wars list, Settlements from the Faction panel, Outposts, Captives, Treasury and Markets pages
+(D-L22). Part 2 (D-L23): hut window in range or "Locate building", capital and Core Buildings pages, Ledger controls for
+op-only commands.
+
 - III. Government (overview, council, policies, reforms, institutions, captives), V. War (War Room, wars, captives and
   ransom), II. Settlements (settlement list, capital page, Core Buildings summary linked to the hut, outposts listed).
 - Every op-only control the player needs gets a Ledger control (R-L10, audit SP-12). "Open hut window" in range only,

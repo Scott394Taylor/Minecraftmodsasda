@@ -38,6 +38,8 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | D-L19 | Realm and Diplomacy pages are built from the Faction panel's server code, so they show its facts and its discovery rule unchanged; their blocks are styled text, links and action buttons. Stat bars, chips, portrait cards and inline links come in Phase 3a; the Town Hall Nations bookmark's treaty and proposal lists stay there until Phase 3c | Ours (Phase 2) | design 11 |
 | D-L20 | The answer to a button pressed on a page stays in its status line for 100 server ticks (5 seconds) of updates, then the page's own status returns | Ours (Phase 2) | design 11 |
 | D-L21 | A paused game sends no updates (they count server ticks); the book shows the page as built and says so, and a page asked for while paused shows a "opening" line with a hint to reopen the book | Reading of design 6 (Phase 2) | design 11 |
+| D-L22 | Government, Captives, Outposts, Treasury and Markets pages are the Town Hall's Government bookmark, asked through the window's own server entry and checks (a colony of the faction the player manages; the capital first). Only "gov:" actions run through them | Ours (Phase 3a) | design 12 |
+| D-L23 | Phase 3a in two parts: part 1 the pages; part 2 the hut-window and "Locate building" controls (D-L2), the capital and Core Buildings pages and Ledger controls for op-only commands (SP-12) | Ours (Phase 3a) | design 12 |
 
 ## Risks (R-L)
 
