@@ -1081,7 +1081,8 @@ paths:
   outposts never build a market). In game for Scott (design 18.1 check 13): the codex rows; a temple in a Military Order
   outpost; a market in a Merchant Republic outpost.
 - Outposts Phase 5b part 2 (0.96.0-outposts5b2; 0.93.0 went to Economy PR #112, merge 622bf5d, 0.94.0 to Capitals PR #113, merge 446b23b, and 0.95.0 to Economy PR #115, merge 8161478; branch `claude/project-thread-y3grm8`,
-  restarted from main dc48b3a after PR #111 merged, commit d148d15, then a merge of main 446b23b; PR #114): government wall styles for
+  restarted from main dc48b3a after PR #111 merged, commit d148d15, then a merge of main 446b23b; PR #114, merged
+  (merge 48ae282), CI green): government wall styles for
   sunreach and jadecourt; as-built notes in outposts design 12.2 (and 2.2, 5.5, 7.6, 7.7, 7.9, 13, 14, 17, 18; in-game
   check 14 in 18.1). `wall_styles/<id>.json` (9 files from `tools/textgen/outposts.py`; schema `wall_style.schema.json`
   gains `named`): polis (O25) level 1 rubble enclosure (cobblestone, 2 high, no crenels), level 2 limestone-faced wall
@@ -1117,9 +1118,24 @@ paths:
   shapes unseen in game; thick walls fill rows 1 to 3 of the cell), R-O72 (a wall saved before this part assumed in its culture's
   style). In game for Scott (design 18.1 check 14): an outpost of each of the five governments raised to level 3;
   shapes, gates, towers, wall rows.
-- Next in this thread: Outposts Phase 5b part 3 (soak including R-O58, risk register update, spec 05 completion report)
-  (D-O102) (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the
-  repo).
+- Outposts Phase 5b part 3 (0.97.0-outposts5b3, provisional: the next free minor on `main` when it merges; PR #118):
+  the soak, the risk register update and the spec 05 completion report (D-O102); as-built notes in outposts design
+  9.8, 18 and 18.2, report `mods-src/colonynations/docs/outposts/completion-report.md`. Pure `outpost/Fates.dawn`
+  (the whole dawn fate step; per outpost: depopulated, else unpaid, else gives up -> surrender or abandon; then
+  `Factions.checkCapitals` and AI charters) and `outpost/Supply.dawn` (`Supply.Result` per outpost), which
+  `core/OutpostService.fateDay` and `supplyDay` now call (behaviour unchanged), so the soak runs the server's own
+  steps. New `Fates.depopulated` (population below `EconomyRules.ABANDON_POPULATION` 2) and abandon reason
+  "depopulated". D-O108: `faction/Network` migration skips outposts, as source and destination. D-O109: `sim/Economy`'s
+  ruin rule skips outposts while the module is on; `Fates.dawn` abandons them as "depopulated" (no silent ruin). Pure
+  `outpost/OutpostSoakTest` (3: 12 AI factions, 200 days, forced `border_settlement` wars; default, charters off,
+  determinism): default 27 founded, 17 chartered, 4 ruins, 6 standing, 3 sieges all on outposts; charters off 17
+  founded, 7 captured, 10 standing; worst outpost dawn 2.297 ms. R-O58 measured (outposts are the usual siege target;
+  kept), R-O73 (AI factions charter most outposts within about 10 days; question for Scott), R-O74 (the threat term
+  is small in play). New unit tests `OutpostFatesTest#aDepopulatedOutpostIsAbandonedAtDawnWithItsPeopleSentHome`,
+  `OutpostsTest#theEconomyLeavesADepopulatedOutpostToItsFateWhileTheModuleRuns`; pure suite 861 of 861; no new
+  GameTest. With it spec 05 is complete, pending Scott's in-game checks (outposts design 18.1) and his answers to the
+  questions in the completion report. (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder
+  `notes/factions-plans/`, not in the repo.)
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): from now on no thread reserves version
   numbers; each PR takes the next free minor on `main` when it merges `main` before its final CI.
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread "Build

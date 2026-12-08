@@ -216,6 +216,30 @@ class OutpostFatesTest
         assertFalse(Fates.abandon(state, o, "abandoned", DAY), "never while its colony is being pasted (part 2: a real one is)");
     }
 
+    /** Phase 5b part 3 (D-O109): an outpost left with one person is abandoned at dawn with a fate, not ruined silently. */
+    @Test
+    void aDepopulatedOutpostIsAbandonedAtDawnWithItsPeopleSentHome()
+    {
+        final WorldState state = world();
+        final Nation d = faction(state, "d", 2, 2000);
+        final Settlement o = outpost(state, d, "o", 2500, "d0", DAY - 40);
+        final Settlement o2 = outpost(state, d, "o2", 2900, "d0", DAY - 40);
+        o.population = 1;
+        o2.population = 2;
+        assertTrue(Fates.depopulated(o));
+        assertFalse(Fates.depopulated(o2), "two people still hold it (EconomyRules.ABANDON_POPULATION)");
+        final Settlement home = Fates.home(state, o);
+        final int people = home.population;
+        final List<Factions.Change> posted = new ArrayList<>();
+        assertTrue(Fates.dawn(state, C, (s, radius) -> Map.of(), DAY, posted::addAll), "a ruin was made");
+        assertEquals(SettlementState.RUIN, o.state);
+        assertEquals(people + 1, home.population, "the last one goes home");
+        assertTrue(Outposts.isOutpost(o2) && o2.state != SettlementState.RUIN);
+        assertEquals(List.of(new Fates.Change("abandoned", "o", "d", null, "depopulated", 0, DAY)), Fates.drain());
+        assertEquals(FactionEvent.OUTPOST_ABANDONED, d.history.get(d.history.size() - 1).type);
+        assertFalse(Fates.depopulated(o), "a ruin is not abandoned again");
+    }
+
     @Test
     void anAiFactionChartersAnOutpostWithARoadAfterTenDaysWithTwiceTheCost()
     {

@@ -374,6 +374,23 @@ class OutpostsTest
             new Outposts.Hut("stash", false), new Outposts.Hut("guardtower", false), new Outposts.Hut("townhall", false))));
     }
 
+    /** Phase 5b part 3 (D-O109): the economy leaves a depopulated outpost to Fates while the module runs, else ruins it. */
+    @Test
+    void theEconomyLeavesADepopulatedOutpostToItsFateWhileTheModuleRuns()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "f1", NationKind.AI);
+        town(st, n, "s1", 0, 0, 30);
+        final Settlement o = outpost(st, n, "o1", 20, 0, "s1");
+        o.population = 1;
+        Economy.simulateDay(o, content(), null, null, 0);
+        assertTrue(o.state != SettlementState.RUIN, "abandoned by Fates.dawn, not ruined here");
+        Outposts.settings = Outposts.Settings.defaults().withEnabled(false);
+        o.population = 1;
+        Economy.simulateDay(o, content(), null, null, 0);
+        assertEquals(SettlementState.RUIN, o.state, "with the module off the economy's rule holds");
+    }
+
     @Test
     void aSimulatedOutpostBuildsAtMostThreeAllowedHutsAndKeepsEightPeople()
     {

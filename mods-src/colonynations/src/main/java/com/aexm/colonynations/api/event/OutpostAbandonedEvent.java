@@ -2,8 +2,9 @@ package com.aexm.colonynations.api.event;
 
 /**
  * Outposts (spec 05 Public API; docs/outposts/design.md section 9.3, Phase 5a): an outpost was abandoned and is a
- * ruin now. {@code reason}: abandoned (by its owner), surrendered (the garrison gave up and nobody took it) or
- * unpaid (its AI faction could not pay its upkeep for 30 days). Posted on the NeoForge bus; not cancellable.
+ * ruin now. {@code reason}: abandoned (by its owner), surrendered (the garrison gave up and nobody took it), unpaid
+ * (its AI faction could not pay its upkeep for 30 days) or depopulated (fewer than 2 people were left, Phase 5b part 3).
+ * Posted on the NeoForge bus; not cancellable.
  */
 public class OutpostAbandonedEvent extends NationsEvent
 {
