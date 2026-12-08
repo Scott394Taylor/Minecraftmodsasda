@@ -1,5 +1,8 @@
 package com.aexm.colonynations.overhaul.command;
 
+import com.aexm.colonynations.settlement.SettlementState;
+import com.aexm.colonynations.overhaul.server.TierCapService;
+import com.aexm.colonynations.overhaul.tier.SiteTiers;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.nation.Nation;
@@ -36,6 +39,7 @@ import java.util.Locale;
  * per-unit counters of design 13.3). Phase 2 part 2: {@code border} (who holds the caller's chunk under culture borders and
  * that settlement's border, design 2) and {@code migrate [retry]} (the dimension's move from 03, design 15). Phase 2 part 3:
  * {@code buy} (the caller buys the chunk they stand in for their faction, design 2.3; {@code border} quotes its price).
+ * Phase 3 part 1: {@code tier} (the site tier, counted huts and hut cap of each settlement in the caller's region, design 3.3).
  * Registered under the existing root by its own listener (Brigadier merges the
  * {@code colonynations} literal), so the shared command class is not edited.
  */
@@ -54,6 +58,7 @@ public final class OverhaulCommands
             .then(Commands.literal("perf").executes(OverhaulCommands::perf))
             .then(Commands.literal("border").executes(OverhaulCommands::border))
             .then(Commands.literal("buy").executes(OverhaulCommands::buy))
+            .then(Commands.literal("tier").executes(OverhaulCommands::tier))
             .then(Commands.literal("migrate").executes(c -> migrate(c, false))
                 .then(Commands.literal("retry").executes(c -> migrate(c, true))))));
     }
@@ -235,6 +240,58 @@ public final class OverhaulCommands
             final Culture.Params p = com.aexm.colonynations.data.RegionGenDef.culture(svc.content().regionGen.values());
             say(ctx, "border_settlement", r.inside().size(), r.outside().size(), n2(r.lastCulture), n2(r.points), n2(Culture.threshold(p, r.acquired)),
                 r.acquired, n2(r.surplus), r.bought);
+        }
+        return 1;
+    }
+
+    /** Site tiers (design 3.3): each standing settlement in the caller's region, its tier, counted huts and cap. */
+    private static int tier(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        final ServerLevel level = ctx.getSource().getLevel();
+        final RegionStore store = svc == null ? null : RegionService.storeFor(level);
+        if (store == null)
+        {
+            ctx.getSource().sendFailure(Component.translatable("colonynations.command.overhaul.off"));
+            return 0;
+        }
+        final int chunkX = (int) Math.floor(ctx.getSource().getPosition().x) >> 4;
+        final int chunkZ = (int) Math.floor(ctx.getSource().getPosition().z) >> 4;
+        final RegionRecord r = store.regionAt(chunkX, chunkZ);
+        if (r == null)
+        {
+            say(ctx, store.generated(chunkX, chunkZ) ? "no_region" : "tier_not_generated");
+            return 0;
+        }
+        final String dim = level.dimension().location().toString();
+        final SiteTiers.Settings set = SiteTiers.settings;
+        say(ctx, set.enabled() ? "tier_head" : "tier_off", r.name);
+        int shown = 0;
+        for (final Settlement s : svc.state().settlements.values())
+        {
+            if (!dim.equals(s.dimension) || s.state == SettlementState.RUIN || store.regionAt(s.x >> 4, s.z >> 4) != r)
+            {
+                continue;
+            }
+            final SiteTiers.Tier t = SiteTiers.of(svc.state(), s, store);
+            final int cap = SiteTiers.cap(svc.content(), svc.state(), s, t, set);
+            final Nation n = s.nation == null ? null : svc.state().nation(s.nation);
+            final Component tier = t == null ? Component.translatable("colonynations.overhaul.tier.none")
+                : Component.translatable("colonynations.overhaul.tier." + t.id());
+            final int huts = TierCapService.huts(s);
+            if (cap >= 0)
+            {
+                say(ctx, "tier_row", s.name, n == null ? "-" : n.name, tier, huts, cap);
+            }
+            else
+            {
+                say(ctx, "tier_row_open", s.name, n == null ? "-" : n.name, tier, huts);
+            }
+            shown++;
+        }
+        if (shown == 0)
+        {
+            say(ctx, "tier_empty");
         }
         return 1;
     }

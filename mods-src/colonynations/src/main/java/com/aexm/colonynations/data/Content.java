@@ -21,7 +21,7 @@ import java.util.function.Consumer;
  * climates, settlement_roles, goals, goal_interactions, policies, leader_lines, casus_belli, war_goals, peace_terms,
  * government_events, terrain_costs, expansion_drive, bop_weights, threat_coefficients, trait_modifiers, strategy_weights,
  * outpost_rules, outpost_buildings, traditions, wall_styles, customs, core_buildings, core_unlocks, exchange_modes, valuations, price_rules,
- * outpost_forms, region_gen.
+ * outpost_forms, region_gen, settlement_tiers.
  * Ids are the file names; a later
  * datapack with the same id replaces the earlier one (vanilla datapack order).
  */
@@ -33,7 +33,7 @@ public final class Content
         "government_events", "terrain_costs", "expansion_drive", "bop_weights", "threat_coefficients",
         "trait_modifiers", "strategy_weights", "outpost_rules", "outpost_buildings", "traditions", "wall_styles", "customs",
         "core_buildings", "core_unlocks",
-        "exchange_modes", "valuations", "price_rules", "outpost_forms", "region_gen");
+        "exchange_modes", "valuations", "price_rules", "outpost_forms", "region_gen", "settlement_tiers");
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -100,6 +100,8 @@ public final class Content
     public final Map<String, PriceRulesDef> priceRules;
     /** Settlement and Diplomacy Overhaul (spec 10): region generation weights, biome profiles and names (docs/overhaul/design.md 1.1). */
     public final Map<String, RegionGenDef> regionGen;
+    /** Settlement and Diplomacy Overhaul (spec 10 Phase 3): site tiers and their hut caps by tier id (docs/overhaul/design.md 3.1). */
+    public final Map<String, SettlementTierDef> settlementTiers;
     public final List<String> problems;
 
     private Content(final Builder b)
@@ -148,6 +150,7 @@ public final class Content
         valuations = Collections.unmodifiableMap(b.valuations);
         priceRules = Collections.unmodifiableMap(b.priceRules);
         regionGen = Collections.unmodifiableMap(b.regionGen);
+        settlementTiers = Collections.unmodifiableMap(b.settlementTiers);
         problems = List.copyOf(b.problems);
     }
 
@@ -294,6 +297,7 @@ public final class Content
         final Map<String, ValuationDef> valuations = new java.util.TreeMap<>();
         final Map<String, PriceRulesDef> priceRules = new LinkedHashMap<>();
         final Map<String, RegionGenDef> regionGen = new java.util.TreeMap<>();
+        final Map<String, SettlementTierDef> settlementTiers = new java.util.TreeMap<>();
         final List<String> problems = new ArrayList<>();
 
         /**
@@ -454,6 +458,10 @@ public final class Content
                         d.repair();
                     });
                     case "region_gen" -> put(regionGen, id, GSON.fromJson(json, RegionGenDef.class), d -> {
+                        d.id = id;
+                        d.repair();
+                    });
+                    case "settlement_tiers" -> put(settlementTiers, id, GSON.fromJson(json, SettlementTierDef.class), d -> {
                         d.id = id;
                         d.repair();
                     });

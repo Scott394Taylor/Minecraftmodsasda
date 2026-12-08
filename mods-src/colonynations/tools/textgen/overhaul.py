@@ -1,6 +1,7 @@
 """Settlement and Diplomacy Overhaul (spec 10), Phase 1: region generation data and the overhaul commands' lang keys.
 
-Writes data/colonynations/colonynations/region_gen/*.json (docs/overhaul/design.md sections 1.1 and 14.3). Called by
+Writes data/colonynations/colonynations/region_gen/*.json (docs/overhaul/design.md sections 1.1 and 14.3) and, since Phase 3
+part 1, settlement_tiers/*.json (design 3.1 and 3.3). Called by
 gen_content.py; never hand-edit the generated files.
 
 Everything here is game balance (design 1.1), not a historical claim: the suitability weights, the biome habitability
@@ -95,6 +96,16 @@ def rule_resources():
     return {rule: round(sum(land_value(p) for p in profiles) / len(profiles), 3) for rule, profiles in RULE_PROFILES.items()}
 
 
+# Site tiers (design 3.1 and 3.3; spec 10 section 3.1): hutCap = counted huts (as outposts count them) a settlement of the
+# tier may hold, -1 for no cap; outposts keep 05's own cap. walls = an AI settlement of the tier is walled (Phase 3 part 2).
+# Spec 10's starting values, game balance.
+SETTLEMENT_TIERS = {
+    "faction_capital": dict(hutCap=-1, walls=True),
+    "province_capital": dict(hutCap=-1, walls=True),
+    "minor": dict(hutCap=15, walls=False),
+    "outpost": dict(hutCap=-1, walls=True),
+}
+
 LANG = {
     # /colonynations overhaul region | perf (design 14.5)
     "colonynations.command.overhaul.off": "The Settlement and Diplomacy Overhaul is off (overhaul.enabled) or its regions are off (overhaul.regions).",
@@ -186,6 +197,25 @@ LANG = {
     "colonynations.overhaul.found.reason.outpost": "the region is neutral and holds an outpost of the same faction",
     "colonynations.overhaul.found.reason.settled": "%1$s already stands in this region",
     "colonynations.overhaul.found.reason.not_adjacent": "the region is not next to one already held",
+    # site tiers and their hut caps (design 3.1 and 3.3)
+    "colonynations.overhaul.tier.faction_capital": "faction capital",
+    "colonynations.overhaul.tier.province_capital": "province capital",
+    "colonynations.overhaul.tier.minor": "minor settlement",
+    "colonynations.overhaul.tier.outpost": "outpost",
+    "colonynations.overhaul.tier.none": "no site tier",
+    "colonynations.overhaul.tier.full": "%1$s (%2$s) holds %3$s of %4$s huts: no new hut can be placed there until one is removed.",
+    "colonynations.overhaul.tier.open": "%1$s (%2$s) holds %3$s of %4$s huts: new huts can be placed there again.",
+    "colonynations.overhaul.tier.lifted": "%1$s no longer has a hut cap from its site tier: placing huts is allowed again.",
+    "colonynations.overhaul.tier.undo": "%1$s (%2$s) already holds %3$s of %4$s huts: %5$s was taken down and given back.",
+    "colonynations.overhaul.ledger.tier_cap": "Site tier: %1$s; %2$s of %3$s huts",
+    "colonynations.overhaul.ledger.tier": "Site tier: %1$s; %2$s huts, no cap",
+    "colonynations.overhaul.ledger.tier_outpost": "Site tier: %1$s (the outpost rules cap its huts)",
+    "colonynations.command.overhaul.tier_head": "Site tiers in region %1$s:",
+    "colonynations.command.overhaul.tier_off": "Site tiers are off (overhaul.tiers.enabled); settlements in region %1$s:",
+    "colonynations.command.overhaul.tier_row": "  %1$s (%2$s): %3$s, %4$s of %5$s huts",
+    "colonynations.command.overhaul.tier_row_open": "  %1$s (%2$s): %3$s, %4$s huts, no cap from its site tier",
+    "colonynations.command.overhaul.tier_empty": "  No settlement stands in this region.",
+    "colonynations.command.overhaul.tier_not_generated": "The region here is not generated yet.",
     # region and province names on the maps' tooltips (design 1.3)
     "colonynations.overhaul.map.tooltip.region": "Region: %1$s",
     "colonynations.overhaul.map.tooltip.island": "Island: %1$s",
@@ -203,4 +233,6 @@ def write(data, lang, write_json):
                dict(type="culture", ruleResources=rule_resources(), fallbackResource=round(land_value("other"), 3), **CULTURE))
     write_json(os.path.join(data, "region_gen", "names_province.json"),
                dict(type="names", kind="province", first=PROVINCE_FIRST, second=PROVINCE_SECOND))
+    for tid, t in SETTLEMENT_TIERS.items():
+        write_json(os.path.join(data, "settlement_tiers", tid + ".json"), t)
     lang.update(LANG)

@@ -8,6 +8,7 @@ import com.aexm.colonynations.overhaul.server.RegionService;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -15,8 +16,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Factions module 10, the Settlement and Diplomacy Overhaul (docs/overhaul/design.md): one call from the mod
- * constructor wires its configs, packets, server tick, commands, server-stop cleanup and its Realm Ledger pages, and on a
- * client its map layer, so the shared classes stay unedited.
+ * constructor wires its configs, packets, server tick, commands, server-stop cleanup, its MineColonies event handlers and
+ * its Realm Ledger pages, and on a client its map layer, so the shared classes stay unedited.
  */
 public final class OverhaulModule
 {
@@ -31,6 +32,8 @@ public final class OverhaulModule
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, RegionService::onServerTick);
         NeoForge.EVENT_BUS.addListener(OverhaulCommands::register);
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, RegionService::onServerStopped);
+        // Phase 3 part 1 (design 3.3): MineColonies' building events for the site tiers' hut caps.
+        modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(com.aexm.colonynations.overhaul.server.TierCapService::registerHooks));
         com.aexm.colonynations.overhaul.ledger.SettlementPage.register();
         if (FMLEnvironment.dist.isClient())
         {
