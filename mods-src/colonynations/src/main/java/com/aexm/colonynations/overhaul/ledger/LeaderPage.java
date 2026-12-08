@@ -90,7 +90,7 @@ public final class LeaderPage
         final Component title = Component.translatable(KEY + "title");
         if (!DiplomacyRules.settings.any() && !Visibility.settings.any() && !Promises.settings.any()
             && !com.aexm.colonynations.overhaul.diplomacy.Deals.settings.any() && !Pacts.settings.any() && !absorbing()
-            && !MinorEnvoys.settings.enabled())
+            && !MinorEnvoys.settings.enabled() && !com.aexm.colonynations.overhaul.diplomacy.Crises.settings.enabled())
         {
             out.add(LedgerBlock.styled(Component.translatable(KEY + "off"), LedgerBlock.MUTED));
             return new PageSnapshot(title, out);
