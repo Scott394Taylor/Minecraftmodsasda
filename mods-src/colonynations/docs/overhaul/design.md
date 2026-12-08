@@ -1606,7 +1606,7 @@ Part 2 is two parts (D-V89): 2a is visibility (8.1) and agendas (8.2); 2b is pro
 
 ---
 
-### 8.12 As built (Phase 5 part 3b1, 0.138.0-overhaul17): Military Access and alliance types
+### 8.12 As built (Phase 5 part 3b1, 0.139.0-overhaul17): Military Access and alliance types
 
 - **Switches**: `[overhaul.diplomacy]` gains `militaryAccess` (true) and `allianceTypes` (true). They run with the
   master switch, with or without the other diplomacy rules. Off, the treaty is not offered, every factor is 1, every

@@ -401,6 +401,18 @@ public final class Capitals
     }
 
     /**
+     * Single-player audit SP-1: the owner took the colony into {@code other}. With {@code factions.multiplayer} off only
+     * the Sovereign of {@code other} counts: that is spec 02's grouping of one player's factions, which happens in
+     * single player too. A plain member of another player's faction (an owner who left and joined someone else) exists
+     * only with several humans, so it needs the flag.
+     */
+    static boolean ownerJoined(final Nation other, final String owner)
+    {
+        final com.aexm.colonynations.faction.FactionRank rank = other.members.get(owner);
+        return rank != null && (com.aexm.colonynations.faction.Factions.multiplayer || rank == com.aexm.colonynations.faction.FactionRank.SOVEREIGN);
+    }
+
+    /**
      * Design 4.2: the cause, read from what is left of the old capital {@code oldId} after the change: gone from the save
      * = destroyed; a ruin = abandoned; held by another faction = left (a player faction its owner belongs to: the owner
      * left, joined another faction or had their factions grouped, taking the colony along) or captured; otherwise
@@ -420,7 +432,7 @@ public final class Capitals
         if (old.nation != null && !old.nation.equals(n.id))
         {
             final Nation other = state.nation(old.nation);
-            if (other != null && !other.isAi() && old.ownerUuid != null && other.members.containsKey(old.ownerUuid))
+            if (other != null && !other.isAi() && old.ownerUuid != null && ownerJoined(other, old.ownerUuid))
             {
                 return new Loss(LEFT, "");
             }

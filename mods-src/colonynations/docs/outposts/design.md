@@ -1426,7 +1426,7 @@ balance; 12.1, D-O103). `Staging.stagingChunks(content, attacker)` = `effects.st
 chunks instead of 30 (`FormsTest`). Design 12.1 proposed "staging also for raids"; raids are already engagements, so
 the bonus is built as the longer staging distance.
 
-**Spec 10 hook (overhaul Phase 5 part 3b1, 0.138.0-overhaul17, agreed with this thread):** `Staging.reach` also takes
+**Spec 10 hook (overhaul Phase 5 part 3b1, 0.139.0-overhaul17, agreed with this thread):** `Staging.reach` also takes
 `Alliances.accessReach`: the distance from the nearest standing town of a faction that grants the attacker Military
 Access (the treaty `military_access`, a Military Alliance, or a vassal treaty with the attacker as lord) in the target's
 dimension, never the target's own towns. It is infinity while spec 10's `overhaul.diplomacy.militaryAccess` is off, so

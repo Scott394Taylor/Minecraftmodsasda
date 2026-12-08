@@ -338,7 +338,19 @@ class CapitalsTest
         a.ownerUuid = "u2";
         assertEquals(new Capitals.Loss(Capitals.CAPTURED, "cnp"), Capitals.lossOf(st, n, "cna"), "owner not in the holder");
         player.members.put("u2", FactionRank.MEMBER);
-        assertEquals(Capitals.LEFT, Capitals.lossOf(st, n, "cna").cause(), "its owner joined that faction as a member");
+        assertEquals(new Capitals.Loss(Capitals.CAPTURED, "cnp"), Capitals.lossOf(st, n, "cna"),
+            "single player (factions.multiplayer off): a member of another player's faction cannot exist, so no LEFT");
+        com.aexm.colonynations.faction.Factions.multiplayer = true;
+        try
+        {
+            assertEquals(Capitals.LEFT, Capitals.lossOf(st, n, "cna").cause(), "its owner joined that faction as a member");
+        }
+        finally
+        {
+            com.aexm.colonynations.faction.Factions.multiplayer = false;
+        }
+        player.members.put("u2", FactionRank.SOVEREIGN);
+        assertEquals(Capitals.LEFT, Capitals.lossOf(st, n, "cna").cause(), "grouping one player's factions: LEFT with the flag off too");
         a.state = SettlementState.RUIN;
         assertEquals(Capitals.ABANDONED, Capitals.lossOf(st, n, "cna").cause());
         st.settlements.remove("cna");

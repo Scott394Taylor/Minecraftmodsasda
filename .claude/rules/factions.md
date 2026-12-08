@@ -1982,7 +1982,7 @@ paths:
   casualties or refugees), Sack kills part (Raiding and Tribute goal or `canSack`), Loot/Sack/Subjugate take captives,
   Liberate frees them. `OverhaulClock` now counts day time (Scott's Q-L1 answer: a slept night is a day; D-V113, R-V74,
   R-V14 closed). Repo spec copy `docs/specs/factions/10_...` replaced with the corrected one. D-V112, D-V113.
-- Spec 10 Phase 5 part 3b1 (0.138.0-overhaul17 provisional; overhaul design 8.12, D-V114..D-V117, R-V75, R-V76):
+- Spec 10 Phase 5 part 3b1 (0.139.0-overhaul17 provisional; overhaul design 8.12, D-V114..D-V117, R-V75, R-V76):
   treaty `military_access` (content.py, schema system enum, validator; outposts `treatiesAllow`), names "Defensive
   Alliance"/"Military Alliance" (ids unchanged). Pure `overhaul/diplomacy/Alliances` (config
   `overhaul.diplomacy.militaryAccess`/`allianceTypes`, static `settings`, off = neutral): `grantsAccess` (access treaty,
