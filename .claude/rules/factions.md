@@ -1729,7 +1729,10 @@ paths:
   `LedgerPages.left` when the book changes chapter, shows its own page, closes (`closed(ServerPlayer)`) or the player
   logs out. `LedgerTracking.unread`/`sendUnread` (`LedgerUnreadPayload`, on change, once a second); client contents
   "N new", ribbon dot + hover "(N new)", server cover status line `unread_since`. GameTest `LedgerUnreadGameTests`.
-  Phase 5 complete.
+  Phase 5 complete. Merged as PR #156 (0.128.0).
+- Ledger Phase 6 part 1 (0.130.0-ledger6a, provisional; design 22, R-L26): GameTest `LedgerPerfGameTests` (40 met
+  factions; every page < 32 KB and < 50 ms x runner factor), `docs/ledger/ux-test-plan.md` (U1-U7 with GameTests and
+  results), Diplomacy faction page links spec 10's `diplomacy/leader/<id>` when registered.
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
