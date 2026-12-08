@@ -43,6 +43,8 @@ public final class DiplomacyRecord
     public List<Pacts.Plan> plans = new ArrayList<>();
     /** Part 3b2: open requests for help in a war (War Coordination). */
     public List<Pacts.Request> help = new ArrayList<>();
+    /** Part 3d (design 8.15): towns a player's faction absorbed that wait for a real colony to become the player's. */
+    public List<String> absorbed = new ArrayList<>();
     /** The last overhaul day whose daily run ran (-1: never). */
     public long day = -1;
     /** Grievances added since the server last posted them as events (memory only, not saved). */
@@ -102,6 +104,8 @@ public final class DiplomacyRecord
         plans.removeIf(x -> x == null || !x.valid());
         if (help == null) help = new ArrayList<>();
         help.removeIf(x -> x == null || !x.valid());
+        if (absorbed == null) absorbed = new ArrayList<>();
+        absorbed.removeIf(java.util.Objects::isNull);
         help.forEach(Pacts.Request::repair);
         if (day < -1) day = -1;
         if (added == null) added = new ArrayList<>();

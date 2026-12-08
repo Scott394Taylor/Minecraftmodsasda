@@ -96,6 +96,7 @@ public final class OverhaulConfig
     public static final ModConfigSpec.BooleanValue CONFEDERATION;
     public static final ModConfigSpec.ConfigValue<String> CONFEDERATION_RULE;
     public static final ModConfigSpec.DoubleValue CONFEDERATION_CHANCE;
+    public static final ModConfigSpec.BooleanValue CONFEDERATION_PLAYER;
     /**
      * GameTest servers set this to false (build.gradle): Reliability, grievances, friendship and denouncement then stay off
      * for the other modules' tests; {@code DiplomacyGameTests} of the overhaul turns them on itself.
@@ -346,13 +347,16 @@ public final class OverhaulConfig
                 "0.8 of their total; they end with the treaty. Needs the deal rules' payments.")
             .define("recurringPayments", true);
         CONFEDERATION = b.comment("Confederation (design 8.14): two AI factions, long allies or lord and vassal, at peace and Friendly, the",
-                "smaller at most half the larger, merge for good; the larger rules. Player factions never merge.")
+                "smaller at most half the larger, merge for good; the larger rules. See confederationPlayer for a player's faction.")
             .define("confederation", true);
         CONFEDERATION_RULE = b.comment("Who may confederate: \"culture\" (same culture group, spec 10's default) or \"government\" (same",
                 "government type, its alternative).")
             .define("confederationRule", "culture");
         CONFEDERATION_CHANCE = b.comment("Chance that a pair of AI factions that may confederate does so, checked every 30 days.")
             .defineInRange("confederationChance", 0.25, 0.0, 1.0);
+        CONFEDERATION_PLAYER = b.comment("A player's faction may absorb a smaller allied AI faction from the leader page (design 8.15, Scott's",
+                "answer to Q-V8); its towns become the player's colonies. The AI never absorbs a player's faction.")
+            .define("confederationPlayer", true);
         b.pop();
         b.pop();
         SPEC = b.build();
@@ -602,7 +606,8 @@ public final class OverhaulConfig
                 : com.aexm.colonynations.overhaul.diplomacy.Confederation.Settings.off();
         }
         return new com.aexm.colonynations.overhaul.diplomacy.Confederation.Settings(on && CONFEDERATION.get(),
-            com.aexm.colonynations.overhaul.diplomacy.Confederation.Rule.of(CONFEDERATION_RULE.get()), CONFEDERATION_CHANCE.get());
+            com.aexm.colonynations.overhaul.diplomacy.Confederation.Rule.of(CONFEDERATION_RULE.get()), CONFEDERATION_CHANCE.get(),
+            CONFEDERATION_PLAYER.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */

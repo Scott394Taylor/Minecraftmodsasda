@@ -16,6 +16,7 @@ import com.aexm.colonynations.overhaul.diplomacy.GrievanceScore;
 import com.aexm.colonynations.overhaul.diplomacy.Grievances;
 import com.aexm.colonynations.overhaul.diplomacy.Reliability;
 import com.aexm.colonynations.overhaul.diplomacy.Agendas;
+import com.aexm.colonynations.overhaul.diplomacy.Confederation;
 import com.aexm.colonynations.overhaul.diplomacy.Pacts;
 import com.aexm.colonynations.overhaul.diplomacy.Promise;
 import com.aexm.colonynations.overhaul.diplomacy.Promises;
@@ -57,6 +58,8 @@ public final class LeaderPage
     private static final String TYPE = "alliance_";
     private static final String HELP_WEAK = "help_weak_";
     private static final String HELP_CAPITAL = "help_capital_";
+    private static final String ABSORB = "absorb";
+    private static final String ABSORB_CONFIRM = "absorb_confirm";
 
     private LeaderPage()
     {
@@ -81,7 +84,7 @@ public final class LeaderPage
         final List<LedgerBlock> out = new ArrayList<>();
         final Component title = Component.translatable(KEY + "title");
         if (!DiplomacyRules.settings.any() && !Visibility.settings.any() && !Promises.settings.any()
-            && !com.aexm.colonynations.overhaul.diplomacy.Deals.settings.any() && !Pacts.settings.any())
+            && !com.aexm.colonynations.overhaul.diplomacy.Deals.settings.any() && !Pacts.settings.any() && !absorbing())
         {
             out.add(LedgerBlock.styled(Component.translatable(KEY + "off"), LedgerBlock.MUTED));
             return new PageSnapshot(title, out);
@@ -107,11 +110,31 @@ public final class LeaderPage
         Component status = Component.empty();
         final boolean may = Outposts.mayCharter(own, c.uuid());
         boolean asking = false;
+        boolean absorbAsking = false;
         if (c.acting() && may)
         {
             if (DENOUNCE.equals(c.action()))
             {
                 asking = true;
+            }
+            else if (ABSORB.equals(c.action()) && sovereign(own, c.uuid()))
+            {
+                absorbAsking = true;
+            }
+            else if (ABSORB_CONFIRM.equals(c.action()) && sovereign(own, c.uuid()) && absorbing())
+            {
+                // Part 3d (design 8.15): the Sovereign absorbs the allied AI faction for good.
+                final String refused = Confederation.check(state, c.service().content(), own, other, day);
+                if (refused == null)
+                {
+                    final int moved = Confederation.merge(state, own, other, day, com.aexm.colonynations.overhaul.server.DiplomacyService.ledgerCap());
+                    com.aexm.colonynations.overhaul.server.DiplomacyService.postMerged(c.service());
+                    c.service().markDirty();
+                    out.add(LedgerBlock.styled(Component.translatable(KEY + "absorbed", other.name, String.valueOf(moved)), LedgerBlock.GOOD));
+                    out.add(LedgerBlock.link(Component.translatable(KEY + "back"), link(own.id)));
+                    return new PageSnapshot(title, out, Component.translatable(KEY + "absorbed", other.name, String.valueOf(moved)));
+                }
+                status = Component.translatable(refused);
             }
             else if (CONFIRM.equals(c.action()))
             {
@@ -198,6 +221,7 @@ public final class LeaderPage
         friendship(c, out, state, own, other, day);
         alliance(out, state, own, other, day, may);
         pacts(out, state, own, other, day, may);
+        absorb(c, out, state, own, other, day, absorbAsking);
         denouncements(out, state, own, other, day);
         promises(c, out, state, own, other, day, may);
         if (may)
@@ -651,6 +675,68 @@ public final class LeaderPage
                     HELP_CAPITAL + w.id, Component.translatable(KEY + "help_ask")));
             }
         }
+    }
+
+    private static boolean absorbing()
+    {
+        return Confederation.settings.enabled() && Confederation.settings.player();
+    }
+
+    /** Only the Sovereign absorbs a faction (it cannot be undone). */
+    private static boolean sovereign(final Nation own, final String uuid)
+    {
+        if (own == null || uuid == null || own.isAi())
+        {
+            return false;
+        }
+        final com.aexm.colonynations.faction.FactionRank r = com.aexm.colonynations.faction.Factions.rankOf(own, uuid);
+        return r == com.aexm.colonynations.faction.FactionRank.SOVEREIGN || r == null && own.members.isEmpty() && uuid.equals(own.ownerUuid);
+    }
+
+    /**
+     * Part 3d (design 8.15): toward an AI faction the reader's faction is allied with (or lord of), whether it may be
+     * absorbed, and for the Sovereign the button, then a warning with the confirm button.
+     */
+    private static void absorb(final LedgerContext c, final List<LedgerBlock> out, final WorldState state, final Nation own, final Nation other,
+                               final long day, final boolean asking)
+    {
+        if (!absorbing() || own.isAi() || !other.isAi() || other.minor || !bonded(state, own.id, other.id, day))
+        {
+            return;
+        }
+        final String refused = Confederation.check(state, c.service().content(), own, other, day);
+        if (refused != null)
+        {
+            out.add(LedgerBlock.styled(Component.translatable(KEY + "absorb_no", other.name, Component.translatable(refused)), LedgerBlock.MUTED));
+            return;
+        }
+        final int towns = com.aexm.colonynations.faction.Factions.holdings(state, other).size();
+        if (!sovereign(own, c.uuid()))
+        {
+            out.add(LedgerBlock.styled(Component.translatable(KEY + "absorb_sovereign", other.name), LedgerBlock.MUTED));
+            return;
+        }
+        if (asking)
+        {
+            out.add(LedgerBlock.styled(Component.translatable(KEY + "absorb_warn", other.name, String.valueOf(towns)), LedgerBlock.WARN));
+            out.add(LedgerBlock.action(Component.translatable(KEY + "absorb_confirm", other.name), ABSORB_CONFIRM, Component.translatable(KEY + "absorb_confirm_button")));
+            return;
+        }
+        out.add(LedgerBlock.action(Component.translatable(KEY + "absorb_offer", other.name, String.valueOf(towns),
+            String.valueOf(Confederation.people(state, other))), ABSORB, Component.translatable(KEY + "absorb_button")));
+    }
+
+    /** A running alliance between the two, or a vassal treaty with {@code own} as lord. */
+    private static boolean bonded(final WorldState state, final String own, final String other, final long day)
+    {
+        for (final com.aexm.colonynations.diplomacy.Treaty t : com.aexm.colonynations.diplomacy.Treaties.between(state, own, other, day))
+        {
+            if ("alliance".equals(t.type) || "vassal_treaty".equals(t.type) && own.equals(t.lord))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static War war(final WorldState state, final String id)

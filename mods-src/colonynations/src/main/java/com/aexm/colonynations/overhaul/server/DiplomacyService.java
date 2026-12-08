@@ -69,7 +69,10 @@ public final class DiplomacyService
         com.aexm.colonynations.overhaul.diplomacy.Pacts.settings = testPacts != null ? testPacts : OverhaulConfig.pactSettings();
         com.aexm.colonynations.overhaul.diplomacy.Confederation.settings = testConfederation != null ? testConfederation
             : OverhaulConfig.confederationSettings();
+        com.aexm.colonynations.overhaul.diplomacy.Confederation.livePeople = x -> livePeople(svc, x);
         final WorldState state = svc.state();
+        // Part 3d: absorbed towns become the player's once they have a colony, whatever the switches say now.
+        settleAbsorbed(svc);
         if (!s.any() && !v.any() && !p.any() && !d.any() && !com.aexm.colonynations.overhaul.diplomacy.Alliances.settings.types()
             && !com.aexm.colonynations.overhaul.diplomacy.Pacts.settings.any()
             && !com.aexm.colonynations.overhaul.diplomacy.Confederation.settings.enabled())
@@ -128,7 +131,7 @@ public final class DiplomacyService
             {
                 try
                 {
-                    OrderService.handOver(svc, s, svc.state().nation(c.faction()));
+                    handOver(svc, s, svc.state().nation(c.faction()));
                 }
                 catch (final RuntimeException e)
                 {
@@ -137,6 +140,56 @@ public final class DiplomacyService
             }
         }
         svc.markDirty();
+    }
+
+    /** A real outpost goes through 05's hand-over (its hut cap too), any other colony as a Free City's. */
+    private static void handOver(final NationsService svc, final com.aexm.colonynations.settlement.Settlement s, final Nation to)
+    {
+        if (com.aexm.colonynations.outpost.Outposts.isOutpost(s))
+        {
+            com.aexm.colonynations.core.OutpostFates.handOver(svc, s, to);
+        }
+        else
+        {
+            OrderService.handOver(svc, s, to);
+        }
+    }
+
+    /**
+     * Part 3d (design 8.15): towns a player's faction absorbed while they had no colony become the player's once their
+     * colony stands ({@code Confederation.settle}); the colony goes to the faction's FakePlayer.
+     */
+    static void settleAbsorbed(final NationsService svc)
+    {
+        if (svc.state().overhaul.diplomacy.absorbed.isEmpty())
+        {
+            return;
+        }
+        for (final com.aexm.colonynations.settlement.Settlement s : com.aexm.colonynations.overhaul.diplomacy.Confederation.settle(svc.state()))
+        {
+            try
+            {
+                handOver(svc, s, svc.state().nation(s.nation));
+                ColonyNations.LOGGER.info("[colonynations] overhaul: absorbed town {} now has its colony; it is the player's", s.name);
+            }
+            catch (final RuntimeException e)
+            {
+                ColonyNations.LOGGER.error("[colonynations] overhaul: hand-over of absorbed town {} failed", s.name, e);
+            }
+        }
+        svc.markDirty();
+    }
+
+    /** People of a player's real colony (free citizens), or -1 without one. */
+    private static int livePeople(final NationsService svc, final com.aexm.colonynations.settlement.Settlement s)
+    {
+        if (s.colonyId < 0 || s.state != com.aexm.colonynations.settlement.SettlementState.REAL)
+        {
+            return -1;
+        }
+        final com.minecolonies.api.colony.IColony colony = com.aexm.colonynations.core.RealColonies.colony(s);
+        return colony == null ? -1
+            : Math.max(0, colony.getCitizenManager().getCurrentCitizenCount() - com.aexm.colonynations.war.CaptiveCitizens.count(svc.state(), s.id));
     }
 
     /** Runs overhaul day {@code day} now (the daily path; also the command and GameTests). */
@@ -303,6 +356,7 @@ public final class DiplomacyService
         testConfederation = null;
         com.aexm.colonynations.overhaul.diplomacy.Confederation.settings = com.aexm.colonynations.overhaul.diplomacy.Confederation.Settings.off();
         com.aexm.colonynations.overhaul.diplomacy.Confederation.drain();
+        com.aexm.colonynations.overhaul.diplomacy.Confederation.livePeople = null;
         com.aexm.colonynations.overhaul.diplomacy.Alliances.settings = com.aexm.colonynations.overhaul.diplomacy.Alliances.Settings.off();
         wasOn = false;
         last = null;

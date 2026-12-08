@@ -32,6 +32,11 @@ import java.util.Objects;
  * are not minor factions, within one culture group (Q-V7 default; the alternative rule is the same government), long
  * allies or lord and vassal, at peace, with the smaller one at most half the larger. AI factions decide every
  * {@value #CHECK_DAYS} days with chance {@link Settings#chance()}.
+ * <p>Part 3d (design 8.15, Scott's answer to Q-V8 on 2026-12-08): a player's faction may absorb a smaller allied AI
+ * faction when its Sovereign asks ({@link #check} with the player's faction as {@code larger}); the kin rule does not
+ * apply, the AI agrees whenever the other conditions hold, and its towns become the player's colonies: a real colony at
+ * once (the server hands it to the faction's FakePlayer), a town without a colony once it materializes
+ * ({@link #settle}). The AI never absorbs a player's faction.
  */
 public final class Confederation
 {
@@ -51,17 +56,25 @@ public final class Confederation
         }
     }
 
-    /** {@code overhaul.diplomacy.confederation}, its rule and the AI's chance a check. */
-    public record Settings(boolean enabled, Rule rule, double chance)
+    /**
+     * {@code overhaul.diplomacy.confederation}, its rule, the AI's chance a check, and whether a player's faction may
+     * absorb an AI faction ({@code confederationPlayer}, part 3d).
+     */
+    public record Settings(boolean enabled, Rule rule, double chance, boolean player)
     {
+        public Settings(final boolean enabled, final Rule rule, final double chance)
+        {
+            this(enabled, rule, chance, true);
+        }
+
         public static Settings off()
         {
-            return new Settings(false, Rule.CULTURE, 0);
+            return new Settings(false, Rule.CULTURE, 0, false);
         }
 
         public static Settings defaults()
         {
-            return new Settings(true, Rule.CULTURE, CHANCE);
+            return new Settings(true, Rule.CULTURE, CHANCE, true);
         }
     }
 
@@ -77,6 +90,11 @@ public final class Confederation
     public static final String LOG = KEY + "log.merged";
 
     private static final List<Factions.Change> PENDING = new ArrayList<>();
+    /**
+     * Server hook (null in pure tests): the people of a player's real colony, counted from the colony (a player's
+     * settlement record does not keep its population), or -1 when unknown (then the record's own number counts).
+     */
+    public static volatile java.util.function.ToIntFunction<Settlement> livePeople;
 
     private Confederation()
     {
@@ -88,9 +106,16 @@ public final class Confederation
         int sum = 0;
         for (final Settlement s : Factions.holdings(state, n))
         {
-            sum += Math.max(0, s.population);
+            sum += Math.max(0, count(s));
         }
         return sum;
+    }
+
+    private static int count(final Settlement s)
+    {
+        final java.util.function.ToIntFunction<Settlement> live = livePeople;
+        final int n = live != null && s.playerOwned ? live.applyAsInt(s) : -1;
+        return n >= 0 ? n : s.population;
     }
 
     /** The one that rules: more people, then more settlements, then the lower id. */
@@ -120,6 +145,8 @@ public final class Confederation
      * Null if {@code larger} and {@code smaller} may confederate today, else the refusal key: off, same, ended, player,
      * minor, kin, bond (no alliance or vassal treaty with the larger for {@value #BOND_DAYS} days), standing (Friendly or
      * better both ways), war (either at war), vassal (the smaller serves a third faction), size (more than half).
+     * With a player's faction as {@code larger} and an AI faction as {@code smaller} the player rules of part 3d apply
+     * ({@link #checkPlayer}); a player's faction is never the smaller one (player).
      */
     public static String check(final WorldState state, final Content content, final Nation larger, final Nation smaller, final long day)
     {
@@ -134,6 +161,10 @@ public final class Confederation
         if (larger.ended() || smaller.ended())
         {
             return KEY + "refuse.ended";
+        }
+        if (!larger.isAi() && smaller.isAi())
+        {
+            return checkPlayer(state, larger, smaller, day);
         }
         if (!larger.isAi() || !smaller.isAi())
         {
@@ -164,6 +195,44 @@ public final class Confederation
             return KEY + "refuse.vassal";
         }
         if (larger(state, larger, smaller) != larger || people(state, smaller) > MAX_SHARE * people(state, larger))
+        {
+            return KEY + "refuse.size";
+        }
+        return null;
+    }
+
+    /**
+     * Part 3d (D-V125): the player's faction {@code player} absorbing the AI faction {@code ai}. As between two AI
+     * factions, except: no kin rule (a player's faction has no culture of its own), only the AI's standing toward the
+     * player counts, and {@code confederationPlayer} must be on (else player_off).
+     */
+    static String checkPlayer(final WorldState state, final Nation player, final Nation ai, final long day)
+    {
+        if (!settings.player())
+        {
+            return KEY + "refuse.player_off";
+        }
+        if (ai.minor)
+        {
+            return KEY + "refuse.minor";
+        }
+        if (!bound(state, player.id, ai.id, day))
+        {
+            return KEY + "refuse.bond";
+        }
+        if (!friendly(state, ai.id, player.id, day))
+        {
+            return KEY + "refuse.player_standing";
+        }
+        if (Wars.atWar(state, player.id) || Wars.atWar(state, ai.id))
+        {
+            return KEY + "refuse.war";
+        }
+        if (servesOther(state, ai.id, player.id, day) || servesOther(state, player.id, null, day))
+        {
+            return KEY + "refuse.vassal";
+        }
+        if (people(state, ai) > MAX_SHARE * people(state, player))
         {
             return KEY + "refuse.size";
         }
@@ -211,11 +280,14 @@ public final class Confederation
      * Merges {@code smaller} into {@code larger} (call after {@link #check}): treaties between the two end; the smaller
      * one's treaties with third factions pass to the larger unless it already has that type with them (then they end);
      * settlements, captives and the treasury move; the smaller faction ends through {@link Factions#checkCapitals}.
-     * Faction changes wait in {@link #drain()}. Returns the number of settlements that moved.
+     * Faction changes wait in {@link #drain()}. Returns the number of settlements that moved. Into a player's faction
+     * (part 3d) each moved settlement becomes the player's ({@link #own}).
      */
     public static int merge(final WorldState state, final Nation larger, final Nation smaller, final long day, final int ledgerCap)
     {
         final List<Factions.Change> changes = new ArrayList<>();
+        // 08's capital record notes a merger, not a capture (Capitals thread, PR 172): before the settlements move.
+        com.aexm.colonynations.capital.Capitals.merged(state, smaller, larger, day);
         for (final Treaty t : state.treaties)
         {
             if (!Treaties.running(t, day) || !t.involves(smaller.id))
@@ -250,6 +322,10 @@ public final class Confederation
             if (s != null && s.state != SettlementState.RUIN)
             {
                 moved++;
+                if (!larger.isAi())
+                {
+                    own(state, s, larger);
+                }
             }
         }
         for (final CaptiveGroup g : state.captives)
@@ -274,6 +350,60 @@ public final class Confederation
             PENDING.addAll(changes);
         }
         return moved;
+    }
+
+    /**
+     * Part 3d (D-V126): a settlement that joined a player's faction becomes the player's. A real colony (and an outpost,
+     * as 05's {@code Fates.transfer} does) at once: {@code playerOwned}, owner the faction's Sovereign; the server hands
+     * the colony to the faction's FakePlayer. A town without a colony stays run by the AI town rules until it
+     * materializes (only an AI-run town materializes), waiting in {@code DiplomacyRecord.absorbed} for {@link #settle}.
+     */
+    static void own(final WorldState state, final Settlement s, final Nation player)
+    {
+        if (com.aexm.colonynations.outpost.Outposts.isOutpost(s) || s.state == SettlementState.REAL && s.colonyId >= 0)
+        {
+            s.playerOwned = true;
+            s.ownerUuid = player.ownerUuid;
+            return;
+        }
+        final List<String> waiting = state.overhaul.diplomacy.absorbed;
+        if (!waiting.contains(s.id))
+        {
+            waiting.add(s.id);
+        }
+    }
+
+    /**
+     * Part 3d: absorbed towns that now have a real colony become the player's (returned, for the server to hand the
+     * colony over); a town that was razed, left the player's faction, or is no longer a player's faction's leaves the
+     * list. Materializing towns wait.
+     */
+    public static List<Settlement> settle(final WorldState state)
+    {
+        final List<String> waiting = state.overhaul.diplomacy.absorbed;
+        if (waiting.isEmpty())
+        {
+            return List.of();
+        }
+        final List<Settlement> out = new ArrayList<>();
+        for (final java.util.Iterator<String> it = waiting.iterator(); it.hasNext(); )
+        {
+            final Settlement s = state.settlement(it.next());
+            final Nation n = s == null || s.nation == null ? null : state.nation(s.nation);
+            if (s == null || s.state == SettlementState.RUIN || n == null || n.isAi() || n.ended() || s.playerOwned)
+            {
+                it.remove();
+                continue;
+            }
+            if (s.state == SettlementState.REAL && s.colonyId >= 0)
+            {
+                s.playerOwned = true;
+                s.ownerUuid = n.ownerUuid;
+                out.add(s);
+                it.remove();
+            }
+        }
+        return out;
     }
 
     private static boolean hasType(final WorldState state, final String a, final String b, final String type, final long day)
