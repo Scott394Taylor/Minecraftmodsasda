@@ -1002,7 +1002,9 @@ check every addon still needs.
   alerts, "since you last looked" for the Chronicle (design 17). Merged as PR #149. Phase 4 part 3
   (0.124.0-ledger4c, provisional): up to 5 pinned trackers on the HUD (design 18); Phase 4 complete. Merged as PR #151.
   Phase 5 part 1 (0.126.0-ledger5a, provisional): XII. Codex, an article per government and per religious tradition with
-  its sources (design 19). Next: search and the A-Z index, Phase 6, in-game checks.
+  its sources (design 19). Merged as PR #153. Phase 5 part 2 (0.127.0-ledger5b, provisional): the Index chapter,
+  A-Z and search with a search box in the book, over what the reader knows (design 20). Next: Phase 5 part 3 (D-L41
+  marks), Phase 6, in-game checks.
 
 ## Colony Freight (`colonyfreight`)
 

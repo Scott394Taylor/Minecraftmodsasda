@@ -59,6 +59,8 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | D-L40 | HUD trackers: boxes on the right edge 52 GUI pixels from the top, hidden under F1 and F3, drawn on top of the chat and container screens where a click opens the page; scale, opacity, side and top offset are client options | Ours (Phase 4), from D-L5 | design 18 |
 | D-L41 | Per-chapter "since you last looked" marks, unread dots and cover status lines move to Phase 5 with the index (each needs a per-chapter change feed that the index builds anyway) | Ours (Phase 4) | design 18, roadmap |
 | D-L42 | Codex articles are assembled from the modules' own data and lang keys (governments, traditions), each ending with its Historical Basis anchor and institution source labels; an entry without an anchor is not shown, and `validate_data.py` checks the texts and anchors | Ours (Phase 5), Rule 1 | design 19 |
+| D-L43 | Search matches names as the world stores them and translated titles (chapters, Codex articles) by their id's words, because the server cannot translate; a reader in another language finds names but not those titles | Ours (Phase 5) | design 20 |
+| D-L44 | The index is built per request on the server from what the Faction panel shows the reader (a faction heard of by name only; its leader and settlements once met), not sent to the client and kept by difference off the main thread as the roadmap first said: nothing about an unknown faction can reach the client, and a small save needs no cache | Ours (Phase 5), from the discovery rule | design 20, roadmap |
 
 ## Risks (R-L)
 
@@ -87,6 +89,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | R-L21 | That the single-player server stops ticking while the game is paused is general knowledge, not read in Minecraft's code (`UNVERIFIED`); if it ticked, alert timers would run on during a pause | Low / low | The GameTest proves timers follow server ticks only; in-game check: pause for a minute and see the days left unchanged | 4 |
 | R-L22 | The toast is drawn with vanilla's `Toast` interface and the `toast/advancement` sprite as Patchouli 1.21.1 does; not seen in game. A long message shows only its first line | Low / low | In-game check: a war declared on you shows the toast; Settings turns it off; Today has the whole message | 4 |
 | R-L23 | The tracker layer and its clicks over the chat and inventory screens are unseen in game; the default spot may overlap another mod's HUD (Xaero's minimap can be moved there) | Medium / low | Client options move, shrink or fade it; in-game check: pin a decision, see it under the effect icons, F1 and F3 hide it, click it in the inventory | 4 |
+| R-L24 | The index is built on the server thread for each Index page and each search; on a world with many known factions and settlements it may cost more than the spec's budget | Low / low | Built only for an open Index page (rebuilt with it every 10 ticks, like any open page, R-L18); measured in Phase 6; a per-day cache can be added if it shows | 5 |
 
 ## Open questions for Scott (Q-L)
 
