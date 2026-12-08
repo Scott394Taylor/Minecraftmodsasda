@@ -36,6 +36,11 @@ class FoundingTest
         final Content c = TestContent.get();
         final WorldState state = new WorldState();
         final SitePlanner planner = new SitePlanner(99, SitePlanner.Settings.defaults());
+        // With the expansion border (15 chunks) planned sites, a region apart, never join; this test is about joining by
+        // joinDistance, so the border is off here (ExpansionBorderTest covers it).
+        com.aexm.colonynations.territory.ExpansionBorder.settings = com.aexm.colonynations.territory.ExpansionBorder.settings.withEnabled(false);
+        try
+        {
         int made = 0;
         for (int rx = -4; rx <= 4; rx++)
         {
@@ -60,6 +65,11 @@ class FoundingTest
             assertTrue(n.nameForm.startsWith("colonynations.nationform."));
             final Settlement cap = state.settlement(n.capital);
             assertEquals(n.id, cap.nation);
+        }
+        }
+        finally
+        {
+            com.aexm.colonynations.territory.ExpansionBorder.settings = com.aexm.colonynations.territory.ExpansionBorder.Settings.defaults();
         }
     }
     /** Spec 02 Phase 4 (design section 13.4): a faction bent on expansion takes in settlements from farther away. */

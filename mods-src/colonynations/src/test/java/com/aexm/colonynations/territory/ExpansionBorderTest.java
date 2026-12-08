@@ -73,6 +73,7 @@ class ExpansionBorderTest
     @Test
     void theWorkedExample()
     {
+        ExpansionBorder.settings = ExpansionBorder.Settings.defaults().withMaxChunks(0); // the x5 rule alone
         final WorldState st = new WorldState();
         final Nation n = faction(st, "f1", "valeborn");
         final Settlement cap = holding(st, n, "cap1", 0, 0, 10);
@@ -98,6 +99,7 @@ class ExpansionBorderTest
     @Test
     void theBorderGrowsWithEachNewSettlementAndOutpost()
     {
+        ExpansionBorder.settings = ExpansionBorder.Settings.defaults().withMaxChunks(0); // the x5 rule alone
         final WorldState st = new WorldState();
         final Nation n = faction(st, "f1", "valeborn");
         holding(st, n, "cap1", 0, 0, 10);
@@ -124,6 +126,7 @@ class ExpansionBorderTest
     @Test
     void otherDimensionsRuinsAndTheSwitch()
     {
+        ExpansionBorder.settings = ExpansionBorder.Settings.defaults().withMaxChunks(0); // the x5 rule alone
         final WorldState st = new WorldState();
         final Nation n = faction(st, "f1", "valeborn");
         holding(st, n, "cap1", 0, 0, 10);
@@ -138,13 +141,41 @@ class ExpansionBorderTest
         assertTrue(ExpansionBorder.allows(st, content(), n, DIM, 5500, 0, ExpansionBorder.Kind.SETTLEMENT), "off: no limit");
     }
 
+    /**
+     * Scott 05:40Z: "Reduce the settlement range to within 15 chunks ... so outpost stay further than settlement". The
+     * default caps the expansion border at 15 chunks (240 blocks), so the outpost border is 30 chunks (480 blocks).
+     */
+    @Test
+    void theDefaultCapsSettlementsAtFifteenChunksAndOutpostsAtThirty()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "f1", "valeborn");
+        final Settlement cap = holding(st, n, "cap1", 0, 0, 10);
+        final ExpansionBorder.Settings set = ExpansionBorder.settings;
+        assertEquals(15.0, set.maxChunks());
+        assertFalse(set.replacesOutpostDistance(), "spec 05's 30-chunk outpost limit stays");
+        assertEquals(240.0, ExpansionBorder.limitBlocks(content(), n, cap, ExpansionBorder.Kind.SETTLEMENT, set), 1e-9);
+        assertEquals(480.0, ExpansionBorder.limitBlocks(content(), n, cap, ExpansionBorder.Kind.OUTPOST, set), 1e-9);
+        assertTrue(ExpansionBorder.allows(st, content(), n, DIM, 240, 0, ExpansionBorder.Kind.SETTLEMENT));
+        assertFalse(ExpansionBorder.allows(st, content(), n, DIM, 241, 0, ExpansionBorder.Kind.SETTLEMENT));
+        assertTrue(ExpansionBorder.allows(st, content(), n, DIM, 0, 470, ExpansionBorder.Kind.OUTPOST));
+        // Each new holding adds its own 15-chunk circle: a town 200 blocks east lets the next one go to 440.
+        holding(st, n, "s2", 200, 0, 10);
+        assertTrue(ExpansionBorder.allows(st, content(), n, DIM, 440, 0, ExpansionBorder.Kind.SETTLEMENT));
+        // A holding whose x5 radius is below the cap keeps its own: x5 of a 1-chunk radius is 5 chunks.
+        final Settlement weak = holding(st, n, "o1", -1000, 0, 0);
+        weak.kind = Outposts.KIND;
+        final double r = TerritoryInputs.borderRadius(content(), n, weak, Influence.Params.defaults(), TerritoryInputs.DriveParams.defaults());
+        assertEquals(Math.min(15, 5 * r) * 16, ExpansionBorder.limitBlocks(content(), n, weak, ExpansionBorder.Kind.SETTLEMENT, set), 1e-9);
+    }
+
     /** AI founding: a world-gen site joins its culture's faction only inside that faction's expansion border. */
     @Test
     void aNewTownJoinsOnlyInsideTheBorder()
     {
         final Content c = content();
         final Founding.Settings settings = new Founding.Settings(1.0, 30000, 4, 0.30, 0.10, 3500);
-        for (final int x : new int[] {1100, 1300})
+        for (final int x : new int[] {230, 260})
         {
             final WorldState state = new WorldState();
             for (final String culture : c.cultures.keySet())
@@ -153,18 +184,18 @@ class ExpansionBorderTest
             }
             final Settlement s = Founding.found(state, c, new SitePlanner.Site(0, 0, x, 0, 4242L), DIM, 64, Set.of("c:is_plains"), settings);
             assertNotNull(s);
-            if (x == 1100)
+            if (x == 230)
             {
-                assertTrue(s.nation.startsWith("n_"), "1,100 blocks is inside 1,177.95: joins its culture's faction");
+                assertTrue(s.nation.startsWith("n_"), "230 blocks is inside 15 chunks (240): joins its culture's faction");
             }
             else
             {
-                assertFalse(s.nation.startsWith("n_"), "1,300 blocks is outside 1,177.95 (joinDistance 30,000 no longer counts): a new faction");
+                assertFalse(s.nation.startsWith("n_"), "260 blocks is outside 240 (joinDistance 30,000 no longer counts): a new faction");
             }
         }
     }
 
-    /** Outposts: the outpost border (2 x) refuses with BORDER and, by default, replaces maxDistanceChunks (30). */
+    /** Outposts: the outpost border (2 x) refuses with BORDER; spec 05's 30 chunks (maxDistanceChunks) still apply by default. */
     @Test
     void anOutpostOutsideTheOutpostBorderIsRefused()
     {
@@ -177,18 +208,26 @@ class ExpansionBorderTest
         cap.setStock(Resource.WOOD, 100);
         cap.setStock(Resource.STONE, 100);
         final Outposts.World open = new Outposts.World() { };
-        final double limit = ExpansionBorder.limitBlocks(content(), n, cap, ExpansionBorder.Kind.OUTPOST, ExpansionBorder.settings);
-        // 40 chunks (648 blocks) is past spec 05's 30 chunks but well inside the outpost border.
-        final Outposts.Check near = Outposts.check(st, content(), n, new Outposts.Site(DIM, 40 * 16 + 8, 64, 8), Outposts.settings, open, 0);
+        // Default: 20 chunks is inside both; 40 chunks is past the 30-chunk limit and the 30-chunk outpost border.
+        final Outposts.Check near = Outposts.check(st, content(), n, site(20), Outposts.settings, open, 0);
         assertFalse(near.failures().contains(Outposts.Failure.TOO_FAR), near.failures().toString());
         assertFalse(near.failures().contains(Outposts.Failure.BORDER), near.failures().toString());
-        final int beyond = (int) Math.ceil(limit) + 40;
-        final Outposts.Check far = Outposts.check(st, content(), n, new Outposts.Site(DIM, beyond, 64, 8), Outposts.settings, open, 0);
-        assertTrue(far.failures().contains(Outposts.Failure.BORDER), far.failures().toString());
-        // With the cap kept, 40 chunks is too far again.
-        ExpansionBorder.settings = ExpansionBorder.settings.withReplacesOutpostDistance(false);
-        final Outposts.Check capped = Outposts.check(st, content(), n, new Outposts.Site(DIM, 40 * 16 + 8, 64, 8), Outposts.settings, open, 0);
-        assertTrue(capped.failures().contains(Outposts.Failure.TOO_FAR), capped.failures().toString());
-        assertFalse(capped.failures().contains(Outposts.Failure.BORDER));
+        final Outposts.Check far = Outposts.check(st, content(), n, site(40), Outposts.settings, open, 0);
+        assertTrue(far.failures().containsAll(java.util.List.of(Outposts.Failure.TOO_FAR, Outposts.Failure.BORDER)), far.failures().toString());
+        // A smaller cap (10 chunks, outposts 20): 25 chunks is within the 30-chunk limit but outside the outpost border.
+        ExpansionBorder.settings = ExpansionBorder.settings.withMaxChunks(10);
+        final Outposts.Check border = Outposts.check(st, content(), n, site(25), Outposts.settings, open, 0);
+        assertTrue(border.failures().contains(Outposts.Failure.BORDER), border.failures().toString());
+        assertFalse(border.failures().contains(Outposts.Failure.TOO_FAR), border.failures().toString());
+        // Uncapped and replacing the limit: 40 chunks is inside the outpost border and no longer too far.
+        ExpansionBorder.settings = ExpansionBorder.Settings.defaults().withMaxChunks(0).withReplacesOutpostDistance(true);
+        final Outposts.Check wide = Outposts.check(st, content(), n, site(40), Outposts.settings, open, 0);
+        assertFalse(wide.failures().contains(Outposts.Failure.TOO_FAR), wide.failures().toString());
+        assertFalse(wide.failures().contains(Outposts.Failure.BORDER), wide.failures().toString());
+    }
+
+    private static Outposts.Site site(final int chunksEast)
+    {
+        return new Outposts.Site(DIM, chunksEast * 16 + 8, 64, 8);
     }
 }

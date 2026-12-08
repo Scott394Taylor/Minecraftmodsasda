@@ -15,8 +15,11 @@ import com.aexm.colonynations.settlement.SettlementState;
  * expansion border." And: "Every time a new settlement or outpost is settled, the expansion border increases with each
  * settlement's new borders."
  * <p>
+ * Later (05:40Z): "Reduce the settlement range to within 15 chunks ... so outpost stay further than settlement", with
+ * spec 05's 30-chunk outpost limit kept.
+ * <p>
  * Reading (ours, flagged in the doc): each standing holding H of the faction (settlement or outpost, same dimension)
- * draws a circle of radius {@code multiplier} (5) x its border radius r(H) around it, r(H) = the territory border radius
+ * draws a circle of radius min({@code multiplier} (5) x r(H), {@code maxChunks} (15)) chunks around it, r(H) = the territory border radius
  * {@link TerritoryInputs#borderRadius} in chunks (x 16 blocks). A new settlement must stand inside at least one such
  * circle; a new outpost inside at least one circle of {@code outpostMultiplier} (2) x that radius, so 10 x r(H). The
  * union of the circles grows as settlements and outposts are added and as they grow. A faction with no standing holding
@@ -26,25 +29,32 @@ public final class ExpansionBorder
 {
     /**
      * Config {@code factions.expansionBorder*}; the territory numbers come from config {@code territory}.
+     * {@code maxChunks}: the largest expansion border around one holding, in chunks (Scott 2026-12-08: "Reduce the
+     * settlement range to within 15 chunks ... so outpost stay further than settlement"); 0 = no cap.
      * {@code replacesOutpostDistance}: while on, the outpost border is the outpost's distance limit and
-     * {@code outposts.maxDistanceChunks} (spec 05's 30 chunks) is not applied.
+     * {@code outposts.maxDistanceChunks} (spec 05's 30 chunks) is not applied; off (Scott's choice) both apply.
      */
-    public record Settings(boolean enabled, double multiplier, double outpostMultiplier, boolean replacesOutpostDistance, Influence.Params params,
-                           TerritoryInputs.DriveParams drive)
+    public record Settings(boolean enabled, double multiplier, double outpostMultiplier, double maxChunks, boolean replacesOutpostDistance,
+                           Influence.Params params, TerritoryInputs.DriveParams drive)
     {
         public static Settings defaults()
         {
-            return new Settings(true, 5.0, 2.0, true, Influence.Params.defaults(), TerritoryInputs.DriveParams.defaults());
+            return new Settings(true, 5.0, 2.0, 15.0, false, Influence.Params.defaults(), TerritoryInputs.DriveParams.defaults());
         }
 
         public Settings withEnabled(final boolean on)
         {
-            return new Settings(on, multiplier, outpostMultiplier, replacesOutpostDistance, params, drive);
+            return new Settings(on, multiplier, outpostMultiplier, maxChunks, replacesOutpostDistance, params, drive);
+        }
+
+        public Settings withMaxChunks(final double max)
+        {
+            return new Settings(enabled, multiplier, outpostMultiplier, max, replacesOutpostDistance, params, drive);
         }
 
         public Settings withReplacesOutpostDistance(final boolean on)
         {
-            return new Settings(enabled, multiplier, outpostMultiplier, on, params, drive);
+            return new Settings(enabled, multiplier, outpostMultiplier, maxChunks, on, params, drive);
         }
     }
 
@@ -72,11 +82,18 @@ public final class ExpansionBorder
     {
     }
 
-    /** The circle's radius in blocks around one holding for a new settlement or outpost. */
+    /**
+     * The circle's radius in blocks around one holding: min(multiplier x border radius, maxChunks) x 16 for a new
+     * settlement, that times outpostMultiplier for a new outpost.
+     */
     public static double limitBlocks(final Content content, final Nation n, final Settlement h, final Kind kind, final Settings set)
     {
-        final double r = TerritoryInputs.borderRadius(content, n, h, set.params(), set.drive());
-        return r * 16.0 * set.multiplier() * (kind == Kind.OUTPOST ? set.outpostMultiplier() : 1.0);
+        double chunks = TerritoryInputs.borderRadius(content, n, h, set.params(), set.drive()) * set.multiplier();
+        if (set.maxChunks() > 0)
+        {
+            chunks = Math.min(chunks, set.maxChunks());
+        }
+        return chunks * 16.0 * (kind == Kind.OUTPOST ? set.outpostMultiplier() : 1.0);
     }
 
     /**

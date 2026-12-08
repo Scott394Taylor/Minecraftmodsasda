@@ -140,9 +140,6 @@ class OutpostsTest
         // The same 20 chunks with mountains (4.0) instead of forest: 12 + 2.5 + 20 + 3 + 2 = 39.5, refused.
         assertEquals(39.5, Outposts.pathCost(0, 0, 20, 0, (x, z) -> band(x, z, 4.0), 1.0), 1e-6);
 
-        // Spec 05's 30-chunk cap holds while the expansion border does not replace it (ExpansionBorderTest).
-        com.aexm.colonynations.territory.ExpansionBorder.settings =
-            com.aexm.colonynations.territory.ExpansionBorder.settings.withReplacesOutpostDistance(false);
         final WorldState st = new WorldState();
         final Nation n = faction(st, "f1", NationKind.AI);
         n.treasury.put(Treasury.CURRENCY, 500.0);

@@ -325,6 +325,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue EXPANSION_BORDER;
     public static final ModConfigSpec.DoubleValue EXPANSION_BORDER_MULTIPLIER;
     public static final ModConfigSpec.DoubleValue OUTPOST_BORDER_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue EXPANSION_BORDER_MAX_CHUNKS;
     public static final ModConfigSpec.BooleanValue OUTPOST_BORDER_REPLACES_DISTANCE;
     public static final ModConfigSpec.BooleanValue SYNC_COLONY_RANKS;
     public static final ModConfigSpec.IntValue LEAVE_COOLDOWN_DAYS;
@@ -647,13 +648,18 @@ public final class NationsConfig
                 "expansionBorderMultiplier x the border radius of one of its settlements or outposts in that dimension, and found an",
                 "outpost only within outpostBorderMultiplier times that. The first settlement is free. Applies to AI factions (joining",
                 "a new town) and players (placing a Town Hall, founding an outpost). Off: no such limit.").define("expansionBorder", true);
-        EXPANSION_BORDER_MULTIPLIER = b.comment("A new settlement must lie within this many times a holding's border radius (territory radius).")
+        EXPANSION_BORDER_MULTIPLIER = b.comment("A new settlement must lie within this many times a holding's border radius (territory radius),",
+                "at most expansionBorderMaxChunks.")
             .defineInRange("expansionBorderMultiplier", 5.0, 1.0, 100.0);
+        EXPANSION_BORDER_MAX_CHUNKS = b.comment("Largest expansion border around one holding, in chunks (Scott: settlements within 15 chunks, so",
+                "outposts, at twice that, reach further). 0 = no cap: only the multiplier counts.")
+            .defineInRange("expansionBorderMaxChunks", 15.0, 0.0, 256.0);
         OUTPOST_BORDER_MULTIPLIER = b.comment("A new outpost may lie this many times further out than a new settlement (2 = twice the expansion border).")
             .defineInRange("outpostBorderMultiplier", 2.0, 1.0, 20.0);
         OUTPOST_BORDER_REPLACES_DISTANCE = b.comment("While the expansion border is on, the outpost border replaces outposts.maxDistanceChunks as the outpost's",
-                "distance limit. Off: an outpost must meet both (maxDistanceChunks from a settlement and inside the outpost border).")
-            .define("outpostBorderReplacesMaxDistance", true);
+                "distance limit. Off (Scott's choice, the default): an outpost must meet both (maxDistanceChunks from a settlement and",
+                "inside the outpost border).")
+            .define("outpostBorderReplacesMaxDistance", false);
 
         b.push("network");
         NETWORK = b.comment("The faction network (spec 02 Phase 3, docs/factions/design.md section 12): connectivity of each settlement to",
@@ -1245,7 +1251,7 @@ public final class NationsConfig
             return com.aexm.colonynations.territory.ExpansionBorder.Settings.defaults();
         }
         return new com.aexm.colonynations.territory.ExpansionBorder.Settings(factions() && EXPANSION_BORDER.get(), EXPANSION_BORDER_MULTIPLIER.get(),
-            OUTPOST_BORDER_MULTIPLIER.get(), OUTPOST_BORDER_REPLACES_DISTANCE.get(), territoryParams(), driveParams());
+            OUTPOST_BORDER_MULTIPLIER.get(), EXPANSION_BORDER_MAX_CHUNKS.get(), OUTPOST_BORDER_REPLACES_DISTANCE.get(), territoryParams(), driveParams());
     }
 
     /** Territory Phase 5 drive modifiers ({@code territory.drive}); the defaults while the config is not loaded. */
