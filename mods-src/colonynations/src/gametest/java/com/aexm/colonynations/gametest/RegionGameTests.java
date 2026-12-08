@@ -101,6 +101,24 @@ public final class RegionGameTests
         }
     }
 
+    /**
+     * The GameTest server runs ticks back to back (6,000 ticks took under 2 s in CI run 48031073407), while these tests
+     * wait for region threads that take seconds of wall time. As CapitalGenGameTests does, a test sleeps 25 ms a tick while
+     * it waits, so its tick limits are wall-time limits: 12,000 ticks are about 5 minutes. The sleep is outside the
+     * module's measured tick work.
+     */
+    static void pace()
+    {
+        try
+        {
+            Thread.sleep(25);
+        }
+        catch (final InterruptedException e)
+        {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     static void note(final String line)
     {
         ColonyNations.LOGGER.info("[colonynations-test] regions: {}", line);
@@ -305,6 +323,10 @@ public final class RegionGameTests
             {
                 ticks++;
                 step(NationsService.of(level.getServer()));
+                if (stage != Stage.DONE && stage != Stage.FAILED)
+                {
+                    pace();
+                }
             }
             catch (final RuntimeException e)
             {
@@ -462,7 +484,7 @@ public final class RegionGameTests
         }
     }
 
-    @GameTest(template = "empty", timeoutTicks = 6000, batch = "colonynations_regions")
+    @GameTest(template = "empty", timeoutTicks = 12000, batch = "colonynations_regions")
     public static void regionGenerationIsDeterministicAndLoadsNoChunks(final GameTestHelper helper)
     {
         final Orders sc = new Orders(helper.getLevel());
@@ -507,7 +529,7 @@ public final class RegionGameTests
                 default -> {
                 }
             }
-            check(ticks < 5800, "still at stage " + stage + " after " + ticks + " ticks");
+            check(ticks < 11800, "still at stage " + stage + " after " + ticks + " ticks");
         }
 
         private void setup(final NationsService svc)
@@ -698,7 +720,7 @@ public final class RegionGameTests
         }
     }
 
-    @GameTest(template = "empty", timeoutTicks = 6000, batch = "colonynations_regions_server")
+    @GameTest(template = "empty", timeoutTicks = 12000, batch = "colonynations_regions_server")
     public static void regionGenerationRunsOffTheMainThreadAndIsIdenticalAcrossReloads(final GameTestHelper helper)
     {
         final Server sc = new Server(helper.getLevel());
