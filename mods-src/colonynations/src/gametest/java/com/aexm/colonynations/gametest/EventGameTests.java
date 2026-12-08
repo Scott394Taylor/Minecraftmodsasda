@@ -435,6 +435,14 @@ public final class EventGameTests
             final Content content = svc.content();
             final ResourceLocation dim = level.dimension().location();
             int founded = 0;
+            // The soak's day-cost limits were measured on the world joinDistance makes (45 factions for 57 towns). With the
+            // expansion border (docs/territory/expansion-border.md) these sites, a grid step apart, would nearly all found
+            // their own faction (61), a different and costlier world: measured in risk R-T29. The border is off for this
+            // synchronous founding loop only (the server sets it again from config on the next tick).
+            final com.aexm.colonynations.territory.ExpansionBorder.Settings border = com.aexm.colonynations.territory.ExpansionBorder.settings;
+            com.aexm.colonynations.territory.ExpansionBorder.settings = border.withEnabled(false);
+            try
+            {
             for (int i = 0; i < SOAK_GRID; i++)
             {
                 for (int j = 0; j < SOAK_GRID; j++)
@@ -449,6 +457,11 @@ public final class EventGameTests
                         founded++;
                     }
                 }
+            }
+            }
+            finally
+            {
+                com.aexm.colonynations.territory.ExpansionBorder.settings = border;
             }
             soakSettlements = (int) state.settlements.values().stream().filter(s -> !s.playerOwned).count();
             check(founded >= 30, "only " + founded + " of " + SOAK_GRID * SOAK_GRID + " soak sites found a settlement");

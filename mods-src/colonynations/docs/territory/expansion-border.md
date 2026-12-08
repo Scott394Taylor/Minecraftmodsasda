@@ -95,8 +95,10 @@ The territory numbers (`territory.lambda`, `minInfluence`, `maxRadius`, tier bas
   still grows with each new holding, by 15 chunks around it.
 - **D-T19 The faction soak (`FactionSoakTest`) runs with the border off** (soak choice): its baselines were measured with
   `joinDistance`. So does `FoundingTest#foundingMakesNationsWithTwoCompatiblePersonalities` (it needs joins);
-  `CapitalsTest#foundingKeepsTheCapitalTheLargestSettlement` now places its joining site 200 blocks away (was 600). The
-  outpost soaks run with the border on.
+  `CapitalsTest#foundingKeepsTheCapitalTheLargestSettlement` now places its joining site 200 blocks away (was 600), and
+  the GameTest `CapitalGameTests#theCapitalIsTheLargestSettlementAtFounding` its joiners at most 175 blocks away (were
+  600 to 3,000). The events GameTest soak founds its 57 towns with the border off (R-T29). The outpost soaks run with
+  the border on.
 
 ## 5. Risks
 
@@ -106,6 +108,10 @@ The territory numbers (`territory.lambda`, `minInfluence`, `maxRadius`, tier bas
   border they almost never join an existing faction: nearly every AI town founds its own faction, and AI factions grow
   only through outposts they later charter, and war. Before, a town joined within 3,000 x reach blocks with chance
   `joinChance` (0.35). Unmeasured in a soak; levers `expansionBorderMaxChunks` and `expansionBorderMultiplier`.
+- **R-T29** More factions cost more per day. In the events GameTest soak (57 AI towns, 100 days) the border made 61
+  factions instead of 45; the mean day went from 15.47 to 18.55 ms and the worst from 54.80 to 102.39 ms on CI (two
+  runs on different runners: main 47998068913, PR 126 47999002092). That soak now founds its towns with the border off
+  so it keeps measuring the world it was built for (D-T19).
 - **R-T28** That `PlayerInteractEvent.RightClickBlock` and `EntityPlaceEvent` are the only Town Hall placement paths is
   read from MineColonies' `EventHandler` and `SurvivalHandler` at tag v1.21.1-1.1.1420; another mod's placer could
   bypass the guard. Founding itself (`CreateColonyMessage`) has no event to refuse it.
