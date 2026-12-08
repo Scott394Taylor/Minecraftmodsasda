@@ -544,7 +544,7 @@ INSTITUTION_STATUS = {
     "holy_lordship": {"divine_kingship": M, "council_rule": M, "monument_records": M, "subordinate_lords": M},
     "ecclesiastical_principality": {"chapter_election": M, "tithes": M, "lay_advocate": "office",
                                     "church_estates": M, "almonry": M},
-    "mining_free_town": {"mining_freedom": M, "mint": ("waits", "06"), "mine_wages": ("waits", "06"),
+    "mining_free_town": {"mining_freedom": M, "mint": M, "mine_wages": M,
                          "mining_court": M, "ore_depletion": M},
     "military_order_state": {"chapter_election": M, "recruitment": M, "officer_seats": "office",
                              "conquest_conversion": M, "commanderies": M},

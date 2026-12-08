@@ -31,6 +31,15 @@ public final class PriceRulesDef
     /** Sharing (design 10.4): a giver above PP shareAbove gives shareRate x min(surplus, shortfall). */
     public double shareRate = 0.5;
     public double shareAbove = 1.2;
+    /** Taxes and wages (design 11.1, 11.2; Phase 4a): coin tax rate on a town's output value, coin wage per person a day. */
+    public double taxCoin = 0.10;
+    public double wagePerWorker = 0.05;
+    /** {@code mine_wages}: Stability lost on a day with unpaid wages. */
+    public double unpaidWagesStability = 2;
+    /** The Mint (design 6): emeralds per ore unit, the daily cap, and the days of ore need kept back. */
+    public double mintPerOreUnit = 0.25;
+    public double mintCap = 2;
+    public int mintBufferDays = 7;
 
     public void repair()
     {
@@ -44,6 +53,12 @@ public final class PriceRulesDef
         moraleWeight = Math.max(0, moraleWeight);
         shareRate = clamp(shareRate, 0, 1);
         shareAbove = Math.max(1, shareAbove);
+        taxCoin = clamp(taxCoin, 0, 1);
+        wagePerWorker = Math.max(0, wagePerWorker);
+        unpaidWagesStability = Math.max(0, unpaidWagesStability);
+        mintPerOreUnit = Math.max(0.01, mintPerOreUnit);
+        mintCap = Math.max(0, mintCap);
+        mintBufferDays = Math.max(0, mintBufferDays);
     }
 
     private static double clamp(final double v, final double lo, final double hi)

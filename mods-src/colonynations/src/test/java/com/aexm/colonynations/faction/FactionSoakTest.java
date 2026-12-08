@@ -297,6 +297,8 @@ class FactionSoakTest
             cache.put(cx, cz, rules.classify(Set.of("c:is_plains"), h, h), h, false);
             return true;
         };
+        // Emerald Economy Phase 4a part 1: what taxes, wages and the Mint moved over the run.
+        final Map<String, Double> econ = new TreeMap<>();
         long first = 0;
         long worst = 0;
         long total = 0;
@@ -311,6 +313,24 @@ class FactionSoakTest
             // prices and its household's purchasing power (the morale term WorldSim adds).
             com.aexm.colonynations.economy.mode.ExchangeModes.dawn(state, content, day);
             com.aexm.colonynations.economy.market.MarketDay.dawn(state, content, day);
+            // Phase 4a part 1: coin taxes, wages and the Mint, as in EconomyService#onNewDay.
+            for (final com.aexm.colonynations.economy.tax.Taxes.Day td : com.aexm.colonynations.economy.tax.Taxes.dawn(state, content, day))
+            {
+                econ.merge("taxed", td.taxed(), Double::sum);
+                econ.merge("wages due", td.wagesDue(), Double::sum);
+                econ.merge("wages paid", td.wagesPaid(), Double::sum);
+                econ.merge("minted", td.minted(), Double::sum);
+            }
+            if (day == 1 || day == days)
+            {
+                econ.put("supply day " + day, com.aexm.colonynations.economy.treasury.MoneySupply.total(state));
+                double treasuries = 0;
+                for (final Nation n : factions)
+                {
+                    treasuries += n.treasury.getOrDefault(com.aexm.colonynations.economy.treasury.MoneyLedger.CURRENCY, 0.0);
+                }
+                econ.put("treasuries day " + day, treasuries);
+            }
             // Goals first (FactionService#runGoals at dawn), so day 1 already has them.
             for (final Nation n : factions)
             {
@@ -566,6 +586,11 @@ class FactionSoakTest
             }
             total += dt;
         }
+        econ.put("bankrupt factions at the end", (double) factions.stream()
+            .filter(n -> state.economy != null && state.economy.lastBankruptDay.getOrDefault(n.id, -1L) == days).count());
+        econ.replaceAll((k, v) -> Math.round(v * 100) / 100.0);
+        System.out.printf("[econ-soak] seed %d, %d days (events %s, wars %s, territory %s, power %s): %s%n", seed, days, events, forcedWars, territory,
+            power, econ);
         int conflicts = 0;
         int hostile = 0;
         for (final Relation r : state.relations.values())
