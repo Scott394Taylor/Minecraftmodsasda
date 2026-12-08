@@ -25,4 +25,9 @@ paths:
 - On the PC: 0.0.1-design installed 2026-12-05 (jar from run 47508542570 on be9a265, backup
   `colonyminds-install-20261205-0320`). Not tested in game. That build predates PR #10's change on `main` that turns
   the relationship graph off when Colony Relations is loaded, so rebuild from `main` before playing with both.
+- 2026-12-08, PR #161 (0.0.2-design): single-player audit applied (Scott: "Yes, apply them"). Day rule = `core/GameDays`,
+  `floor(dayTime / 24000)` of the overworld clock (a slept night is a day); durations stay in game ticks. Autonomous
+  upgrade requester = owner, else MANAGE_HUTS player, else single-player host (never a presence gate). The Realm
+  Ledger's World Settings page does NOT list Colony Minds' config (Q11). Install goes to MineColonies Addons Test
+  only, with the Ledger thread's install.
 - Next: Phase 1 "MVP: safer citizens" (`docs/08-roadmap.md`), only after Scott says go (Q10: design only until then).
