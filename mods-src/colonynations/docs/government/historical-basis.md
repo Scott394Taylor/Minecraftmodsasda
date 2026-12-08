@@ -1471,3 +1471,12 @@ documented loss of it, the six capital huts, the unlock table as corrected in Ph
 shock bands (21.14). The capitals datapack will cite `basis-capitals C<n>` or `basis-<gov> S<n>`. Working notes there
 also flag a correction to this file for a later edit: the article linked as Holy Lordship S3 is C. D. Cheek's (2003),
 not Fash et al.'s (`notes/capitals/history-japan-americas.md`, "Corrections to the Historical Basis sources").
+
+<a id="basis-overhaul"></a>
+## 22. Settlement and Diplomacy Overhaul: governors, decrees, capture, casus belli, minor factions (spec 10)
+
+Spec 10 asks Rule 1 questions for governors, Provincial Decrees, casus belli, minor factions and what follows a capture,
+for all 13 governments. Section 22 is kept in its own file because of its length (sources V1-V89, opened and read on
+2026-12-08): [`../overhaul/historical-basis.md`](../overhaul/historical-basis.md). The overhaul datapack will cite
+`basis-overhaul V<n>` or the sections here. Its section 22.6 flags a correction to this file for a later edit: Sapa
+S2 names the inspector "tokoyrikoq", but V29 gives toqrikoq as the provincial governor, separate from the inspector.

@@ -1,0 +1,1044 @@
+# Settlement and Diplomacy Overhaul (spec 10): design
+
+Spec: `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, under `00_Shared_Project_Rules.md` (Rule 1
+outranks everything). Phase 0, 2026-12-08: this is the plan, not yet code. Numbers marked "starting value" are this
+project's own tuning (Rule 11: nothing here copies a number from either series the spec names) and every one is a
+config key. Decisions are numbered D-V, risks R-V, questions for Scott Q-V ([risks-and-questions.md](risks-and-questions.md)).
+Facts with `MC:`, `CN:` and `NF` citations are in [ground-truth.md](ground-truth.md); historical claims in
+[historical-basis.md](historical-basis.md) (Historical Basis section 22).
+
+Contents: 0 scope and names; 1 regions and provinces; 2 culture borders and buying chunks; 3 settlement tiers and caps;
+4 Allegiance; 5 Public Order; 6 governors; 7 Provincial Decrees; 8 diplomacy; 9 minor factions and envoys; 10 Coalition
+Crises and the Grand Council; 11 sieges; 12 capture choices; 13 time, pacing and performance; 14 data, saves, network,
+API; 15 migration from the territory model; 16 pages in the Realm Ledger; 17 how Scott's 2026-12-08 chat rules fit.
+
+---
+
+## 0. Scope, precedence and names
+
+- **What it is.** A toggleable module inside Colony Nations, Java package `com.aexm.colonynations.overhaul` with the
+  subpackages the spec lists (`api`, `region`, `border`, `tier`, `allegiance`, `order`, `decree`, `diplomacy`, `siege`,
+  `capture`, `ui`, `net`, `data`, `config`, `command`). Pure rules (no Minecraft types) sit in those packages and are
+  unit tested; the server glue sits in `core/` next to the other modules' services (`core/OverhaulService` and friends),
+  as every faction module does.
+- **Precedence (spec "Precedence between prompts").** Spec 10 replaces 03's continuous influence ownership with regions
+  and culture borders, keeps 03's terrain costs, Xaero rendering and adjacency, adds site tiers to 02 and 05, and widens
+  the Factions core and 01 diplomacy and war. 08 keeps every capital rule; 09 owns every faction-wide screen.
+- **Scott's chat rules of 2026-12-08** (expansion border, founding sites, near-spawn town, AI capital setup) stay in
+  force. Where spec 10 disagreed, Scott chose on 2026-12-08 at 08:40Z (section 17): regions replace the expansion
+  border while `regions` is on (D-V17), and a faction's first settlement stays its capital (D-V18).
+- **Words that already mean something in the code** (ground truth section 10):
+  - "region" = spec 10's region (a slice of the world with one settlement site). The code's 32 x 32-chunk storage
+    blocks (`territory/Grid`) are called *storage blocks* in docs, and SitePlanner's 1,500-block squares *planning
+    squares*. Saved keys (`plannedRegions`) keep their names; no rename (Rule 6).
+  - "grievance" = spec 10's decaying score (section 8.4). Today's `war/Grievance` record is a held casus belli and keeps
+    its class name; docs call it a *casus belli claim*.
+  - "envoy" (spec 10) = an influence token placed with a minor faction, class `overhaul.diplomacy.EnvoyToken`. The
+    existing `diplomacy/Envoy` courier is unchanged.
+  - The Diplomatic Ledger (`diplomacy/Ledger`, an event log) is unrelated to the Realm Ledger (spec 09).
+- **Single player** (spec "Target environment"): one human faction, Scott's; every other faction is AI. No
+  player-versus-player rule, no multi-owner faction, no per-player permission logic is designed or tested. Code stays
+  side-safe (client classes only under `client/` and loaded through the client entry point, as today).
+- **Toggles (Rule 8).** Config section `overhaul` in `colonynations-server.toml`: `enabled` (master) and one switch per
+  system (`regions`, `cultureBorders`, `chunkPurchase`, `tiers`, `tierCaps`, `playerSettlementCaps`, `allegiance`,
+  `publicOrder`, `governors`, `decrees`, `visibility`, `agendas`, `grievances`, `promises`, `reliability`,
+  `newTreaties`, `minorFactions`, `crises`, `grandCouncil` (default false), `sieges`, `captureChoices`,
+  `razePlayerColonies` (default false), `aiPace` (`slow|normal|fast`, default `normal`)). A system that is off leaves
+  today's behaviour in place: with `regions` off, 03's influence model keeps running (D-V1: 03's code is kept as the
+  off path, not deleted).
+
+---
+
+## 1. Regions and provinces
+
+### 1.1 Generation: what is computed, and from what
+
+Generation reads only the chunk generator's planned terrain (`ChunkGenerator#getBaseHeight` with `WORLD_SURFACE_WG`
+and `OCEAN_FLOOR_WG`, and the noise biome through `TerrainProbe`), on the existing worker-thread pattern
+(`core/TerrainWorker`, `core/SiteScreenWorker`): no chunk is loaded or generated, results go to the server thread
+through a queue (ground truth items 1 and 9). Region generation has **its own estimate-only parcel cache**: the
+territory `TerrainCache` lets real chunk samples overwrite estimates (`TerrainCache.put`), so boundaries built from it
+would change between sessions (ground truth item 2). Generated regions are saved and never recomputed (item 2), so a
+pack update that changes world generation changes only regions generated after it.
+
+**Units.**
+- A *parcel* is `parcelChunks` x `parcelChunks` chunks (starting value 2, so 32 x 32 blocks). Terrain is estimated
+  once per parcel at its centre: surface height, ocean-floor height, biome, and the terrain rule of 03 (`TerrainRules`).
+- A *site cell* is `cellChunks` x `cellChunks` chunks (starting value 48, 768 blocks). Each cell holds at most one
+  region site. The spec's target region size, 32 to 64 chunks across, follows: one site per 48-chunk cell gives regions
+  about 48 chunks across, and the jitter below keeps neighbouring sites 16 to 80 chunks apart.
+- A *province cell* is 2 x 2 site cells (96 x 96 chunks).
+
+**Step 1: one site per cell, chosen by suitability.** For cell (i, j) the generator draws `siteCandidates` (6) points
+from `hash(seed, i, j, k)`, each at least `cellMargin` (8 chunks) inside the cell, and scores each candidate p from the
+parcels within 2 parcels of it (a 5 x 5 parcel window, 25 estimates, shared between candidates):
+
+    suit(p) = 0.35 x flat + 0.25 x water + 0.20 x biome + 0.20 x resources        (0..1; weights are data, region_gen/)
+    flat      = 1 - min(1, roughness / 8)          roughness = standard deviation of the 25 surface heights (blocks)
+    water     = 1.0 if a fresh-water parcel (river or lake rule, or surface above ocean floor in a non-ocean biome)
+                lies within 2 parcels; 0.5 if only sea coast; else 0
+    biome     = the habitability weight of p's biome tag (region_gen/biome_weights: plains 1.0, forest 0.8, ... )
+    resources = min(1, (farmland + timber + stone + ore + fish + emerald) / 3)   (each 0..1, from the parcel rules)
+
+A candidate standing on water, or with roughness above `levelledRoughness` (7.0, the founding limit of 0.100.0-sites,
+docs/17), scores 0. The best candidate becomes the cell's site; ties go to the lower hash. A cell whose candidates all
+score 0 (open sea, high mountains) has no site. Emerald ore reads the Economy module's existing richness rule for the
+biome (`Settlement.emeraldRichness`), so the two modules agree on where emeralds are.
+
+*Worked example.* Candidate A: roughness 2.4 blocks, a river 1 parcel away, plains, farmland 0.9 + timber 0.3 + stone
+0.2 = 1.4. flat = 1 - 2.4/8 = 0.70; water = 1.0; biome = 1.0; resources = min(1, 1.4/3) = 0.467.
+suit(A) = 0.35 x 0.70 + 0.25 x 1.0 + 0.20 x 1.0 + 0.20 x 0.467 = 0.245 + 0.250 + 0.200 + 0.093 = **0.788**.
+Candidate B: roughness 5.6, sea coast only, forest, timber 1.0 + stone 0.6 + ore 0.4 = 2.0: flat 0.30, water 0.5,
+biome 0.8, resources 0.667; suit(B) = 0.105 + 0.125 + 0.160 + 0.133 = **0.523**. A is the site.
+
+**Step 2: grow regions over the cost surface.** Each site runs a Dijkstra over parcels within `maxRegionChunks` (40
+chunks, Chebyshev) of itself, with step cost = 03's chunk cost for the parcel's rule and slope (`TerrainRules.cost`)
+x `parcelChunks` (x 1.414 on diagonals). A parcel belongs to the site with the lowest cost distance among the sites
+of the 5 x 5 cells around it; ties go to the lower site hash. Because a parcel's answer depends only on the estimates
+within those fixed windows, the result is the same whatever order the player explores in (spec: "deterministic from
+the world seed"). Boundaries fall where the cost fronts meet, which is on ridges, rivers and coasts, since crossing
+them costs more (03: river crossing and slope bands; ocean is the naval cost).
+
+*Worked example.* Parcel X lies 20 chunks east of site A over plain land (cost 1.0 a chunk: distance 20.0) and 14 chunks
+west of site B, but between X and B is a 3-chunk ridge (slope band cost 4.0): 11 x 1.0 + 3 x 4.0 = 23.0. X joins A
+although B is nearer: the boundary sits on the ridge.
+
+**Open ocean and islands.**
+- A parcel whose rule is ocean and that lies more than `coastReach` (3 chunks) from any land parcel belongs to no
+  region (spec 1.1). Rivers and lakes always belong to a region.
+- After step 2, each connected group of land parcels that reached its region only across water is checked: with at
+  least `islandMinParcels` (16 parcels = 64 chunks) it becomes its own region with a site at its best candidate; smaller
+  islets stay with the region that reached them. (Islands larger than one site cell keep the normal sites.)
+
+**Step 3: provinces.** The regions whose sites lie in the same province cell form one province: 1 to 4 regions. A
+province of 1 region merges into the land-adjacent province (sharing a region boundary) with the fewest regions, lowest
+cell index first, unless that would make 5; an island region with no land neighbour stays a province of 1 (spec 1.1:
+"an island becomes its own region or province"). The province capital site is its most suitable site (tie: lower
+hash); the others are minor settlement sites. A faction capital makes its own region its province's capital site wherever it stands (D-V18, section 17).
+
+*Worked example.* Province cell (1, 0) covers site cells (2, 0), (3, 0), (2, 1), (3, 1). Cell (3, 1) is open sea and has
+no site. The province has 3 regions with suitability 0.788, 0.612 and 0.540; the 0.788 site is the province capital
+site.
+
+**Names.** Each region and province takes a name from the neutral lists in `region_gen/names` by hash; when a faction
+founds the region's settlement, the region takes the settlement's name, which is already drawn from the owning
+culture's name list (`name_lists/`), and the province keeps its neutral name until its capital site is settled.
+
+**Region record.** Saved per dimension: id, site (x, z), name, resource profile (farmland, timber, stone, ore, fish,
+emerald: 0..1 each, the means over its parcels), climate (01's climate of the site's biome), province id, parcel set
+(as a run-length bitmap per storage block), whether it is an island, and its settlement id once settled.
+
+**Cost.** One parcel estimate is about one chunk estimate, measured at about 5.9 ms on the vanilla generator (territory
+design 11.4). A site cell is 24 x 24 = 576 parcels: about 3.4 s of worker time, once per cell per world, plus the
+25-estimate candidate windows of neighbouring cells. Generation runs ahead of the player in a ring of `planRadiusCells`
+(2) cells; regions not generated yet simply have no owner until they are (nothing waits on them). `parcelChunks` 4
+quarters the cost at coarser boundaries. The real pack's generator (Terralith and others) may be slower: R-V3.
+
+### 1.2 Ownership
+
+- A region is owned by the faction that owns its settlement (spec 1.2). A region with no settlement is neutral.
+- Founding anywhere in a neutral region makes that settlement the region's settlement and moves the region's site to
+  it (spec 1.2). The site move does not change the region's parcels.
+- **Where a faction may found (D-V17, Scott 2026-12-08).** A new settlement may stand in any neutral region that
+  shares a boundary with a region the faction holds, or that holds the faction's outpost; a faction's first
+  settlement may stand anywhere. This replaces the expansion border's 15-chunk settlement limit while `regions` is on.
+- One settlement per region: a second town in an owned region is refused for AI planning and for a player's new Town
+  Hall (the same guard as `core/ExpansionBorderGuard`, a new reason "region already settled"). Outposts do not count as
+  the region's settlement (section 3.2). Worlds that already have two settlements in one region keep both (section 15).
+- A province is owned by a faction only when it owns every region in it.
+
+### 1.3 Map display (extends 03)
+
+On Xaero's World Map and Minimap through the two existing highlighters (D-T1), drawn per chunk:
+- region boundaries: a thin edge in a neutral grey on chunks whose neighbour is another region;
+- province boundaries: the same edge in a stronger colour and alpha, on both sides of the line, so it reads thicker.
+  Xaero sets the line width itself (R-T12), so "thicker" is done with colour, alpha and doubling (R-V5);
+- ownership: 03's faction fill and outline, now from culture borders (section 2), plus a light 10% tint over the rest
+  of an owned region;
+- names and resource icons of explored, unclaimed regions: on the schematic territory map (F6) and in the Ledger.
+  Putting text or icons on Xaero's map needs a fourth Mixin (code survey 1.5), which Scott has not allowed (Q-V6;
+  default: no new Mixin).
+
+---
+
+## 2. Borders inside regions (culture)
+
+The region is political ownership; the culture border is the land the settlement actually holds: where trespass, entry
+toasts, adjacency, outposts' border checks and the economy's territory rules apply (today's `TerritoryMap`). The new
+border writer fills the same `TerritoryMap`, so every reader of `ownerAt` keeps working (code survey 1.2).
+
+### 2.1 Initial claim
+
+A new settlement claims the square ring of `initialRing` chunks around its Town Hall chunk (Chebyshev radius 4, 9 x 9
+chunks). MineColonies' own first claim is `initialColonySize`, default 4 (`MC:api/configuration/ServerConfiguration.java:171`),
+so the ring is never smaller: the code takes max(`initialRing`, the server's `initialColonySize`). Chunks of the ring
+owned by another faction, or outside the region, are replaced by the nearest neutral chunks inside the region (by
+distance to the Town Hall, then lower chunk key), so the count stays 81.
+
+Colony claims always sit inside borders: every chunk a colony claims (MineColonies grows claims as huts level) is forced
+into its settlement's border at each evaluation, as `OwnershipJob` forces claims today. A forced chunk outside the
+settlement's region is recorded as an *overflow chunk*; it is the only way a border leaves its region (D-V4). The
+founding guard keeps it rare: AI sites and a player's new Town Hall are refused when the 9 x 9 claim would overlap a
+foreign border, and AI sites are kept 5 chunks inside their region where the site allows it.
+
+### 2.2 Growth by culture
+
+**Culture per day** of settlement s (sources are data, `culture_sources/`; starting values):
+
+    C(s) = 1 (Town Hall)
+         + 1 x (sum of the levels of its religious buildings, 07)      + 3 on a festival day (07)
+         + 2 x (core buildings, 08)    + 2 more for a Monument (08 core building "monument")
+         + 1 x (luxury workshops, 08)                                  (which huts count: Phase 2, R-V8)
+         + 2 x max(0, (H - 5) / 5)      H = MineColonies happiness 0..10 (simulated towns: morale / 10)
+         + 3 if s is the faction capital (Palace or Court, 08)
+    then x 1.25 with a Culture governor (section 6)
+
+**Thresholds.** The settlement keeps culture points P. When P reaches the next threshold it acquires one chunk, P drops
+by the threshold, and the next threshold rises:
+
+    T(n) = base x (1 + n / scale)          n = chunks acquired by culture so far; base 2.0, scale 200
+    culture needed for n chunks = 2n + n(n - 1) / 200
+
+At most `maxChunksPerDay` (24) are acquired a day; extra points carry over.
+
+*Worked example.* A capital with a level-2 temple, a Monument and happiness 7.4: C = 1 + 2 + (2 + 2) + 0 + 2 x 0.48 + 3 =
+**10.96** a day. Over 30 days it earns 328.8: n chunks need 2n + n(n - 1)/200 <= 328.8. n = 129: 258 + 82.56 = 340.56,
+too much; n = 125: 250 + 77.5 = 327.5 <= 328.8. So **125 chunks** beyond the first 81 (an area about 14 chunks across).
+The 126th needs T(125) = 2 x (1 + 125/200) = 3.25 more points; 1.3 are carried.
+
+**Which chunk is next.** Among neutral chunks in the settlement's region that touch its border (4-neighbours), the
+highest score:
+
+    score(c) = 1.0 x R(c) - 0.6 x K(c) - 1.0 x d(c) / 16 + 0.8 x G(c)
+    R = resource value of c's terrain rule (0..1, region_gen/resources)
+    K = c's terrain cost / the highest land cost in terrain_costs (0..1)
+    d = straight distance from the Town Hall chunk, in chunks
+    G = concave fill = clamp((owned 8-neighbours - 3) / 5, 0, 1)
+    ties: lower chunk key
+
+*Worked example.* Chunk X: timber 0.6, cost 1.5 of 10 (K 0.15), 9 chunks out, 5 owned neighbours (G 0.4):
+0.6 - 0.09 - 0.5625 + 0.32 = **0.2675**. Chunk Y: farmland 0.2, cost 1.0 (K 0.10), 7 chunks out, 3 owned neighbours
+(G 0): 0.2 - 0.06 - 0.4375 + 0 = **-0.2975**. X is taken first although it is farther: it fills a gap and has timber.
+
+**Region limit.** Culture never acquires a chunk outside the settlement's region. Once no neutral chunk of the region
+touches the border (the region is full, or the rest is held by others), the day's culture becomes *surplus*: it adds to
+the settlement's cultural pressure (section 4.1) instead.
+
+### 2.3 Buying chunks
+
+The player and AI factions can buy a neutral chunk of their own region that touches the border, within `buyRadius` (6
+chunks, Chebyshev) of the Town Hall chunk; farther chunks come only from culture (spec 2.3):
+
+    price(c) = ceil(p0 x (1 + d / 4)^2 x (1 + N / 400))     p0 = 2 emeralds; d = Chebyshev distance (chunks); N = chunks owned
+
+*Worked example.* d = 5, N = 200: 2 x 2.25^2 x 1.5 = 15.19, so **16 emeralds**. d = 6, N = 500: 2 x 2.5^2 x 2.25 = 28.13,
+so **29**.
+
+Payment comes from the faction treasury of 06 (the player's Treasury for Scott; the AI treasury for AI factions) through
+the same debit the Economy module uses for other faction costs; which call, Phase 2 checks (R-V8). AI factions buy when
+a chunk's score is above 0.5 and the price is under 10% of their treasury. A bought chunk counts in N but not in n.
+
+---
+
+## 3. Settlement hierarchy
+
+### 3.1 Site tiers
+
+Today's tiers (Hamlet, Village, Town, City: `settlement/SettlementTier`) measure size and stay. Spec 10's tiers are a
+second field, `siteTier`, set from where the settlement stands (D-V6):
+
+| siteTier | When | Walls | Hut cap (starting) | Special |
+|---|---|---|---|---|
+| FACTION_CAPITAL | the faction's capital (08) | yes | none, plus 08's core buildings | leader, Palace, Envoy Hall (08's "Embassy"), Treasury |
+| PROVINCE_CAPITAL | stands in its province's capital region | yes | none | issues Provincial Decrees (section 7); seat of the province governor |
+| MINOR | stands in any other region | no (unlocked by the Public Works decree) | 15 huts | lower defence (guard huts count against the cap) |
+| OUTPOST | 05's outposts | yes (05's auto wall) | 3 huts (05) | provisional claim (3.2) |
+
+- Huts are counted as Outposts count them (`outpost/Outposts.counts`: not the Town Hall, a child building, a postbox or
+  a stash). Caps are data (`settlement_tiers/`).
+- **Enforcement** reuses Outposts' method (ground truth item 3): `PLACE_HUTS` switched off for every rank at the cap,
+  checked by MineColonies before any block changes by hand or build tool; a hut that still gets in is taken down one
+  tick after `BuildingAddedModEvent` and the item returned; simulated towns are capped in `BuildPlanner`. A colony owned
+  by Scott himself is only stopped by the one-tick undo (the Owner rank can switch `PLACE_HUTS` back on). A hut picked
+  up and placed again arrives at its old level without a work order (`MC:core/placementhandlers/main/SurvivalHandler.java:195-211`),
+  so the cap counts huts at `BuildingAddedModEvent`, not work orders.
+- **Fairness and the player** (spec open decision): caps apply to the player's settlements too, with world setting
+  `playerSettlementCaps` (default true) to lift them for the player. Scott's own colony is his faction's capital (his
+  first settlement) and has no cap; the cap reaches his later settlements (outposts, chartered or captured towns).
+- **Existing towns over the cap** are kept as they are (Rule 6): no hut is removed; new huts wait until the count is
+  under the cap.
+- **Walls.** AI province capitals get a wall from Outposts' wall code (05 wall styles per government) when they reach
+  Town size; the player's are optional, as all of Scott's building is.
+- **No upgrade between site tiers** (spec 3.1): the site decides. If the faction capital is lost, 08's transfer order
+  applies, preferring a held province capital (08 `Factions.nextCapital` gets that preference; Capitals thread asked
+  first, as agreed).
+
+### 3.2 Outposts
+
+- An outpost in a neutral region places a **provisional claim** on it (saved on the region: faction, outpost id, day).
+  Other factions see the region as claimed; an AI faction does not plan a town there, and a faction (Scott's included)
+  that founds a settlement there gives the claimant a grievance (section 8.4, "settled a claimed region"). The claim
+  becomes ownership when the claimant founds the region's settlement, and ends when the outpost is lost or abandoned.
+- An outpost in a foreign region projects cultural pressure (section 4.1, as a settlement of 10 people) and is a staging
+  point, as in 05.
+- Outposts keep every rule of 05, including its 30-chunk `outposts.maxDistanceChunks`. Scott's expansion border
+  applies only while `regions` is off (D-V17, section 17).
+
+---
+
+## 4. Allegiance (per settlement)
+
+### 4.1 The formula
+
+Range 0..100, starting at 70 for a new settlement (40 after a capture). Each day:
+
+    A* = clamp(50 + F_same + F_cap + F_gov + F_hap + F_gar + F_rel + F_conn - P_foreign - F_conq, 0, 100)
+    A  <- A + clamp(0.15 x (A* - A), -4, +4)
+
+| Term | Formula (starting values) | Range |
+|---|---|---|
+| F_same | 0.15 x sum over own settlements j within 64 chunks of pop_j / (1 + d_j / 16) | 0..20 |
+| F_cap | 15 x max(0, 1 - d_cap / 96) for the faction capital; 8 x max(0, 1 - d_pc / 64) for the province capital, if different | 0..23 |
+| F_gov | +10 with a governor over this settlement or its province | 0..10 |
+| F_hap | 2 x (H - 5), H = happiness 0..10 (MineColonies `IColony#getOverallHappiness()`, checked for NaN; simulated: morale / 10) | -10..+10 |
+| F_gar | min(10, 2 x guards) | 0..10 |
+| F_rel | 10 x (2 x share - 1), share = population share of the faction's state religion (07) | -10..+10 |
+| F_conn | 5 x C, C = network connectivity (02); -15 instead when cut off | -15..+5 |
+| P_foreign | 0.15 x sum over foreign settlements and outposts k within 64 chunks of pressure_k / (1 + d_k / 16) | 0..30 |
+| F_conq | 25 x (1 - days since capture / 30), 0 after 30 days | 0..25 |
+
+pressure_k = pop_k + 5 x surplus culture a day of k (section 2.2); an outpost counts as 10 people. Distances are straight
+lines in chunks between Town Halls. The faction capital itself skips F_same and F_cap and is floored at 30 (D-V8: a
+faction does not lose its seat to Allegiance; war takes capitals).
+
+*Worked example.* A minor settlement of 30 people. Own capital (80 people) 40 chunks away: 80 / 3.5 = 22.86; own village
+(20 people) 24 chunks away: 20 / 2.5 = 8.0; F_same = 0.15 x 30.86 = **4.63**. F_cap = 15 x (1 - 40/96) = **8.75** (the
+capital is also the province capital). No governor: **0**. Happiness 6.2: F_hap = **2.4**. 2 guards: **4**. 80% state
+religion: F_rel = 10 x 0.6 = **6**. Connectivity 0.7: **3.5**. A foreign city of 120 people 20 chunks away, no surplus:
+P_foreign = 0.15 x 120 / 2.25 = **8.0**. Not conquered: **0**.
+A* = 50 + 4.63 + 8.75 + 0 + 2.4 + 4 + 6 + 3.5 - 8.0 - 0 = **71.28**. From A = 55: A moves by min(4, 0.15 x 16.28 = 2.44) to **57.44**.
+
+### 4.2 Collapse: a Free City
+
+When A reaches 0 at the daily update, the settlement rebels and becomes a **Free City**, a minor faction (section 9):
+it leaves its faction with its region and borders, keeps its people, buildings and stock, takes a government drawn as
+for new minor factions (section 9.1) and starts at A = 60 toward itself. Its old faction gets a "lost to rebellion"
+casus belli (reconquest, section 8.4).
+
+- A Free City later joins the faction whose pressure on it is highest if that pressure is at least 1.5 x the next
+  faction's and above 10 for `freeCityJoinDays` (20) days in a row; or it can be taken by war.
+- **Scott's own colonies** (owned by Scott's player account) never become Free Cities by default, because the change
+  of owner would remove him from his colony entirely (ground truth item 5). At 0 they suffer the rebellion event of
+  section 5.2 instead. World setting `playerFreeCities` (default false) turns the real thing on for his other
+  settlements (those owned by his faction's FakePlayer). Q-V4.
+- A REAL AI colony that becomes a Free City changes owner with `IPermissions#setOwner` to the new minor faction's
+  FakePlayer, as `core/OutpostFates.handOver` does for outposts (ground truth item 5, GameTested for outposts).
+
+---
+
+## 5. Public Order (per province)
+
+### 5.1 The formula
+
+Each settlement s has an order value O(s), -100..+100; a province's Public Order is the population-weighted mean of its
+settlements' O (spec 4.2). A faction's settlements in a province it does not fully own still have O; the province page
+shows the owner's share. Each day:
+
+    O*(s) = clamp(Hap + Food + Tax + Gar + Dec + Conq + Capt + Rel, -100, 100)
+    O(s)  <- O(s) + clamp(0.2 x (O* - O), -10, +10)
+    PO(province) = sum(pop_s x O(s)) / sum(pop_s)
+
+| Term | Formula (starting values) | Range |
+|---|---|---|
+| Hap | 8 x (H - 5), H as in 4.1 | -40..+40 |
+| Food | -30 + 40 x f, f = min(1, food days / 10) for simulated towns (CN food stock / daily need); for a REAL colony f = min(1, mean citizen saturation / 10), 10 = MineColonies' `AVERAGE_SATURATION` (`MC:api/util/constant/CitizenConstants.java:46`) | -30..+10 |
+| Tax | -100 x tau_eff, 06's effective tax share of the day's output (economy design 11.1) | -50..0 |
+| Gar | min(20, 40 x guards / population) | 0..20 |
+| Dec | sum of active decrees' order effects (section 7) | -20..+30 |
+| Conq | -30 x (1 - days since capture / 30); loot -20 over 20 days; a raze within 64 chunks -10 over 20 days | -60..0 |
+| Capt | -80 x min(captive ratio, 0.375), 01's ratio (`GovState.captiveRatio`) | -30..0 |
+| Rel | -20 x minority share while 07 reports unrest in the town (`religion/Conquests` risings) | -20..0 |
+
+An AI faction's REAL colony is INACTIVE while no player is near, and its citizens' saturation then does not move
+(ground truth item 4); for those, Food reads the CN stock the town keeper feeds from (`core/TownKeeper`), as simulated
+towns do.
+
+*Worked example.* Province of two settlements. s1, 30 people: H 6.2 -> Hap 9.6; 12 days of food -> Food +10; tau_eff 0.12
+-> Tax -12; 2 guards -> Gar 40 x 2/30 = 2.67; Keep the Peace active -> Dec +20; Capt: ratio 0.1 -> -8; O*(s1) = 9.6 + 10
+- 12 + 2.67 + 20 - 8 = **22.27**. s2, 90 people, taken 10 days ago: H 4.0 -> -8; 3 days of food -> -30 + 12 = -18; tau_eff
+0.15 -> -15; 6 guards -> 2.67; decree +20; Conq -30 x (1 - 10/30) = -20; O*(s2) = -8 - 18 - 15 + 2.67 + 20 - 20 =
+**-38.33**. With each O at its target, PO = (30 x 22.27 + 90 x (-38.33)) / 120 = (668.1 - 3449.7) / 120 = **-23.18**.
+
+### 5.2 Effects
+
+- **Output** (simulated production, the economy's output and tax base) x m, m = 1 + min(0, PO) / 200: PO -23.18 gives
+  0.884; PO -100 gives 0.5. Positive PO gives nothing extra (it is the absence of trouble), except through decrees.
+- **Rebel bands** below -50: chance a day per province p = 0.5 x (-50 - PO) / 50, so 0.2 at -70 and 0.5 at -100. A band
+  is a MineColonies raid (`IRaiderManager#raiderEvent` with `forcedSpawn`) on a REAL colony of the province while a player
+  is in its claim and only while raiders cannot break blocks (MineColonies `raidersbreakblocks`/`raidersbreakdoors`
+  false, or `government.war.raidsMayBreakBlocks` on: the existing rule of `core/WarService.launchRaid`); otherwise it is
+  abstract: the town loses `Settlement.defense` 10% and 2% of its stock (ground truth item 7: AI colonies get no natural
+  raids, and an addon raid needs the player there).
+- **Rebellion** when PO reaches -100 (at most once per province per `rebellionCooldown` 20 days): the settlement with the
+  lowest Allegiance becomes a Free City (4.2); for Scott's own colony it is instead 3 days with no output and Allegiance
+  -20 (Q-V4).
+
+---
+
+## 6. Governors
+
+- **Who.** A council member (01's council seats) or a named citizen of the faction's towns is appointed to a province
+  (works in its province capital) or to one settlement. AI factions appoint the best-skilled free councillor on their
+  council day (`Ministries.councilDay`). One governor per province and one per settlement at most.
+- **Office name and the specialisations it may take come from the government** (Rule 1, Historical Basis 22.1). The
+  table there gives each government's documented office (for example the Ottoman sancakbeyi, the Teutonic Komtur, the
+  Egyptian nomarch, the English sheriff) and the two specialisations its documented powers support. Where the model had
+  no appointed governor (Clan Chiefdom's hereditary sub-kings, Athens' overseers in allied cities, Kutna Hora's royal
+  officials), the game still offers a governor under the documented nearest office and the codex labels it a departure.
+- **Specialisations** (game mechanics; starting values):
+
+| Specialisation | Effect in the governed province (half in a single governed settlement's province) |
+|---|---|
+| Economy | output x 1.10 |
+| Order | O* +15 |
+| Military | guard defence (`Settlement.defense`) x 1.20; siege surrender timer x 1.20 |
+| Faith | 07 devotion +5; culture from religious buildings x 1.5 |
+| Growth | simulated growth x 1.15 |
+| Culture | culture x 1.25 (2.2) |
+
+- **Every governor** also gives Allegiance +10 (4.1).
+- **Cost (Rule 9):** 1 emerald a day each (AI treasury, or the player's dues through 06), and the councillor's seat counts
+  as absent from its ministry (01's seat effectiveness drops to the vacant 0.5) while the councillor governs.
+
+---
+
+## 7. Provincial Decrees
+
+- **Unlock:** only while the faction owns every region of the province; issued from the province capital (D-V9: from the
+  Ledger's province page, which needs no visit, as the decrees are acts of government).
+- **Slots per province:** 1 + floor(Authority / 34): Authority 0-33 one slot, 34-67 two, 68-100 three (01's Authority).
+- **Issuing** costs `issueInfluence` (10) Influence; a decree runs until revoked; revoking is free but the same decree
+  cannot be issued again in that province for 10 days.
+- **Upkeep and drawback (Rule 9)** on every decree; the validator refuses a decree without both (Rule 9, `decree_checks`).
+
+**Shared pool** (game mechanics, no historical claim; data `decrees/`):
+
+| Decree | Benefit | Upkeep | Drawback |
+|---|---|---|---|
+| Tax Collection | coin tax of the province x 1.25 (06's tau_c) | none | Dec -10 |
+| Grain Distribution | +2 food days a day in each settlement, up to 10 | 1 emerald a day per 20 people | the province's food price x 1.1 (06) |
+| Keep the Peace | Dec +20 | 2 emeralds a day | output x 0.95 |
+| Muster | guard huts staff first; Gar counts guards x 1.5 | 2 emeralds a day | growth x 0.9 |
+| Encourage Faith | 07 devotion +5; culture +1 a day per settlement | 1 Influence every 5 days | Dec -5 in settlements where the state religion is a minority |
+| Public Works | construction speed x 1.2; unlocks walls for minor settlements | 3 emeralds a day | Tax income x 0.9 |
+
+**Government-specific decrees** (Rule 1: only the institution its model documents, with the documented cost; text in
+Historical Basis 22.2; a decree whose cost is `UNVERIFIED` gets a labeled game cost or is left out until sourced):
+
+| Government | Decrees (id: game effect; documented drawback) |
+|---|---|
+| Monarchy | `inquest_of_sheriffs`: Dec +15 for 30 days; the province's governor is dismissed. `afforestation`: timber output +20%; Allegiance -5 (forest grievances, Charter of the Forest). `scutage`: emeralds instead of a levy; Legitimacy -5 above a threshold without baronial consent |
+| Jarldom | `ship_levy`: coastal settlements give the province's defence a fleet (naval capacity, blockades, section 11) only in defence; food -1 day a week (ships, crews, provisions). `veitsla`: Legitimacy +; food stores drawn for the ruler's visit |
+| Shogunate | `temple_registers`: 07 devotion and order +; Allegiance -5 among minorities. `reserve_rice`: food floor; food sold -20%. `heavier_rice_levy`: tax x 1.3; rebellion chance x 2 (Shimabara) |
+| Pharaonic Throne | `seasonal_corvee` (the spec's "inundation corvée", corrected: probably after the harvest): construction x 1.3; growth x 0.9. `count_of_the_taxable`: tax x 1.2; Hap -1. `temple_immunity`: faith +; that temple's town pays no tax or corvée |
+| Sapa Empire | `open_the_storehouses` (corrected: crop-failure relief, not routine redistribution): food floor in a famine; storehouse stock drawn. `mita_turn`: construction x 1.3; workers fed from state stores. `mitma_resettlement`: Allegiance of a conquered town +10 over time; Hap -1 (already a 08 mechanic; the decree applies it to a province) |
+| Polis | `overseers_and_garrison`: Dec +15 in allied or subject towns; Allegiance -10 (renounced in 378/7 as unpopular). `cleruchy`: a settler group and naval base; Allegiance of locals -10. `athenian_standards`: trade +; penalties (codex) |
+| Merchant Republic | `harbour_works_tax`: port works; Dec -15 (the 1363 Candia revolt). `military_land_grants`: guards +; feudatories' revolt chance (1363). `syndics_tour`: Dec +10; cost labeled game cost (`UNVERIFIED`) |
+| Clan Chiefdom | `coyne_and_livery` (billeting): Gar x 1.5; Hap -1. `hosting`: a muster from subject towns; paid beyond the border (the hosting's cost in cattle, as emeralds) |
+| Holy Lordship | `sajal_monuments`: Allegiance +10 in the sajal's settlement; province Allegiance -3 elsewhere (rivalry with the ruler's narrative). `demand_tribute`: tribute in; cost labeled game cost (`UNVERIFIED`) |
+| Ecclesiastical Principality | `pledge_an_amt`: emeralds now; the settlement's income lost until redeemed. `land_tax_with_estates`: tax x 1.2; needs estates' consent: Legitimacy -10 if Stability < 50 |
+| Mining Free Town | `renew_the_council`: Dec +10; Allegiance -5 (council resisted). `lease_the_urbura` (thesis source, labeled): fixed income; ore income x 0.8 |
+| Military Order State | `settlers_with_free_years`: growth x 1.3; no tax from new people for 30 days. `war_levy_on_estates`: war funds; Allegiance -10 and rebellion chance x 2 (Prussian Union 1454). `border_reise`: plunder and prestige; labeled game cost (`UNVERIFIED`) |
+| Sultanate | `surgun_resettlement`: population moved into a conquered or empty settlement; source settlements lose 10-20% of households, Hap -1 there. `derbend_villages`: road security; those settlements pay no tax |
+
+Each row's exact benefit size is game balance (starting values in `decrees/`, Rule 10 worked examples in the codex lines);
+the institution and its drawback are the historical part. Spec 10's own examples are kept in corrected form (D-V10).
+
+*Worked example (slots).* A Sultanate with Authority 52 owns a whole province: 1 + floor(52/34) = 2 slots. It issues Keep
+the Peace (10 Influence; 2 emeralds a day; output x 0.95) and `derbend_villages` (10 Influence; road security; those
+towns' tax 0). With Authority 70 a third slot opens.
+
+---
+
+## 8. Diplomacy
+
+### 8.1 Visibility
+
+Per faction pair (each direction), a level 0..4:
+
+| Level | Name | How | Shows |
+|---|---|---|---|
+| 0 | None | never met | nothing (02's discovery filter) |
+| 1 | Contact | met (02's insight HEARD/MET) | public agenda, standing; BoP error band 0.40 |
+| 2 | Delegation | a delegation exchanged (cost 5 emeralds; AI accepts at opinion >= -20) | grievances, Reliability, promises; band 0.20 |
+| 3 | Embassy | an embassy exchanged; each side needs an Envoy Hall (08's "Embassy", capital hut `envoy_hall`) | hidden agenda revealed; settlements' Allegiance; band 0.15 |
+| 4 | Shared | an alliance (any military alliance, or the vassal and client treaties) | territory and settlements shared; band 0.05 |
+
+The bands are 04's existing ones (`power/perception/Intel`: NONE/ENVOYS/TRADE/ALLIANCE = 0.40/0.20/0.15/0.05), so a
+level maps to an `Intel` value (D-V11). Gossip: each day a faction with level 3+ toward T tells its allies T's hidden
+agenda with chance 0.05. Denouncement removes delegations and embassies both ways (8.5).
+
+### 8.2 Leader agendas
+
+- **Public agenda** (`agendas/public/<government>.json`): drawn from the government's documented aims, the same data
+  02's goals cite (Historical Basis section 14) plus the faction's primary goal. Example: a Merchant Republic doge
+  likes factions with a trade agreement and dislikes embargoes (goals G-sources on Venice's trade aims).
+- **Hidden agenda** (`agendas/hidden/`): rolled from a pool at a leader's accession, weighted by the leader's traits
+  (01: Greedy -> "hoarder", Cautious -> "fortifier", Ambitious -> "expansionist", Pious -> "zealot", ...). Hidden agendas
+  are game mechanics with no historical claim.
+- **Effect:** each agenda has conditions (data) that read facts the game already has (treaties, embargoes, wars, BoP,
+  religion, border length). A condition met adds an opinion modifier with its reason key ("Likes your trade
+  agreements"), 0.5 a day up to +-15 per agenda, like 02's goal interactions (`goal_interactions`, `opinionPerDay`).
+
+### 8.3 Reliability (global, per faction)
+
+R in 0..100, start 60 (migration: 60 + 2 x treaties kept - 15 x treaties broken, from today's unused counters
+`Nation.treatiesKept/treatiesBroken`, clamped). Five levels with this project's own names: 0-19 Oath-breaker, 20-39
+Doubtful, 40-59 Fair, 60-79 Steadfast, 80-100 Honourable.
+
+| Event | Change |
+|---|---|
+| Breaks a treaty | -15; -25 within `earlyBreakDays` (20) of signing |
+| Declares war within 30 days after a peace with that faction (or during the truce) | -20 |
+| Surprise war (no casus belli and no denouncement 8.5 at least 10 days before) | -25 |
+| Breaks a promise (8.6) | -10 |
+| Threat (an ultimatum or demand, 01) | -5 |
+| A treaty runs to its end, kept | +2 |
+| Each day while R < 60 | +0.15 (recovers to 60 at most by time) |
+
+Effects: every AI faction's deal utility gets V_rel = 0.3 x (R - 50) (8.7); at Oath-breaker no AI faction signs an
+alliance, military access or confederation with it. Per-pair trust (`Relation.trust`) stays as it is (spec 6.5: "in
+addition to per-pair Trust").
+
+*Worked example.* Faction B at 60 breaks a non-aggression pact on day 12 of it: 60 - 25 = 35 (Doubtful). 10 days after the
+next peace it declares war again: 35 - 20 = **15** (Oath-breaker). Back to 20 takes (20 - 15) / 0.15 = 34 days; its V_rel
+is 0.3 x (15 - 50) = **-10.5** in every AI's deal sums.
+
+### 8.4 Grievances and casus belli
+
+G(A <- B) is the grievance A holds against B (score >= 0, its own store; today's `war/Grievance` records stay as casus
+belli claims, section 0). Starting values (data `grievance_rules/`):
+
+| Transgression by B against A | Grievance | While it continues |
+|---|---|---|
+| Denounces A | 20 | |
+| Declares war on A | 30; surprise war 60 | |
+| Breaks a promise to A | 25 | |
+| Breaks a treaty with A | 30 (x 1.5 within `earlyBreakDays`) | |
+| Founds a settlement in a region A claims provisionally (3.2) | 15 | |
+| Occupies A's capital | 40 | decay slowed |
+| Loots an A settlement | 25 | |
+| Razes an A settlement | 50 | |
+| Converts an A settlement by force (07's conquest conversion) | 20 | decay slowed |
+
+Decay each day: G <- G x (1 - 0.02), half-life 34 days; x (1 - 0.005) while a "continues" transgression lasts.
+Third parties: C's opinion of B gets a modifier -0.2 x G(A <- B) x w, w = 1 if C is Friendly or allied with A, 0.5 if
+neutral, 0 if C is hostile to A; at most -30 in all. A victim with G >= 60 holds casus belli `grievances` (justification
+J 0.9 in 01's declaration formula) and its declaration costs it no Reliability (spec: "reduced penalty for the victim").
+
+*Worked example.* B denounces A (20) and 5 days later breaks their 8-day-old non-aggression pact (30 x 1.5 = 45): G = 20 x
+0.98^5 + 45 = 18.08 + 45 = **63.08**, above 60: A may declare with casus belli `grievances` at no Reliability cost. C,
+Friendly with A, holds -0.2 x 63.08 = **-12.6** toward B. After 20 quiet days G = 63.08 x 0.98^20 = **42.15**.
+
+**Casus belli** (01's `casus_belli/`, extended; Rule 1 for the historical ones): formal war (after a denouncement has
+run 10 days), joint war (an ally's casus belli), broken promise, reconquest (a settlement lost within 365 days, or
+lost to rebellion 4.2), liberation (8.9 / 12), protect an ally or vassal, `grievances` (above), and each government's
+documented justifications (Historical Basis 22.4; for example the Military Order State's crusading wars against pagan
+neighbours, authorised by papal grants of 1226 and 1234, weakened against a converted target after 1387 as the sources
+record). A surprise war (none of these) is allowed at G 60 and Reliability -25 (spec 6.3).
+
+### 8.5 Declared friendship and denouncement
+
+- **Declared friendship:** a timed pact, `friendshipDays` 30 (in-game days), proposable from Friendly standing. Friends
+  cannot denounce or declare war on each other; an alliance (any kind) requires a friendship running or held in the last
+  30 days. Breaking one early is breaking a treaty (8.3, 8.4).
+- **Denouncement:** a timed public condemnation, `denounceDays` 30. Removes delegations and embassies both ways, ends
+  open borders and military access between them, gives G 20, and starts the formal-war clock: after 10 days the
+  denouncer holds casus belli "formal war" against the denounced. Friends cannot be denounced.
+
+### 8.6 Promises
+
+A faction can ask another for a promise (an action on the leader page): "stop settling near our border" (no new
+settlement or outpost within 32 chunks of the asker's border), "stop sending missionaries" (07's missions), "move your
+outpost" (a named outpost to be abandoned or moved within 20 days). The answer is given at once:
+- **Refuse:** the asker gets G 10 (spec: "refusing creates a grievance").
+- **Promise:** kept for `promiseDays` (60); breaking it gives the asker G 25, casus belli "broken promise", and the
+  promiser Reliability -10.
+AI factions ask when their agenda or goal is hurt (for example an expansionist neighbour settling within 32 chunks),
+at most one promise request per pair per 30 days.
+
+### 8.7 Treaties and the deal screen
+
+New treaty types (data `treaties/`, extending the 9 existing ones; Rule 9 costs on each):
+
+| Treaty | Built as |
+|---|---|
+| Military Access | new, separate from Open Borders (guards and armies may cross and resupply) |
+| Defensive Alliance | the existing `defensive_pact` (support only after a declaration on the ally), renamed in text only |
+| Military Alliance | the existing `alliance`, plus "joins wars on request" (War Coordination) |
+| Alliance types: economic, research, religious, military | an alliance carries one type; level 1 -> 2 after 30 days, 2 -> 3 after 60 more; per level a shared bonus: economic trade prices -5%; research 02's knowledge sharing +10%; religious 07 devotion +2 and missionaries welcome; military guard defence +5% while at war on the same side (this project's own design, spec: `UNVERIFIED` against the series) |
+| Client State / Vassal | the existing `vassal_treaty` (04 Phase 3c), plus: the client shares its master's wars and relations (the master's opinion modifiers copied at 0.5) |
+| Confederation | new: permanent merger; default only within one culture group (Q-V7 alternative: same government); the larger leader rules; the smaller faction's settlements, treasury and treaties join; one-way, refused while either is at war |
+| War Coordination | new: allies and clients receive a target request; accepting moves their next engagement there |
+| Research Exchange, Marriage Alliance | kept as they are |
+| Payments | one-time or recurring emeralds (every 10 days for N payments) as an item in any deal (06's treasury) |
+
+**Willingness** (spec 6.5 "deal screen"): the existing evaluator (`diplomacy/ProposalEvaluator`: U = V_terms + V_relation +
+V_needs - V_risk - threshold) gains three terms:
+
+    U' = U + V_rel + V_agenda - V_griev + V_pay
+    V_rel   = 0.3 x (R_proposer - 50)                 (8.3)
+    V_agenda = sum of the AI leader's agenda opinions toward the proposer (8.2) x 0.25
+    V_griev = 0.3 x G(AI <- proposer)                 (8.4)
+    V_pay   = emeralds offered x v, v = utility per emerald from 06's valuation table (read in Phase 5, R-V9)
+    willingness W = clamp(50 + 2.5 x U', 0, 100); the AI accepts when U' >= 0 (W >= 50)
+
+The bar shows W and the three largest contributions with their reasons (the evaluator's `Reason` keys plus the new ones).
+**Counter-offer** instead of a flat no: if U' < 0 and adding a payment X = ceil(-U' / v) emeralds is within the
+proposer's means, the AI asks for X; else it drops the term with the most negative value and asks again; else it
+refuses with the largest reason.
+
+*Worked example.* Scott offers a trade agreement to a Merchant Republic. The existing evaluator gives U = +3.0. Scott's
+Reliability 15: V_rel = -10.5. The doge's public agenda likes trade agreements: V_agenda = +4.0. The doge holds G 20
+against Scott: V_griev = 6.0. U' = 3.0 - 10.5 + 4.0 - 6.0 = **-9.5**, W = 50 + 2.5 x (-9.5) = **26.25**: refused as is.
+With v = 0.5 (illustrative until Phase 5 reads 06's table) the counter-offer asks ceil(9.5 / 0.5) = **19 emeralds**.
+
+---
+
+## 9. Minor factions, envoys and suzerains
+
+### 9.1 Minor factions
+
+- A minor faction is a `Nation` with kind MINOR and one settlement; it never founds a settlement or outpost and never
+  joins a faction by planning. Its settlement's siteTier is whatever its site is.
+- **At world generation:** about `minorPerRegions` (1 per 6) regions, chosen by `hash(seed, region) mod 6 == 0` among
+  regions whose site is a minor settlement site (never a province capital site), get a minor-faction town, planned
+  lazily like other AI towns (explored check, site screen, founding as today; docs 17). These are in addition to the
+  regular AI towns of the planning squares.
+- **Institutions (Rule 1):** a minor faction takes a culture from the biome (as `Founding` does), and a government only
+  from those whose model fits a single independent polity (Historical Basis 22.5): Mining Free Town (a royal mining
+  town, labeled: it answered to a crown), Clan Chiefdom (a single lordship, labeled: its seat was a tower house, not a
+  town), Holy Lordship (a city-state, debated); Polis and Merchant Republic as city-states only where 22.5 confirms
+  them (Phase 6 checks; until then not offered). Military Order State, Sultanate and Ecclesiastical Principality are
+  never minor factions. A Free City (4.2) keeps the culture and religion it had and takes one of these governments.
+- **Unique bonus:** each template in `minor_factions/` names a bonus from its government's documented economy (for
+  example a mining town's ore and emeralds) and a resource the suzerain may buy at its own price.
+
+### 9.2 Envoys
+
+- **Earning:** every 10 days a faction gains floor(Influence / 25) envoy tokens (0..4), and spends nothing else; the
+  Influence itself is not spent (D-V12: the spec says envoys come "from Influence"; Influence stays for 01 and 07 uses).
+- **Sending:** a token placed with a minor faction stays there until war between them or a denouncement of the minor
+  faction ends it (then all that faction's envoys there return as tokens).
+- **Bonuses** (this project's own; the 1/3/6 steps are the spec's, see R-V10):
+
+| Envoys placed | Bonus to the sender |
+|---|---|
+| 1 | +5 opinion with the minor faction; its market prices -5% for the sender |
+| 3 | +1 culture a day in the sender's nearest settlement; the template's small bonus |
+| 6 | the template's large bonus |
+
+### 9.3 Suzerain
+
+The faction with the most envoys there, and at least 3, is suzerain; on a tie the current suzerain keeps it, else no
+one is. The suzerain gets the unique bonus and resource access, and may **levy** the minor faction's guards: up to 4
+guards for 10 days at 8 emeralds each, once per 30 days (they fight in its next engagement, 01's war strength). AI
+factions place envoys by strategy: Hegemonic and Opportunist (04) toward minor factions near their rivals, Balance
+toward those near the runaway leader.
+
+*Worked example.* Scott has 4 envoys with a mining town, AI X 4, AI Y 3. A tie at 4 with no current suzerain: no one is
+suzerain. Scott places a fifth: 5 > 4 >= 3: Scott is suzerain and may levy 4 guards for 32 emeralds.
+
+### 9.4 Conquest and liberation
+
+A minor faction can be conquered (its town captured, section 12) or liberated (restored if it was destroyed, 12).
+
+---
+
+## 10. Coalition Crises and the Grand Council
+
+### 10.1 Coalition Crises
+
+**Triggers** (data `crises/`): a faction captures another faction's capital (08's occupation); razes a settlement; captures
+a holy city (a settlement with 08's Great Temple, `great_temple`); passes 04's runaway threshold (D-P40's R >= 0.5 in the
+eyes of at least half the AI factions that know it). At most one crisis per target at a time and `maxCrises` (2) in the
+world.
+
+**Joining.** Each AI faction F that knows the target T scores:
+
+    J(F) = 0.5 x Threat(F <- T) + 0.3 x G(F <- T) / 100 - 0.3 x opinion(F -> T) / 100 + 0.2 x agendaFit
+           - 0.4 x [F is allied with or a client of T]
+    joins the coalition if J >= 0.25; joins T's side if J <= -0.25 and F is allied with or a client of T; else stays out
+
+Threat from 04 (`power/threat`, 0..1); agendaFit 1 if an agenda condition names the trigger (for example a zealot and a
+holy city), else 0. Scott chooses his side on the crisis card (or none).
+
+*Worked example.* T took a capital. F: threat 0.6, G 40, opinion -20, agenda fit 0, not allied: J = 0.30 + 0.12 + 0.06 + 0
+- 0 = **0.48**: F joins the coalition.
+
+**Goals and resolution** (per crisis type, `crises/`): capital taken: coalition "free the capital (end T's occupation)
+within 40 days", T "hold it 40 days"; raze: coalition "take one of T's settlements within 60 days"; holy city: as the
+capital; runaway: coalition "take any settlement of T or force a peace term within 80 days", T "lose no settlement for 80
+days". The first side whose goal is met wins; if the time runs out, the defending goal (T's) is met.
+- **Winners:** each member +15 Influence, +10 opinion with each other member for 100 days, Reliability +5.
+- **Losers:** -10 opinion with every winner for 100 days, -20 Influence; T, if it lost, also G 20 held by each winner.
+
+### 10.2 Grand Council (optional, Phase 8, default off)
+
+An assembly of all factions that met one another, meeting every 60 days: each member proposes at most one resolution
+from a fixed list (data: trade rules, embargo on a faction, recognise a claim, ban razing for 120 days); votes are 1 per
+faction plus 1 per 10 Influence spent; a passed resolution binds all members for 120 days and breaking it is breaking a
+treaty (8.3). Off by default; designed in detail in Phase 8 only if Scott turns it on (spec 6.8).
+
+---
+
+## 11. Sieges
+
+### 11.1 The siege
+
+- **Start:** an army camped around a settlement. AI against AI: abstract (01's war engagements): an engagement of type
+  siege at a chosen settlement starts the siege record. Against a loaded AI town: the existing capture clock (player
+  forces in the Town Hall area) is the assault (11.3). Against Scott's colonies: the siege is the timer, raids and
+  interdiction; block damage stays off (MineColonies protection, 01).
+- **Surrender timer** (in-game days, counted in game time, 13.1):
+
+      T = clamp(2 + 0.5 x foodDays + 0.5 x guards, 2, 20)      x 2 if the settlement has a harbour and is not blockaded
+      x 1.2 with a Military governor (6)
+
+  foodDays as in 5.1; a harbour = the settlement's role `port` (`settlement_roles/port`) or `terrain` coastal with a
+  port building; blockaded = the besieger has naval capacity (03's naval drive, a `bridge_harbor` project, or the
+  Jarldom's ship levy decree for the defender only) and a coastal settlement within 64 chunks. Lifting the siege (no
+  besieging engagement for `siegeLapseDays` 3) resets it. When T runs out the settlement surrenders: capture (12).
+
+*Worked example.* 12 food days, 6 guards: T = 2 + 6 + 3 = **11 days**; a harbour, not blockaded: **22 days**; with a
+Military governor 26.4. The same town blockaded: 11 (13.2 with the governor).
+
+- **Siege works:** the besieger builds equipment E, +1 a day (+0.5 with 08's Arsenal core building `arsenal`); an assault
+  is possible once E >= E_req = 2 (unwalled) or 4 (walled: province and faction capitals, outposts with a wall level).
+- **Assault:** AI against AI: one roll P = S / (S + held) as `war/Sieges` does today; success = capture now. Player
+  forces against an AI town: the existing capture clock (`WarService.captureStep`, 300 s in the Town Hall area) is the
+  assault and needs E >= E_req only for walled towns (D-V13: for the player the equipment is abstract).
+- **Scott's colonies:** an AI siege uses the timer, `WarService.launchRaid` raids (only while raiders cannot break
+  blocks) and interdiction (caravans stopped, output x 0.75). When the timer runs out, Scott's colony pays a surrender
+  term instead of changing hands (an indemnity of 20% of his faction's 30-day income and the war's target
+  settlement occupied in the war score), unless `playerColoniesCanBeCaptured` (default false; Q-V4): capture would
+  remove him from his own colony (ground truth item 5).
+
+### 11.2 Timers and saves
+
+A siege record keeps its start game tick, accrued days and equipment, saved in `WorldState`; game time stops while the
+single-player game is paused (ground truth item 8), so quitting mid-siege and reloading resumes exactly. The GameTest
+"siege and grievance timers freeze while paused and resume exactly after save and reload" checks the record against
+game time (a paused integrated server cannot be driven from a GameTest: the test stops ticking the timers the way a
+pause does and saves and reloads the record; the real pause is an in-game check, R-V12).
+
+---
+
+## 12. Capture choices
+
+Offered to the capturer when a siege ends in capture (a decision card for Scott in the Ledger's War chapter, spec 8;
+chosen by an AI from its agenda, government and goal). Availability per government is data (`capture_options/<gov>.json`),
+following Historical Basis 22.3:
+
+| Choice | Effect (starting values) | Availability |
+|---|---|---|
+| Occupy | the settlement changes hands intact; O conquest term (5.1); Allegiance starts at 40; captives held there released | all |
+| Loot and Occupy | as Occupy, plus the capturer takes 30% of the town's stock and purse (06; Scott's share delivered as emeralds); AI simulated town: every building -1 level (min 1); REAL AI colony: its stores emptied by 50% where chunks are loaded (no level change until `ISchematicProvider#setBuildingLevel` side effects are known, R-V13); Scott's colony (only if capture is allowed): stores only, no block damage; extra Conq -20; G 25 to the owner; opinion -20 | all |
+| Sack | loot as above, then leave: the town stays with its owner, buildings -1 level (AI), O -40 there; G 30 | only governments with "Sack yes" in 22.3: Jarldom, Military Order State, Sultanate, Holy Lordship; labeled: Pharaonic Throne (one royal praise text), Polis (raids on land, not towns), Clan Chiefdom (cattle raiding and harrying, no towns) |
+| Raze | the settlement becomes ruins; its region becomes neutral; people become refugees (below); G 50 to the owner, third parties as 8.4; a Coalition Crisis trigger | all, against AI towns; never against Scott's colonies by default (`razePlayerColonies` false) |
+| Liberate | the settlement goes to its original owner, a faction that no longer exists, which is restored with it (a new `Nation` with the old id, name and government); opinion of it +40 toward the liberator | only if the original owner was destroyed (ended) |
+| Subjugate | the owner becomes a client state (vassal treaty, 04) of the capturer and keeps the settlement | only if it is the owner's last settlement |
+
+**Labeled departure (spec 7.2, Rule 1 presentation limits).** In the strategy series razing and sacking kill the
+population. Here nobody dies: the people of a razed settlement become refugees; a sacked one keeps its people.
+
+**Refugees.** A razed settlement's population is shared among settlements within 128 chunks of factions that are not the
+razer and not at war with the razed settlement's owner, weighted by 1 / (1 + distance / 16), each receiving at most 25%
+of its own population; the rest goes to the nearest such settlement. Each receiver gets O -10 for 20 days and the people
+(simulated: population; REAL: citizens moved with `core/OutpostFates.leave`'s method, `OutpostColonies.moveAll`, or added
+as simulated population when the receiver is simulated). Ruins: Removal's RUINS mode, after the people left, so no
+citizen dies and every container stays where it was (ground truth item 6; never `deleteColony` with `canDestroy`, never
+REMOVE, which drops inventories and loses unloaded citizens). The region stops counting a ruin as its settlement (D-V14),
+so it is neutral although MineColonies keeps the ruin's claims (the claims protect the ruin's blocks).
+
+*Worked example.* A razed town of 40: receivers A (60 people, 10 chunks away, weight 1/(1 + 10/16) = 0.615) and B (20
+people, 40 chunks away, weight 1/(1 + 40/16) = 0.286). Uncapped shares are 40 x 0.615/0.901 = 27.3 and 40 x 0.286/0.901
+= 12.7. The caps are 25% of each receiver's own population: A 15, B 5. So A takes 15 and B takes 5, and the 20 left over
+go to the nearest receiver, A. Result: A gets 35 and B gets 5, and both get O -10 for 20 days.
+
+**Captives** follow 01's captive rules only: taken only by governments whose model documents it (Historical Basis
+"Captive labour" table), never as items, never in courtship.
+
+---
+
+## 13. Time, pacing and performance
+
+### 13.1 Which clock spec 10 counts
+
+Facts (ground truth item 8, which reuses the Realm Ledger's ground truth sections 6 and 7):
+- The single-player game stops ticking while a pausing screen is open in a world not opened to LAN, so both of
+  Minecraft's counters stop.
+- Sleeping and `/time` change only the *day time*. The *game time* (total ticks) moves only in the server's own tick.
+- Colony Nations' `state.day` comes from day time. A forward jump of k days adds k to it but runs the new-day work once
+  (code survey 8). So today a slept night counts as a day in every Colony Nations system.
+
+Spec 10's default is the other way round: "daily systems count elapsed total ticks, so a skipped night does not count".
+The Realm Ledger thread asked Scott the same question for the whole project (spec 09's Q-L1; Q-V5 here).
+
+**Design (D-V15).**
+- Every spec 10 deadline (siege end, friendship and denouncement ends, a promise's due date, cooldowns) is saved as an
+  absolute game-time tick. Every daily spec 10 rule (culture, grievance decay, decree upkeep, Allegiance and Public
+  Order updates, envoy income, crisis checks) runs once per *overhaul day*: `overhaulDay = floor(gameTime / 24000)` of
+  the overworld, with the last processed overhaul day saved.
+- All of it reads one accessor, `OverhaulClock`. If Scott answers Q-L1 that a slept night should count, the accessor
+  switches to the project-wide day and no spec 10 rule changes. Until he answers, spec 10 uses its own default.
+- Game time never jumps (no command or sleep moves it), so at most one overhaul day starts per tick and there is no
+  catch-up. Nothing runs while the game is closed (spec "Target environment").
+- **Mixed clocks until Q-L1 is settled.** Colony Nations' own daily systems keep counting day-time days. Where spec 10
+  reads one of their quantities (food days, a treasury), it reads the current value and never sums "per Colony Nations
+  day", so neither clock counts anything twice. After a slept night, the economy has had a day and spec 10 has not
+  (R-V14).
+
+*Worked example.* Scott sleeps at game tick 1,000,000 (overhaul day floor(1,000,000 / 24,000) = 41). Day time jumps to
+the next multiple of 24,000: Colony Nations starts its next day and runs its new-day work. Game time moves on by one
+tick, so spec 10 stays on day 41. Its day 42 starts at tick 42 x 24,000 = 1,008,000, which is 8,000 ticks later
+(6 minutes 40 seconds of play at 20 ticks a second).
+
+### 13.2 Save, reload and quitting mid-action
+
+- Game time is saved with the world (`level.dat`, key `Time`; day time is `DayTime`: Minecraft Wiki, "Java Edition
+  level format"), and every spec 10 timer is a game tick or an overhaul day saved in the world's Colony Nations data
+  (14.1). So a reload resumes every timer at the same tick.
+- Quitting mid-siege keeps the siege record (11.2). Quitting with an after-capture choice open keeps the town
+  "occupied, choice pending": it is treated as Occupy until Scott chooses, and the decision card comes back on reload.
+  The AI never chooses for him.
+- Wall-clock time is never used in a rule. `System.nanoTime` is used only to measure the per-tick budget (13.3).
+- The pause itself cannot be driven from a GameTest (the test server has no client). The GameTest checks that timers
+  move only with game time and survive a save and reload; the real pause is an in-game check for Scott (R-V12).
+
+### 13.3 Scheduler and budgets
+
+Spec target: on the integrated server with 12 AI factions and 6 minor factions, under 1.5 ms per tick on average and no
+tick over 5 ms from this module, and no visible frame hitch (the renderer shares the machine).
+
+- **Worker threads** for heavy one-off work: region generation runs on its own daemon thread at minimum priority, on
+  the `core/TerrainWorker` pattern (generator reads only, results through a queue, the worker touches no world or saved
+  state). The server thread inserts at most one finished region per tick.
+- **One scheduler on the server thread** runs the rest as small work units (one settlement, one province, one pair of
+  factions, one AI decision). It stops when the tick's budget `overhaul.budgetMicros` (starting value 1,000 us) is
+  spent, checking the time between units. A unit that measures over 1 ms is logged and split in the next build.
+- **Daily work is spread.** At an overhaul-day rollover the day's units are queued, not run on that tick (the same idea
+  as the Single-Player Audit's SP-7 for Colony Nations' own dawn).
+
+*Estimated daily work* (starting estimates for planning, not measurements; Phase 1 adds per-unit counters and Phase 8
+measures them in the soak):
+
+| Unit | Count (12 + 6 factions, about 60 settlements, 20 provinces) | Estimate each | Total |
+|---|---|---|---|
+| Allegiance of a settlement | 60 | 20 us | 1.2 ms |
+| Public Order of a province | 20 | 20 us | 0.4 ms |
+| Culture growth and next-chunk choice | 60 | 150 us | 9.0 ms |
+| Grievance decay, one ordered pair | 18 x 17 = 306 | 2 us | 0.6 ms |
+| AI diplomacy, one faction (deals, agendas) | 18 | 300 us | 5.4 ms |
+| Envoys and suzerain, one minor faction | 6 | 20 us | 0.1 ms |
+| Crisis check | 1 | 200 us | 0.2 ms |
+| **Day total** | | | **16.9 ms** |
+
+At 1,000 us a tick the day's work ends in about 17 ticks (under one second of play). Averaged over the 24,000 ticks of
+a day it is 16.9 / 24,000 = 0.0007 ms a tick; the per-tick work (active sieges, sync packets within 03's 8 KB/s budget)
+adds to that. The 5 ms ceiling holds because no tick runs more than the budget plus one unit.
+
+- **Measurement.** Per-unit counters (count, total, worst) shown by `/colonynations overhaul perf`, and a GameTest that
+  fails when a unit's worst time passes 1 ms, as the capital generator's GameTest already checks its worst tick. The
+  Phase 8 soak reports server tick time and client frame time in a single-player world.
+
+### 13.4 AI pace (world setting)
+
+`overhaul.aiPace` = `slow`, `normal` (default, spec open decision) or `fast`. It scales AI choices only, never Scott's
+numbers, and never culture output:
+
+| Setting | slow | normal | fast |
+|---|---|---|---|
+| Interval between AI expansion attempts (new settlement or outpost) | x 2 | x 1 | x 0.67 |
+| AI chunk purchases a day | x 0.5 | x 1 | x 1.5 |
+| AI war-willingness threshold (01 war evaluation) | +15 | 0 | -10 |
+| Grievance level at which an AI acts on a casus belli (8.4) | +10 | 0 | -10 |
+
+*Worked example.* An AI check that runs every 8 days at `normal` runs every 16 days at `slow` and every 5.36, so every 6
+whole days (rounded up), at `fast`. An AI that would declare war at willingness 60 needs 75 at `slow`.
+
+---
+
+## 14. Data, saves, network and API
+
+### 14.1 Saved data
+
+| Store | Where | Holds |
+|---|---|---|
+| Region store | one `SavedData` file per dimension, `<dimension>/data/colonynations_overhaul_regions.dat` | generator signature (hash of `region_gen/` data and the region config values), generated cells, region records (1.1), province records (id, regions, capital site, name), provisional claims (3.2). Chunk sets use the run-length bitmap per storage block that `territory/RegionCodec` already uses. |
+| Module state | new fields in `WorldState` (Colony Nations' versioned JSON state), record version 1 each, as Outposts and Capitals added theirs | per settlement: site tier, culture stock, claimed chunks, overflow chunks, Allegiance; per province: Public Order, decrees, governor; diplomacy: visibility, agendas (with revealed flags), grievances, promises, Reliability, treaty additions, envoy tokens, crises; sieges; pending capture choices; ruins; the migration record (15) |
+
+- **Versioned and migratable** (Rule 6): each record carries its version; an older record is upgraded on load, never
+  dropped. A signature mismatch in the region store (new `region_gen/` data or config) keeps every region already
+  generated; only cells generated after the change use the new rules, and the log says so.
+- **Removing the module or Colony Nations** leaves MineColonies' colonies, claims, citizens and items as they are:
+  spec 10 changes a colony only through MineColonies' API (permissions for caps and capture, `setOwner` only for AI
+  colonies, ruins through Removal's RUINS mode), and moves no item except the emeralds and goods its rules name. The
+  two stores are then ignored.
+
+### 14.2 Network
+
+- **Server-authoritative.** Clients get page snapshots (16) and map layers, nothing else.
+- **Map layers.** 03's sync (`core/TerritorySync`) gains a region layer: per storage block, a run-length list of region
+  ids per chunk plus a palette of region and province ids with their names and colours, inside 03's 8 KB/s budget and
+  visibility rule (`known`, `explored`, `everything`). Ownership keeps 03's payloads, filled from culture borders.
+- **Hidden information stays on the server.** A hidden agenda, an unrevealed grievance, a minor faction's envoy counts
+  beyond the visibility level and an AI's deal reasons are never sent; the page providers read through the Ledger's
+  filtered context (spec 09; Ledger design section 3).
+
+### 14.3 Datapack content
+
+New folders under `data/<namespace>/colonynations/`, each added the way the code survey (section 9) describes: the name
+in `Content.FOLDERS`, a `*Def` class, a schema in `schemas/`, an entry and checks in `tools/validate_data.py`, and data
+generated from a new `tools/textgen/overhaul.py` (never hand-edited):
+
+| Folder | What | Validator checks |
+|---|---|---|
+| `region_gen/` | suitability weights, biome weights, resource values, name lists | weights sum to 1; every biome tag known |
+| `settlement_tiers/` | the four site tiers, hut caps, walls | caps >= 0 |
+| `culture_sources/` | culture per day by source (2.2) | numbers >= 0 |
+| `decrees/` | shared pool and government decrees (7) | Rule 9: at least one benefit and one cost; government decrees cite `basis-<gov> S<n>` or carry `UNVERIFIED` |
+| `agendas/` | leader agendas (8.2) | Rule 9; government agendas cite the Historical Basis |
+| `grievance_rules/` | grievance events and weights (8.4) | decay in (0, 1] |
+| `treaties/` | exists (01); spec 10 adds treaty types (8.6) | Rule 9 for new types |
+| `minor_factions/` | minor faction templates (9) | government must be one of the eligible ones (Historical Basis 22.5) |
+| `crises/` | Coalition Crisis types (10) | rewards and costs both present |
+| `capture_options/` | per government (12) | Sack only for governments listed in Historical Basis 22.3 |
+
+All player-facing text uses translation keys in the generated `en_us.json` (Rule 7).
+
+### 14.4 Public API
+
+`api/OverhaulApi` (a static entry like `api/NationsApi`), version 1:
+- **Queries:** region and province of a chunk; owner of a region or province; Allegiance of a settlement with its
+  pressure breakdown; Public Order of a province; grievances between two factions; Reliability; agendas as seen by a
+  given faction (respecting visibility).
+- **Registration** (at mod setup, before data loads): culture sources, decrees, agendas, treaty types, crisis types and
+  capture options. A datapack entry with the same id replaces a registered one, so a pack can always change or disable
+  it.
+- **Events**, posted on `NeoForge.EVENT_BUS` on the server thread as subclasses of the existing
+  `api/event/NationsEvent`: `RegionClaimedEvent`, `ProvinceCompletedEvent`, `ChunkAcquiredEvent` (culture or purchase),
+  `AllegianceCollapsedEvent` (Free City), `DecreeIssuedEvent`, `GrievanceAddedEvent`, `PromiseBrokenEvent`,
+  `CrisisStartedEvent`, `CrisisResolvedEvent`, and `SettlementCapturedEvent` with its outcome (occupied, looted,
+  sacked, razed, liberated, subjugated). Notifications only; none is cancellable.
+
+### 14.5 Commands
+
+Under the existing root `/colonynations` (`command/NationsCommands`), permission level 2: `overhaul region` (the region
+and province here), `overhaul settlement <id>` (tier, culture, Allegiance breakdown), `overhaul province <id>`,
+`overhaul diplomacy <faction>` (as the player's faction sees it), `overhaul perf`, and `overhaul migrate status`.
+
+---
+
+## 15. Migration from the territory model (03)
+
+Spec deliverable 3: worlds already using 03 move to regions and provinces with no lost claims. It runs once per
+dimension, the first time the world loads with `overhaul.enabled` and `overhaul.regions` on.
+
+**What 03 holds today.** 03's saved owner map (`TerritoryMap` in `colonynations_territory.dat`, per chunk: owner,
+runner-up, contested flag) and the colony claims it read from MineColonies. The owner map is rebuilt from settlements
+anyway (code survey 1.3), so the only thing that could be lost is a chunk a faction owns today; that is what migration
+protects.
+
+**Steps.**
+1. **Keep a copy.** Copy `colonynations_territory.dat` to `colonynations_territory.v1.bak` in the same folder. It is a
+   new file next to the old one; nothing is deleted.
+2. **Existing settlements become fixed sites (D-V16).** Region generation runs first for the cells that hold
+   settlements, with every existing settlement centre used as its cell's site instead of the best candidate. Where two
+   settlements of different factions are less than 16 chunks apart (closer than any two generated sites can be), they
+   share one region (section 1.2): the older is the region's settlement and the newer is kept as a MINOR settlement
+   that does not own the region. A cell with two settlements more than 16 chunks apart gets two sites.
+3. **Borders from today's ownership.** Each chunk 03 gives faction F goes to F's settlement whose region contains it.
+   A chunk of F that lies in a region F does not hold goes to F's nearest settlement as an *overflow chunk* (D-V4):
+   kept, never grown from, lost only by capture or cession. Contested chunks go to 03's owner. Every colony claim is
+   forced in, as always (2.1).
+4. **Site tiers.** The faction's capital (08's record) becomes FACTION_CAPITAL, 05's outposts OUTPOST, the settlement on
+   a province's capital site PROVINCE_CAPITAL, the rest MINOR. A town above its new hut cap keeps every hut
+   (3.1).
+5. **Diplomacy.** Opinion and trust stay as they are. Reliability starts at 60, plus 5 for each kept treaty and minus 15
+   for each broken one in the existing counters, clamped 0 to 100. Each held casus belli claim (today's
+   `war/Grievance`) becomes a grievance score of 60, the casus belli level (8.4), so no claim is lost.
+6. **Check and report.** The migration record saves, per faction, the chunks owned before and after. After must be at
+   least before (claims only add). A shortfall stops the migration for that dimension, keeps 03's model running there
+   and logs every missing chunk. `/colonynations overhaul migrate status` and the Ledger's Territory chapter show it.
+
+*Worked example.* Faction F owns 412 chunks under 03 around two towns, T1 and T2. T1's region contains 300 of them, T2's
+region 95, and 17 lie in a neighbouring neutral region. After migration T1 holds 300, T2 holds 95 plus the 17 as overflow
+chunks (T2 is nearer). Total 412 = 412: the check passes.
+
+**Rollback.** Switching `overhaul.regions` off brings back 03's influence model, which rebuilds ownership from
+settlements as it does on every load; the `.v1.bak` copy is there if the rebuild ever disagreed. Spec 10's stores stay
+in the world and are used again if the switch goes back on.
+
+---
+
+## 16. Pages in the Realm Ledger (spec 09)
+
+Spec 10 adds no window and no key. Its pages register with the Ledger's registry (`registerPage`,
+`registerDecisionSource`, `registerTrackable`: Ledger design section 3) as server-side page providers that return
+snapshots, in the chapters the Ledger reserved for spec 10 (Ledger design section 4):
+
+| Ledger chapter | Spec 10 pages |
+|---|---|
+| II. Settlements | Province page: regions, owner, Public Order with its breakdown, decrees (issue and revoke), governor. Settlement page: site tier, Allegiance with its pressure breakdown (4.1), culture progress to the next chunk, the buy-chunk action with its price, hut cap use. |
+| IV. Diplomacy | Leader page: agendas ("Unknown" until revealed), attitude breakdown, Reliability with its history, grievances both ways, promises, visibility level. Deal screen with the willingness bar and the counter-offer (8.7). Minor factions page: envoys, suzerain race, bonuses. Coalition Crises page. Grand Council page when it is on. |
+| V. War | Siege timers as Ledger trackers (the Ledger's HUD layer). The after-capture choice as a decision card that previews each option's consequences (12). |
+| VI. Territory | Region and province layers' legend, the migration report (15). |
+
+- Map layers stay on Xaero through 03's highlighters (1.3); names and icons appear on the schematic map (F6) and in
+  these pages (Q-V6).
+- The Ledger's Phase 1 shell is PR #131 (open). Until a chapter's pages exist in the Ledger, spec 10 shows its numbers
+  through the commands in 14.5 and builds no page of its own (spec 09 owns every faction-wide screen).
+- Every row and action names its source and number, so the math is shown (Rule 10).
+
+---
+
+## 17. How Scott's 2026-12-08 chat rules fit
+
+These rules came after the specs, in chat. They stay in force; spec 10 is fitted around them.
+
+| Scott's rule (PR) | Fit with spec 10 |
+|---|---|
+| Expansion border: a new settlement within min(5 x border radius, 15) chunks of a holding; an outpost within twice that and at most 30 chunks (PR #126) | **Conflict 1, decided: regions replace it while `regions` is on (D-V17).** |
+| Founding sites: refuse water, rough terrain and structures; level and blend the ground; drain liquids (PR #120); flatten planned town sites in new chunks (PR #121, open) | Fits. Region sites use the same refusals (1.1: water scores 0, roughness above 7.0 scores 0), so a region's site passes screening. Screening still runs on real chunks at founding and may move the town inside its region. Under `regions`, a planned site is its region's site, so PR #121's flattening works on region sites. |
+| One AI town 300 to 1,200 blocks due north, east, south or west of spawn (PR #120) | Fits. The town takes the region site in its direction inside that band if there is one; otherwise its own point becomes its region's site (founding moves the site, 1.2). |
+| A faction's first settlement is its capital, with six capital huts at level 1, at least three level-3 residences, and its leader in the Palace in the top council seat, wearing a skin for its culture and government (PRs #123 to #125) | Fits. Where the capital may stand was **Conflict 2, decided: Scott's rule wins (D-V18).** FACTION_CAPITAL has no hut cap (3.1), so the kit is never capped. |
+| Work only in the MineColonies Addons Test instance | Every spec 10 install and in-game check goes there, with a backup first. |
+
+**Conflict 1: how far a faction can found its next settlement.** Regions are 32 to 64 chunks across, so
+neighbouring town sites are usually 30 to 60 chunks apart, beyond the expansion border's 15 chunks. Asked 2026-12-08
+07:52Z with two options: (a) keep the 15/30-chunk border on top of regions, so expansion goes outpost first; (b) regions
+replace it. **Scott chose (b) at 08:40Z** ("Regions replace it").
+
+- **D-V17.** While `overhaul.regions` is on, a faction may found a settlement in any neutral region that shares a
+  boundary with a region it holds, or that holds one of its outposts (1.2). The expansion border's settlement check
+  (`Founding.joinable`, `core/ExpansionBorderGuard`) is skipped for settlements; regions and the one-settlement rule
+  do the limiting. Outposts keep 05's own `outposts.maxDistanceChunks` (30); the border's "twice the settlement
+  radius" outpost check is skipped too, since the settlement radius it doubles no longer limits anything (this
+  project's reading, told to Scott on 2026-12-08). With `regions` off, PR #126's border works exactly as today.
+- The code changes sit in the Outposts thread's classes, so the Phase 2 PR adds an "overhaul regions on" branch at
+  those call sites and tells that thread first; the rule itself is not rewritten.
+
+**Conflict 2: where a faction's capital stands.** Spec 10 puts a faction capital on a province capital site; Scott's
+rule makes the first settlement the capital wherever it is founded. Asked with two options: (a) Scott's rule wins, and
+the capital's region becomes its province's capital site; (b) spec 10 wins, and first towns go only on province
+capital sites. **Scott chose (a) at 08:40Z** ("A is correct").
+
+- **D-V18.** A faction's first settlement is its capital wherever it stands (PRs #123 to #125 unchanged), and its
+  region becomes the capital site of its province, replacing the most suitable site chosen in 1.1 step 3. The
+  near-spawn town keeps its 300 to 1,200-block band.
+- **One faction capital per faction** (08: one capital record per faction; if it is lost, 08's transfer order picks
+  the next). Province capitals are a separate, lower rank (3.1): the settlement on a province's capital site, so a faction
+  holds one for each such site it holds. They get walls, no hut cap and the governor's seat, and issue Provincial
+  Decrees once the faction owns the whole province (7), but get none of 08's capital huts, Palace or leader. Scott
+  asked this on 2026-12-08 and was told so.

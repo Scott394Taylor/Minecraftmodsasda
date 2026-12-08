@@ -1624,3 +1624,17 @@ paths:
   whether a paused integrated server answers packets is `UNVERIFIED` (R-L3). Module package
   `com.aexm.colonynations.ledger`, config section `ledger`, save `colonynations_ledger`. Q-L1 (slept night = a day?)
   is open for Scott; default no (elapsed game time).
+- Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
+  2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
+  `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
+  chunks, site tiers and hut caps, Allegiance and Free Cities, Public Order, governors, Provincial Decrees, diplomacy
+  with visibility, agendas, grievances, promises, Reliability and a deal screen, minor factions and envoys, Coalition
+  Crises, sieges and capture choices). Package `com.aexm.colonynations.overhaul`, config section `overhaul` (one switch
+  per system; `regions` off keeps 03's influence model, D-V1). Phase 0 docs `mods-src/colonynations/docs/overhaul/`
+  (ground-truth, design sections 0-17, historical-basis = Historical Basis section 22 with sources V1-V89,
+  risks-and-questions D-V1..D-V18, R-V1..R-V14, Q-V1..Q-V7, roadmap phases 0-8). Scott 2026-12-08 08:38Z: full
+  permission (self-merge green PRs) covers spec 10. Scott 08:40Z on the conflicts with his chat rules: D-V17 regions
+  replace the expansion border while `overhaul.regions` is on (outposts keep 05's 30 chunks); D-V18 a faction's first
+  settlement stays its capital wherever founded and its region becomes its province's capital site; one faction capital
+  per faction. Spec 10's timers count game time (D-V15) until Q-L1 is answered. UI pages register in the Realm Ledger
+  (spec 09); no new screen or key; no new Mixin (Q-V6).
