@@ -1,0 +1,22 @@
+{
+  "effects": {
+    "allegiance_conquered": 10
+  },
+  "drawbacks": {
+    "happiness_conquered": -1
+  },
+  "upkeep": {
+    "emeralds": 2,
+    "perPeople": 0,
+    "influence": 0,
+    "influenceEvery": 0
+  },
+  "durationDays": 0,
+  "gameCost": false,
+  "government": "sapa_empire",
+  "status": "confirmed",
+  "sources": [
+    "Sapa S4",
+    "V32"
+  ]
+}

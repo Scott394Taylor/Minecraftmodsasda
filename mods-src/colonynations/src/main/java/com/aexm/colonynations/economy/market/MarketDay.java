@@ -72,8 +72,9 @@ public final class MarketDay
             final double drift = com.aexm.colonynations.economy.tax.Taxes.capital(n, com.aexm.colonynations.economy.tax.Taxes.CAPITAL_PRICE_DRIFT);
             for (final Resource r : Resource.values())
             {
-                // Spec 10 Provincial Decrees (docs/overhaul/design.md 7.1): food x the decrees' food price terms, within the
-                // rules' floor and ceiling; exactly the old factor with the overhaul off (NaN left as it is).
+                // Spec 10 Provincial Decrees (docs/overhaul/design.md 7.1, 7.2): every resource x the decrees' price terms,
+                // food also x their food price terms, within the rules' floor and ceiling; exactly the old factor with the
+                // overhaul off (NaN left as it is).
                 final double damped = damp(PriceFormula.factor(s, r, rules), drift);
                 final double hook = com.aexm.colonynations.overhaul.OverhaulHooks.priceFactor(state, s, r);
                 final double f = hook == 1.0 || Double.isNaN(damped) ? damped

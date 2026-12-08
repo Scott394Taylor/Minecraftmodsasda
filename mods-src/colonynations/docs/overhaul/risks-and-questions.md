@@ -75,6 +75,13 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V66 | A decree ends when its faction or government is gone or changed, its province is no longer whole, its days run out, or its Influence upkeep falls due unpaid; an unpaid emerald upkeep becomes arrears (as governors), not a lapse. A lost decree starts no cooldown; a revoked one does. | this thread (Phase 4 part 1) | 7.1 |
 | D-V67 | Muster's "guard huts staff first" is not built (MineColonies hires in its own order; changing it would need its internals): Muster is Gar x 1.5 only. Grain Distribution's food price acts on the food resource only, inside 06's floor and ceiling. | this thread (Phase 4 part 1) | 7.1 |
 | D-V68 | Phase 4 in two parts: part 1 the shared six and the 18 government decrees whose effects map onto existing terms (every government has at least one); part 2 the 15 that need new mechanics (fleets, a food floor, settlers, plunder, pledged income). | this thread (Phase 4 part 1) | 7.1 |
+| D-V69 | Part 2 without fleets: the Ship Levy (leiðangr) is a defence term (+0.25) for towns by water and the cleruchy a garrison and growth term; their fleet parts wait for sieges (Phase 7). "By water" is an island region or a region with a wet parcel (fish sum above 0), a game reading. | this thread (Phase 4 part 2) | 7.2 |
+| D-V70 | Levies (Scutage, Demand Tribute, War Levy on the Estates) are 06's town lines: money moves from each town's purse to the faction, up to what the purse holds, player settlements skipped, never created. A rent (Lease the Urbura) and plunder (Border Reise) come from outside the world's purses (a simplification: there is no lessee or victim in the save). | this thread (Phase 4 part 2) | 7.2 |
+| D-V71 | A pledge's sum is paid back when the decree is revoked, lapses for want of Influence, runs out or ends with a change of government, so no faction keeps the money by letting it lapse; it is kept when the province is lost or the faction is gone (the creditor's claim goes with the land). | this thread (Phase 4 part 2) | 7.2 |
+| D-V72 | Resettlement moves people only between simulated (abstract, not a player's) towns of the faction in the province, rounded down, at least one person staying in each source town, once when issued; real colonies' citizens are never moved. A population transfer with its costs, never people as goods (Rule 1). | this thread (Phase 4 part 2) | 7.2 |
+| D-V73 | Famine relief acts when a simulated town's food stock is below one day's need: famine x need from a reserve (Reserve Rice, food created: a simplification of a stored reserve), or drawn from the faction capital's stock up to what it holds (Open the Storehouses); the capital never relieves itself. | this thread (Phase 4 part 2) | 7.2 |
+| D-V74 | A `price` term multiplies every resource's price; for food it multiplies with `food_price`; both stay inside 06's floor and ceiling. | this thread (Phase 4 part 2) | 7.2 |
+| D-V75 | Timber and ore terms add (or take) term x the day's output of that resource, after the day's economy, with the day's morale and Public Order factors, between 0 and the storage cap, instead of changing 06's production table. | this thread (Phase 4 part 2) | 7.2 |
 
 ## Risks
 
@@ -131,6 +138,10 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V49 | 06's own soaks run without the overhaul, so they show only that the hooks are neutral with no decree (200-day economy soak and `PricesTest` unchanged); a decree's effect on prices and the money supply in a long game is unmeasured. | Phase 8 soak. |
 | R-V50 | The decree buttons sit on each settlement page of the province (no province page yet, D-V62); a player with several towns in a province sees them on each. | In-game check for Scott; the province page comes with the Ledger's later work. |
 | R-V51 | Output, growth, construction, garrison and food terms change what Colony Nations simulates and Public Order; a real colony's own building speed, guards and food are MineColonies' and untouched (as R-V39). | In-game check; by design. |
+| R-V52 | Rent and plunder create emeralds (D-V70) and a pledge is a loan from nobody; their sizes are game numbers, unmeasured in a soak. | Phase 8 soak; the numbers are in `tools/textgen/overhaul.py`. |
+| R-V53 | The AI's weights for the new keys are game numbers; levies weigh by people, so large provinces may favour them. | `DecreesPart2Test` runs every government's AI once; Phase 8 soak. |
+| R-V54 | Part 2's timber, ore, defence, famine and resettlement terms change simulated towns only; a real colony gets only the money, price, Allegiance, happiness and garrison terms. | In-game check for Scott. |
+| R-V55 | Reserve Rice creates food in a famine (D-V73), so a Shogunate province never starves while it is in force. | Phase 8 soak. |
 
 ## Questions for Scott
 

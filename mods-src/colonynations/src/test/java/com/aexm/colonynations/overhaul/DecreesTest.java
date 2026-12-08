@@ -141,7 +141,7 @@ class DecreesTest
             assertTrue(c.decrees.containsKey(id), id);
             assertTrue(c.decrees.get(id).shared(), id + " is shared");
         }
-        assertEquals(24, c.decrees.size(), "6 shared and 18 government decrees in part 1");
+        assertEquals(39, c.decrees.size(), "6 shared and 18 government decrees in part 1, 15 more in part 2");
         for (final DecreeDef d : c.decrees.values())
         {
             assertFalse(d.drawbacks.isEmpty(), d.id + " has a drawback (Rule 9)");
@@ -149,7 +149,11 @@ class DecreesTest
                 d.id + " has an upkeep (Rule 9)");
             for (final String k : d.terms().keySet())
             {
-                final String base = k.replace(Decrees.TARGET, "").replace(Decrees.MINORITY, "").replace(Decrees.VILLAGE, "");
+                String base = k;
+                for (final String scope : Decrees.SCOPES)
+                {
+                    base = base.replace(scope, "");
+                }
                 assertTrue(Decrees.KEYS.contains(base), d.id + ": " + k);
             }
             if (!d.shared())

@@ -1,0 +1,22 @@
+{
+  "effects": {
+    "output_wood": 0.2
+  },
+  "drawbacks": {
+    "allegiance": -5
+  },
+  "upkeep": {
+    "emeralds": 1,
+    "perPeople": 0,
+    "influence": 0,
+    "influenceEvery": 0
+  },
+  "durationDays": 0,
+  "gameCost": false,
+  "government": "monarchy",
+  "status": "confirmed",
+  "sources": [
+    "V5",
+    "V6"
+  ]
+}
