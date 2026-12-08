@@ -856,7 +856,7 @@ towns do.
 - **Cost (Rule 9):** 1 emerald a day each (AI treasury, or the player's dues through 06), and the councillor's seat counts
   as absent from its ministry (01's seat effectiveness drops to the vacant 0.5) while the councillor governs.
 
-### 6.3 As built (Phase 3 part 4, provisional version): governors
+### 6.3 As built (Phase 3 part 4, 0.120.0-overhaul8): governors
 
 - **Offices** (Rule 1, Historical Basis 22.1): data `governor_offices/<government>.json` (13, from
   `tools/textgen/overhaul.py` `GOVERNOR_OFFICES`; schema `governor_office.schema.json`; `data/GovernorOfficeDef` in
