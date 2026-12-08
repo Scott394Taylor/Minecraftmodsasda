@@ -225,7 +225,10 @@ public final class Economy
         s.population = Math.max(0, s.population);
         s.defense = MathUtil.round2(defense(s, content));
 
-        if (s.population < ABANDON_POPULATION && s.state != SettlementState.RUIN)
+        // Outposts (spec 05, design 9.3 and 19, D-O109): while the module runs, a depopulated outpost is abandoned at the next
+        // dawn by Fates.dawn (people and stores home, history, event) instead of turning into a ruin here.
+        if (s.population < ABANDON_POPULATION && s.state != SettlementState.RUIN
+            && !(com.aexm.colonynations.outpost.Outposts.isOutpost(s) && com.aexm.colonynations.outpost.Outposts.settings.enabled()))
         {
             s.state = SettlementState.RUIN;
             report.abandoned = true;

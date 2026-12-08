@@ -1321,7 +1321,7 @@ a full count equals the kept count, no test = the old counts; the worked example
 The soak has no world to sample, so it does not exercise this rule (as with Mineral Wealth). Pure suite 849 of 849 for parts 3 and 4
 on top of 0.93.0 (main 622bf5de, sandbox 2026-12-08).
 
-### 20.15 Phase 4b part 5 (0.97.0-economy4b5, taxes in kind and labour, the storehouse, rations and adequacy)
+### 20.15 Phase 4b part 5 (0.98.0-economy4b5, taxes in kind and labour, the storehouse, rations and adequacy)
 
 Design 11.1's kind and labour taxes and design 12's storehouse and adequacy, for AI factions (pure
 `economy/tax/Storehouse`, run in `EconomyService.onNewDay` right after `Taxes.dawn`, and in `FactionSoakTest`):

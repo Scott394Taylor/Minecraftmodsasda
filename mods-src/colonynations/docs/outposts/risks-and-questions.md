@@ -486,6 +486,19 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   building keep each level's generic total (game balance). Only the material named in the source is a claim. Design 7.7,
   12.2.
 
+## Phase 5b part 3 readings and defaults (ours, flagged)
+
+- **D-O108 No network migration out of or into outposts.** Faction-network migration (`Network.migrate`) no longer
+  moves people out of or into an outpost (`Outposts.isOutpost`), as source or as destination. Reason: the first soak
+  run saw an outpost lose a settler to migration (3 -> 2 people); an outpost's people are a garrison and staff, sent by
+  the founding (3 settlers) and the staffing rule (one person per empty job, D-O76), not free colonists. Found by the
+  soak. Design 9.8, 18.2.
+- **D-O109 The economy's ruin rule skips outposts while the module is on.** The rule "population below 2 becomes a
+  RUIN" in `sim/Economy` skips an outpost while `Outposts.settings.enabled()`; `Fates.dawn` abandons such an outpost
+  with reason "depopulated" (people and stores home, history line, `OutpostAbandonedEvent`). Reason: the first soak run
+  saw outpost s47 captured in a siege at population 2, drop to 1, and become a RUIN through `Economy` with no fate, no
+  history line and no event (a "silent ruin"). With the module off the old rule holds. Design 9.3, 9.8, 18.2.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -689,6 +702,10 @@ against its 2184 us limit and passed on the one rerun at 661 us).
 - **R-O58 Outposts as the first siege target.** `Wars.siegeTarget` picks the defender's weakest free settlement, which
   is usually an outpost, so AI wars may now trade outposts often. Unmeasured until the Phase 5b soak (part 3,
   D-O102). Design 9.5.
+  2026-12-08, Phase 5b part 3: measured in the soak (design 18.2). With charters on (default), 3 sieges in 200 days,
+  all 3 on outposts (1 won, 2 lost). With charters off, 11 sieges, 8 on outposts (7 won, 1 lost) and 3 on other
+  settlements (2 won, 1 lost); 7 outposts captured. So `Wars.siegeTarget` does make outposts the usual siege target,
+  as predicted. Kept as is (an outpost is a border garrison; being attacked first is its role), flagged.
 - **R-O59 Part 1 runs on a server only through the CI build.** The dawn run (`OutpostService.fateDay`), the cession
   listener and the events are not exercised by a GameTest in part 1 (the GameTests of design 9 need real colonies,
   part 2); the pure rules are unit-tested (`OutpostFatesTest`). Design 9.5.
@@ -697,6 +714,8 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   49 GameTests). Design 9.6, 18.
 - **R-O60 The history line of an abandoned outpost does not say why.** The reason (abandoned, surrendered, unpaid) is in
   the event and the server log only. Design 9.5.
+  2026-12-08, Phase 5b part 3: the reasons now include "depopulated" (D-O109); the history line still does not say
+  why. Design 9.8.
 - **R-O61 The founding was counted in the site search's worst tick (fixed).** After PR #103 merged, main's push run
   47934916108 (merge b064bbf) failed one GameTest, `anaifactionfindsandfoundsanoutpostsite`: "worst tick 2.811 ms is
   over 2.000 ms" (runner calibration x1.00 for that test, x2.30 for the events test in the same run); Capitals PR
@@ -744,6 +763,18 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   `wallStyle`) is pinned to its culture's style (D-O105); if its faction's culture changed since, the pin picks the new culture's
   style, and the next check then counts pieces as damaged. Unlikely: Scott's PC has 0.36.0 (no outposts), so no legacy
   outpost wall exists there. Design 7.6.
+- **R-O73 AI factions charter most outposts within about 10 days.** In the default soak 27 outposts were founded and 17
+  chartered (15 while the capitals were provisioned, days 1-90; 2 later); the days held before the charter sum 170 over
+  17 charters = 10.0 days on average, right at `charterDays` 10. The AI charter rule (D-O95, Phase 5a part 1) charters
+  as soon as the outpost has a road, 10 days held and 2 x 100 emeralds. So few AI outposts stay outposts (most standing
+  at once: 6; 15 with charters off). Balance question for Scott: keep it (default kept), or make AI charters rarer (for
+  example only when the outpost has grown, or a longer hold). Not changed in Phase 5b part 3. Design 9.4, 18.2.
+- **R-O74 The outposts' threat term is small in play.** Measured for the offense half only (the soak runs `ThreatDay`
+  without the territory proximity view, so the proximity half of design 10.2 is not in these numbers): with charters
+  on, pressing pairs appear only on days 140-160 (2 pairs, +0.005 each; one pair a threat level higher on days 140 and
+  150); with charters off, 1 to 5 pairs pressed from day 70 on, mean +0.005 to +0.007, max +0.01, and one pair a threat
+  level higher on day 150. This matches design 10.2's worked example (4 outposts raise threat by 0.045 with both
+  halves; the offense half per outpost is 0.20 x 0.10 x 1/4 = 0.005). Intended small; flagged. Design 10.2, 18.2.
 
 ## `UNVERIFIED` items
 
@@ -772,5 +803,8 @@ against its 2184 us limit and passed on the one rerun at 661 us).
    live without a bed).
 5. D-O101 whether a chartered player outpost's colony should stay owned by the faction's FakePlayer (default kept) or
    go to the Sovereign, who would then own two colonies.
+6. R-O73 whether AI factions should keep chartering an outpost as soon as it has a road, 10 days held and 2 x 100
+   emeralds (the AI charter rule D-O95, default kept), or charter more rarely (for example only when the outpost has
+   grown, or after a longer hold).
 
-None blocks Phase 1b part 2.
+None blocks the completion of spec 05.
