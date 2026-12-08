@@ -13,7 +13,7 @@
         "required": ["building", "role"],
         "properties": {
           "building": {"type": "string", "pattern": "^[a-z0-9_]+$"},
-          "role": {"enum": ["defense", "supply", "resource", "construction", "influence"]},
+          "role": {"enum": ["defense", "supply", "resource", "construction", "influence", "trade"]},
           "maxLevel": {"type": "integer", "minimum": 1, "maximum": 5}
         }
       }

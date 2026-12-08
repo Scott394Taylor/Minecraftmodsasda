@@ -93,6 +93,7 @@
     "chanceMax": 0.6,
     "fundsFactor": 1.5,
     "tries": 3,
+    "inlandFactor": 0.5,
     "resources": {
       "mountain": [
         "ore",

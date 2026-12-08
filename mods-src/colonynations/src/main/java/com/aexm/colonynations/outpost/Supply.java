@@ -115,10 +115,20 @@ public final class Supply
     public static Day day(final OutpostRulesDef.Supply rules, final Settlement s, final OutpostRecord r, final Settlement parent,
                           final boolean parentSimulated, final boolean cut, final double connectivity)
     {
+        return day(rules, s, r, parent, parentSimulated, cut, connectivity, rules.sendCap);
+    }
+
+    /**
+     * Same, with the send cap of the owner's outpost form (Phase 5b, design 12.1: the Sapa Empire's tambo sends up to 4,
+     * game balance) in place of {@code rules.sendCap}.
+     */
+    public static Day day(final OutpostRulesDef.Supply rules, final Settlement s, final OutpostRecord r, final Settlement parent,
+                          final boolean parentSimulated, final boolean cut, final double connectivity, final double sendCap)
+    {
         start(rules, s, r);
         final boolean before = r.cutOff;
         final double c = connectivity < 0 ? 100 : MathUtil.clamp(connectivity, 0, 100);
-        double sent = cut || parent == null ? 0 : rules.sendCap * c / 100.0;
+        double sent = cut || parent == null ? 0 : Math.max(0, sendCap) * c / 100.0;
         double parentFood = -1;
         if (sent > 0 && parentSimulated)
         {

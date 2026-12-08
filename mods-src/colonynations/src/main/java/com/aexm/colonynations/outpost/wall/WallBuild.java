@@ -236,8 +236,18 @@ public final class WallBuild
     public static double rating(final OutpostRulesDef rules, final int level, final int towers, final int guards,
         final double morale, final double readiness)
     {
+        return rating(rules, level, towers, guards, morale, readiness, 1.0);
+    }
+
+    /**
+     * Same, the guards' term multiplied by {@code garrisonFactor}: the government's outpost form (Phase 5b, design 12.1;
+     * {@code OutpostFormDef.Bonus.garrison}, game balance).
+     */
+    public static double rating(final OutpostRulesDef rules, final int level, final int towers, final int guards,
+        final double morale, final double readiness, final double garrisonFactor)
+    {
         final OutpostRulesDef.Defense d = rules.defense;
-        final double base = d.wall(level) + d.tower * Math.max(0, towers) + d.garrison * Math.max(0, guards);
+        final double base = d.wall(level) + d.tower * Math.max(0, towers) + d.garrison * Math.max(0, garrisonFactor) * Math.max(0, guards);
         final double m = Math.max(0, Math.min(100, morale));
         final double r = Math.max(0, Math.min(1, readiness));
         return base * (0.5 + 0.5 * m / 100.0) * r;

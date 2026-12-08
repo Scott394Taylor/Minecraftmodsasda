@@ -1,0 +1,64 @@
+{
+  "allowed": [
+    {
+      "building": "guardtower",
+      "role": "defense",
+      "maxLevel": 3
+    },
+    {
+      "building": "barracks",
+      "role": "defense",
+      "maxLevel": 3
+    },
+    {
+      "building": "warehouse",
+      "role": "supply",
+      "maxLevel": 3
+    },
+    {
+      "building": "cook",
+      "role": "supply",
+      "maxLevel": 3
+    },
+    {
+      "building": "miner",
+      "role": "resource",
+      "maxLevel": 3
+    },
+    {
+      "building": "simplequarry",
+      "role": "resource",
+      "maxLevel": 3
+    },
+    {
+      "building": "mediumquarry",
+      "role": "resource",
+      "maxLevel": 3
+    },
+    {
+      "building": "largequarry",
+      "role": "resource",
+      "maxLevel": 3
+    },
+    {
+      "building": "lumberjack",
+      "role": "resource",
+      "maxLevel": 3
+    },
+    {
+      "building": "fisherman",
+      "role": "resource",
+      "maxLevel": 3
+    },
+    {
+      "building": "builder",
+      "role": "construction",
+      "maxLevel": 3
+    },
+    {
+      "building": "cn_market",
+      "role": "trade",
+      "maxLevel": 3
+    }
+  ]
+}

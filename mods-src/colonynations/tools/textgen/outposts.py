@@ -3,7 +3,8 @@
 Every number here is game balance (docs/outposts/design.md sections 3.1 and 3.4); the spec's own headline numbers (3 huts,
 8 people, 30 and 12 chunks, one per settlement plus one) live in the server config section `outposts` (design section 14).
 The allowed huts are MineColonies' own building ids (api/colony/buildings/ModBuildings.java at tag v1.21.1-1.1.1420,
-docs/outposts/ground-truth.md section 8.4). Government lists and forms come in Phase 5b with Historical Basis section 18.
+docs/outposts/ground-truth.md section 8.4). Phase 5b: government forms (outpost_forms/, Historical Basis section 18) and
+the government lists they extend.
 """
 import os
 
@@ -41,6 +42,8 @@ OUTPOST_RULES = {
               "ringOut": 3, "riseBlocks": 16, "cliffBlocks": 4, "slopeBlocks": 8,
               "resource": 0.30, "link": 0.20, "border": 0.25, "defense": 0.25,
               "minScore": 0.40, "chance": 0.3, "chanceMax": 0.6, "fundsFactor": 1.5, "tries": 3,
+              # Phase 5b (design 12.1): a coastal form's site with no water in its window scores this much (game balance).
+              "inlandFactor": 0.5,
               "resources": {"mountain": ["ore", "stone"], "hills": ["ore", "stone"], "forest": ["wood"],
                             "river": ["food"], "lake": ["food"], "ocean": ["food"]},
               "firstHut": {"defense": "guardtower", "ore": "miner", "stone": "miner", "wood": "lumberjack",
@@ -99,6 +102,127 @@ def wall_style(sid, meta):
 
 WALL_STYLES = {sid: wall_style(sid, meta) for sid, meta in WALL_STYLE_BASIS.items()}
 
+# Phase 5b (design 12.1, 14): one outpost form per government, from Historical Basis section 18 (basis-outposts). The form,
+# its fit and its basis are historical claims: every label is in section 18's source list (validator), and the note says
+# what the sources document and what is a reading or a departure. buildings and bonus are game effects, game balance
+# (section 18 "Game, not history"); allowsOutposts is a game rule (D-O22: every government may hold outposts). A government
+# with no documented form has the generic game form, available false, no bonus and no special building.
+# Bonus keys (each optional; the default changes nothing): garrison = factor on the guards' term of the wall rating
+# (design 7.8), sendCap = days of food the parent sends at full connectivity (design 8.2, default 3), link = weight
+# factor on the road-link term of the AI's site score (design 11.3), coastal = the AI's site score is multiplied by
+# sites.inlandFactor where no water lies in the site's window (design 11.2), staging = factor on the staging distance
+# (design 10.3). buildings: huts added to the government's outpost_buildings list (counted toward the 3, maxLevel 3).
+OB = "basis-outposts "
+OUTPOST_FORMS = {
+    "military_order_state": {"form": "convent_castle", "fit": "supported", "basis": [OB + "O1", OB + "O3", OB + "O4"],
+                             "buildings": ["cn_temple"], "bonus": {"garrison": 1.5}},
+    "sapa_empire": {"form": "tambo", "fit": "supported", "basis": [OB + "O5", OB + "O6"], "bonus": {"sendCap": 4}},
+    "jarldom": {"form": "longphort", "fit": "partial", "basis": [OB + "O7", OB + "O8"],
+                "bonus": {"coastal": True, "staging": 1.5}},
+    "merchant_republic": {"form": "port_of_call", "fit": "corrected", "basis": [OB + "O10", OB + "O11", OB + "O12"],
+                          "buildings": ["cn_market"], "bonus": {"coastal": True}},
+    "shogunate": {"form": "sekisho", "fit": "departure",
+                  "basis": [OB + "O13", OB + "O14", OB + "O15", OB + "O16", OB + "O17"], "bonus": {"link": 2.0}},
+    "monarchy": {"form": "siege_castle", "fit": "partial", "basis": [OB + "O18", OB + "O19"]},
+    "pharaonic_throne": {"form": "colonial_settlement", "fit": "supported", "basis": [OB + "O20", OB + "O21"]},
+    "polis": {"form": "frontier_fort", "fit": "supported", "basis": [OB + "O23", OB + "O24", OB + "O25"]},
+    "sultanate": {"form": "palanka", "fit": "supported", "basis": [OB + "O26", OB + "O27"], "bonus": {"link": 1.5}},
+    "clan_chiefdom": {"form": "generic", "fit": "none"},
+    "holy_lordship": {"form": "generic", "fit": "none"},
+    "ecclesiastical_principality": {"form": "generic", "fit": "none"},
+    "mining_free_town": {"form": "generic", "fit": "none"},
+}
+
+
+def outpost_form(gov, meta):
+    d = {"form": meta["form"], "fit": meta["fit"], "basis": meta.get("basis", []), "buildings": meta.get("buildings", []),
+         "bonus": meta.get("bonus", {}), "allowsOutposts": True, "available": meta["fit"] != "none"}
+    return d
+
+
+OUTPOST_FORM_FILES = {gov: outpost_form(gov, meta) for gov, meta in OUTPOST_FORMS.items()}
+
+# Roles of the special buildings on a government's list (game rules).
+FORM_BUILDING_ROLES = {"cn_temple": "influence", "cn_market": "trade"}
+
+FORM_NAMES = {
+    "convent_castle": "Convent castle",
+    "tambo": "Tambo (waystation)",
+    "longphort": "Longphort (defended ship base)",
+    "port_of_call": "Fortified port of call",
+    "sekisho": "Sekisho (barrier station)",
+    "siege_castle": "Earthwork-and-timber castle",
+    "colonial_settlement": "Walled colonial settlement",
+    "frontier_fort": "Frontier fortress and watchpost",
+    "palanka": "Palanka (palisade fort) and derbend",
+    "generic": "Outpost (a game form)",
+}
+
+FIT_NAMES = {
+    "supported": "documented",
+    "partial": "partly documented (labeled)",
+    "corrected": "corrected from the spec",
+    "departure": "a departure from the documented form (labeled)",
+    "none": "no documented form: a game form",
+}
+
+# What the sources document (Historical Basis section 18) and what is a reading, a departure or UNVERIFIED (Rule 1).
+FORM_NOTES = {
+    "military_order_state": "The Teutonic Order's convent castle was the seat of a commander and a convent, its main wing "
+        "holding a refectory and a chapel (O1); its first forts were of timber and earth (O1, O3), and commanderies held "
+        "anywhere from 10 to 80 members (O4, a popular summary of the Order as a whole). Its walls are corrected to brick on a stone footing (O1, O2). Matching it to a walled outpost of three huts is a reading, not the sources' "
+        "words.",
+    "sapa_empire": "A tambo was an enclosed waystation on the royal road where travelers and troops slept, supplied for "
+        "travelers and llama caravans and run by managers (O5); forts stood on the northern frontier in the early 1500s "
+        "(O6). Matching it to a walled outpost is a reading.",
+    "jarldom": "Longphorts were defended bases where the Vikings protected their warships and could overwinter, founded in "
+        "Ireland from the 840s (O7, O8). Partial: documented in Ireland, not in Norway or Iceland, and neither source "
+        "calls the founders Norwegian: a labeled transplant within the Norse world.",
+    "merchant_republic": "Corrected: the spec's trading post becomes a fortified port of call, Venetian Modon (Methoni), "
+        "a mandatory stop on the routes to the East, built up most in 1207-1500 (O10, O11). The fondaco, a lodging and "
+        "warehouse in a foreign port, is 12th-century evidence and a right granted by the host city (O12): partial.",
+    "shogunate": "A sekisho was a barrier station on a highway, a pair of wooden gates that controlled travel, such as "
+        "Hakone from 1619, run for the shogunate by a domain (O13, O14, O15, O16). The shogunate banned new castles "
+        "(O17), so an outpost that walls itself in is a departure for this model, kept and labeled (D-O23).",
+    "monarchy": "Earthwork-and-timber castles, mottes and ringworks; siege castles were the base for an attacking force, "
+        "especially in the Anarchy of the mid-12th century (O18). Partial: that reading is from just before the model's "
+        "period, and Irish mottes were mostly lords' seats, not isolated outposts (O19).",
+    "pharaonic_throne": "A colonial settlement at Buhen in Lower Nubia, from the Fourth into the Fifth Dynasty, bounded on "
+        "one side by a perimeter wall (O20). The wall's material is UNVERIFIED: only one Wikipedia sentence calls it "
+        "crude stone (O21).",
+    "polis": "After 404 BCE Athens defended its land frontier with fortresses, towers, watchposts and a barrier wall in "
+        "Attica; most remains date from the first half of the fourth century BCE (O23, O24, O25).",
+    "sultanate": "Palankas were palisade forts of timber and earth on the Ottoman-Hungarian frontier, 1541-1690 (O26); "
+        "derbends were guard posts set up as a small castle to keep roads and passes safe, records of c. 1560-1595 (O27). "
+        "Partial in period: the late end of the model's 15th-16th century.",
+    "clan_chiefdom": "No forward post is documented: the fortified sites found, crannógs and tower houses, were lords' "
+        "seats (O19, O28). An outpost of this faction is a game form with a generic wall.",
+    "holy_lordship": "No forward post is documented: from about 760 CE fortified centres and hilltop villages were refuges "
+        "at home (O29), and Becán's earthwork is disputed (O30). An outpost of this faction is a game form with a generic "
+        "wall.",
+    "ecclesiastical_principality": "No outpost is documented: the prince-bishop's castle, the Marienberg at Würzburg, was "
+        "the ruling seat, not an outpost (O31). An outpost of this faction is a game form with a generic wall.",
+    "mining_free_town": "No outlying post at the mines was found, only the town's own walls, wooden in 1304 and later "
+        "ramparts (O32). An outpost of this faction is a game form with a generic wall.",
+}
+
+FORM_LANG = {
+    "colonynations.outpost.form.header": "Outpost form of your government (Historical Basis section 18)",
+    "colonynations.outpost.form.line": "%1$s: %2$s",
+    "colonynations.outpost.form.sources": "Sources: %1$s",
+    "colonynations.outpost.form.sources_none": "Sources: none (no form documented)",
+    "colonynations.outpost.form.not_allowed": "This government's form does not allow outposts (allowsOutposts is false in the datapack).",
+    "colonynations.outpost.form.effect.none": "Game effect: none beyond the generic outpost.",
+    "colonynations.outpost.form.effect.garrison": "Game effect: each guard counts %1$s times in the wall's defense rating.",
+    "colonynations.outpost.form.effect.sendCap": "Game effect: the parent sends up to %1$s days of food a day (otherwise %2$s).",
+    "colonynations.outpost.form.effect.link": "Game effect: the road link weighs %1$s times in an AI faction's site score.",
+    "colonynations.outpost.form.effect.coastal": "Game effect: an AI faction prefers sites by water; one with no water near scores %1$s times.",
+    "colonynations.outpost.form.effect.staging": "Game effect: the outpost stages a war from %1$s chunks away (otherwise %2$s).",
+    "colonynations.outpost.form.effect.building.cn_temple": "Game effect: may also hold a temple (one of the 3 huts, up to level 3).",
+    "colonynations.outpost.form.effect.building.cn_market": "Game effect: may also hold a market (one of the 3 huts, up to level 3).",
+    "colonynations.command.outpost.sites.why.skip_form": "its government's outpost form does not allow outposts",
+}
+
 # Outposts.Failure ids (design 3.1). Arguments: %1$s cost distance, %2$s cost in emeralds, %3$s outposts held, %4$s maximum.
 FAILURES = {
     "disabled": "Outposts are switched off in the server config (outposts.enabled).",
@@ -117,6 +241,7 @@ FAILURES = {
     "settlers": "The nearest settlement cannot spare the settlers and keep enough people (outpost_rules settlers).",
     "materials": "The nearest settlement lacks the wood, stone or food to send (outpost_rules materials and supply).",
     "hub_item": "Carry a Town Hall hut: it becomes the outpost's hub.",
+    "form": "This faction's government does not hold outposts (its outpost form sets allowsOutposts to false).",
     "funds": "The cost is %2$s emeralds (a player pays emerald items from their inventory).",
 }
 
@@ -321,10 +446,30 @@ LANG = {
 }
 
 
+def form_buildings():
+    """outpost_buildings files: the default list, and for a government whose form names special buildings, the default list
+    plus those (design 12.1; game rules)."""
+    out = dict(OUTPOST_BUILDINGS)
+    for gov, f in OUTPOST_FORM_FILES.items():
+        if f["buildings"]:
+            allowed = [dict(e) for e in OUTPOST_BUILDINGS["default"]["allowed"]]
+            allowed += [{"building": b, "role": FORM_BUILDING_ROLES[b], "maxLevel": 3} for b in f["buildings"]]
+            out[gov] = {"allowed": allowed}
+    return out
+
+
 def write(data, lang, write_json):
     write_json(os.path.join(data, "outpost_rules", "default.json"), OUTPOST_RULES)
-    for gov, d in OUTPOST_BUILDINGS.items():
+    for gov, d in form_buildings().items():
         write_json(os.path.join(data, "outpost_buildings", gov + ".json"), d)
+    for gov, d in OUTPOST_FORM_FILES.items():
+        write_json(os.path.join(data, "outpost_forms", gov + ".json"), d)
+        lang[f"colonynations.outpost.form.{gov}.note"] = FORM_NOTES[gov]
+    for fid, text in FORM_NAMES.items():
+        lang[f"colonynations.outpost.form.{fid}"] = text
+    for fid, text in FIT_NAMES.items():
+        lang[f"colonynations.outpost.fit.{fid}"] = text
+    lang.update(FORM_LANG)
     for sid, d in WALL_STYLES.items():
         write_json(os.path.join(data, "wall_styles", sid + ".json"), d)
         lang[f"colonynations.wall_style.{sid}"] = WALL_STYLE_NAMES[sid]

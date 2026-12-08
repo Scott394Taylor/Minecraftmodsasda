@@ -28,39 +28,55 @@ public final class TestContent
         return p;
     }
 
+    /**
+     * The shipped datapack plus one more file, as a later datapack would add it ({@code folder}/{@code id}.json replaces the
+     * shipped file of that id). Not cached.
+     */
+    public static Content with(final String folder, final String id, final String json)
+    {
+        final Content.Builder b = builder();
+        b.add(folder, id, JsonParser.parseString(json));
+        return b.build();
+    }
+
     public static synchronized Content get()
     {
         if (cached == null)
         {
-            final Content.Builder b = new Content.Builder();
-            for (final String folder : Content.FOLDERS)
-            {
-                final Path dir = root().resolve(folder);
-                if (!Files.isDirectory(dir))
-                {
-                    continue;
-                }
-                try (Stream<Path> files = Files.list(dir))
-                {
-                    files.filter(f -> f.toString().endsWith(".json")).sorted().forEach(f -> {
-                        try
-                        {
-                            final String id = f.getFileName().toString().replace(".json", "");
-                            b.add(folder, id, JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)));
-                        }
-                        catch (final IOException e)
-                        {
-                            throw new RuntimeException(e);
-                        }
-                    });
-                }
-                catch (final IOException e)
-                {
-                    throw new RuntimeException(e);
-                }
-            }
-            cached = b.build();
+            cached = builder().build();
         }
         return cached;
+    }
+
+    private static Content.Builder builder()
+    {
+        final Content.Builder b = new Content.Builder();
+        for (final String folder : Content.FOLDERS)
+        {
+            final Path dir = root().resolve(folder);
+            if (!Files.isDirectory(dir))
+            {
+                continue;
+            }
+            try (Stream<Path> files = Files.list(dir))
+            {
+                files.filter(f -> f.toString().endsWith(".json")).sorted().forEach(f -> {
+                    try
+                    {
+                        final String id = f.getFileName().toString().replace(".json", "");
+                        b.add(folder, id, JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)));
+                    }
+                    catch (final IOException e)
+                    {
+                        throw new RuntimeException(e);
+                    }
+                });
+            }
+            catch (final IOException e)
+            {
+                throw new RuntimeException(e);
+            }
+        }
+        return b;
     }
 }
