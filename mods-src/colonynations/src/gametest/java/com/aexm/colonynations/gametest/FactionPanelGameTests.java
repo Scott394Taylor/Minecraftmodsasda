@@ -354,10 +354,13 @@ public final class FactionPanelGameTests
                 check(d.tab().equals(tab), "asked for " + tab + ", got " + d.tab());
                 roundTrip(level, d);
             }
-            for (final String tab : FactionPanelService.OWN_TABS)
+            // Single-player audit SP-1: no Members tab while factions.multiplayer is off (the default).
+            check(!FactionPanelService.ownTabs().contains("members"), "Members tab offered with multiplayer off: " + FactionPanelService.ownTabs());
+            check(panel.detail(uuid, player, own.id, "members").tab().equals("overview"), "the Members tab opened with multiplayer off");
+            for (final String tab : FactionPanelService.ownTabs())
             {
                 final FactionDetailViewPayload d = panel.detail(uuid, player, own.id, tab);
-                check(d.tab().equals(tab) && d.tabs().equals(FactionPanelService.OWN_TABS), "own faction tab " + tab + ": " + d.tab() + " " + d.tabs());
+                check(d.tab().equals(tab) && d.tabs().equals(FactionPanelService.ownTabs()), "own faction tab " + tab + ": " + d.tab() + " " + d.tabs());
                 roundTrip(level, d);
             }
             note("met: leader shown, location exact after the visit, all tabs encode");

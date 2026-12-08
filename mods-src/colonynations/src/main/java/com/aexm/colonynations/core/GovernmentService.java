@@ -792,7 +792,10 @@ public final class GovernmentService
         return colony == null ? -1 : townHallLevel(colony);
     }
 
-    /** What delegation needs to know about a player faction's capital colony (Town Hall, staffed seats, owner online). */
+    /**
+     * What delegation needs to know about a player faction's capital colony (Town Hall, staffed seats, owner online; the
+     * owner always counts as online while {@code factions.multiplayer} is off).
+     */
     public Delegation.Context playerContext(final Nation n)
     {
         final IColony colony = RealColonies.colony(state().settlement(n.capital));
@@ -801,7 +804,10 @@ public final class GovernmentService
             return Delegation.Context.UNKNOWN;
         }
         final UUID owner = colony.getPermissions().getOwner();
-        final boolean online = owner != null && service.server() != null && service.server().getPlayerList().getPlayer(owner) != null;
+        // Single-player audit SP-2: the world only runs while its one player is in it, so the owner counts as present
+        // unless factions.multiplayer is on.
+        final boolean online = !com.aexm.colonynations.faction.Factions.multiplayer
+            || owner != null && service.server() != null && service.server().getPlayerList().getPlayer(owner) != null;
         return new Delegation.Context(townHallLevel(colony), staffed(colony), online, seatEffectiveness(colony));
     }
 
@@ -2124,7 +2130,8 @@ public final class GovernmentService
             rows.add(Row.line(Component.translatable("colonynations.gov.policy.off"), NationsViewPayload.WARN));
             return;
         }
-        rows.add(Row.line(Component.translatable("colonynations.gov.delegation.note")));
+        rows.add(Row.line(Component.translatable(com.aexm.colonynations.faction.Factions.multiplayer ? "colonynations.gov.delegation.note"
+            : "colonynations.gov.delegation.note_single")));
         final int level = townHallLevel(colony);
         final Component change = Component.translatable("colonynations.gov.delegation.change");
         for (final String ministry : Council.MINISTRIES)
@@ -2146,8 +2153,15 @@ public final class GovernmentService
         rows.add(Row.button(Component.translatable("colonynations.gov.delegation.reserve", fmt(st.reserve)), "gov:reserve", change));
         final CouncilSeatModule leader = seatModule(colony, Council.LEADER);
         final ICitizenData regent = leader == null ? null : leader.getFirstCitizen();
-        rows.add(regent == null ? Row.line(Component.translatable("colonynations.gov.delegation.no_regent"), NationsViewPayload.WARN)
-            : Row.line(Component.translatable("colonynations.gov.delegation.regent", regent.getName()), NationsViewPayload.GOOD));
+        if (regent != null)
+        {
+            rows.add(Row.line(Component.translatable("colonynations.gov.delegation.regent", regent.getName()), NationsViewPayload.GOOD));
+        }
+        else if (com.aexm.colonynations.faction.Factions.multiplayer)
+        {
+            // Single-player audit SP-2: "while you are offline" only means something in a world with several players.
+            rows.add(Row.line(Component.translatable("colonynations.gov.delegation.no_regent"), NationsViewPayload.WARN));
+        }
     }
 
     /** The adopted policy of the same group that {@code p} would replace, or null. */

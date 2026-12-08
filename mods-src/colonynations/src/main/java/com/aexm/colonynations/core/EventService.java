@@ -50,7 +50,7 @@ import java.util.UUID;
 
 /**
  * Diplomatic events in the world (Phase 6, docs/15-phase-6.md): the daily roll for every player nation whose owner
- * is online, the chat card with clickable choices, answers from chat or the Town Hall's Nations tab, defaults when
+ * is online (any player in the world while factions.multiplayer is off: single-player audit SP-2), the chat card with clickable choices, answers from chat or the Town Hall's Nations tab, defaults when
  * nobody answers, and what the choices do to the colony (warehouse, caravans, citizens, happiness, research).
  * The rules are in {@link Events}.
  * <p>
@@ -148,7 +148,7 @@ public final class EventService
         final long seed = service.server().overworld().getSeed();
         for (final Nation n : List.copyOf(state().nations.values()))
         {
-            if (n.isAi() || n.ended() || n.ownerUuid == null || online(n.ownerUuid) == null)
+            if (n.isAi() || n.ended() || n.ownerUuid == null || !present(n.ownerUuid))
             {
                 continue;
             }
@@ -485,6 +485,21 @@ public final class EventService
     public void treatAsOnline(final ServerPlayer player)
     {
         testPlayers.put(player.getStringUUID(), player);
+    }
+
+    /**
+     * Events roll for a nation while its owner is in the world. Single-player audit SP-2: unless factions.multiplayer is
+     * on, the world only runs while its one player is in it, so any real player in the world counts (a world with no
+     * player, such as the GameTest server, gets none unless a test marks one online).
+     */
+    private boolean present(final String uuid)
+    {
+        if (online(uuid) != null)
+        {
+            return true;
+        }
+        return !com.aexm.colonynations.faction.Factions.multiplayer && service.server() != null
+            && !service.server().getPlayerList().getPlayers().isEmpty();
     }
 
     ServerPlayer online(final String uuid)

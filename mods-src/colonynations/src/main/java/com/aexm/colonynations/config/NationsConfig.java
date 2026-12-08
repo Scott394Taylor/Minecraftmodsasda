@@ -324,6 +324,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue FACTIONS;
     public static final ModConfigSpec.BooleanValue PLAYER_ONE_FACTION;
     public static final ModConfigSpec.BooleanValue FACTION_PANEL;
+    public static final ModConfigSpec.BooleanValue MULTIPLAYER;
     public static final ModConfigSpec.BooleanValue EXPANSION_BORDER;
     public static final ModConfigSpec.DoubleValue EXPANSION_BORDER_MULTIPLIER;
     public static final ModConfigSpec.DoubleValue OUTPOST_BORDER_MULTIPLIER;
@@ -473,7 +474,7 @@ public final class NationsConfig
         PROJECTS = b.comment("Phase 5. Joint projects.").define("enableProjects", true);
         EVENTS = b.comment("Phase 6. Diplomatic events.").define("enableEvents", true);
         EVENT_FREQUENCY = b.comment("Diplomatic events per week for each player nation, on average (chance per day = this / 7, at most 0.9).",
-                "Events only come while the nation's owner is online.").defineInRange("eventFrequency", 1.0, 0.0, 10.0);
+                "Events come while the nation's owner is in the world (with factions.multiplayer off: while anyone plays it).").defineInRange("eventFrequency", 1.0, 0.0, 10.0);
         MAX_OPEN_EVENTS = b.comment("Most unanswered events a player nation has at once; no new one comes while it is at this number.")
             .defineInRange("maxOpenEvents", 2, 1, 10);
         EVENT_COLONY_HAPPINESS = b.comment("Event choices that change 'our morale' change the colony's MineColonies happiness for some days.")
@@ -584,8 +585,8 @@ public final class NationsConfig
         WAR_AGAINST_PLAYERS = b.comment("Phase 5 (design section 19): AI factions may go to war with a player's faction (always after an ultimatum",
                 "the player can meet), and a player's Sovereign may declare war on an AI faction. Off by default, as spec 01 asks.",
                 "Turning it off ends every war that involves a player's faction in a white peace.").define("againstPlayers", false);
-        WAR_PLAYER_VS_PLAYER = b.comment("Two players' factions may go to war with each other (needs againstPlayers). Ignored while a war addon",
-                "is loaded: player-vs-player war is then left to it.").define("playerVsPlayer", false);
+        WAR_PLAYER_VS_PLAYER = b.comment("Two players' factions may go to war with each other (needs againstPlayers and factions.multiplayer).",
+                "Ignored while a war addon is loaded: player-vs-player war is then left to it.").define("playerVsPlayer", false);
         WAR_RAIDS_MAY_BREAK_BLOCKS = b.comment("A war raid is run by MineColonies' own raid system only while its raiders cannot break blocks or",
                 "doors (MineColonies server config raidersbreakblocks = false and raidersbreakdoors = false; both default to true).",
                 "Otherwise the raid is settled without raiders and the colony is not touched. true: run MineColonies raids anyway.")
@@ -646,6 +647,11 @@ public final class NationsConfig
         FACTION_PANEL = b.comment("The Faction panel (spec 02 Phase 2): a key (default comma, change it in Controls) opens a list of the",
                 "factions you have met and their details. Off: the key does nothing and the server answers no panel requests.")
             .define("panel", true);
+        MULTIPLAYER = b.comment("Features for several real players in one world (single-player audit SP-1, docs/ledger/single-player-audit.md):",
+                "faction invitations, joining and leaving, the Members tab, colony ranks for members other than the owner, and",
+                "player-vs-player war. Off (the default; the pack is played single-player): a faction has one owner, and those",
+                "commands and pages are not offered. The owner still gets a rank in the faction's own colonies that a",
+                "Colony Nations FakePlayer owns (outposts, captured towns).").define("multiplayer", false);
         EXPANSION_BORDER = b.comment("The expansion border (docs/territory/expansion-border.md): a faction may settle a new settlement only within",
                 "expansionBorderMultiplier x the border radius of one of its settlements or outposts in that dimension, and found an",
                 "outpost only within outpostBorderMultiplier times that. The first settlement is free. Applies to AI factions (joining",
@@ -1122,6 +1128,15 @@ public final class NationsConfig
         return SPEC.isLoaded() && ENABLED.get() && FACTIONS.get();
     }
 
+    /**
+     * Multi-human features on (single-player audit SP-1): invitations, joining and leaving, the Members tab, colony ranks
+     * for members other than the owner, player-vs-player war. False while the config is not loaded.
+     */
+    public static boolean multiplayer()
+    {
+        return SPEC.isLoaded() && MULTIPLAYER.get();
+    }
+
     /** Faction network (spec 02 Phase 3) on: the factions module and its network switch. */
     public static boolean network()
     {
@@ -1176,7 +1191,7 @@ public final class NationsConfig
     {
         return new com.aexm.colonynations.war.Wars.Settings(government() && WAR.get(), WAR_TRUCE_DAYS.get(), WAR_DECLARE_THRESHOLD.get(),
             WAR_MAX_DAYS.get(), WAR_MAX_ACTIVE.get(), WAR_DISTANCE.get(), WAR_BATTLE_INTERVAL.get(), LEDGER_SIZE.get(), WAR_AGAINST_PLAYERS.get(),
-            WAR_PLAYER_VS_PLAYER.get(), WAR_RAIDS_MAY_BREAK_BLOCKS.get(), addonLoaded, WAR_INTERDICT_RADIUS.get(), WAR_ULTIMATUM_DAYS.get());
+            WAR_PLAYER_VS_PLAYER.get() && MULTIPLAYER.get(), WAR_RAIDS_MAY_BREAK_BLOCKS.get(), addonLoaded, WAR_INTERDICT_RADIUS.get(), WAR_ULTIMATUM_DAYS.get());
     }
 
     /** Government module on (also false while the config is not loaded yet). */

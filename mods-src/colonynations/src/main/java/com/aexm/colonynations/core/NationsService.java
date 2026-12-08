@@ -103,6 +103,7 @@ public final class NationsService
         com.aexm.colonynations.outpost.Outposts.settings = com.aexm.colonynations.outpost.Outposts.Settings.defaults();
         com.aexm.colonynations.territory.ExpansionBorder.settings = com.aexm.colonynations.territory.ExpansionBorder.Settings.defaults();
         ExpansionBorderGuard.clear();
+        com.aexm.colonynations.faction.Factions.multiplayer = false;
         com.aexm.colonynations.economy.EconomySettings.reset();
         EmeraldCountryService.clear();
         OutpostColonies.clear();
@@ -300,6 +301,8 @@ public final class NationsService
             MineColoniesHooks.registerExisting(this);
         }
 
+        // Single-player audit SP-1: multi-human faction features only while factions.multiplayer is on
+        com.aexm.colonynations.faction.Factions.multiplayer = NationsConfig.multiplayer();
         // Expansion border (docs/territory/expansion-border.md): where factions may settle and found outposts
         com.aexm.colonynations.territory.ExpansionBorder.settings = NationsConfig.expansionBorderSettings();
         // Outposts (spec 05): the config's caps and founding numbers for the pure rules
