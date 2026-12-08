@@ -58,3 +58,22 @@ flagged until Scott decides.
 | Q-F15 | Should a player faction have goals (shown, or steering its AI towns)? | No: only AI factions choose goals; a player faction's panel says it sets its own course |
 | Q-F16 | How much of an AI faction's goals does a player see? | Nothing until dealings (DEALT), the primary goal after dealings, both goals and the reason once trusted |
 | Q-F17 | How evenly should goals spread across new AI factions? | Every goal is the primary goal of at least 3% and at most 20% of new factions (`GoalBalanceTest`); spec 02 sets no target |
+
+## Single-player mode (2026-12-08, `single-player.md`)
+
+Scott approved the Realm Ledger audit's fixes for specs 01 to 05 on 2026-12-08 ("Yes, apply them"; Q-L1 "Yes, a
+slept night is a day").
+
+- **D-F1** With `factions.multiplayer` off, colony ranks go to the faction's owner alone, including in colonies a
+  Colony Nations FakePlayer owns (outposts, towns taken in war).
+- **D-F2** Events roll while any real player is in the world (multiplayer off); the owner online is required only with
+  it on.
+- **D-F3** A slept night is a day: `advanceClock` already counts the overworld day time; no change.
+- **D-F4** Captures, conversations and a pending outpost "Abandon" are saved (`WorldState.pending`); a capture pauses
+  while nobody of the capturing faction is in the world.
+- **D-F5** A clock-driven new day runs as seven stages, one a tick, in the old order (`spreadNewDay`, default true).
+- **D-F6** The entering toast's cooldown counts game ticks (seconds of unpaused play).
+- **R-F30** Up to six ticks after dawn, modules whose stage has not run see the new day with yesterday's results; an
+  autosave then a crash in those ticks skips the stages left for that day.
+- **R-F31** Single-player mode is unseen in game; check list in `single-player.md`.
+

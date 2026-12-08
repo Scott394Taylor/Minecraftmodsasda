@@ -24,6 +24,13 @@ public final class Factions
 {
     public static final int HISTORY_CAP = 64;
 
+    /**
+     * Single-player audit SP-1 (docs/ledger/single-player-audit.md): features for several real players in one world
+     * (invitations, joining, leaving, members' colony ranks). Set from {@code factions.multiplayer} by the server each tick;
+     * false by default, so a faction has one owner.
+     */
+    public static volatile boolean multiplayer;
+
     /** What changed. {@code faction} is the faction id; {@code other} a settlement or faction id; {@code who} a player. */
     public record Change(Type type, String faction, String other, String who)
     {

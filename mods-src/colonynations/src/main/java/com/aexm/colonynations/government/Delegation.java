@@ -21,7 +21,8 @@ import java.util.SplittableRandom;
  *   score         = sum over stats below 40 of effect(stat) x (40 - stat)
  *   Advisory      : the ministry proposes it in the advisor feed; the player decides
  *   Delegated     : it puts the policy to the council (same vote and cost as the player's) while the player is online
- *                   or a Regent holds the leader's seat, if Influence - cost stays at or above the player's reserve;
+ *                   (always, unless factions.multiplayer is on: single-player audit SP-2) or a Regent holds the
+ *                   leader's seat, if Influence - cost stays at or above the player's reserve;
  *                   otherwise it proposes
  *   Autonomous    : it puts the policy to the council whenever it can pay
  * </pre>

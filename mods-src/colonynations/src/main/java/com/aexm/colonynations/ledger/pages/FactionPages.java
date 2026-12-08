@@ -108,6 +108,10 @@ public final class FactionPages
         {
             for (final String t : REALM_TABS)
             {
+                if (!com.aexm.colonynations.core.FactionPanelService.ownTabs().contains(t))
+                {
+                    continue; // single-player audit SP-1: no Members page while factions.multiplayer is off
+                }
                 out.add(LedgerBlock.link(Component.translatable("colonynations.panel.tab." + t), new LinkId(Chapter.REALM, t, null).toString()));
             }
         }

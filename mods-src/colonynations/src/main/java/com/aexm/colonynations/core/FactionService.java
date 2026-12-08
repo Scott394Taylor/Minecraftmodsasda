@@ -377,7 +377,7 @@ public final class FactionService
                 }
                 try
                 {
-                    changed += sync(s, n.ended() ? Map.of() : n.members, colony);
+                    changed += sync(s, n.ended() ? Map.of() : ranked(n), colony);
                 }
                 catch (final RuntimeException e)
                 {
@@ -390,6 +390,21 @@ public final class FactionService
             service.markDirty();
         }
         return changed;
+    }
+
+    /**
+     * Who gets a colony rank in the faction's colonies: every member while {@code factions.multiplayer} is on; otherwise
+     * the owner alone (single-player audit SP-1), which still gives the player a rank in faction colonies a Colony Nations
+     * FakePlayer owns (outposts, captured towns), and takes back ranks written earlier for anyone else.
+     */
+    private static Map<String, FactionRank> ranked(final Nation n)
+    {
+        if (Factions.multiplayer)
+        {
+            return n.members;
+        }
+        final FactionRank r = n.ownerUuid == null ? null : n.members.get(n.ownerUuid);
+        return r == null ? Map.of() : Map.of(n.ownerUuid, r);
     }
 
     private int sync(final Settlement s, final Map<String, FactionRank> members, final IColony colony)
@@ -484,7 +499,7 @@ public final class FactionService
             out.add(Component.translatable("colonynations.faction.none"));
             for (final Nation inv : state().nations.values())
             {
-                if (!inv.ended() && inv.invites.containsKey(player.getStringUUID()))
+                if (Factions.multiplayer && !inv.ended() && inv.invites.containsKey(player.getStringUUID()))
                 {
                     out.add(Component.translatable("colonynations.faction.invited", inv.name, inv.id));
                 }
@@ -512,6 +527,10 @@ public final class FactionService
         {
             return Component.translatable("colonynations.faction.off");
         }
+        if (!Factions.multiplayer)
+        {
+            return Component.translatable("colonynations.faction.multiplayer_only");
+        }
         final Nation n = Factions.factionOf(state(), inviter.getStringUUID());
         if (n == null)
         {
@@ -532,6 +551,10 @@ public final class FactionService
         if (!NationsConfig.factions())
         {
             return Component.translatable("colonynations.faction.off");
+        }
+        if (!Factions.multiplayer)
+        {
+            return Component.translatable("colonynations.faction.multiplayer_only");
         }
         final Nation n = state().nation(factionId);
         if (n == null || n.ended())
@@ -554,6 +577,10 @@ public final class FactionService
         if (!NationsConfig.factions())
         {
             return Component.translatable("colonynations.faction.off");
+        }
+        if (!Factions.multiplayer)
+        {
+            return Component.translatable("colonynations.faction.multiplayer_only");
         }
         final Factions.Outcome o = Factions.requestLeave(state(), player.getStringUUID(), state().day);
         if (o == Factions.Outcome.OK)

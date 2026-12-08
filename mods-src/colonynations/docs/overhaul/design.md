@@ -47,7 +47,7 @@ API; 15 migration from the territory model; 16 pages in the Realm Ledger; 17 how
   today's behaviour in place: with `regions` off, 03's influence model keeps running (D-V1: 03's code is kept as the
   off path, not deleted).
 
-### 0.1 The corrected spec (2026-12-08, D-V112; built in 0.136.0-overhaul16)
+### 0.1 The corrected spec (2026-12-08, D-V112; built in 0.137.0-overhaul16)
 
 Scott's first upload of spec 10 (07:50Z) was an outdated version; at 17:36Z he sent the correct one. Phases 0 to 5 part
 2a were built from the first. The differences, and what they changed:

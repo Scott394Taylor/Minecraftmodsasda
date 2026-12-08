@@ -58,6 +58,14 @@ public final class FactionPanelService
     /** Action prefix of the audience's buttons on the Diplomacy tab. */
     private static final String AUDIENCE = "audience:";
     public static final List<String> OWN_TABS = List.of("overview", "settlements", "statistics", "economy", "relations", "members");
+    /** {@link #OWN_TABS} without "members" while {@code factions.multiplayer} is off (single-player audit SP-1). */
+    private static final List<String> OWN_TABS_SINGLE = OWN_TABS.stream().filter(t -> !"members".equals(t)).toList();
+
+    /** The own faction's tabs: the Members tab only while {@code factions.multiplayer} is on (single-player audit SP-1). */
+    public static List<String> ownTabs()
+    {
+        return com.aexm.colonynations.faction.Factions.multiplayer ? OWN_TABS : OWN_TABS_SINGLE;
+    }
     private static final int HISTORY_ROWS = 6;
 
     private final NationsService service;
@@ -236,7 +244,7 @@ public final class FactionPanelService
         }
         final Nation own = Factions.factionOf(state, uuid);
         final boolean mine = n == own;
-        final List<String> tabs = mine ? OWN_TABS : FOREIGN_TABS;
+        final List<String> tabs = mine ? ownTabs() : FOREIGN_TABS;
         String tab = action == null ? "overview" : action;
         Component status = Component.empty();
         if ("pin".equals(tab))

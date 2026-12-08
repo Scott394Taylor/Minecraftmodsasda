@@ -92,15 +92,16 @@ public final class NationsCommands
                 .then(Commands.argument("choice", StringArgumentType.word()).executes(NationsCommands::eventChoose))));
         // Player-facing: factions (spec 02 section 1.2): your faction, invitations, leaving.
         root.then(Commands.literal("faction").requires(CommandSourceStack::isPlayer).executes(NationsCommands::factionInfo)
-            .then(Commands.literal("invite").then(Commands.argument("player", EntityArgument.player())
+            // Single-player audit SP-1: invitations, joining and leaving only while factions.multiplayer is on.
+            .then(Commands.literal("invite").requires(s -> NationsConfig.multiplayer()).then(Commands.argument("player", EntityArgument.player())
                 .executes(c -> factionDo(c, "invite"))))
-            .then(Commands.literal("accept").then(Commands.argument("faction", StringArgumentType.word())
+            .then(Commands.literal("accept").requires(s -> NationsConfig.multiplayer()).then(Commands.argument("faction", StringArgumentType.word())
                 .suggests((c, b) -> SharedSuggestionProvider.suggest(NationsService.current()
                     .map(x -> x.factions().invitesFor(c.getSource().getPlayer() == null ? "" : c.getSource().getPlayer().getStringUUID()))
                     .orElse(List.of()), b))
                 .executes(c -> factionDo(c, "accept"))))
-            .then(Commands.literal("leave").executes(c -> factionDo(c, "leave")))
-            .then(Commands.literal("stay").executes(c -> factionDo(c, "stay"))));
+            .then(Commands.literal("leave").requires(s -> NationsConfig.multiplayer()).executes(c -> factionDo(c, "leave")))
+            .then(Commands.literal("stay").requires(s -> NationsConfig.multiplayer()).executes(c -> factionDo(c, "stay"))));
         // Admin and test tooling (op level 2).
         root.then(admin("status").executes(NationsCommands::status));
         root.then(admin("list").executes(NationsCommands::listNations)

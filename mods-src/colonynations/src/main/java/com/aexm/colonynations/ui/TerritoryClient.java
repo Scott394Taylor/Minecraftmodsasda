@@ -130,7 +130,8 @@ public final class TerritoryClient
     /**
      * Spec 03 section 3.5: "You are entering [Faction]". The server reports every crossing it sees (factions this
      * player may not see come as ""); the toast shows on entering a faction's land unless the player left that same
-     * land less than the cooldown ago (a ragged border shows it once).
+     * land less than the cooldown ago (a ragged border shows it once). The cooldown is in game ticks (20 per second of
+     * unpaused play).
      */
     public static void onCrossing(final TerritoryCrossingPayload p)
     {
@@ -141,7 +142,10 @@ public final class TerritoryClient
             toasts = new EntryTracker(cooldown);
             toastCooldown = cooldown;
         }
-        final long now = System.currentTimeMillis() / 50L;
+        // Single-player audit SP-8 (docs/ledger/single-player-audit.md, F10): the cooldown counts game ticks, which stop
+        // while the game is paused, instead of the wall clock.
+        final net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
+        final long now = level != null ? level.getGameTime() : ticks;
         final String from = p.from().isEmpty() ? null : p.from();
         final String to = p.to().isEmpty() ? null : p.to();
         toasts.update(p.dimension(), from, now); // the first message (or one after a missed one) only sets where the player was

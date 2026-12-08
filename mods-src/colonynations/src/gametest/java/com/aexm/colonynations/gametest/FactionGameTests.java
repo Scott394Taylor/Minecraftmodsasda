@@ -141,7 +141,19 @@ public final class FactionGameTests
             {
                 if (stage == Stage.RUN)
                 {
-                    factions(NationsService.of(level.getServer()));
+                    // Single-player audit SP-1: invitations, joining, leaving and members' ranks need factions.multiplayer.
+                    final boolean before = NationsConfig.MULTIPLAYER.get();
+                    NationsConfig.MULTIPLAYER.set(true);
+                    Factions.multiplayer = true;
+                    try
+                    {
+                        factions(NationsService.of(level.getServer()));
+                    }
+                    finally
+                    {
+                        NationsConfig.MULTIPLAYER.set(before);
+                        Factions.multiplayer = before;
+                    }
                     stage = Stage.DONE;
                     release();
                     note("PASSED");
