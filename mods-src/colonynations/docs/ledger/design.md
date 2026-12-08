@@ -582,7 +582,7 @@ Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book a
 - **Not built yet** (Phase 5 part 3): per-chapter "since you last looked" marks, unread dots and cover status lines
   (D-L41).
 
-## 21. As built: Phase 5 part 3, "since you last looked" per chapter (0.129.0-ledger5c, provisional)
+## 21. As built: Phase 5 part 3, "since you last looked" per chapter (0.128.0-ledger5c, provisional)
 
 - **Markers** (D-L45): each player's Ledger memory keeps, per chapter, the Ledger clock's tick when they last left it
   (`LedgerMemory.looked`, saved as `looked` = "chapter|tick" strings, an extra key that older builds ignore, so the

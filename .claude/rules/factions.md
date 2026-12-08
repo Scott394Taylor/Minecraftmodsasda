@@ -1724,7 +1724,7 @@ paths:
   settlements only at `Diplomacy.MET` (D-L44), Codex articles by id words (D-L43). Search box `find`/`findgo` in
   `book.xml` and `book_single.xml`; `WindowLedger` swallows keys while the box has focus (Enter searches). R-L24
   (cost, Phase 6). GameTest `LedgerIndexGameTests`. Merged as PR #154.
-- Ledger Phase 5 part 3 (0.129.0-ledger5c, provisional; design 21, D-L45, R-L25): `ledger/track/Unread` (pure counts
+- Ledger Phase 5 part 3 (0.128.0-ledger5c, provisional; design 21, D-L45, R-L25): `ledger/track/Unread` (pure counts
   per chapter: alerts after `LedgerMemory.looked[chapter]`, muted 0, cap 99), markers saved as `looked`; set by
   `LedgerPages.left` when the book changes chapter, shows its own page, closes (`closed(ServerPlayer)`) or the player
   logs out. `LedgerTracking.unread`/`sendUnread` (`LedgerUnreadPayload`, on change, once a second); client contents
