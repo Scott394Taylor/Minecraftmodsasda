@@ -13,8 +13,8 @@ Evidence (every answer has a quote with its section, or a file and line):
 
 Scope: specs 00 to 09, the three older addon specs (Relationship = REL, Factions core = FC, Logistics = LOG), Colony
 Minds' design docs (CM; "Smarter Citizens" has no spec file), and the code of Colony Nations, Colony Relations, Colony
-Freight and Colony Minds. **Not audited:** spec 10 (not received yet; audited when it arrives) and Colony Trade (not on
-`main`, PR #8).
+Freight and Colony Minds. **Not audited:** spec 10 (it arrived after this report; its own thread answers the checklist,
+section 6) and Colony Trade (not on `main`, PR #8).
 
 ## 1. Checklist answers
 
@@ -119,3 +119,20 @@ section 4; code locations in [audit-code-evidence.md](audit-code-evidence.md) se
 - The CR-00 wording for spec 00 (SP-11), when he next edits the prompts.
 - Removing the multi-human faction features (SP-1) follows spec 09's own rule ("remove from scope, or move behind a
   disabled `multiplayer` flag"); no decision is needed unless Scott wants to keep them.
+
+## 6. Owners' answers (2026-12-08, folded in with Phase 1)
+
+Each module thread read its change requests on 2026-12-08 between 07:51 and 07:52 UTC. What they said:
+
+| Owner | Answer |
+|---|---|
+| Government modules thread (Factions core, 01 to 05) | Spec wording CR-FC, CR-GOV, CR-FAC, CR-TER, CR-BOP, CR-OUT: Scott's to decide; no objection to sending them as proposals. Code SP-1, SP-2, SP-4 (with R-O68), SP-7, SP-8: one PR from that thread once Scott says spec 09's single-player rule applies to 01 to 05 (asked on a card on 2026-12-08). Readings: SP-1 keeps the ranks of the faction FakePlayer owners of AI and outpost colonies (not a second human); only grants to other real players go behind the flag. SP-7 extends Balance of Power's dawn-over-ticks pattern (PR #56). SP-3 follows Q-L1. The key move to the book is agreed: `faction/KeybindRegistry` stays additive and `docs/factions/keybinds.md` is updated (done in Phase 1). |
+| Religion thread (07) | Services follow the time of day: the citizen AI Mixin asks `Services.Window.open(level.getDayTime())` (time of day modulo 24,000 within the custom's hours) about every 10 ticks, so hours slept or skipped with `/time` are skipped and nobody attends late (`core/ServiceKeeper.java`, `religion/Services.java`). The happiness refresh runs once a minute on server ticks keyed to the day, so sleeping neither loses nor doubles it. Nothing counts real time. `NationsService.advanceClock` adds every skipped day to the day count but runs the new day once, so the religion daily run, customs costs and devotion run once per jump, while day-based timers count the skipped days. No code change needed beyond Q-L1. |
+| Emerald Economy thread (06) | Read on `main` at a6b4bad (0.99.0-economy5), not tested in game. Nothing keys to real time (`System.nanoTime` only measures cost). Nothing keys to a player being online except through MineColonies: citizen trade runs only while the colony is loaded; the player treasury is counted every 100 ticks where its chunks are loaded (`core/WarehouseTreasury`). CR-ECO-3: citizen trade batches run only while `colony.isDay()` (`core/CitizenTradeService`); a skipped day has no batches, no catch-up and no penalty. New finding: a multi-day jump (`/time add 72000`) advances the day count by every day but runs one economy day (mining, taxes, wages, Mint, attrition and upkeep once); `/time set` backwards only resets the clock day. No economy code change needed. |
+| Capitals thread (08) | Agrees with CR-CAP-1 to 6. CAP-1: cession is already built (`capital/Cession`). CAP-3: `capital preview <hut> <form> <level> <pos> [theme]` pastes in the current world (an op-level command, so cheats on); only the spec text is out of date. CAP-4 corrected: the same style pack, pack version and generator version give the same buildings (the seed is a hash of pack, version, government, building, level and generator version, `capital/gen/GenRandom.java`; no world seed); the packs stay in the instance folder because Structurize registers packs per session and no unregister call was found (`UNVERIFIED`). CAP-5 is already built (daemon thread, at most 8 events a tick to the server, worst tick 0.126 ms). CAP-6: `capitals.replaceCooldownDays` (default 20) counts Colony Nations days, so it follows Q-L1. SP-1: the capital cause `LEFT` goes behind the `multiplayer` flag once it exists; `CapitalGameTests` and `FactionGameTests` use a second player and will turn the flag on. SP-6: done in PR #130 (capitals design 15.22). |
+| Spec 10 thread | Spec 10 arrived on 2026-12-08 07:50 UTC. Its thread answers the audit checklist for spec 10 in its own Phase 0 ground truth (section "Single-player audit (spec 09)"). Its screens are Ledger pages from its Phase 3 and are reserved in design section 4. |
+| Colony Relations, Colony Freight, Colony Minds | No thread works on them now; their change requests wait for an owner (the coordinator assigns them once Scott answers the card on applying the audit's fixes). |
+
+The `multiplayer` flag: proposed name `factions.multiplayer` (server config, default false), built by the Government
+modules thread with SP-1 after Scott's answer; the Capitals thread gates `LEFT` behind it and turns it on in the two
+GameTests that use a second player.
