@@ -138,6 +138,10 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V128 | Free Cities take their government from the `minor_factions/` templates (so Polis and Merchant Republic too), Phase 3's three-government list only when no template is loaded. | this thread (Phase 6 part 1) | 9.5 |
 | D-V129 | World minor factions are planned by 01's site watcher on generated regions near players (same checks as other AI towns), keyed apart from the planner's regions; the site is the middle of the region's site chunk. | this thread (Phase 6 part 1) | 9.5 |
 | D-V130 | A minor faction placed at world generation never joins another faction by Allegiance pressure (only Free Cities do, 4.2); its Ledger and command lines say so. | this thread (Phase 6 part 1) | 9.5 |
+| D-V131 | At most 8 unplaced envoy tokens; envoys placed are not capped. | this thread (Phase 6 part 2), game choice | 9.6 |
+| D-V132 | Part 2 builds tokens, envoys, the +5 opinion, suzerains and levies; the -5 % prices and the 3- and 6-envoy template bonuses come in part 3. | this thread | 9.6 |
+| D-V133 | A levy adds its guards' strength to the suzerain's side in its next engagement (not a raid) within 10 days, then goes home; it ends early when the suzerainty passes. | this thread, reading of design 9.3 | 9.6 |
+| D-V134 | AI envoy placement by closeness, 04's Hegemonic, Opportunist and runaway Balance records near the minor town, and a push toward suzerainty. | this thread, reading of design 9.3 | 9.6 |
 ## Risks
 
 | Id | Risk | Mitigation |
@@ -226,6 +230,8 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V82 | An absorbed AI town materializes in its style pack by the player's faction's culture, which is usually empty, so the default pack. | Watch in game; pin the town's culture later if it looks wrong. |
 | R-V83 | World minor factions' planning runs only on a server with players and generated regions; no GameTest covers the site watcher path, only unit tests of the choice, the site and the founding. | In-game check: `/colonynations overhaul minors` after exploring; `worldMinors = false` turns it off. |
 | R-V84 | Minor towns add about one AI faction per 6 regions, so more factions and relations to compute each day. | Phase 8 soak; `minorPerRegions`. |
+| R-V85 | AI factions with Influence 75+ gain 3 to 4 tokens every 10 days and place them all, so the strongest AI near a minor faction is usually its suzerain within a few weeks; a player competes with Influence alone. | Phase 8 soak; `TOKEN_CAP`, `aiEnvoys`. |
+| R-V86 | The levy's strength (a few guards) is small against a faction's host; it matters only between small factions. | Phase 8 soak. |
 
 ## Questions for Scott
 

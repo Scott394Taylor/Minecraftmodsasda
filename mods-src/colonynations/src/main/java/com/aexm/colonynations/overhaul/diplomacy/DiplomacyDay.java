@@ -57,7 +57,8 @@ public final class DiplomacyDay
         final Promises.Settings p = Promises.settings;
         final DiplomacyRecord rec = state.overhaul.diplomacy;
         if (!s.any() && !v.any() && !p.any() && !Deals.settings.any() && !Alliances.settings.types() && !Pacts.settings.any()
-            && !Confederation.settings.enabled() || overhaulDay < 0 || rec.day >= overhaulDay)
+            && !Confederation.settings.enabled() && !com.aexm.colonynations.overhaul.order.MinorEnvoys.settings.enabled() || overhaulDay < 0
+            || rec.day >= overhaulDay)
         {
             return new Result(0, rec.grievances.size(), 0, 0, rec.denouncements.size(), List.of(), new Visibility.Day(0, 0, 0, List.of()), 0,
                 Promises.Day.NONE, 0);
@@ -174,6 +175,8 @@ public final class DiplomacyDay
         final Promises.Day promises = Promises.day(state, content, overhaulDay, cnDay, ledgerCap);
         // Part 3a (design 8.11): counter-offers that lapsed or whose factions are gone.
         final int lapsed = Deals.prune(state, cnDay);
+        // Phase 6 part 2 (design 9.6): envoy tokens, envoys with minor factions, suzerains, levies.
+        com.aexm.colonynations.overhaul.order.MinorEnvoys.day(state, content, overhaulDay, cnDay);
         return new Result(steps, rec.grievances.size(), third, claims, rec.denouncements.size(), denounced, vis, agendas, promises, lapsed);
     }
 
@@ -257,5 +260,6 @@ public final class DiplomacyDay
         Grievances.clearClaims(state);
         Agendas.clear(state);
         Pacts.clients(state, 0);
+        com.aexm.colonynations.overhaul.order.MinorEnvoys.off(state);
     }
 }

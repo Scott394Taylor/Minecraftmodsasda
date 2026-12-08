@@ -99,6 +99,9 @@ public final class OverhaulConfig
     public static final ModConfigSpec.BooleanValue CONFEDERATION_PLAYER;
     public static final ModConfigSpec.BooleanValue WORLD_MINORS;
     public static final ModConfigSpec.IntValue MINOR_PER_REGIONS;
+    public static final ModConfigSpec.BooleanValue ENVOYS;
+    public static final ModConfigSpec.BooleanValue AI_ENVOYS;
+    public static final ModConfigSpec.BooleanValue LEVIES;
     /**
      * GameTest servers set this to false (build.gradle): Reliability, grievances, friendship and denouncement then stay off
      * for the other modules' tests; {@code DiplomacyGameTests} of the overhaul turns them on itself.
@@ -367,6 +370,14 @@ public final class OverhaulConfig
             .define("worldMinors", true);
         MINOR_PER_REGIONS = b.comment("One region in this many (chosen from the world seed) holds a minor faction's town.")
             .defineInRange("minorPerRegions", 6, 2, 50);
+        ENVOYS = b.comment("Envoys (design 9.6): every 10 days each faction gains floor(Influence / 25) envoy tokens (0..4, at most 8 unplaced)",
+                "to place with minor factions; the faction with the most envoys there, and at least 3, is its suzerain.")
+            .define("envoys", true);
+        AI_ENVOYS = b.comment("AI factions place their envoy tokens (nearest minor factions first, more near their rivals).")
+            .define("aiEnvoys", true);
+        LEVIES = b.comment("A suzerain may levy up to 4 of its minor faction's guards for 10 days at 8 emeralds each, once per 30 days;",
+                "they fight in its next engagement.")
+            .define("levies", true);
         b.pop();
         b.pop();
         SPEC = b.build();
@@ -632,6 +643,21 @@ public final class OverhaulConfig
             return com.aexm.colonynations.overhaul.order.MinorFactions.Settings.defaults();
         }
         return new com.aexm.colonynations.overhaul.order.MinorFactions.Settings(WORLD_MINORS.get(), MINOR_PER_REGIONS.get());
+    }
+
+    /** Envoys, suzerains and levies (design 9.6), read each tick into {@code MinorEnvoys.settings}; off on GameTest servers. */
+    public static com.aexm.colonynations.overhaul.order.MinorEnvoys.Settings envoySettings()
+    {
+        final boolean on = enabled() && !"false".equals(System.getProperty(DIPLOMACY_PROPERTY));
+        if (!on)
+        {
+            return com.aexm.colonynations.overhaul.order.MinorEnvoys.Settings.off();
+        }
+        if (!loaded())
+        {
+            return com.aexm.colonynations.overhaul.order.MinorEnvoys.Settings.defaults();
+        }
+        return new com.aexm.colonynations.overhaul.order.MinorEnvoys.Settings(ENVOYS.get(), ENVOYS.get() && AI_ENVOYS.get(), ENVOYS.get() && LEVIES.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */

@@ -983,8 +983,19 @@ public final class Wars
         }
         // spec 10 Phase 5 part 3b2 (overhaul design 8.13): War Coordination; Boost.NONE while its switch is off
         final com.aexm.colonynations.overhaul.diplomacy.Pacts.Boost boost = com.aexm.colonynations.overhaul.diplomacy.Pacts.engagement(state, content, w, a, d, day);
-        final double sa = side(state, content, a, w.attackerAllies) + boost.attacker();
-        final double sd = side(state, content, d, w.defenderAllies) + boost.defender();
+        // spec 10 Phase 6 part 2 (overhaul design 9.6): a suzerain's levied minor-faction guards fight in its next engagement.
+        final double la = com.aexm.colonynations.overhaul.order.MinorEnvoys.levyStrength(state, content, a.id, day);
+        final double ld = com.aexm.colonynations.overhaul.order.MinorEnvoys.levyStrength(state, content, d.id, day);
+        if (la > 0)
+        {
+            com.aexm.colonynations.overhaul.order.MinorEnvoys.levyUsed(state, a.id, day);
+        }
+        if (ld > 0)
+        {
+            com.aexm.colonynations.overhaul.order.MinorEnvoys.levyUsed(state, d.id, day);
+        }
+        final double sa = side(state, content, a, w.attackerAllies) + boost.attacker() + la;
+        final double sd = side(state, content, d, w.defenderAllies) + boost.defender() + ld;
         final double p = chance(sa, sd);
         final double u = rng.nextDouble();
         if (player != null)

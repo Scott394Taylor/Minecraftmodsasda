@@ -76,7 +76,15 @@ public final class OverhaulCommands
             .then(Commands.literal("buy").executes(OverhaulCommands::buy))
             .then(Commands.literal("tier").executes(OverhaulCommands::tier))
             .then(Commands.literal("allegiance").executes(OverhaulCommands::allegiance))
-            .then(Commands.literal("minors").executes(OverhaulCommands::minors))
+            .then(Commands.literal("minors").executes(OverhaulCommands::minors)
+                .then(Commands.literal("envoy")
+                    .then(Commands.argument("faction", StringArgumentType.word())
+                        .then(Commands.argument("minor", StringArgumentType.word())
+                            .executes(c -> envoy(c, false)))))
+                .then(Commands.literal("levy")
+                    .then(Commands.argument("faction", StringArgumentType.word())
+                        .then(Commands.argument("minor", StringArgumentType.word())
+                            .executes(c -> envoy(c, true))))))
             .then(Commands.literal("governor").executes(OverhaulCommands::governors)
                 .then(Commands.literal("appoint")
                     .then(Commands.argument("seat", StringArgumentType.word())
@@ -456,6 +464,17 @@ public final class OverhaulCommands
             }
             say(ctx, "minor_line", n.name, Component.translatable("colonynations.government." + n.government),
                 Component.translatable("colonynations.overhaul.minor.origin." + m.origin), s.name, s.tier.id(), m.formedDay);
+            // Phase 6 part 2 (design 9.6): envoys there and the suzerain.
+            if (com.aexm.colonynations.overhaul.order.MinorEnvoys.settings.enabled())
+            {
+                final StringBuilder env = new StringBuilder();
+                for (final java.util.Map.Entry<String, Integer> e : m.envoys.entrySet())
+                {
+                    env.append(env.length() == 0 ? "" : ", ").append(e.getKey()).append(' ').append(e.getValue());
+                }
+                say(ctx, "minor_envoys", env.length() == 0 ? "-" : env.toString(), m.suzerain == null ? "-" : m.suzerain,
+                    m.levyBy == null ? 0 : m.levyGuards);
+            }
             shown++;
         }
         if (shown == 0)
@@ -485,6 +504,32 @@ public final class OverhaulCommands
             }
             say(ctx, "minor_sites", dim, chosen, store.regions().size(), set.perRegions(), settled);
         }
+        return 1;
+    }
+
+    /** Admin: one envoy of a faction placed with a minor faction, or the suzerain's levy (design 9.6). */
+    private static int envoy(final CommandContext<CommandSourceStack> ctx, final boolean levy)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final String faction = StringArgumentType.getString(ctx, "faction");
+        final String minor = StringArgumentType.getString(ctx, "minor");
+        final WorldState state = svc.state();
+        final com.aexm.colonynations.overhaul.order.MinorEnvoys.Verdict v = levy
+            ? com.aexm.colonynations.overhaul.order.MinorEnvoys.levy(state, faction, minor, state.day)
+            : com.aexm.colonynations.overhaul.order.MinorEnvoys.send(state, faction, minor, state.day);
+        svc.markDirty();
+        if (v != com.aexm.colonynations.overhaul.order.MinorEnvoys.Verdict.OK)
+        {
+            ctx.getSource().sendFailure(Component.translatable(v.key()));
+            return 0;
+        }
+        final com.aexm.colonynations.overhaul.order.MinorRecord m = state.overhaul.minors.get(minor);
+        say(ctx, levy ? "minor_levied" : "minor_envoy_sent", faction, minor, levy ? m.levyGuards : com.aexm.colonynations.overhaul.order.MinorEnvoys.envoys(m, faction),
+            m.suzerain == null ? "-" : m.suzerain, com.aexm.colonynations.overhaul.order.MinorEnvoys.tokens(state, faction));
         return 1;
     }
 

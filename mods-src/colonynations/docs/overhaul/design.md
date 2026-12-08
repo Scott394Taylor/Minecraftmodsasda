@@ -1830,6 +1830,50 @@ A minor faction can be conquered (its town captured, section 12) or liberated (r
   neighbours, same roll same result; a world minor never joins by pressure; the site chunk. No GameTest in this part
   (R-V83).
 
+### 9.6 As built (Phase 6 part 2, 0.145.0-overhaul22 provisional): envoys, suzerains and levies
+
+- **Tokens.** Pure `overhaul/order/MinorEnvoys`. Every 10 overhaul days (`OverhaulRecord.envoyDay`, the grant day rounded
+  down to a multiple of 10) each faction with a government that is not a minor faction gains floor(Influence / 25)
+  tokens (0..4) into `OverhaulRecord.envoyTokens`; Influence is not spent (D-V12). At most `TOKEN_CAP` 8 unplaced
+  (D-V131, a game choice: the spec sets no limit, and an AI with Influence 100 would otherwise hoard 40 in 100 days).
+- **Sending.** `send(state, sender, minor, day)`: refused when the switch is off, the sender ended, the target is not a
+  standing minor faction, or it is the sender itself, at war with it, a denouncement stands either way between them, or
+  no token is left (`Verdict`, lang `colonynations.overhaul.envoy.verdict.*`). The envoy goes to `MinorRecord.envoys`.
+  Each day (`MinorEnvoys.day`, at the end of `DiplomacyDay.run`) the envoys of a faction at war with the minor faction,
+  or with a denouncement standing between them, come back as tokens (up to the cap); envoys of an ended faction are
+  dropped; all envoys come back when the minor faction ends.
+- **Opinion.** One envoy or more: an opinion modifier `colonynations.overhaul.envoy.modifier` of +5 (FIXED, no expiry) on
+  the relation between the sender and the minor faction; gone with the last envoy and when envoys are switched off.
+  The design's -5 % prices at the minor faction's market and the 3- and 6-envoy bonuses come in part 3 (D-V132).
+- **Suzerain.** `suzerain(envoys, current)`: the most envoys and at least 3; on a tie for the most the current suzerain
+  keeps it when tied, else no one. `MinorRecord.suzerain`, `suzerainSince` (Colony Nations day). Design 9.3's worked
+  example is a unit test; placed one at a time the first faction to reach 3 becomes suzerain and keeps ties.
+- **Levy.** The suzerain may levy guards: one per 3 people of the minor town, at most 4, for 10 days, at 8 emeralds
+  each paid to the minor faction (`Treasury.pay`, `Category.MERCENARIES`: an AI pays now, a player's faction owes a due),
+  once per 30 days (`lastLevyDay`). In `Wars.engage` (after war coordination's boost, before the raid-free engagement)
+  each side adds `levyStrength`: guards x (0.5 + 0.5 x the minor town's average building level) x the minor faction's
+  war factor (01's `Wars.factor`), then the levy goes home (`levyUsed`): "they fight in its next engagement" (D-V133).
+  A levy also ends when the suzerainty passes to another faction.
+- **AI placement** (design 9.3 last lines, D-V134): on an AI faction's review day (every 10 days by its id) it places all
+  its tokens one at a time where `aiScore` is highest: closeness e^(-d / 2000) from its capital to the minor town (0 in
+  another dimension) x max(0, 1 + 1 for each of its Hegemonic or Opportunist strategy records (04) whose target has a
+  settlement within 1,500 blocks of the town + 1 for each Balance record with a runaway leader there + 0.5 when this
+  envoy makes it suzerain - 0.5 when it already leads by 2). Nothing below 0.05. With 04 off there are no strategy
+  records, so the nearest minor faction gets the tokens.
+- **Ledger.** The leader page of a minor faction (Diplomacy chapter): envoys there (the reader's and those of factions
+  the reader knows), the suzerain or the rule, "+5 opinion" while the reader has one there, tokens to send, placed, next
+  grant and days to it; for a Sovereign or Lord "Send envoy" (`envoy_send`) or why not; for the suzerain "Levy guards"
+  (`envoy_levy`) with guards, days and price, or the running levy, or the day it may be levied again.
+- **Config** `[overhaul.minors]`: `envoys` (true), `aiEnvoys` (true), `levies` (true); off on GameTest servers
+  (`diplomacyRules=false`; hook `DiplomacyService.testEnvoys`). **Command** `overhaul minors` adds an envoys and suzerain
+  line per minor faction; `overhaul minors envoy <faction> <minor>` and `overhaul minors levy <faction> <minor>` (op).
+- **Saved:** `MinorRecord.envoys`, `suzerain`, `suzerainSince`, `levyBy`, `levyGuards`, `levyDay`, `lastLevyDay`;
+  `OverhaulRecord.envoyTokens`, `envoyDay`, `envoyRunDay` (additive, schema 2).
+- **Tests** `OverhaulEnvoysTest` (7): the suzerain rule and the worked example, sending and the levy due, the levy fights
+  once and waits 30 days, tokens from Influence with the cap, war and denouncement send envoys home and the opinion goes,
+  AI placement near its prey, repair. GameTest `OverhaulEnvoyGameTests` (batch `colonynations_oenvoy`, X 950000): "the
+  suzerain needs at least 3 envoys and the most envoys" through the leader page's buttons, then the levy and a save.
+
 ---
 
 ## 10. Coalition Crises and the Grand Council

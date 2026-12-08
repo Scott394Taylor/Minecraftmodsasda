@@ -2026,3 +2026,12 @@ paths:
   `FreeCities.joinDay` never moves a world minor. Config `overhaul.minors.worldMinors` (true), `minorPerRegions` (6).
   Command `/colonynations overhaul minors`. `OverhaulMinorFactionsTest` (7). Part 2: envoys, suzerains, levies; part 3:
   Coalition Crises.
+- Spec 10 Phase 6 part 2 (0.145.0-overhaul22 provisional; overhaul design 9.6, D-V131..D-V134, R-V85, R-V86): pure
+  `overhaul/order/MinorEnvoys` (tokens floor(Influence/25) every 10 overhaul days, cap 8 unplaced, in
+  `OverhaulRecord.envoyTokens`; `send`/`check`/`recall`; envoys in `MinorRecord.envoys`; +5 opinion modifier
+  `colonynations.overhaul.envoy.modifier`; `suzerain` = most and >= 3, ties keep the current; `levy` 1 guard per 3
+  people, max 4, 8 emeralds each via `Treasury.pay` MERCENARIES, 10 days, every 30; `levyStrength` added in
+  `Wars.engage` then `levyUsed`; `aiPlace`/`aiScore`). Runs at the end of `DiplomacyDay.run`. Leader page rows and
+  actions `envoy_send`, `envoy_levy`. Config `overhaul.minors.envoys|aiEnvoys|levies`; GameTest hook
+  `DiplomacyService.testEnvoys`. Command `overhaul minors envoy|levy <faction> <minor>`. `OverhaulEnvoysTest` (7),
+  GameTest `OverhaulEnvoyGameTests` (X 950000).
