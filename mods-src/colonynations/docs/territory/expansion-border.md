@@ -13,7 +13,7 @@ Asked whether outposts should keep spec 05's 30-chunk limit, Scott answered (05:
 chunks (480 blocks) of a settlement and inside the outpost border, so they reach less far than new settlements. Reduce
 the settlement range to within 15 chunks in response so outpost stay further than settlment".
 
-Built in 0.104.0-border (provisional: the next free minor on main when it merges). This is a game rule, not a historical claim (spec 00 Rule 1 does not apply; no source is cited).
+Built in 0.104.0-border (PR #126, merge 8ce359c). Installed 2026-12-08 in the "MineColonies Addons Test" instance; not played yet. This is a game rule, not a historical claim (spec 00 Rule 1 does not apply; no source is cited).
 
 ## 1. The rule as built
 
