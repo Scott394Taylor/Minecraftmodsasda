@@ -18,8 +18,8 @@ import java.util.regex.Pattern;
  * {@link PageSnapshot} of {@link LedgerBlock}s, so a new page needs no client code.
  * <p>
  * Version 1 (Ledger Phase 2) has pages only. The chapters are the book's fixed table of contents ({@link Chapter});
- * alerts, decisions, trackers, search, Codex entries and the Chronicle arrive in Phases 4 and 5, and the IMC route for
- * other mods ({@code ledger_register}, D-L13) with the first of them that registers.
+ * alerts, decisions, trackers, search, Codex entries and the Chronicle arrive in Phases 4 and 5. Other mods register
+ * pages over IMC ({@code ledger_register}, D-L13, D-L26; {@code ledger.imc.ImcContract}), since Phase 3b.
  */
 public final class LedgerApi
 {
@@ -89,6 +89,12 @@ public final class LedgerApi
     public static Collection<PageDef> pages(final Chapter chapter)
     {
         return pages().stream().filter(p -> p.chapter() == chapter).toList();
+    }
+
+    /** For GameTests: forget one page ("chapter/page"), such as a test's own IMC page. */
+    public static void removeForTest(final String key)
+    {
+        PAGES.remove(key);
     }
 
     /** For tests: forget every page. */

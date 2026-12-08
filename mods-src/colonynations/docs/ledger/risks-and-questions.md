@@ -41,6 +41,10 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | D-L22 | Government, Captives, Outposts, Treasury and Markets pages are the Town Hall's Government bookmark, asked through the window's own server entry and checks (a colony of the faction the player manages; the capital first). Only "gov:" actions run through them | Ours (Phase 3a) | design 12 |
 | D-L23 | Phase 3a in two parts: part 1 the pages; part 2 the capital and Core Buildings page and the op-only command review (SP-12) | Ours (Phase 3a) | design 12 |
 | D-L24 | SP-12 for Government, War and Settlements: no Ledger control is added, because the player's controls are already on pages and the player-facing commands are permission level 0; the level-2 commands are admin and test tooling. "Open hut window" and "Locate building" (D-L2) move to Phase 3c, which moves the Town Hall screens | Ours (Phase 3a part 2) | design 12 |
+| D-L25 | The book has its own client actions: a block whose action starts with "client:" runs on the client and is never sent to the server; Phase 3b has one, "client:territory_map" (opens the schematic map). Another mod cannot send one (IMC drops it) | Ours (Phase 3b) | design 13 |
+| D-L26 | IMC contract as built: chapters Logistics and People only; provider `BiFunction<ServerPlayer, Map<String, String>, List<Map<String, Object>>>` (design 3 said `Function<ServerPlayer, ...>`; the second argument carries the link's entity, the pressed action, the day and the faction, which a page needs to answer a button) | Ours (Phase 3b) | design 13 |
+| D-L27 | Territory names, counts and links a neighbour only when the player or their faction has met it (the map layer's own rule, D-T8); borders with factions not met are counted together; capital distance is not shown | Ours (Phase 3b) | design 13 |
+| D-L28 | A bookmark button that opens a page the book does not have yet is shown as plain text, not as a button that does nothing; such pages arrive with their chapters (events and the Nations ledger: Chronicle, Phase 4) | Ours (Phase 3b) | design 13 |
 
 ## Risks (R-L)
 
@@ -64,6 +68,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | R-L16 | A per-world `serverconfig` copy (D-L6) is read only at the next world load, and stops picking up new defaults from later mod updates | Medium / low | The page says "applies on next load"; options marked as live are applied at once through the `ModConfigSpec`; Settings shows which values differ from the defaults | 6 |
 | R-L17 | The book draws MineColonies' own textures (parchment, ribbons, seals) by reference; a MineColonies update could rename or move them | Low / medium | Pinned to MineColonies 1.1.1420; a GameTest or startup check logs one line per missing texture and the book falls back to plain panels | 1 |
 | R-L18 | The open page is rebuilt every 10 server ticks through the Faction panel's code; on a large world the Statistics page (Balance of Power estimates) may cost more than the spec's budget | Medium / low | Only the open page of the one player is rebuilt, only sent on change; measured in Phase 6 (spec "Performance"); `UPDATE_TICKS` can rise | 2, 6 |
+| R-L19 | Territory: the neighbours list is not GameTested with real adjacency (only the cover, the map button and the filter rule by reading); "Open on Xaero's World Map" is not built, because opening Xaero's map from code needs a Xaero class not verified here (`UNVERIFIED`; Xaero is closed source and its jar was not readable from the sandbox) | Low / low | In-game check (open Territory next to a met neighbour); the map button opens the schematic map; Xaero's own key opens its map | 3b |
 
 ## Open questions for Scott (Q-L)
 
@@ -85,4 +90,5 @@ next edit of the prompts; removing the multi-human features (SP-1) follows spec 
 | Where Scott keeps Xaero's Minimap | GT 4 | R-L6 |
 | A paused integrated server answering packets | GT 6 | R-L3 |
 | Op-level commands need cheats in single player | SP-12 | R-L10 |
+| A Xaero class to open its World Map from code | design 13 | R-L19 |
 | spark uploads by default; skins fetched online | SP-10 | R-L11 |

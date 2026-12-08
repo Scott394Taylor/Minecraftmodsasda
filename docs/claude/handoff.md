@@ -989,7 +989,9 @@ check every addon still needs.
   section 11. Spec 10's pages register through it. Phase 2 merged as PR #135. Phase 3a part 1 (0.109.0-ledger3a,
   provisional): Government, War and Settlements pages through the Town Hall's Government bookmark (design 12). Merged as
   PR #137. Phase 3a part 2 (0.110.0-ledger3a2, provisional): the capital and Core Buildings page; hut window and Locate
-  building moved to Phase 3c (D-L24). Next: Phase 3b (Territory, Economy, Faith, Logistics, People), in-game checks.
+  building moved to Phase 3c (D-L24). Merged as PR #138. Phase 3b (0.112.0-ledger3b, provisional): Faith through the
+  Religion bookmark, Economy's trade and projects pages, Territory's cover with the map button, and the IMC route other
+  mods use for Logistics and People (design 13). Next: Phase 3c (migration of earlier screens), in-game checks.
 
 ## Colony Freight (`colonyfreight`)
 
