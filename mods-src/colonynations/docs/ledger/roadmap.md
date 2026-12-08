@@ -144,9 +144,11 @@ ribbons and the chapter covers (D-L41, D-L45). Phase 5 is complete.
 
 ## Phase 6: accessibility, localization, performance, UX testing
 
-Status: part 1 built in 0.130.0-ledger6a (provisional), design section 22: the server budgets measured by a GameTest,
-the UX test plan (`ux-test-plan.md`) and the link to spec 10's leader page. Next: part 2, accessibility, text size and
-the pseudo-locale; part 3, World Settings and the completion report.
+Status: part 1 built in 0.130.0-ledger6a, design section 22: the server budgets measured by a GameTest, the UX test
+plan (`ux-test-plan.md`) and the link to spec 10's leader page. Part 2 built in 0.132.0-ledger6b (provisional), design
+section 23: text size, the colourblind-safe palette with text marks, keyboard rows, tooltips, labels that shrink to fit,
+the pseudo-locale pack and the overflow check (results in `ux-test-plan.md`). Next: part 3, World Settings and the
+completion report.
 
 - Keyboard reach for every action, colour plus icon plus text for every state, colourblind palette, text size, tooltips
   on every icon (spec 5.3). Pseudo-locale for overflow tests (Rule 7).

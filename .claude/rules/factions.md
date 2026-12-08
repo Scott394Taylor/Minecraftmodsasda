@@ -1732,7 +1732,13 @@ paths:
   Phase 5 complete. Merged as PR #156 (0.128.0).
 - Ledger Phase 6 part 1 (0.130.0-ledger6a, provisional; design 22, R-L26): GameTest `LedgerPerfGameTests` (40 met
   factions; every page < 32 KB and < 50 ms x runner factor), `docs/ledger/ux-test-plan.md` (U1-U7 with GameTests and
-  results), Diplomacy faction page links spec 10's `diplomacy/leader/<id>` when registered.
+  results), Diplomacy faction page links spec 10's `diplomacy/leader/<id>` when registered. Merged as PR #157 (8461ea8).
+- Ledger Phase 6 part 2 (0.132.0-ledger6b, provisional; design 23, D-L46..D-L49, R-L28, R-L29): pure
+  `ledger/book/BookAccess` (`TextSize` 0.6/0.7/0.85/1.0 with `linesPerRow`, `Palette` STANDARD or Okabe-Ito
+  #0072B2/#D55E00, `mark` "+ "/"! ", `step`, `scrollTo`, `labelScale` floor 0.45; `BookAccessTest` 5); client options
+  `ledger.textSize`, `ledger.palette` (Settings rows); `WindowLedger` Up/Down/Enter rows ("> " marker), Page Up/Down,
+  Tab to the search box; XML `tooltip` on back/fwd/contents/find; `tools/l10n/ledger_text.py` (`pseudo <dir>` resource
+  pack over en_us.json, `check` overflow estimate, a CI step; UNVERIFIED glyph widths). Results in `ux-test-plan.md`.
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
