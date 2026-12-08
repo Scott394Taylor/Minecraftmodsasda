@@ -1000,8 +1000,11 @@ check every addon still needs.
   on a tick clock that survives reload) and the Chronicle with 120-day retention (design 16). Merged as PR #145.
   Phase 4 part 2 (0.122.0-ledger4b, provisional): the decision queue on Today with decision cards, toasts for Critical
   alerts, "since you last looked" for the Chronicle (design 17). Merged as PR #149. Phase 4 part 3
-  (0.124.0-ledger4c, provisional): up to 5 pinned trackers on the HUD (design 18); Phase 4 complete. Next: Phases 5
-  and 6, in-game checks.
+  (0.124.0-ledger4c, provisional): up to 5 pinned trackers on the HUD (design 18); Phase 4 complete. Merged as PR #151.
+  Phase 5 part 1 (0.126.0-ledger5a, provisional): XII. Codex, an article per government and per religious tradition with
+  its sources (design 19). Merged as PR #153. Phase 5 part 2 (0.127.0-ledger5b, provisional): the Index chapter,
+  A-Z and search with a search box in the book, over what the reader knows (design 20). Next: Phase 5 part 3 (D-L41
+  marks), Phase 6, in-game checks.
 
 ## Colony Freight (`colonyfreight`)
 

@@ -66,6 +66,23 @@ def captive_exits(g):
 CAPTIVE_WORK_JOBS = {"farm": {"farmer"}, "mine": {"miner"}, "build": {"builder"}}
 
 
+def codex_checks(mod_dir, data, lang, need):
+    """Realm Ledger XII. Codex (docs/ledger/design.md section 19): every article built from data has its texts and a
+    Historical Basis anchor in its module's appendix (Rule 1: no article without sources)."""
+    rel_path = os.path.join(mod_dir, "docs", "religion", "historical-basis.md")
+    rel = open(rel_path, encoding="utf-8").read() if os.path.exists(rel_path) else ""
+    for gid, g in data["governments"].items():
+        for suffix in ("", ".model", ".period", ".ruler", ".strengths", ".weaknesses"):
+            need(f"colonynations.government.{gid}{suffix}" in lang, f"Codex government {gid}: no lang key colonynations.government.{gid}{suffix}")
+        for inst in g.get("institutions", []):
+            for suffix in ("", ".desc"):
+                need(f"colonynations.institution.{gid}.{inst['id']}{suffix}" in lang, f"Codex government {gid}: no text for institution {inst['id']}{suffix}")
+    for tid, t in data["traditions"].items():
+        for key in ("name", "generic", "codex"):
+            need(t.get(key) in lang, f"Codex faith {tid}: no lang key for {key}")
+        need(t.get("basis") and t["basis"] in rel, f"Codex faith {tid}: Historical Basis anchor {t.get('basis')} not in {rel_path}")
+
+
 def government_checks(mod_dir, data, lang, need):
     """Government v2 (spec 01): counts, Historical Basis citations, the jizya and captive-labour rules, lang keys."""
     basis_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
@@ -1130,6 +1147,7 @@ def main(mod_dir):
         for other in p.get("likes", []) + p.get("dislikes", []):
             need(other in data["personalities"], f"personality {pid}: unknown personality {other}")
     government_checks(mod_dir, data, lang, need)
+    codex_checks(mod_dir, data, lang, need)
     role_checks(data, lang, need)
     goal_checks(mod_dir, data, lang, need)
     policy_checks(mod_dir, data, lang, need)

@@ -519,3 +519,66 @@ Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book a
 - **Tests**: `TrackersTest` (2); GameTest `LedgerDecisionsGameTests.ledgerTrackersPinSurviveReloadAndEnd`: Pin from
   Today, the tracker's countdown and link, Today lists it, the pin survives a save and reload, a sixth pin is
   refused, and the tracker ends and unpins itself when the event is answered.
+
+## 19. As built: Phase 5 part 1, XII. Codex (0.126.0-ledger5a, provisional)
+
+- **Pages** (`ledger/pages/CodexPages`, module "codex"): the Codex cover, "Forms of government" (`codex/governments`,
+  one row per government with its model and period), a government's article (`codex/government/<id>`), "Religious
+  traditions" (`codex/faiths`) and a tradition's article (`codex/faith/<id>`).
+- **Built from the modules' own data and texts** (Rule 1, D-L42): a government article shows its model and period,
+  ruler title, strengths, weaknesses and institutions with each institution's source label (`GovernmentDef.Institution
+  .source`), all existing lang keys of Government v2; a tradition article shows its generic name, its Codex note (the
+  Religion module's `codex` key) and its type. The Ledger writes no historical text of its own.
+- **Sources**: every article ends with its source ids: the module's Historical Basis anchor (`GovernmentDef.basis`,
+  `TraditionDef.basis`) and, for governments, `<anchor> S<n>` per institution, with the appendix file
+  (`docs/government/historical-basis.md`, `docs/religion/historical-basis.md`). An entry without an anchor is not listed
+  and its article says "No such article". `tools/validate_data.py` (`codex_checks`) fails the build when a
+  government or tradition misses one of the texts the article uses, or a tradition's anchor is missing from its
+  appendix (governments' anchors and institution sources were already checked by `government_checks`).
+- **Links**: the player's own government's article links to the Government chapter's basis page; the traditions list
+  links to the Faith chapter's codex page.
+- **UX task** (roadmap Phase 5 exit) "Open the Historical Basis for the Jarldom": contents, Codex, Forms of government,
+  Jarldom = three clicks from the table of contents.
+- **Not built yet** (Phase 5 later parts): search and the A-Z index; Codex entries registered by other modules
+  (spec 10's regions, outpost forms and core buildings have their notes in their own pages); per-chapter unread marks
+  and cover status lines (D-L41).
+- **Tests**: GameTest `LedgerCodexGameTests.ledgerCodexJarldomInThreeClicks`: the three clicks, the Jarldom article's
+  model, the Thing and `basis-jarldom`; at least 22 articles, every one with a source; the Norse faith's article and
+  its source.
+
+## 20. As built: Phase 5 part 2, search and the A-Z index (0.127.0-ledger5b, provisional)
+
+- **Pages** (`ledger/pages/IndexPages`, module "index"): the Index cover (`index/cover`: one row per letter that has
+  entries, with the count), a letter (`index/letter/<a..z>`, `0` for names that do not start with A to Z) and a search
+  (`index/search/<words>`: results under their chapter's heading, at most 100, then "type more of the name").
+- **Search box**: under the contents on the spread (`book.xml`, the contents list 14 pixels shorter) and under the page
+  on the single page (`book_single.xml`, the rows list 14 pixels shorter); BlockUI's `input` (`TextFieldVanilla`) and a
+  "Find" button. Enter or Find opens `index/search/<words>`; while the box has the focus no other key turns pages or
+  closes the book (Escape leaves the box). The query travels in the link (`SearchIndex.toEntity`: lower case, accents
+  dropped, anything but letters and digits a space, at most 32 characters, spaces as `_`), so Back and Forward work
+  on searches as on any page.
+- **What is indexed** (per request, for the reader only; `IndexPages.entries`): the chapters; the own faction (to the
+  Realm) and its settlements (to Realm, Settlements); every faction the Faction panel lists for the reader
+  (`FactionDirectory.visible`, heard of or better) by name, and only once met (`Diplomacy.MET`) its AI leader's name and
+  its settlements (to the faction's page and its Settlements page), as the panel shows no more (D-L44); the Codex
+  articles (governments and traditions with sources).
+- **Matching** (`ledger/book/SearchIndex`, pure): every word typed must begin a word of the entry, so "sig ulf" finds
+  "Sigrid Ulfsdottir"; results ordered by chapter in book order, then by words; repeated links dropped. Names are
+  matched as the world stores them; translated titles (chapters, Codex articles) by their id's words with "government"
+  or "faith" added (D-L43: the server cannot translate, so a search in another language finds names but not those
+  titles).
+- **Not built as the roadmap first said**: no index is sent to the client or kept up to date by difference, and nothing
+  runs off the main thread (D-L44). The index is built on the server thread when the reader opens an Index page, from
+  the save; its cost grows with the number of known factions and settlements (R-L24, measured in Phase 6).
+- **UX task** (roadmap Phase 5 exit, with the real data): "Find a faction's leader" = Index ribbon (1), the letter
+  (2), the leader's row (3), which opens the faction's page; or one search. The spec's "hidden agenda" is not in the
+  game yet (spec 10 lists agendas for its later phases, `api/OverhaulApi` class comment); the task stops at the
+  leader's faction page.
+- **Tests**: `SearchIndexTest` (pure, 3: normalizing, the entity and link, prefix matching, order without repeats,
+  letters); `LedgerLayoutTest` checks both layouts have `find` and `findgo`; GameTest
+  `LedgerIndexGameTests.ledgerIndexFindsALeaderInThreeClicksAndNothingUnknown`: an unknown faction is not found by its
+  name or leader; a faction only heard of is found by name but not by its settlement or leader; once met, the leader in
+  three clicks and in one search, its settlement and a Codex article found, and an empty search says so.
+- **Not built yet** (Phase 5 part 3): per-chapter "since you last looked" marks, unread dots and cover status lines
+  (D-L41).
+
