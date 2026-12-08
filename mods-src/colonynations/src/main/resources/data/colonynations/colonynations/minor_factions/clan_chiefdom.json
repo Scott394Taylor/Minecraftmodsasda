@@ -1,0 +1,13 @@
+{
+  "government": "clan_chiefdom",
+  "weight": 1.0,
+  "small": {
+    "kind": "defense",
+    "amount": 0.05
+  },
+  "large": {
+    "kind": "strength",
+    "amount": 0.1
+  },
+  "resource": "food"
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A minor faction template (spec 10 section 6.6; docs/overhaul/design.md 9.1): government, draw weight, envoy bonuses and the suzerain's resource",
+  "type": "object",
+  "$defs": {
+    "bonus": {
+      "type": "object",
+      "properties": {
+        "kind": {"enum": ["influence", "stability", "legitimacy", "emeralds", "defense", "strength", "prices"]},
+        "amount": {"type": "number"}
+      },
+      "required": ["kind", "amount"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "government": {"type": "string"},
+    "weight": {"type": "number", "minimum": 0},
+    "small": {"$ref": "#/$defs/bonus"},
+    "large": {"$ref": "#/$defs/bonus"},
+    "resource": {"enum": ["food", "wood", "stone", "ore", "goods", "luxury"]},
+    "tiers": {"type": "array", "items": {"enum": ["hamlet", "village", "town", "city"]}}
+  },
+  "required": ["government", "small", "large", "resource"],
+  "additionalProperties": false
+}

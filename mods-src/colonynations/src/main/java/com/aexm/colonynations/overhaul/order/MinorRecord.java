@@ -8,10 +8,12 @@ package com.aexm.colonynations.overhaul.order;
 public final class MinorRecord
 {
     public static final String FREE_CITY = "free_city";
+    /** Placed at world generation (Phase 6, design 9.5): never joins another faction by the pressure rule. */
+    public static final String WORLD = "world";
 
     public String nation;
     public String settlement;
-    /** How it began: {@link #FREE_CITY}. */
+    /** How it began: {@link #FREE_CITY} or {@link #WORLD}. */
     public String origin = FREE_CITY;
     /** Overhaul day it formed. */
     public long formedDay = -1;

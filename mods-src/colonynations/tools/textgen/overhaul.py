@@ -986,6 +986,42 @@ DIPLOMACY_LANG.update({
 })
 
 
+# Spec 10 Phase 6 part 1 (design 9.1): minor faction templates (data minor_factions/). Game design (corrected spec: Rule 1
+# does not apply to spec 10). The governments are the ones that fit a single independent town (design 9.1); the bonuses
+# use the vocabulary of data/MinorFactionDef.BONUSES and are applied by Phase 6 part 2 (envoys, suzerain).
+MINOR_FACTIONS = {
+    "mining_free_town": dict(government="mining_free_town", weight=1.0,
+                             small=dict(kind="emeralds", amount=5), large=dict(kind="strength", amount=0.10), resource="ore"),
+    "clan_chiefdom": dict(government="clan_chiefdom", weight=1.0,
+                          small=dict(kind="defense", amount=0.05), large=dict(kind="strength", amount=0.10), resource="food"),
+    "holy_lordship": dict(government="holy_lordship", weight=1.0,
+                          small=dict(kind="stability", amount=2), large=dict(kind="legitimacy", amount=3), resource="luxury"),
+    "polis": dict(government="polis", weight=1.0,
+                  small=dict(kind="influence", amount=0.25), large=dict(kind="influence", amount=0.75), resource="stone"),
+    "merchant_republic": dict(government="merchant_republic", weight=1.0,
+                              small=dict(kind="emeralds", amount=8), large=dict(kind="prices", amount=0.10), resource="goods"),
+}
+MINOR_BONUS_TEXT = {
+    "influence": "+%1$s Influence a day",
+    "stability": "+%1$s Stability",
+    "legitimacy": "+%1$s Legitimacy",
+    "emeralds": "%1$s emeralds every 10 days",
+    "defense": "+%1$s%% defense of your settlements",
+    "strength": "+%1$s%% war strength",
+    "prices": "%1$s%% lower prices at its market",
+}
+DIPLOMACY_LANG.update({"colonynations.overhaul.minor.bonus." + k: v for k, v in MINOR_BONUS_TEXT.items()})
+DIPLOMACY_LANG.update({
+    "colonynations.overhaul.minor.origin.free_city": "a Free City",
+    "colonynations.overhaul.minor.origin.world": "an independent town",
+    "colonynations.command.overhaul.minor_line": "%1$s (%2$s, %3$s): town %4$s, %5$s, since day %6$s",
+    "colonynations.command.overhaul.minor_none": "No minor faction yet.",
+    "colonynations.command.overhaul.allegiance_world": "    an independent minor faction since day %1$s; it joins no other faction by itself",
+    "colonynations.overhaul.ledger.minor_world": "An independent town (a minor faction) since day %1$s",
+    "colonynations.command.overhaul.minor_sites": "Minor-faction sites in %1$s: %2$s of %3$s regions chosen (1 in %4$s), %5$s settled.",
+})
+
+
 def write(data, lang, write_json):
     write_json(os.path.join(data, "region_gen", "weights.json"), dict(type="weights", **WEIGHTS))
     for bid, b in BIOMES.items():
@@ -1008,6 +1044,8 @@ def write(data, lang, write_json):
     assert set(AGENDAS) == set(AGENDA_NAMES)
     for aid, a in AGENDAS.items():
         write_json(os.path.join(data, "agendas", aid + ".json"), a)
+    for mid, m in MINOR_FACTIONS.items():
+        write_json(os.path.join(data, "minor_factions", mid + ".json"), m)
     lang.update(LANG)
     lang.update(DECREE_LANG)
     lang.update(DIPLOMACY_LANG)

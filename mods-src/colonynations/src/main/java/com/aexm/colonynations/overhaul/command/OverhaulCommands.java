@@ -76,6 +76,7 @@ public final class OverhaulCommands
             .then(Commands.literal("buy").executes(OverhaulCommands::buy))
             .then(Commands.literal("tier").executes(OverhaulCommands::tier))
             .then(Commands.literal("allegiance").executes(OverhaulCommands::allegiance))
+            .then(Commands.literal("minors").executes(OverhaulCommands::minors))
             .then(Commands.literal("governor").executes(OverhaulCommands::governors)
                 .then(Commands.literal("appoint")
                     .then(Commands.argument("seat", StringArgumentType.word())
@@ -407,7 +408,11 @@ public final class OverhaulCommands
             if (m != null)
             {
                 final Nation c = m.joinCandidate == null ? null : state.nation(m.joinCandidate);
-                if (c != null)
+                if (com.aexm.colonynations.overhaul.order.MinorRecord.WORLD.equals(m.origin))
+                {
+                    say(ctx, "allegiance_world", m.formedDay);
+                }
+                else if (c != null)
                 {
                     say(ctx, "allegiance_free", m.formedDay, c.name, m.joinDays, com.aexm.colonynations.overhaul.order.Allegiance.settings.joinDays());
                 }
@@ -424,6 +429,61 @@ public final class OverhaulCommands
         if (near.isEmpty())
         {
             say(ctx, "allegiance_empty");
+        }
+        return 1;
+    }
+
+    /**
+     * Minor factions (design 9.5): each one's government, origin, town and day formed, then how many of this dimension's
+     * generated regions are chosen minor sites and how many of those are settled.
+     */
+    private static int minors(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState state = svc.state();
+        int shown = 0;
+        for (final com.aexm.colonynations.overhaul.order.MinorRecord m : state.overhaul.minors.values())
+        {
+            final Nation n = state.nation(m.nation);
+            final Settlement s = state.settlement(m.settlement);
+            if (n == null || n.ended() || s == null)
+            {
+                continue;
+            }
+            say(ctx, "minor_line", n.name, Component.translatable("colonynations.government." + n.government),
+                Component.translatable("colonynations.overhaul.minor.origin." + m.origin), s.name, s.tier.id(), m.formedDay);
+            shown++;
+        }
+        if (shown == 0)
+        {
+            say(ctx, "minor_none");
+        }
+        final String dim = ctx.getSource().getLevel().dimension().location().toString();
+        final RegionStore store = RegionService.store(dim);
+        final com.aexm.colonynations.overhaul.order.MinorFactions.Settings set = com.aexm.colonynations.overhaul.order.MinorFactions.settings;
+        if (store != null && set.enabled())
+        {
+            final long seed = svc.server().overworld().getSeed();
+            int chosen = 0;
+            int settled = 0;
+            for (final RegionRecord r : store.regions())
+            {
+                final ProvinceRecord p = r.province == null ? null : store.province(r.province);
+                if (p == null || r.id.equals(p.genCapital) || !com.aexm.colonynations.overhaul.order.MinorFactions.chosen(seed, r.id, set.perRegions()))
+                {
+                    continue;
+                }
+                chosen++;
+                if (r.settlement != null)
+                {
+                    settled++;
+                }
+            }
+            say(ctx, "minor_sites", dim, chosen, store.regions().size(), set.perRegions(), settled);
         }
         return 1;
     }

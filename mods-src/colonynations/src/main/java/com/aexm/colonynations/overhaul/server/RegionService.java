@@ -144,6 +144,7 @@ public final class RegionService
             worker = null;
         }
         RegionRules.stores = null;
+        com.aexm.colonynations.overhaul.order.MinorFactions.settings = com.aexm.colonynations.overhaul.order.MinorFactions.Settings.off();
         BorderService.clear();
         TierCapService.clear();
         CapitalWallWorks.clear();
@@ -168,8 +169,11 @@ public final class RegionService
             BorderService.off(svc);
             TierCapService.off(svc);
             OrderService.off();
+            com.aexm.colonynations.overhaul.order.MinorFactions.settings = com.aexm.colonynations.overhaul.order.MinorFactions.Settings.off();
             return;
         }
+        // Phase 6 part 1 (design 9.5): the site watcher plans minor factions' towns on chosen minor sites.
+        com.aexm.colonynations.overhaul.order.MinorFactions.settings = OverhaulConfig.minorSettings();
         // Phase 2 part 1 (design 1.6, D-V17): the founding checks of other modules read the stores through RegionRules.
         RegionRules.stores = STORES;
         final Content content = svc.content();

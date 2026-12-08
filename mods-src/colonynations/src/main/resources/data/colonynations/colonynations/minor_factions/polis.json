@@ -1,0 +1,13 @@
+{
+  "government": "polis",
+  "weight": 1.0,
+  "small": {
+    "kind": "influence",
+    "amount": 0.25
+  },
+  "large": {
+    "kind": "influence",
+    "amount": 0.75
+  },
+  "resource": "stone"
+}

@@ -40,6 +40,7 @@ FOLDERS = {
     "decrees": "decree",
     "grievance_rules": "grievance_rule",
     "agendas": "agenda",
+    "minor_factions": "minor_faction",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -299,6 +300,22 @@ def grievance_checks(mod_dir, data, lang, need):
     need(access.get("system") == "military_access", "treaty military_access: needs system military_access (Alliances.ACCESS)")
     for tid, t in data["treaties"].items():
         need(t.get("system") in (None, "friendship", "military_access"), f"treaty {tid}: unknown system {t.get('system')}")
+
+
+def minor_faction_checks(data, lang, need):
+    """Spec 10 Phase 6 (docs/overhaul/design.md 9.1): each minor faction template names a known government, a known
+    resource and bonuses of the kinds the code knows (data/MinorFactionDef.BONUSES), each with its lang text."""
+    kinds = ["influence", "stability", "legitimacy", "emeralds", "defense", "strength", "prices"]
+    resources = ["food", "wood", "stone", "ore", "goods", "luxury"]
+    minors = data.get("minor_factions", {})
+    need(minors, "minor_factions: none")
+    for mid, m in minors.items():
+        need(m.get("government") in data["governments"], f"minor faction {mid}: unknown government {m.get('government')}")
+        need(m.get("resource") in resources, f"minor faction {mid}: unknown resource {m.get('resource')}")
+        for part in ("small", "large"):
+            b = m.get(part) or {}
+            need(b.get("kind") in kinds, f"minor faction {mid}: {part} bonus kind {b.get('kind')} unknown")
+            need(f"colonynations.overhaul.minor.bonus.{b.get('kind')}" in lang, f"minor faction {mid}: no lang for bonus {b.get('kind')}")
 
 
 def agenda_checks(mod_dir, data, lang, need):
@@ -1169,6 +1186,7 @@ def main(mod_dir):
     decree_checks(mod_dir, data, lang, need)
     grievance_checks(mod_dir, data, lang, need)
     agenda_checks(mod_dir, data, lang, need)
+    minor_faction_checks(data, lang, need)
     strategy_checks(mod_dir, data, lang, need)
     outpost_checks(data, lang, need)
     wall_style_checks(mod_dir, data, lang, need)

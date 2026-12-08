@@ -97,6 +97,8 @@ public final class OverhaulConfig
     public static final ModConfigSpec.ConfigValue<String> CONFEDERATION_RULE;
     public static final ModConfigSpec.DoubleValue CONFEDERATION_CHANCE;
     public static final ModConfigSpec.BooleanValue CONFEDERATION_PLAYER;
+    public static final ModConfigSpec.BooleanValue WORLD_MINORS;
+    public static final ModConfigSpec.IntValue MINOR_PER_REGIONS;
     /**
      * GameTest servers set this to false (build.gradle): Reliability, grievances, friendship and denouncement then stay off
      * for the other modules' tests; {@code DiplomacyGameTests} of the overhaul turns them on itself.
@@ -358,6 +360,14 @@ public final class OverhaulConfig
                 "answer to Q-V8); its towns become the player's colonies. The AI never absorbs a player's faction.")
             .define("confederationPlayer", true);
         b.pop();
+        b.push("minors");
+        WORLD_MINORS = b.comment("Minor factions placed at world generation (design 9.5): about one region in minorPerRegions whose site is not",
+                "a province capital gets a small independent town (Free Town, Clan, Holy Lordship, Polis or Merchant Republic). Needs regions.",
+                "Off: only Free Cities (Allegiance collapse) make minor factions.")
+            .define("worldMinors", true);
+        MINOR_PER_REGIONS = b.comment("One region in this many (chosen from the world seed) holds a minor faction's town.")
+            .defineInRange("minorPerRegions", 6, 2, 50);
+        b.pop();
         b.pop();
         SPEC = b.build();
     }
@@ -608,6 +618,20 @@ public final class OverhaulConfig
         return new com.aexm.colonynations.overhaul.diplomacy.Confederation.Settings(on && CONFEDERATION.get(),
             com.aexm.colonynations.overhaul.diplomacy.Confederation.Rule.of(CONFEDERATION_RULE.get()), CONFEDERATION_CHANCE.get(),
             CONFEDERATION_PLAYER.get());
+    }
+
+    /** Minor factions at world generation (design 9.5), read each tick into {@code MinorFactions.settings}; needs regions. */
+    public static com.aexm.colonynations.overhaul.order.MinorFactions.Settings minorSettings()
+    {
+        if (!regions())
+        {
+            return com.aexm.colonynations.overhaul.order.MinorFactions.Settings.off();
+        }
+        if (!loaded())
+        {
+            return com.aexm.colonynations.overhaul.order.MinorFactions.Settings.defaults();
+        }
+        return new com.aexm.colonynations.overhaul.order.MinorFactions.Settings(WORLD_MINORS.get(), MINOR_PER_REGIONS.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */

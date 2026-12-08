@@ -32,8 +32,8 @@ import java.util.function.Predicate;
 public final class FreeCities
 {
     /**
-     * Governments a Free City may take (design 9.1, game design): the ones that fit a single independent
-     * polity. Polis and Merchant Republic wait for Phase 6's check; the rest never.
+     * Governments a Free City may take when no {@code minor_factions/} templates are loaded (design 9.1): the ones that
+     * fit a single independent polity. With templates (Phase 6) {@link MinorFactions#governments} decides.
      */
     public static final List<String> GOVERNMENTS = List.of("mining_free_town", "clan_chiefdom", "holy_lordship");
     /** The join rule (design 4.2): the top pressure must be at least 1.5 x the next and above 10. */
@@ -154,11 +154,15 @@ public final class FreeCities
         return n;
     }
 
-    /** One of {@link #GOVERNMENTS} the content has, else the old faction's. */
+    /**
+     * One of the minor faction governments the content has ({@link MinorFactions#governments}: the {@code minor_factions/}
+     * templates since Phase 6, so Polis and Merchant Republic too; {@link #GOVERNMENTS} without templates), else the old
+     * faction's.
+     */
     static String government(final Content content, final SplittableRandom rng, final String fallback)
     {
         final List<String> have = new ArrayList<>();
-        for (final String g : GOVERNMENTS)
+        for (final String g : MinorFactions.governments(content))
         {
             if (content.governments.containsKey(g))
             {
@@ -193,8 +197,9 @@ public final class FreeCities
         {
             return Join.GONE;
         }
-        if (rec.countedDay == overhaulDay)
+        if (rec.countedDay == overhaulDay || MinorRecord.WORLD.equals(rec.origin))
         {
+            // A minor faction placed at world generation keeps its independence; only conquest takes its town (design 9.5).
             return Join.WAITING;
         }
         rec.countedDay = overhaulDay;

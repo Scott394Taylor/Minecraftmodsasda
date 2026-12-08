@@ -177,7 +177,9 @@ public final class SettlementPage
             final com.aexm.colonynations.overhaul.order.MinorRecord minor = state.overhaul.minors.get(st.nation);
             if (minor != null)
             {
-                out.add(LedgerBlock.text(Component.translatable(KEY + "free_city", String.valueOf(minor.formedDay))));
+                // Phase 6 (design 9.5): a minor faction placed at world generation is no Free City.
+                out.add(LedgerBlock.text(Component.translatable(KEY + (com.aexm.colonynations.overhaul.order.MinorRecord.WORLD.equals(minor.origin)
+                    ? "minor_world" : "free_city"), String.valueOf(minor.formedDay))));
             }
             if (ar != null && ar.rebelUntil > com.aexm.colonynations.overhaul.OverhaulClock.day())
             {

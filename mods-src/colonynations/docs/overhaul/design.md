@@ -1791,6 +1791,45 @@ suzerain. Scott places a fifth: 5 > 4 >= 3: Scott is suzerain and may levy 4 gua
 
 A minor faction can be conquered (its town captured, section 12) or liberated (restored if it was destroyed, 12).
 
+### 9.5 As built (Phase 6 part 1, 0.144.0-overhaul21 provisional): minor faction templates and towns placed in the world
+
+- **Templates.** Data `minor_factions/<id>.json` (5 files from `tools/textgen/overhaul.py`, schema
+  `minor_faction.schema.json`, validator `minor_faction_checks`, loaded into `Content.minorFactions` as
+  `data/MinorFactionDef`): `government`, `weight` (1), a `small` and a `large` bonus (kind one of influence, stability,
+  legitimacy, emeralds, defense, strength, prices, and an amount), a `resource` the suzerain may buy and the `tiers` the
+  town may start at (hamlet, village). The five: mining_free_town (5 emeralds every 10 days; +10 % war strength; ore),
+  clan_chiefdom (+5 % defense; +10 % war strength; food), holy_lordship (+2 Stability; +3 Legitimacy; luxury), polis
+  (+0.25; +0.75 Influence a day; stone), merchant_republic (8 emeralds every 10 days; 10 % lower prices; goods). The
+  bonuses are game design (corrected spec, design 0.1) and do nothing until part 2 (suzerains) reads them.
+- **Governments of minor factions.** `MinorFactions.governments(content)`: the templates' governments the content has,
+  else Phase 3's list. Free Cities (4.2) now draw from it, so a Free City may also become a Polis or a Merchant Republic
+  (D-V128).
+- **Where.** Pure `overhaul/order/MinorFactions`: a region is chosen when `floorMod(roll(seed, region), minorPerRegions)
+  == 0`, `roll` = `Rng.mix` of the world seed, a salt and the region id's hash. A chosen region holds a town when it is a
+  minor site (`minorSite`: in a province, not the province's generated or current capital site, no settlement). 01's
+  `SiteWatcher.planMinors` runs after the planning rings each scan (40 ticks): for each player, each generated region of
+  the player's dimension within the planner's radius (`planRadiusRegions` x the planner's region size + 512 blocks) that
+  is a chosen minor site gets the usual checks (distance to settlements, colony nearby, site screen, explored chunks,
+  region settled) under key `minor|<dimension>|<region>`, so its planned and rejected marks stay apart from the
+  planner's regions. The site is the middle of the region's site chunk (`MinorFactions.site`).
+- **The town.** `MinorFactions.found` (in `SiteWatcher.plan` for those keys): culture from the biome
+  (`Founding.chooseCulture`), a template drawn by weight, an ABSTRACT settlement at one of the template's tiers, a new AI
+  faction with `minor` set, the template's government (`Governments.setUp`), style pack by culture and government, a
+  colour away from its neighbours, history FOUNDED, relations with AI factions whose capital is within `relationRadius`
+  (as a new AI faction in `Founding`), and a `MinorRecord` with origin `world` (D-V129). Then as any planned town:
+  `SettlementPlannedEvent` and 08's `afterFounding` (a capital record; 08's capital kit skips minor factions).
+- **Independence.** `FreeCities.joinDay` never moves a world minor faction's town (D-V130); only conquest (Phase 7) or
+  later diplomacy takes it. Its Ledger line reads "An independent town (a minor faction) since day N", the `allegiance`
+  command's line the same.
+- **Config** `[overhaul.minors]`: `worldMinors` (true), `minorPerRegions` (6, 2..50); `OverhaulConfig.minorSettings()`
+  is off while regions are off; `RegionService.tick` sets `MinorFactions.settings`.
+- **Command** `/colonynations overhaul minors`: every minor faction (government, origin, town, tier, day formed), then
+  how many of this dimension's generated regions are chosen minor sites and how many are settled.
+- **Tests** `OverhaulMinorFactionsTest` (7): the five templates; about 1 region in 6 chosen (6,000 ids) and the roll
+  fixed by seed; only neutral non-capital sites in a province; draw by weight; a planned town, its faction, record and
+  neighbours, same roll same result; a world minor never joins by pressure; the site chunk. No GameTest in this part
+  (R-V83).
+
 ---
 
 ## 10. Coalition Crises and the Grand Council

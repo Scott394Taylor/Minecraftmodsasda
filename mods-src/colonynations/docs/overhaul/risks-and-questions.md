@@ -135,6 +135,9 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V125 | Scott (Q-V8, 2026-12-08): a player's faction may absorb a smaller allied AI faction. Reading: the Sovereign asks on the leader page; the conditions are the AI ones without the kin rule, with the AI's standing toward the player only; the AI agrees whenever they hold; the AI never absorbs a player. Config `confederationPlayer`. | Scott, decision card 20:44Z; reading this thread (part 3d) | 8.15 |
 | D-V126 | Absorbed towns become the player's: real colonies and outposts at once (colony to the faction's FakePlayer, as D-O101), towns without a colony once they materialize (they stay AI-run until then so they can). The treasury is paid out as emerald items. | this thread (part 3d) | 8.15 |
 | D-V127 | Only the Sovereign may absorb a faction, after a confirm step, since it cannot be undone. | this thread (part 3d) | 8.15 |
+| D-V128 | Free Cities take their government from the `minor_factions/` templates (so Polis and Merchant Republic too), Phase 3's three-government list only when no template is loaded. | this thread (Phase 6 part 1) | 9.5 |
+| D-V129 | World minor factions are planned by 01's site watcher on generated regions near players (same checks as other AI towns), keyed apart from the planner's regions; the site is the middle of the region's site chunk. | this thread (Phase 6 part 1) | 9.5 |
+| D-V130 | A minor faction placed at world generation never joins another faction by Allegiance pressure (only Free Cities do, 4.2); its Ledger and command lines say so. | this thread (Phase 6 part 1) | 9.5 |
 ## Risks
 
 | Id | Risk | Mitigation |
@@ -221,6 +224,8 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V80 | Long AI alliances in one culture may merge often, so fewer, larger AI factions over a long game. | Phase 8 soak; `confederationChance`. |
 | R-V81 | The absorption's server side (hand-over, live people, the wait for a planned town's colony) runs only in game, no GameTest. A planned town that never materializes stays AI-run inside the player's faction. | In-game check: absorb an ally with a built and a planned town; `confederationPlayer = false` turns it off. |
 | R-V82 | An absorbed AI town materializes in its style pack by the player's faction's culture, which is usually empty, so the default pack. | Watch in game; pin the town's culture later if it looks wrong. |
+| R-V83 | World minor factions' planning runs only on a server with players and generated regions; no GameTest covers the site watcher path, only unit tests of the choice, the site and the founding. | In-game check: `/colonynations overhaul minors` after exploring; `worldMinors = false` turns it off. |
+| R-V84 | Minor towns add about one AI faction per 6 regions, so more factions and relations to compute each day. | Phase 8 soak; `minorPerRegions`. |
 
 ## Questions for Scott
 
