@@ -1723,7 +1723,13 @@ paths:
   built per request for the reader: chapters, own faction and settlements, `FactionDirectory.visible` names, leader and
   settlements only at `Diplomacy.MET` (D-L44), Codex articles by id words (D-L43). Search box `find`/`findgo` in
   `book.xml` and `book_single.xml`; `WindowLedger` swallows keys while the box has focus (Enter searches). R-L24
-  (cost, Phase 6). GameTest `LedgerIndexGameTests`.
+  (cost, Phase 6). GameTest `LedgerIndexGameTests`. Merged as PR #154.
+- Ledger Phase 5 part 3 (0.128.0-ledger5c, provisional; design 21, D-L45, R-L25): `ledger/track/Unread` (pure counts
+  per chapter: alerts after `LedgerMemory.looked[chapter]`, muted 0, cap 99), markers saved as `looked`; set by
+  `LedgerPages.left` when the book changes chapter, shows its own page, closes (`closed(ServerPlayer)`) or the player
+  logs out. `LedgerTracking.unread`/`sendUnread` (`LedgerUnreadPayload`, on change, once a second); client contents
+  "N new", ribbon dot + hover "(N new)", server cover status line `unread_since`. GameTest `LedgerUnreadGameTests`.
+  Phase 5 complete.
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
@@ -1885,7 +1891,7 @@ paths:
   Scopes `_conquered` (`OrderRecord.captured` >= 0) and `_water` (`OrderRecord.water` from `Governors.water`: island or
   fish sum > 0); `Decrees.SCOPES`; targets `largest` (not the faction capital) and `smallest` (simulated). Fleets wait
   for Phase 7 (D-V69). `DecreesPart2Test` (11); no new GameTest. D-V69..D-V75, R-V52..R-V55.
-- Spec 10 Phase 5 part 1 (0.128.0-overhaul12 provisional; overhaul design 8.8): Reliability, grievances, declared
+- Spec 10 Phase 5 part 1 (0.129.0-overhaul12; overhaul design 8.8): Reliability, grievances, declared
   friendship and denouncement. Pure `overhaul/diplomacy`: `DiplomacyRules` (static volatile `settings`, off by default;
   hooks `treatyBroken` before 01's counter, `treatyKept`, `warDeclared`, `threat`, `aiHoldsBack`, `refusal`,
   `treatyValue`), `Reliability` (start 60, migrated once from 01's counters, levels oath_breaker..honourable, V_rel 0.3 x

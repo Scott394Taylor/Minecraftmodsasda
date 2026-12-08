@@ -3812,6 +3812,8 @@
   "colonynations.ledger.trade_sold": "Sold %1$s %2$s to %3$s for %4$s.",
   "colonynations.ledger.tribute": "%1$s paid %3$s emeralds of tribute to %2$s.",
   "colonynations.ledger.tribute_paid": "%1$s paid %3$s emeralds of tribute to %2$s under the %4$s.",
+  "colonynations.ledger.unread": "%1$s new",
+  "colonynations.ledger.unread_since": "%1$s new alerts in this chapter since you last looked (Today lists them)",
   "colonynations.ledger.war.room": "Declare war, offer peace or answer an ultimatum on the other faction's Talks page in Diplomacy (the War Room).",
   "colonynations.ledger.war.row": "War with %1$s (%2$s), day %3$s, score %4$s",
   "colonynations.ledger.withdrawn": "%2$s withdrew from %1$s.",

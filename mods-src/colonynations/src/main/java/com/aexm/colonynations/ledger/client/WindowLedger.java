@@ -237,6 +237,20 @@ public class WindowLedger extends BOWindow implements ButtonHandler
         }
     }
 
+    /** New unread counts arrived (Phase 5 part 3): redraw the contents; the ribbons read them as they draw. */
+    void onUnread()
+    {
+        if (tocList != null)
+        {
+            toc = fit(BookPages.contents(this));
+            tocList.refreshElementPanes();
+        }
+        if (LinkId.CONTENTS.equals(history.current()))
+        {
+            lay(page(), false);
+        }
+    }
+
     /** A link on a page was clicked. */
     void open(final LinkId link)
     {

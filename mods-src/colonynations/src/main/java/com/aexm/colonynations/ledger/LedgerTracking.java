@@ -92,6 +92,7 @@ public final class LedgerTracking
             {
                 expire(data);
                 sendTrackers(event.getServer(), data);
+                sendUnread(event.getServer(), data);
             }
             NationsService.current().ifPresent(svc -> {
                 final long day = svc.state().day;
@@ -130,6 +131,69 @@ public final class LedgerTracking
 
     /** Players last sent a non-empty tracker list (they get one empty list after their last pin goes). */
     private static final Set<String> SHOWING = new java.util.HashSet<>();
+    /** The unread counts last sent to each player (Phase 5 part 3), so only changes are sent. */
+    private static final java.util.Map<String, int[]> UNREAD = new java.util.HashMap<>();
+
+    /**
+     * What is new in each chapter for {@code player} since they last left it (D-L41): alerts per chapter, and for the
+     * Chronicle the entries since they last looked that they may see (D-L37, D-L39). Never creates a Ledger memory.
+     */
+    public static int[] unread(final net.minecraft.server.level.ServerPlayer player)
+    {
+        final LedgerSavedData data = LedgerSavedData.get(player.server);
+        final LedgerMemory m = data.all().get(player.getStringUUID());
+        if (m == null)
+        {
+            return new int[Chapter.values().length];
+        }
+        final int[] out = com.aexm.colonynations.ledger.track.Unread.counts(m.alerts().all(), m.alerts().muted(), m.looked());
+        final com.aexm.colonynations.ledger.track.Chronicle chronicle = data.chronicle();
+        final java.util.List<com.aexm.colonynations.ledger.track.Chronicle.Entry> all = chronicle.entries();
+        final java.util.List<com.aexm.colonynations.ledger.track.Chronicle.Entry> fresh = new java.util.ArrayList<>();
+        for (int i = all.size() - 1; i >= 0 && chronicle.seq(i) >= m.chronicleSeen(); i--)
+        {
+            fresh.add(all.get(i));
+        }
+        if (!fresh.isEmpty())
+        {
+            final int seen = NationsService.current()
+                .map(svc -> com.aexm.colonynations.ledger.pages.TrackPages.visible(svc.state(), player.getStringUUID(), fresh, null).size()).orElse(0);
+            out[Chapter.CHRONICLE.ordinal()] = Math.min(com.aexm.colonynations.ledger.track.Unread.CAP, seen);
+        }
+        return out;
+    }
+
+    /** {@code player} left {@code chapter}: everything raised in it until now counts as seen. */
+    public static void looked(final net.minecraft.server.level.ServerPlayer player, final Chapter chapter)
+    {
+        if (chapter == null || !LedgerConfig.enabled())
+        {
+            return;
+        }
+        final LedgerSavedData data = LedgerSavedData.get(player.server);
+        data.of(player.getStringUUID()).looked(chapter, data.ticks());
+        data.setDirty();
+    }
+
+    /** A player logged out: send their counts again when they come back. */
+    public static void forget(final String uuid)
+    {
+        UNREAD.remove(uuid);
+    }
+
+    static void sendUnread(final MinecraftServer server, final LedgerSavedData data)
+    {
+        for (final net.minecraft.server.level.ServerPlayer p : server.getPlayerList().getPlayers())
+        {
+            final int[] counts = unread(p);
+            if (!java.util.Arrays.equals(counts, UNREAD.get(p.getStringUUID())))
+            {
+                UNREAD.put(p.getStringUUID(), counts);
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,
+                    new com.aexm.colonynations.ledger.net.LedgerUnreadPayload(java.util.Arrays.stream(counts).boxed().toList()));
+            }
+        }
+    }
     public static final String PIN = "track:pin:";
     public static final String UNPIN = "track:unpin:";
 
@@ -249,6 +313,7 @@ public final class LedgerTracking
     public static void clear()
     {
         SHOWING.clear();
+        UNREAD.clear();
         compressedDay = Long.MIN_VALUE;
     }
 
