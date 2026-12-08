@@ -1,0 +1,12 @@
+{
+  "office": "daikan",
+  "specialisations": [
+    "economy",
+    "order"
+  ],
+  "departure": false,
+  "sources": [
+    "V16",
+    "V17"
+  ]
+}

@@ -32,6 +32,8 @@ public final class OverhaulRecord
     public long orderDay = -1;
     /** Public Order (design 5.3): province key (dimension, province, faction) -> overhaul day of its last rebellion. */
     public Map<String, Long> orderRebellions = new LinkedHashMap<>();
+    /** Phase 3 part 4 (design 6.2): governors by target key ({@code province:<province key>} or {@code settlement:<id>}). */
+    public Map<String, com.aexm.colonynations.overhaul.order.GovernorRecord> governors = new LinkedHashMap<>();
 
     public void repair()
     {
@@ -63,5 +65,9 @@ public final class OverhaulRecord
         if (orderDay < -1) orderDay = -1;
         if (orderRebellions == null) orderRebellions = new LinkedHashMap<>();
         orderRebellions.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
+        if (governors == null) governors = new LinkedHashMap<>();
+        governors.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !e.getKey().equals(e.getValue().target)
+            || !e.getValue().valid());
+        governors.values().forEach(com.aexm.colonynations.overhaul.order.GovernorRecord::repair);
     }
 }

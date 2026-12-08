@@ -1,0 +1,14 @@
+{
+  "office": "nomarch",
+  "specialisations": [
+    "economy",
+    "order"
+  ],
+  "departure": false,
+  "sources": [
+    "V21",
+    "V22",
+    "V23",
+    "V24"
+  ]
+}

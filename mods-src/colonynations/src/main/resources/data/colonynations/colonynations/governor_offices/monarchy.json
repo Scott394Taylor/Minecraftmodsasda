@@ -1,0 +1,14 @@
+{
+  "office": "sheriff",
+  "specialisations": [
+    "economy",
+    "order"
+  ],
+  "departure": false,
+  "sources": [
+    "V1",
+    "V2",
+    "V3",
+    "V4"
+  ]
+}

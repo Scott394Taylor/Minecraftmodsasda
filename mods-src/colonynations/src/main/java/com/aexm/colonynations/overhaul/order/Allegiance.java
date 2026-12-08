@@ -79,7 +79,7 @@ public final class Allegiance
     /**
      * What the server measures for a REAL colony. {@code happiness} 0..10 ({@code IColony#getOverallHappiness}) or NaN
      * for a simulated town (morale / 10 then); {@code guards} counted ({@code IJob#isGuard}) or -1 for the simulated
-     * count; {@code governor} (Phase 3 governors; false until then); {@code food} f of Public Order's Food term (design
+     * count; {@code governor} (true forces the governor term; governors themselves are read from the save, design 6.2); {@code food} f of Public Order's Food term (design
      * 5.1: mean citizen saturation / 10, 0..1) or NaN for the town's stock (simulated towns and AI colonies).
      */
     public record Inputs(double happiness, int guards, boolean governor, double food)
@@ -151,7 +151,8 @@ public final class Allegiance
                 cap += PROVINCE_TERM * Math.max(0, 1 - chunks(s, pc) / PROVINCE_RANGE);
             }
         }
-        final double gov = in.governor() ? GOVERNOR_TERM : 0;
+        // Design 6.2: any governor of its faction governing the settlement or its province.
+        final double gov = in.governor() || Governors.governed(state, s) ? GOVERNOR_TERM : 0;
         final double h = Double.isFinite(in.happiness()) ? clamp(in.happiness(), 0, 10) : clamp(s.morale / 10.0, 0, 10);
         final double hap = HAPPY_WEIGHT * (h - 5);
         final int guards = in.guards() >= 0 ? in.guards() : WallDay.guards(s);

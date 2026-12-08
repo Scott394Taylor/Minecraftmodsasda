@@ -24,6 +24,12 @@ public final class OrderRecord
     public double orderTarget;
     /** Public Order of its province for its faction (the population-weighted mean of O), which the output factor reads. */
     public double po;
+    /**
+     * Phase 3 part 4 (design 6.2): the settlement's province key ({@link PublicOrder#provinceKey}) as of the last day, null
+     * outside a province; and whether it is a capital of either kind there (a province governor's seat).
+     */
+    public String province;
+    public boolean provinceSeat;
 
     public OrderRecord()
     {

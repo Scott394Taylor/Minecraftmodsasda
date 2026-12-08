@@ -74,13 +74,19 @@ public final class WorldSim
         // other towns keep exactly the institutions' growth term.
         final double ownGrowth = Institutions.town(content, nation, s, "growth", state.day);
         final double capitalFactor = com.aexm.colonynations.capital.Capitals.growthFactor(nation, s, com.aexm.colonynations.capital.Capitals.settings);
-        final double growth = capitalFactor == 1.0 ? ownGrowth : (1 + ownGrowth) * capitalFactor - 1;
+        // Spec 10 governors (docs/overhaul/design.md 6.2): Growth x 1.15 in a governed province (half in one governed town).
+        final double growthFactor = capitalFactor * com.aexm.colonynations.overhaul.order.Governors.factor(state, s,
+            com.aexm.colonynations.overhaul.order.Governors.Spec.GROWTH, com.aexm.colonynations.overhaul.order.Governors.GROWTH);
+        final double growth = growthFactor == 1.0 ? ownGrowth : (1 + ownGrowth) * growthFactor - 1;
         final double production = Policies.effect(content, gov, "production") + Ministries.effect(gov, "production")
             + com.aexm.colonynations.government.Reforms.output(gov, state.day) + com.aexm.colonynations.government.GovEvents.effect(gov, "production")
             + Institutions.town(content, nation, s, "production", state.day) + rites.production();
         // Spec 10 Public Order (docs/overhaul/design.md 5.3): output x m, m = 1 + min(0, PO) / 200, 0 while a rebellion
         // stops it; 1 with the module off.
-        final double orderFactor = com.aexm.colonynations.overhaul.order.PublicOrder.outputFactor(state, s);
+        // Governors (design 6.2): Economy x 1.10 on the same output.
+        final double orderFactor = com.aexm.colonynations.overhaul.order.PublicOrder.outputFactor(state, s)
+            * com.aexm.colonynations.overhaul.order.Governors.factor(state, s, com.aexm.colonynations.overhaul.order.Governors.Spec.ECONOMY,
+                com.aexm.colonynations.overhaul.order.Governors.ECONOMY);
         final Economy.Mods mods = new Economy.Mods(orderFactor == 1.0 ? production : (1 + production) * orderFactor - 1,
             Policies.effect(content, gov, "build") + Ministries.effect(gov, "build") + Institutions.town(content, nation, s, "build", state.day),
             Policies.effect(content, gov, "consumption") + Ministries.effect(gov, "consumption")
@@ -88,7 +94,10 @@ public final class WorldSim
             growth);
         final double defense = com.aexm.colonynations.project.Projects.townBonus(state, content, s.id, "defense") + Ministries.effect(gov, "defense");
         // Commanderies: a share of the town's own building defence on top (design section 27).
-        final double ownDefence = Institutions.town(content, nation, s, "defence", state.day);
+        final double ownDefence = Institutions.town(content, nation, s, "defence", state.day)
+            // Spec 10 governors (docs/overhaul/design.md 6.2): Military x 1.20 on the town's building defence.
+            + com.aexm.colonynations.overhaul.order.Governors.MILITARY
+                * com.aexm.colonynations.overhaul.order.Governors.share(state, s, com.aexm.colonynations.overhaul.order.Governors.Spec.MILITARY);
         // Government Phase 7 (design section 23.3): captives at documented work add to the capital's output of one resource.
         final com.aexm.colonynations.settlement.Resource work = com.aexm.colonynations.war.Captives.work(content, nation);
         final double labour = com.aexm.colonynations.war.Captives.labourShare(state, content, nation, s);

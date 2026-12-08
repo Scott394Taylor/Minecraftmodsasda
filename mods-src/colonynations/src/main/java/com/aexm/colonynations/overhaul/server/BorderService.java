@@ -868,7 +868,10 @@ public final class BorderService
             }
         }
         return Culture.perDay(p, new Culture.Inputs(templeLevels, festival(content, state, st.nation), core, monument, luxuryWorkshops(st),
-            happiness(st), n != null && st.id.equals(n.capital), false));
+            happiness(st), n != null && st.id.equals(n.capital),
+            // Governors (docs/overhaul/design.md 6.2): Culture x 1.25, Faith x 1.5 on religious buildings' culture.
+            com.aexm.colonynations.overhaul.order.Governors.share(state, st, com.aexm.colonynations.overhaul.order.Governors.Spec.CULTURE),
+            com.aexm.colonynations.overhaul.order.Governors.share(state, st, com.aexm.colonynations.overhaul.order.Governors.Spec.FAITH)));
     }
 
     /** The core building type that adds the Monument's +2 (08, {@code core_buildings/monument.json}). */

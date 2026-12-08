@@ -49,7 +49,7 @@ public final class PublicOrder
     public static final double CAPTIVE_WEIGHT = 80;
     public static final double CAPTIVE_MAX = 0.375;
     public static final double RELIGION_WEIGHT = 20;
-    /** Governor with the Order specialisation (section 6; no governors until a later part). */
+    /** Governor with the Order specialisation (design 6; half from a governor of one settlement). */
     public static final double GOVERNOR_ORDER = 15;
     public static final double RATE = 0.2;
     public static final double MAX_STEP = 10;
@@ -103,8 +103,8 @@ public final class PublicOrder
         final double conq = conq(rec, overhaulDay);
         final double capt = capt(n == null || n.gov == null ? 0 : n.gov.captiveRatio);
         final double rel = rel(unrest(state, s, day));
-        // A governor with the Order specialisation adds GOVERNOR_ORDER (section 6, a later part); none yet.
-        final double gov = 0;
+        // A governor with the Order specialisation adds GOVERNOR_ORDER, half from a governor of the settlement alone (design 6.2).
+        final double gov = round(GOVERNOR_ORDER * Governors.share(state, s, Governors.Spec.ORDER));
         return new Terms(round(hap), round(food), round(tax), round(gar), dec, round(conq), round(capt), round(rel), gov,
             target(hap, food, tax, gar, dec, conq, capt, rel, gov));
     }

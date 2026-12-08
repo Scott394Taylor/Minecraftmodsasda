@@ -58,6 +58,10 @@ public final class OverhaulConfig
     public static final ModConfigSpec.BooleanValue ORDER;
     public static final ModConfigSpec.BooleanValue REBEL_BANDS;
     public static final ModConfigSpec.BooleanValue ORDER_REBELLIONS;
+    public static final ModConfigSpec.BooleanValue GOVERNORS;
+    public static final ModConfigSpec.BooleanValue GOVERNORS_AI;
+    public static final ModConfigSpec.IntValue GOVERNORS_AI_MAX;
+    public static final ModConfigSpec.DoubleValue GOVERNOR_COST;
 
     static
     {
@@ -181,6 +185,22 @@ public final class OverhaulConfig
                 "lowest Allegiance becomes a Free City where it may, else one of your own colonies rebels (no output for a few days).")
             .define("rebellions", true);
         b.pop();
+        b.push("governors");
+        GOVERNORS = b.comment("Governors (design 6): a councillor governs one province (from its capital) or one settlement with a",
+                "specialisation (economy, order, military, faith, growth, culture); every governor adds 10 to Allegiance there. Each",
+                "costs dailyCost emeralds a day and its council seat counts as vacant (0.5) while it governs. Needs Allegiance. Off:",
+                "no effect, no cost; appointments stay saved.")
+            .define("enabled", true);
+        GOVERNORS_AI = b.comment("AI factions appoint governors on their council day (every 10 game days): the most skilled free",
+                "councillor (not the council's focus) to the held province with the worst order, with a specialisation its",
+                "government's documented office supports.")
+            .define("aiAppoints", true);
+        GOVERNORS_AI_MAX = b.comment("Most governors one AI faction keeps at a time (each one empties a council seat).")
+            .defineInRange("aiMax", 2, 0, 5);
+        GOVERNOR_COST = b.comment("Emeralds a governor costs a day (an AI faction's treasury; your faction's dues). Only while the",
+                "Emerald Economy is on.")
+            .defineInRange("dailyCost", 1.0, 0.0, 100.0);
+        b.pop();
         b.pop();
         SPEC = b.build();
     }
@@ -296,6 +316,19 @@ public final class OverhaulConfig
             return new com.aexm.colonynations.overhaul.order.PublicOrder.Settings(allegiance && d.enabled(), d.bands(), d.rebellions());
         }
         return new com.aexm.colonynations.overhaul.order.PublicOrder.Settings(allegiance && ORDER.get(), REBEL_BANDS.get(), ORDER_REBELLIONS.get());
+    }
+
+    /** Governors (design 6.2), read each tick into {@code Governors.settings}; needs regions and Allegiance. */
+    public static com.aexm.colonynations.overhaul.order.Governors.Settings governorSettings()
+    {
+        final boolean allegiance = allegianceSettings().enabled();
+        if (!loaded())
+        {
+            final com.aexm.colonynations.overhaul.order.Governors.Settings d = com.aexm.colonynations.overhaul.order.Governors.Settings.defaults();
+            return new com.aexm.colonynations.overhaul.order.Governors.Settings(allegiance && d.enabled(), d.aiAppoints(), d.aiMax(), d.cost());
+        }
+        return new com.aexm.colonynations.overhaul.order.Governors.Settings(allegiance && GOVERNORS.get(), GOVERNORS_AI.get(),
+            GOVERNORS_AI_MAX.get(), GOVERNOR_COST.get());
     }
 
     /** A hut above a player settlement's cap is taken down (design 3.3). */
