@@ -224,6 +224,8 @@ public final class WorldStateJson
         s.capitals.values().forEach(com.aexm.colonynations.capital.CapitalRecord::repair);
         if (s.overhaul == null) s.overhaul = d.overhaul;
         s.overhaul.repair();
+        if (s.pending == null) s.pending = d.pending;
+        s.pending.normalize();
         return s;
     }
 }

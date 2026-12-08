@@ -82,24 +82,6 @@ public final class WarService
     private List<String> addons;
     /** Wars whose MineColonies raid has been seen running (in memory; after a restart the grace time applies). */
     private final Set<String> raidSeen = new HashSet<>();
-    /** Captures under way (design 20.3), by town id. In memory: an attempt does not survive a restart. */
-    private final Map<String, Capture> captures = new LinkedHashMap<>();
-
-    /** A capture under way: the town, the war, the player's faction taking it and the seconds held so far. */
-    private static final class Capture
-    {
-        final String town;
-        final String war;
-        final String faction;
-        double held;
-
-        Capture(final String town, final String war, final String faction)
-        {
-            this.town = town;
-            this.war = war;
-            this.faction = faction;
-        }
-    }
 
     WarService(final NationsService service, final DiplomacyService diplomacy)
     {
@@ -467,15 +449,24 @@ public final class WarService
             && c.getCitizenData().getJob().isGuard()).size();
     }
 
+    /**
+     * Captures under way (design 20.3), by town id. Saved with the world (single-player audit SP-4,
+     * {@link com.aexm.colonynations.persist.PendingRecord}): an attempt survives a save and reload.
+     */
+    private Map<String, com.aexm.colonynations.persist.PendingRecord.Capture> captures()
+    {
+        return state().pending.captures;
+    }
+
     private void captureTick()
     {
         final Wars.Settings s = settings();
         if (!s.enabled() || !s.againstPlayers())
         {
-            captures.clear();
+            captures().clear();
             return;
         }
-        if (state().wars.isEmpty() && captures.isEmpty())
+        if (state().wars.isEmpty() && captures().isEmpty())
         {
             return;
         }
@@ -495,13 +486,20 @@ public final class WarService
         final double need = NationsConfig.WAR_CAPTURE_SECONDS.get();
         final Map<String, List<ServerPlayer>> inside = new LinkedHashMap<>();
         final Map<String, IColony> colonies = new LinkedHashMap<>();
+        // Factions with a player in the world: a capture of a faction with nobody in the world waits (single-player
+        // audit SP-4: the game was closed and reopened, the player is still joining), it is not lost.
+        final java.util.Set<String> present = new java.util.HashSet<>();
         for (final ServerPlayer pl : players)
         {
+            final Nation own = factionOfPlayer(state, pl.getStringUUID());
+            if (own != null)
+            {
+                present.add(own.id);
+            }
             if (!pl.isAlive() || pl.isSpectator())
             {
                 continue;
             }
-            final Nation own = factionOfPlayer(state, pl.getStringUUID());
             if (own == null || own.isAi())
             {
                 continue;
@@ -523,9 +521,9 @@ public final class WarService
                     if (colony != null && inArea(pl, colony, hall(colony), r))
                     {
                         inside.computeIfAbsent(t.id, k -> new ArrayList<>()).add(pl);
-                        if (!captures.containsKey(t.id))
+                        if (!captures().containsKey(t.id))
                         {
-                            captures.put(t.id, new Capture(t.id, w.id, own.id));
+                            captures().put(t.id, new com.aexm.colonynations.persist.PendingRecord.Capture(t.id, w.id, own.id));
                             diplomacy.tell(pl.getStringUUID(), Component.translatable("colonynations.war.capture.started", t.name,
                                 time(need), String.valueOf(r)).withStyle(ChatFormatting.GOLD));
                         }
@@ -533,7 +531,7 @@ public final class WarService
                 }
             }
         }
-        for (final Capture c : List.copyOf(captures.values()))
+        for (final com.aexm.colonynations.persist.PendingRecord.Capture c : List.copyOf(captures().values()))
         {
             final Settlement t = state.settlement(c.town);
             final Nation own = state.nation(c.faction);
@@ -541,7 +539,11 @@ public final class WarService
             final War w = own == null || ai == null ? null : Wars.war(state, own.id, ai.id);
             if (w == null || !w.id.equals(c.war) || Sieges.capturable(state, own, t, s) != null)
             {
-                captures.remove(c.town);
+                captures().remove(c.town);
+                continue;
+            }
+            if (!present.contains(own.id))
+            {
                 continue;
             }
             final List<ServerPlayer> attackers = new ArrayList<>();
@@ -556,17 +558,18 @@ public final class WarService
             final int guards = colony == null ? 0 : defenders(colony, hall(colony), r);
             final Sieges.Clock clock = Sieges.step(c.held, attackers.size(), guards, seconds, need);
             c.held = clock.seconds();
+            service.markDirty();
             switch (clock.status())
             {
                 case FAILED -> {
-                    captures.remove(c.town);
+                    captures().remove(c.town);
                     for (final String uuid : hearers(own))
                     {
                         diplomacy.tell(uuid, Component.translatable("colonynations.war.capture.failed", t.name).withStyle(ChatFormatting.YELLOW));
                     }
                 }
                 case CAPTURED -> {
-                    captures.remove(c.town);
+                    captures().remove(c.town);
                     final Wars.News news = Sieges.captured(state, w, own, ai, t, state.day);
                     // Outposts Phase 5a part 2 (docs/outposts/design.md 9.1): an outpost changes hands instead of staying occupied.
                     com.aexm.colonynations.outpost.Fates.capturedInWar(state, content(), w, own, ai, t, state.day);
@@ -594,14 +597,14 @@ public final class WarService
     /** Seconds held so far of a capture under way at {@code townId}, or -1 (GameTests, the War Room). */
     public double captureHeld(final String townId)
     {
-        final Capture c = captures.get(townId);
+        final com.aexm.colonynations.persist.PendingRecord.Capture c = captures().get(townId);
         return c == null ? -1 : c.held;
     }
 
     /** The town {@code faction} is taking from {@code enemy} now, or null. */
     String captureOf(final String faction, final String enemy)
     {
-        for (final Capture c : captures.values())
+        for (final com.aexm.colonynations.persist.PendingRecord.Capture c : captures().values())
         {
             final Settlement t = state().settlement(c.town);
             if (c.faction.equals(faction) && t != null && enemy.equals(t.nation))

@@ -153,6 +153,7 @@ LANG = {
     "colonynations.gov.delegation.closed": "%1$s: opens at Town Hall level %2$s",
     "colonynations.gov.delegation.vacant": "%1$s: seat vacant, the ministry does nothing",
     "colonynations.gov.delegation.change": "Change",
+    "colonynations.gov.delegation.note_single": "Each ministry handles its own policies. Advisory: it proposes and you decide. Delegated: it acts for you and keeps the Influence reserve. Autonomous: it acts on its own. Your government's unique policy is always yours to decide.",
     "colonynations.gov.delegation.reserve": "Influence reserve for Delegated ministries: %1$s",
     "colonynations.gov.delegation.regent": "Regent: %1$s",
     "colonynations.gov.delegation.no_regent": "No Regent: Delegated ministries wait while you are offline",

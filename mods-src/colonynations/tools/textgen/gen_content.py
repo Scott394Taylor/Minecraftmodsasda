@@ -667,6 +667,7 @@ STATIC_LANG.update({
 # Factions module 02 (docs/factions): membership commands and history.
 STATIC_LANG.update({
     "colonynations.faction.off": "Factions are turned off on this server.",
+    "colonynations.faction.multiplayer_only": "Invitations, joining and leaving are for worlds with several players (config factions.multiplayer).",
     "colonynations.faction.none": "You are not in a faction. Found a colony to found one, or accept an invitation.",
     "colonynations.faction.invited": "%1$s invited you: /colonynations faction accept %2$s",
     "colonynations.faction.info": "%1$s: you are its %2$s. Capital %3$s, %4$s settlement(s), %5$s member(s).",
