@@ -272,6 +272,7 @@ FAILURES = {
     "hub_item": "Carry a Town Hall hut: it becomes the outpost's hub.",
     "form": "This faction's government does not hold outposts (its outpost form sets allowsOutposts to false).",
     "funds": "The cost is %2$s emeralds (a player pays emerald items from their inventory).",
+    "border": "Outside the faction's outpost border: twice its expansion border around its settlements and outposts (factions.expansionBorder).",
 }
 
 PURPOSES = {

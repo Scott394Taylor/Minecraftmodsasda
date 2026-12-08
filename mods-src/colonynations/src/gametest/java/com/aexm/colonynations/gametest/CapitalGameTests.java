@@ -290,9 +290,10 @@ public final class CapitalGameTests
             a.settlements.add(cap.id);
             final Founding.Settings towns = new Founding.Settings(1.0, 3000, 8, 0.0, 1.0, 3500);
             int joined = 0;
+            // Joiners at most 175 blocks away: inside the expansion border's 15 chunks (240 blocks) around the capital.
             for (long roll = 1; roll <= 60 && joined < 3; roll++)
             {
-                final Settlement j = Founding.found(state, content, new SitePlanner.Site(9002, 2, X + 6600, Z + (int) roll * 40, roll * 7919L), DIM, 64,
+                final Settlement j = Founding.found(state, content, new SitePlanner.Site(9002, 2, X + 6150, Z + (int) (roll % 4) * 30, roll * 7919L), DIM, 64,
                     Set.of("c:is_plains"), towns);
                 state.nations.keySet().stream().filter(id -> !before.contains(id)).forEach(a.nations::add);
                 if (j == null)

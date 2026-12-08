@@ -67,6 +67,13 @@ public final class ColonyNations
         NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Post.class, TalkService::onDamage);
         NeoForge.EVENT_BUS.addListener(LivingDeathEvent.class, TalkService::onDeath);
         NeoForge.EVENT_BUS.addListener(LivingDeathEvent.class, com.aexm.colonynations.core.WarService::onDeath);
+        // Expansion border (docs/territory/expansion-border.md): a new Town Hall outside a faction's border is refused.
+        // Lowest priority: MineColonies' own right-click check runs first and sets the cancel both ways.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false, PlayerInteractEvent.RightClickBlock.class,
+            com.aexm.colonynations.core.ExpansionBorderGuard::onRightClick);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false, net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent.class,
+            com.aexm.colonynations.core.ExpansionBorderGuard::onPlace);
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, com.aexm.colonynations.core.ExpansionBorderGuard::onServerTick);
 
         if (FMLEnvironment.dist.isClient())
         {
