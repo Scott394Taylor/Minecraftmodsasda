@@ -308,9 +308,16 @@ public final class Captures
         {
             s.state = SettlementState.RUIN;
             s.population = 0;
+            state.overhaul.razedBy.put(s.id, captor.id);
             Crises.razed(state, content, captor.id, owner.id, s.id, day);
         }
         return new Result(o.id, goods, MathUtil.round2(emeralds), killed, levels, refugees, ruin, left, freed, dead);
+    }
+
+    /** The id of the faction that razed settlement {@code settlementId} (design 12.1), or null if it was not razed. */
+    public static String razedBy(final WorldState state, final String settlementId)
+    {
+        return settlementId == null || state.overhaul == null ? null : state.overhaul.razedBy.get(settlementId);
     }
 
     // ------------------------------------------------------------------------------------------------ refugees

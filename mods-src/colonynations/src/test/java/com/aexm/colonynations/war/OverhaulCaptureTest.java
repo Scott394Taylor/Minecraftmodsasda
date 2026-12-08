@@ -190,6 +190,7 @@ class OverhaulCaptureTest
         assertEquals(SettlementState.RUIN, capital.state);
         assertEquals(0, capital.population);
         assertFalse(w.occupied.contains(capital.id));
+        assertEquals(a.id, Captures.razedBy(state, capital.id), "08 reads who razed it");
         assertEquals(4, r.captivesKilled());
         assertEquals(0, Captives.held(state, d.id));
         assertEquals(50.0, Grievances.value(state, d.id, a.id), 1e-9);

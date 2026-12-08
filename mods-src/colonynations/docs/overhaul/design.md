@@ -2147,7 +2147,8 @@ every capture is 01's occupation, as before Phase 7.
     (new rule, 30), opinion -30; the town leaves `occupied`, so it stays with its owner at the peace; captives taken.
   - Raze (simulated towns only): the town becomes a RUIN with no people (`casualties`) or its people go as refugees
     (`refugees`), captives the owner held there are killed, grievance `raze` (50) and opinion -50, it leaves
-    `occupied`, and `Crises.razed` runs (10.3's raze trigger).
+    `occupied`, `OverhaulRecord.razedBy` records the razer (read with `Captures.razedBy`, for 08's loss cause), and
+    `Crises.razed` runs (10.3's raze trigger).
 - **Refugees** (`Captures.refugees`, `share`): standing towns in the same dimension within 128 chunks, not the
   razer's and not at war with the owner (the owner's own towns count), weight 1 / (1 + chunks / 16), each capped at 25%
   of its own people, the rest to the nearest; each gets O -10 for 20 days. A REAL receiver gets the people added to
