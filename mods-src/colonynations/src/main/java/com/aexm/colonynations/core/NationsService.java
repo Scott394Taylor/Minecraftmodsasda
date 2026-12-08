@@ -122,6 +122,7 @@ public final class NationsService
         if (s != null)
         {
             s.territory.close();
+            s.watcher.close(); // the site screen thread (docs/17-founding-sites.md)
         }
     }
 

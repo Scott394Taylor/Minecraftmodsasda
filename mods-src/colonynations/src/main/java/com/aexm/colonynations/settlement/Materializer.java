@@ -90,6 +90,28 @@ public final class Materializer
     public static final int FAR_AFTER = 2;
     /** A site that did not fit is tried again after this many in-game days (the player may stand elsewhere then). */
     private static final long RETRY_DAYS = 1;
+    /**
+     * A site refused for its ground (terrain, water, structure) is tried again after this many ticks, one minute
+     * (docs/17-founding-sites.md): more chunks are loaded by then, and after {@value #FAR_AFTER} refusals the far ring is
+     * searched, so a player standing at the site no longer waits two in-game days.
+     */
+    public static final long RETRY_TICKS = 1200;
+    /** Ground refusals that are retried after {@link #RETRY_TICKS} and that ask the generator for a better spot. */
+    private static final Set<String> GROUND = Set.of("terrain", "water", "structure");
+    /** Levelling (docs/17-founding-sites.md): natural blocks cut above a building's floor, at most this many. */
+    static final int MAX_CUT = 10;
+    /** Blocks cut per tick while levelling, so a rough site does not stall one tick. */
+    private static final int CUT_PER_TICK = 2048;
+
+    /**
+     * What the last founding levelled (GameTest {@code FoundingSiteGameTests}; written in play too, read by nothing else):
+     * the settlement, blocks cut, the Town Hall's footprint (inclusive) and its floor (first block above the ground layer).
+     */
+    public record Levelling(String settlementId, int cut, int hallMinX, int hallMinZ, int hallMaxX, int hallMaxZ, int floor)
+    {
+    }
+
+    public static volatile Levelling lastLevelling;
     /** An outpost's centre moves at most this far (blocks, each axis) from its founded site (design 3.1 distances). */
     static final int OUTPOST_SHIFT = 48;
 
@@ -126,6 +148,7 @@ public final class Materializer
     private enum Phase
     {
         RESOLVING,
+        LEVELLING,
         PLACING
     }
 
@@ -157,6 +180,12 @@ public final class Materializer
         final ServerLevel level;
         final List<Entry> entries = new ArrayList<>();
         final List<BlockPos> filled = new ArrayList<>();
+        /** Blocks to cut while levelling, then the states they had (restored if founding fails before the colony exists). */
+        final List<BlockPos> toCut = new ArrayList<>();
+        final List<BlockPos> cutPos = new ArrayList<>();
+        final List<BlockState> cutWas = new ArrayList<>();
+        int cutNext;
+        Entry townHall;
         Phase phase = Phase.RESOLVING;
         long phaseStart;
         IColony colony;
@@ -268,8 +297,7 @@ public final class Materializer
             final String dim = player.serverLevel().dimension().location().toString();
             for (final Settlement s : service.state().settlements.values())
             {
-                if (s.state != SettlementState.ABSTRACT || s.playerOwned || !dim.equals(s.dimension)
-                    || (s.blockedReason != null && service.state().day - s.blockedDay < RETRY_DAYS))
+                if (s.state != SettlementState.ABSTRACT || s.playerOwned || !dim.equals(s.dimension) || waiting(service, s))
                 {
                     continue;
                 }
@@ -282,6 +310,20 @@ public final class Materializer
             }
         }
         return null;
+    }
+
+    /** True while a refused settlement waits for its retry: a minute after a ground refusal, else a day. */
+    static boolean waiting(final NationsService service, final Settlement s)
+    {
+        if (s.blockedReason == null)
+        {
+            return false;
+        }
+        if (s.blockedTick >= 0 && GROUND.contains(s.blockedReason))
+        {
+            return service.server().overworld().getGameTime() - s.blockedTick < RETRY_TICKS;
+        }
+        return service.state().day - s.blockedDay < RETRY_DAYS;
     }
 
     private void start(final NationsService service, final Settlement s, final long now)
@@ -475,7 +517,7 @@ public final class Materializer
                 wet++;
                 continue;
             }
-            if (surface.roughness() > NationsConfig.MAX_ROUGHNESS.get())
+            if (surface.roughness() > NationsConfig.foundingRoughness())
             {
                 rough++;
                 continue;
@@ -524,6 +566,12 @@ public final class Materializer
                     }
                 }
                 place(service, j, now);
+            }
+            case LEVELLING -> {
+                if (level(j))
+                {
+                    create(service, j, now);
+                }
             }
             case PLACING -> {
                 final boolean done = j.entries.stream().allMatch(e -> e.op == null || e.op.done);
@@ -589,7 +637,107 @@ public final class Materializer
             final int[] o = slots.get(next++);
             e.anchor = anchorFor(j, e.resolved.blueprint(), s.x + o[0], s.z + o[1]);
         }
+        j.townHall = townHall;
+        if (NationsConfig.LEVEL_GROUND.get())
+        {
+            for (final Entry e : j.entries)
+            {
+                if (e.anchor != null)
+                {
+                    cuts(j.level, e.resolved.blueprint(), e.anchor, j.toCut);
+                }
+            }
+        }
+        if (!j.toCut.isEmpty())
+        {
+            j.phase = Phase.LEVELLING;
+            j.phaseStart = now;
+            return;
+        }
+        create(service, j, now);
+    }
 
+    /**
+     * Levelling (docs/17-founding-sites.md): the natural blocks above each building's floor, at most {@value #MAX_CUT}
+     * high, on its footprint and a one-block ring around it, so no hillside stands inside or against a building. Only
+     * blocks without a block entity that are ground, rock, plants or trees ({@link #natural}) are listed; the fill below
+     * the floor is {@link #anchorFor}'s. Loaded chunks only (founding checked them).
+     */
+    static void cuts(final ServerLevel level, final Blueprint bp, final BlockPos anchor, final List<BlockPos> out)
+    {
+        final BlockPos off = bp.getPrimaryBlockOffset();
+        final int minX = anchor.getX() - off.getX();
+        final int minZ = anchor.getZ() - off.getZ();
+        final int floor = anchor.getY() - BlueprintTagUtils.getGroundAnchorOffset(bp, 1) + 1; // first block above the ground layer
+        final BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = minX - 1; x <= minX + bp.getSizeX(); x++)
+        {
+            for (int z = minZ - 1; z <= minZ + bp.getSizeZ(); z++)
+            {
+                final int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+                for (int y = floor; y <= Math.min(top, floor + MAX_CUT - 1); y++)
+                {
+                    p.set(x, y, z);
+                    if (natural(level.getBlockState(p)))
+                    {
+                        out.add(p.immutable());
+                    }
+                }
+            }
+        }
+    }
+
+    /** Ground, rock, sand, snow, plants and trees without a block entity: what levelling may cut. */
+    static boolean natural(final BlockState state)
+    {
+        if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty())
+        {
+            return false;
+        }
+        return state.is(net.minecraft.tags.BlockTags.DIRT) || state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
+            || state.is(net.minecraft.tags.BlockTags.SAND) || state.is(net.minecraft.tags.BlockTags.TERRACOTTA)
+            || state.is(net.minecraft.tags.BlockTags.LOGS) || state.is(net.minecraft.tags.BlockTags.LEAVES)
+            || state.is(net.minecraft.tags.BlockTags.REPLACEABLE) || state.is(net.minecraft.tags.BlockTags.FLOWERS)
+            || state.is(net.minecraft.tags.BlockTags.SNOW) || state.is(Blocks.GRAVEL) || state.is(Blocks.CLAY)
+            || state.is(Blocks.SANDSTONE) || state.is(Blocks.RED_SANDSTONE) || state.is(Blocks.SNOW_BLOCK)
+            || state.is(Blocks.COAL_ORE) || state.is(Blocks.IRON_ORE) || state.is(Blocks.COPPER_ORE);
+    }
+
+    /** Cuts up to {@value #CUT_PER_TICK} listed blocks; true when all are done. */
+    private static boolean level(final Job j)
+    {
+        final int end = Math.min(j.toCut.size(), j.cutNext + CUT_PER_TICK);
+        final BlockState air = Blocks.AIR.defaultBlockState();
+        for (int i = j.cutNext; i < end; i++)
+        {
+            final BlockPos p = j.toCut.get(i);
+            final BlockState was = j.level.getBlockState(p);
+            if (natural(was))
+            {
+                j.cutPos.add(p);
+                j.cutWas.add(was);
+                j.level.setBlock(p, air, 2);
+            }
+        }
+        j.cutNext = end;
+        return j.cutNext >= j.toCut.size();
+    }
+
+    /** Creates the colony and queues the pastes (town hall first). */
+    private void create(final NationsService service, final Job j, final long now)
+    {
+        final Settlement s = j.settlement;
+        final Entry townHall = j.townHall;
+        if (!j.cutPos.isEmpty())
+        {
+            ColonyNations.LOGGER.info("[colonynations] {}: levelled the ground, {} block(s) cut", s.name, j.cutPos.size());
+        }
+        final Blueprint hallBp = townHall.resolved.blueprint();
+        final BlockPos hallOff = hallBp.getPrimaryBlockOffset();
+        final int hallMinX = townHall.anchor.getX() - hallOff.getX();
+        final int hallMinZ = townHall.anchor.getZ() - hallOff.getZ();
+        lastLevelling = new Levelling(s.id, j.cutPos.size(), hallMinX, hallMinZ, hallMinX + hallBp.getSizeX() - 1, hallMinZ + hallBp.getSizeZ() - 1,
+            townHall.anchor.getY() - BlueprintTagUtils.getGroundAnchorOffset(hallBp, 1) + 1);
         final Nation nation = service.state().nation(s.nation);
         if (nation == null)
         {
@@ -752,6 +900,14 @@ public final class Materializer
                     j.level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
                 }
             }
+            // ... and put back what levelling cut, last first.
+            for (int i = j.cutPos.size() - 1; i >= 0; i--)
+            {
+                if (j.level.getBlockState(j.cutPos.get(i)).isAir())
+                {
+                    j.level.setBlock(j.cutPos.get(i), j.cutWas.get(i), 2);
+                }
+            }
             j.settlement.state = SettlementState.ABSTRACT;
             block(service, j.settlement, reason);
         }
@@ -767,8 +923,14 @@ public final class Materializer
     {
         s.blockedReason = reason;
         s.blockedDay = service.state().day;
+        s.blockedTick = service.server().overworld().getGameTime();
         s.blockedCount++;
         service.markDirty();
         ColonyNations.LOGGER.info("[colonynations] {} cannot be founded at {} {}: {}", s.name, s.x, s.z, reason);
+        // docs/17-founding-sites.md: water or rough ground: ask the generator for the nearest land that fits.
+        if (("water".equals(reason) || "terrain".equals(reason)) && service.watcher().rescreen(service, s))
+        {
+            ColonyNations.LOGGER.info("[colonynations] {}: looking for better land within {} blocks", s.name, NationsConfig.RELOCATE_SHIFT.get());
+        }
     }
 }

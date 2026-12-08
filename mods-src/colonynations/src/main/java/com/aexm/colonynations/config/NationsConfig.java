@@ -210,6 +210,15 @@ public final class NationsConfig
     public static final ModConfigSpec.IntValue FOUND_RADIUS;
     public static final ModConfigSpec.DoubleValue MAX_ROUGHNESS;
     public static final ModConfigSpec.DoubleValue MAX_WATER;
+    /** Founding sites (docs/17-founding-sites.md): generator screen at planning, moves after a refusal, levelling. */
+    public static final ModConfigSpec.BooleanValue SCREEN_SITES;
+    public static final ModConfigSpec.IntValue SCREEN_SHIFT;
+    public static final ModConfigSpec.IntValue RELOCATE_SHIFT;
+    public static final ModConfigSpec.BooleanValue LEVEL_GROUND;
+    public static final ModConfigSpec.DoubleValue LEVELLED_ROUGHNESS;
+    public static final ModConfigSpec.BooleanValue NEAR_SPAWN_TOWN;
+    public static final ModConfigSpec.IntValue NEAR_SPAWN_MIN;
+    public static final ModConfigSpec.IntValue NEAR_SPAWN_MAX;
     public static final ModConfigSpec.DoubleValue JOIN_CHANCE;
     public static final ModConfigSpec.IntValue MAX_SETTLEMENTS_PER_NATION;
     public static final ModConfigSpec.DoubleValue VILLAGE_CHANCE;
@@ -356,7 +365,8 @@ public final class NationsConfig
         REGION_SIZE = b.comment("Side of one planning region in blocks. At most one settlement per region (spec default ~1 per 1500x1500).")
             .defineInRange("regionSize", site.regionSize(), 256, 16384);
         DENSITY = b.comment("Chance that a region holds a settlement (0..1).").defineInRange("density", site.density(), 0.0, 1.0);
-        MIN_SPAWN_DISTANCE = b.comment("No settlement within this many blocks of world spawn.").defineInRange("minSpawnDistance", site.minSpawnDistance(), 0, 100000);
+        MIN_SPAWN_DISTANCE = b.comment("No settlement within this many blocks of world spawn (300 since 0.100.0, Scott 2026-12-08: towns 300 to",
+                "1,200 blocks from spawn; was 1000).").defineInRange("minSpawnDistance", 300, 0, 100000);
         MIN_SETTLEMENT_DISTANCE = b.comment("Minimum distance between two AI settlements.").defineInRange("minSettlementDistance", site.minSettlementDistance(), 64, 10000);
         MIN_COLONY_DISTANCE = b.comment("No AI settlement within this many blocks of any existing MineColonies colony (player or not).")
             .defineInRange("minColonyDistance", 500, 64, 10000);
@@ -372,6 +382,27 @@ public final class NationsConfig
             .defineInRange("foundRadius", 176, 64, 512);
         MAX_ROUGHNESS = b.comment("Largest standard deviation of ground height (blocks) on a founding site.").defineInRange("maxRoughness", 3.5, 0.5, 20.0);
         MAX_WATER = b.comment("Largest share of water surface on a founding site.").defineInRange("maxWater", 0.15, 0.0, 1.0);
+        SCREEN_SITES = b.comment("Judge a planned site's land from the world generator before planning it (no chunk is loaded): too much",
+                "water or too rough ground moves the site to the nearest land that fits, within screenShift blocks, or leaves the region",
+                "empty, so borders are only drawn where a town can be founded. Runs on a background thread.")
+            .define("screenSites", true);
+        SCREEN_SHIFT = b.comment("Farthest a planned site may move to land that fits (blocks; 0 = only the planned spot is judged).")
+            .defineInRange("screenShift", 240, 0, 600);
+        RELOCATE_SHIFT = b.comment("When founding refuses a planned settlement's ground (water or terrain), the generator is asked for the",
+                "nearest land that fits within this many blocks and the settlement (and its borders) moves there; at most twice per",
+                "settlement. 0 = never move.")
+            .defineInRange("relocateShift", 320, 0, 800);
+        LEVEL_GROUND = b.comment("Level the ground under each building when a settlement is founded: cut natural blocks up to 10 above",
+                "the building's floor and fill dirt up to 8 below it, so sites up to levelledRoughness are founded instead of refused.")
+            .define("levelGround", true);
+        LEVELLED_ROUGHNESS = b.comment("Largest standard deviation of ground height (blocks) on a founding site while levelGround is on.")
+            .defineInRange("levelledRoughness", 7.0, 0.5, 20.0);
+        NEAR_SPAWN_TOWN = b.comment("Plan one AI settlement near world spawn, due north, east, south or west of it (the first direction",
+                "with land that fits, picked from the world seed), between nearSpawnMin and nearSpawnMax blocks from spawn, as soon as a",
+                "player is online in the overworld. Once per world (Scott, 2026-12-08).")
+            .define("nearSpawnTown", true);
+        NEAR_SPAWN_MIN = b.comment("Nearest the near-spawn settlement may be to world spawn (blocks).").defineInRange("nearSpawnMin", 300, 0, 10000);
+        NEAR_SPAWN_MAX = b.comment("Farthest the near-spawn settlement may be from world spawn (blocks).").defineInRange("nearSpawnMax", 1200, 64, 20000);
         final Founding.Settings f = Founding.Settings.defaults();
         JOIN_CHANCE = b.comment("Chance a new settlement joins a nearby nation of its culture instead of founding its own.")
             .defineInRange("joinChance", f.joinChance(), 0.0, 1.0);
@@ -1160,6 +1191,12 @@ public final class NationsConfig
     public static double protectedShare()
     {
         return SPEC.isLoaded() ? PROTECTED_SHARE.get() : com.aexm.colonynations.government.Sultanate.DEFAULT_PROTECTED_SHARE;
+    }
+
+    /** Roughness a founding site may have: maxRoughness, or levelledRoughness while levelGround is on (docs/17-founding-sites.md). */
+    public static double foundingRoughness()
+    {
+        return LEVEL_GROUND.get() ? Math.max(MAX_ROUGHNESS.get(), LEVELLED_ROUGHNESS.get()) : MAX_ROUGHNESS.get();
     }
 
     public static SitePlanner.Settings siteSettings()
