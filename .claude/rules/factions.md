@@ -1740,7 +1740,7 @@ paths:
   with visibility, agendas, grievances, promises, Reliability and a deal screen, minor factions and envoys, Coalition
   Crises, sieges and capture choices). Package `com.aexm.colonynations.overhaul`, config section `overhaul` (one switch
   per system; `regions` off keeps 03's influence model, D-V1). Phase 0 docs `mods-src/colonynations/docs/overhaul/`
-  (ground-truth, design sections 0-17, historical-basis = Historical Basis section 22 with sources V1-V89,
+  (ground-truth, design sections 0-17, historical-basis = Historical Basis section 22 with sources V1-V89 (withdrawn and deleted by the corrected spec, D-V112),
   risks-and-questions D-V1..D-V18, R-V1..R-V14, Q-V1..Q-V7, roadmap phases 0-8). Scott 2026-12-08 08:38Z: full
   permission (self-merge green PRs) covers spec 10. Scott 08:40Z on the conflicts with his chat rules: D-V17 regions
   replace the expansion border while `overhaul.regions` is on (outposts keep 05's 30 chunks); D-V18 a faction's first
@@ -1832,8 +1832,8 @@ paths:
   `rebellions`). `PublicOrderTest` (11); GameTest `PublicOrderGameTests` (X 870000). R-V36 (REAL colonies' MineColonies
   output untouched), R-V37, R-V38; R-V34 resolved for simulated towns.
 - Spec 10 Phase 3 part 4 (0.120.0-overhaul8; overhaul design 6.3): governors. Data `governor_offices/` (13, from
-  `tools/textgen/overhaul.py` `GOVERNOR_OFFICES`, schema, `data/GovernorOfficeDef`, validator `governor_checks` against
-  Historical Basis 22.8; departures Polis, Clan Chiefdom, Mining Free Town). Pure `overhaul/order/Governors` +
+  `tools/textgen/overhaul.py` `GOVERNOR_OFFICES`, schema, `data/GovernorOfficeDef`, validator `governor_checks`; the Historical Basis
+  check and the departure notes were removed by the corrected spec, D-V112). Pure `overhaul/order/Governors` +
   `GovernorRecord` in `OverhaulRecord.governors` keyed `province:<dim|province|faction>` or `settlement:<id>`;
   `OrderRecord.province`/`provinceSeat` written by `Governors.keys`; `Governors.day` runs first in `OrderDay.run` (ends
   GONE/LOST/VACANT, pays `Treasury.upkeep` `Category.UPKEEP`, AI appoints on `Ministries.councilDay`, `aiMax` 2).
@@ -1868,7 +1868,7 @@ paths:
 - Spec 10 Phase 4 part 1 (0.123.0-overhaul10 provisional; overhaul design 7.1): Provincial Decrees. Data `decrees/` (24:
   the shared six and 18 government decrees, every government at least one; from `tools/textgen/overhaul.py` `DECREES`,
   schema `decree.schema.json`, `data/DecreeDef` in `Content.decrees`, validator `decree_checks`: upkeep and drawback on
-  every decree (Rule 9), sources in Historical Basis 22.2/22.8 named in the note, `UNVERIFIED` with `gameCost`). Pure
+  every decree (Rule 9), the source, status and `gameCost` checks were removed by the corrected spec, D-V112). Pure
   `overhaul/decree/Decrees` + `DecreeRecord` in `OverhaulRecord.decrees` (key `<dim|province|faction>#<decree>`,
   `decreeCooldowns`): whole province via `RegionStore.provinceOwner` (`Decrees.Owners`), slots 1 + floor(Authority/34),
   10 Influence, revoke cooldown 10 days, terms copied into the record (D-V61), `Decrees.day` in `OrderDay.run` after the
@@ -1953,3 +1953,11 @@ paths:
   `[overhaul.diplomacy]` `deals`, `emeraldUtility`, `maxPayment`, `aiPayments`, `counterDays`; hook
   `DiplomacyService.testDeals`. D-V106..D-V111, R-V71..R-V73 (R-V9 resolved). `OverhaulDealsTest` (7), GameTest
   `OverhaulDealGameTests` (batch `colonynations_odeal`, X 940000).
+- Spec 10 corrected spec (overhaul design 0.1; version on merge): Scott replaced spec 10 on 2026-12-08 17:36Z. The module
+  is exempt from Rule 1 (no Historical Basis citations or `UNVERIFIED` history labels, no presentation limits; adults-only
+  romance stays). Removed: `docs/overhaul/historical-basis.md` (government file section 22 withdrawn), decree
+  `sources`/`status`/`gameCost` and their notes, governor `departure`/`sources` and notes, the validator's Rule 1 checks,
+  the governor departure chat line. Phase 7 capture rules changed (design 12): Raze kills by default (`razeOutcome`
+  casualties or refugees), Sack kills part (Raiding and Tribute goal or `canSack`), Loot/Sack/Subjugate take captives,
+  Liberate frees them. `OverhaulClock` now counts day time (Scott's Q-L1 answer: a slept night is a day; D-V113, R-V74,
+  R-V14 closed). Repo spec copy `docs/specs/factions/10_...` replaced with the corrected one. D-V112, D-V113.

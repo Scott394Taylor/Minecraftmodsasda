@@ -12,10 +12,5 @@
     "influenceEvery": 0
   },
   "durationDays": 0,
-  "gameCost": false,
-  "government": "pharaonic_throne",
-  "status": "confirmed",
-  "sources": [
-    "V23"
-  ]
+  "government": "pharaonic_throne"
 }

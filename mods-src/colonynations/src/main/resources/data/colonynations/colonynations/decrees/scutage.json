@@ -13,11 +13,5 @@
     "influenceEvery": 10
   },
   "durationDays": 0,
-  "gameCost": false,
-  "government": "monarchy",
-  "status": "confirmed",
-  "sources": [
-    "Monarchy S4",
-    "Monarchy S6"
-  ]
+  "government": "monarchy"
 }

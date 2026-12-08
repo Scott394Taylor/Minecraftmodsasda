@@ -12,11 +12,5 @@
     "influenceEvery": 10
   },
   "durationDays": 0,
-  "gameCost": false,
-  "government": "sapa_empire",
-  "status": "corrected",
-  "sources": [
-    "V31",
-    "Sapa S1"
-  ]
+  "government": "sapa_empire"
 }

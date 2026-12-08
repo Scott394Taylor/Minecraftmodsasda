@@ -12,11 +12,5 @@
     "influenceEvery": 0
   },
   "durationDays": 0,
-  "gameCost": false,
-  "government": "sapa_empire",
-  "status": "confirmed",
-  "sources": [
-    "Sapa S4",
-    "V32"
-  ]
+  "government": "sapa_empire"
 }

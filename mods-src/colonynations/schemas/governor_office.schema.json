@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "A government's governor office (spec 10 section 4.3; docs/overhaul/design.md 6 and 6.1; Historical Basis 22.1)",
+  "title": "A government's governor office (spec 10 section 4.3; docs/overhaul/design.md 6 and 6.1)",
   "type": "object",
   "properties": {
     "office": {"type": "string", "pattern": "^[a-z0-9_]+$"},
@@ -10,10 +10,8 @@
       "minItems": 2,
       "maxItems": 2,
       "uniqueItems": true
-    },
-    "departure": {"type": "boolean"},
-    "sources": {"type": "array", "items": {"type": "string", "pattern": "^V[0-9]+$"}, "minItems": 1, "uniqueItems": true}
+    }
   },
-  "required": ["office", "specialisations", "departure", "sources"],
+  "required": ["office", "specialisations"],
   "additionalProperties": false
 }

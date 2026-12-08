@@ -12,11 +12,6 @@
     "influenceEvery": 0
   },
   "durationDays": 0,
-  "gameCost": false,
   "government": "holy_lordship",
-  "status": "confirmed",
-  "sources": [
-    "V53"
-  ],
   "target": "seat"
 }

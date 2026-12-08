@@ -13,13 +13,6 @@
     "influenceEvery": 0
   },
   "durationDays": 30,
-  "gameCost": false,
   "government": "sultanate",
-  "status": "confirmed",
-  "sources": [
-    "V82",
-    "V83",
-    "V84"
-  ],
   "target": "smallest"
 }

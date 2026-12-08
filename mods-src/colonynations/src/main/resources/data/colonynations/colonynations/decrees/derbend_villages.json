@@ -12,10 +12,5 @@
     "influenceEvery": 0
   },
   "durationDays": 0,
-  "gameCost": false,
-  "government": "sultanate",
-  "status": "confirmed",
-  "sources": [
-    "O27"
-  ]
+  "government": "sultanate"
 }

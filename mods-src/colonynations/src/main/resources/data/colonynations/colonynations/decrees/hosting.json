@@ -12,11 +12,5 @@
     "influenceEvery": 0
   },
   "durationDays": 10,
-  "gameCost": false,
-  "government": "clan_chiefdom",
-  "status": "confirmed",
-  "sources": [
-    "V47",
-    "V46"
-  ]
+  "government": "clan_chiefdom"
 }

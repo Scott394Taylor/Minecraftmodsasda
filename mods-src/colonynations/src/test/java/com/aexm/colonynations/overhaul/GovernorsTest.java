@@ -132,7 +132,7 @@ class GovernorsTest
     }
 
     @Test
-    void everyGovernmentHasADocumentedOfficeWithTwoSpecialisations()
+    void everyGovernmentHasAnOfficeWithTwoSpecialisations()
     {
         final Content c = content();
         assertEquals(c.governments.keySet(), c.governorOffices.keySet());
@@ -143,14 +143,9 @@ class GovernorsTest
             {
                 assertNotNull(Governors.Spec.byId(spec), d.id + " " + spec);
             }
-            assertFalse(d.sources.isEmpty(), d.id);
         }
         assertEquals("sheriff", c.governorOffices.get("monarchy").office);
         assertEquals("sancakbeyi", c.governorOffices.get("sultanate").office);
-        assertTrue(c.governorOffices.get("polis").departure);
-        assertTrue(c.governorOffices.get("clan_chiefdom").departure);
-        assertTrue(c.governorOffices.get("mining_free_town").departure);
-        assertFalse(c.governorOffices.get("pharaonic_throne").departure);
     }
 
     @Test

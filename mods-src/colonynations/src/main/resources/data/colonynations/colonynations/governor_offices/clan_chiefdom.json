@@ -3,11 +3,5 @@
   "specialisations": [
     "military",
     "economy"
-  ],
-  "departure": true,
-  "sources": [
-    "V47",
-    "V48",
-    "V49"
   ]
 }

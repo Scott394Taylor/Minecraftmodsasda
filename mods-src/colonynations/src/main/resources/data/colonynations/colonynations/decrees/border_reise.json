@@ -13,10 +13,5 @@
     "influenceEvery": 0
   },
   "durationDays": 10,
-  "gameCost": true,
-  "government": "military_order_state",
-  "status": "confirmed",
-  "sources": [
-    "V74"
-  ]
+  "government": "military_order_state"
 }

@@ -12,13 +12,6 @@
     "influenceEvery": 10
   },
   "durationDays": 0,
-  "gameCost": false,
   "government": "pharaonic_throne",
-  "status": "confirmed",
-  "sources": [
-    "V27",
-    "V28",
-    "Pharaonic S5"
-  ],
   "target": "temple"
 }
