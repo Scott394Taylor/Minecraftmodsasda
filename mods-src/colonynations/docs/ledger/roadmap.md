@@ -49,7 +49,7 @@ first pages that need inline links; BlockUI's own list scrollbar is used meanwhi
 
 Status: built in 0.108.0-ledger2 (provisional version), as-built notes in design section 11. Version 1 has pages only
 (D-L18); `ledger_statbar`, `ledger_chip`, the portrait card and `ledger_linktext` move to Phase 3a (D-L19), the IMC
-route to the first mod that registers. Still to do in game: open Today, Realm and Diplomacy; a page updates while
+route to Phase 3b (D-L26). Still to do in game: open Today, Realm and Diplomacy; a page updates while
 open; pause behaviour (R-L3).
 
 - `ledger/api/LedgerApi` version 1 (design 3): chapters, pages, `PageProvider` -> `PageSnapshot` typed blocks with
@@ -80,6 +80,12 @@ needed in these chapters (D-L24). The hut window in range or "Locate building" (
 
 ## Phase 3b: Territory, Economy, Faith, Logistics, People
 
+Status: built in 0.112.0-ledger3b (provisional), design section 13: Faith through the Religion bookmark, Economy's
+cover with the Nations bookmark's trade and projects pages, Territory's cover (land, met neighbours, the map button),
+and the receiving side of the IMC route for Logistics and People (D-L26); their covers say whether each mod is
+installed until it sends pages (R-L9). Still to do in game: open each chapter; the map button; a market and a project
+page; a Faith policy change from the book.
+
 - VI. Territory (schematic map tile, adjacency, "Open on Xaero's World Map" when present), VII. Economy (Treasury,
   Markets, trade and projects), VIII. Faith (the Religion bookmark's pages).
 - IX. Logistics and X. People through IMC from Colony Freight, Colony Relations and Colony Minds; each needs a release
@@ -87,6 +93,11 @@ needed in these chapters (D-L24). The hut window in range or "Locate building" (
 - Exit: as 3a.
 
 ## Phase 3c: migration of earlier screens
+
+Status: part 1 built in 0.114.0-ledger3c (provisional), design section 14, checklist `docs/ledger/migration.md`: the
+Town Hall bookmark windows open their page in the book, chapter keys (unbound), the Capitals "Show" link opens the
+book, settlement rows link to spec 10's settlement page when it exists. Part 2: "Open hut window" in range and
+"Locate building" (D-L2), the hut-window rows of the checklist (D-L32).
 
 - Spec section 7 table, as the code really is (R-L15): Faction panel merged into the book and retired; Town Hall
   Nations and Government bookmarks link to their chapters; the Nations Ledger page becomes the Chronicle (Phase 4) and

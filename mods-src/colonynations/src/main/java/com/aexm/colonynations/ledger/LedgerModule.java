@@ -37,6 +37,10 @@ public final class LedgerModule
         FactionPages.register();
         // Phase 3a: Government (the Town Hall's Government bookmark), War and Settlements.
         com.aexm.colonynations.ledger.pages.TownHallPages.register();
+        // Phase 3b: Territory, Economy (trade and projects) and Faith; Logistics and People from other mods over IMC.
+        com.aexm.colonynations.ledger.pages.TerritoryPages.register();
+        com.aexm.colonynations.ledger.pages.BookmarkPages.register();
+        modBus.addListener(com.aexm.colonynations.ledger.imc.LedgerImc::process);
         if (FMLEnvironment.dist.isClient())
         {
             container.registerConfig(ModConfig.Type.CLIENT, LedgerClientConfig.SPEC, LedgerClientConfig.FILE);

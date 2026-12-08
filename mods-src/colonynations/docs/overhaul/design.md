@@ -398,7 +398,7 @@ Payment comes from the faction treasury of 06 (the player's Treasury for Scott; 
 the same debit the Economy module uses for other faction costs; which call, Phase 2 checks (R-V8). AI factions buy when
 a chunk's score is above 0.5 and the price is under 10% of their treasury. A bought chunk counts in N but not in n.
 
-### 2.4 As built (Phase 2 part 2, 0.112.0-overhaul4 provisional): culture borders and the move from 03
+### 2.4 As built (Phase 2 part 2, 0.113.0-overhaul4, PR #140): culture borders and the move from 03
 
 **Switch.** Borders run in a dimension while `overhaul.regions` and the new `overhaul.borders.enabled` (default true) are
 on and Territory 03 (`territory.enabled`) is on. The system property `colonynations.overhaul.cultureBorders=false` turns them
@@ -481,7 +481,7 @@ overflow); three days of culture 100 keep every border inside its region; no bor
 runner factor).
 
 
-### 2.5 As built (Phase 2 part 3, provisional version): buying chunks
+### 2.5 As built (Phase 2 part 3, 0.115.0-overhaul5): buying chunks
 
 **Which chunks (pure `overhaul/border/Purchase`, `BorderMap.canBuy`).** A settlement may buy a chunk when, in this order:
 it has made its first claim (else `no_border`); it holds its region and is not an outpost (`not_holder`, D-V26); the
@@ -578,7 +578,7 @@ second field, `siteTier`, set from where the settlement stands (D-V6):
 - Outposts keep every rule of 05, including its 30-chunk `outposts.maxDistanceChunks`. Scott's expansion border
   applies only while `regions` is off (D-V17, section 17).
 
-### 3.3 As built (Phase 3 part 1, provisional version): site tiers and hut caps
+### 3.3 As built (Phase 3 part 1, 0.116.0-overhaul6 provisional): site tiers and hut caps
 
 - **Tier** (pure `overhaul/tier/SiteTiers.of`): null without a faction, for a ruin, or where no region stands (regions
   off, a cell not generated, open sea); else OUTPOST for 05's outposts, FACTION_CAPITAL for the faction's capital

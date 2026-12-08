@@ -35,6 +35,14 @@ public final class ClientPayloads
     /** Capitals (spec 08, design 9.4): open the Faction panel on a faction's tab. */
     public static void onOpenFactionPanel(final com.aexm.colonynations.network.OpenFactionPanelPayload payload)
     {
-        WindowFactions.openOn(payload.factionId(), payload.tab());
+        // Realm Ledger (spec 09 Phase 3c): the book opens at that faction's page; the panel only while the Ledger is off.
+        final com.aexm.colonynations.ledger.book.LinkId link = com.aexm.colonynations.ledger.book.LinkId.parse(
+            "diplomacy/" + ("settlements".equals(payload.tab()) ? "settlements" : "faction") + "/" + payload.factionId());
+        if (link == null)
+        {
+            WindowFactions.openOn(payload.factionId(), payload.tab());
+            return;
+        }
+        com.aexm.colonynations.ledger.client.LedgerClient.openAt(link, () -> WindowFactions.openOn(payload.factionId(), payload.tab()));
     }
 }

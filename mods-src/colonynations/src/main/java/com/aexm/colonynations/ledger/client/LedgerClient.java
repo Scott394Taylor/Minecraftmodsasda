@@ -47,6 +47,10 @@ public final class LedgerClient
             return size() > CACHE_SIZE;
         }
     };
+    /** The page the book opens at next (a Town Hall bookmark's book button or a chapter key), or null for where it was left. */
+    private static LinkId pending;
+    /** What opens instead of the book when the server says the Ledger is off, for the {@link #pending} request (null: the Faction panel). */
+    private static Runnable pendingOff;
     /** Links no module serves: the book shows its own placeholder for them. */
     private static final Set<String> MISSING = new HashSet<>();
     /** The link the server is keeping up to date for this player ("" for none). */
@@ -63,6 +67,8 @@ public final class LedgerClient
             CACHE.clear();
             MISSING.clear();
             watching = "";
+            pending = null;
+            pendingOff = null;
         });
     }
 
@@ -72,15 +78,44 @@ public final class LedgerClient
         PacketDistributor.sendToServer(LedgerRequestPayload.INSTANCE);
     }
 
+    /**
+     * Opens the book at {@code link} (Phase 3c: a Town Hall bookmark's book button, a chapter key). The server still
+     * decides whether the book is on; with the Ledger off the Faction panel opens as for the book's key.
+     */
+    public static void openAt(final LinkId link)
+    {
+        openAt(link, null);
+    }
+
+    /** As {@link #openAt(LinkId)}; with the Ledger off, {@code whenOff} runs instead (null: the Faction panel). */
+    public static void openAt(final LinkId link, final Runnable whenOff)
+    {
+        pending = link;
+        pendingOff = whenOff;
+        keyPressed();
+    }
+
     public static void onOpen(final LedgerOpenPayload payload)
     {
+        final LinkId at = pending;
+        final Runnable off = pendingOff;
+        pending = null;
+        pendingOff = null;
         if (!payload.enabled())
         {
-            WindowFactions.openFromLedger();
+            if (off != null)
+            {
+                off.run();
+            }
+            else
+            {
+                WindowFactions.openFromLedger();
+            }
             return;
         }
         final Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null)
+        // A page asked for from a clicked chat line may open over the chat screen; nothing else is covered.
+        if (mc.screen != null && !(at != null && mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen))
         {
             // Already open, or another screen came up while the answer travelled: do not cover it.
             return;
@@ -94,6 +129,10 @@ public final class LedgerClient
             {
                 history.place(e.getKey(), e.getValue());
             }
+        }
+        if (at != null)
+        {
+            history.open(at);
         }
         final boolean spread = BookLayout.spread(LedgerClientConfig.layout(), mc.getWindow().getWidth(), mc.getWindow().getHeight());
         new WindowLedger(spread, payload.pause(), history).open();

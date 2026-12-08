@@ -1028,7 +1028,9 @@ public final class DiplomacyService
 
     void handle(final ServerPlayer player, final NationsRequestPayload payload)
     {
-        final NationsViewPayload view = view(player, payload.colonyId(), payload.dimension(), payload.action());
+        // Realm Ledger (spec 09 Phase 3c): while the book is on, the window's first row opens the same page in the book.
+        final NationsViewPayload view = com.aexm.colonynations.ledger.pages.TownHallLinks.decorate(
+            view(player, payload.colonyId(), payload.dimension(), payload.action()), payload.action());
         if (view != null)
         {
             PacketDistributor.sendToPlayer(player, view);
