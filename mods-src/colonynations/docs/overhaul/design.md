@@ -1483,6 +1483,56 @@ Part 2 is two parts (D-V89): 2a is visibility (8.1) and agendas (8.2); 2b is pro
   embassy with stand-in halls that the server's own count then closes (secret kept), the agenda's half point and a save
   and reload.
 
+### 8.10 As built (Phase 5 part 2b, 0.133.0-overhaul14): promises
+
+- **Switches**: `[overhaul.diplomacy]` gains `promises` (true), `promiseDays` (60, 10..365) and `aiPromises` (true). They
+  run with the master switch, with or without part 1's rules and part 2a's. Off, nothing is asked, checked or kept, and
+  the saved promises stay. The GameTest server has them off with the other diplomacy rules (hook
+  `DiplomacyService.testPromises`).
+- **The three requests** (`overhaul/diplomacy/Promises`, pure; saved `Promise`; spec 10 section 6.4's own words; D-V99):
+  "Stop settling near our border" (no new settlement or outpost of the promiser within 32 chunks of the asker's border
+  for `promiseDays`), "Stop sending missionaries to us" (07's missions of the promiser in the asker's towns end that
+  day, and none is sent for `promiseDays`), "Move your outpost" (a named outpost of the promiser near the asker's border
+  is given up, abandoned or lost, within 20 days). Near the border = a chunk the asker owns within 32 chunks (03's map,
+  through 05's `Pressure.owners`), or without the territory module one of its standing settlements within 32 x 16
+  blocks plus its radius. A captured settlement keeps its founding day, so taking one is no breach.
+- **Asking** (D-V100, D-V103): verdicts OK, PENDING, REFUSED, OFF, INVALID, UNMET, AT_WAR, ALREADY, COOLDOWN,
+  NO_OUTPOST, NO_REQUEST (`colonynations.overhaul.promise.verdict.<verdict>`). One request per asker and promiser in 30
+  days whatever the answer, and one open request per pair. An AI asked answers at once: never while it holds a
+  grievance of 40 or more against the asker; yes at opinion 25 or more (an outpost 40), or when the asker's Balance of
+  Power is 10 (an outpost 20) above its own (04, both rated); else no. A player's faction answers on the leader page
+  (Promise, Refuse) within 5 days; no answer is a refusal. A refusal gives the asker part 1's grievance
+  `refused_promise` (10).
+- **Keeping and breaking** (D-V101, D-V102): an AI keeps its promises by construction: 01's `Founding.joinable` and 05's
+  `Outposts.check` (AI path, new failure `promise`) skip land near a promised border (`Promises.forbids`), 07's
+  `Missions.targets` skips a promised host (`Promises.withholds`), and an AI promising an outpost abandons it at once
+  (05's `Fates.abandon`, reason `promise`, tried again daily). A player's faction may break a promise; each overhaul day
+  checks it: a settlement or outpost of the promiser founded near the asker's border since the promise (not one it held
+  then), a mission started since the promise, an outpost still its own on its day. Broken: grievance `broken_promise`
+  (25), Reliability -10 (8.3), 01's new casus belli `broken_promise` for the asker (data `casus_belli/`, 120 days,
+  justification 0.8, goals tribute, resource concession, humiliation, border settlement; game numbers), API event
+  `PromiseBrokenEvent`. Kept to its end (an outpost: once it is gone): Reliability +2, as a treaty kept.
+- **Lapsing** (D-V103): a war between the two, or a side gone, ends running promises (lapsed: no grievance, no
+  Reliability) and drops open requests. Ended promises stay on the record 30 days (D-V105).
+- **AI requests** (D-V104): on its review day (every 10 overhaul days, offset from the other reviews) an AI faction asks
+  the first faction by id it has met and is not at war, friends or allied with, the first that fits of: give up its
+  outpost nearest the AI's settlements near the AI's border, stop settling near its border (one founded there in the last
+  30 days), stop sending missionaries (one in the AI's towns now). It may ask a player's faction; the request waits on
+  the player's leader page. `aiPromises` false stops it.
+- **Where to read it**: chat news to the members of both factions (asked, promised, refused, kept, broken); the world's
+  log; the leader page's promise rows (running both ways with days left and what breaking costs, ended ones with how they
+  ended, a request to answer with Promise and Refuse, then "Ask" for each request the reader may make and the AI's
+  answer rule; Sovereign or Lord); commands (op) `diplomacy promise <asker> <promiser> <border|missionaries|outpost>
+  [outpost id]`, `diplomacy answer <promiser> <asker> <true|false>`, `diplomacy promises <faction>`, and a promises line
+  in `diplomacy day`; API `OverhaulApi.promises(faction)` (running `PromiseInfo`).
+- **Saved** in `DiplomacyRecord` (additive): `promises`, `requests`, `asked` (pair -> day).
+- **Tests**: `OverhaulPromisesTest` (9: the AI's answer by opinion, fear and grudge, cooldown; a player's answer and
+  silence; border breach and keeping; missions recalled, withheld and a breach; outposts given up or due; war lapses;
+  AI requests on the review day; save round trip; off); GameTest `OverhaulPromiseGameTests` (batch
+  `colonynations_opromise`, X 930000): the player asks an AI on the leader page and it promises, the AI asks the player
+  who promises on the page, a mission sent anyway breaks it on the next overhaul day (Reliability -10, grievance, casus
+  belli, the event), the AI's promise still runs, save and reload.
+
 ---
 
 ## 9. Minor factions, envoys and suzerains

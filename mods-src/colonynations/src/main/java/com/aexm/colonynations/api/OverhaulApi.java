@@ -163,6 +163,33 @@ public final class OverhaulApi
         }).orElse(java.util.List.of());
     }
 
+    /** One running promise (design 8.10): {@code kind} border, missionaries or outpost; {@code target} the outpost's settlement id. */
+    public record PromiseInfo(String kind, String askerId, String promiserId, String target, long day, long until)
+    {
+    }
+
+    /**
+     * Phase 5 part 2b (design 8.6, 8.10): the running promises {@code factionId} made or was made (days are Colony
+     * Nations' days). Empty while promises are off.
+     */
+    public static java.util.List<PromiseInfo> promises(final String factionId)
+    {
+        final com.aexm.colonynations.persist.WorldState state = state();
+        if (state == null || !com.aexm.colonynations.overhaul.diplomacy.Promises.settings.promises())
+        {
+            return java.util.List.of();
+        }
+        final java.util.List<PromiseInfo> out = new java.util.ArrayList<>();
+        for (final com.aexm.colonynations.overhaul.diplomacy.Promise p : state.overhaul.diplomacy.promises)
+        {
+            if (p.running() && (factionId.equals(p.asker) || factionId.equals(p.promiser)))
+            {
+                out.add(new PromiseInfo(p.kind, p.asker, p.promiser, p.target, p.day, p.until));
+            }
+        }
+        return out;
+    }
+
     private static RegionInfo info(final String dimension, final RegionRecord r)
     {
         return new RegionInfo(dimension, r.id, r.name, r.province, r.island, r.siteX, r.siteZ, r.climate, r.settlement, RegionService.owner(r),

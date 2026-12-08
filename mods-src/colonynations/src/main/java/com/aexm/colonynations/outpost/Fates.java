@@ -337,7 +337,7 @@ public final class Fates
      * 9.3: the settlement becomes a RUIN and leaves the per-faction count; the record stays (state RUIN) and a wall level
      * being raised is dropped. Without a real colony its people and stores go home ({@link #home}; with none they stay in
      * the ruin). A real colony's citizens are moved by the server when it drains the change ({@code abandonMode} RUINS or
-     * REMOVE, part 2). {@code reason}: abandoned, surrendered (nobody to take it), unpaid, depopulated. Returns false when it is no
+     * REMOVE, part 2). {@code reason}: abandoned, surrendered (nobody to take it), unpaid, depopulated, promise (spec 10 Phase 5 part 2b). Returns false when it is no
      * outpost, already a ruin, or a colony being pasted.
      */
     public static boolean abandon(final WorldState state, final Settlement outpost, final String reason, final long day)

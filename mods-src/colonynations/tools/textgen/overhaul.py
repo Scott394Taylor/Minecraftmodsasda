@@ -821,6 +821,77 @@ for _cid, _text in AGENDA_CONDITIONS.items():
     if _cid != "treaty":
         DIPLOMACY_LANG["colonynations.overhaul.agenda.cond." + _cid] = _text
 
+# Phase 5 part 2b (design 8.6, 8.10): promises. The three requests are spec 10 section 6.4's own words.
+PROMISE_KINDS = {
+    "border": "Stop settling near our border",
+    "missionaries": "Stop sending missionaries to us",
+    "outpost": "Move your outpost",
+}
+PROMISE_STATES = {
+    "kept": "kept",
+    "broken": "broken",
+    "lapsed": "lapsed (a war between you, or one side gone)",
+}
+DIPLOMACY_LANG.update({
+    "colonynations.overhaul.promise.kind_outpost": "Move your outpost %1$s",
+    # Promises.Verdict
+    "colonynations.overhaul.promise.verdict.ok": "They promised.",
+    "colonynations.overhaul.promise.verdict.pending": "Asked. They have 5 days to answer on their leader page; silence is a refusal.",
+    "colonynations.overhaul.promise.verdict.refused": "They refused. You hold a grievance against them for it.",
+    "colonynations.overhaul.promise.verdict.off": "Promises are off in this world.",
+    "colonynations.overhaul.promise.verdict.invalid": "There is no such faction.",
+    "colonynations.overhaul.promise.verdict.unmet": "Your faction has not met them.",
+    "colonynations.overhaul.promise.verdict.at_war": "You are at war with them.",
+    "colonynations.overhaul.promise.verdict.already": "That promise runs already, or a request between you waits for an answer.",
+    "colonynations.overhaul.promise.verdict.cooldown": "You asked them for a promise in the last 30 days.",
+    "colonynations.overhaul.promise.verdict.no_outpost": "They have no outpost within 32 chunks of your border.",
+    "colonynations.overhaul.promise.verdict.no_request": "They have asked you for nothing.",
+    # chat news, to the members of both factions (%1$s promiser, %2$s asker, %3$s the request)
+    "colonynations.overhaul.promise.news.asked": "%2$s asks %1$s for a promise: \"%3$s\". Answer on the leader page of the Realm Ledger within 5 days; silence is a refusal.",
+    "colonynations.overhaul.promise.news.promised": "%1$s promised %2$s: \"%3$s\".",
+    "colonynations.overhaul.promise.news.refused": "%1$s refused %2$s a promise: \"%3$s\".",
+    "colonynations.overhaul.promise.news.kept": "%1$s kept its promise to %2$s: \"%3$s\".",
+    "colonynations.overhaul.promise.news.broken": "%1$s broke its promise to %2$s: \"%3$s\". %2$s now holds a casus belli against %1$s.",
+    # the world's diplomatic log
+    "colonynations.overhaul.log.promise_asked": "%1$s asked %2$s for a promise: \"%3$s\".",
+    "colonynations.overhaul.log.promised": "%1$s promised %2$s: \"%3$s\".",
+    "colonynations.overhaul.log.promise_refused": "%1$s refused %2$s a promise: \"%3$s\".",
+    "colonynations.overhaul.log.promise_broken": "%1$s broke its promise to %2$s: \"%3$s\".",
+    "colonynations.overhaul.log.promise_kept": "%1$s kept its promise to %2$s: \"%3$s\".",
+    # leader page
+    _LEADER + "promises_none": "No promise runs between you, and no request waits.",
+    _LEADER + "promise_asked_you": "%1$s asks you for a promise: \"%2$s\". Answer within %3$s days; silence is a refusal.",
+    _LEADER + "promise_yes_offer": "Promise it for %1$s days. Breaking it costs you Reliability %2$s, gives them a grievance of %3$s against you and a casus belli.",
+    _LEADER + "promise_yes_offer_outpost": "Promise to give it up within %1$s days (abandon it). Not doing so costs you Reliability %2$s, gives them a grievance of %3$s against you and a casus belli.",
+    _LEADER + "promise_yes": "Promise",
+    _LEADER + "promise_no_offer": "Refuse: they hold a grievance of %1$s against you for it.",
+    _LEADER + "promise_no": "Refuse",
+    _LEADER + "promise_waiting": "You asked %1$s for a promise: \"%2$s\". They have %3$s days to answer.",
+    _LEADER + "promise_you": "You promised %1$s: \"%2$s\", %3$s days left. Breaking it costs you Reliability %4$s, gives them a grievance of %5$s against you and a casus belli.",
+    _LEADER + "promise_them": "%1$s promised you: \"%2$s\", %3$s days left. If they break it you hold a grievance of %4$s against them and a casus belli.",
+    _LEADER + "promise_ended_you": "Your promise to %1$s, \"%2$s\": %3$s on day %4$s.",
+    _LEADER + "promise_ended_them": "Their promise to you, \"%2$s\": %3$s on day %4$s.",
+    _LEADER + "promise_ask_border": "Ask %1$s for a promise: \"%2$s\". For %3$s days they found no settlement or outpost within 32 chunks of your border.",
+    _LEADER + "promise_ask_missionaries": "Ask %1$s for a promise: \"%2$s\". Their missions in your towns end at once, and they send none for %3$s days.",
+    _LEADER + "promise_ask_outpost": "Ask %1$s for a promise: \"%2$s\". They give it up within %3$s days.",
+    _LEADER + "promise_ask": "Ask",
+    _LEADER + "promise_rule": "An AI faction promises when it thinks well of you (opinion %1$s or more, for an outpost %2$s) or fears you (your Balance of Power %3$s above its own, for an outpost %4$s), never while it holds a grievance of %5$s or more against you. A refusal gives you a grievance of %6$s against them. You may ask each faction once in %7$s days.",
+    _LEADER + "promised_you": "You promised %1$s: \"%2$s\".",
+    _LEADER + "refused_you": "You refused %1$s.",
+    # commands
+    "colonynations.command.overhaul.diplomacy_promise_bad": "Kind is border, missionaries or outpost (an outpost needs the outpost's settlement id).",
+    "colonynations.command.overhaul.diplomacy_promise_result": "%1$s asks %2$s \"%3$s\": %4$s",
+    "colonynations.command.overhaul.diplomacy_answer_result": "%1$s answers %2$s: %3$s",
+    "colonynations.command.overhaul.diplomacy_promises_none": "%1$s: no promise and no request.",
+    "colonynations.command.overhaul.diplomacy_promise_line": "  %1$s promised %2$s \"%3$s\" (target %4$s): %5$s, day %6$s to %7$s",
+    "colonynations.command.overhaul.diplomacy_request_line": "  request: %1$s asks %2$s \"%3$s\" (target %4$s), answer by day %5$s",
+    "colonynations.command.overhaul.diplomacy_day_promises": "  promises: %1$s asked by AI factions (%2$s promised), %3$s refused, %4$s kept, %5$s broken, %6$s lapsed",
+})
+for _pid, _name in PROMISE_KINDS.items():
+    DIPLOMACY_LANG["colonynations.overhaul.promise.kind." + _pid] = _name
+for _sid, _name in PROMISE_STATES.items():
+    DIPLOMACY_LANG["colonynations.overhaul.promise.state." + _sid] = _name
+
 
 def write(data, lang, write_json):
     write_json(os.path.join(data, "region_gen", "weights.json"), dict(type="weights", **WEIGHTS))

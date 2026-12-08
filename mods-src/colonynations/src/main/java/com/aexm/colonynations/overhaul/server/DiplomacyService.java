@@ -2,6 +2,7 @@ package com.aexm.colonynations.overhaul.server;
 
 import com.aexm.colonynations.ColonyNations;
 import com.aexm.colonynations.api.event.GrievanceAddedEvent;
+import com.aexm.colonynations.api.event.PromiseBrokenEvent;
 import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.diplomacy.Diplomacy;
@@ -12,6 +13,8 @@ import com.aexm.colonynations.overhaul.diplomacy.DiplomacyDay;
 import com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord;
 import com.aexm.colonynations.overhaul.diplomacy.DiplomacyRules;
 import com.aexm.colonynations.overhaul.diplomacy.Denouncements;
+import com.aexm.colonynations.overhaul.diplomacy.Promise;
+import com.aexm.colonynations.overhaul.diplomacy.Promises;
 import com.aexm.colonynations.overhaul.diplomacy.Visibility;
 import com.aexm.colonynations.persist.WorldState;
 import net.minecraft.ChatFormatting;
@@ -33,6 +36,8 @@ public final class DiplomacyService
     public static volatile DiplomacyRules.Settings testSettings;
     /** GameTest hook (null in play): these visibility and agenda settings instead of the config's (part 2). */
     public static volatile Visibility.Settings testVisibility;
+    /** GameTest hook (null in play): these promise settings instead of the config's (part 2b). */
+    public static volatile Promises.Settings testPromises;
     private static boolean wasOn;
     private static DiplomacyDay.Result last;
     private static int errors;
@@ -47,8 +52,10 @@ public final class DiplomacyService
         DiplomacyRules.settings = s;
         final Visibility.Settings v = testVisibility != null ? testVisibility : OverhaulConfig.visibilitySettings();
         Visibility.settings = v;
+        final Promises.Settings p = testPromises != null ? testPromises : OverhaulConfig.promiseSettings();
+        Promises.settings = p;
         final WorldState state = svc.state();
-        if (!s.any() && !v.any())
+        if (!s.any() && !v.any() && !p.any())
         {
             if (wasOn)
             {
@@ -93,6 +100,10 @@ public final class DiplomacyService
         if (!r.aiDenounced().isEmpty())
         {
             ColonyNations.LOGGER.info("[colonynations] overhaul: AI denouncements {}", r.aiDenounced());
+        }
+        if (r.promises().asked() + r.promises().kept() + r.promises().broken() + r.promises().lapsed() + r.promises().refused() > 0)
+        {
+            ColonyNations.LOGGER.info("[colonynations] overhaul: promises {}", r.promises());
         }
         if (!r.visibility().exchanged().isEmpty() || r.visibility().expelled() > 0 || r.visibility().closed() > 0)
         {
@@ -157,6 +168,38 @@ public final class DiplomacyService
         {
             tell(svc, n);
         }
+        for (final Promise p : rec.drainBroken())
+        {
+            NeoForge.EVENT_BUS.post(new PromiseBrokenEvent(p.promiser, p.asker, p.kind, p.target));
+        }
+        for (final Promises.News n : rec.drainPromiseNews())
+        {
+            tell(svc, n);
+        }
+    }
+
+    /** Promise news (design 8.10) go to the members of both factions only. */
+    private static void tell(final NationsService svc, final Promises.News news)
+    {
+        final WorldState state = svc.state();
+        final Nation asker = state.nation(news.asker());
+        final Nation promiser = state.nation(news.promiser());
+        if (asker == null || promiser == null)
+        {
+            return;
+        }
+        final String key = "colonynations.overhaul.promise.news." + news.kind().name().toLowerCase(java.util.Locale.ROOT);
+        final Component what = Component.translatable("colonynations.overhaul.promise.kind." + news.what());
+        ColonyNations.LOGGER.info("[colonynations] overhaul: promise {} {} {} -> {}", news.kind(), news.what(), asker.name, promiser.name);
+        final Component line = Component.translatable(key, promiser.name, asker.name, what).withStyle(ChatFormatting.GOLD);
+        for (final ServerPlayer pl : svc.server().getPlayerList().getPlayers())
+        {
+            final String uuid = pl.getStringUUID();
+            if (involved(asker, uuid) || involved(promiser, uuid))
+            {
+                pl.sendSystemMessage(line);
+            }
+        }
     }
 
     private static void tell(final NationsService svc, final Denouncements.News news)
@@ -197,6 +240,8 @@ public final class DiplomacyService
         testSettings = null;
         testVisibility = null;
         Visibility.settings = Visibility.Settings.off();
+        testPromises = null;
+        Promises.settings = Promises.Settings.off();
         wasOn = false;
         last = null;
         errors = 0;
