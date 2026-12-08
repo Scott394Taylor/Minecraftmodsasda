@@ -1762,7 +1762,7 @@ paths:
   unedited). Config `overhaul.tiers` (`enabled`, `playerSettlementCaps`, `undoExtraHuts`), command `overhaul tier`, a
   line on the Ledger page `settlements/settlement`. `SiteTiersTest` (5); GameTest `TierGameTests` (X 830000, hook
   `SiteTiers.testTiers`, D-V38). R-V28..R-V30. Walls of AI province capitals come after Public Order.
-- Spec 10 Phase 3 part 2 (0.119.0-overhaul7 provisional; overhaul design 4.3): Allegiance and Free Cities. `overhaul/OverhaulClock`
+- Spec 10 Phase 3 part 2 (0.118.0-overhaul7; overhaul design 4.3): Allegiance and Free Cities. `overhaul/OverhaulClock`
   (overworld game time / 24000, D-V15), pure `overhaul/order/` (`Allegiance` terms and step, `OrderRecord` in
   `OverhaulRecord.orders`, `OrderDay` once per overhaul day, `FreeCities` form and join rule, `MinorRecord` in
   `OverhaulRecord.minors`), `BorderRecord.lastSurplus`. Minor factions are AI nations with `Nation.minor` (D-V39); they
@@ -1772,7 +1772,7 @@ paths:
   Server `overhaul/server/OrderService` (REAL colony handed over as `OutpostFates.handOver`; Cession listener sets 40;
   hook `testInputs`). `FactionEvent.FREE_CITY`. Config `overhaul.allegiance`, command `overhaul allegiance`, Ledger line.
   `AllegianceTest` (8); GameTest `AllegianceGameTests` (X 850000). R-V31..R-V35.
-- Spec 10 Phase 3 part 3 (0.119.0-overhaul7 provisional; overhaul design 5.3): Public Order. Pure `overhaul/order/PublicOrder`
+- Spec 10 Phase 3 part 3 (0.118.0-overhaul7; overhaul design 5.3): Public Order. Pure `overhaul/order/PublicOrder`
   (terms of 5.1: Hap, Food from CN food days or a player colony's mean saturation, Tax from 06's AI coin tax +
   storehouse shares or the player's wage rate, Gar, Conq, Capt, Rel from 07's conquest risings; Dec and governor 0;
   step 0.2 max 10; m = 1 + min(0, PO)/200; bands below -50; rebellion at -100) and `OrderDay.province` (PO per province

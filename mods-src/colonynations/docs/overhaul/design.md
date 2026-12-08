@@ -667,7 +667,7 @@ casus belli (reconquest, section 8.4).
 - A REAL AI colony that becomes a Free City changes owner with `IPermissions#setOwner` to the new minor faction's
   FakePlayer, as `core/OutpostFates.handOver` does for outposts (ground truth item 5, GameTested for outposts).
 
-### 4.3 As built (Phase 3 part 2, 0.119.0-overhaul7 provisional): Allegiance and Free Cities
+### 4.3 As built (Phase 3 part 2, 0.118.0-overhaul7): Allegiance and Free Cities
 
 - **Clock** (`overhaul/OverhaulClock`, D-V15): the overworld's game time / 24000, set by `RegionService.tick` each tick;
   -1 before the first tick. The day's update runs once when the clock passes `OverhaulRecord.orderDay`.
@@ -773,7 +773,7 @@ towns do.
   lowest Allegiance becomes a Free City (4.2); for Scott's own colony it is instead 3 days with no output and Allegiance
   -20 (Q-V4).
 
-### 5.3 As built (Phase 3 part 3, 0.119.0-overhaul7 provisional): Public Order
+### 5.3 As built (Phase 3 part 3, 0.118.0-overhaul7): Public Order
 
 - **Who has an order value**: every settlement with an Allegiance (`OrderDay.counts`, 4.3). Saved in the same
   `OrderRecord` (`order` O, `orderTarget` O*, `po` its province's Public Order; additive, a save from before reads 0).
