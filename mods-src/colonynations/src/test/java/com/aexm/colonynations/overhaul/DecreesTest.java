@@ -159,7 +159,6 @@ class DecreesTest
             if (!d.shared())
             {
                 assertTrue(c.governments.containsKey(d.government), d.id);
-                assertFalse(d.sources.isEmpty(), d.id + " cites its sources (Rule 1)");
             }
         }
     }

@@ -3,10 +3,5 @@
   "specialisations": [
     "economy",
     "order"
-  ],
-  "departure": true,
-  "sources": [
-    "V68",
-    "V69"
   ]
 }

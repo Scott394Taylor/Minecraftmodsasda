@@ -12,13 +12,5 @@
     "influenceEvery": 0
   },
   "durationDays": 0,
-  "gameCost": false,
-  "government": "pharaonic_throne",
-  "status": "corrected",
-  "sources": [
-    "Pharaonic S3",
-    "Pharaonic S4",
-    "V25",
-    "V26"
-  ]
+  "government": "pharaonic_throne"
 }

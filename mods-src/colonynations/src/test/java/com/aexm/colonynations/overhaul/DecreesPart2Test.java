@@ -167,7 +167,6 @@ class DecreesPart2Test
             final DecreeDef d = c.decrees.get(id);
             assertNotNull(d, id);
             assertEquals(gov, d.government, id);
-            assertFalse(d.sources.isEmpty(), id + " cites its sources");
         });
         assertEquals("largest", c.decrees.get("pledge_an_amt").target);
         assertEquals("smallest", c.decrees.get("surgun_resettlement").target);

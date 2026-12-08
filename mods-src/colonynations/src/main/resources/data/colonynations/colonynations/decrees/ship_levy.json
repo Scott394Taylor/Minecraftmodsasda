@@ -12,11 +12,5 @@
     "influenceEvery": 0
   },
   "durationDays": 0,
-  "gameCost": false,
-  "government": "jarldom",
-  "status": "corrected",
-  "sources": [
-    "V11",
-    "Jarldom S2"
-  ]
+  "government": "jarldom"
 }

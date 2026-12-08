@@ -32,7 +32,7 @@ import java.util.function.Predicate;
 public final class FreeCities
 {
     /**
-     * Governments a Free City may take (design 9.1, Historical Basis 22.5): the ones whose model fits a single independent
+     * Governments a Free City may take (design 9.1, game design): the ones that fit a single independent
      * polity. Polis and Merchant Republic wait for Phase 6's check; the rest never.
      */
     public static final List<String> GOVERNMENTS = List.of("mining_free_town", "clan_chiefdom", "holy_lordship");

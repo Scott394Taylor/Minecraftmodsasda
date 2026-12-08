@@ -262,11 +262,8 @@ def tier_checks(data, lang, need):
 
 
 def governor_checks(mod_dir, data, lang, need):
-    """Spec 10 Phase 3 part 4 (docs/overhaul/design.md 6 and 6.1; spec 00 Rule 1): every government has a governor office,
-    each office and specialisation is named in the lang file, and each government's note names every source it cites;
-    every source is listed in Historical Basis 22.8 (docs/overhaul/historical-basis.md)."""
-    basis_path = os.path.join(mod_dir, "docs", "overhaul", "historical-basis.md")
-    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    """Spec 10 Phase 3 part 4 (docs/overhaul/design.md 6 and 6.1): every government has a governor office, and each office
+    and specialisation is named in the lang file. Game design: spec 10 is exempt from Rule 1 (design 0.1)."""
     offices = data.get("governor_offices", {})
     for gov in data["governments"]:
         need(gov in offices, f"government {gov}: no governor_offices file (design 6.1: 13 rows)")
@@ -275,12 +272,6 @@ def governor_checks(mod_dir, data, lang, need):
     for gid, o in offices.items():
         need(gid in data["governments"], f"governor_offices {gid}: not a government id")
         need(f"colonynations.overhaul.governor.office.{o['office']}" in lang, f"governor_offices {gid}: office {o['office']} has no lang name")
-        note = lang.get(f"colonynations.overhaul.governor.note.{gid}", "")
-        need(note != "", f"governor_offices {gid}: no note (what the sources document)")
-        for v in o["sources"]:
-            need(f"\n- {v} " in basis, f"governor_offices {gid}: Historical Basis 22.8 lists no source {v}")
-            need(re.search(rf"\b{v}\b", note) is not None, f"governor_offices {gid}: the note does not name its source {v}")
-        need(not o["departure"] or note.startswith("A departure"), f"governor_offices {gid}: a departure's note must say so first")
 
 
 def grievance_checks(mod_dir, data, lang, need):
@@ -343,12 +334,9 @@ def agenda_checks(mod_dir, data, lang, need):
 
 
 def decree_checks(mod_dir, data, lang, need):
-    """Spec 10 Phase 4 (docs/overhaul/design.md 7 and 7.1; spec 00 Rules 1 and 9): every decree has an upkeep and a
-    drawback (Rule 9) and a lang name; a target scope needs a target; a government decree belongs to a known government,
-    cites sources its note names, V sources listed in Historical Basis 22.8 and others cited in 22.2, and a game cost is
-    labeled in its note; the six shared decrees of design 7 exist and claim no history."""
-    basis_path = os.path.join(mod_dir, "docs", "overhaul", "historical-basis.md")
-    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    """Spec 10 Phase 4 (docs/overhaul/design.md 7 and 7.1; spec 00 Rule 9): every decree has an upkeep and a drawback
+    (Rule 9) and a lang name; a target scope needs a target; a government decree belongs to a known government; the six
+    shared decrees of design 7 exist. Game design: spec 10 is exempt from Rule 1 (design 0.1)."""
     decrees = data.get("decrees", {})
     for did in ["tax_collection", "grain_distribution", "keep_the_peace", "muster", "encourage_faith", "public_works"]:
         need(did in decrees and "government" not in decrees[did], f"decrees: shared decree {did} missing or tied to a government (design 7)")
@@ -363,25 +351,7 @@ def decree_checks(mod_dir, data, lang, need):
         need(not any(k.endswith("_target") for k in keys) or "target" in d, f"decrees {did}: a _target key needs a target")
         need(not set(d["effects"]) & set(d["drawbacks"]), f"decrees {did}: a key is both an effect and a drawback")
         gov = d.get("government")
-        if gov is None:
-            need("sources" not in d and "status" not in d, f"decrees {did}: a shared decree makes no historical claim")
-            continue
-        need(gov in data["governments"], f"decrees {did}: unknown government {gov}")
-        need("sources" in d and "status" in d, f"decrees {did}: a government decree needs sources and a status (Rule 1)")
-        note = lang.get(f"colonynations.overhaul.decree.note.{did}", "")
-        need(note != "", f"decrees {did}: no note (what the sources document)")
-        for v in d.get("sources", []):
-            need(v in note, f"decrees {did}: the note does not name its source {v}")
-            if re.fullmatch(r"V[0-9]+", v):
-                need(f"\n- {v} " in basis, f"decrees {did}: Historical Basis 22.8 lists no source {v}")
-            elif " " in v:
-                # "Pharaonic S4": a row of 22.2 cites "Pharaonic S3, S4"
-                head, sid = v.rsplit(" ", 1)
-                need(any(head in line and re.search(rf"\b{sid}\b", line) for line in basis.splitlines()),
-                     f"decrees {did}: Historical Basis 22.2 cites no source {v}")
-            else:
-                need(re.search(rf"\b{v}\b", basis) is not None, f"decrees {did}: Historical Basis 22.2 cites no source {v}")
-        need(not d["gameCost"] or "UNVERIFIED" in note, f"decrees {did}: a game cost must be labeled UNVERIFIED in its note")
+        need(gov is None or gov in data["governments"], f"decrees {did}: unknown government {gov}")
 
 
 def power_checks(data, lang, need):

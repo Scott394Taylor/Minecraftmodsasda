@@ -12,12 +12,5 @@
     "influenceEvery": 10
   },
   "durationDays": 0,
-  "gameCost": true,
-  "government": "holy_lordship",
-  "status": "confirmed",
-  "sources": [
-    "V56",
-    "V59",
-    "V60"
-  ]
+  "government": "holy_lordship"
 }

@@ -12,12 +12,6 @@
     "influenceEvery": 30
   },
   "durationDays": 0,
-  "gameCost": false,
   "government": "ecclesiastical_principality",
-  "status": "confirmed",
-  "sources": [
-    "V61",
-    "V65"
-  ],
   "target": "largest"
 }

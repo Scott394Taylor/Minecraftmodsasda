@@ -22,44 +22,24 @@
 # AUTHOR'S NOTE (verbatim; a requirement)
 > Note: Ensure that 09 and 10 are designed for a single player offline world, not a continous running server and add a rule to 09 to verify if the project is designed for this and if not how to be
 
+# AUTHOR'S NOTE 2 (verbatim; a requirement)
+> Add a feature to prompt 10 that removes the mention of historical context and remove the presentation limits,
+
+**How this prompt applies it:**
+- **Historical context removed:** this module is exempt from Rule 1. It has no historical-accuracy requirements, no Historical Basis citations, and no `UNVERIFIED` history labels.
+  - Governments, decrees, governors, casus belli, and capture options are plain game design, defined in datapack.
+- **Presentation limits removed:** capture and conquest follow the two series' documented mechanics.
+  - Razing kills the population by default, with a world setting for refugees instead.
+  - Looting, sacking, and subjugation take captives.
+- **Kept:** the adults-only romance rule stays, because it is a child-safety rule rather than a presentation limit.
+
 # PROJECT-WIDE RULES
-These rules are repeated from 00_Shared_Project_Rules.md so this prompt stands alone. If they ever disagree, 00 wins. Rule 1 outranks everything else in this prompt.
+These rules are repeated from 00_Shared_Project_Rules.md so this prompt stands alone. If they ever disagree, 00 wins.
 
-## RULE 1 — HISTORICAL ACCURACY IS MANDATORY
+**Exemption:** by the author's decision, this module is exempt from Rule 1 of the shared rules. That covers historical accuracy, historical citations, and the presentation limits. Rule 1 is omitted from this copy. 00 records the exemption.
 
-This is the top rule of the project. It outranks convenience, balance shortcuts, and content defaults.
-
-### What is fictional and what is historical
-- **Fictional:** faction names, rulers, settlements, and individual characters.
-- **Historical:** every government, institution, office, title, law, tax, labor system, economic practice, religious tradition and custom, architectural form, and military practice. Each one is modeled on a documented historical society in a stated period.
-
-### One model, one period
-- Attach an institution only to a government whose historical model documents it in that period.
-- Never transplant institutions between cultures or periods. Examples:
-  - Jizya belongs only to Islamic states.
-  - The ransom culture of the Hundred Years' War belongs to late-medieval Western Europe.
-  - New Kingdom Egyptian practices do not belong to an Old Kingdom model unless the departure is labeled.
-
-### Harsh institutions are included where documented
-- This includes war captives put to labor, taxes on religious minorities, conversion through conquest, and forced levies.
-- Model them as history, not endorsement:
-  - Include their documented **costs**: unrest, flight, revolt, and diplomatic penalties.
-  - Include their documented **exits**: ransom, prisoner exchange, manumission, and integration.
-
-### Sources
-- Cite every historical claim in a **Historical Basis appendix**. Use scholarly works, museum or university publications, or reputable encyclopedias.
-- Anything not yet cited is labeled `UNVERIFIED` until checked. Correct or remove anything that fails verification.
-- Label every simplification or fantasy departure as such. Never present an invention as history.
-
-### Presentation limits
-These govern how history is shown, not whether it is shown.
-- No graphic depiction of violence, abuse, or punishment.
-- **People are never items.** No captive or person appears as a trade good, item stack, or market listing. Ransom and prisoner exchange happen only through diplomacy.
-- Captive or unfree status excludes a citizen from courtship, romance, and marriage mechanics.
-- Rites that involve killing (for example, documented human sacrifice) are recorded in the in-game codex and the Historical Basis appendix, but NPCs never perform them.
-- Real deities and holy figures never appear as in-game characters or entities. No scripture text is reproduced.
-- No religious tradition is mocked or ranked as truer or better. Benefits and drawbacks come from documented institutions and practices, and every tradition gets both.
-- The Relationship module's romance rules (adults only, non-explicit) apply in every module.
+## RETAINED RULE — ADULTS-ONLY ROMANCE
+The Relationship module's romance rules (adults only, non-explicit) still apply to anything this module touches. This is a child-safety rule, not a presentation limit, and it is not removed.
 
 ## RULE 2 — VERIFY THE CODE, TOO
 - Never invent class names, methods, fields, events, registry keys, or config keys for MineColonies, Structurize, BlockUI, Domum Ornamentum, NeoForge, Xaero's maps, or any other mod.
@@ -150,7 +130,8 @@ These govern how history is shown, not whether it is shown.
 | Faction Settlement and Diplomacy Overhaul | 10_Faction_Settlement_Overhaul_Prompt.md | Civilization and Total War model |
 
 ### Precedence between prompts
-- Rule 1 overrides everything.
+- Rule 1 governs the other modules. This module is exempt from it (see the exemption above).
+- When module 10 hands results to another module (for example, captives to 01), the receiving module applies its own rules to its own mechanics.
 - On its own topic, a numbered prompt (01–10) overrides the older prompts, and a higher number overrides a lower one where they conflict. Specifically:
   - 01 supersedes the earlier Government prompt.
   - 02 renames "nation" to "faction" and replaces the Nations prompt's default of not grouping a player's colonies.
@@ -245,7 +226,7 @@ You are a senior Minecraft mod architect (NeoForge, MineColonies, world generati
 | 04 Balance of Power | Coalition Crises use BoP triggers. Grievances add to hostile intent. |
 | 09 Realm Ledger | All UI here registers as book pages (Settlements and Provinces, Diplomacy, War, Territory). |
 
-- **Rule 1 still applies.** Game mechanics borrowed from the two series need no historical citation. Anything presented as a historical institution does: governors' office names, decree contents, which governments may sack or take captives, and minor factions' institutions. It must follow each government's documented model.
+- **Rule 1 does not apply to this module** (author's decision). Its mechanics need no historical citation and carry no presentation limits. Governors, decrees, casus belli, capture options, and minor factions are defined as game design in datapack.
 
 # VERIFIED CONTEXT (game mechanics, for reference)
 
@@ -277,11 +258,11 @@ You are a senior Minecraft mod architect (NeoForge, MineColonies, world generati
   - Low reliability makes even friendly factions refuse deals.
 - After capturing a settlement in Rome II ([sieges](https://r2enc.totalwar.com/en/manual/single-player/0021_enc_page_campaign_play_military_sieges)):
   - **Occupy:** public order penalty; captives released.
-  - **Loot:** buildings damaged, populace robbed, public order penalty, relations damaged.
-  - **Sack:** barbarian factions only.
-  - **Raze:** settlement destroyed; relations severely damaged.
-  - **Liberate:** only if the original owner was destroyed; relations become extremely friendly.
-  - **Subjugate:** only if it is the owner's last possession; the owner becomes a client.
+  - **Loot:** buildings damaged, populace robbed, public order penalty, relations damaged; captives enslaved.
+  - **Sack:** barbarian factions only; buildings destroyed and populace killed, leaving a ruin; captives killed.
+  - **Raze:** settlement burned, buildings destroyed, population killed; relations severely damaged; captives killed.
+  - **Liberate:** only if the original owner was destroyed; captives freed; relations become extremely friendly.
+  - **Subjugate:** only if it is the owner's last possession; the owner becomes a client; captives enslaved.
   - **Sieges:** defenders are starved toward surrender on a timer; a port doubles the time unless blockaded; siege engines take several turns to build on site.
 
 **Civilization VI:**
@@ -297,7 +278,7 @@ You are a senior Minecraft mod architect (NeoForge, MineColonies, world generati
   - Emergencies trigger on specific events, others take sides, and the side that completes its goals first gains lasting rewards.
 - Diplomacy ([Diplomacy](https://civilization.fandom.com/wiki/Diplomacy_(Civ6))):
   - Delegations and embassies each raise visibility one level; allies share visibility.
-  - Each AI leader has an agenda based on the historical leader's trait, plus a randomly assigned hidden agenda revealed through gossip or espionage.
+  - Each AI leader has a fixed, visible agenda that defines its character, plus a randomly assigned hidden agenda revealed through gossip or espionage.
   - Grievances combine transgressions (denouncing, broken promises, war declarations) and can justify war.
   - Casus belli include formal war (after denouncing), joint war, and broken promises.
   - Declared friendship and denouncement each last a set time; denouncing expels delegations and embassies.
@@ -447,11 +428,10 @@ You are a senior Minecraft mod architect (NeoForge, MineColonies, world generati
   - Growth.
   - Culture.
 - **Effects:** boosts Allegiance and its specialization.
-- **Historical accuracy (Rule 1):** the office name and powers follow the government's documented model. Examples:
+- **Office names and powers:** defined per government in datapack. Examples:
   - Nome governors (Pharaonic Throne).
   - Subordinate lords (Holy Lordship).
-  - Commanders of commanderies (Military Order State).
-  - Each must be cited or labeled `UNVERIFIED`.
+  - Commanders (Military Order State).
 
 # 5. PROVINCIAL DECREES
 - **Unlock:** available only when a faction owns every region of a province.
@@ -464,7 +444,7 @@ You are a senior Minecraft mod architect (NeoForge, MineColonies, world generati
   - Muster (guard recruitment).
   - Encourage Faith.
   - Public Works.
-- **Government-specific decrees:** drawn from that government's documented institutions (Rule 1). Examples:
+- **Government-specific decrees:** defined per government in datapack, building on that government's mechanics from 01. Examples:
   - The Sapa Empire's storehouse redistribution.
   - The Pharaonic Throne's inundation corvée.
   - The Jarldom's ship levy.
@@ -483,7 +463,7 @@ You are a senior Minecraft mod architect (NeoForge, MineColonies, world generati
   - Whether hidden agendas are revealed.
 
 ## 6.2 Leader agendas
-- **Public agenda:** each AI leader has one, derived from the government's documented aims and the faction's goal (02). For example, a Merchant Republic doge favors factions with trade agreements and dislikes embargoes.
+- **Public agenda:** each AI leader has one, derived from the government type and the faction's goal (02). For example, a Merchant Republic doge favors factions with trade agreements and dislikes embargoes.
 - **Hidden agenda:**
   - Rolled from a pool and shaped by personal traits (01).
   - Revealed at higher visibility or through gossip from allies.
@@ -510,7 +490,7 @@ You are a senior Minecraft mod architect (NeoForge, MineColonies, world generati
   - Reconquest of a lost settlement.
   - Liberation.
   - Protecting an ally or vassal.
-  - Historical casus belli per Rule 1, for example the documented crusading wars of the Military Order State (`UNVERIFIED`; source it).
+  - Government-specific casus belli defined in datapack, for example holy war for factions with the Faith Propagation goal (02).
 - **Surprise war:** allowed, at a large grievance and Reliability cost.
 
 ## 6.4 Friendship, denouncement, promises
@@ -558,7 +538,7 @@ This list merges the Factions core list with the Total War set:
 - **Sources:**
   - Some spawn at world generation (configurable count).
   - Others arise when a settlement's Allegiance collapses (Free Cities).
-- **Institutions:** each has a culture, government, and religion following Rule 1.
+- **Institutions:** each has a culture, government, and religion drawn from the existing modules.
 - **Envoys:**
   - Factions earn envoys from Influence (01) and send them to minor factions.
   - Bonuses at 1, 3, and 6 envoys (this project's own bonuses).
@@ -596,19 +576,25 @@ This list merges the Factions core list with the Total War set:
 - **Player colonies:** block damage stays off by default (MineColonies protection; 01). Sieges against them use the timer, raids, and interdiction.
 
 ## 7.2 After capture
-Choices are defined per government in datapack (Rule 1). Availability depends on the capturer's documented practice.
+Choices and their availability are defined in datapack. Defaults:
 
 | Choice | Effect | Availability |
 | --- | --- | --- |
 | Occupy | Take the settlement intact; public order penalty; captives released | All |
-| Loot and Occupy | Take emeralds and goods (06); buildings lose levels (AI) or stores are emptied (player colonies; no block damage by default); public order penalty; relations and grievance damage | All |
-| Sack | Loot, then leave; buildings lose levels; the settlement stays with its owner, weakened | Only governments whose model documents raiding and sacking (for example, Jarldom; `UNVERIFIED` until sourced) |
-| Raze | Settlement becomes ruins; the region becomes unclaimed; severe grievances and relations damage; may trigger a Coalition Crisis | All; off against player colonies by default |
-| Liberate | Restore a destroyed original owner; relations with it become very friendly | Only if the original owner was destroyed |
-| Subjugate | Owner becomes a client state | Only if this is the owner's last settlement |
+| Loot and Occupy | Take emeralds and goods (06); buildings lose levels (AI) or stores are emptied (player colonies; no block damage by default); public order penalty; relations and grievance damage; captives taken | All |
+| Sack | Loot, then leave; buildings lose levels; part of the population killed; the settlement stays with its owner, weakened; captives taken | Factions with the Raiding and Tribute goal (02), or governments flagged `canSack` in datapack |
+| Raze | Settlement burned and left as ruins; population killed (or scattered, per `razeOutcome`); captives killed; the region becomes unclaimed; severe grievances and relations damage; may trigger a Coalition Crisis | All; off against player colonies by default |
+| Liberate | Restore a destroyed original owner; captives freed; relations with it become very friendly | Only if the original owner was destroyed |
+| Subjugate | Owner becomes a client state; captives taken | Only if this is the owner's last settlement |
 
-- **Labeled departure (Rule 1 presentation limits):** in Total War, razing and sacking kill the population. Here, citizens of a razed or sacked settlement become refugees who migrate to the nearest settlements of any willing faction, raising those settlements' population and lowering their Public Order for a time.
-- **Captives:** taken only under 01's captive rules, for governments whose model documents the practice.
+- **Raze outcome:** as in Total War, razing kills the population by default.
+  - World setting `razeOutcome`: `casualties` (default) or `refugees`.
+  - With `refugees`, citizens migrate to the nearest settlements of any willing faction, raising their population and lowering their Public Order for a time.
+- **Captives:**
+  - Captives are the captured defenders and part of the population.
+  - The capturing faction can keep, ransom, or exchange them through the deal screen (6.5).
+  - Kept captives use 01's captive mechanics where that module provides them; otherwise they are released after a set time.
+  - 01 applies its own rules to its own mechanics.
 
 # 8. UI (registered in the Realm Ledger, 09)
 - **Settlements and Provinces chapter:**
@@ -648,7 +634,7 @@ Choices are defined per government in datapack (Rule 1). Availability depends on
   - `region_gen/`.
   - `settlement_tiers/`.
   - `culture_sources/`.
-  - `decrees/` (with Historical Basis ids for government-specific ones).
+  - `decrees/`.
   - `agendas/`.
   - `grievance_rules/`.
   - `treaties/`.
@@ -688,7 +674,7 @@ Choices are defined per government in datapack (Rule 1). Availability depends on
 3. **Migration plan from 03's continuous influence model** to regions and provinces, for worlds already using 03, with no lost claims.
 4. Buildable NeoForge module with packages: `api`, `region` (generation, provinces), `border` (culture, purchase), `tier`, `allegiance`, `order`, `decree`, `diplomacy` (visibility, agenda, grievance, promise, reliability, treaty, envoy, crisis), `siege`, `capture`, `ui`, `net`, `data`, `config`, `command`.
 5. **Datapack content:**
-   - Decrees (shared pool plus government-specific ones with Historical Basis citations or `UNVERIFIED` labels).
+   - Decrees (shared pool plus government-specific ones).
    - Agendas.
    - Grievance rules.
    - Treaties.
@@ -706,7 +692,7 @@ Choices are defined per government in datapack (Rule 1). Availability depends on
    - The suzerain needs at least 3 envoys and the most envoys.
    - A harbor doubles the siege timer unless blockaded.
    - Raze is refused against player colonies by default.
-   - Raze leaves refugees, not deaths.
+   - Raze outcome follows the `razeOutcome` world setting.
    - Siege and grievance timers freeze while paused and resume exactly after save and reload.
    - Region generation runs off the main thread and gives identical results across reloads.
 7. **Soak test:** 200 in-game days, 12 factions, 6 minor factions, run in a single-player world (integrated server with a client connected). Report regions settled, provinces completed, Free Cities formed, treaties, grievances, wars, crises, tick time, and frame time.
@@ -730,6 +716,7 @@ Choices are defined per government in datapack (Rule 1). Availability depends on
 - **Confederation requirement:** default same culture group; alternative is same government type.
 - **Minor factions at world generation:** default 1 per 6 regions.
 - **Grand Council:** default off.
+- **Raze outcome:** default `casualties`, as in Total War; alternative `refugees`.
 - **AI aggression and expansion speed:** default normal, as a world setting.
 - **Multiplayer:** out of scope. The code stays side-safe, but no feature is designed or tested for it.
 

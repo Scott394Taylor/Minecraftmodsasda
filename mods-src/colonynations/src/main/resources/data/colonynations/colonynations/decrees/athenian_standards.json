@@ -12,10 +12,5 @@
     "influenceEvery": 0
   },
   "durationDays": 0,
-  "gameCost": true,
-  "government": "polis",
-  "status": "confirmed",
-  "sources": [
-    "V36"
-  ]
+  "government": "polis"
 }

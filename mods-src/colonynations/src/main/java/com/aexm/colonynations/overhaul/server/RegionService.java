@@ -158,8 +158,8 @@ public final class RegionService
 
     static void tick(final NationsService svc)
     {
-        // Design 13.1 (D-V15): spec 10's daily rules count the overworld's game time.
-        OverhaulClock.set(svc.server().overworld().getGameTime());
+        // Design 13.1 (D-V15, D-V113): spec 10's daily rules count the overworld's day time, as Colony Nations' days do.
+        OverhaulClock.set(svc.server().overworld().getDayTime());
         // Phase 5 (design 8.8): Reliability, grievances, friendship and denouncement need the master switch, not regions.
         DiplomacyService.tick(svc);
         if (!OverhaulConfig.regions())
