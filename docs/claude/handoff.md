@@ -503,12 +503,19 @@ check every addon still needs.
 - Emerald Economy (spec 06) Phase 3a (0.85.0-economy2b, same PR, design 20.6): purchasing power of a simulated town's
   household and its morale term (`economy/citizen/Purchasing`, set by `MarketDay`, read by `WorldSim`), D-E23, R-E24.
   Next: Phase 3b, citizen trade in real colonies.
-- Emerald Economy (spec 06) Phase 3b (0.88.0-economy3b, PR #106, design 20.7): citizen trade in real colonies with an
+- Emerald Economy (spec 06) Phase 3b (0.88.0-economy3b, PR #106 merged, design 20.7): citizen trade in real colonies with an
   open Market (`core/CitizenTradeService`, pure `economy/citizen/CitizenTrade`): daily wages from the settlement payroll
   (player fills it with "Pay 10" on the Markets page), batches of 8 adults (L a minute for a level L Market) buying from
   the Market's racks, family sharing, happiness modifier `colonynations_economy`, `TradeCompletedEvent`,
   `/colonynations economy citizens`. D-E24..26, R-E25..27; R-E25 (unpaid or jobless citizens priced out once a Market
-  exists) is an in-game check for Scott. Next: Phase 4a part 1 (AI taxes, wages, Mint; built locally).
+  exists) is an in-game check for Scott. Merged bf528e32.
+- Emerald Economy (spec 06) Phase 4a part 1 (0.90.0-economy4a1, PR #109, design 20.8): AI factions' coin taxes
+  (town purse to treasury, 0.10 x tax policy x coin share x output value), coin wages (treasury to town, 0.05 x
+  population x coin share, unpaid = arrears, Mining Free Town loses Stability 2) and the simulated Mint (an AI capital
+  of a minting government strikes min(0.25 x spare ore units, 2) a day), pure `economy/tax/Taxes` at each dawn after
+  the prices. The legacy purse refill stays on, so money supply grows about 1.6x faster in the soak (R-E28; 4b replaces
+  the refill). D-E27, R-E28, R-E29. Next: 4a part 2 (player colony taxes, player Coin Mint, the capital Treasury's
+  `tax` and `mintCap`), part 3 (selling to AI markets at Friendly or better).
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,
@@ -841,7 +848,7 @@ check every addon still needs.
   60); 13 captures forced on day 120 cost -25.4 Legitimacy and -16.9 Stability on average, half gone in about 14 days;
   core upkeep is 29% and construction fees 59% of AI income while the buildings go up, with no arrears; each
   government's core buildings at day 200 are in design 15.20. Merged as PR #107 (13975fe).
-- Capital Settlements (spec 08) Phase 7 part 2, the generator in Java and capital packs at runtime (0.90.0-capitals7;
+- Capital Settlements (spec 08) Phase 7 part 2, the generator in Java and capital packs at runtime (0.91.0-capitals7;
   capitals design 15.21 to 15.23, D-C75 to D-C80, R-C70 to R-C73, R-C30 resolved): `capital/gen/` ports the seven steps
   and gives all 930 shipped blueprints byte for byte (`CapitalGeneratorTest`); `core/CapitalGenService` generates "Colony
   Nations Capitals: <pack>" for a player capital's style pack without a shipped theme on a background thread, writes it

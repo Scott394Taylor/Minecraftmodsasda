@@ -1063,3 +1063,33 @@ on a real colony (a stall rack, a worker with wages buys one clothing item, an i
 0.5, money conserved, a warm batch timed). Not built from the 3b row: players selling at AI stalls (D-E26), the Colony
 Relations IMC (R-E27).
 
+### 20.8 Phase 4a part 1 (0.90.0-economy4a1, coin taxes, coin wages, the simulated Mint)
+
+Phase 4a is split: part 1 (this) is the AI side, pure, at each dawn after the prices; part 2 is the player side (the
+Coin Mint module, players selling at AI stalls, taxes on player colonies through their Market).
+
+Code: pure `economy/tax/Taxes` (`policy`, `outputValue`, `coinTax`, `coinWages`, `wages`, `mint`, `dawn`), called by
+`EconomyService.onNewDay` after `MarketDay.dawn` and by `FactionSoakTest` in the same place. `price_rules/` gain
+`taxCoin` 0.10, `wagePerWorker` 0.05, `unpaidWagesStability` 2, `mintPerOreUnit` 0.25, `mintCap` 2, `mintBufferDays`
+7 (game balance; schema and `PriceRulesDef.repair` bound them). Institutions `mint` and `mine_wages` (Mining Free Town)
+are now `mechanic` (institution audit 68 mechanic, 2 waits).
+
+- **Taxes** (11.1): for each standing AI town but the capital, T = taxCoin x pi x c_s x Y_s from the town's purse to the
+  faction's treasury (TAX); Y_s = every resource's last-day output x the town's dawn price; pi = 1.5 with Heavy Taxes,
+  0.5 with Light Taxes; c_s = the exchange mode's coin share for the town's tier. Kind and labour taxes, and the jizya
+  and the metics' tax as purse-paid lines, are not built yet (D-E27).
+- **Wages** (11.2): where the mode's wages are `coin` or `coin_kind`, W = wagePerWorker x population x c_s from the
+  treasury to each town but the capital (WAGES); unpaid wages are arrears (`Bankruptcy.due`); with `mine_wages` a day
+  with unpaid wages costs Stability 2.
+- **Mint** (6): an AI capital of a minting government (`exchange_modes` `mint`) strikes min(0.25 x O, 2) emeralds, O =
+  ore stock - 7 x the capital's daily ore need; the cap doubles with the `mint` institution; ore units used = minted /
+  0.25; booked as created (MINTED).
+- The legacy purse refill stays on (D-E27); `Taxes.active` (system property `colonynations.taxesOff` for the soak) turns
+  the step off.
+
+Tests: `TaxesTest` (11.1 Polis worked example 6.0 and its dawn: capital neither taxed nor paid, conservation; 11.2
+Mining Free Town 1.2 unpaid: arrears and Stability -2; 6 worked example 4.0, ore used, Sapa never mints).
+`FactionSoakTest` prints `[econ-soak]` per run (R-E28). Pure suite 808 of 808 on top of 0.88.0 (sandbox 2026-12-07). One earlier run
+of the same tree reported 766 passed and 1 failed; the failing test was not captured and the next full run passed, so
+the cause is unknown (R-E29).
+

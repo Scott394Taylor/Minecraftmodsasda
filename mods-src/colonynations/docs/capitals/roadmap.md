@@ -194,7 +194,7 @@ Split into parts (D-C37, D-C44).
   buildings each government ends with are in design 15.20. No balance number changed; no version change.
 - Next: part 2, the Java port of the generator and runtime generation.
 
-### Phase 7 part 2 (built, 0.90.0-capitals7, design 15.21 to 15.23)
+### Phase 7 part 2 (built, 0.91.0-capitals7, design 15.21 to 15.23)
 
 - Part 2a: the seven generator steps in Java (`capital/gen/`), reading the archetypes, hut tables, attested blocks and
   palettes from JSON that `gen_capitals.py` writes (D-C75); all 930 shipped blueprints come out byte for byte

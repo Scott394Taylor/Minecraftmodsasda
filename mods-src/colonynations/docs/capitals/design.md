@@ -1696,7 +1696,7 @@ another. Readings: the AI spends most of its income on core buildings while it b
 into arrears; capital loss between AI factions is rare by the war rules (R-C43, R-C69), and its shock is felt for
 about two weeks of game days. No balance number was changed in part 1.
 
-### 15.21 Phase 7 part 2a: the generator in Java (0.90.0-capitals7, 2026-12-07)
+### 15.21 Phase 7 part 2a: the generator in Java (0.91.0-capitals7, 2026-12-07)
 
 The seven steps of section 8 now also run in Java, in the pure package `capital/gen/` (no Minecraft class), so a
 server can generate buildings for a style pack that has no shipped theme (15.22).
@@ -1720,7 +1720,7 @@ server can generate buildings for a style pack that has no shipped theme (15.22)
   theme). `GenPackTest` reads a three-blueprint test vector that `gen_capitals.py` writes
   (`tools/capitalgen/palette_vector.json`) and checks the Java palette reader against Python's.
 
-### 15.22 Phase 7 part 2b: capital packs at runtime (0.90.0-capitals7, 2026-12-07)
+### 15.22 Phase 7 part 2b: capital packs at runtime (0.91.0-capitals7, 2026-12-07)
 
 Section 8.6 as built. A player whose capital colony uses a style pack without a shipped theme (anything but Medieval
 Oak, Nordic Spruce and Minecolonies Original) gets the six capital huts and the 15 core buildings in that pack's

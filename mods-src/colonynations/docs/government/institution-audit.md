@@ -13,10 +13,10 @@ this table and the data disagree. The source column is the label in the governme
 
 | Status | Meaning | Count |
 |---|---|---|
-| `mechanic` | It has a rule of its own in play: a policy, a succession rule, a government event, captives, the Sultanate's institutions or (since part 3c) a rule in `government/Institutions.java`; since Religion Phase 2b part 2 also the temple exemption, since Capital Settlements Phase 2 part 2 mitma (`capital/Mitma.java`), and since Religion Phase 4b conquest conversion and communal autonomy (`religion/Conquests.java`), and since Emerald Economy Phase 2b the Sapa Empire's closed markets. | 66 |
+| `mechanic` | It has a rule of its own in play: a policy, a succession rule, a government event, captives, the Sultanate's institutions or (since part 3c) a rule in `government/Institutions.java`; since Religion Phase 2b part 2 also the temple exemption, since Capital Settlements Phase 2 part 2 mitma (`capital/Mitma.java`), and since Religion Phase 4b conquest conversion and communal autonomy (`religion/Conquests.java`), and since Emerald Economy Phase 2b the Sapa Empire's closed markets and Phase 4a the Mining Free Town's mint and mine wages. | 68 |
 | `office` | It is a council seat (design section 6): the seat carries the institution's historical name, and its holder's effectiveness E drives that ministry's results (design section 16.1). The institution adds no rule beyond the seat. | 7 |
 | `planned` | Not in play yet. Part 3b found 33; part 3c built them all. | 0 |
-| `waits NN` | It needs Factions module NN: vassals (04) or the Emerald Economy's exchange modes, wages and mint (06). | 4 |
+| `waits NN` | It needs Factions module NN: vassals (04) or the Emerald Economy's exchange modes, wages and mint (06). | 2 |
 
 ## The table
 
@@ -84,9 +84,9 @@ this table and the data disagree. The source column is the label in the governme
 | ecclesiastical_principality | lay_advocate | S2 | office | Marshal seat "Advocate (Vogt)" | |
 | mining_free_town | mining_freedom | S5 | mechanic | Unique policy Mining Freedom (design 11) | |
 | mining_free_town | mining_court | S5 | mechanic | Stability target +2 while Mining Freedom is adopted (design 27) |  |
-| mining_free_town | mint | S1 | waits 06 | | The Mint turns ore into emerald coinage at a rate module 06 sets (spec 06 section 2.4). |
+| mining_free_town | mint | S1 | mechanic | Emerald Economy Phase 4a: the capital mints spare ore into emeralds, cap doubled (`economy/tax/Taxes.mint`, design 6) | The Mint turns ore into emerald coinage at a rate module 06 sets (spec 06 section 2.4). |
 | mining_free_town | ore_depletion | S1 | mechanic | Output -1% per 30 days since the government began or the last drainage works, at most -15%; event `mines_flood` answer `drainage_works` starts it over (design 27) |  |
-| mining_free_town | mine_wages | S5 | waits 06 | | Wages in coin economies are module 06's (spec 06 section 3). |
+| mining_free_town | mine_wages | S5 | mechanic | Emerald Economy Phase 4a: coin wages to every town each dawn; a day with unpaid wages costs Stability 2 (`economy/tax/Taxes`, design 11.2) | Wages in coin economies are module 06's (spec 06 section 3). |
 | military_order_state | chapter_election | S1 | mechanic | Succession rule `chapter_election`, event `chapter_dispute` (design 13, 22) | |
 | military_order_state | officer_seats | S1 | office | The five seats carry the order's offices (Grand Commander, Marshal, Hospitaller, Drapier, Treasurer) | |
 | military_order_state | commanderies | S1 | mechanic | A town's own building defence x1.25 (design 27) |  |

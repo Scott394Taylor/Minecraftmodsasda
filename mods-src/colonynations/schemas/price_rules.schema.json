@@ -58,6 +58,31 @@
     "shareAbove": {
       "type": "number",
       "minimum": 1
+    },
+    "taxCoin": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "wagePerWorker": {
+      "type": "number",
+      "minimum": 0
+    },
+    "unpaidWagesStability": {
+      "type": "number",
+      "minimum": 0
+    },
+    "mintPerOreUnit": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "mintCap": {
+      "type": "number",
+      "minimum": 0
+    },
+    "mintBufferDays": {
+      "type": "integer",
+      "minimum": 0
     }
   }
 }
