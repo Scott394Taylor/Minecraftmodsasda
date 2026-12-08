@@ -37,6 +37,8 @@ public final class FactionPages
     static final Map<String, String> FACTION_PAGES = Map.of(
         "faction", "overview", "relations", "relations", "talks", "diplomacy",
         "settlements", "settlements", "statistics", "statistics", "economy", "economy");
+    /** The overhaul's page about a faction's leader, Reliability and grievances (spec 10; overhaul/ledger/LeaderPage). */
+    static final String LEADER_PAGE = "leader";
     static final List<String> FACTION_ORDER = List.of("faction", "relations", "talks", "settlements", "statistics", "economy");
 
     private FactionPages()
@@ -166,6 +168,12 @@ public final class FactionPages
                         out.add(LedgerBlock.link(Component.translatable("colonynations.panel.tab." + t), link));
                     }
                 }
+            }
+            // Phase 6: the Settlement and Diplomacy Overhaul's leader page (spec 10, module overhaul), when it is registered.
+            final String leader = link(Chapter.DIPLOMACY, LEADER_PAGE, id);
+            if (leader != null && LedgerApi.page(LinkId.parse(leader)) != null)
+            {
+                out.add(LedgerBlock.link(Component.translatable("colonynations.ledger.diplomacy.leader_page"), leader));
             }
         }
         rows(out, d.rows(), (action) -> {

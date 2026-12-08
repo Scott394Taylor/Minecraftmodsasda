@@ -92,6 +92,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | R-L23 | The tracker layer and its clicks over the chat and inventory screens are unseen in game; the default spot may overlap another mod's HUD (Xaero's minimap can be moved there) | Medium / low | Client options move, shrink or fade it; in-game check: pin a decision, see it under the effect icons, F1 and F3 hide it, click it in the inventory | 4 |
 | R-L24 | The index is built on the server thread for each Index page and each search; on a world with many known factions and settlements it may cost more than the spec's budget | Low / low | Built only for an open Index page (rebuilt with it every 10 ticks, like any open page, R-L18); measured in Phase 6; a per-day cache can be added if it shows | 5 |
 | R-L25 | The ribbon dots, the contents' "new" counts and the cover status lines are unseen in game; a chapter's count only covers alerts (other news of a chapter shows in the Chronicle) | Low / low | In-game check: get an alert in War, see the dot and "1 new", open War, leave it, see them go | 5 |
+| R-L26 | The client budgets (book open under 100 ms, under 5 ms of Ledger work per frame) are not measured: the CI server draws no window | Medium / low | In-game check on Scott's PC (F3 frame time while turning pages; open time by eye against the key press); the server side is measured (design 22) | 6 |
 
 ## Open questions for Scott (Q-L)
 
