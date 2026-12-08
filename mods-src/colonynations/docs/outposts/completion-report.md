@@ -193,5 +193,5 @@ From [roadmap.md](roadmap.md):
 | 5a part 2 | #105 | 5e01593 | 0.87.0-outposts5a2 |
 | 5a part 3 | #108 | 08b8952 | 0.89.0-outposts5a3 |
 | 5b part 1 | #111 | dc48b3a | 0.92.0-outposts5b1 |
-| 5b part 2 | #114 | MERGE114 | 0.96.0-outposts5b2 |
+| 5b part 2 | #114 | 48ae282 | 0.96.0-outposts5b2 |
 | 5b part 3 | PR5B3 | open | 0.97.0-outposts5b3 (provisional) |

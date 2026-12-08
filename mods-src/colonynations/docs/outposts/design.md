@@ -2317,8 +2317,8 @@ days, twice) asserts equal counts except "search slices", which depends on machi
 not; `Fates.dawn` returns true, the outpost is a RUIN, its one person goes home, the other outpost stands, the change is
 ("abandoned", "o", "d", null, "depopulated", 0, DAY), history `OUTPOST_ABANDONED`) and
 `outpost/OutpostsTest#theEconomyLeavesADepopulatedOutpostToItsFateWhileTheModuleRuns` (an outpost with 1 person is not
-ruined by `Economy.simulateDay` while the module is on; with `outposts.enabled` false it is). Pure suite PURE5B3 of
-PURE5B3. No new GameTest: the soak is pure (9.8).
+ruined by `Economy.simulateDay` while the module is on; with `outposts.enabled` false it is). Pure suite 861 of
+861. No new GameTest: the soak is pure (9.8).
 
 ### 18.1 In-game checks for Scott (Phase 2b)
 

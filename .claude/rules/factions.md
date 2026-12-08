@@ -1082,7 +1082,7 @@ paths:
   outpost; a market in a Merchant Republic outpost.
 - Outposts Phase 5b part 2 (0.96.0-outposts5b2; 0.93.0 went to Economy PR #112, merge 622bf5d, 0.94.0 to Capitals PR #113, merge 446b23b, and 0.95.0 to Economy PR #115, merge 8161478; branch `claude/project-thread-y3grm8`,
   restarted from main dc48b3a after PR #111 merged, commit d148d15, then a merge of main 446b23b; PR #114, merged
-  (merge MERGE114), CI green): government wall styles for
+  (merge 48ae282), CI green): government wall styles for
   sunreach and jadecourt; as-built notes in outposts design 12.2 (and 2.2, 5.5, 7.6, 7.7, 7.9, 13, 14, 17, 18; in-game
   check 14 in 18.1). `wall_styles/<id>.json` (9 files from `tools/textgen/outposts.py`; schema `wall_style.schema.json`
   gains `named`): polis (O25) level 1 rubble enclosure (cobblestone, 2 high, no crenels), level 2 limestone-faced wall
@@ -1132,7 +1132,7 @@ paths:
   founded, 7 captured, 10 standing; worst outpost dawn 2.297 ms. R-O58 measured (outposts are the usual siege target;
   kept), R-O73 (AI factions charter most outposts within about 10 days; question for Scott), R-O74 (the threat term
   is small in play). New unit tests `OutpostFatesTest#aDepopulatedOutpostIsAbandonedAtDawnWithItsPeopleSentHome`,
-  `OutpostsTest#theEconomyLeavesADepopulatedOutpostToItsFateWhileTheModuleRuns`; pure suite PURE5B3 of PURE5B3; no new
+  `OutpostsTest#theEconomyLeavesADepopulatedOutpostToItsFateWhileTheModuleRuns`; pure suite 861 of 861; no new
   GameTest. With it spec 05 is complete, pending Scott's in-game checks (outposts design 18.1) and his answers to the
   questions in the completion report. (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder
   `notes/factions-plans/`, not in the repo.)
