@@ -45,6 +45,8 @@ public final class DiplomacyService
     public static volatile com.aexm.colonynations.overhaul.diplomacy.Alliances.Settings testAlliances;
     /** GameTest hook: Phase 5 part 3b2's settings instead of the config (null in play). */
     public static volatile com.aexm.colonynations.overhaul.diplomacy.Pacts.Settings testPacts;
+    /** GameTest hook: confederation settings instead of the config (null in play). */
+    public static volatile com.aexm.colonynations.overhaul.diplomacy.Confederation.Settings testConfederation;
     private static boolean wasOn;
     private static DiplomacyDay.Result last;
     private static int errors;
@@ -65,9 +67,12 @@ public final class DiplomacyService
         Deals.settings = d;
         com.aexm.colonynations.overhaul.diplomacy.Alliances.settings = testAlliances != null ? testAlliances : OverhaulConfig.allianceSettings();
         com.aexm.colonynations.overhaul.diplomacy.Pacts.settings = testPacts != null ? testPacts : OverhaulConfig.pactSettings();
+        com.aexm.colonynations.overhaul.diplomacy.Confederation.settings = testConfederation != null ? testConfederation
+            : OverhaulConfig.confederationSettings();
         final WorldState state = svc.state();
         if (!s.any() && !v.any() && !p.any() && !d.any() && !com.aexm.colonynations.overhaul.diplomacy.Alliances.settings.types()
-            && !com.aexm.colonynations.overhaul.diplomacy.Pacts.settings.any())
+            && !com.aexm.colonynations.overhaul.diplomacy.Pacts.settings.any()
+            && !com.aexm.colonynations.overhaul.diplomacy.Confederation.settings.enabled())
         {
             if (wasOn)
             {
@@ -96,6 +101,42 @@ public final class DiplomacyService
             }
         }
         post(svc, state.overhaul.diplomacy);
+        postMerged(svc);
+    }
+
+    /**
+     * Part 3c (design 8.14): a confederation's faction changes reach 02's services, and each moved REAL colony goes to
+     * the larger faction's FakePlayer ({@link OrderService#handOver}, as a Free City's colony does).
+     */
+    public static void postMerged(final NationsService svc)
+    {
+        final java.util.List<com.aexm.colonynations.faction.Factions.Change> merged =
+            com.aexm.colonynations.overhaul.diplomacy.Confederation.drain();
+        if (merged.isEmpty())
+        {
+            return;
+        }
+        svc.factions().post(merged);
+        for (final com.aexm.colonynations.faction.Factions.Change c : merged)
+        {
+            if (c.type() != com.aexm.colonynations.faction.Factions.Type.SETTLEMENT_JOINED)
+            {
+                continue;
+            }
+            final com.aexm.colonynations.settlement.Settlement s = svc.state().settlement(c.other());
+            if (s != null && s.colonyId >= 0 && s.state == com.aexm.colonynations.settlement.SettlementState.REAL)
+            {
+                try
+                {
+                    OrderService.handOver(svc, s, svc.state().nation(c.faction()));
+                }
+                catch (final RuntimeException e)
+                {
+                    ColonyNations.LOGGER.error("[colonynations] overhaul: confederation hand-over of {} failed", s.name, e);
+                }
+            }
+        }
+        svc.markDirty();
     }
 
     /** Runs overhaul day {@code day} now (the daily path; also the command and GameTests). */
@@ -259,6 +300,9 @@ public final class DiplomacyService
         testAlliances = null;
         testPacts = null;
         com.aexm.colonynations.overhaul.diplomacy.Pacts.settings = com.aexm.colonynations.overhaul.diplomacy.Pacts.Settings.off();
+        testConfederation = null;
+        com.aexm.colonynations.overhaul.diplomacy.Confederation.settings = com.aexm.colonynations.overhaul.diplomacy.Confederation.Settings.off();
+        com.aexm.colonynations.overhaul.diplomacy.Confederation.drain();
         com.aexm.colonynations.overhaul.diplomacy.Alliances.settings = com.aexm.colonynations.overhaul.diplomacy.Alliances.Settings.off();
         wasOn = false;
         last = null;

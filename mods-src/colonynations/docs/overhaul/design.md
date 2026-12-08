@@ -1677,7 +1677,34 @@ Part 2 is two parts (D-V89): 2a is visibility (8.1) and agendas (8.2); 2b is pro
   installments, a plan paid every 10 days, a plan ended with its treaty, a player's plan as dues, a request boosting one
   engagement and naming the target, refusal below opinion 0, request checks, a losing AI asking, a save round trip,
   off is neutral). No GameTest (R-V77).
-- **Not in this part**: confederation (part 3c).
+- **Not in this part**: confederation (part 3c, section 8.14).
+
+### 8.14 As built (Phase 5 part 3c, 0.141.0-overhaul19 provisional): confederation
+
+- **Switches**: `[overhaul.diplomacy]` gains `confederation` (true), `confederationRule` ("culture", spec 10's default;
+  "government" is its alternative, Q-V7) and `confederationChance` (0.25). Off: no check passes and nothing merges. The
+  GameTest server has it off with the other diplomacy rules.
+- **Who** (D-V121, `Confederation.check`, pure): two AI factions, neither a minor faction; one culture group (a culture's
+  new optional `group` field, empty for the shipped five, so each culture is its own group) or, by the alternative
+  rule, one government type; a Military Alliance, or a vassal treaty with the larger as lord, signed 90 days ago or
+  more; each Friendly or better toward the other; neither at war; neither the vassal of a third faction; the smaller has
+  at most half the larger's people. The larger is the one with more people, then more settlements, then the lower id:
+  it rules. A player's faction never merges (D-V122, Q-V8).
+- **The merger** (D-V123, `Confederation.merge`): treaties between the two end; the smaller one's running treaties
+  with third factions pass to the larger (a vassal treaty's lord too) unless the larger already has that type with
+  them, then they end; every settlement moves (`Factions.moveSettlement`, as a cession), with its town purse; the
+  faction treasury and held captives move; the smaller faction ends through `Factions.checkCapitals` (08's capital
+  record and spec 10's borders, decrees and governors follow as for a cession). On the server each moved REAL colony
+  goes to the larger faction's FakePlayer (`OrderService.handOver`, as a Free City's), and 05's outpost pressure table is
+  rebuilt (`Pressure.invalidate`, agreed with the Outposts thread; no capture casus belli). One-way: nothing splits a
+  confederation again.
+- **AI** (D-V124, `Confederation.day` in `DiplomacyDay`): every 30 days each pair that may confederate merges with
+  chance `confederationChance`, rolled from the pair and the day (a save reloaded on that day rolls the same).
+- **Command** (op): `diplomacy confederate <a> <b> [now]` (shows both sides' people and the answer; `now` merges).
+- **Ledger**: the log line "<smaller> joined <larger> in a confederation; n settlements passed".
+- **Tests**: `OverhaulConfederationTest` (8: larger by people, 90 days of alliance, every refusal and the government
+  rule, a lord absorbing its vassal, the merger moving settlements, treasury, captives and treaties and ending the
+  smaller, the 30-day AI check, the fixed roll, off is neutral). No GameTest (R-V79).
 
 ## 9. Minor factions, envoys and suzerains
 

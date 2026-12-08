@@ -93,6 +93,9 @@ public final class OverhaulConfig
     public static final ModConfigSpec.BooleanValue CLIENT_RELATIONS;
     public static final ModConfigSpec.BooleanValue WAR_COORDINATION;
     public static final ModConfigSpec.BooleanValue RECURRING_PAYMENTS;
+    public static final ModConfigSpec.BooleanValue CONFEDERATION;
+    public static final ModConfigSpec.ConfigValue<String> CONFEDERATION_RULE;
+    public static final ModConfigSpec.DoubleValue CONFEDERATION_CHANCE;
     /**
      * GameTest servers set this to false (build.gradle): Reliability, grievances, friendship and denouncement then stay off
      * for the other modules' tests; {@code DiplomacyGameTests} of the overhaul turns them on itself.
@@ -342,6 +345,14 @@ public final class OverhaulConfig
         RECURRING_PAYMENTS = b.comment("Recurring payments (design 8.13): a deal may carry 5 payments, one every 10 days, valued by the AI at",
                 "0.8 of their total; they end with the treaty. Needs the deal rules' payments.")
             .define("recurringPayments", true);
+        CONFEDERATION = b.comment("Confederation (design 8.14): two AI factions, long allies or lord and vassal, at peace and Friendly, the",
+                "smaller at most half the larger, merge for good; the larger rules. Player factions never merge.")
+            .define("confederation", true);
+        CONFEDERATION_RULE = b.comment("Who may confederate: \"culture\" (same culture group, spec 10's default) or \"government\" (same",
+                "government type, its alternative).")
+            .define("confederationRule", "culture");
+        CONFEDERATION_CHANCE = b.comment("Chance that a pair of AI factions that may confederate does so, checked every 30 days.")
+            .defineInRange("confederationChance", 0.25, 0.0, 1.0);
         b.pop();
         b.pop();
         SPEC = b.build();
@@ -579,6 +590,19 @@ public final class OverhaulConfig
         }
         return new com.aexm.colonynations.overhaul.diplomacy.Pacts.Settings(on && CLIENT_RELATIONS.get(), on && WAR_COORDINATION.get(),
             on && RECURRING_PAYMENTS.get());
+    }
+
+    /** Confederation (design 8.14), read each tick into {@code Confederation.settings}. */
+    public static com.aexm.colonynations.overhaul.diplomacy.Confederation.Settings confederationSettings()
+    {
+        final boolean on = enabled() && !"false".equals(System.getProperty(DIPLOMACY_PROPERTY));
+        if (!loaded())
+        {
+            return on ? com.aexm.colonynations.overhaul.diplomacy.Confederation.Settings.defaults()
+                : com.aexm.colonynations.overhaul.diplomacy.Confederation.Settings.off();
+        }
+        return new com.aexm.colonynations.overhaul.diplomacy.Confederation.Settings(on && CONFEDERATION.get(),
+            com.aexm.colonynations.overhaul.diplomacy.Confederation.Rule.of(CONFEDERATION_RULE.get()), CONFEDERATION_CHANCE.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */
