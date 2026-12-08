@@ -239,4 +239,48 @@ class TaxesTest
         p.kind = NationKind.AI;
         assertEquals(0, Taxes.playerColonies(state, content, 2).size(), "an AI town's citizens are taxed through its purse, not here");
     }
+
+    /**
+     * Phase 4b part 2 (design 11.1): the jizya and the metics' tax are tax lines each town's purse pays, not money from
+     * nowhere; a purse pays what it holds. With the economy off the treasury gains the total as before 06.
+     */
+    @Test
+    void theJizyaAndTheMeticsTaxAreTownLines()
+    {
+        final WorldState state = new WorldState();
+        final Nation n = faction(state, "su", "sultanate");
+        n.kind = NationKind.AI;
+        final Settlement cap = town(state, n, "cap", 80, 0);
+        n.capital = cap.id;
+        cap.purse = 10;
+        cap.purseDay = 100;
+        final Settlement poor = town(state, n, "poor", 40, 0);
+        poor.purse = 0.2;
+        poor.purseDay = 100;
+        n.gov.janissaries = 0; // no corps to pay today, so the capital purse moves only by the jizya
+        MoneyLedger.record(state);
+        final double drift = MoneySupply.drift(state);
+        // Jizya 80 x 0.3 x 0.25 x 0.15 = 0.9 from the capital; 40 x ... = 0.45 asked of the poor town, which has 0.2.
+        com.aexm.colonynations.government.Sultanate.day(state, content, n, 100);
+        assertEquals(1.1, n.gov.jizyaToday, 1e-9, "0.9 + 0.2: a purse pays what it holds");
+        assertEquals(9.1, cap.purse, 1e-9);
+        assertEquals(0, poor.purse, 1e-9);
+        assertEquals(drift, MoneySupply.drift(state), 1e-9, "the jizya only moves money");
+
+        // The metics' tax (Polis): 0.002 a person from each simulated town's purse.
+        final Nation p = faction(state, "po", "polis");
+        final Settlement a = town(state, p, "pa", 50, 0);
+        p.capital = a.id;
+        a.purse = 5;
+        a.purseDay = 100;
+        assertEquals(0.1, Taxes.townLine(state, p, List.of(a), t -> t.population * 0.002, 100), 1e-9);
+        assertEquals(4.9, a.purse, 1e-9);
+
+        // Economy off: the treasury gains the line from nowhere, purses untouched (the pre-06 rule).
+        EconomySettings.set(new EconomySettings(false, 2000, 10, 60, 5, 5, true));
+        final double before = p.treasury.getOrDefault(MoneyLedger.CURRENCY, 0.0);
+        assertEquals(0.1, Taxes.townLine(state, p, List.of(a), t -> t.population * 0.002, 101), 1e-9);
+        assertEquals(4.9, a.purse, 1e-9);
+        assertEquals(before + 0.1, p.treasury.getOrDefault(MoneyLedger.CURRENCY, 0.0), 1e-9);
+    }
 }

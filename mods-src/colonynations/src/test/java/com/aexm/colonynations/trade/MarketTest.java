@@ -37,6 +37,12 @@ class MarketTest
     private Nation ai;
     private Settlement village;
 
+    @org.junit.jupiter.api.AfterEach
+    void resetEconomy()
+    {
+        com.aexm.colonynations.economy.EconomySettings.reset();
+    }
+
     @BeforeEach
     void setUp()
     {
@@ -125,8 +131,12 @@ class MarketTest
     @Test
     void tradingMovesStockPurseAndPrice()
     {
-        // Purse: cap 32 + 4 x 8 = 64, starts at 32, +3 a day (1 + 0.25 x 8).
+        // Emerald Economy Phase 4b part 2 (D-E34): by default a purse no longer refills by itself.
         assertEquals(32, Market.purse(village, 0), 1e-9);
+        assertEquals(32, Market.purse(village, 3), 1e-9, "no refill with economy.money.legacyPurseIncome off");
+        // The legacy refill (the pre-06 behaviour, still a config switch): cap 32 + 4 x 8 = 64, +3 a day (1 + 0.25 x 8).
+        com.aexm.colonynations.economy.EconomySettings.set(com.aexm.colonynations.economy.EconomySettings.DEFAULT.withPurseRefill(true));
+        village.purseDay = 0;
         assertEquals(41, Market.purse(village, 3), 1e-9);
         assertEquals(64, Market.purse(village, 100), 1e-9, "capped");
 

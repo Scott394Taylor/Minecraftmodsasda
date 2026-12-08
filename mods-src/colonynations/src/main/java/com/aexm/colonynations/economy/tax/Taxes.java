@@ -127,6 +127,36 @@ public final class Taxes
         return (rules.mintCap + Math.max(0, coreCap)) * (institution ? 2 : 1);
     }
 
+    /**
+     * Phase 4b part 2 (design 11.1): a tax line an institution levies town by town (the Sultanate's jizya, the Polis'
+     * metics' tax). With the economy on, each town's purse pays its line to the faction's treasury (TAX, a move, up to
+     * what the purse holds); off, the treasury gains the total from nowhere as before 06. Returns what the treasury got.
+     */
+    public static double townLine(final WorldState state, final Nation n, final Iterable<Settlement> towns,
+                                  final java.util.function.ToDoubleFunction<Settlement> line, final long day)
+    {
+        double total = 0;
+        if (!com.aexm.colonynations.economy.EconomySettings.get().enabled())
+        {
+            for (final Settlement s : towns)
+            {
+                total += Math.max(0, line.applyAsDouble(s));
+            }
+            total = MathUtil.round2(total);
+            com.aexm.colonynations.government.Treasury.income(state, n, total, day, Category.TAX);
+            return total;
+        }
+        for (final Settlement s : towns)
+        {
+            final double t = MathUtil.round2(Math.max(0, line.applyAsDouble(s)));
+            if (t > 0 && !s.playerOwned)
+            {
+                total += MoneyLedger.transferUpTo(state, Account.town(s.id), Account.faction(n.id), t, Category.TAX, day, null);
+            }
+        }
+        return MathUtil.round2(total);
+    }
+
     /** A {@code GovState.capital} value of the faction (0 when there is none or it is negative). */
     public static double capital(final Nation n, final String key)
     {

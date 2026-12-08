@@ -78,6 +78,22 @@ class FactionSoakTest
     /** Balance of Power Phase 4: factions that may get the economic head start (the merchant republic, the sultanate) and the gift. */
     private static final int MERCHANTS = 5;
     private static final int SULTANATE = 4;
+    /**
+     * Emerald Economy Phase 4b part 2: null runs with the default purse refill switch, true or false forces it
+     * ({@code economy.money.legacyPurseIncome}); reset after each run.
+     */
+    static Boolean purseRefill = null;
+
+    /**
+     * Emerald Economy Phase 4b part 1 (design 5.2) in the soak, a soak choice (no world is sampled here): one town in four
+     * lies in emerald country with a richness drawn evenly from 0.25 to 1.0, the rest have none. Stable per seed and town.
+     */
+    static double soakRichness(final long seed, final String settlementId)
+    {
+        final SplittableRandom r = new SplittableRandom(seed * 31 + settlementId.hashCode());
+        return r.nextInt(4) == 0 ? Math.round((0.25 + 0.75 * r.nextDouble()) * 1000) / 1000.0 : 0;
+    }
+
     private static final double HEAD_START_FUNDS = 2000;
     private static final int HEAD_START_PEOPLE = 60;
 
@@ -86,7 +102,7 @@ class FactionSoakTest
                   Map<String, Integer> successions, Map<String, Integer> policyEvents, Map<String, Integer> policiesHeld, double[] statMeans, double[] statRange, Map<String, Integer> councils, double[] eRange, Map<Integer, Integer> townHalls,
                   Map<String, Integer> wars, double[] warScore, Map<String, Integer> reforms, Map<String, Integer> events, double lowestStability,
                   int unrestDays, Map<String, Integer> captives, int maxHeld, double maxRatio, Map<String, Double> sultanate,
-                  Map<String, Integer> institutions, Map<String, Double> borders, Map<String, Double> power, Map<String, Double> capitals)
+                  Map<String, Integer> institutions, Map<String, Double> borders, Map<String, Double> power, Map<String, Double> capitals, Map<String, Double> econ)
     {
         double rate(final String cls)
         {
@@ -201,10 +217,15 @@ class FactionSoakTest
     {
         try
         {
+            if (purseRefill != null)
+            {
+                com.aexm.colonynations.economy.EconomySettings.set(com.aexm.colonynations.economy.EconomySettings.DEFAULT.withPurseRefill(purseRefill));
+            }
             return runOnce(seed, days, events, forcedWars, territory, power, headStart, capitals, forcedGoal);
         }
         finally
         {
+            com.aexm.colonynations.economy.EconomySettings.reset();
             // static hooks the power pipeline sets, back to their defaults for the other tests
             com.aexm.colonynations.power.strategy.StrategyEffects.enabled = true;
             com.aexm.colonynations.diplomacy.Subordination.enabled = true;
@@ -313,6 +334,19 @@ class FactionSoakTest
             // prices and its household's purchasing power (the morale term WorldSim adds).
             com.aexm.colonynations.economy.mode.ExchangeModes.dawn(state, content, day);
             com.aexm.colonynations.economy.market.MarketDay.dawn(state, content, day);
+            // Phase 4b part 1: towns in emerald country mine before taxes, as in EconomyService#onNewDay (soak richness).
+            for (final Settlement s : state.settlements.values())
+            {
+                if (s.emeraldRichness < 0)
+                {
+                    s.emeraldRichness = soakRichness(seed, s.id);
+                }
+            }
+            for (final com.aexm.colonynations.economy.geo.EmeraldCountry.Mined m
+                : com.aexm.colonynations.economy.geo.EmeraldCountry.dawn(state, content, day))
+            {
+                econ.merge("mined", m.amount(), Double::sum);
+            }
             // Phase 4a part 1: coin taxes, wages and the Mint, as in EconomyService#onNewDay.
             for (final com.aexm.colonynations.economy.tax.Taxes.Day td : com.aexm.colonynations.economy.tax.Taxes.dawn(state, content, day))
             {
@@ -321,7 +355,13 @@ class FactionSoakTest
                 econ.merge("wages paid", td.wagesPaid(), Double::sum);
                 econ.merge("minted", td.minted(), Double::sum);
             }
-            if (day == 1 || day == days)
+            if (state.economy != null)
+            {
+                final long bd = day;
+                econ.merge("bankrupt faction-days", (double) factions.stream()
+                    .filter(n -> state.economy.lastBankruptDay.getOrDefault(n.id, -1L) == bd).count(), Double::sum);
+            }
+            if (day == 1 || day == days || day == days / 2)
             {
                 econ.put("supply day " + day, com.aexm.colonynations.economy.treasury.MoneySupply.total(state));
                 double treasuries = 0;
@@ -586,6 +626,13 @@ class FactionSoakTest
             }
             total += dt;
         }
+        if (state.economy != null)
+        {
+            econ.put("attrition", state.economy.destroyed.getOrDefault(com.aexm.colonynations.economy.treasury.Category.ATTRITION.id(), 0.0));
+            econ.put("town income (refill)", state.economy.created.getOrDefault(com.aexm.colonynations.economy.treasury.Category.TOWN_INCOME.id(), 0.0));
+            econ.put("created", com.aexm.colonynations.economy.EconomyRecord.sum(state.economy.created));
+            econ.put("destroyed", com.aexm.colonynations.economy.EconomyRecord.sum(state.economy.destroyed));
+        }
         econ.put("bankrupt factions at the end", (double) factions.stream()
             .filter(n -> state.economy != null && state.economy.lastBankruptDay.getOrDefault(n.id, -1L) == days).count());
         econ.replaceAll((k, v) -> Math.round(v * 100) / 100.0);
@@ -665,7 +712,7 @@ class FactionSoakTest
         }
         return new Report(foundedByGoal, goalDays, expansion, seclusion, unclaimed, signedByClass, pairDays, conflicts, cooperative, raids, embargoes, hostile, first / 1e6, worst / 1e6,
             total / 1e6, goals.toString(), successions, policyEvents, held, means, range, councils, eRange, townHalls, wars, warScore, reforms, fired, lowest,
-            unrestDays, captives, maxHeld, maxRatio, sultanate, institutions, borders, powerStats, capitalStats);
+            unrestDays, captives, maxHeld, maxRatio, sultanate, institutions, borders, powerStats, capitalStats, econ);
     }
 
     // ------------------------------------------------------------------------------------------------ capitals (spec 08)
@@ -1181,6 +1228,37 @@ class FactionSoakTest
         assertTrue(maxRatio < 0.5, "no faction holds as many captives as half its people: " + maxRatio);
         // Government Phase 7 part 2 (design section 24.7).
         assertTrue(levies >= 1, "the devshirme levy takes someone in 3 x 200 days: " + levies);
+    }
+
+    /**
+     * Emerald Economy Phase 4b part 2 (docs/economy/design.md 4.2, 4.3, 20.12): the 200-day soak with events, once with
+     * the legacy purse refill and once without, with mining (soak richness) and attrition in both. Reports the money
+     * supply, where it came from and went, treasuries and bankruptcies, and the wars and treaties for side effects.
+     */
+    @Test
+    void twoHundredDaysWithAndWithoutThePurseRefill()
+    {
+        for (final long seed : new long[] {1, 2, 3})
+        {
+            for (final boolean refill : new boolean[] {true, false})
+            {
+                purseRefill = refill;
+                final Report r;
+                try
+                {
+                    r = run(seed, 200, true);
+                }
+                finally
+                {
+                    purseRefill = null;
+                }
+                final int signed = r.signedByClass().values().stream().mapToInt(Integer::intValue).sum();
+                System.out.printf("[refill-soak] seed %d refill %s: wars %s, treaties %d, lowest Stability %.1f; %s%n", seed, refill, r.wars(), signed,
+                    r.lowestStability(), r.econ());
+                assertTrue(r.econ().getOrDefault("attrition", 0.0) > 0, "attrition takes coin: " + r.econ());
+                assertTrue(r.econ().getOrDefault("mined", 0.0) > 0, "towns in emerald country mine: " + r.econ());
+            }
+        }
     }
 
     /**

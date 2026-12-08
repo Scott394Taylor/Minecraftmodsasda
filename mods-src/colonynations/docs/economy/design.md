@@ -300,8 +300,9 @@ falls.
 
 Today every AI town's purse refills itself (`1 + 0.25 x population` a day up to `32 + 4 x population`, ground truth 9,
 flow #1). Phase 1a keeps the numbers but logs the refill as `town_income` and runs it once at dawn (not on read).
-Phase 4a replaces it: a town's money then comes from wages, sales to other towns and players, and mining; the refill
-config `economy.money.legacyPurseIncome` stays (default false from 4a) so the soak can compare the two.
+Phase 4b part 2 replaces it (design 20.12, D-E34): a town's money then comes from wages, sales to other towns and
+players, and mining; the refill config `economy.money.legacyPurseIncome` stays (default false) so the soak can compare the
+two.
 
 ### 4.4 The price level
 
@@ -1190,3 +1191,47 @@ Tests: `EmeraldCountryTest` (4: the worked example; richness 0.333 for 3 of 9 co
 mine, booked as created, `mining` off; a changed set resamples). GameTest `EconomyGameTests.emeraldCountryIsReadWithoutLoadingChunks`
 (batch `colonynations_economy`): the ten vanilla biomes are in the set, plains and desert are not, the ore scan alone
 finds all ten and not plains, and richness far away is in 0..1 without loading the chunk (the 81 lookups' time is logged).
+
+### 20.12 Phase 4b part 2 (the purse refill off, attrition, jizya and the metics' tax from purses)
+
+Code: `EconomySettings` fields `legacyPurseIncome` (default false) and `attrition` (0.002) with `purseRefill()`,
+`Market.purse` (the refill runs only when `purseRefill()`), `MoneyLedger.attrition`, `EconomyDay.dawn` (attrition after the
+accruals), `Taxes.townLine`, `Sultanate.day` and `Institutions` (one call each), config `economy.money.legacyPurseIncome`
+and `economy.money.attrition` (0 to 0.1).
+
+- **The refill is off by default** (4.3, D-E34). With the economy on, an AI town's purse no longer refills itself
+  (`1 + 0.25 x population` a day up to the cap). Its money now comes from trade with other towns and players, coin wages,
+  mining, the Mint and tax flows. A town still opens with half its cap the first time its purse is read (booked
+  `town_income`, the only `town_income` left). `economy.money.legacyPurseIncome = true` brings the refill back; with the
+  economy off it runs as before.
+- **Attrition** (4.1, 4.2). Each dawn, after the accruals are booked, every AI town purse (not a player's, not a ruin)
+  and every household balance loses `economy.money.attrition` (0.002) of itself, rounded to cents, booked once as
+  `attrition` (destroyed money). A capital purse counts as its faction's funds, so its share is an `attrition` line out
+  of the faction's book. Rate 0 turns it off.
+- **Jizya and the metics' tax are tax lines** (11.1, D-E35). With the economy on, each town's purse pays its line to the
+  faction (`tax`, money moved, none created): the jizya is `payers x 0.15 x (1 + jizya mods)` per town (Sultanate,
+  formula unchanged), the metics' tax `0.002 x population` per simulated town (Polis). A purse pays what it holds, so a
+  poor town pays less; `GovState.jizyaToday` is what was paid. Player towns pay neither. With the economy off both are
+  credited to the treasury as before (created money).
+
+Soak (`FactionSoakTest.twoHundredDaysWithAndWithoutThePurseRefill`, 200 days, events on, 3 seeds, the refill on and off,
+mining on with 1 town in 4 given a richness between 0.25 and 1.0, a soak choice). Money supply on day 1 / 100 / 200:
+
+| Seed | Refill on | Refill off |
+|---|---|---|
+| 1 | 279.55 / 3,807.84 / 8,219.81 | 279.55 / 1,163.66 / 1,755.35 |
+| 2 | 259.52 / 2,802.71 / 6,398.29 | 259.52 / 979.90 / 1,569.88 |
+| 3 | 279.56 / 2,597.60 / 5,851.01 | 279.56 / 961.39 / 1,677.29 |
+
+With the refill on, the supply grew faster in days 101 to 200 than in days 1 to 100 in every seed (seed 1: +3,528 then
++4,412). With it off it grew +884 then +592 (seed 1), +720 then +590 (seed 2) and +682 then +716 (seed 3), so it is not
+yet flat; Phase 5's soak checks design 18.2's growth test. In both settings no faction was bankrupt on any day, wages paid
+were the same (seed 1: 919.37 of 919.78 due), and wars, treaties and the lowest Stability were the same for each seed.
+Treasuries on day 200 were 3,576 / 1,279 (seed 1), 2,606 / 1,187 and 1,956 / 1,184 (on / off); taxes collected fell with
+the smaller purses (seed 1: 3,635 to 1,388). Attrition took 1,156 (on) and 210 (off) in seed 1.
+
+Tests: `LedgerTest.attritionTakesItsShareOfPursesAndIsBookedAsDestroyed` (100 and 2 and a household of 50 at 0.002: 0.3
+taken, the small purse's 0.004 rounds to 0, booked destroyed, no drift; rate 0 takes nothing), `TaxesTest.theJizyaAndTheMeticsTaxAreTownLines`
+(jizya 0.9 from a capital and 0.2 from a town that owed 0.45 but held 0.2; metics 0.1; economy off credits the treasury
+and leaves purses alone), `MarketTest` (no refill by default; the refill pinned on still gives 41 and 64). `SultanateTest`
+runs with the economy off (the pre-06 jizya numbers).

@@ -187,7 +187,8 @@ public final class Market
         }
         if (day > s.purseDay)
         {
-            if (s.purse < cap)
+            // Emerald Economy Phase 4b part 2 (design 4.3): the refill can be switched off (economy.money.legacyPurseIncome)
+            if (s.purse < cap && com.aexm.colonynations.economy.EconomySettings.get().purseRefill())
             {
                 s.purse = Math.min(cap, s.purse + income(s) * (day - s.purseDay));
             }

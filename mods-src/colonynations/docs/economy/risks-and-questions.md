@@ -262,3 +262,20 @@ Listed in Historical Basis section 19, "UNVERIFIED left". None of them carries a
   only. The GameTest world is flat, so richness on a real server is only checked for range and for not loading chunks;
   in-game check for Scott: the log line at start lists the emerald biomes his pack has.
 
+## Added in Phase 4b part 2
+
+- **D-E34 The purse refill is off by default.** Design 4.3 planned it; the soak (design 20.12, 3 seeds, 200 days) showed
+  no faction bankrupt with the refill off and the money supply on day 200 between 3.5 and 4.7 times lower than with it
+  on, where it was still speeding up. `economy.money.legacyPurseIncome = true` restores it. The supply still grows
+  slowly with it off; Phase 5's soak checks whether it levels.
+- **D-E35 With the economy off, jizya and the metics' tax keep the old rule.** Design 11.1 makes them tax lines paid by
+  town purses. Built that way when the economy is on; when it is off (`economy.enabled = false`) the treasury is credited
+  the same amounts as before 06, so turning the module off changes nothing for the Sultanate and the Polis.
+- **R-E35 An AI town can run out of money to buy with.** Without the refill, a town that players keep selling to spends
+  its purse and stops buying until trade, wages, mining or the Mint bring money back. In-game check for Scott: after a
+  few days of selling to one AI town, does it still buy, and how long does it take to recover? The refill can be turned
+  back on in the config.
+- **R-E36 A poor Sultanate town pays less jizya than its formula.** A purse pays only what it holds, so the jizya the
+  Government page shows (`jizyaToday`) can be below the formula's sum. Not a bug, but the Sultanate's income now depends
+  on its towns' money.
+
