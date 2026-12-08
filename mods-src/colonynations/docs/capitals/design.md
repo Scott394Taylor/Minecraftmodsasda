@@ -1968,3 +1968,19 @@ Northfolk, Stonehold, Sunreach, Jadecourt), which also picks its style packs; th
   look, the leader's sex matches its name when the town has an adult of that sex, and a loaded leader wears the look.
 - In game for Scott: an AI capital's leader (Faction panel name) wears its culture's colours and its government's dress;
   a Jarldom leader in blue with a red cloak, a Pharaonic one in a striped headcloth, and so on.
+
+### 15.28 A faction merged into another (0.141.0-capitals13, 2026-12-08)
+
+Spec 10's confederation (Faction Settlement Overhaul, part 3c) lets a small AI faction merge for good into a larger one
+of the same culture: its settlements move with `Factions.moveSettlement` and `Factions.checkCapitals` ends it. Read
+alone, its old capital now held by another AI faction looks captured (`Capitals.lossOf`), which would write a loss,
+post `CapitalLostEvent` and send news of a captured capital. So:
+- `Capitals.merged(state, n, into, day)` (pure, called by the merger before the settlements move) adds the cause
+  `merged` ("its faction merged into another"; `by` = the larger faction) to the record. `merged` is not a loss: no
+  shock, no event, no news (`CapitalService.ended` returns on `Capitals.wasMerged`), D-C93.
+- `CapitalLeaderKeeper` now also visits ended AI factions: a leader citizen still on record gets its own name back and
+  leaves the leader seat when its colony is loaded (the same `release` as a capital move, D-C88). This also covers a
+  faction ended by losing its last town, which kept the renamed leader before.
+- Unchanged: capital huts in the old capital stay standing (AI huts have no effects, R-C51); core buildings there follow
+  design 7.7 (used by the new owner if its government unlocks them, otherwise disabled).
+- Tests: `CapitalsTest#aMergerIsNotACapture` (pure).
