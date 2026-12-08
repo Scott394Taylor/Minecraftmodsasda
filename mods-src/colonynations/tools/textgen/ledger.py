@@ -64,6 +64,9 @@ LANG = {
     "colonynations.ledger.today.known": "Factions you know: %1$s",
     "colonynations.ledger.today.later": "Decisions, alerts and trackers join this page in later Ledger phases.",
     "colonynations.ledger.realm.no_faction": "You belong to no faction yet. Found a colony to start one.",
+    "colonynations.ledger.townhall.no_colony": "These pages speak through a Town Hall: they need a colony of your faction where you are an Officer or the owner.",
+    "colonynations.ledger.war.row": "War with %1$s (%2$s), day %3$s, score %4$s",
+    "colonynations.ledger.war.room": "Declare war, offer peace or answer an ultimatum on the other faction's Talks page in Diplomacy (the War Room).",
     "colonynations.ledger.on": "on",
     "colonynations.ledger.off_word": "off",
 }

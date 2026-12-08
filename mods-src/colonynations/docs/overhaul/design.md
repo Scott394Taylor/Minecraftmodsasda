@@ -274,7 +274,7 @@ main thread".
 - **Not in part 2:** the founding guard "region already settled" moved to Phase 2, where D-V17 changes the same call
   sites (roadmap row 2). Names on Xaero's map need a fourth Mixin (Q-V6, not asked).
 
-### 1.6 As built (Phase 2 part 1, 0.109.0-overhaul3): where a new settlement may stand
+### 1.6 As built (Phase 2 part 1, 0.110.0-overhaul3): where a new settlement may stand
 
 The founding rules of 1.2 (D-V17, one settlement per region). Code: pure `overhaul/region/RegionRules` (the verdict for
 one spot) and `RegionStore.neighbours` (regions that share a parcel edge in the cells generated so far, cached until

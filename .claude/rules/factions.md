@@ -1651,6 +1651,13 @@ paths:
   kept; tab buttons -> links, other buttons -> server actions) (D-L19). GameTest `LedgerPagesGameTests` (batch
   `colonynations_ledger`): server filtering after the codec, deep links, pin, trim, watch. R-L18 (rebuild cost).
   Spec 10's audit answers folded into single-player-audit section 6.
+- Realm Ledger Phase 3a part 1 (0.109.0-ledger3a, provisional): ledger design section 12. `ledger/pages/TownHallPages`
+  (module "townhall"): Government pages = the Town Hall Government bookmark through `DiplomacyService.view(player,
+  colonyId, dim, "gov:<page>[:<entity>]")` on the faction's capital colony if the player manages it, else the first managed
+  colony (D-L22); bookmark page buttons -> links (`linkFor`), other "gov:" buttons -> actions, non-"gov:" actions ignored.
+  Also war/captives, settlements/outposts, economy/treasury, economy/markets. War cover = `Wars.wars` with enemy named only
+  via `FactionDirectory.mayView`; Settlements cover = panel Settlements tab. Part 2 (D-L23): hut window/Locate building,
+  capital + Core Buildings pages, SP-12 controls. GameTest `LedgerTownHallGameTests` (X 720000).
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
@@ -1688,7 +1695,7 @@ paths:
   D-V22, D-V23, R-V17 (Xaero edges on a transparent centre `UNVERIFIED`), R-V18, R-V19 (needs Territory on for names
   and owners). `RegionLayerTest` (7); `RegionGameTests` checks the layer the server would send. The founding guard
   "region already settled" moved to Phase 2 with D-V17.
-- Spec 10 Phase 2 part 1 (0.109.0-overhaul3; overhaul design 1.6): where a new settlement may stand.
+- Spec 10 Phase 2 part 1 (0.110.0-overhaul3; overhaul design 1.6): where a new settlement may stand.
   Pure `overhaul/region/RegionRules` (verdict UNKNOWN / NO_REGION = caller's old rule; SETTLED; FIRST; ADJACENT;
   OUTPOST; NOT_ADJACENT) and `RegionStore.neighbours`; `RegionService` sets `RegionRules.stores` while `overhaul.regions`
   is on. One branch each in `Founding.joinable`, `ExpansionBorderGuard.refusal` (any real player refused in a settled

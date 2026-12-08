@@ -35,6 +35,8 @@ public final class LedgerModule
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, LedgerPages::onStopped);
         // Version 1 of the page registry (LedgerApi): the book's own Today, Realm and Diplomacy pages.
         FactionPages.register();
+        // Phase 3a: Government (the Town Hall's Government bookmark), War and Settlements.
+        com.aexm.colonynations.ledger.pages.TownHallPages.register();
         if (FMLEnvironment.dist.isClient())
         {
             container.registerConfig(ModConfig.Type.CLIENT, LedgerClientConfig.SPEC, LedgerClientConfig.FILE);
