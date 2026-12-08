@@ -46,7 +46,7 @@ All answered on 2026-12-05.
   benchmark) instead of the builder's consumption rate, which MineColonies does not expose.
 - **D7** Preemption means "next after the current task": MineColonies' courier cannot be interrupted mid-task
   without patching its AI. Nothing is dropped or returned.
-- **D10** Cycle counts are done by the server once per colony day for the whole Warehouse, not by a walking
+- **D10** Cycle counts are done by the server once per day (by the sun since 0.6.2, D34) for the whole Warehouse, not by a walking
   Stocker one zone per day: MineColonies has no Stocker job and Colony Freight adds no courier AI (Q8).
 - **D11** Zones and ABC slotting give advice instead of moving items: MineColonies chooses the rack at put-away
   and Colony Freight cannot create its own courier task types (consolidation, re-slot) without patching it.
@@ -102,3 +102,19 @@ All answered on 2026-12-05.
 - **D33** The 1 ms tick budget is held per step, not per instruction: since 0.6.1 a Dispatcher pass is spread over
   ticks in steps (docs/06), but a step always runs once started, so 1-6% of busy ticks in the benchmark still pass
   1 ms (99th percentile about 1.2 ms), and a few single steps per run took 5-15 ms (cause not confirmed).
+- **D34** Days follow the sun (since 0.6.2; single-player audit SP-3, Scott's answer to Q-L1 on 2026-12-08: "a slept
+  night is a day"). `dispatch/FreightClock` turns the overworld's time of day into one day count: a slept night or
+  `/time add` starts the next day at once, the days stand still while `doDaylightCycle` is false, and `/time set`
+  backwards is ignored (the same rules as Colony Nations' days). Per-day KPIs, 7-day trends, the daily cycle count,
+  ledger retention, ABC and dead-stock windows, district demand per day and a Depot's lead days count these days.
+  Durations stay in game ticks (lead time, wait, aging, ETA, intervals), so a slept night never makes a task look
+  late. The pickup "due" check keeps MineColonies' own colony day, because MineColonies sets a pickup's day from it.
+  After the update the KPI history from older builds may start over once (its days were counted from game time).
+- **D35** Spec wording proposals from the single-player audit (CR-LOG-1 to 4, Ledger `audit-specs-evidence.md`
+  section 4.4) are Scott's to accept; the build already behaves as proposed, except where Q-L1 changed CR-LOG-2.
+  CR-LOG-1: the 1 ms budget is per server tick on a mid-range PC running client and integrated server together
+  (0.6.1 splits a colony's pass across ticks, SP-7). CR-LOG-2 as built after Q-L1: wait time, lead time, ETA and
+  solver intervals count game ticks (pausing freezes them); per-day KPIs, 7-day trends and the dead-stock window
+  count days by the sun (D34). CR-LOG-3: the scoring weights live in the server config today; they move to the Realm
+  Ledger's world settings when that page exists (spec 09). CR-LOG-4: edits are checked on the integrated server
+  against MineColonies' colony permissions, which with one player means the colony owner.

@@ -5,10 +5,12 @@ import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.core.FreightActions;
 import com.aexm.colonyfreight.core.FreightState;
 import com.aexm.colonyfreight.data.ColonyFreightData;
+import com.aexm.colonyfreight.dispatch.FreightClock;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.GameRules;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -229,5 +231,68 @@ public final class FreightGameTests
                 throw new GameTestAssertException(outcome[0]);
             }
         });
+    }
+
+    /**
+     * Single-player audit SP-3 (Scott, Q-L1: a slept night is a day): Colony Freight's day follows the sun. A jump to
+     * the next morning (what sleeping does) starts a new day at once; with the daylight cycle off the day stands still;
+     * {@code /time set} backwards never takes the day back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "colonyfreight_clock")
+    public static void sunDays(final GameTestHelper helper)
+    {
+        if (benchMode() != null)
+        {
+            helper.succeed();
+            return;
+        }
+        final ServerLevel level = helper.getLevel().getServer().overworld();
+        final GameRules.BooleanValue daylight = level.getGameRules().getRule(GameRules.RULE_DAYLIGHT);
+        final boolean wasDaylight = daylight.get();
+        daylight.set(true, level.getServer());
+        final long[] mark = new long[3];
+        final String[] outcome = {null};
+        helper.startSequence()
+            .thenIdle(5)
+            .thenExecute(() -> {
+                mark[0] = FreightClock.current().day(level.getGameTime());
+                // sleeping: the time of day jumps to the next morning in one tick
+                level.setDayTime((level.getDayTime() / 24000L + 1) * 24000L);
+            })
+            .thenIdle(3)
+            .thenExecute(() -> {
+                final long day = FreightClock.current().day(level.getGameTime());
+                if (day != mark[0] + 1)
+                {
+                    outcome[0] = "after a slept night the day is " + day + ", expected " + (mark[0] + 1);
+                }
+                daylight.set(false, level.getServer());
+                mark[1] = FreightClock.current().sun(level.getGameTime());
+            })
+            .thenIdle(40)
+            .thenExecute(() -> {
+                final long sun = FreightClock.current().sun(level.getGameTime());
+                if (outcome[0] == null && sun != mark[1])
+                {
+                    outcome[0] = "with the daylight cycle off the sun clock moved from " + mark[1] + " to " + sun;
+                }
+                daylight.set(true, level.getServer());
+                mark[2] = FreightClock.current().day(level.getGameTime());
+                level.setDayTime(1000L); // /time set 1000
+            })
+            .thenIdle(3)
+            .thenExecute(() -> {
+                daylight.set(wasDaylight, level.getServer());
+                final long day = FreightClock.current().day(level.getGameTime());
+                if (outcome[0] == null && day < mark[2])
+                {
+                    outcome[0] = "/time set backwards took the day back from " + mark[2] + " to " + day;
+                }
+                if (outcome[0] != null)
+                {
+                    throw new GameTestAssertException(outcome[0]);
+                }
+            })
+            .thenSucceed();
     }
 }

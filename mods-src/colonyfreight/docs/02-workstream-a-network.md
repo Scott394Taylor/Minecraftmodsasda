@@ -177,7 +177,7 @@ a Warehouse rack, `MOVE` otherwise; plus `COUNT` adjustments. Ring buffer per co
 and `ledgerMaxDays` (7), saved with the world. Pickups carry no item list in MineColonies, so they are not
 logged; what they bring shows up in the count as "arrived" (D12). `/colonyfreight ledger [n]` lists entries.
 
-Cycle count (D10): once per colony day the server reads every Warehouse rack (no Stocker walks, so it needs all
+Cycle count (D10): once per day (days follow the sun, D34) the server reads every Warehouse rack (no Stocker walks, so it needs all
 racks loaded; otherwise it waits for the next stock read). Stock = rack contents + items couriers are carrying out
 of the Warehouse right now (their ongoing deliveries), so a trip in progress never looks like a loss.
 

@@ -8,7 +8,8 @@ import java.util.TreeMap;
 
 /**
  * Phase 6: per-day counters for the KPI panel (docs/04 "KPI panel"), kept for today and the {@link #DAYS} - 1 days
- * before it. A "day" is {@code gameTime / 24000} (one Minecraft day). Lead times come from {@link KpiWindow}; this
+ * before it. A "day" is a day by the sun ({@link FreightClock}: a slept night counts as a day, single-player audit
+ * SP-3). Lead times come from {@link KpiWindow}; this
  * class holds what the task board alone cannot know:
  * <ul>
  *     <li>courier utilization: ticks couriers were awake, and ticks of those with work queued;</li>
@@ -42,7 +43,7 @@ public final class KpiDays
 
     public static long dayOf(final long tick)
     {
-        return Math.floorDiv(tick, TICKS_PER_DAY);
+        return FreightClock.current().day(tick);
     }
 
     /** The counters of the day {@code tick} falls in, created if needed; days older than the window are dropped. */

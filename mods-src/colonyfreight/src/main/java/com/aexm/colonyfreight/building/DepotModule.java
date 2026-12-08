@@ -7,6 +7,7 @@ import com.aexm.colonyfreight.core.DistrictService;
 import com.aexm.colonyfreight.core.FreightState;
 import com.aexm.colonyfreight.core.StockService;
 import com.aexm.colonyfreight.data.ColonyFreightData;
+import com.aexm.colonyfreight.dispatch.FreightClock;
 import com.aexm.colonyfreight.network.DemandStats;
 import com.aexm.colonyfreight.network.ForwardStockPlanner;
 import com.aexm.colonyfreight.network.Replenishment;
@@ -290,7 +291,7 @@ public class DepotModule extends AbstractBuildingModule implements IPersistentMo
                 gone.add(e.getKey());
                 if (finishedOk(colony, e.getKey()))
                 {
-                    final double days = (now - e.getValue()) / (double) DemandStats.TICKS_PER_DAY;
+                    final double days = FreightClock.current().daysBetween(e.getValue(), now);
                     leadDays = leadDays < 0 ? days : 0.7 * leadDays + 0.3 * days;
                 }
             }

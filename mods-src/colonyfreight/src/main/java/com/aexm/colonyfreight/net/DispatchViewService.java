@@ -4,20 +4,21 @@ import com.aexm.colonyfreight.building.BuildingDepot;
 import com.aexm.colonyfreight.building.DepotModule;
 import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.core.DepotService;
-import com.aexm.colonyfreight.core.DockService;
-import com.aexm.colonyfreight.network.DistrictPlanner;
-import com.aexm.colonyfreight.network.Replenishment;
 import com.aexm.colonyfreight.core.DispatchService;
+import com.aexm.colonyfreight.core.DockService;
 import com.aexm.colonyfreight.core.FreightActions;
 import com.aexm.colonyfreight.core.FreightState;
 import com.aexm.colonyfreight.core.FreightText;
 import com.aexm.colonyfreight.courier.Specialization;
 import com.aexm.colonyfreight.data.ColonyFreightData;
 import com.aexm.colonyfreight.dispatch.DispatcherProfile;
+import com.aexm.colonyfreight.dispatch.FreightClock;
 import com.aexm.colonyfreight.dispatch.KpiDays;
 import com.aexm.colonyfreight.dispatch.KpiWindow;
 import com.aexm.colonyfreight.dispatch.PriorityClass;
 import com.aexm.colonyfreight.dispatch.TaskBoard;
+import com.aexm.colonyfreight.network.DistrictPlanner;
+import com.aexm.colonyfreight.network.Replenishment;
 import com.aexm.colonyfreight.storage.StockAdvice;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
@@ -49,8 +50,6 @@ import java.util.Map;
  */
 public final class DispatchViewService
 {
-    private static final long TICKS_PER_DAY = 24000L;
-
     private DispatchViewService()
     {
     }
@@ -168,7 +167,7 @@ public final class DispatchViewService
 
         final long now = colony.getWorld().getGameTime();
         final Map<PriorityClass, Integer> backlog = data.board.backlogByClass();
-        final KpiWindow.Summary day = data.board.kpis().summary(now, TICKS_PER_DAY, null);
+        final KpiWindow.Summary day = data.board.kpis().summary(now, FreightClock.current().span(now, 1), null);
         final Component summary = Component.translatable("colonyfreight.gui.summary",
             backlog.get(PriorityClass.CRITICAL), backlog.get(PriorityClass.HIGH), backlog.get(PriorityClass.NORMAL), backlog.get(PriorityClass.LOW),
             day.completed(), FreightText.seconds(day.meanLeadTicks()), FreightText.seconds(day.p90LeadTicks()));

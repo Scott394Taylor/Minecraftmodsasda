@@ -71,7 +71,7 @@ The Dispatch tab now has eight pages in two rows:
 | Zones | Racks with a zone (x clears it) and the ABC speed class of every item the stock read saw. Zones are still set by looking at a rack (`/colonyfreight zone`) |
 | Map | Network Map: player district boxes, huts as dots in their district colour, the Warehouse (black), Depots (blue), Freight Docks (brown), and the 40 busiest delivery routes of the last 7 days from the ledger (red, 1-3 px by traffic) |
 
-KPI definitions (`dispatch/KpiReport`, `dispatch/KpiDays`; a day = 24000 game ticks):
+KPI definitions (`dispatch/KpiReport`, `dispatch/KpiDays`; days follow the sun, so a slept night starts a new day, D34):
 
 | KPI | Definition |
 | --- | --- |

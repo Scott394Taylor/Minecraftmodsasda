@@ -3,9 +3,12 @@ package com.aexm.colonyfreight.core;
 import com.aexm.colonyfreight.ColonyFreight;
 import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.data.ColonyFreightData;
+import com.aexm.colonyfreight.data.FreightSavedData;
 import com.aexm.colonyfreight.dispatch.DispatcherProfile;
+import com.aexm.colonyfreight.dispatch.FreightClock;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
+import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayDeque;
@@ -46,6 +49,7 @@ public final class FreightScheduler
     {
         QUEUE.clear();
         PASSES.clear();
+        FreightClock.use(null);
     }
 
     /** {total nanos, ticks, max nanos, ticks over budget} spent by Colony Freight on the server thread since the last reset. */
@@ -84,11 +88,23 @@ public final class FreightScheduler
 
     private static void tick(final ServerTickEvent.Post event)
     {
-        if (!FreightConfig.loaded() || !FreightConfig.ENABLED.get())
+        if (!FreightConfig.loaded())
         {
             return;
         }
-        final long now = event.getServer().overworld().getGameTime();
+        // SP-3: Colony Freight's days follow the sun; read the overworld clock every tick, even while switched off
+        final ServerLevel overworld = event.getServer().overworld();
+        final long now = overworld.getGameTime();
+        final FreightSavedData saved = FreightSavedData.get(event.getServer());
+        FreightClock.use(saved.clock());
+        if (saved.clock().observe(now, overworld.getDayTime()))
+        {
+            saved.setDirty();
+        }
+        if (!FreightConfig.ENABLED.get())
+        {
+            return;
+        }
         final long budgetNanos = FreightConfig.TICK_BUDGET_MICROS.get() * 1000L;
         final long start = System.nanoTime();
         if (QUEUE.isEmpty())

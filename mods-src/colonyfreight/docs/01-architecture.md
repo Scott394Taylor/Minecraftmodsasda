@@ -83,7 +83,8 @@ Dispatcher citizen id, player priority rules (hut/item/building), board records 
 reason) so aging survives restarts, KPI samples, and (Phase 4) player district boxes and automatic district
 centres. Each Depot's own settings (stock rules, excluded items, auto on/off, measured lead time) are saved in
 the Depot building by MineColonies, through its module (`DepotModule#serializeNBT`). `FreightSavedData.migrate` upgrades step by step; unknown or
-broken colony entries are reset with a log line, never crash the load.
+broken colony entries are reset with a log line, never crash the load. Since 0.6.2 the file also holds `clock`, the
+sun clock all days are counted on (`dispatch/FreightClock`, D34); an older save starts a new one, older builds ignore it.
 
 ## 6. Public API roadmap
 

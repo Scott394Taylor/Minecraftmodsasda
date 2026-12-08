@@ -3,6 +3,7 @@ package com.aexm.colonyfreight.core;
 import com.aexm.colonyfreight.building.BuildingDepot;
 import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.data.ColonyFreightData;
+import com.aexm.colonyfreight.dispatch.FreightClock;
 import com.aexm.colonyfreight.network.Box;
 import com.aexm.colonyfreight.network.DemandStats;
 import com.aexm.colonyfreight.network.DistrictPlanner;
@@ -109,7 +110,8 @@ public final class DistrictService
     {
         final Set<Long> skip = stockBuildings(colony);
         final Map<String, List<DemandStats.Sample>> samples = new HashMap<>();
-        final long since = now - days * DemandStats.TICKS_PER_DAY;
+        final FreightClock clock = FreightClock.current();
+        final long since = clock.cutoff(now, days);
         for (final Ledger.Entry e : data.ledger.entries())
         {
             if (e.tick() < since || skip.contains(e.to()) || e.kind() == Ledger.Kind.COUNT || e.kind() == Ledger.Kind.IN)
@@ -121,10 +123,10 @@ public final class DistrictService
             {
                 continue;
             }
-            samples.computeIfAbsent(e.item(), k -> new ArrayList<>()).add(new DemandStats.Sample(e.tick(), e.qty()));
+            samples.computeIfAbsent(e.item(), k -> new ArrayList<>()).add(new DemandStats.Sample(clock.sun(e.tick()), e.qty()));
         }
         final Map<String, DemandStats.Demand> out = new HashMap<>();
-        samples.forEach((item, list) -> out.put(item, DemandStats.of(list, now, data.ledgerStartTick, days)));
+        samples.forEach((item, list) -> out.put(item, DemandStats.of(list, clock.sun(now), data.ledgerStartTick < 0 ? -1 : clock.sun(data.ledgerStartTick), days)));
         return out;
     }
 

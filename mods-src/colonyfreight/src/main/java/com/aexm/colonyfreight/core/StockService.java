@@ -6,6 +6,7 @@ import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.courier.CourierQueues;
 import com.aexm.colonyfreight.data.ColonyFreightData;
 import com.aexm.colonyfreight.data.ZoneCategoriesLoader;
+import com.aexm.colonyfreight.dispatch.FreightClock;
 import com.aexm.colonyfreight.integration.Companions;
 import com.aexm.colonyfreight.storage.Ledger;
 import com.aexm.colonyfreight.storage.PlannedDemand;
@@ -41,7 +42,6 @@ import java.util.Set;
  */
 public final class StockService
 {
-    private static final long TICKS_PER_DAY = 24000L;
 
     /** Rack contents of every Warehouse of a colony, plus what couriers are carrying out of them. */
     public record Snapshot(List<StockAdvice.RackView> racks, Map<String, Integer> totals, Map<String, Integer> carried, boolean allLoaded)
@@ -84,23 +84,26 @@ public final class StockService
             FreightState.markDirty();
         }
         data.ledger.setCapacity(FreightConfig.LEDGER_MAX_ENTRIES.get());
-        data.ledger.prune(now, FreightConfig.LEDGER_MAX_DAYS.get() * TICKS_PER_DAY);
+        final FreightClock clock = FreightClock.current();
+        data.ledger.prune(now, clock.span(now, FreightConfig.LEDGER_MAX_DAYS.get()));
 
         final Snapshot snap = snapshot(colony, data);
-        final long abcWindow = FreightConfig.ABC_WINDOW_DAYS.get() * TICKS_PER_DAY;
-        final long deadWindow = Math.min(FreightConfig.DEAD_STOCK_DAYS.get(), FreightConfig.LEDGER_MAX_DAYS.get()) * TICKS_PER_DAY;
-        final boolean deadReady = now - data.ledgerStartTick >= deadWindow;
+        final long abcWindow = clock.span(now, FreightConfig.ABC_WINDOW_DAYS.get());
+        final int deadDays = Math.min(FreightConfig.DEAD_STOCK_DAYS.get(), FreightConfig.LEDGER_MAX_DAYS.get());
+        final long deadWindow = clock.span(now, deadDays);
+        final boolean deadReady = clock.daysBetween(data.ledgerStartTick, now) >= deadDays;
         // Phase 5: a companion's planned demand (trade contracts) counts as picks, so contract items rank as movers
         // and are never called dead stock.
         final Map<String, Integer> planned = Companions.plannedDemand(colony);
         data.stockReport = StockAdvice.build(snap.racks(), ZoneCategoriesLoader::zoneFor,
             PlannedDemand.withPlanned(data.ledger.picksSince(now - abcWindow), planned, FreightConfig.ABC_WINDOW_DAYS.get(), PlannedDemand.ITEMS_PER_PICK),
-            PlannedDemand.withPlanned(data.ledger.picksSince(now - deadWindow), planned, (double) deadWindow / TICKS_PER_DAY, PlannedDemand.ITEMS_PER_PICK),
+            PlannedDemand.withPlanned(data.ledger.picksSince(now - deadWindow), planned, deadDays, PlannedDemand.ITEMS_PER_PICK),
             new StockAdvice.Settings(FreightConfig.OVERFLOW_FILL.get(), deadReady, 30));
         // Phase 6 KPI: Warehouse fill, the last read of the day counts.
         data.kpiDays.setFill(now, data.stockReport.usedSlots(), data.stockReport.totalSlots());
 
-        final int day = colony.getDay();
+        // SP-3: the daily count follows the sun (was MineColonies' colony day, which skips days the colony sat inactive)
+        final int day = (int) clock.day(now);
         if (FreightConfig.DAILY_COUNT.get() && day != data.lastCountDay && snap.allLoaded())
         {
             count(colony, data, snap, now, day);

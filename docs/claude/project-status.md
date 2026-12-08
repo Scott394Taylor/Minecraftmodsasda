@@ -10,7 +10,8 @@ Per-addon detail (next phases, open questions): `handoff.md`.
 |---|---|---|---|
 | #6 | `chore/repo-scaffold` | Charter repo layout: `pack/` snapshot of configs, issue and PR templates, `checks.yml` (JSON/TOML parse, no JARs/logs/saves/secrets), `docs/` (CHANGELOG, CONTRIBUTING, CREDITS, DECISIONS, KNOWN_ISSUES), `.gitignore` | Open since 2026-12-02. It has no check runs at all: they never started during that day's GitHub Actions outage. Its `build-mods` job only builds folders that have a `gradlew`, and no addon has one. Closes #4. |
 | #8 | `claude/project-thread-wubf2u` | Colony Trade 0.1.0 | Open. Scott tested trading in game: OK. |
-| #100 | `claude/project-thread-7dtlq4` | Colony Freight 0.6.1-tickbudget: a Dispatcher pass spread over ticks within the 1 ms budget | Open, ready for review |
+| #100 | `claude/project-thread-7dtlq4` | Colony Freight 0.6.1-tickbudget: a Dispatcher pass spread over ticks within the 1 ms budget | Open, ready for review, CI green; installed in MineColonies Addons Test |
+| #163 | `claude/colonyfreight-phase6b` | Colony Freight 0.6.2-sundays: days follow the sun (audit SP-3), stacked on #100 | Open, CI green (7 of 7 GameTests) |
 
 Merged (all by Scott): #9 Colony Minds Phase 0; #10, #20 Colony Relations Phases 0 to 4; #11, #19 Colony Nations
 Phases 0 to 6 and 6.1; #23 Government v2 Phase 0 and 1 (Factions 01); #26 the issue #24 fix and #27 Factions 02 Phase 1
@@ -91,7 +92,7 @@ them. Ask Scott whether to close or update them.
 | colonyminds | 0.0.1-design | 2026-12-05 | run 47508542570 (be9a265) | No: `main` adds the switch-off when Colony Relations is loaded | No |
 | colonyrelations | 0.4.0-phase4 | 2026-12-05 | run 47614313586 (6b19fe3) | No: `main` is 0.5.0-unfree (0.4.1 keys: Talk on mouse 4, Journal on Shift+Left Alt; 0.5.0 romance veto for Colony Nations captives) | Not on 0.4.0 |
 | colonynations | 0.36.0-power4 | 2026-12-07 ~01:47 UTC (backup `colonynations-update-20261206-1840`: full `saves\TEST`, the 0.6.1 jar, the instance's `config\colonynations-server.toml` and its .bak files) | `main` CI run 47730345096 (jar 1,593,690 bytes, SHA-256 EAB7379903657BC782A615D8B17C1475DBD509BC58A374FFC4E59038DAC1B40C) | No: `main` has 0.74.0-outposts3c2 (merge 6316c5a); open PR #95 brings 0.79.0-outposts4 (CI pending (GitHub Actions was blocked by a billing problem from 2026-12-07 ~17:35 UTC until the repository went public at ~18:03 UTC). The first load converts TEST to save schema 2 (one-way). Server config: the instance's `config\colonynations-server.toml`, not `saves\TEST\serverconfig` | No |
-| colonyfreight | 0.6.0-phase6 | 2026-12-05 | run 47585802392 (59318bb) | No: `main` has the Dispatcher fix (PR #18) | No |
+| colonyfreight | 0.6.0-phase6 in AExM; 0.6.1-tickbudget in MineColonies Addons Test | AExM 2026-12-05; Addons Test 2026-12-08 14:17 Denver (backup `colonyfreight-install-20261208-1417`) | run 47585802392 (59318bb); run 47892892716 (PR #100, 2dfd1eb) | Addons Test: ahead of `main` (PR #100) | No |
 
 ## Waiting on Scott
 
@@ -102,8 +103,8 @@ them. Ask Scott whether to close or update them.
 - Backups: the charter says keep the last 5; the backups folder had 23 entries at the last count and none were
   pruned, because pruning was raised with Scott and not answered. Don't delete backups without his OK.
 - Whether to install a fresh Colony Minds build (Colony Nations 0.36.0-power4 was installed 2026-12-07).
-- Colony Freight: PR #18 (the Dispatcher fix) is merged but not installed, so don't seat a Dispatcher on the installed
-  build; whether to accept the missed 30% target.
+- Colony Freight: review or merge #100 (installed in MineColonies Addons Test) and #163; whether to accept the missed
+  30% target.
 - The open questions per addon in `handoff.md` (Nations Q1-Q18, Government D-G1 to D-G9, Relations Q12-Q18,
   Minds Q1-Q10, including Q10's "design only until you say go").
 - Balance of Power (PR #58, power `risks-and-questions.md`, D-P40): Scott answered the runaway-leader question on

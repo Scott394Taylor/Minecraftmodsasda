@@ -4,21 +4,19 @@ import com.aexm.colonyfreight.config.FreightConfig;
 import com.aexm.colonyfreight.core.DispatchService;
 import com.aexm.colonyfreight.core.FreightActions;
 import com.aexm.colonyfreight.core.FreightState;
-import com.aexm.colonyfreight.net.FreightViews;
 import com.aexm.colonyfreight.core.FreightText;
 import com.aexm.colonyfreight.core.StockService;
-import com.aexm.colonyfreight.storage.Ledger;
-import com.aexm.colonyfreight.storage.StockAdvice;
-import com.aexm.colonyfreight.storage.Zone;
-import com.minecolonies.api.tileentities.AbstractTileEntityRack;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
-import com.aexm.colonyfreight.data.ColonyFreightData;
 import com.aexm.colonyfreight.courier.Specialization;
+import com.aexm.colonyfreight.data.ColonyFreightData;
 import com.aexm.colonyfreight.dispatch.DispatcherProfile;
+import com.aexm.colonyfreight.dispatch.FreightClock;
 import com.aexm.colonyfreight.dispatch.KpiWindow;
 import com.aexm.colonyfreight.dispatch.PriorityClass;
 import com.aexm.colonyfreight.dispatch.TaskBoard;
+import com.aexm.colonyfreight.net.FreightViews;
+import com.aexm.colonyfreight.storage.Ledger;
+import com.aexm.colonyfreight.storage.StockAdvice;
+import com.aexm.colonyfreight.storage.Zone;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
@@ -26,6 +24,7 @@ import com.minecolonies.api.colony.buildings.IBuilding;
 import com.minecolonies.api.colony.buildings.workerbuildings.IWareHouse;
 import com.minecolonies.api.colony.permissions.Action;
 import com.minecolonies.api.entity.citizen.Skill;
+import com.minecolonies.api.tileentities.AbstractTileEntityRack;
 import com.minecolonies.core.colony.buildings.modules.CourierAssignmentModule;
 import com.minecolonies.core.colony.jobs.JobDeliveryman;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -39,6 +38,8 @@ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 import java.util.ArrayList;
@@ -55,8 +56,6 @@ import java.util.function.BiFunction;
  */
 public final class FreightCommands
 {
-    private static final long TICKS_PER_DAY = 24000L;
-
     private FreightCommands()
     {
     }
@@ -165,8 +164,8 @@ public final class FreightCommands
             backlog.get(PriorityClass.CRITICAL), backlog.get(PriorityClass.HIGH), backlog.get(PriorityClass.NORMAL), backlog.get(PriorityClass.LOW)), false);
 
         final long now = colony.getWorld().getGameTime();
-        final KpiWindow.Summary day = data.board.kpis().summary(now, TICKS_PER_DAY, null);
-        final KpiWindow.Summary week = data.board.kpis().summary(now, 7 * TICKS_PER_DAY, null);
+        final KpiWindow.Summary day = data.board.kpis().summary(now, FreightClock.current().span(now, 1), null);
+        final KpiWindow.Summary week = data.board.kpis().summary(now, FreightClock.current().span(now, 7), null);
         src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.kpi_day", day.completed(), day.failed(),
             FreightText.seconds(day.meanLeadTicks()), FreightText.seconds(day.p90LeadTicks())), false);
         src.sendSuccess(() -> Component.translatable("colonyfreight.command.status.kpi_week", week.completed(), week.failed(),
