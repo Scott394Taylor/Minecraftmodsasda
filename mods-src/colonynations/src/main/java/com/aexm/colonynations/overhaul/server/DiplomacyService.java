@@ -53,6 +53,8 @@ public final class DiplomacyService
     public static volatile com.aexm.colonynations.overhaul.diplomacy.Crises.Settings testCrises;
     /** GameTest hook: siege settings instead of the config (null in play). Read here because war runs every tick. */
     public static volatile com.aexm.colonynations.overhaul.siege.SiegeCamps.Settings testSieges;
+    /** GameTest hook: capture-choice settings instead of the config (null in play). */
+    public static volatile com.aexm.colonynations.overhaul.capture.Captures.Settings testCapture;
     private static boolean wasOn;
     private static DiplomacyDay.Result last;
     private static int errors;
@@ -79,6 +81,7 @@ public final class DiplomacyService
         com.aexm.colonynations.overhaul.order.MinorEnvoys.settings = testEnvoys != null ? testEnvoys : OverhaulConfig.envoySettings();
         com.aexm.colonynations.overhaul.diplomacy.Crises.settings = testCrises != null ? testCrises : OverhaulConfig.crisisSettings();
         com.aexm.colonynations.overhaul.siege.SiegeCamps.settings = testSieges != null ? testSieges : OverhaulConfig.siegeSettings();
+        com.aexm.colonynations.overhaul.capture.Captures.settings = testCapture != null ? testCapture : OverhaulConfig.captureSettings();
         final WorldState state = svc.state();
         // Part 3d: absorbed towns become the player's once they have a colony, whatever the switches say now.
         settleAbsorbed(svc);
@@ -425,6 +428,8 @@ public final class DiplomacyService
         testEnvoys = null;
         testCrises = null;
         testSieges = null;
+        testCapture = null;
+        com.aexm.colonynations.overhaul.capture.Captures.settings = com.aexm.colonynations.overhaul.capture.Captures.Settings.off();
         com.aexm.colonynations.overhaul.siege.SiegeCamps.settings = com.aexm.colonynations.overhaul.siege.SiegeCamps.Settings.off();
         com.aexm.colonynations.overhaul.diplomacy.Crises.settings = com.aexm.colonynations.overhaul.diplomacy.Crises.Settings.off();
         com.aexm.colonynations.overhaul.order.MinorEnvoys.settings = com.aexm.colonynations.overhaul.order.MinorEnvoys.Settings.off();

@@ -1153,7 +1153,8 @@ public final class Wars
                          final long day, final String key)
     {
         // Outposts Phase 5a (docs/outposts/design.md 9.1): an outpost changes hands instead of being occupied.
-        if (!Cession.capture(state, a, d, target, day))
+        final boolean ceded = Cession.capture(state, a, d, target, day);
+        if (!ceded)
         {
             w.occupied.add(target.id);
         }
@@ -1162,8 +1163,19 @@ public final class Wars
         w.score = clampScore(w.score + delta);
         final int lost = casualties(state, d, target, LOSER_CASUALTIES);
         w.casualtiesDefender += lost;
-        Captives.take(state, content, w, a, d, lost, day);
+        // spec 10 Phase 7 part 2 (overhaul design 12.1): the captor's capture choice (null while off: occupied as before).
+        final com.aexm.colonynations.data.CaptureOptionDef choice = ceded || !a.isAi() || !d.isAi() ? null
+            : com.aexm.colonynations.overhaul.capture.Captures.choose(state, content, a, d, target);
+        if (com.aexm.colonynations.overhaul.capture.Captures.takesCaptives(choice))
+        {
+            Captives.take(state, content, w, a, d, lost, day);
+        }
         log(w, day, key, target.id, delta);
+        if (choice != null)
+        {
+            com.aexm.colonynations.overhaul.capture.Captures.apply(state, content, w, a, d, target, choice, day);
+            log(w, day, "capture_" + choice.id, target.id, 0);
+        }
         return new News(Kind.SIEGE_WON, w, a.id, d.id, target.id, delta);
     }
 

@@ -102,6 +102,9 @@ public final class OverhaulConfig
     public static final ModConfigSpec.IntValue MAX_CRISES;
     public static final ModConfigSpec.BooleanValue SIEGES;
     public static final ModConfigSpec.IntValue SIEGE_LAPSE_DAYS;
+    public static final ModConfigSpec.BooleanValue CAPTURE;
+    public static final ModConfigSpec.ConfigValue<String> RAZE_OUTCOME;
+    public static final ModConfigSpec.BooleanValue RAZE_PLAYER_COLONIES;
     public static final ModConfigSpec.IntValue MINOR_PER_REGIONS;
     public static final ModConfigSpec.BooleanValue ENVOYS;
     public static final ModConfigSpec.BooleanValue AI_ENVOYS;
@@ -398,6 +401,16 @@ public final class OverhaulConfig
             .define("enabled", true);
         SIEGE_LAPSE_DAYS = b.comment("A camp is lifted when no engagement went for the town for the war's engagement interval plus this many days.")
             .defineInRange("lapseDays", 3, 1, 30);
+        b.pop();
+        b.push("capture");
+        CAPTURE = b.comment("Capture choices (design 12): an AI faction that takes a town in a siege occupies, loots, sacks or razes it",
+                "(data capture_options/). Off: every taken town is occupied, as before.")
+            .define("enabled", true);
+        RAZE_OUTCOME = b.comment("What razing does to the town's people: \"casualties\" (they die, the default) or \"refugees\" (they flee to",
+                "towns within 128 chunks of factions not at war with the owner, at most a quarter of each town's own people).")
+            .define("razeOutcome", "casualties");
+        RAZE_PLAYER_COLONIES = b.comment("May a player's colony be razed? Off by default (Q-V4).")
+            .define("razePlayerColonies", false);
         b.pop();
         b.pop();
         SPEC = b.build();
@@ -708,6 +721,22 @@ public final class OverhaulConfig
             return com.aexm.colonynations.overhaul.siege.SiegeCamps.Settings.defaults();
         }
         return new com.aexm.colonynations.overhaul.siege.SiegeCamps.Settings(SIEGES.get(), SIEGE_LAPSE_DAYS.get());
+    }
+
+    /** Capture choices (design 12.1), read each tick into {@code Captures.settings}; off on GameTest servers. */
+    public static com.aexm.colonynations.overhaul.capture.Captures.Settings captureSettings()
+    {
+        final boolean on = enabled() && !"false".equals(System.getProperty(DIPLOMACY_PROPERTY));
+        if (!on)
+        {
+            return com.aexm.colonynations.overhaul.capture.Captures.Settings.off();
+        }
+        if (!loaded())
+        {
+            return com.aexm.colonynations.overhaul.capture.Captures.Settings.defaults();
+        }
+        return new com.aexm.colonynations.overhaul.capture.Captures.Settings(CAPTURE.get(),
+            com.aexm.colonynations.overhaul.capture.Captures.RazeOutcome.of(RAZE_OUTCOME.get()), RAZE_PLAYER_COLONIES.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */

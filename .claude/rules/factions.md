@@ -2057,3 +2057,11 @@ paths:
   enabled/lapseDays via `OverhaulConfig.siegeSettings` (off on GameTest servers), set each tick in
   `DiplomacyService.tick` (GameTest hook `testSieges`). Command `overhaul sieges`. `war/OverhaulSiegesTest` (8),
   GameTests `OverhaulSiegeGameTests` (X 970000, next 980000).
+- Spec 10 Phase 7 part 2a (0.149.0-overhaul26 provisional; overhaul design 12.1, D-V145..D-V150, R-V92/93): capture
+  choices for AI captures. Data `capture_options/` (`CaptureOptionDef`, `Content.captureOptions`, validator
+  `capture_checks`), pure `overhaul/capture/Captures` (refusal, weight, choose, apply, refugees, share). Hook in
+  `Wars.siegeWon`: after `Cession.capture`, AI vs AI only, `Captures.choose`; 01's `Captives.take` only if
+  `takesCaptives`; `Captures.apply` after the log line. `OrderRecord.harm` + `PublicOrder.harm` (timed O term),
+  grievance rule `sack`. Config `[overhaul.capture]` enabled/razeOutcome/razePlayerColonies,
+  `DiplomacyService.testCapture`; command `overhaul capture`. `OverhaulCaptureTest` (8), GameTests
+  `OverhaulCaptureGameTests` (X 980000; next 990000).

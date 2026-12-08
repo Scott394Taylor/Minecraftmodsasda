@@ -91,6 +91,9 @@ public final class OverhaulCommands
                         .then(Commands.argument("target", StringArgumentType.word()).executes(c -> startCrisis(c, false))
                             .then(Commands.argument("victim", StringArgumentType.word()).executes(c -> startCrisis(c, true)))))))
             .then(Commands.literal("sieges").executes(OverhaulCommands::sieges))
+            .then(Commands.literal("capture")
+                .then(Commands.argument("captor", StringArgumentType.word())
+                    .then(Commands.argument("settlement", StringArgumentType.word()).executes(OverhaulCommands::capture))))
             .then(Commands.literal("governor").executes(OverhaulCommands::governors)
                 .then(Commands.literal("appoint")
                     .then(Commands.argument("seat", StringArgumentType.word())
@@ -560,6 +563,49 @@ public final class OverhaulCommands
                 com.aexm.colonynations.overhaul.siege.SiegeCamps.walled(state, s));
             say(ctx, "siege_line", s == null ? r.settlement : s.name, r.besieger, r.days,
                 com.aexm.colonynations.overhaul.siege.SiegeCamps.timerToday(state, svc.content(), r), r.works, need, r.war);
+        }
+        return 1;
+    }
+
+    /** Capture choices (design 12.1): what {@code captor} could do with {@code settlement} were it taken now, and the AI's pick. */
+    private static int capture(final CommandContext<CommandSourceStack> ctx)
+    {
+        final NationsService svc = NationsService.current().orElse(null);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation captor = state.nation(StringArgumentType.getString(ctx, "captor"));
+        final com.aexm.colonynations.settlement.Settlement s = state.settlement(StringArgumentType.getString(ctx, "settlement"));
+        final Nation owner = s == null || s.nation == null ? null : state.nation(s.nation);
+        if (captor == null || s == null || owner == null)
+        {
+            say(ctx, "capture_unknown");
+            return 0;
+        }
+        if (!com.aexm.colonynations.overhaul.capture.Captures.settings.enabled())
+        {
+            say(ctx, "capture_off");
+            return 1;
+        }
+        final com.aexm.colonynations.data.CaptureOptionDef pick = com.aexm.colonynations.overhaul.capture.Captures.choose(state, svc.content(), captor,
+            owner, s);
+        say(ctx, "capture_head", captor.name, s.name, owner.name, pick == null ? "-" : Component.translatable(
+            "colonynations.overhaul.capture.option." + pick.id));
+        for (final com.aexm.colonynations.data.CaptureOptionDef o : com.aexm.colonynations.overhaul.capture.Captures.options(svc.content()))
+        {
+            final String why = com.aexm.colonynations.overhaul.capture.Captures.refusal(state, svc.content(), captor, owner, s, o);
+            final Component name = Component.translatable("colonynations.overhaul.capture.option." + o.id);
+            if (why == null)
+            {
+                say(ctx, "capture_line", name, Component.translatable("colonynations.overhaul.capture.effect." + o.id),
+                    com.aexm.colonynations.overhaul.capture.Captures.weight(state, captor, owner, s, o));
+            }
+            else
+            {
+                say(ctx, "capture_refused", name, why);
+            }
         }
         return 1;
     }

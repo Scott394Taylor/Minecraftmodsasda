@@ -2110,6 +2110,57 @@ through the deal screen (8.11). Kept captives use 01's captive mechanics (`war/C
 otherwise they are released after a set time; 01 applies its own rules to its own mechanics (for example its
 courtship exclusion and Colony Relations' veto).
 
+### 12.1 As built (Phase 7 part 2a, 0.149.0-overhaul26 provisional): Occupy, Loot, Sack and Raze for AI captures
+
+Data `capture_options/` (schema `capture_option.schema.json`, validator `capture_checks`, written by
+`tools/textgen/overhaul.py`), read into `Content.captureOptions`. Each option: `order`, `when` (`all`, `sack`,
+`liberate`, `subjugate`), `holds` (`occupy`, `leave`, `ruin`, `liberate`, `client`), `simulatedOnly`, `lootShare`,
+`levelLoss`, `killShare`, `orderHarm` and `orderDays`, `grievance` (a `grievance_rules/` id), `opinion` and `opinionDays`,
+`captives` (`take`, `release`, `kill`, `free`), `sackGovernments`, `sackGoals`, and the AI weights `aiBase`, `aiGoals`,
+`aiGrievance` (per grievance point against the owner) and `aiCapital` (when the town is the owner's capital). This part
+ships Occupy, Loot, Sack and Raze; Liberate and Subjugate come in the next part.
+
+Pure `overhaul/capture/Captures`; config `[overhaul.capture]`: `enabled` (true), `razeOutcome` (`casualties`, or
+`refugees`), `razePlayerColonies` (false). Off on the GameTest server unless `DiplomacyService.testCapture` is set. Off:
+every capture is 01's occupation, as before Phase 7.
+
+- **When.** `Wars.siegeWon` (a won assault or a surrender, D-V143), after 01's capture: an outpost that changed hands
+  through `Cession.capture` keeps 05's rule and gets no choice; otherwise, when both factions are AI, the captor picks
+  with `Captures.choose` and `Captures.apply` runs after the war log line (`capture_<id>`). Scott's choice and AI
+  captures of his colonies are part 7c.
+- **Open options** (`Captures.refusal`): Raze is refused against a colony of a player faction unless
+  `razePlayerColonies` is on ("player"); Sack and Raze are refused against REAL colonies in this part ("real", D-V146);
+  Sack needs the captor's government in `sackGovernments` (the Jarldom, D-V150) or its goal or second goal in
+  `sackGoals` (Raiding and Tribute); Liberate and Subjugate answer "later".
+- **The AI's choice.** Weight = `aiBase` + `aiGoals` of its goal (+ half for its second goal) + `aiGrievance` x the
+  captor's grievance score against the owner + `aiCapital` for the owner's capital. The highest weight wins; ties go
+  by `order`, so the result is the same on every run. Defaults: Occupy 1.0 (+0.5 for a capital); Loot 0.6 (+0.8
+  Raiding and Tribute, +0.3 Mineral Wealth); Sack 0.3 (+0.9 Raiding and Tribute); Raze 0.05 + 0.012 per grievance
+  point (so it wins only above about 80 grievance points against a town that is not a capital).
+- **Effects** (`Captures.apply`):
+  - Occupy: 01's occupation unchanged (D-V145); captives that the owner holds in this town, its capital, are released;
+    none taken.
+  - Loot: 30% of every stock to the captor's capital, 30% of the town's purse to the captor's treasury
+    (`MoneyLedger.transferUpTo`, category `PLUNDER`); a simulated town's buildings -1 level (at least 1); public order
+    -20 for 30 days there (D-V148); grievance `loot` and opinion -20 for 60 days to the owner; 01's captives taken.
+  - Sack (simulated towns only): loot as above, 30% of the people killed (at least 1 left), O -40, grievance `sack`
+    (new rule, 30), opinion -30; the town leaves `occupied`, so it stays with its owner at the peace; captives taken.
+  - Raze (simulated towns only): the town becomes a RUIN with no people (`casualties`) or its people go as refugees
+    (`refugees`), captives the owner held there are killed, grievance `raze` (50) and opinion -50, it leaves
+    `occupied`, and `Crises.razed` runs (10.3's raze trigger).
+- **Refugees** (`Captures.refugees`, `share`): standing towns in the same dimension within 128 chunks, not the
+  razer's and not at war with the owner (the owner's own towns count), weight 1 / (1 + chunks / 16), each capped at 25%
+  of its own people, the rest to the nearest; each gets O -10 for 20 days. A REAL receiver gets the people added to
+  its recorded population only (D-V149). Design 12's worked example gives A 35, B 5.
+- **Public order.** `OrderRecord.harm`, `harmDay`, `harmDays` (additive): one timed term per town, added to the
+  conquest term of 5.1; a new harm keeps the stronger of the two (`PublicOrder.harm`).
+- **Command** `/colonynations overhaul capture <captor> <settlement>`: each option with its weight or why it is closed.
+
+Tests: `war/OverhaulCaptureTest` (8: options and refusals, the AI's choice, loot, sack, raze casualties, the refugee
+worked example, captives, off); GameTests `OverhaulCaptureGameTests` (batch `colonynations_ocapture`, X 980000): "raze
+is refused against player colonies by default" and "raze follows razeOutcome (casualties by default, refugees when
+set)".
+
 ---
 
 ## 13. Time, pacing and performance

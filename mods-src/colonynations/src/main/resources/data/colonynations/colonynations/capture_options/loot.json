@@ -1,0 +1,17 @@
+{
+  "order": 2,
+  "when": "all",
+  "holds": "occupy",
+  "lootShare": 0.3,
+  "levelLoss": 1,
+  "orderHarm": -20,
+  "orderDays": 30,
+  "grievance": "loot",
+  "opinion": -20,
+  "captives": "take",
+  "aiBase": 0.6,
+  "aiGoals": {
+    "raiding_and_tribute": 0.8,
+    "mineral_wealth": 0.3
+  }
+}

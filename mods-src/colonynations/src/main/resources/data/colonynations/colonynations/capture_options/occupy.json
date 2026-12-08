@@ -1,0 +1,8 @@
+{
+  "order": 1,
+  "when": "all",
+  "holds": "occupy",
+  "captives": "release",
+  "aiBase": 1.0,
+  "aiCapital": 0.5
+}

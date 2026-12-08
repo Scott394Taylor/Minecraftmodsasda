@@ -35,6 +35,13 @@ public final class OrderRecord
      * by {@code Governors.keys} with the province (spec 10 Phase 4 part 2, decrees' {@code _water} scope).
      */
     public boolean water;
+    /**
+     * Phase 7 part 2 (design 12.1): a capture choice's or refugees' order term (negative) from overhaul day
+     * {@link #harmDay}, fading to 0 over {@link #harmDays} days; 0 = none.
+     */
+    public double harm;
+    public long harmDay = -1;
+    public int harmDays;
 
     public OrderRecord()
     {
@@ -64,6 +71,8 @@ public final class OrderRecord
         if (captured < -1) captured = -1;
         if (rebelUntil < -1) rebelUntil = -1;
         if (rebelled < -1) rebelled = -1;
+        harm = Math.max(-100, Math.min(0, finite(harm)));
+        if (harmDays < 0) harmDays = 0;
     }
 
     private static double finite(final double v)
