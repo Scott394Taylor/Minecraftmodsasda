@@ -635,6 +635,17 @@ public final class SiteWatcher
                 NationsConfig.RELOCATE_SHIFT.get(), r.best() == null ? r.reason() : "the planned spot looks fine", s.x, s.z);
             return;
         }
+        // The expansion border (Outposts thread, territory/ExpansionBorder): a town may only move where its faction may
+        // settle, measured from its other holdings. Checked here on the server thread, not in the worker's predicate,
+        // because it reads the save.
+        final com.aexm.colonynations.nation.Nation n = service.state().nation(s.nation);
+        if (n != null && !com.aexm.colonynations.territory.ExpansionBorder.allows(service.state(), service.content(), n, s.dimension,
+            r.best().x(), r.best().z(), com.aexm.colonynations.territory.ExpansionBorder.Kind.SETTLEMENT, s.id))
+        {
+            ColonyNations.LOGGER.info("[colonynations] {}: the land that fits at {} {} is outside its faction's expansion border; it stays at {} {}",
+                s.name, r.best().x(), r.best().z(), s.x, s.z);
+            return;
+        }
         ColonyNations.LOGGER.info("[colonynations] {} moved from {} {} to {} {} (founding refused its ground: {})", s.name, s.x, s.z, r.best().x(),
             r.best().z(), s.blockedReason);
         s.x = r.best().x();

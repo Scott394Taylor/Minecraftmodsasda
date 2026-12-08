@@ -37,6 +37,7 @@ class OutpostsTest
     void resetSettings()
     {
         Outposts.settings = Outposts.Settings.defaults();
+        com.aexm.colonynations.territory.ExpansionBorder.settings = com.aexm.colonynations.territory.ExpansionBorder.Settings.defaults();
     }
 
     // ------------------------------------------------------------------------------------------------ helpers

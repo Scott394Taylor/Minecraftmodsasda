@@ -53,7 +53,9 @@ town planned on a lake or a hillside could keep its borders and never get a buil
    thread fails 4 times it turns itself off and planning goes on without a screen, as before.
 2. **Move a refused town** (`SiteWatcher#rescreen`). When founding refuses a planned AI settlement for water or
    terrain, the generator is asked for the nearest land that fits within `relocateShift` (320) blocks; the settlement
-   moves there (`x`, `z`, `y`), its refusal is cleared, and its borders follow at the next territory evaluation (the
+   moves there (`x`, `z`, `y`) unless the spot is outside its faction's expansion border
+   (`territory/ExpansionBorder.allows(..., Kind.SETTLEMENT, s.id)`, measured from its other holdings; checked on the
+   server thread when the answer arrives, so a refused move leaves the town where it is), its refusal is cleared, and its borders follow at the next territory evaluation (the
    territory's input signature includes each source's chunk). At most twice per settlement
    (`Settlement.rescreens`); not for outposts (they keep their own site rules, outposts design 3.1) or player
    settlements.
@@ -156,7 +158,7 @@ names the town, its direction and its distance.
 - In game for Scott (the MineColonies Addons Test pack, a new world): fly to a few AI settlements on the F6 map; each
   one with borders should have a town; on hills the ground under buildings should be flat.
 
-## 17.8 The ground-levelling world-gen piece (0.104.0-flatten)
+## 17.8 The ground-levelling world-gen piece (0.105.0-flatten)
 
 The second half of Scott's choice "Fix it plus a ground-levelling structure" (2026-12-08). A world-gen feature,
 `colonynations:site_flatten` (`worldgen/SiteFlattenFeature`, registered by `worldgen/SiteFlattenWorldgen`; data

@@ -101,6 +101,8 @@ public final class NationsService
         com.aexm.colonynations.power.strategy.StrategyEffects.enabled = true;
         com.aexm.colonynations.diplomacy.Subordination.enabled = true;
         com.aexm.colonynations.outpost.Outposts.settings = com.aexm.colonynations.outpost.Outposts.Settings.defaults();
+        com.aexm.colonynations.territory.ExpansionBorder.settings = com.aexm.colonynations.territory.ExpansionBorder.Settings.defaults();
+        ExpansionBorderGuard.clear();
         com.aexm.colonynations.economy.EconomySettings.reset();
         EmeraldCountryService.clear();
         OutpostColonies.clear();
@@ -297,6 +299,8 @@ public final class NationsService
             MineColoniesHooks.registerExisting(this);
         }
 
+        // Expansion border (docs/territory/expansion-border.md): where factions may settle and found outposts
+        com.aexm.colonynations.territory.ExpansionBorder.settings = NationsConfig.expansionBorderSettings();
         // Outposts (spec 05): the config's caps and founding numbers for the pure rules
         OutpostService.applySettings(this);
         // Emerald Economy (spec 06): the config's settings for the ledger and bankruptcy

@@ -1589,11 +1589,22 @@ paths:
   `CapitalKitGameTests`. Part 2 (0.102.0-capitals10 provisional, design 15.26, D-C87, D-C88, R-C76): pure `capital/LeaderCitizen`,
   server `core/CapitalLeaderKeeper` (every 200 ticks): one capital citizen renamed to `Nation.leaderName` (old name in
   `CapitalRecord.leaderBornName`), in the council leader seat and living in the Palace; config `capitals.aiLeaderCitizen`.
-  Merged as PR #124 (28c7d00, 0.102.0-capitals10). Leader skins (0.103.0-capitals11 provisional, design 15.27, D-C89..D-C91,
+  Merged as PR #124 (28c7d00, 0.102.0-capitals10). Leader skins (0.103.0-capitals11, PR #125 merged 2e65b95, design 15.27, D-C89..D-C91,
   R-C77, R-C78): pure `capital/LeaderLook` (65 looks `colonynations:leader_<culture>_<government>`, published colony ->
   look), `JobCouncillor#getModel` returns it for an AI capital's leader seat, client `ui/LeaderModelTypes` registers all
   65 as MineColonies model types on `ModModelTypes.CUSTOM`'s player-shaped model; 520 skins (64 x 64, male/female x 4
   tones) from `tools/art/gen_leader_skins.py` (CI `--check`); the keeper re-dresses a loaded leader; leader chosen by
   its name's sex (`NameList.leaderFemale`); config `capitals.aiLeaderLook`.
+  Installed 2026-12-08 in the MineColonies Addons Test instance (see `docs/claude/handoff.md`).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
+- Expansion border (0.104.0-border provisional, Outposts thread, Scott 2026-12-08 05:19Z/05:20Z/05:40Z):
+  `territory/ExpansionBorder` (pure). A new settlement must lie within min(5 x a holding's territory border radius
+  (`TerritoryInputs.borderRadius`), 15 chunks) of one of the faction's standing settlements or outposts in that
+  dimension; a new outpost within twice that (30 chunks) and still `outposts.maxDistanceChunks` 30 (Scott kept it).
+  First holding in a dimension free; existing settlements kept. Hooks: `Founding.joinable` (replaces joinDistance
+  while on), `Outposts.check` failure `BORDER`, `core/ExpansionBorderGuard` (player Town Hall by hand: cancel
+  RightClickBlock at LOWEST; build tool: taken up at tick end, item back). Config `factions.expansionBorder`,
+  `expansionBorderMultiplier`, `expansionBorderMaxChunks`, `outpostBorderMultiplier`, `outpostBorderReplacesMaxDistance`
+  (false). `allows(..., exceptId)` for the Sites thread's rescreen. Docs `docs/territory/expansion-border.md`,
+  D-T15..D-T19, R-T26..R-T28. FactionSoakTest runs with it off.

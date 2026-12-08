@@ -14,6 +14,7 @@ import com.aexm.colonynations.settlement.Resource;
 import com.aexm.colonynations.settlement.Settlement;
 import com.aexm.colonynations.settlement.SettlementState;
 import com.aexm.colonynations.settlement.SettlementTier;
+import com.aexm.colonynations.territory.ExpansionBorder;
 import com.aexm.colonynations.util.Rng;
 import com.aexm.colonynations.worldgen.SitePlanner;
 
@@ -199,7 +200,8 @@ public final class Founding
 
     /**
      * The AI nation of the same culture a new settlement joins: the one with the smallest distance / reach among those
-     * whose capital is within joinDistance x reach and that hold fewer than maxSettlements x reach settlements.
+     * whose capital is within joinDistance x reach and that hold fewer than maxSettlements x reach settlements. While the
+     * expansion border is on, the site must lie inside the nation's expansion border instead of within joinDistance.
      * Reach comes from the nation's goals (Factions spec 02 Phase 4, design section 13.4): 0.5 to 1.5, 1 without goals.
      */
     private static Nation joinable(final WorldState state, final Content content, final String culture, final Settlement s, final Settings settings)
@@ -222,9 +224,28 @@ public final class Founding
             {
                 continue;
             }
-            final double d = Math.hypot(cap.x - s.x, cap.z - s.z);
-            final double scaled = d / reach;
-            if (d <= settings.joinDistance() * reach && scaled < bestDist)
+            final double scaled;
+            if (ExpansionBorder.settings.enabled())
+            {
+                // Expansion border (docs/territory/expansion-border.md): the site must lie inside the faction's border;
+                // among those, the one where it lies deepest (distance / limit) takes it. Replaces joinDistance.
+                final ExpansionBorder.Zone zone = ExpansionBorder.zone(state, content, n, s.dimension, s.x, s.z, ExpansionBorder.Kind.SETTLEMENT);
+                if (zone == null || !zone.inside())
+                {
+                    continue;
+                }
+                scaled = zone.limitBlocks() <= 0 ? 0 : zone.distanceBlocks() / zone.limitBlocks();
+            }
+            else
+            {
+                final double d = Math.hypot(cap.x - s.x, cap.z - s.z);
+                if (d > settings.joinDistance() * reach)
+                {
+                    continue;
+                }
+                scaled = d / reach;
+            }
+            if (scaled < bestDist)
             {
                 best = n;
                 bestDist = scaled;

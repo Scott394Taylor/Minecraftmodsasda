@@ -244,7 +244,8 @@ class CapitalsTest
                 final Settlement cap = Founding.found(state, c, new SitePlanner.Site(0, 0, 0, 0, 777L), DIM, 64, Set.of("c:is_plains"), hamlets);
                 assertNotNull(cap);
                 assertEquals(SettlementTier.HAMLET, cap.tier);
-                final Settlement j = Founding.found(state, c, new SitePlanner.Site(1, 0, 600, 0, roll * 7919L), DIM, 64, Set.of("c:is_plains"), towns);
+                // 200 blocks: inside the expansion border's default 15 chunks (docs/territory/expansion-border.md)
+                final Settlement j = Founding.found(state, c, new SitePlanner.Site(1, 0, 200, 0, roll * 7919L), DIM, 64, Set.of("c:is_plains"), towns);
                 if (j == null || !j.nation.equals(cap.nation))
                 {
                     continue;

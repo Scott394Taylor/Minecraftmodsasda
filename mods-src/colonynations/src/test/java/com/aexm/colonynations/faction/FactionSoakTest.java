@@ -224,6 +224,10 @@ class FactionSoakTest
     {
         try
         {
+            // The soaks' worlds and baselines were measured with joinDistance (3000 x reach); the expansion border
+            // (docs/territory/expansion-border.md) is a soak choice left off here, measured in ExpansionBorderTest.
+            com.aexm.colonynations.territory.ExpansionBorder.settings =
+                com.aexm.colonynations.territory.ExpansionBorder.Settings.defaults().withEnabled(false);
             if (!emeraldPolitics)
             {
                 com.aexm.colonynations.economy.geo.EmeraldPolitics.enabled = false;
@@ -237,6 +241,7 @@ class FactionSoakTest
         }
         finally
         {
+            com.aexm.colonynations.territory.ExpansionBorder.settings = com.aexm.colonynations.territory.ExpansionBorder.Settings.defaults();
             com.aexm.colonynations.economy.EconomySettings.reset();
             com.aexm.colonynations.economy.geo.EmeraldPolitics.enabled = true;
             com.aexm.colonynations.economy.tax.Storehouse.active = true;
