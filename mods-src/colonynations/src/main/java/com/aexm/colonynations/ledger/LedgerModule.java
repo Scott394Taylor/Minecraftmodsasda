@@ -47,6 +47,11 @@ public final class LedgerModule
         com.aexm.colonynations.ledger.pages.DecisionPages.register();
         com.aexm.colonynations.ledger.pages.CodexPages.register();
         com.aexm.colonynations.ledger.pages.IndexPages.register();
+        // Phase 6 part 3: World Settings (D-L6), every SERVER option of the mod, editable in game for this world.
+        com.aexm.colonynations.ledger.pages.WorldSettingsPages.register();
+        modBus.addListener(net.neoforged.fml.event.config.ModConfigEvent.Loading.class, com.aexm.colonynations.ledger.pages.WorldSettingsPages::onConfig);
+        modBus.addListener(net.neoforged.fml.event.config.ModConfigEvent.Reloading.class, com.aexm.colonynations.ledger.pages.WorldSettingsPages::onConfig);
+        modBus.addListener(net.neoforged.fml.event.config.ModConfigEvent.Unloading.class, com.aexm.colonynations.ledger.pages.WorldSettingsPages::onConfig);
         modBus.addListener(com.aexm.colonynations.ledger.imc.LedgerImc::process);
         if (FMLEnvironment.dist.isClient())
         {
