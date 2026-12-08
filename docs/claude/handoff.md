@@ -28,7 +28,9 @@ check every addon still needs.
 
 ## Colony Minds (`colonyminds`)
 
-- `main`: 0.0.1-design, Phase 0 (design docs and a compiling skeleton). Not playable.
+- `main`: 0.0.2-design, Phase 0 (design docs and a compiling skeleton) plus the Realm Ledger single-player audit fixes
+  (PR #161, 2026-12-08): no online-manager wait for autonomous upgrades, one day rule (`core/GameDays`: a slept night
+  is a day, Scott's Q-L1 answer), chat by distance, save schema 2. Not playable.
 - Installed: 0.0.1-design built from commit be9a265 (run 47508542570). `main` has a later change in the same version
   (from PR #10): Colony Minds turns its relationship graph off when Colony Relations is loaded. The PC's jar does
   not have it, and Colony Relations is installed. Rebuild from `main` before playing with both.
