@@ -134,6 +134,11 @@ damaged piece) and `wallDamaged` (int: pieces found damaged by the last check, -
 `wallDamaged` at -1 or more and `wallOrderRepair` true only while `wallOrder` is not 0. An older record loads unchecked
 (-1) with no repair order. Record version 1, save schema 2 unchanged.
 
+**Phase 5b part 2 as built:** `OutpostRecord` gains `wallStyle` (String: the id of the wall style the wall is built
+in; null while no piece stands and nothing is being raised). Additive: record version 1 and save schema 2 unchanged
+(2.3); a record saved before this part loads with null, and a standing wall with null pins its culture's style
+(D-O105, 7.6).
+
 ### 2.3 Save
 
 - **Additive.** `WorldState.outposts` is a new map and `Settlement.kind` a new field; older saves load with the map
@@ -427,6 +432,10 @@ every BUILD or UPGRADE work order on a building of the colony with `IWorkOrder#g
 with `IWorkManager#removeWorkOrder` (which also calls the claiming builder's `onWorkOrderCancellation`), and the members are told
 (`colonynations.outpost.level_refused`). R-O11 is resolved: the target level is read with `IWorkOrder#getTargetLevel`. A
 work order can live up to 10 seconds above the cap before removal, and a builder could start it in that window (R-O29).
+
+**Phase 5b part 2 as built:** the optional compact Colony Nations hub style was not built (D-O106). The deliverable
+"Outpost hub (levels 1 to 3)" stays met by the faction style's Town Hall at levels 1 to 3 (Rule 4). A hut style pack is
+a full MineColonies style (hut blocks, levels, schematics) and is left for later if Scott wants it.
 
 ### 5.6 Simulated AI outposts
 
@@ -741,6 +750,28 @@ the count treats a blueprint dirt block over any `#minecraft:dirt` block as stan
 - AI outposts: damaged pieces are pasted again for free (no stock or treasury cost, D-O62; 7.9).
 - The count fix (dirt over `#dirt`) from b4154e7 is in `count()`.
 
+**Phase 5b part 2 as built:** five more styles keyed by government (12.2), and a standing wall keeps the style it was
+built in (D-O105).
+
+- Blueprints: `tools/blueprints/gen_walls.py` draws three shapes: `palisade` (a bank row and upright logs), `masonry`
+  (footing and body; `crenels` true by default; optional `top` rows of upright logs on the wall line; a `height`
+  override) and `thick` (the wall line and the blocks next to it: `outer` faces, a `core` between them and a `bank`
+  under all three). The gate opening is max(2, height - 1) high, and a wall 2 high has no lintel. A style may give its
+  towers materials of their own; log blocks stand upright. The pack now has 137 files (`pack.json`, `icon.png`, 9 styles
+  x 15 blueprints); the 61 existing files are byte-identical (`--check`, which CI runs), and `pack.json`'s description
+  names all nine styles. The new shapes are unseen in game (R-O71, 18.1 check 14).
+- Style per wall (D-O105): `OutpostRecord.wallStyle` (a style id; additive, record version 1, 2.2, 2.3).
+  `WallDay.pin(content, nation, record)`: when a level is started on a wall with no piece standing (`wallTarget` above
+  0) and nothing is pinned, it pins the faction's style (12.2); while no piece stands (no loop cell built at 1 or more)
+  and nothing is being raised, it clears the pin; a standing wall with no pin (or with a style no longer loaded) was
+  built before this part and is pinned to `content.wallStyle(culture, null)`, the culture lookup, the only one before
+  Phase 5b part 2 (R-O72). `WallDay.style(content, nation, record)` is the read-only form. Called by `WallDay.day`
+  (each dawn, before deciding), `WallDay.build` (the style it simulates in) and `OutpostWallWorks.style` (every build,
+  paste, repair and check).
+- Effect: a capture (`Fates.taken` keeps the record) or a reform (`Governments.reform`) no longer makes the next wall
+  check count every piece as damaged and rebuild it in another style; the captor or the reformed faction keeps building
+  and repairing in the wall's style until no piece stands.
+
 ### 7.7 Levels and cost
 
 | Level | Name (spec 3.2) | Wall term W | Emerald fee | Materials per piece (simulated) |
@@ -789,6 +820,13 @@ put back (`WallPlace.toPlace` not empty), so a stopped repair resumes without a 
 player faction (not AI), the Sovereign or a Lord (`Outposts.mayCharter`), plan ok, cell 5, at least one standing piece.
 New `adminCheck(r)`: `NO_PLAN`, `CELL`, `BUILDING`, `TOP` or `OK` (no fee, no rank, AI outposts too), used by the admin
 line `outpost wall <id> raise` (17). Repair costs no emeralds (D-O61).
+
+**Phase 5b part 2 as built:** the materials per piece for simulated (AI) building differ by style (game balance,
+D-O107), and each level keeps the generic total. Per piece at level 1, level 2 and level 3 (per tower): the default, as
+before, wood 6, stone 12, and stone 30 + wood 6 (generic, the three culture styles and shogunate); polis stone 6, stone
+12, stone 36; sultanate wood 6, wood 12, wood 36; holy_lordship wood 6, stone 8 + wood 4, and stone 30 + wood 6;
+sapa_empire stone 6, stone 12, stone 36. `WallDay.build` pays them in the wall's pinned style (7.6, D-O105).
+`WallStylesTest`: 100 wood builds 2 palanka pieces and no rubble piece; 100 stone builds 2 rubble pieces and leaves 88.
 
 ### 7.8 Defense rating (abstract)
 
@@ -880,6 +918,10 @@ the `outpost wall <id> raise|repair` admin lines and the in-game check list. `Wa
   or treasury cost; a simplification).
 - Admin: `/colonynations outpost wall <id> repair` checks now, with no limit (17).
 - Damage is still not read into the defense rating (R-O6, D-O63).
+
+**Phase 5b part 2 as built:** a check reads each piece's blueprint in the wall's pinned style (`OutpostWallWorks.style`,
+D-O105, 7.6), not in the owner's current style. After a capture or a reform the standing pieces are therefore not
+counted as damaged for being in another style, and damaged pieces are put back in the style the wall was built in.
 
 ## 8. Supply and isolation (spec 4.3)
 
@@ -1561,6 +1603,8 @@ fifth of a 50 ms tick, at most once per council day). Earlier measurements, with
 tick: 1.611 ms (PR #95, run 47896103969) and 1.493 ms (PR #103, run 47903234232); main's push run 47934916108 (merge
 b064bbf) measured 2.811 ms and failed the 2 ms limit (R-O61). With the fix, PR #105's run 47940814590 (head 3f589bc,
 green, 49 of 49 GameTests) measured a worst search tick of 0.215 ms and a founding tick of 1.095 ms.
+PR #111's green run 47955661893 (head a0c5a18, 52 of 52 GameTests) measured a worst search tick of 0.235 ms and a
+founding tick of 2.171 ms; part 3's soak looks at tick cost.
 
 ## 12. Government forms and wall materials (Historical Basis section 18, `basis-outposts`)
 
@@ -1632,8 +1676,10 @@ brick) stonehold; elsewhere it is a game progression (D-O24).
 a generic style. The spec keys walls by culture ("wall_styles ... per culture"), and section 18 notes that keying by
 government follows Rule 1 more closely for cultures that host several models (sunreach, jadecourt). The lookup allows
 both. First content (Phase 2b, at least three cultures): valeborn, northfolk and stonehold, the three with a supported,
-partial or corrected source. Sunreach and jadecourt use the generic style, labeled, until government-keyed sets (for
-example polis limestone O25, sultanate palanka O26, shogunate wooden barrier O15) are added in Phase 5b (part 2, D-O102).
+partial or corrected source. Sunreach and jadecourt used the generic style, labeled, until Phase 5b part 2 (D-O102)
+added government-keyed sets for five of their governments (polis O25, sultanate O26, shogunate O15 and O17,
+holy_lordship O29, sapa_empire O6); the Pharaonic Throne keeps the generic style, because its Old Kingdom wall
+material is `UNVERIFIED` (O21).
 
 **Phase 2b part 1 as built:** styles valeborn, northfolk and stonehold, plus generic (`wall_styles/`, section 14).
 Blocks, level 1 then level 2: generic dirt bank and oak logs, then cobblestone; valeborn coarse dirt and oak logs, then
@@ -1641,7 +1687,53 @@ stone bricks (O18); northfolk dirt and spruce logs, then cobblestone (O7, O28; t
 period, labeled); stonehold dirt and spruce logs ("timber and earth", O1, O3), then bricks on a stone footing (O1, O2;
 the spec's "stone curtain walls" corrected). Towers use the level-2 material. `Content.wallStyle(culture, government)`
 picks the style keyed by the government, else by the culture, else "generic" (D-O13), ties to the lowest id. No
-government-keyed style ships yet: sunreach and jadecourt use the generic style, labeled.
+government-keyed style shipped in Phase 2b: sunreach and jadecourt used the generic style, labeled, until Phase 5b
+part 2 (below).
+
+**Phase 5b part 2 as built:** five wall styles keyed by government (`wall_styles/<id>.json`, section 14; blueprints
+7.6), each citing its `basis-outposts` labels. Blocks, level 1 then level 2, then the towers of level 3. Every block
+that stands in for a documented material is a look choice; only the material named in the source is a claim (D-O107).
+
+- `polis` (O25): level 1 a rubble enclosure (cobblestone, 2 high, no crenels); level 2 a limestone-faced wall (andesite
+  body on a cobblestone footing, 4 high, no crenels); towers andesite on cobblestone. O25: "isolated towers and
+  watchposts, rubble enclosures, a barrier wall (the Dema wall)" (preface); "The stone for construction was quarried on
+  the spot from the local gray limestone bedrock"; "Behind this facing, the fill of the wall is rubble mixed with earth
+  and stone chips"; and, of the northern sector, "a simple wall of unworked rubble, about a meter in width". Andesite
+  stands in for the gray limestone (Minecraft has no limestone); the rubble fill lies inside a one-block wall and is not
+  drawn.
+- `sultanate` (O26): level 1 a palanka, three blocks wide: oak logs on both faces, dirt between, 3 high, on a dirt bank
+  row; level 2 a tall palanka: the same with a coarse dirt core and bank, 5 high; towers oak logs on coarse dirt. O26:
+  "had logs driven into the ground in two parallel lines"; "Earth was filled in between the two lines of logs, which
+  gave considerable thickness and strength to the walls"; "fortified watchtowers (also referred to in the literature as
+  palisades, earth and wood fortifications, and palankas)". The sources read give no order of building, so level 2 is a
+  game progression in the same material (no stone stage is claimed).
+- `shogunate` (O15, O17): level 1 a wooden barrier (dark oak log posts on a dirt bank, the palisade shape); level 2 a
+  granite wall (granite footing and body, 4 high, no crenels); towers granite. O15: "a pair of wooden gates on the
+  highway, separated by a distance of 18 meters". O17 (Azuchi, built before 1603, labeled): walls of "huge granite
+  stones fitted carefully together without the use of mortar". A walled outpost is still a departure for this model
+  (12.3, D-O23 unchanged); dark oak is a look choice.
+- `holy_lordship` (O29, home sites, not outposts): level 1 a wooden palisade (jungle logs on a dirt bank); level 2 a
+  masonry wall with a palisade (cobblestone 3 high, then 2 rows of jungle logs on top, 5 high); towers cobblestone. O29:
+  "defensive walls of masonry, usually surmounted by wooden palisades"; "were fortified by walls, palisades, moats, and
+  baffled gateways"; from "about a.d. 760". Cobblestone stands in for the masonry and jungle logs for the palisade. The
+  form stays generic (no outpost form documented, 12.1).
+- `sapa_empire` (O6): level 1 a low cut-block wall (stone bricks, 2 high, no crenels); level 2 a cut-block wall three
+  blocks thick (stone brick faces, cobblestone core, 4 high, no crenels); towers stone bricks. O6: "Quitoloma was built
+  of cut-blocks mined from the nearby mountain slope"; "Sections of the bulky, outer walls are more than 3 meters high
+  and are broken in places by formal entranceways"; the forts "fell in the early 1500s". Level 1 is a game progression;
+  stone bricks stand in for the cut blocks.
+
+The Pharaonic Throne keeps the generic style: its Old Kingdom wall material is `UNVERIFIED` (O21, 12.3). The Merchant
+Republic keeps its culture's style (valeborn's in valeborn, generic in sunreach). The lookup is unchanged:
+`Content.wallStyle(culture, government)` = the form's `wallStyle`, else the government's style, else the culture's, else
+generic (D-O13). A government style wins in any culture: a polis faction in valeborn gets the polis style. Style names
+in game (`colonynations.wall_style.<id>`): polis "Polis wall: a rubble enclosure, then a gray limestone face over rubble
+fill (Attica, 4th century BCE)"; sultanate "Sultanate wall: a palanka, two rows of logs with earth between (Ottoman
+Hungary, 1541 to 1690)"; shogunate "Shogunate wall: a wooden barrier, then dry-laid granite (a walled outpost is a
+departure for this model)"; holy_lordship "Holy Lordship wall: a wooden palisade, then masonry topped with a palisade
+(Maya home sites)"; sapa_empire "Sapa wall: cut-block masonry, later bulky and over 3 meters high (Inca frontier
+forts)". The levels have names of their own (13). A standing wall keeps the style it was built in, also after a capture
+or a reform (D-O105, 7.6).
 
 ### 12.3 Conflicts and departures (from section 18, all labeled in the data and codex)
 
@@ -1813,6 +1905,17 @@ column. Fit names: supported "documented", partial "partly documented (labeled)"
 departure "a departure from the documented form (labeled)", none "no documented form: a game form". The rows are unseen
 in game (R-O70, 18.1 check 13).
 
+**Phase 5b part 2 as built:** the wall rows (`GovernmentService`, on the Government page and in the Outpost window) gain
+a line `colonynations.gov.outposts.wall.style` "Wall style: %1$s" with the style's name (12.2). A style's levels may
+have names of their own: `WallStyleDef.Level.named` (boolean) and `WallStyleDef.levelKey(style, level)` give
+`colonynations.wall_style.<style>.level.<level>` for a named level, else `colonynations.wall.level.<level>` (0 = none).
+The names: polis rubble enclosure, limestone-faced wall, limestone-faced wall with towers; sultanate palanka, tall
+palanka, tall palanka with watchtowers; shogunate wooden barrier, granite wall, granite wall with towers; holy_lordship
+masonry wall with a palisade, masonry wall with a palisade and towers (level 1 keeps "palisade"); sapa_empire low
+cut-block wall, cut-block wall, cut-block wall with towers. The `/colonynations outpost wall` lines use the same names
+(17). 20 new lang keys (14 level names, 5 style names and the style row; 4,944 after the rebase on main). The rows are
+unseen in game (18.1 check 14).
+
 ## 14. Data (datapack folders)
 
 Under `data/colonynations/colonynations/`, generated by a new `tools/textgen/outposts.py` and checked by
@@ -1904,6 +2007,16 @@ keys (4,866 to 4,909): form names `colonynations.outpost.form.<form id>` (10), f
 `colonynations.outpost.form.header|line|sources|sources_none|not_allowed`, the effect texts
 `colonynations.outpost.form.effect.none|garrison|sendCap|link|coastal|staging|building.cn_temple|building.cn_market`,
 `colonynations.command.outpost.sites.why.skip_form` and `colonynations.outpost.fail.form`.
+
+**Phase 5b part 2 as built:** `wall_styles/` now ships 9 files (generic, valeborn, northfolk, stonehold, polis,
+sultanate, shogunate, holy_lordship, sapa_empire), generated by `tools/textgen/outposts.py`; the five new ones are keyed
+by government and cite their `basis-outposts` labels (12.2). Schema `wall_style.schema.json` gains an optional level
+field `named` (boolean, `WallStyleDef.Level.named`): a named level takes its name from
+`colonynations.wall_style.<style>.level.<level>` (13). Materials per piece differ by style (7.7). The structure pack
+"Colony Nations Walls" now has 137 files (`pack.json`, `icon.png`, 9 styles x 15 blueprints; 7.6). Validator
+`wall_style_checks`: a named level needs its lang name; a government has at most one style; basis labels must be in
+Historical Basis section 18's source list (as before). New save field `OutpostRecord.wallStyle` (the style the wall
+is built in; additive, record version 1 and schema 2 unchanged; 2.2, 7.6, D-O105). 20 new lang keys (4,944 after the rebase on main).
 
 ## 15. API and events
 
@@ -2015,6 +2128,9 @@ raise, no fee. An AI outpost's simulation then builds it at `wallPiecesPerDay` f
 work orders. `/colonynations outpost wall <id> repair` checks the wall now, with no limit (7.9). `outpost wall <id>`
 adds a line "Last wall check: N damaged pieces; M pieces waiting to be put back." once the wall was checked or pieces
 wait.
+
+**Phase 5b part 2 as built:** the level names in the `/colonynations outpost wall <id>` lines come from
+`WallStyleDef.levelKey`, so a style with named levels shows its own, such as "rubble enclosure" (13).
 
 ## 18. Tests by phase
 
@@ -2145,6 +2261,20 @@ codex lines have English text for all 13 governments and each note names its lab
 (`LangKeysTest`, `OutpostsTest`, `SiteSearchTest`, `SupplyTest`, `WallDayTest`, `EffectsTest`: 53 tests). Pure suite
 817 of 817 (sandbox 2026-12-08, before merging main 13975fe, Capitals PR #107, tests and docs only); 818 of 818 after the
 merge, and 821 of 821 after merging main 0be1207 (Economy PR #109) and 827 of 827 after merging main 7f988b0 (Capitals PR #110). No new GameTest: the codex rows are unseen in game (18.1 check 13, R-O70).
+PR #111 merged 2026-12-08 (merge dc48b3a), CI green on head a0c5a18 (run 47955661893, 52 of 52 GameTests); its first run
+(47951234379, head 4645637) failed only the known flaky `ProvisionGameTests` WAIT_CROPS stage ("nothing planted on the
+field after 36000 ticks"), unrelated.
+
+**Phase 5b part 2 as built:** new pure `outpost/WallStylesTest` (6): each sunreach or jadecourt government with a source
+has its own style and cites it (the Pharaonic Throne and the Merchant Republic generic in sunreach; the polis style wins
+in valeborn); level names; the palanka costs wood and the rubble enclosure stone (100 wood builds 2 palanka pieces and
+no rubble piece; 100 stone builds 2 rubble pieces and leaves 88); a standing wall keeps its style after a reform and a
+new owner, and a wall with no piece takes the owner's; a standing wall saved before this part (no pin) keeps its culture's style; every government
+style's blueprints are files of the pack. `WallBuildTest#theStyleIsTheGovernmentsThenTheCulturesThenGeneric` now expects
+polis -> polis, pharaonic -> generic and 9 styles. GameTest `OutpostWallBuildGameTests#theWallBlueprintsLoadFromTheJar`
+loads every style's blueprints (now 135) and checks the 5 x 5 size and the anchor; its timeout is 800 ticks (was 400).
+Pure suite 824 of 824 (sandbox 2026-12-08, before rebasing onto main) and 833 of 833 after it, 849 of 849 after merging main 446b23b and 856 of 856 after merging main 8161478 (Economy PR #115). The new
+shapes are unseen in game (R-O71, 18.1 check 14).
 
 ### 18.1 In-game checks for Scott (Phase 2b)
 
@@ -2187,6 +2317,11 @@ Prerequisite: this build (0.59.0-outposts2b4) installed with a backup; a player 
     fit, its sources and note, and the game effects, each effect line starting "Game effect:". In a Military Order State
     outpost, place a temple: it is allowed as one of the 3 huts, up to level 3. In a Merchant Republic outpost, place a
     market: it is allowed the same way (only players' outposts build one; AI Merchant Republic outposts never do).
+14. Government wall styles (Phase 5b part 2, 12.2 and 13, R-O71): found (or `/colonynations outpost` admin-found) an
+    outpost for a polis, sultanate, shogunate, holy_lordship and sapa_empire faction, raise each wall to level 3
+    (`/colonynations outpost wall <id> raise` three times, waiting for the builder or the AI paste), and look at: the
+    shapes (rubble 2 high, palanka 3 wide, granite, masonry with a log top, thick cut-block wall), the gates (2 blocks
+    high, passable), towers, and the wall rows (style line, level names such as "rubble enclosure").
 
 ## 19. Rules check
 

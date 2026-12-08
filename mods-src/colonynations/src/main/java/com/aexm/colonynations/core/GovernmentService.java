@@ -1405,8 +1405,14 @@ public final class GovernmentService
         }
         final com.aexm.colonynations.outpost.wall.WallPlan p = r.wall;
         final int level = com.aexm.colonynations.outpost.wall.WallBuild.level(p);
-        rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall", o.name, Component.translatable(wallLevelKey(level)),
+        final com.aexm.colonynations.data.WallStyleDef style = com.aexm.colonynations.outpost.WallDay.style(content(), self, r);
+        rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall", o.name, Component.translatable(wallLevelKey(style, level)),
             String.valueOf(com.aexm.colonynations.outpost.wall.WallBuild.builtAt(p, Math.max(1, level))), String.valueOf(p.pieces()), fmt2(r.defense))));
+        if (style != null)
+        {
+            // Phase 5b part 2 (design 12.2): the style the wall is built in, and what its blocks stand for
+            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.style", Component.translatable("colonynations.wall_style." + style.id))));
+        }
         if (!p.ok())
         {
             rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.blocked", String.valueOf(p.reason)), NationsViewPayload.WARN));
@@ -1416,7 +1422,7 @@ public final class GovernmentService
         final boolean raising = r.wallTarget > level;
         if (raising)
         {
-            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.raising", Component.translatable(wallLevelKey(r.wallTarget)),
+            rows.add(Row.line(Component.translatable("colonynations.gov.outposts.wall.raising", Component.translatable(wallLevelKey(style, r.wallTarget)),
                 String.valueOf(r.wallTarget >= com.aexm.colonynations.outpost.wall.WallBuild.MAX_LEVEL ? com.aexm.colonynations.outpost.wall.WallBuild.towersBuilt(p)
                     : com.aexm.colonynations.outpost.wall.WallBuild.builtAt(p, r.wallTarget)),
                 String.valueOf(r.wallTarget >= com.aexm.colonynations.outpost.wall.WallBuild.MAX_LEVEL ? p.towers.size() : p.pieces()))));
@@ -1468,7 +1474,7 @@ public final class GovernmentService
             next >= com.aexm.colonynations.outpost.wall.WallBuild.MAX_LEVEL ? p.towers.size() : com.aexm.colonynations.outpost.wall.WallBuild.towersBuilt(p),
             com.aexm.colonynations.outpost.WallDay.guards(o, r), o.morale, r.readiness < 0 ? 1 : r.readiness,
             content().outpostForm(self.government).bonus.garrison);
-        rows.add(Row.button(Component.translatable("colonynations.gov.outposts.wall.raise_line", o.name, Component.translatable(wallLevelKey(next)),
+        rows.add(Row.button(Component.translatable("colonynations.gov.outposts.wall.raise_line", o.name, Component.translatable(wallLevelKey(style, next)),
             String.valueOf(fee), String.valueOf(pieces), fmt2(after)), prefix + "outpost_wall:" + o.id,
             Component.translatable("colonynations.gov.outposts.wall.raise")));
     }
@@ -1632,10 +1638,10 @@ public final class GovernmentService
         return Component.translatable("colonynations.gov.outposts.abandoned", o.name);
     }
 
-    private static String wallLevelKey(final int level)
+    /** Name of a wall level in the outpost's style (Phase 5b part 2: a style may name its own levels). */
+    private static String wallLevelKey(final com.aexm.colonynations.data.WallStyleDef style, final int level)
     {
-        return "colonynations.wall.level." + (level <= 0 ? "none"
-            : com.aexm.colonynations.data.WallStyleDef.LEVELS.get(Math.min(level, com.aexm.colonynations.data.WallStyleDef.LEVELS.size()) - 1));
+        return com.aexm.colonynations.data.WallStyleDef.levelKey(style, level);
     }
 
     /** The "Check wall" button (design 7.9): queues a wall check; damaged pieces then wait for the builder. No fee. */
@@ -1696,7 +1702,8 @@ public final class GovernmentService
         service.markDirty();
         com.aexm.colonynations.ColonyNations.LOGGER.info("[colonynations] outpost {}: {} pays {} emeralds to raise the wall to level {}", o.name,
             player.getGameProfile().getName(), fee, level);
-        return Component.translatable("colonynations.gov.outposts.wall.raised", o.name, Component.translatable(wallLevelKey(level)), String.valueOf(fee));
+        return Component.translatable("colonynations.gov.outposts.wall.raised", o.name,
+            Component.translatable(wallLevelKey(com.aexm.colonynations.outpost.WallDay.style(content(), self, r), level)), String.valueOf(fee));
     }
 
     private static String distance(final double d)

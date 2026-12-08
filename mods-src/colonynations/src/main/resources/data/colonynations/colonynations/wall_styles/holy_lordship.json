@@ -1,0 +1,59 @@
+{
+  "pack": "Colony Nations Walls",
+  "government": "holy_lordship",
+  "basis": [
+    "basis-outposts O29"
+  ],
+  "levels": [
+    {
+      "id": "palisade",
+      "segments": {
+        "straight": "holy_lordship/palisade/straight.blueprint",
+        "corner": "holy_lordship/palisade/corner.blueprint",
+        "inner_corner": "holy_lordship/palisade/inner_corner.blueprint",
+        "gate": "holy_lordship/palisade/gate.blueprint",
+        "slope1": "holy_lordship/palisade/slope1.blueprint",
+        "slope2": "holy_lordship/palisade/slope2.blueprint",
+        "slope3": "holy_lordship/palisade/slope3.blueprint"
+      },
+      "materials": {
+        "wood": 6
+      }
+    },
+    {
+      "id": "stone",
+      "segments": {
+        "straight": "holy_lordship/stone/straight.blueprint",
+        "corner": "holy_lordship/stone/corner.blueprint",
+        "inner_corner": "holy_lordship/stone/inner_corner.blueprint",
+        "gate": "holy_lordship/stone/gate.blueprint",
+        "slope1": "holy_lordship/stone/slope1.blueprint",
+        "slope2": "holy_lordship/stone/slope2.blueprint",
+        "slope3": "holy_lordship/stone/slope3.blueprint"
+      },
+      "materials": {
+        "stone": 8,
+        "wood": 4
+      },
+      "named": true
+    },
+    {
+      "id": "towers",
+      "segments": {
+        "straight": "holy_lordship/stone/straight.blueprint",
+        "corner": "holy_lordship/stone/corner.blueprint",
+        "inner_corner": "holy_lordship/stone/inner_corner.blueprint",
+        "gate": "holy_lordship/stone/gate.blueprint",
+        "slope1": "holy_lordship/stone/slope1.blueprint",
+        "slope2": "holy_lordship/stone/slope2.blueprint",
+        "slope3": "holy_lordship/stone/slope3.blueprint",
+        "tower": "holy_lordship/towers/tower.blueprint"
+      },
+      "materials": {
+        "stone": 30,
+        "wood": 6
+      },
+      "named": true
+    }
+  ]
+}

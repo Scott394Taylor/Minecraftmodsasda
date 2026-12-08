@@ -30,7 +30,8 @@
               "slope3": {"type": "string"}, "tower": {"type": "string"}
             }
           },
-          "materials": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0}}
+          "materials": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0}},
+          "named": {"type": "boolean", "description": "Outposts Phase 5b part 2: the level has a name of its own, lang colonynations.wall_style.<style>.level.<level>"}
         }
       }
     }

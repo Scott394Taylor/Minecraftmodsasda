@@ -69,6 +69,10 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
   notes that keying by government follows Rule 1 more closely where a culture hosts several models (sunreach, jadecourt).
   Ours: a government's form may name its own style, otherwise the culture's style, otherwise a generic labeled one. First
   content: valeborn, northfolk, stonehold. Design 12.2.
+  2026-12-08, Phase 5b part 2: government styles added for five governments of sunreach and jadecourt (polis O25,
+  sultanate O26, shogunate O15 and O17, holy_lordship O29, sapa_empire O6); the Pharaonic Throne keeps the generic style
+  (O21 `UNVERIFIED`) and the Merchant Republic its culture's. A standing wall keeps the style it was built in (D-O105).
+  Design 12.2.
 - **D-O14 No palette swap.** Structurize 1.0.840 has none and Palette Swap is not in the pack (ground-truth section 4).
   Ours: one complete blueprint set per wall style, shipped in the jar. Runtime copies with other materials are possible
   but their client rendering is `UNVERIFIED`. Adding Palette Swap would be Scott's decision (a new mod). Design 7.6.
@@ -460,6 +464,28 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   departure"); D-O23 is still open for Scott. The codex shows the form, fit, sources, note and game effects on the
   Government page and in the Outpost window, and every effect line starts "Game effect:". Design 12.1, 13.
 
+## Phase 5b part 2 readings and defaults (ours, flagged)
+
+- **D-O105 A standing wall keeps its style.** `OutpostRecord.wallStyle` holds the id of the style the wall is built in
+  (an additive field: record version 1 and save schema 2 unchanged, design 2.3, so Scott's approval for a schema 3
+  migration is not needed). `WallDay.pin(content, nation, record)` pins the faction's style when a level is started on a
+  wall with no piece standing, and clears the pin while no piece stands and nothing is being raised. A standing wall with
+  no pin was built before Phase 5b part 2 and is pinned to `content.wallStyle(culture, null)`, the culture lookup, the
+  only one before this part (R-O72). `WallDay.day` (each dawn, before deciding), `WallDay.build`
+  and `OutpostWallWorks.style` (every build, paste, repair and check) use it. So a capture (`Fates.taken` keeps the
+  record) or a reform (`Governments.reform`) no longer makes the next wall check count every piece as damaged and
+  rebuild it in another style; the captor or the reformed faction keeps building and repairing in the wall's style until
+  no piece stands. Default kept; reversible by clearing `wallStyle`. Design 7.6, 7.9, 12.2.
+- **D-O106 No compact hub style in Phase 5b.** The optional compact Colony Nations hub style (design 5.5, D-O102) is not
+  built. The deliverable "Outpost hub (levels 1 to 3)" stays met by the faction style's Town Hall at levels 1 to 3 (Rule
+  4). A hut style pack is a full MineColonies style (hut blocks, levels, schematics) and is left for later if Scott
+  wants it. Design 5.5.
+- **D-O107 Block stand-ins and materials are look choices and game balance.** Andesite for the gray limestone (polis),
+  stone bricks for the cut blocks (sapa_empire), cobblestone for Maya masonry, granite blocks for granite (shogunate),
+  dark oak and jungle logs, and oak logs for the palanka are look choices. The materials per piece for simulated
+  building keep each level's generic total (game balance). Only the material named in the source is a claim. Design 7.7,
+  12.2.
+
 ## Risks
 
 - **R-O1 Claim overlap.** A new colony never takes a chunk another colony owns, and a hut joins the colony that owns its
@@ -710,6 +736,14 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   outpost, a market in a Merchant Republic outpost) are unseen in game; an in-game check for Scott (design 18.1, check
   13). The AI plans a temple in an outpost only where `Temples.plannable` allows it, and no AI building profile plans a
   market, so AI Merchant Republic outposts never build one (only players' do). Design 12.1, 13.
+- **R-O71 The new wall shapes are unseen in game.** A three-block-thick wall (the palanka, the Inca wall) fills rows 1
+  to 3 of its 5 x 5 cell, so each face is one block closer to the neighbouring cells than a one-block wall's; the
+  planner's one-cell margin (design 7.2, D-O41) still lies between the wall's cells and the buildings. Gates are 3
+  blocks wide and at least 2 high in every shape. An in-game check for Scott (design 18.1, check 14). Design 7.6, 12.2.
+- **R-O72 A legacy record is assumed to be in its culture's style.** A standing wall saved before Phase 5b part 2 (no
+  `wallStyle`) is pinned to its culture's style (D-O105); if its faction's culture changed since, the pin picks the new culture's
+  style, and the next check then counts pieces as damaged. Unlikely: Scott's PC has 0.36.0 (no outposts), so no legacy
+  outpost wall exists there. Design 7.6.
 
 ## `UNVERIFIED` items
 

@@ -83,6 +83,32 @@ WALL_STYLE_BASIS = {
     "valeborn": {"culture": "valeborn", "basis": ["basis-outposts O18"]},
     "northfolk": {"culture": "northfolk", "basis": ["basis-outposts O7", "basis-outposts O28"]},
     "stonehold": {"culture": "stonehold", "basis": ["basis-outposts O1", "basis-outposts O2", "basis-outposts O3"]},
+    # Phase 5b part 2 (design 12.2, D-O13, D-O105): styles keyed by government for the two cultures that host several models
+    # (sunreach, jadecourt). The Pharaonic Throne keeps the generic style (its wall material is UNVERIFIED, O21) and the
+    # Merchant Republic its culture's style.
+    "polis": {"government": "polis", "basis": ["basis-outposts O25"]},
+    "sultanate": {"government": "sultanate", "basis": ["basis-outposts O26"]},
+    "shogunate": {"government": "shogunate", "basis": ["basis-outposts O15", "basis-outposts O17"]},
+    "holy_lordship": {"government": "holy_lordship", "basis": ["basis-outposts O29"]},
+    "sapa_empire": {"government": "sapa_empire", "basis": ["basis-outposts O6"]},
+}
+# Materials per piece a simulated outpost spends (design 7.7; game balance): the generic split unless a style's blocks are
+# another resource (a rubble or cut-block first level is stone, a palanka is wood). Each level keeps the generic total.
+WALL_MATERIALS = {
+    "default": {"palisade": {"wood": 6}, "stone": {"stone": 12}, "towers": {"stone": 30, "wood": 6}},
+    "polis": {"palisade": {"stone": 6}, "stone": {"stone": 12}, "towers": {"stone": 36}},
+    "sultanate": {"palisade": {"wood": 6}, "stone": {"wood": 12}, "towers": {"wood": 36}},
+    "holy_lordship": {"palisade": {"wood": 6}, "stone": {"stone": 8, "wood": 4}, "towers": {"stone": 30, "wood": 6}},
+    "sapa_empire": {"palisade": {"stone": 6}, "stone": {"stone": 12}, "towers": {"stone": 36}},
+}
+# Levels whose blocks the generic level names do not describe get a name of their own
+# (colonynations.wall_style.<style>.level.<level>; WallStyleDef.Level.named).
+WALL_LEVEL_OWN_NAMES = {
+    "polis": {"palisade": "rubble enclosure", "stone": "limestone-faced wall", "towers": "limestone-faced wall with towers"},
+    "sultanate": {"palisade": "palanka", "stone": "tall palanka", "towers": "tall palanka with watchtowers"},
+    "shogunate": {"palisade": "wooden barrier", "stone": "granite wall", "towers": "granite wall with towers"},
+    "holy_lordship": {"stone": "masonry wall with a palisade", "towers": "masonry wall with a palisade and towers"},
+    "sapa_empire": {"palisade": "low cut-block wall", "stone": "cut-block wall", "towers": "cut-block wall with towers"},
 }
 
 
@@ -90,13 +116,16 @@ def wall_style(sid, meta):
     seg = lambda level: {p: f"{sid}/{level}/{p}.blueprint" for p in WALL_PIECES}
     towers = dict(seg("stone"))
     towers["tower"] = f"{sid}/towers/tower.blueprint"
+    mats = WALL_MATERIALS.get(sid, WALL_MATERIALS["default"])
+    own = WALL_LEVEL_OWN_NAMES.get(sid, {})
     d = {"pack": WALL_PACK}
     d.update(meta)
-    d["levels"] = [
-        {"id": "palisade", "segments": seg("palisade"), "materials": {"wood": 6}},
-        {"id": "stone", "segments": seg("stone"), "materials": {"stone": 12}},
-        {"id": "towers", "segments": towers, "materials": {"stone": 30, "wood": 6}},
-    ]
+    d["levels"] = []
+    for lid, segments in (("palisade", seg("palisade")), ("stone", seg("stone")), ("towers", towers)):
+        lv = {"id": lid, "segments": segments, "materials": dict(mats[lid])}
+        if lid in own:
+            lv["named"] = True
+        d["levels"].append(lv)
     return d
 
 
@@ -257,6 +286,11 @@ WALL_STYLE_NAMES = {
     "valeborn": "Valeborn wall: earth bank and timber palisade, then stone",
     "northfolk": "Northfolk wall: earthen embankment with a palisade, then stone (a later stage)",
     "stonehold": "Stonehold wall: timber and earth, then brick on a stone footing",
+    "polis": "Polis wall: a rubble enclosure, then a gray limestone face over rubble fill (Attica, 4th century BCE)",
+    "sultanate": "Sultanate wall: a palanka, two rows of logs with earth between (Ottoman Hungary, 1541 to 1690)",
+    "shogunate": "Shogunate wall: a wooden barrier, then dry-laid granite (a walled outpost is a departure for this model)",
+    "holy_lordship": "Holy Lordship wall: a wooden palisade, then masonry topped with a palisade (Maya home sites)",
+    "sapa_empire": "Sapa wall: cut-block masonry, later bulky and over 3 meters high (Inca frontier forts)",
 }
 WALL_LEVEL_NAMES = {"none": "no wall", "palisade": "palisade", "stone": "stone wall", "towers": "wall with towers"}
 
@@ -381,6 +415,8 @@ LANG = {
     # Phase 2b part 3b (design 7.9): wall checks and repairs.
     "colonynations.gov.outposts.wall.repairs": "%1$s's builder is putting back %2$s damaged wall pieces, one work order at a time.",
     "colonynations.gov.outposts.wall.checking": "%1$s's wall is being checked for damage.",
+    # Phase 5b part 2 (design 12.2): the style the wall is built in (kept after a capture or a change of government, D-O105)
+    "colonynations.gov.outposts.wall.style": "Wall style: %1$s",
     "colonynations.gov.outposts.wall.check_line": "Check %1$s's wall for damage (last check: %2$s damaged pieces); damaged pieces are put "
                                                   "back by the builder, no fee",
     "colonynations.gov.outposts.wall.check_line_never": "Check %1$s's wall for damage; damaged pieces are put back by the builder, no fee",
@@ -473,6 +509,8 @@ def write(data, lang, write_json):
     for sid, d in WALL_STYLES.items():
         write_json(os.path.join(data, "wall_styles", sid + ".json"), d)
         lang[f"colonynations.wall_style.{sid}"] = WALL_STYLE_NAMES[sid]
+        for lid, name in WALL_LEVEL_OWN_NAMES.get(sid, {}).items():
+            lang[f"colonynations.wall_style.{sid}.level.{lid}"] = name
     for lid, text in WALL_LEVEL_NAMES.items():
         lang[f"colonynations.wall.level.{lid}"] = text
     for fid, text in FAILURES.items():

@@ -92,6 +92,13 @@ public final class OutpostRecord
      * real outpost, on the territory's height estimates otherwise ({@code WallPlan.real}).
      */
     public com.aexm.colonynations.outpost.wall.WallPlan wall;
+    /**
+     * Phase 5b part 2 (design 12.2, D-O105): id of the wall style the wall is built in, set when the first level is started
+     * and cleared once no piece stands and nothing is being raised ({@code WallDay.pin}); null before. A new owner or a change
+     * of government keeps building, repairing and checking the wall in it. Additive (design 2.3): a record saved before
+     * Phase 5b part 2 loads with null, and a standing wall with null was built in its culture's style.
+     */
+    public String wallStyle;
 
     public void repair()
     {

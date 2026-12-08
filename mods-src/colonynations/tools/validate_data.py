@@ -240,7 +240,8 @@ def wall_style_checks(mod_dir, data, lang, need):
     """Outposts Phase 2b (design 7.6, 12.2, 14): a generic style exists; every segment path is a file of the jar's pack
     "Colony Nations Walls"; level ids palisade, stone, towers in that order and only the towers level has a tower piece;
     a style that is not generic cites Historical Basis section 18 (spec 00 Rule 1) and names a known culture or
-    government; every style and level has a name."""
+    government; every style and level has a name, and a named level (Phase 5b part 2) its own; a government has at most one
+    style."""
     pack_dir = os.path.join(mod_dir, "src", "main", "resources", "blueprints", "colonynations", "walls")
     pack_json = os.path.join(pack_dir, "pack.json")
     pack_name = json.load(open(pack_json, encoding="utf-8"))["name"] if os.path.exists(pack_json) else None
@@ -257,6 +258,8 @@ def wall_style_checks(mod_dir, data, lang, need):
             for piece, path in lv["segments"].items():
                 need(os.path.isfile(os.path.join(pack_dir, path)), f"wall_styles {sid}: {lv['id']} {piece} {path} is not in the pack")
             need(f"colonynations.wall.level.{lv['id']}" in lang, f"wall level {lv['id']}: no lang text")
+            if lv.get("named"):
+                need(f"colonynations.wall_style.{sid}.level.{lv['id']}" in lang, f"wall_styles {sid}: level {lv['id']} is named and has no lang text")
         need(f"colonynations.wall_style.{sid}" in lang, f"wall_styles {sid}: no lang text")
         if st.get("generic"):
             need(not st["basis"] and "culture" not in st and "government" not in st, f"wall_styles {sid}: a generic style claims nothing")
@@ -264,6 +267,10 @@ def wall_style_checks(mod_dir, data, lang, need):
         need(st["basis"], f"wall_styles {sid}: not generic and cites nothing (Historical Basis section 18)")
         need(("culture" in st) != ("government" in st), f"wall_styles {sid}: name exactly one culture or government")
         need(st.get("culture") in data["cultures"] or st.get("government") in data["governments"], f"wall_styles {sid}: unknown culture or government")
+        # Phase 5b part 2 (design 12.2): one style per government, and the style name says what the blocks stand for
+        if "government" in st:
+            same = [o for o, other in data["wall_styles"].items() if other.get("government") == st["government"]]
+            need(same == [sid], f"wall_styles {sid}: government {st['government']} has more than one style ({', '.join(same)})")
         for one in st["basis"]:
             anchor, label = one.split(" ")
             need(anchor == "basis-outposts", f"wall_styles {sid}: cites {anchor}, not section 18")
