@@ -1,0 +1,13 @@
+{
+  "type": "biome",
+  "priority": 90,
+  "tags": [
+    "c:is_plains"
+  ],
+  "habitability": 1.0,
+  "farmland": 0.9,
+  "timber": 0.3,
+  "stone": 0.2,
+  "ore": 0.0,
+  "fish": 0.6
+}

@@ -35,6 +35,7 @@ FOLDERS = {
     "customs": "custom",
     "core_buildings": "core_building", "core_unlocks": "core_unlocks",
     "exchange_modes": "exchange_mode", "valuations": "valuation", "price_rules": "price_rules",
+    "region_gen": "region_gen",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -180,6 +181,34 @@ def territory_checks(mod_dir, data, lang, need):
         if "maxCost" in r:
             need(r["maxCost"] >= r["cost"], f"terrain_costs {tid}: maxCost below cost")
             need(r.get("slopeFull", 1.5) > r.get("slopeMin", 0), f"terrain_costs {tid}: slopeFull must be above slopeMin")
+
+
+def overhaul_checks(data, lang, need):
+    """Spec 10 Phase 1 (docs/overhaul/design.md 1.1, 14.3): one weights file whose weights add up to 1; biome profiles with
+    exactly one fallback and only biome tags Colony Nations already uses (terrain_costs, climates, cultures); region and
+    province name parts."""
+    gen = data["region_gen"]
+    weights = [g for g in gen.values() if g["type"] == "weights"]
+    need(len(weights) == 1, f"region_gen: need exactly one weights file, found {len(weights)}")
+    for w in weights:
+        total = sum(w.get(k, 0) for k in ("flat", "water", "biome", "resources"))
+        need(abs(total - 1.0) < 1e-6, f"region_gen weights: flat + water + biome + resources = {total}, not 1")
+    biomes = {gid: g for gid, g in gen.items() if g["type"] == "biome"}
+    fallbacks = [gid for gid, g in biomes.items() if not g.get("tags")]
+    need(len(fallbacks) == 1, f"region_gen: need exactly one biome profile without tags (the fallback), found {fallbacks}")
+    need(len(biomes) <= 255, "region_gen: at most 255 biome profiles")
+    known = set()
+    for r in data["terrain_costs"].values():
+        known.update(r.get("tags", []))
+    for c in data["climates"].values():
+        known.update(c.get("tags", []))
+    for c in data["cultures"].values():
+        known.update(c.get("biomeTags", {}).keys())
+    for gid, g in biomes.items():
+        for t in g.get("tags", []):
+            need(t in known, f"region_gen {gid}: biome tag {t} is not one Colony Nations already uses (terrain_costs, climates, cultures)")
+    kinds = [g.get("kind") for g in gen.values() if g["type"] == "names"]
+    need(sorted(kinds) == ["province", "region"], f"region_gen: need one names file each for region and province, found {kinds}")
 
 
 def power_checks(data, lang, need):
@@ -988,6 +1017,7 @@ def main(mod_dir):
     gov_event_checks(mod_dir, data, lang, need)
     territory_checks(mod_dir, data, lang, need)
     power_checks(data, lang, need)
+    overhaul_checks(data, lang, need)
     strategy_checks(mod_dir, data, lang, need)
     outpost_checks(data, lang, need)
     wall_style_checks(mod_dir, data, lang, need)

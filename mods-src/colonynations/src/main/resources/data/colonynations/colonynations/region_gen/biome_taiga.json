@@ -1,0 +1,14 @@
+{
+  "type": "biome",
+  "priority": 75,
+  "tags": [
+    "c:is_taiga",
+    "minecraft:is_taiga"
+  ],
+  "habitability": 0.6,
+  "farmland": 0.3,
+  "timber": 1.0,
+  "stone": 0.4,
+  "ore": 0.3,
+  "fish": 0.6
+}
