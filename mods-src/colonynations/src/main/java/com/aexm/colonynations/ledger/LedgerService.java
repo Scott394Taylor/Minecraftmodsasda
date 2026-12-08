@@ -66,7 +66,7 @@ public final class LedgerService
     /** The book closed: keep its place. */
     public static void onSave(final ServerPlayer player, final LedgerSavePayload payload)
     {
-        LedgerPages.closed(player.getStringUUID());
+        LedgerPages.closed(player);
         if (!LedgerConfig.enabled())
         {
             return;

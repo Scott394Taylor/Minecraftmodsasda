@@ -31,6 +31,8 @@ public final class LedgerMemory
     /** Pinned HUD trackers (Phase 4 part 3, D-L5). */
     private final com.aexm.colonynations.ledger.track.Trackers trackers = new com.aexm.colonynations.ledger.track.Trackers();
     private final com.aexm.colonynations.ledger.track.Alerts alerts = new com.aexm.colonynations.ledger.track.Alerts();
+    /** Per chapter, the Ledger clock's tick when the player last left it (Phase 5 part 3, D-L41); absent = never. */
+    private final Map<Chapter, Long> looked = new EnumMap<>(Chapter.class);
 
     /** The player's alerts and muted chapters (Phase 4). */
     public com.aexm.colonynations.ledger.track.Alerts alerts()
@@ -66,6 +68,44 @@ public final class LedgerMemory
     public void chronicleSeen(final long seq)
     {
         chronicleSeen = Math.max(0, seq);
+    }
+
+    /** When the player last left each chapter (ticks of the Ledger clock). */
+    public Map<Chapter, Long> looked()
+    {
+        return Map.copyOf(looked);
+    }
+
+    public void looked(final Chapter c, final long tick)
+    {
+        if (c != null)
+        {
+            looked.merge(c, tick, Math::max);
+        }
+    }
+
+    /** Replaces the markers with the valid ones of {@code encoded}. */
+    public void restoreLooked(final List<String> encoded)
+    {
+        looked.clear();
+        if (encoded != null)
+        {
+            for (final String s : encoded)
+            {
+                final Map.Entry<Chapter, Long> e = com.aexm.colonynations.ledger.track.Unread.decode(s);
+                if (e != null)
+                {
+                    looked.merge(e.getKey(), e.getValue(), Math::max);
+                }
+            }
+        }
+    }
+
+    public List<String> encodedLooked()
+    {
+        final List<String> out = new ArrayList<>();
+        looked.forEach((c, t) -> out.add(com.aexm.colonynations.ledger.track.Unread.encode(c, t)));
+        return out;
     }
 
     public boolean bookGiven()

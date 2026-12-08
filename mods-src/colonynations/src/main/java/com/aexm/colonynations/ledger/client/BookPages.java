@@ -42,14 +42,31 @@ final class BookPages
     {
     }
 
+    /** "3 new" (or "99+ new") for a chapter with something new since the player last left it, else null. */
+    static Component unreadLabel(final Chapter c)
+    {
+        final int n = LedgerClient.unread(c);
+        if (n <= 0)
+        {
+            return null;
+        }
+        return Component.translatable("colonynations.ledger.unread", n >= com.aexm.colonynations.ledger.track.Unread.CAP ? "99+" : String.valueOf(n));
+    }
+
     /** The table of contents: one row per chapter. */
     static List<Row> contents(final WindowLedger book)
     {
         final List<Row> rows = new ArrayList<>();
         for (final Chapter c : Chapter.values())
         {
-            final Component text = WindowLedger.chapterTitle(c).copy().withStyle(ChatFormatting.DARK_RED)
-                .append(Component.literal("\n"))
+            final net.minecraft.network.chat.MutableComponent text = WindowLedger.chapterTitle(c).copy().withStyle(ChatFormatting.DARK_RED);
+            // Phase 5 part 3 (D-L41): what is new since the player last left the chapter, as text (not colour alone).
+            final Component fresh = unreadLabel(c);
+            if (fresh != null)
+            {
+                text.append(Component.literal(" ")).append(fresh.copy().withStyle(ChatFormatting.DARK_BLUE));
+            }
+            text.append(Component.literal("\n"))
                 .append(Component.translatable(c.descKey()).withStyle(ChatFormatting.BLACK));
             rows.add(new Row(text, Component.literal(">"), () -> book.openChapter(c)));
         }
