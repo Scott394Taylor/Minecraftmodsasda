@@ -1186,7 +1186,7 @@ paths:
   = min(1, base + `emeraldWeight` x emerald / (2 border)), `emeraldWeight` 0 unless the economy sets it (config
   `economy.geography.borderWeight` 0.25). `EmeraldCountryService.borders` samples 9 queued chunks a tick.
   `TerritoryGameTests` adjacency check compares the three territory counts only.
-- Emerald Economy Phase 4b part 5 (design 20.15): pure `economy/tax/Storehouse.dawn` after `Taxes.dawn` (server
+- Emerald Economy Phase 4b part 5 (0.96.0-economy4b5 provisional, design 20.15): pure `economy/tax/Storehouse.dawn` after `Taxes.dawn` (server
   `EconomyService.onNewDay`, `FactionSoakTest`): AI factions' non-capital ABSTRACT/REAL holdings (not outposts while
   `Outposts.settings.enabled()`) move min(stock, min(0.9, kind + labour) x output, room) per resource to the capital
   stock; kind = taxKind x pi x (1 - c) where the mode's `tax` has "kind", labour = labourShare x pi where it has

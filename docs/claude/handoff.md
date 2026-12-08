@@ -558,7 +558,7 @@ check every addon still needs.
   raids and asks for tribute more, and an emerald border raises border pressure (the "Shared border" opinion moves
   faster). D-E36..D-E39, R-E37, R-E39 (in-game checks: the "emerald country" line of `/colonynations territory
   adjacency`). Next: kind and labour taxes, storehouses and adequacy, then the Phase 5 soak.
-- Emerald Economy (spec 06) Phase 4b part 5 (design 20.15): AI factions with kind or labour taxes move a share of
+- Emerald Economy (spec 06) Phase 4b part 5 (0.96.0-economy4b5 provisional, design 20.15): AI factions with kind or labour taxes move a share of
   their towns' output (kind 0.10 x pi x (1 - coin share), labour 0.20 x pi) to the capital's storehouse each dawn
   (outposts not levied while the Outposts module is on); the Sapa Empire and the Pharaonic Throne issue every town's
   food, goods and luxury shortfall from it and set its economy morale from adequacy (A0 0.8); `ration_economy` is a
