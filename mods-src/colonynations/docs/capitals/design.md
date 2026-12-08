@@ -1869,3 +1869,33 @@ the leader (a citizen of the capital who lives in the Palace and holds the counc
 - In game for Scott: walk to a new AI faction's capital (a new world, or a town not yet built); the six capital huts and
   three level-3 residences stand by the Town Hall, in the town's style where a capital pack exists for it.
 
+### 15.26 The AI faction leader as a citizen of the capital (0.101.0-capitals9, 2026-12-08)
+
+The second half of Scott's request of 2026-12-08 (15.25): "The capital should be where the faction leader lives and the
+faction leader should serve the highest government position in the townhall".
+
+- **Who** (pure `capital/LeaderCitizen`): while a standing AI faction's capital is a real colony, one of its citizens is
+  the leader. Kept while it is an adult and not a captive; else the citizen already in the leader seat, else the
+  lowest-id jobless adult, else the lowest-id adult worker who is not a guard. Children and captives never are.
+- **Name** (D-C87): the citizen takes `Nation.leaderName` (`ICivilianData#setName`); its own name is kept in
+  `CapitalRecord.leaderBornName`. A succession renames the same citizen to the new ruler (reading: the seat's holder
+  stands for whoever rules). A replaced leader citizen gets its name back.
+- **Highest position**: the council's leader seat (`Council.LEADER`, the first seat, open from Town Hall level 1) in
+  the capital's Town Hall, filled as `GovernmentService.appoint` does: the citizen leaves its old job, another holder is
+  dismissed, `assignCitizen` on the `CouncilSeatModule`. This is the only real councillor in an AI town; D-G4 (named
+  ministers, no citizens taken from AI work) stays for the other five seats.
+- **Home**: the capital's Palace (the kit's, 15.25): the citizen leaves its old home's `LivingBuildingModule` and is
+  assigned to the Palace's; a full Palace lets one other resident go, who finds a home through MineColonies'
+  auto-housing.
+- **Capital moves** (D-C88): the leader moves to the new capital's colony; the old leader citizen gets its name back and
+  leaves the seat if its colony is loaded then, else it keeps the name (the new capital does not wait for the old one to
+  load).
+- Server `core/CapitalLeaderKeeper` every 200 ticks (and `runNow`, the GameTest hook), MineColonies' public API only;
+  `CapitalRecord.leaderSettlement`, `leaderCitizen`, `leaderBornName` (additive; save schema 2). Config
+  `capitals.aiLeaderCitizen` (true; needs the AI capital kit on, so it is off on the GameTest server like the kit, D-C86).
+- Tests: pure `LeaderCitizenTest` (3); GameTest `CapitalKitGameTests` continues after the huts: people move in (town life
+  every 200 ticks), and within 12,000 ticks a citizen carries the leader's name, holds the leader seat and lives in the
+  Palace.
+- In game for Scott: in an AI capital, the citizen named as the faction's leader (Faction panel) sits in the Town Hall's
+  leader seat and has the Palace as home.
+

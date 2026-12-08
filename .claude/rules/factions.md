@@ -1586,6 +1586,8 @@ paths:
   (residences raised/added, then the six huts, ahead of the template's other buildings), blueprints via
   `settlement/CapitalKitBlueprints` (also `Construction`), net accepts AI capitals, runtime packs for AI capitals' styles,
   config `capitals.aiCapitalKit`; GameTest server runs with the kit off (`colonynations.aiCapitalKit=false`), GameTest
-  `CapitalKitGameTests`. Part 2 (leader citizen in the Palace, council leader seat) is next.
+  `CapitalKitGameTests`. Part 2 (0.101.0-capitals9, design 15.26, D-C87, D-C88, R-C76): pure `capital/LeaderCitizen`,
+  server `core/CapitalLeaderKeeper` (every 200 ticks): one capital citizen renamed to `Nation.leaderName` (old name in
+  `CapitalRecord.leaderBornName`), in the council leader seat and living in the Palace; config `capitals.aiLeaderCitizen`.
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.
