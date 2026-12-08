@@ -128,6 +128,11 @@ public final class Settlement
     /** Emerald Economy (design 10.3): the household's purchasing power at dawn (0 = unknown) and its morale term. */
     public double purchasing;
     public double economyMorale;
+    /**
+     * Emerald Economy (design 5.2; Phase 4b): the share of sampled chunks around the town whose biome is emerald country,
+     * 0 to 1; negative until it has been sampled.
+     */
+    public double emeraldRichness = -1;
 
     public double stock(final Resource r)
     {

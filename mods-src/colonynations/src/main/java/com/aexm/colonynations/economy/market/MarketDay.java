@@ -68,9 +68,11 @@ public final class MarketDay
             final PriceRulesDef rules = PriceFormula.rules(content, n == null ? null : ExchangeModes.of(content, n));
             s.priceRules = rules.id;
             final Map<String, List<Double>> hist = rec.priceHistory.computeIfAbsent(s.id, k -> new LinkedHashMap<>());
+            // Phase 4a part 3 (design 20.10): the capital Exchange (spec 08) damps how far prices drift from the value.
+            final double drift = com.aexm.colonynations.economy.tax.Taxes.capital(n, com.aexm.colonynations.economy.tax.Taxes.CAPITAL_PRICE_DRIFT);
             for (final Resource r : Resource.values())
             {
-                final double f = PriceFormula.factor(s, r, rules);
+                final double f = damp(PriceFormula.factor(s, r, rules), drift);
                 s.priceFactor.put(r.id(), round(f, 4));
                 final double price = round(table.unitValue(r) * f, 3);
                 final List<Double> h = hist.computeIfAbsent(r.id(), k -> new ArrayList<>());
@@ -92,6 +94,16 @@ public final class MarketDay
             s.economyMorale = Double.isNaN(pp) ? 0 : round(com.aexm.colonynations.economy.citizen.Purchasing.moraleTerm(hh, rules), 2);
         }
         return spikes;
+    }
+
+    /** A factor moved toward 1 by {@code drift} (0 = unchanged, 1 = always the value): 1 + (f - 1) x (1 - drift). */
+    public static double damp(final double factor, final double drift)
+    {
+        if (Double.isNaN(factor) || !(drift > 0))
+        {
+            return factor;
+        }
+        return 1 + (factor - 1) * (1 - Math.min(1, drift));
     }
 
     /** Mean of the last {@link #SPIKE_WINDOW} prices, or NaN with fewer. */

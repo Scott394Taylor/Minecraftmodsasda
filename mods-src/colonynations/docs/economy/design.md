@@ -300,8 +300,9 @@ falls.
 
 Today every AI town's purse refills itself (`1 + 0.25 x population` a day up to `32 + 4 x population`, ground truth 9,
 flow #1). Phase 1a keeps the numbers but logs the refill as `town_income` and runs it once at dawn (not on read).
-Phase 4a replaces it: a town's money then comes from wages, sales to other towns and players, and mining; the refill
-config `economy.money.legacyPurseIncome` stays (default false from 4a) so the soak can compare the two.
+Phase 4b part 2 replaces it (design 20.12, D-E34): a town's money then comes from wages, sales to other towns and
+players, and mining; the refill config `economy.money.legacyPurseIncome` stays (default false) so the soak can compare the
+two.
 
 ### 4.4 The price level
 
@@ -1093,3 +1094,145 @@ Mining Free Town 1.2 unpaid: arrears and Stability -2; 6 worked example 4.0, ore
 of the same tree reported 766 passed and 1 failed; the failing test was not captured and the next full run passed, so
 the cause is unknown (R-E29).
 
+
+### 20.9 Phase 4a part 2 (0.93.0-economy4b2, player colony taxes, the Coin Mint, the capital's Treasury)
+
+The player side of 11.1 and 6, and the two Capitals keys this phase reads (`GovState.capital`, spec 08, read only).
+
+Code: `economy/tax/Taxes` (`playerColonies`, `playerRate`, `mintCap`, `capital`, `playerTaxes`), new pure
+`economy/mint/CoinMint` (`perItem`, `plan`, `lots`, `struck`, `left`, `record`), `CitizenTrade.State.wage`,
+`EconomyRecord.minted` / `mintDay`, `core/EconomyService` (`mint`, `mintRefusal`, `mintCap`, `warNTaxes`, tag
+`colonynations:mint_ore`), `core/EconomyPages` (tax line, Mint row and button), `GovernmentService` action
+`gov:treasury_mint`. Data from `tools/textgen/economy.py`: item tag `colonynations:mint_ore` (raw iron, raw copper) and
+their values in `valuations/default.json`.
+
+- **Player colony taxes** (11.1, D-E28): each dawn, every citizen of a player colony who earned wages the day before
+  pays `taxCoin x pi x (1 + tax) x c x wages` from the citizen's purse to the player's treasury (TAX), delivered as
+  emerald items like every payment to a player (2.5). `tax` is the capital Treasury hut's `GovState.capital` value
+  (0.02 x L x s). Only citizens paid through a Market earn wages, so a colony without a Market pays nothing. The tax also
+  comes off yesterday's income, so the citizen's purchasing power and happiness (10.3) fall with it. Gifts between
+  citizens are not taxed. Nothing is taxed while War 'N Taxes is installed (D-E7; mod id `minecolonytax`,
+  `war/WarAddons`). *Worked example (`TaxesTest`):* a Polis colony with Heavy Taxes and a Treasury giving 4%:
+  0.10 x 1.5 x 1.04 x 1 = 15.6%; a citizen paid 2.0 pays 0.31.
+- **The Coin Mint** (6, D-E29): a player faction whose government strikes coin (`exchange_modes` `mint`) has a Mint
+  row and button on the Treasury page. The button takes raw ore from the player's inventory (item tag
+  `colonynations:mint_ore`) and books the emeralds to the faction (MINTED). They reach the treasury with the dawn
+  delivery. One item gives the AI Mint's share of the ore's value, `mintPerOreUnit x item value / (16 x the reference ore
+  item's value)`: 0.25 x 1.0 / 1.12 = 0.22 for raw iron and 0.06 for raw copper. Raw ores are valued as the ingot they
+  smelt into one to one (vanilla 1.21.1 recipes `iron_ingot_from_smelting_raw_iron` and
+  `copper_ingot_from_smelting_raw_copper`, misode/mcmeta branch 1.21.1-data). Raw gold has no value in the table, so it
+  is not taken. The Mint takes whole items while the next one still fits under the day's cap, and none for nothing.
+- **The cap** for both the AI Mint and the Coin Mint: `(mintCap + the Treasury and Mint's mintCap) x 2 with the mint
+  institution`. The Treasury and Mint core building's `mintCap` (0.4 x k, Capitals design 7.3, "added to spec 06's
+  capPerDay") is added before the institution doubles it.
+- The Capitals lang line for the Treasury's tax bonus now says what it does (agreed with the Capitals thread).
+
+Tests: `TaxesTest` (mint cap with the core building and the institution, and an AI capital minting to it; a player
+colony taxed on yesterday's wages with Heavy Taxes and a Treasury, money conserved, wages two days old untaxed; no tax
+under War 'N Taxes and none through this step for AI colonies). New `CoinMintTest` covers per-item values, the plan
+under the cap and the daily reset. TradeGameTests stage 8e has the player press Mint as a Monarchy with 20 raw iron and
+10 raw copper: struck up to the cap and owed to the faction, a second press takes nothing, and the Sapa Empire is
+refused. Pure suite 818 of 818 on top of 0.90.0 (sandbox 2026-12-08).
+
+### 20.10 Phase 4a part 3 (0.93.0-economy4b2, selling to AI markets, the capital Exchange)
+
+Code: `trade/Market` (`Terms.trade`, `withTrade`, `Refusal.NOT_FRIENDLY`; `unitSell` pays x (1 + trade)),
+`core/TradeService` (`tradeBonus`, `personRefusal`; `terms` and `personTerms` carry the bonus; `personTrade` and
+`personMarket` apply the refusal), `core/TalkService.tradeMenu` (says why), `economy/market/MarketDay.damp`.
+
+- **Selling to AI markets in person** (7.3, D-E3, spec 06 open decision "Can players sell to AI markets directly?
+  Default: yes at Friendly standing or better, at the AI market's prices"): the talk menu's in-person trade at an AI town
+  is the town's market, so with the economy on a player sells there only when the town is Friendly or better. Buying
+  keeps its rule (any standing but Hostile, no embargo). The state-to-state trade on the Town Hall's Nations page keeps
+  its rule too.
+- **Foreign citizen trade** (7.3): a town whose government has `foreignCitizenTrade` false (Sapa Empire, Shogunate;
+  cited in `exchange_modes/`) refuses all in-person trade with a foreign player and names state trade instead.
+- **The capital Exchange** (spec 08 hut `exchange`, `GovState.capital`, read only, agreed with the Capitals thread):
+  `trade` (0.04 x L x s) raises what a player faction is paid when it sells to an AI market, in person or state to
+  state: the town's purse pays x (1 + trade), so no money is created. `priceDrift` (0.08 x L x s) damps each dawn's price
+  factor of every town of that faction toward 1: `f' = 1 + (f - 1) x (1 - priceDrift)`. Only player factions have these
+  huts, so AI factions are unchanged. The Capitals lang line for the Exchange now says what it does.
+
+Tests: `MarketTest.anExchangeRaisesWhatTheSellerGetsOnly` (0.2 -> 0.22 a loaf, 12 -> 14 for 64; buying unchanged; with
+a fair), `PricesTest.anExchangeDampsPriceDrift` (the damping formula, and a short town's food factor 24% nearer its value
+after a dawn). TradeGameTests stage 5b covers two cases: selling in person is refused below Friendly and allowed at
+Friendly or better, buying is not refused; and a town switched to the Sapa Empire refuses in-person trade and lists no
+goods.
+
+### 20.11 Phase 4b part 1 (0.93.0-economy4b2, emerald country and mining)
+
+Code: pure `economy/geo/EmeraldCountry` (the biome set, `richness`, `mineLevels`, `mined`, `mines`, `dawn`, `applySet`,
+`fingerprint`), server `core/EmeraldCountryService` (scan, sampling, `biomeAt`, `richnessNow`), `Settlement.emeraldRichness`
+(-1 until sampled), `EconomyRecord.emeraldSet`, `price_rules` field `emeraldsPerMineLevel`, biome tag
+`colonynations:emerald_biomes` (from `tools/textgen/economy.py`), config `economy.geography.mining` and
+`economy.geography.extraBiomes`.
+
+- **Emerald country** (5.1, D-E31). On the first economy tick after a server starts, a biome is emerald country if it is
+  in the tag `colonynations:emerald_biomes`, or if its generation settings place an ore feature whose target block is in
+  `#c:ores/emerald` or is emerald ore (nested features included), or if it is in `extraBiomes`. The tag lists the ten
+  vanilla biomes and eleven Terralith biomes as optional entries (`"required": false`, so a missing one is skipped;
+  Terralith 2.6.2's data is `UNVERIFIED`). NeoForge's `Biome#getGenerationSettings` returns the settings after biome
+  modifiers (NeoForge 1.21.1 `Biome.java.patch`), so the scan also sees ores a mod adds that way. The set is logged:
+  "Colony Nations economy: N emerald biomes (n from the tag, m place emerald ore): [...]". A biome whose features cannot
+  be read is logged and left to the tag.
+- **Richness** (5.2, D-E32). R = the share of the 81 chunks within 4 chunks of the town's centre (a 9 x 9 square) whose
+  biome is emerald country, rounded to 3 places. The biome comes from the dimension's biome source at each chunk's
+  centre and at y 256, above any surface, where the overworld gives the surface biome; no chunk is loaded or generated.
+  The server samples 9 chunks a tick, so a town takes nine ticks, one town at a time, and keeps the result. When the
+  set read at start differs from the one saved (`EconomyRecord.emeraldSet`, a count and a hash), every town samples
+  again. Territory is not used: a town's square is the design's "without territory" case for every town.
+- **Mining** (5.2, D-E33). Each dawn, before taxes, every AI town that is simulated or materialized (not a player's, not
+  a ruin, not of an ended faction) with R > 0 mines `emeraldsPerMineLevel x R x the sum of its miner levels` (price_rules,
+  0.10) into its purse, booked `mined` (created money). Design 5.2's worked example (R 0.75, a level 3 and a level 1
+  mine) gives 0.30 a day. The legacy purse refill still runs (4b part 2 replaces it), so the money supply grows faster
+  than before until then (R-E33).
+
+Tests: `EmeraldCountryTest` (4: the worked example; richness 0.333 for 3 of 9 columns; only AI towns in emerald country
+mine, booked as created, `mining` off; a changed set resamples). GameTest `EconomyGameTests.emeraldCountryIsReadWithoutLoadingChunks`
+(batch `colonynations_economy`): the ten vanilla biomes are in the set, plains and desert are not, the ore scan alone
+finds all ten and not plains, and richness far away is in 0..1 without loading the chunk (the 81 lookups' time is logged).
+
+### 20.12 Phase 4b part 2 (0.93.0-economy4b2, the purse refill off, attrition, jizya and the metics' tax from purses)
+
+Code: `EconomySettings` fields `legacyPurseIncome` (default false) and `attrition` (0.002) with `purseRefill()`,
+`Market.purse` (the refill runs only when `purseRefill()`), `MoneyLedger.attrition`, `EconomyDay.dawn` (attrition after the
+accruals), `Taxes.townLine`, `Sultanate.day` and `Institutions` (one call each), config `economy.money.legacyPurseIncome`
+and `economy.money.attrition` (0 to 0.1).
+
+- **The refill is off by default** (4.3, D-E34). With the economy on, an AI town's purse no longer refills itself
+  (`1 + 0.25 x population` a day up to the cap). Its money now comes from trade with other towns and players, coin wages,
+  mining, the Mint and tax flows. A town still opens with half its cap the first time its purse is read (booked
+  `town_income`, the only `town_income` left). `economy.money.legacyPurseIncome = true` brings the refill back; with the
+  economy off it runs as before.
+- **Attrition** (4.1, 4.2). Each dawn, after the accruals are booked, every AI town purse (not a player's, not a ruin)
+  and every household balance loses `economy.money.attrition` (0.002) of itself, rounded to cents, booked once as
+  `attrition` (destroyed money). A capital purse counts as its faction's funds, so its share is an `attrition` line out
+  of the faction's book. Rate 0 turns it off.
+- **Jizya and the metics' tax are tax lines** (11.1, D-E35). With the economy on, each town's purse pays its line to the
+  faction (`tax`, money moved, none created): the jizya is `payers x 0.15 x (1 + jizya mods)` per town (Sultanate,
+  formula unchanged), the metics' tax `0.002 x population` per simulated town (Polis). A purse pays what it holds, so a
+  poor town pays less; `GovState.jizyaToday` is what was paid. Player towns pay neither. With the economy off both are
+  credited to the treasury as before (created money).
+
+Soak (`FactionSoakTest.twoHundredDaysWithAndWithoutThePurseRefill`, 200 days, events on, 3 seeds, the refill on and off,
+mining on with 1 town in 4 given a richness between 0.25 and 1.0, a soak choice). Money supply on day 1 / 100 / 200:
+
+| Seed | Refill on | Refill off |
+|---|---|---|
+| 1 | 279.55 / 3,807.84 / 8,219.81 | 279.55 / 1,163.66 / 1,755.35 |
+| 2 | 259.52 / 2,802.71 / 6,398.29 | 259.52 / 979.90 / 1,569.88 |
+| 3 | 279.56 / 2,597.60 / 5,851.01 | 279.56 / 961.39 / 1,677.29 |
+
+With the refill on, the supply grew faster in days 101 to 200 than in days 1 to 100 in every seed (seed 1: +3,528 then
++4,412). With it off it grew +884 then +592 (seed 1), +720 then +590 (seed 2) and +682 then +716 (seed 3), so it is not
+yet flat; Phase 5's soak checks design 18.2's growth test. In both settings no faction was bankrupt on any day, wages paid
+were the same (seed 1: 919.37 of 919.78 due), and wars, treaties and the lowest Stability were the same for each seed.
+Treasuries on day 200 were 3,576 / 1,279 (seed 1), 2,606 / 1,187 and 1,956 / 1,184 (on / off); taxes collected fell with
+the smaller purses (seed 1: 3,635 to 1,388). Attrition took 1,156 (on) and 210 (off) in seed 1.
+
+Tests: `LedgerTest.attritionTakesItsShareOfPursesAndIsBookedAsDestroyed` (100 and 2 and a household of 50 at 0.002: 0.3
+taken, the small purse's 0.004 rounds to 0, booked destroyed, no drift; rate 0 takes nothing), `TaxesTest.theJizyaAndTheMeticsTaxAreTownLines`
+(jizya 0.9 from a capital and 0.2 from a town that owed 0.45 but held 0.2; metics 0.1; economy off credits the treasury
+and leaves purses alone), `MarketTest` (no refill by default; the refill pinned on still gives 41 and 64). `SultanateTest`
+runs with the economy off (the pre-06 jizya numbers). Pure suite 827 of 827 for 4a part 2 to 4b part 2 together on top of
+0.90.0 (sandbox 2026-12-08).

@@ -82,6 +82,12 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue ECONOMY_LEDGER_INCOME;
     public static final ModConfigSpec.IntValue ECONOMY_REFORM_DAYS;
     public static final ModConfigSpec.DoubleValue ECONOMY_REFORM_STABILITY;
+    // Emerald Economy Phase 4b part 1 (design 5.1, 5.2, 20.11): emerald country and mining
+    public static final ModConfigSpec.BooleanValue ECONOMY_MINING;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> ECONOMY_EXTRA_BIOMES;
+    // Emerald Economy Phase 4b part 2 (design 4.1, 4.3, 20.12): the purse refill switch and attrition
+    public static final ModConfigSpec.BooleanValue ECONOMY_LEGACY_PURSE_INCOME;
+    public static final ModConfigSpec.DoubleValue ECONOMY_ATTRITION;
     /** Factions module 07 (Religion, docs/religion/design.md section 9.5): section {@code religion}. */
     public static final ModConfigSpec.BooleanValue RELIGION;
     public static final ModConfigSpec.BooleanValue RELIGION_GENERIC_LABELS;
@@ -852,6 +858,21 @@ public final class NationsConfig
             .defineInRange("reformTransitionDays", 30, 1, 3650);
         ECONOMY_REFORM_STABILITY = b.comment("Stability target lost while a faction's exchange mode changes after a reform.")
             .defineInRange("reformStability", 5.0, 0.0, 100.0);
+        b.push("money");
+        ECONOMY_LEGACY_PURSE_INCOME = b.comment("Phase 4b (design 4.3): AI town purses refill by themselves each day (1 + 0.25 x people, up to 32 + 4 x people),",
+                "as before the Emerald Economy. Off: a town's emeralds come only from wages, mining, the Mint and trade.")
+            .define("legacyPurseIncome", com.aexm.colonynations.economy.EconomySettings.LEGACY_PURSE_INCOME);
+        ECONOMY_ATTRITION = b.comment("Phase 4b (design 4.1): share of every AI town purse and citizen purse lost each day (coin worn, buried or",
+                "hoarded); the sink that keeps the money supply bounded. Game balance, not history.")
+            .defineInRange("attrition", com.aexm.colonynations.economy.EconomySettings.ATTRITION, 0.0, 0.1);
+        b.pop();
+        b.push("geography");
+        ECONOMY_MINING = b.comment("Phase 4b (design 5.2): simulated AI towns mine emeralds each dawn, price_rules emeraldsPerMineLevel x richness",
+                "x their miner levels. Richness is the share of the 9 x 9 chunks around a town whose biome is emerald country.").define("mining", true);
+        ECONOMY_EXTRA_BIOMES = b.comment("Biome ids added to emerald country (design 5.1), on top of the biome tag colonynations:emerald_biomes and the",
+                "biomes whose generation places an ore of #c:ores/emerald (read at server start).")
+            .defineListAllowEmpty("extraBiomes", List.of(), () -> "", o -> o instanceof String);
+        b.pop();
         b.pop();
 
         b.push("religion");
@@ -1163,7 +1184,7 @@ public final class NationsConfig
         }
         return new com.aexm.colonynations.economy.EconomySettings(ENABLED.get() && ECONOMY.get(), ECONOMY_LOG_SIZE.get(), ECONOMY_SOLVENT_DAYS.get(),
             ECONOMY_WRITE_OFF_DAYS.get(), ECONOMY_BANKRUPT_STABILITY.get(), ECONOMY_WRITE_OFF_LEGITIMACY.get(), ECONOMY_LEDGER_INCOME.get(),
-            ECONOMY_REFORM_DAYS.get(), ECONOMY_REFORM_STABILITY.get());
+            ECONOMY_REFORM_DAYS.get(), ECONOMY_REFORM_STABILITY.get(), ECONOMY_LEGACY_PURSE_INCOME.get(), ECONOMY_ATTRITION.get());
     }
 
     /** Outposts (spec 05) settings; the defaults while the config is not loaded. */

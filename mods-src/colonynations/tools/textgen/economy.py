@@ -45,6 +45,19 @@ LANG = {
     "colonynations.economy.payout_sent": "%1$s emeralds owed to your faction are on their way to %2$s.",
     "colonynations.economy.creditor.world": "upkeep",
     "colonynations.economy.mode_line": "Exchange: %1$s (%2$s%% of the capital's trade in emeralds)",
+    # Phase 4a part 2 (design 6, 11.1, 20.9): taxes on player colonies and the Coin Mint
+    "colonynations.economy.tax_line": "Taxes: %1$s%% of your citizens' wages each dawn (tax policy x%2$s, Treasury +%3$s%%), paid into your treasury",
+    "colonynations.economy.tax_war_n_taxes": "Taxes on your colonies are collected by War 'N Taxes, not by Colony Nations.",
+    "colonynations.economy.mint_line": "Coin Mint: %1$s of %2$s emeralds struck today. One raw iron gives %3$s, one raw copper %4$s.",
+    "colonynations.economy.mint_button": "Mint",
+    "colonynations.economy.mint.no_mint": "Your government strikes no coin.",
+    "colonynations.economy.mint.off": "The Emerald Economy or its taxes are switched off.",
+    "colonynations.economy.mint.full": "The Coin Mint has struck all it can today (%1$s emeralds). It strikes again tomorrow.",
+    "colonynations.economy.mint.no_ore": "Carry raw ore (raw iron or raw copper) to mint it.",
+    # Phase 4a part 3 (design 7.3, 20.10; D-E3): in-person trade at an AI town's market
+    "colonynations.trade.refusal.state_only": "Their people may not trade with foreigners. Trade with their state from your Town Hall's Nations page instead.",
+    "colonynations.trade.refusal.sell_friendly": "They buy from you in person only when they are Friendly or better. You can still buy here.",
+    "colonynations.economy.mint.done": "Minted %1$s emeralds from %2$s raw ore. They reach your treasury with the next delivery at dawn.",
     "colonynations.panel.tab.economy": "Economy",
     "colonynations.trade.barter_refused": "Your faction and theirs do not barter goods for goods.",
     "colonynations.trade.barter_gone": "That swap is no longer on offer.",
@@ -203,13 +216,34 @@ PRICE_RULES = {
                 "coverDays": 7, "historyDays": 30, "spikeRatio": 1.5,
                 "purchasingBeta": 1.5, "moraleWeight": 10, "shareRate": 0.5, "shareAbove": 1.2,
                 "taxCoin": 0.10, "wagePerWorker": 0.05, "unpaidWagesStability": 2,
-                "mintPerOreUnit": 0.25, "mintCap": 2, "mintBufferDays": 7},
+                "mintPerOreUnit": 0.25, "mintCap": 2, "mintBufferDays": 7, "emeraldsPerMineLevel": 0.10},
     "controlled": {"barterFriction": 0.10, "weighedFriction": 0.02, "epsilon": 0.6, "floor": 0.5, "ceiling": 2.0,
                    "foodCeiling": 1.25, "coverDays": 7, "historyDays": 30, "spikeRatio": 1.5,
                    "purchasingBeta": 1.5, "moraleWeight": 10, "shareRate": 0.5, "shareAbove": 1.2,
                 "taxCoin": 0.10, "wagePerWorker": 0.05, "unpaidWagesStability": 2,
-                "mintPerOreUnit": 0.25, "mintCap": 2, "mintBufferDays": 7},
+                "mintPerOreUnit": 0.25, "mintCap": 2, "mintBufferDays": 7, "emeraldsPerMineLevel": 0.10},
 }
+
+
+# Phase 4a part 2 (design 6, 20.9): raw ores the player's Coin Mint takes, each valued as the ingot it smelts into
+# one to one (vanilla 1.21.1 recipes iron_ingot_from_smelting_raw_iron and copper_ingot_from_smelting_raw_copper,
+# misode/mcmeta 1.21.1-data). Raw gold is left out: the table has no gold value to give it.
+MINT_ORES = {"minecraft:raw_iron": "minecraft:iron_ingot", "minecraft:raw_copper": "minecraft:copper_ingot"}
+
+
+# Phase 4b part 1 (design 5.1, 20.11): emerald country. The ten vanilla 1.21.1 biomes whose features list
+# minecraft:ore_emerald (ground truth 4: worldgen/biome/<id>.json, misode/mcmeta 1.21.1-data). The server also marks any
+# biome whose generation settings place an ore of #c:ores/emerald, so a pack's own emerald biomes need no entry here.
+EMERALD_BIOMES = ["minecraft:cherry_grove", "minecraft:frozen_peaks", "minecraft:grove", "minecraft:jagged_peaks",
+                  "minecraft:meadow", "minecraft:snowy_slopes", "minecraft:stony_peaks", "minecraft:windswept_forest",
+                  "minecraft:windswept_gravelly_hills", "minecraft:windswept_hills"]
+# Terralith biomes (ground truth 4: Terralith's GitHub branch 1.20 lists ore_emerald in the first ten; emerald_peaks has
+# an emerald geode, not an ore feature, so the runtime scan would miss it). Terralith 2.6.2's own data is UNVERIFIED,
+# so each is an optional tag entry ("required": false, minecraft-tag schema, schemastore.org): a missing biome is skipped.
+EMERALD_BIOMES_OPTIONAL = ["terralith:alpine_grove", "terralith:blooming_plateau", "terralith:haze_mountain",
+                           "terralith:painted_mountains", "terralith:rocky_mountains", "terralith:snowy_cherry_grove",
+                           "terralith:stony_spires", "terralith:volcanic_crater", "terralith:volcanic_peaks",
+                           "terralith:windswept_spires", "terralith:emerald_peaks"]
 
 
 def valuation():
@@ -217,6 +251,8 @@ def valuation():
     items = {"minecraft:emerald": 1.0}
     for _gid, (item, _resource, price) in sorted(C.TRADE_GOODS.items()):
         items[item] = price
+    for raw, ingot in MINT_ORES.items():
+        items[raw] = items[ingot]
     return {"items": items, "resources": REFERENCE_ITEMS}
 
 
@@ -232,6 +268,10 @@ def write(data, lang, write_json):
     tags = os.path.join(os.path.dirname(data), "tags", "item")
     write_json(os.path.join(tags, "clothing.json"), {"replace": False, "values": CLOTHING_TAG})
     write_json(os.path.join(tags, "luxury.json"), {"replace": False, "values": LUXURY_TAG})
+    write_json(os.path.join(tags, "mint_ore.json"), {"replace": False, "values": list(MINT_ORES)})
+    biome_tags = os.path.join(os.path.dirname(data), "tags", "worldgen", "biome")
+    write_json(os.path.join(biome_tags, "emerald_biomes.json"), {"replace": False, "values": EMERALD_BIOMES
+                                                                 + [{"id": b, "required": False} for b in EMERALD_BIOMES_OPTIONAL]})
     for gov, d in EXCHANGE_MODES.items():
         write_json(os.path.join(data, "exchange_modes", gov + ".json"), d)
     write_json(os.path.join(data, "valuations", "default.json"), valuation())

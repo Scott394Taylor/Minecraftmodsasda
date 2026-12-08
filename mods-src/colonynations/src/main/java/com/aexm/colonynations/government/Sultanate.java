@@ -239,8 +239,10 @@ public final class Sultanate
             st.janissaryLoyalty = START_LOYALTY;
             st.donativeFor = n.leaderSince;
         }
-        st.jizyaToday = jizya(state, content, n);
-        Treasury.income(state, n, st.jizyaToday, day, com.aexm.colonynations.economy.treasury.Category.TAX);
+        // Emerald Economy Phase 4b part 2 (economy design 11.1): each town's purse pays its jizya (was created money)
+        final double jizyaRate = has(content, n, JIZYA) ? JIZYA_RATE * Math.max(0, 1 + GovEvents.effect(n.gov, JIZYA)) : 0;
+        st.jizyaToday = jizyaRate <= 0 ? 0 : com.aexm.colonynations.economy.tax.Taxes.townLine(state, n, Factions.holdings(state, n),
+            s -> payers(s) * jizyaRate, day);
         if (has(content, n, DEVSHIRME) && levyDay(n, day))
         {
             final News levy = levy(state, content, n, day);
