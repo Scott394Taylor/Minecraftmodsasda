@@ -617,6 +617,53 @@ second field, `siteTier`, set from where the settlement stands (D-V6):
   same town grows past it uncapped, remembered ranks after a save); GameTest `TierGameTests#theBuildingCapIsEnforcedPerTier`
   (batch `colonynations_tier`, X 830000, Z -60000; tiers from the hook `SiteTiers.testTiers`, D-V38).
 
+### 3.4 As built (Phase 3 part 5a, provisional version): walls of AI capitals
+
+3.1 gives walls to both capital tiers and says AI province capitals get one "from Outposts' wall code (05 wall styles
+per government) when they reach Town size". Part 5a does this for towns Colony Nations simulates; part 5b pastes the
+blocks into AI capitals that are real colonies (D-V54, R-V42).
+
+- **Who** (`overhaul/tier/CapitalWalls.maxLevel`): a standing settlement of an AI faction, Free Cities included, that
+  is not an outpost (05 keeps its own walls) and not player-owned, of size Town or City, whose site tier's
+  `settlement_tiers/` file has `walls` and `wallMaxLevel` above 0. Shipped data (`tools/textgen/overhaul.py`, game
+  balance, D-V55): `faction_capital` level 3 (05's towers), `province_capital` level 2 (05's stone wall), both
+  `wallPiecesPerDay` 4; `minor` and `outpost` 0. Schema and validator: a level above 0 needs `walls` and at least one
+  piece a day; the outpost tier's level is 0. Off with config `overhaul.tiers.capitalWalls` (default true), with the
+  tiers (`overhaul.tiers.enabled`) or with regions.
+- **Plan** (`CapitalWalls.plan`): 05's `WallPlanner` on flat ground at the town's height. A simulated town's buildings
+  have no positions, so the planner gets a nominal square of side 2 x radius in 5-block cells (at least 4, at most 36
+  cells), one cell of margin and the loop outside it: a grid of 8 to 40 cells (D-V54). The gate faces the faction
+  capital when that stands in the same dimension, else south (05's default); `gateTarget` "capital" or "none". The plan
+  is made once, the first day walls apply, at most one new plan a server tick (`planBudget`, R-V44).
+- **Raising** (`CapitalWalls.decide`): 05's AI rule (D-O54) up to the tier's level: one level at a time, when nothing
+  is being raised and the funds cover 05's reserve (1, 2, 2) x the fee. The fee is 05's (10, 25, 40) x the loop's
+  length over 36 cells (05's worked-example outpost, outposts design 7.5), at least x 1, paid from the treasury through
+  `Treasury.spend` with `Category.CONSTRUCTION`.
+- **Building** (`CapitalWalls.build`): `wallPiecesPerDay` pieces a simulated day in 05's build order, each paid from
+  the town's stock with the pinned style level's materials (05's `WallBuild.simulateDay`, called until the tier's number
+  of pieces or the stock runs out). The style is pinned as 05's D-O105 pins it, so a reform or a capture does not change
+  a standing wall's look.
+- **Rating** (`CapitalWalls.rate`): 05's rating (outposts design 7.8) with the town's guards (`WallDay.guards`), its
+  morale and readiness 1, added to `Settlement.defense` each simulated day by `WorldSim.catchUp` (the tier is read once a
+  catch-up; outposts keep `WallDay.day`). `Wars.power` reads that defence. A town that is no longer a walled capital (a
+  lost site tier, a capture, a fall below Town size) keeps its wall and rating; nothing more is raised (D-V56).
+- **Record**: `overhaul/tier/CapitalWallRecord` in `OverhaulRecord.walls` by settlement id (additive, record version 1,
+  schema 2): the plan with each piece's built level, the level being raised, the level, the pinned style, the rating,
+  the radius it was planned for and the overhaul day.
+- **Shown**: a line on the Realm Ledger's `settlements/settlement` page and under the settlement's row of
+  `/colonynations overhaul tier` ("Wall: being raised to stone wall, 40 of 92 pieces built; defence +3.20", "Wall: stone
+  wall; defence +6.40", "Wall: planned around the town (92 pieces), none built yet").
+- **Worked example** (a Town of radius 48 at the faction capital, morale 60, no guards, valeborn style): grid 24 x 24
+  cells, 92 loop pieces, 12 tower slots, one gate. Fees 25.56, 63.89 and 102.22 emeralds (x 92 / 36). The palisade takes
+  23 days (4 pieces a day) and 552 wood, the stone wall 23 days and 1,104 stone, the towers 3 days and 360 stone with 72
+  wood. Rating 4 x 0.8 = 3.20 with the palisade, 8 x 0.8 = 6.40 with the stone wall, (8 + 1.5 x 12) x 0.8 = 20.80 with
+  the towers. Radius 32, 64 and 96 give 68, 116 and 156 pieces. The planner took 2.5 to 15 ms a plan in the sandbox
+  (the first, cold, the slowest).
+- **Tests**: `CapitalWallsTest` (7: who raises walls; the plan's size, gate and fee; an AI capital pays, builds and is
+  rated day by day up to towers; a province capital stops at the stone wall and keeps 05's reserve; a town that stops
+  being a capital keeps its wall, one plan per tick; `WorldSim` adds the rating; the record after a save). No GameTest:
+  nothing in this part reaches the world.
+
 ---
 
 ## 4. Allegiance (per settlement)

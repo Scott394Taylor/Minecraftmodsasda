@@ -103,6 +103,12 @@ public final class WorldSim
         final double labour = com.aexm.colonynations.war.Captives.labourShare(state, content, nation, s);
         // Capitals Phase 5 (docs/capitals/design.md 7.3): the core buildings standing here (mine, farms, craft, garrison, calendar).
         final java.util.Map<String, Double> core = com.aexm.colonynations.capital.CoreDay.town(state, content, s.id);
+        // Spec 10 Phase 3 part 5 (docs/overhaul/design.md 3.4): a walled AI capital's site tier, read once a catch-up.
+        final boolean outpostWall = s.kind != null || state.outposts.containsKey(s.id);
+        final com.aexm.colonynations.overhaul.tier.SiteTiers.Tier wallTier = outpostWall
+            || !com.aexm.colonynations.overhaul.tier.SiteTiers.settings.enabled() ? null
+            : com.aexm.colonynations.overhaul.tier.SiteTiers.tierNow(state, s);
+        final boolean capitalWall = !outpostWall && (wallTier != null || state.overhaul.walls.containsKey(s.id));
         for (long i = 0; i < days && s.state != SettlementState.RUIN; i++)
         {
             reports.add(Economy.simulateDay(s, content, culture, planner, morale, mods));
@@ -110,10 +116,18 @@ public final class WorldSim
             // Outposts Phase 2b part 2 (docs/outposts/design.md 7.6 to 7.8): an AI outpost raises and builds its wall; its
             // defense rating adds to the settlement's defense, which Wars.power reads.
             // Phase 5a (design 9.4): a settlement chartered from an outpost keeps its record and its wall's term.
-            if (s.kind != null || state.outposts.containsKey(s.id))
+            if (outpostWall)
             {
                 s.defense = com.aexm.colonynations.util.MathUtil.round2(s.defense
                     + com.aexm.colonynations.outpost.WallDay.day(state, content, nation, s, state.day - days + i + 1));
+            }
+            // Spec 10 Phase 3 part 5 (docs/overhaul/design.md 3.4): an AI capital of either kind raises and builds its wall
+            // from Town size; a town that stops being one keeps the rating of what stands.
+            else if (capitalWall)
+            {
+                s.defense = com.aexm.colonynations.util.MathUtil.round2(s.defense
+                    + com.aexm.colonynations.overhaul.tier.CapitalWalls.day(state, content, nation, s, wallTier, state.day - days + i + 1,
+                        com.aexm.colonynations.overhaul.OverhaulClock.day()));
             }
             if (!core.isEmpty())
             {

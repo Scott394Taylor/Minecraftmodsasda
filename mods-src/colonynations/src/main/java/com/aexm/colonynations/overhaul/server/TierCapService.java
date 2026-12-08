@@ -109,6 +109,8 @@ public final class TierCapService
         counted = false;
         released = false;
         undone = 0;
+        com.aexm.colonynations.overhaul.tier.CapitalWalls.enabled = true;
+        com.aexm.colonynations.overhaul.tier.CapitalWalls.planBudget = -1;
     }
 
     /** Huts taken down since the server started (GameTest). */
@@ -211,6 +213,8 @@ public final class TierCapService
     static void tick(final NationsService svc)
     {
         SiteTiers.settings = OverhaulConfig.tierSettings();
+        com.aexm.colonynations.overhaul.tier.CapitalWalls.enabled = OverhaulConfig.capitalWalls();
+        com.aexm.colonynations.overhaul.tier.CapitalWalls.planBudget = 1;
         released = false;
         final long now = svc.ticks();
         if (!counted || now % RECOUNT_TICKS == 0)

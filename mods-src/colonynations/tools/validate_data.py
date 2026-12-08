@@ -232,8 +232,13 @@ def tier_checks(data, lang, need):
         cap = t.get("hutCap", -1)
         need(cap == -1 or cap >= 1, f"settlement_tiers {tid}: hutCap {cap} must be -1 (no cap) or at least 1")
         need(f"colonynations.overhaul.tier.{tid}" in lang, f"settlement_tiers {tid}: no lang name colonynations.overhaul.tier.{tid}")
+        # Phase 3 part 5 (design 3.4): a tier raising walls is walled and builds at least one piece a day.
+        lvl = t.get("wallMaxLevel", 0)
+        need(lvl == 0 or t.get("walls", False), f"settlement_tiers {tid}: wallMaxLevel {lvl} but walls is false")
+        need(lvl == 0 or t.get("wallPiecesPerDay", 0) >= 1, f"settlement_tiers {tid}: wallMaxLevel {lvl} needs wallPiecesPerDay of at least 1")
     if "outpost" in tiers:
         need(tiers["outpost"].get("hutCap", -1) == -1, "settlement_tiers outpost: hutCap must be -1 (05's outpost rules cap outposts)")
+        need(tiers["outpost"].get("wallMaxLevel", 0) == 0, "settlement_tiers outpost: wallMaxLevel must be 0 (05's outposts raise their own walls)")
 
 
 def governor_checks(mod_dir, data, lang, need):

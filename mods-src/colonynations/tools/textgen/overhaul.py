@@ -98,12 +98,14 @@ def rule_resources():
 
 # Site tiers (design 3.1 and 3.3; spec 10 section 3.1): hutCap = counted huts (as outposts count them) a settlement of the
 # tier may hold, -1 for no cap; outposts keep 05's own cap. walls = an AI settlement of the tier is walled (Phase 3 part 2).
-# Spec 10's starting values, game balance.
+# Spec 10's starting values, game balance. Phase 3 part 5 (design 3.4): wallMaxLevel = the highest wall level an AI
+# settlement of the tier raises once it is a Town (05's levels: 1 palisade, 2 stone, 3 towers; 0 = none here, outposts
+# keep 05's own walls), wallPiecesPerDay = wall pieces its builders put up a simulated day (05's outposts: 2).
 SETTLEMENT_TIERS = {
-    "faction_capital": dict(hutCap=-1, walls=True),
-    "province_capital": dict(hutCap=-1, walls=True),
-    "minor": dict(hutCap=15, walls=False),
-    "outpost": dict(hutCap=-1, walls=True),
+    "faction_capital": dict(hutCap=-1, walls=True, wallMaxLevel=3, wallPiecesPerDay=4),
+    "province_capital": dict(hutCap=-1, walls=True, wallMaxLevel=2, wallPiecesPerDay=4),
+    "minor": dict(hutCap=15, walls=False, wallMaxLevel=0, wallPiecesPerDay=0),
+    "outpost": dict(hutCap=-1, walls=True, wallMaxLevel=0, wallPiecesPerDay=0),
 }
 
 # Governors (design 6 and 6.1; Historical Basis 22.1, spec 00 Rule 1): each government's documented office, the two
@@ -237,6 +239,11 @@ LANG = {
     "colonynations.command.overhaul.tier_row": "  %1$s (%2$s): %3$s, %4$s of %5$s huts",
     "colonynations.command.overhaul.tier_row_open": "  %1$s (%2$s): %3$s, %4$s huts, no cap from its site tier",
     "colonynations.command.overhaul.tier_empty": "  No settlement stands in this region.",
+    # walls of AI capitals (design 3.4)
+    "colonynations.overhaul.wall.raising": "Wall: being raised to %1$s, %2$s of %3$s pieces built; defence +%4$s",
+    "colonynations.overhaul.wall.standing": "Wall: %1$s; defence +%2$s",
+    "colonynations.overhaul.wall.planned": "Wall: planned around the town (%1$s pieces), none built yet",
+    "colonynations.command.overhaul.tier_wall": "    %1$s",
     "colonynations.command.overhaul.tier_not_generated": "The region here is not generated yet.",
     # Allegiance and Free Cities (design 4.3, Phase 3 part 2)
     "colonynations.overhaul.allegiance.free_city": "%1$s has risen against %2$s and is now the Free City %3$s.",
