@@ -1784,7 +1784,7 @@ paths:
   -2%); hook `testNoRaid`; news `colonynations.overhaul.order.band`. Config `overhaul.order` (`enabled`, `rebelBands`,
   `rebellions`). `PublicOrderTest` (11); GameTest `PublicOrderGameTests` (X 870000). R-V36 (REAL colonies' MineColonies
   output untouched), R-V37, R-V38; R-V34 resolved for simulated towns.
-- Spec 10 Phase 3 part 4 (provisional version; overhaul design 6.3): governors. Data `governor_offices/` (13, from
+- Spec 10 Phase 3 part 4 (0.120.0-overhaul8; overhaul design 6.3): governors. Data `governor_offices/` (13, from
   `tools/textgen/overhaul.py` `GOVERNOR_OFFICES`, schema, `data/GovernorOfficeDef`, validator `governor_checks` against
   Historical Basis 22.8; departures Polis, Clan Chiefdom, Mining Free Town). Pure `overhaul/order/Governors` +
   `GovernorRecord` in `OverhaulRecord.governors` keyed `province:<dim|province|faction>` or `settlement:<id>`;
