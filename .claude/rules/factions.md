@@ -1925,3 +1925,11 @@ paths:
   `DiplomacyService.testVisibility`. Leader page: level line, exchange buttons, "not seen" below Delegation, agenda
   rows. Commands `diplomacy visibility|exchange|agendas`; API `OverhaulApi.visibility`, `agendas`. `OverhaulVisibilityTest`
   (10); GameTest `OverhaulVisibilityGameTests` (batch `colonynations_ovisibility`, X 920000). D-V89..D-V98, R-V63..R-V66.
+- Single-player mode for Factions core and specs 01-05 (0.133.0-singleplayer provisional; Scott approved the Realm
+  Ledger audit's fixes 2026-12-08 17:35 UTC): `docs/factions/single-player.md`. Server config `factions.multiplayer`
+  (default false; pure flag `Factions.multiplayer`) hides invite/accept/leave/stay, the Members tab and other members'
+  colony ranks (the owner keeps ranks in FakePlayer-owned faction colonies, D-F1) and turns player-vs-player war off;
+  events roll while any player is in the world and Delegation counts the owner present (SP-2); captures, conversations
+  and a pending outpost "Abandon" are saved in `WorldState.pending` (`persist/PendingRecord`, SP-4, R-O68 resolved); a
+  clock-driven new day runs as seven stages over ticks (`NationsService.stages`, `spreadNewDay`, `finishDawn` on
+  commands/stop, GameTest `DawnGameTests`); the entering toast counts game ticks. A slept night is a day already (Q-L1).

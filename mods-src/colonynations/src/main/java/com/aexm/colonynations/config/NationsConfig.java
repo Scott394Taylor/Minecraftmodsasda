@@ -231,6 +231,7 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue CONVERT_VILLAGES;
     // Simulation
     public static final ModConfigSpec.BooleanValue SIMULATION;
+    public static final ModConfigSpec.BooleanValue SPREAD_NEW_DAY;
     public static final ModConfigSpec.IntValue SETTLEMENTS_PER_TICK;
     public static final ModConfigSpec.IntValue MAX_CATCH_UP_DAYS;
     public static final ModConfigSpec.IntValue WAKE_RADIUS;
@@ -432,6 +433,9 @@ public final class NationsConfig
         b.push("simulation");
         SIMULATION = b.comment("Run the abstract economy (growth, decline).").define("enableSimulation", true);
         SETTLEMENTS_PER_TICK = b.comment("Settlement-days simulated per server tick (time slicing).").defineInRange("settlementsPerTick", 2, 1, 64);
+        SPREAD_NEW_DAY = b.comment("Run a new day's steps over seven server ticks instead of one (single-player audit SP-7: the game and",
+                "its server share one PC, so one long tick is a visible stutter). Off: the whole day in one tick, as before.")
+            .define("spreadNewDay", true);
         MAX_CATCH_UP_DAYS = b.comment("Most missed days simulated at once for one settlement (after downtime).").defineInRange("maxCatchUpDays", 30, 1, 365);
         WAKE_RADIUS = b.comment("Phase 2. Within this many blocks of a player, a real settlement is 'awake' and MineColonies is its truth.")
             .defineInRange("wakeRadius", 160, 32, 1024);

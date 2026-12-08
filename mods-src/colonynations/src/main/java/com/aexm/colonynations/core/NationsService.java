@@ -64,6 +64,13 @@ public final class NationsService
     private final TerritoryService territory = new TerritoryService(this);
     private final PowerService power = new PowerService(this);
     private final TickStats stats = new TickStats();
+    /**
+     * Single-player audit SP-7 (docs/ledger/single-player-audit.md, F9): the stages of a clock-driven new day left to
+     * run, one a tick, so the integrated server's dawn does not run in one tick. Empty between dawns.
+     */
+    private final java.util.ArrayDeque<Runnable> dawnStages = new java.util.ArrayDeque<>();
+    /** Nanoseconds the stages of the current dawn have taken so far (one day's cost in {@link TickStats}). */
+    private long dawnNanos;
     private long ticks;
     private boolean coloniesSynced;
     /** Capitals (spec 08): the cost hook and records were set up for this world. */
@@ -331,6 +338,9 @@ public final class NationsService
         CapitalGenService.tick(this);
         // Balance of Power: one stage of a pending dawn run, before the clock moves (never on the dawn tick itself)
         power.tick();
+        // Single-player audit SP-7: the next stage of a new day spread over ticks, after the power stage (so the power
+        // run a stage schedules starts on the next tick) and before the clock moves
+        dawnTick();
         advanceClock(overworld.getDayTime() / 24000L);
 
         if (NationsConfig.SIMULATION.get())
@@ -387,22 +397,81 @@ public final class NationsService
         }
         if (clockDay > state.clockDay)
         {
+            finishDawn();
             state.day += clockDay - state.clockDay;
             state.clockDay = clockDay;
-            onNewDay();
+            if (NationsConfig.SPREAD_NEW_DAY.get())
+            {
+                startDawn();
+            }
+            else
+            {
+                onNewDay();
+            }
         }
     }
 
-    /** Forces the clock forward (command {@code /colonynations advance}). */
+    /** Forces the clock forward (command {@code /colonynations advance}); the whole new day runs at once. */
     public void advanceDays(final int days)
     {
+        finishDawn();
         state().day += days;
         onNewDay();
+    }
+
+    /**
+     * Single-player audit SP-7: a clock-driven new day as stages, the first now and one each following tick, in the
+     * same order as {@link #newDay()}. Commands, GameTests and a server stop run what is left at once ({@link #finishDawn()}).
+     */
+    private void startDawn()
+    {
+        dawnNanos = 0;
+        dawnStages.addAll(stages());
+        dawnTick();
+    }
+
+    /** Runs the next stage of a spread new day, if any. */
+    private void dawnTick()
+    {
+        final Runnable next = dawnStages.poll();
+        if (next == null)
+        {
+            return;
+        }
+        final long t0 = System.nanoTime();
+        try
+        {
+            next.run();
+        }
+        finally
+        {
+            dawnNanos += System.nanoTime() - t0;
+            if (dawnStages.isEmpty())
+            {
+                stats.day(dawnNanos);
+            }
+        }
+    }
+
+    /** Runs every stage left of a spread new day at once (a command, a new day, the server stopping). */
+    public void finishDawn()
+    {
+        while (!dawnStages.isEmpty())
+        {
+            dawnTick();
+        }
+    }
+
+    /** True while stages of a spread new day wait (GameTests). */
+    public boolean dawnPending()
+    {
+        return !dawnStages.isEmpty();
     }
 
     /** Command helper: simulate everything queued right now instead of over the next ticks. Returns settlements run. */
     public int runAllPending()
     {
+        finishDawn();
         int n = 0;
         while (slicer.pending() > 0)
         {
@@ -427,11 +496,61 @@ public final class NationsService
 
     private void newDay()
     {
+        for (final Runnable stage : stages())
+        {
+            stage.run();
+        }
+    }
+
+    /**
+     * The new day in order, cut into stages (single-player audit SP-7); {@link #newDay()} runs them in one go, a
+     * clock-driven dawn one a tick. The settlements' catch-up is queued in the last stage, after every dawn step, as
+     * before.
+     */
+    private List<Runnable> stages()
+    {
+        final List<String> ids = new java.util.ArrayList<>();
+        return List.of(
+            () -> {
+                // Emerald Economy (spec 06): purse refills booked, arrears paid, bankruptcies cleared, before anything spends
+                EconomyService.onNewDay(this);
+                ids.addAll(state().settlements.values().stream().filter(s -> WorldSim.simulated(s, awake.contains(s.id))).map(s -> s.id).toList());
+                relationsDay();
+            },
+            () -> {
+                talk.onNewDay(state().day);
+                diplomacy.onNewDay(state().day);
+                ai.onNewDay(state().day);
+            },
+            () -> {
+                wars.onNewDay(state().day);
+                trade.onNewDay(state().day);
+                projects.onNewDay(state().day);
+                events.onNewDay(state().day);
+            },
+            () -> {
+                // Capitals (spec 08, docs/capitals/design.md 4.3): player settlements read from their colonies and the capital
+                // records refreshed, before the faction day checks capitals.
+                CapitalService.beforeFactionDay(this);
+                factions.onNewDay(state().day);
+            },
+            () -> governments.onNewDay(state().day),
+            () -> {
+                // Religion (spec 07, docs/religion/design.md section 10.1): after the government day, before the Balance of Power.
+                ReligionService.onNewDay(this);
+                power.onNewDay(state().day);
+            },
+            () -> {
+                OutpostService.onNewDay(this);
+                OutpostWallWorks.onNewDay(this);
+                slicer.enqueueAll(ids);
+                markDirty();
+            });
+    }
+
+    private void relationsDay()
+    {
         final WorldState state = state();
-        // Emerald Economy (spec 06): purse refills booked, arrears paid, bankruptcies cleared, before anything spends
-        EconomyService.onNewDay(this);
-        final List<String> ids = state.settlements.values().stream().filter(s -> WorldSim.simulated(s, awake.contains(s.id))).map(s -> s.id).toList();
-        slicer.enqueueAll(ids);
         for (final Relation r : state.relations.values())
         {
             Relations.prune(r, state.day);
@@ -443,24 +562,6 @@ public final class NationsService
                 NeoForge.EVENT_BUS.post(new RelationChangedEvent(r.a, r.b, before.id(), now.id()));
             }
         }
-        talk.onNewDay(state.day);
-        diplomacy.onNewDay(state.day);
-        ai.onNewDay(state.day);
-        wars.onNewDay(state.day);
-        trade.onNewDay(state.day);
-        projects.onNewDay(state.day);
-        events.onNewDay(state.day);
-        // Capitals (spec 08, docs/capitals/design.md 4.3): player settlements read from their colonies and the capital
-        // records refreshed, before the faction day checks capitals.
-        CapitalService.beforeFactionDay(this);
-        factions.onNewDay(state.day);
-        governments.onNewDay(state.day);
-        // Religion (spec 07, docs/religion/design.md section 10.1): after the government day, before the Balance of Power.
-        ReligionService.onNewDay(this);
-        power.onNewDay(state.day);
-        OutpostService.onNewDay(this);
-        OutpostWallWorks.onNewDay(this);
-        markDirty();
     }
 
     private void simulateSlice(final Content content, final int perTick)

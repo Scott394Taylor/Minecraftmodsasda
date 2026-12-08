@@ -745,7 +745,8 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   check (design 18.1). Design 9.7.
 - **R-O68 A pending "Abandon" is forgotten at a restart.** The waits for "Confirm" are held in memory per player
   (`GovernmentService.pendingAbandon`), with no save data, so a server restart forgets a pending "Abandon" and the
-  player presses it again. Design 9.7.
+  player presses it again. Design 9.7. **Resolved 2026-12-08** (single-player audit SP-4): the pending "Abandon" is saved
+  in `WorldState.pending.abandons` (`docs/factions/single-player.md`).
 - **R-O69 "By water" is a game simplification.** For a coastal form (longphort, port of call) "by water" is any sampled
   river, lake or ocean chunk within 3 chunks of the site (the terrain rules of the territory module), not the sea alone.
   The quotes read say longphorts were bases where warships were protected (O7, O8) and that Modon was a port on the

@@ -65,6 +65,9 @@ public final class ColonyNations
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, NationsService::onServerTick);
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, NationsDataLoader::register);
         NeoForge.EVENT_BUS.addListener(NationsCommands::register);
+        // Single-player audit SP-7: a new day spread over ticks is finished before the world is saved at shutdown.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent.class,
+            e -> NationsService.current().ifPresent(NationsService::finishDawn));
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, e -> NationsService.clear());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Load.class, com.aexm.colonynations.core.TerritoryService::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, TalkService::onInteract);
