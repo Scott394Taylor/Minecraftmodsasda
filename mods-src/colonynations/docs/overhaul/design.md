@@ -481,7 +481,7 @@ overflow); three days of culture 100 keep every border inside its region; no bor
 runner factor).
 
 
-### 2.5 As built (Phase 2 part 3, 0.114.0-overhaul5): buying chunks
+### 2.5 As built (Phase 2 part 3, 0.115.0-overhaul5): buying chunks
 
 **Which chunks (pure `overhaul/border/Purchase`, `BorderMap.canBuy`).** A settlement may buy a chunk when, in this order:
 it has made its first claim (else `no_border`); it holds its region and is not an outpost (`not_holder`, D-V26); the

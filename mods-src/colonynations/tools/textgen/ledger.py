@@ -88,6 +88,10 @@ LANG = {
     "colonynations.ledger.mod.colonyfreight": "Colony Freight",
     "colonynations.ledger.mod.colonyrelations": "Colony Relations",
     "colonynations.ledger.mod.colonyminds": "Colony Minds",
+    # Phase 3c part 1 (design section 14): Town Hall bookmarks open their page in the book; settlement pages (spec 10).
+    "colonynations.ledger.townhall.open_in_book": "Open this page in the Realm Ledger",
+    "colonynations.ledger.townhall.book_button": "Book",
+    "colonynations.ledger.settlements.open": "This settlement's page",
     "colonynations.ledger.on": "on",
     "colonynations.ledger.off_word": "off",
 }
@@ -98,4 +102,6 @@ def write(data, lang, write_json):
     for cid, (title, desc) in CHAPTERS.items():
         lang[f"colonynations.ledger.chapter.{cid}"] = title
         lang[f"colonynations.ledger.chapter.{cid}.desc"] = desc
+        # Phase 3c: one key per chapter, unbound by default (spec 09 section 7, faction/KeybindRegistry).
+        lang[f"key.colonynations.ledger.{cid}"] = f"Realm Ledger: {title}"
     lang.update(LANG)

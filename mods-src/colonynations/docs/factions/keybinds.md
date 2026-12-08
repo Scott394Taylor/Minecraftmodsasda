@@ -12,10 +12,11 @@ there when a module adds a key.
 | Colony Nations | `key.colonynations.panel` | Comma | Realm Ledger (spec 09, D-L3; the Faction panel, spec 02 section 5, until 0.105.0-ledger1 and while `ledger.enabled` is false) | 0.9.0-factions2, moved 0.105.0-ledger1 |
 | Colony Nations | `key.colonynations.territory_layer` | Semicolon | Territory layer on or off for the session (spec 03 section 3.1: own key, not K or J) | 0.27.0-territory2 |
 | Colony Nations | `key.colonynations.territory_map` | F6 | Schematic territory map, works without Xaero (spec 03 Phase 2) | 0.27.0-territory2 |
+| Colony Nations | `key.colonynations.ledger.<chapter>` (15: today, realm, settlements, government, diplomacy, war, territory, economy, faith, logistics, people, chronicle, codex, index, settings) | Not bound | Opens the Realm Ledger at that chapter's cover (spec 09 section 7: "Chapter hotkeys exist but are unbound by default"); bind one under Options, Controls, "Colony Nations" | 0.114.0-ledger3c (provisional) |
 | Colony Relations | `key.colonyrelations.talk` | Mouse button 4 | Talk to the citizen under the crosshair | 0.4.1-keys (was G) |
 | Colony Relations | `key.colonyrelations.journal` | Shift + Left Alt | Relationship Journal | 0.4.1-keys (was J) |
 
-All five use NeoForge's `KeyConflictContext.IN_GAME`, so none of them fires while a screen is open. A player who
+All of them use NeoForge's `KeyConflictContext.IN_GAME`, so none of them fires while a screen is open. A player who
 already changed a binding keeps it: Minecraft stores bindings in `options.txt` and only uses a default for a key that
 has never been changed.
 
