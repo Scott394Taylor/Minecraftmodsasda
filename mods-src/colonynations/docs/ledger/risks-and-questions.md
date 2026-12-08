@@ -58,6 +58,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | D-L39 | "Since you last looked" for the Chronicle counts entries added after the player's marker; opening the Chronicle moves the marker | Ours (Phase 4) | design 17 |
 | D-L40 | HUD trackers: boxes on the right edge 52 GUI pixels from the top, hidden under F1 and F3, drawn on top of the chat and container screens where a click opens the page; scale, opacity, side and top offset are client options | Ours (Phase 4), from D-L5 | design 18 |
 | D-L41 | Per-chapter "since you last looked" marks, unread dots and cover status lines move to Phase 5 with the index (each needs a per-chapter change feed that the index builds anyway) | Ours (Phase 4) | design 18, roadmap |
+| D-L42 | Codex articles are assembled from the modules' own data and lang keys (governments, traditions), each ending with its Historical Basis anchor and institution source labels; an entry without an anchor is not shown, and `validate_data.py` checks the texts and anchors | Ours (Phase 5), Rule 1 | design 19 |
 
 ## Risks (R-L)
 
