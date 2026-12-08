@@ -49,7 +49,7 @@ first pages that need inline links; BlockUI's own list scrollbar is used meanwhi
 
 Status: built in 0.108.0-ledger2 (provisional version), as-built notes in design section 11. Version 1 has pages only
 (D-L18); `ledger_statbar`, `ledger_chip`, the portrait card and `ledger_linktext` move to Phase 3a (D-L19), the IMC
-route to the first mod that registers. Still to do in game: open Today, Realm and Diplomacy; a page updates while
+route to Phase 3b (D-L26). Still to do in game: open Today, Realm and Diplomacy; a page updates while
 open; pause behaviour (R-L3).
 
 - `ledger/api/LedgerApi` version 1 (design 3): chapters, pages, `PageProvider` -> `PageSnapshot` typed blocks with
@@ -79,6 +79,12 @@ needed in these chapters (D-L24). The hut window in range or "Locate building" (
 - Exit: GameTest per chapter that its pages build and filter; click paths written down.
 
 ## Phase 3b: Territory, Economy, Faith, Logistics, People
+
+Status: built in 0.112.0-ledger3b (provisional), design section 13: Faith through the Religion bookmark, Economy's
+cover with the Nations bookmark's trade and projects pages, Territory's cover (land, met neighbours, the map button),
+and the receiving side of the IMC route for Logistics and People (D-L26); their covers say whether each mod is
+installed until it sends pages (R-L9). Still to do in game: open each chapter; the map button; a market and a project
+page; a Faith policy change from the book.
 
 - VI. Territory (schematic map tile, adjacency, "Open on Xaero's World Map" when present), VII. Economy (Treasury,
   Markets, trade and projects), VIII. Faith (the Religion bookmark's pages).
