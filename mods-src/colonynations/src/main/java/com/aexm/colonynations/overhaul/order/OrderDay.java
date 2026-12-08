@@ -54,8 +54,14 @@ public final class OrderDay
      * province key ({@link PublicOrder#provinceKey}).
      */
     public record Result(List<Event> events, List<Factions.Change> changes, Map<String, Allegiance.Terms> terms,
-                         Map<String, PublicOrder.Terms> order, Map<String, Double> provinces, List<Governors.News> governors)
+                         Map<String, PublicOrder.Terms> order, Map<String, Double> provinces, List<Governors.News> governors,
+                         List<com.aexm.colonynations.overhaul.decree.Decrees.News> decrees)
     {
+        public Result(final List<Event> events, final List<Factions.Change> changes, final Map<String, Allegiance.Terms> terms,
+                      final Map<String, PublicOrder.Terms> order, final Map<String, Double> provinces, final List<Governors.News> governors)
+        {
+            this(events, changes, terms, order, provinces, governors, List.of());
+        }
     }
 
     private OrderDay()
@@ -94,6 +100,10 @@ public final class OrderDay
         Governors.keys(state, stores);
         final List<Governors.News> governors = state.overhaul.orderDay != overhaulDay
             ? Governors.day(state, content, holders, day, overhaulDay) : List.of();
+        // Provincial Decrees (design 7.1) after the governors (an issue may dismiss one), before the day's terms read them.
+        final List<com.aexm.colonynations.overhaul.decree.Decrees.News> decrees = state.overhaul.orderDay != overhaulDay
+            ? com.aexm.colonynations.overhaul.decree.Decrees.day(state, content,
+                com.aexm.colonynations.overhaul.decree.Decrees.owners(state, stores), day, overhaulDay) : List.of();
         final List<Event> events = new ArrayList<>();
         final List<Factions.Change> changes = new ArrayList<>();
         final Map<String, Allegiance.Terms> terms = new LinkedHashMap<>();
@@ -169,7 +179,7 @@ public final class OrderDay
             ? province(state, content, stores, set, day, overhaulDay, events, changes) : Map.of();
         state.overhaul.orders.keySet().removeIf(id -> !counts(state, state.settlement(id)));
         state.overhaul.orderDay = overhaulDay;
-        return new Result(events, changes, terms, orderTerms, provinces, governors);
+        return new Result(events, changes, terms, orderTerms, provinces, governors, decrees);
     }
 
     /**
@@ -215,7 +225,9 @@ public final class OrderDay
             {
                 state.overhaul.orders.get(s.id).po = po;
             }
-            if (ps.bands() && PublicOrder.roll(g.getKey(), overhaulDay) < PublicOrder.bandChance(po))
+            // Provincial Decrees (design 7.1): a rebellion term (Heavier Rice Levy, Military Land Grants) raises the chance.
+            if (ps.bands() && PublicOrder.roll(g.getKey(), overhaulDay) < PublicOrder.bandChance(po,
+                com.aexm.colonynations.overhaul.decree.Decrees.provinceEffect(state, g.getKey(), com.aexm.colonynations.overhaul.decree.Decrees.REBELLION)))
             {
                 final Settlement target = g.getValue().stream()
                     .min(java.util.Comparator.<Settlement>comparingDouble(s -> state.overhaul.orders.get(s.id).order).thenComparing(s -> s.id))

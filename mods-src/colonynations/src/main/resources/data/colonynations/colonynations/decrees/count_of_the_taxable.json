@@ -1,0 +1,21 @@
+{
+  "effects": {
+    "tax": 0.2
+  },
+  "drawbacks": {
+    "happiness": -1
+  },
+  "upkeep": {
+    "emeralds": 1,
+    "perPeople": 0,
+    "influence": 0,
+    "influenceEvery": 0
+  },
+  "durationDays": 0,
+  "gameCost": false,
+  "government": "pharaonic_throne",
+  "status": "confirmed",
+  "sources": [
+    "V23"
+  ]
+}

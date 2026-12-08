@@ -92,14 +92,24 @@ public final class PublicOrder
                               final OrderRecord rec, final long overhaulDay, final long day)
     {
         final Nation n = s.nation == null ? null : state.nation(s.nation);
-        final double h = Double.isFinite(in.happiness()) ? in.happiness() : s.morale / 10.0;
-        final double f = Double.isFinite(in.food()) ? MathUtil.clamp(in.food(), 0, 1) : foodShare(s);
+        // Provincial Decrees (design 7.1): happiness terms (Coyne and Livery -1, ...) on H.
+        final double h = (Double.isFinite(in.happiness()) ? in.happiness() : s.morale / 10.0)
+            + com.aexm.colonynations.overhaul.decree.Decrees.effect(state, s, com.aexm.colonynations.overhaul.decree.Decrees.HAPPINESS);
+        // A real colony's food share also moves by the decrees' food days / 10 (D-V64); a simulated town's stock moves itself.
+        final double f = Double.isFinite(in.food())
+            ? MathUtil.clamp(in.food() + com.aexm.colonynations.overhaul.decree.Decrees.effect(state, s,
+                com.aexm.colonynations.overhaul.decree.Decrees.FOOD_DAYS) / FOOD_DAYS, 0, 1)
+            : foodShare(s);
         final int guards = in.guards() >= 0 ? in.guards() : WallDay.guards(s);
         final double hap = hap(h);
         final double food = food(f);
+        // 06's tau_eff before the decrees' tax terms: a decree's own drawback stands for the heavier tax (D-V63).
         final double tax = tax(content == null ? 0 : taxShare(state, content, s, day));
-        final double gar = gar(guards, s.population);
-        final double dec = 0;
+        // Muster and the like: guards count x (1 + the decrees' garrison terms).
+        final double gar = gar(guards * com.aexm.colonynations.overhaul.decree.Decrees.factor(state, s,
+            com.aexm.colonynations.overhaul.decree.Decrees.GARRISON), s.population);
+        // Dec: the Provincial Decrees' order terms (design 5.1 and 7.1).
+        final double dec = round(com.aexm.colonynations.overhaul.decree.Decrees.effect(state, s, com.aexm.colonynations.overhaul.decree.Decrees.ORDER));
         final double conq = conq(rec, overhaulDay);
         final double capt = capt(n == null || n.gov == null ? 0 : n.gov.captiveRatio);
         final double rel = rel(unrest(state, s, day));
@@ -136,6 +146,12 @@ public final class PublicOrder
 
     /** Gar = min(20, 40 x guards / population). */
     public static double gar(final int guards, final int population)
+    {
+        return gar((double) guards, population);
+    }
+
+    /** Gar with guards weighed (a decree's garrison term), as {@link #gar(int, int)}. */
+    public static double gar(final double guards, final int population)
     {
         return Math.min(GUARD_MAX, GUARD_WEIGHT * Math.max(0, guards) / Math.max(1, population));
     }
@@ -201,6 +217,12 @@ public final class PublicOrder
     public static double bandChance(final double po)
     {
         return po >= BAND_LINE ? 0 : Math.min(BAND_RATE, BAND_RATE * (BAND_LINE - po) / -BAND_LINE);
+    }
+
+    /** {@link #bandChance} x (1 + a decree's rebellion term, e.g. 1 = twice as likely), within 0..1 (design 7.1). */
+    public static double bandChance(final double po, final double rebellion)
+    {
+        return MathUtil.clamp(bandChance(po) * Math.max(0, 1 + rebellion), 0, 1);
     }
 
     /** A stable draw in [0, 1) for a province key and an overhaul day. */

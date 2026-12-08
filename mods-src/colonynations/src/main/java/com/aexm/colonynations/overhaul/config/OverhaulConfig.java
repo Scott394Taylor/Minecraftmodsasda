@@ -63,6 +63,11 @@ public final class OverhaulConfig
     public static final ModConfigSpec.BooleanValue GOVERNORS_AI;
     public static final ModConfigSpec.IntValue GOVERNORS_AI_MAX;
     public static final ModConfigSpec.DoubleValue GOVERNOR_COST;
+    public static final ModConfigSpec.BooleanValue DECREES;
+    public static final ModConfigSpec.BooleanValue DECREES_AI;
+    public static final ModConfigSpec.IntValue DECREES_AI_MAX;
+    public static final ModConfigSpec.DoubleValue DECREE_INFLUENCE;
+    public static final ModConfigSpec.IntValue DECREE_COOLDOWN;
 
     static
     {
@@ -207,6 +212,20 @@ public final class OverhaulConfig
                 "Emerald Economy is on.")
             .defineInRange("dailyCost", 1.0, 0.0, 100.0);
         b.pop();
+        b.push("decrees");
+        DECREES = b.comment("Provincial Decrees (design 7): a faction that owns every region of a province issues decrees there, 1 +",
+                "Authority / 34 at a time, each with an upkeep and a drawback (shared ones, and your government's own from the",
+                "Historical Basis). Needs Allegiance. Off: no decree acts or costs; those in force stay saved.")
+            .define("enabled", true);
+        DECREES_AI = b.comment("AI factions issue decrees on their council day (every 10 game days), at most one a council day.")
+            .define("aiIssues", true);
+        DECREES_AI_MAX = b.comment("Most decrees one AI faction keeps in force at a time, over all its provinces.")
+            .defineInRange("aiMax", 2, 0, 20);
+        DECREE_INFLUENCE = b.comment("Influence it costs to issue a decree.")
+            .defineInRange("issueInfluence", 10.0, 0.0, 100.0);
+        DECREE_COOLDOWN = b.comment("Days before a revoked decree may be issued again in the same province.")
+            .defineInRange("cooldownDays", 10, 0, 365);
+        b.pop();
         b.pop();
         SPEC = b.build();
     }
@@ -335,6 +354,20 @@ public final class OverhaulConfig
         }
         return new com.aexm.colonynations.overhaul.order.Governors.Settings(allegiance && GOVERNORS.get(), GOVERNORS_AI.get(),
             GOVERNORS_AI_MAX.get(), GOVERNOR_COST.get());
+    }
+
+    /** Provincial Decrees (design 7.1), read each tick into {@code Decrees.settings}; needs regions and Allegiance. */
+    public static com.aexm.colonynations.overhaul.decree.Decrees.Settings decreeSettings()
+    {
+        final boolean allegiance = allegianceSettings().enabled();
+        if (!loaded())
+        {
+            final com.aexm.colonynations.overhaul.decree.Decrees.Settings d = com.aexm.colonynations.overhaul.decree.Decrees.Settings.defaults();
+            return new com.aexm.colonynations.overhaul.decree.Decrees.Settings(allegiance && d.enabled(), d.aiIssues(), d.aiMax(),
+                d.issueInfluence(), d.cooldownDays());
+        }
+        return new com.aexm.colonynations.overhaul.decree.Decrees.Settings(allegiance && DECREES.get(), DECREES_AI.get(), DECREES_AI_MAX.get(),
+            DECREE_INFLUENCE.get(), DECREE_COOLDOWN.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */

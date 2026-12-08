@@ -80,7 +80,13 @@ public final class CapitalWalls
             return 0;
         }
         final SettlementTierDef d = SiteTiers.def(content, tier);
-        return d == null || !d.walls ? 0 : d.wallMaxLevel;
+        if (d != null && d.walls)
+        {
+            return d.wallMaxLevel;
+        }
+        // Provincial Decrees (design 7.1): Public Works unlocks a palisade (level 1) for minor settlements.
+        return tier == SiteTiers.Tier.MINOR && com.aexm.colonynations.overhaul.decree.Decrees.effect(state, s,
+            com.aexm.colonynations.overhaul.decree.Decrees.WALLS_MINOR) > 0 ? 1 : 0;
     }
 
     /** True when {@code s} raises walls now. */
