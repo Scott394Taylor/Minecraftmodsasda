@@ -1,0 +1,10 @@
+{
+  "kind": "public",
+  "goal": "faith_propagation",
+  "likes": [
+    "same_faith"
+  ],
+  "dislikes": [
+    "other_faith"
+  ]
+}

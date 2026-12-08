@@ -1,0 +1,14 @@
+{
+  "kind": "hidden",
+  "traits": {
+    "brave": 2,
+    "cruel": 2
+  },
+  "likes": [
+    "at_war",
+    "shared_enemy"
+  ],
+  "dislikes": [
+    "treaty:non_aggression"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "hidden",
+  "traits": {
+    "cautious": 3,
+    "paranoid": 1
+  },
+  "likes": [
+    "treaty:non_aggression",
+    "treaty:defensive_pact"
+  ],
+  "dislikes": [
+    "at_war"
+  ]
+}

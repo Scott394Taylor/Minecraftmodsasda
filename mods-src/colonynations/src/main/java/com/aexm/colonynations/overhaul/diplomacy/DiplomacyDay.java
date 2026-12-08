@@ -26,7 +26,7 @@ import java.util.Set;
  * order: Reliability recovers; the continuing transgressions are read (an occupied capital, a forced conversion) and add
  * their grievance when they start; grievances decay; the third parties' opinion modifiers are set; the casus belli
  * {@code grievances} is given and taken; denouncements ripen and end; running friendships are remembered; AI factions on
- * their review day denounce. Days the clock skipped (a time jump) are caught up for decay and recovery, at most
+ * their review day denounce; then Part 2's visibility run and agenda drift (design 8.9). Days the clock skipped (a time jump) are caught up for decay and recovery, at most
  * {@link #MAX_CATCH_UP}. Pure.
  */
 public final class DiplomacyDay
@@ -37,7 +37,8 @@ public final class DiplomacyDay
     public static final int AI_REVIEW_DAYS = 10;
 
     /** What the run did (the command and tests). */
-    public record Result(long steps, int grievances, int thirdParty, int claims, int denouncements, List<String> aiDenounced)
+    public record Result(long steps, int grievances, int thirdParty, int claims, int denouncements, List<String> aiDenounced,
+                         Visibility.Day visibility, int agendas)
     {
     }
 
@@ -52,10 +53,11 @@ public final class DiplomacyDay
     public static Result run(final WorldState state, final Content content, final long overhaulDay, final long cnDay, final int ledgerCap)
     {
         final DiplomacyRules.Settings s = DiplomacyRules.settings;
+        final Visibility.Settings v = Visibility.settings;
         final DiplomacyRecord rec = state.overhaul.diplomacy;
-        if (!s.any() || overhaulDay < 0 || rec.day >= overhaulDay)
+        if (!s.any() && !v.any() || overhaulDay < 0 || rec.day >= overhaulDay)
         {
-            return new Result(0, rec.grievances.size(), 0, 0, rec.denouncements.size(), List.of());
+            return new Result(0, rec.grievances.size(), 0, 0, rec.denouncements.size(), List.of(), new Visibility.Day(0, 0, 0, List.of()), 0);
         }
         final long steps = rec.day < 0 ? 1 : Math.min(MAX_CATCH_UP, overhaulDay - rec.day);
         rec.day = overhaulDay;
@@ -155,7 +157,10 @@ public final class DiplomacyDay
                 }
             }
         }
-        return new Result(steps, rec.grievances.size(), third, claims, rec.denouncements.size(), denounced);
+        // Part 2 (design 8.9): visibility (expulsions, embassies without a hall, gossip, AI exchanges), then agendas
+        final Visibility.Day vis = Visibility.day(state, content, overhaulDay, cnDay, ledgerCap);
+        final int agendas = Agendas.day(state, content, cnDay, steps);
+        return new Result(steps, rec.grievances.size(), third, claims, rec.denouncements.size(), denounced, vis, agendas);
     }
 
     /**
@@ -236,5 +241,6 @@ public final class DiplomacyDay
     {
         Grievances.clearThirdParty(state);
         Grievances.clearClaims(state);
+        Agendas.clear(state);
     }
 }
