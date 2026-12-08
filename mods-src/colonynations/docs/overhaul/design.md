@@ -274,6 +274,51 @@ main thread".
 - **Not in part 2:** the founding guard "region already settled" moved to Phase 2, where D-V17 changes the same call
   sites (roadmap row 2). Names on Xaero's map need a fourth Mixin (Q-V6, not asked).
 
+### 1.6 As built (Phase 2 part 1, 0.111.0-overhaul3): where a new settlement may stand
+
+The founding rules of 1.2 (D-V17, one settlement per region). Code: pure `overhaul/region/RegionRules` (the verdict for
+one spot) and `RegionStore.neighbours` (regions that share a parcel edge in the cells generated so far, cached until
+the next cell is stored); `RegionService` hands its stores to `RegionRules` while `overhaul.regions` is on. Callers in
+other modules gain one branch each, told to their threads first: `nation/Founding.joinable` (which AI faction a new
+AI town joins), `core/ExpansionBorderGuard` (a player's Town Hall), `outpost/Outposts.check` (rule 2 and the border
+check), `worldgen/SiteWatcher` (AI town planning). `/colonynations overhaul region` adds a line saying whether the
+asking player (or their faction) may found there, and why. Tests `RegionRulesTest` (7) and a founding step in the
+GameTest "runs off the main thread".
+
+- **The verdict** for a spot, a faction (or none) and a settlement left out (the one being placed):
+  - UNKNOWN: the spot's cell is not generated yet, or regions are off. NO_REGION: generated, but no region covers it
+    (open sea, land no site reaches). In both the caller keeps its old rule, Scott's expansion border (D-V24).
+  - SETTLED: a standing settlement (not a ruin, not an outpost) of the dimension stands in the spot's region; the
+    holder is the store's recorded settlement while it still stands there, else the earliest founded (then lowest id),
+    as the ownership refresh picks it. Refused for everyone.
+  - FIRST: no faction (a player's first colony), or a faction with no standing holding in the dimension. Allowed.
+  - OUTPOST: the faction has an outpost in the spot's region. ADJACENT: the region shares an edge with a region in
+    which the faction has a standing non-outpost settlement. Both allowed. Otherwise NOT_ADJACENT, refused.
+  - The region's settlement is read from the save at the moment of asking, not from the last ownership refresh, so
+    two towns planned within one refresh cannot both take a region.
+- **AI towns joining a faction** (`Founding.joinable`): where the verdict decides, a faction is a candidate only if the
+  verdict allows it, and among candidates the one whose capital is nearest (distance / reach, as with `joinDistance`)
+  takes the town; `maxSettlements` and the culture rule are unchanged. Elsewhere the expansion border or
+  `joinDistance` decide as before.
+- **A player's Town Hall** (`ExpansionBorderGuard`): where the verdict decides, SETTLED is refused for any real
+  player ("<region> is already settled: <town> stands in this region, and a region holds one settlement.") and
+  NOT_ADJACENT for a faction's player ("<faction> may only found a new settlement in a neutral region next to one it
+  holds or one holding its outpost, and <region> is not."); the expansion border is not asked. Elsewhere the old
+  guard runs unchanged. Inside an existing colony MineColonies decides; FakePlayers and the mod's own foundings are
+  never refused (unchanged).
+- **Outposts** (`Outposts.check`): where the site lies in a region, the border's doubled outpost check and its
+  `outpostBorderReplacesMaxDistance` cap are skipped, and 05's `maxDistanceChunks` (30) limits the parent search
+  again (D-V17). One settlement per region does not apply to outposts (1.2: outposts do not count).
+- **AI town planning** (`SiteWatcher`, agreed with the founding-sites thread): a planning square whose site lies in a
+  settled region is set aside for good with reason `region`, when it is first considered and again just before the
+  town is planned (the region may have been settled while the site was screened). The near-spawn town skips a
+  direction whose spot lies in a settled region (reason `<direction> region`; only possible in a world that had towns
+  before regions) and tries the next. When founding refuses an abstract town's ground, its move to better land
+  (`settlementScreened`, PR #120) is not made if that land lies in another settlement's region; the check runs on the
+  server thread, not in the site thread's `allowed` predicate. The planner keeps its own squares (`regionSize`); planned
+  sites are not moved to region sites in this part.
+- **Not in part 1:** outposts' provisional claim on a neutral region (3.2) comes with site tiers (Phase 3).
+
 ---
 
 ## 2. Borders inside regions (culture)

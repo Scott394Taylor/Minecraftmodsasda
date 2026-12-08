@@ -12,6 +12,7 @@ import com.aexm.colonynations.faction.Factions;
 import com.aexm.colonynations.government.Treasury;
 import com.aexm.colonynations.nation.Names;
 import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.overhaul.region.RegionRules;
 import com.aexm.colonynations.persist.WorldState;
 import com.aexm.colonynations.settlement.BuildingRecord;
 import com.aexm.colonynations.settlement.Resource;
@@ -505,7 +506,10 @@ public final class Outposts
         // Expansion border (docs/territory/expansion-border.md): while it is on and replaces the cap, the outpost border
         // (2 x the expansion border) is the limit, so the parent search is pruned by the widest outpost border instead.
         final ExpansionBorder.Settings border = ExpansionBorder.settings;
-        final boolean borderCap = border.enabled() && border.replacesOutpostDistance();
+        // Spec 10 regions (overhaul D-V17, Scott 2026-12-08): where the site lies in a region the regions replace the
+        // expansion border, and outposts keep maxDistanceChunks.
+        final boolean regions = RegionRules.replacesBorder(site.dimension(), site.x(), site.z());
+        final boolean borderCap = !regions && border.enabled() && border.replacesOutpostDistance();
         final double cap = borderCap ? ExpansionBorder.widestChunks(state, content, n, site.dimension(), ExpansionBorder.Kind.OUTPOST)
             : set.maxDistanceChunks();
         final double reach = cap / Math.max(1e-3, world.minCost());
@@ -544,7 +548,7 @@ public final class Outposts
             f.add(Failure.TOO_FAR);
         }
         // Expansion border: the site must lie inside the outpost border of one of the faction's holdings here.
-        if (!ExpansionBorder.allows(state, content, n, site.dimension(), site.x(), site.z(), ExpansionBorder.Kind.OUTPOST))
+        if (!regions && !ExpansionBorder.allows(state, content, n, site.dimension(), site.x(), site.z(), ExpansionBorder.Kind.OUTPOST))
         {
             f.add(Failure.BORDER);
         }

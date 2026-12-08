@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * One dimension's generated regions and provinces (design 14.1 "Region store"): the geometry they were generated with,
@@ -28,6 +30,9 @@ public final class RegionStore
     final List<RegionRecord> regions = new ArrayList<>();
     final Map<String, Integer> regionIndex = new HashMap<>();
     final Map<String, ProvinceRecord> provinces = new LinkedHashMap<>();
+    /** {@link #neighbours} per region, valid while the cell count is {@link #neighbourCells}. */
+    private final Map<String, Set<String>> neighbourCache = new HashMap<>();
+    private int neighbourCells = -1;
 
     public RegionStore(final int parcelChunks, final int cellChunks)
     {
@@ -114,6 +119,84 @@ public final class RegionStore
         }
         final int v = cell[(pz - cz * cp) * cp + (px - cx * cp)];
         return v < 0 || v >= regions.size() ? null : regions.get(v);
+    }
+
+    /**
+     * The regions that share a boundary with region {@code id} (spec 1.2, D-V17): a parcel of one is a 4-neighbour of a
+     * parcel of the other, in the cells generated so far (a region's extent grows as the cells around its site are
+     * generated, so the answer is recomputed after each new cell). Sorted ids; empty for an unknown id. Server thread.
+     */
+    public Set<String> neighbours(final String id)
+    {
+        if (neighbourCells != cells.size())
+        {
+            neighbourCache.clear();
+            neighbourCells = cells.size();
+        }
+        final Set<String> known = neighbourCache.get(id);
+        if (known != null)
+        {
+            return known;
+        }
+        final Set<String> found = scanNeighbours(id);
+        neighbourCache.put(id, found);
+        return found;
+    }
+
+    private Set<String> scanNeighbours(final String id)
+    {
+        final int idx = indexOf(id);
+        if (idx < 0)
+        {
+            return Set.of();
+        }
+        final RegionRecord r = regions.get(idx);
+        final int cp = cellParcels();
+        // A region's parcels lie within maxRegionChunks (at most 128, the config's ceiling) of its site: 4 cells each
+        // way at the default 48-chunk cells (a 9 x 9 cell scan, cached until the next cell is stored).
+        final int reach = 1 + (128 + cellChunks - 1) / Math.max(1, cellChunks);
+        final int scx = cellOf(r.genX);
+        final int scz = cellOf(r.genZ);
+        final Set<String> out = new TreeSet<>();
+        for (int dz = -reach; dz <= reach; dz++)
+        {
+            for (int dx = -reach; dx <= reach; dx++)
+            {
+                final int[] cell = cells.get(RegionGenerator.cellKey(scx + dx, scz + dz));
+                if (cell == null)
+                {
+                    continue;
+                }
+                for (int i = 0; i < cell.length; i++)
+                {
+                    if (cell[i] != idx)
+                    {
+                        continue;
+                    }
+                    final int px = (scx + dx) * cp + i % cp;
+                    final int pz = (scz + dz) * cp + i / cp;
+                    for (int d = 0; d < 4; d++)
+                    {
+                        final int n = parcelRegion(px + (d == 0 ? 1 : d == 1 ? -1 : 0), pz + (d == 2 ? 1 : d == 3 ? -1 : 0));
+                        if (n >= 0 && n != idx && n < regions.size())
+                        {
+                            out.add(regions.get(n).id);
+                        }
+                    }
+                }
+            }
+        }
+        return out.isEmpty() ? Set.of() : java.util.Collections.unmodifiableSet(out);
+    }
+
+    /** The region index of a parcel (parcel coordinates), or -1 (no region or cell not generated). */
+    private int parcelRegion(final int px, final int pz)
+    {
+        final int cp = cellParcels();
+        final int cx = Math.floorDiv(px, cp);
+        final int cz = Math.floorDiv(pz, cp);
+        final int[] cell = cells.get(RegionGenerator.cellKey(cx, cz));
+        return cell == null ? -1 : cell[(pz - cz * cp) * cp + (px - cx * cp)];
     }
 
     /** True when the chunk's cell is generated (a null {@link #regionAt} then means no region, not "not yet"). */
