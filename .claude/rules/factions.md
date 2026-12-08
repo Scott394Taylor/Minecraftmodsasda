@@ -1762,3 +1762,13 @@ paths:
   booked by `MoneyLedger.playerSpent` (new; Economy thread approved, with `Category.LAND` and `economy.py` "land").
   Numbers in `region_gen/culture.json`; config `overhaul.borders.buying`. `PurchaseTest` (9); `BorderGameTests` stage
   BUY. R-V26 (AI rarely buys), R-V27.
+- Spec 10 Phase 3 part 1 (0.117.0-overhaul6; overhaul design 3.3): site tiers and hut caps. Pure
+  `overhaul/tier/SiteTiers` (FACTION_CAPITAL = `Nation.capital`, PROVINCE_CAPITAL = holder of its province's capital
+  region, OUTPOST = 05, MINOR otherwise; null without a region), data `settlement_tiers/` (minor 15, others -1;
+  `SettlementTierDef`, validator `tier_checks`), `BuildPlanner.siteCap` set by `WorldSim` (AI towns, D-V35), server
+  `overhaul/server/TierCapService` for REAL settlements of a player's faction (`PLACE_HUTS` off at the cap and
+  remembered in `OverhaulRecord.placeHutsOff`, exactly those back below it, no Officer switch-on, D-V36; one-tick undo of
+  a hut above the cap, D-V37; MineColonies events subscribed from `OverhaulModule`'s common setup, `MineColoniesHooks`
+  unedited). Config `overhaul.tiers` (`enabled`, `playerSettlementCaps`, `undoExtraHuts`), command `overhaul tier`, a
+  line on the Ledger page `settlements/settlement`. `SiteTiersTest` (5); GameTest `TierGameTests` (X 830000, hook
+  `SiteTiers.testTiers`, D-V38). R-V28..R-V30. Walls of AI province capitals are part 2.

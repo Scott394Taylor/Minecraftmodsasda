@@ -578,6 +578,45 @@ second field, `siteTier`, set from where the settlement stands (D-V6):
 - Outposts keep every rule of 05, including its 30-chunk `outposts.maxDistanceChunks`. Scott's expansion border
   applies only while `regions` is off (D-V17, section 17).
 
+### 3.3 As built (Phase 3 part 1, 0.117.0-overhaul6): site tiers and hut caps
+
+- **Tier** (pure `overhaul/tier/SiteTiers.of`): null without a faction, for a ruin, or where no region stands (regions
+  off, a cell not generated, open sea); else OUTPOST for 05's outposts, FACTION_CAPITAL for the faction's capital
+  (`Nation.capital`, wherever it stands), PROVINCE_CAPITAL for the holder (`RegionRules.holder`, design 1.2) of its
+  province's capital region, MINOR for any other. Read live, never saved: a captured town, a moved capital or a new
+  holder changes the tier on the next count.
+- **Data** `settlement_tiers/<tier>.json` (from `tools/textgen/overhaul.py`, schema `settlement_tier.schema.json`,
+  `data/SettlementTierDef`): faction_capital and province_capital no cap (-1), minor 15, outpost -1 (05's own cap, 3, stays
+  in force); `walls` true for the capitals and outposts (used by part 2). Validator `tier_checks`: exactly the four tiers,
+  a lang name each, a cap of -1 or at least 1, outposts -1. A missing minor file falls back to 15 (`SiteTiers.MINOR_CAP`).
+- **Cap** (`SiteTiers.cap`): -1 with tiers off, no tier, an outpost, a capital of either kind, or a player's faction while
+  `playerSettlementCaps` is off. Huts are counted as outposts count them (`Outposts.counts`).
+- **AI towns** (D-V35): `BuildPlanner.siteCap(cap)`, set by `WorldSim.catchUp` from `SiteTiers.capNow`, stops a new
+  counted hut at the cap; upgrades go on. A town already over the cap keeps every hut. AI colonies are never undone
+  on the server, so a town pasted at materialization with more huts than the cap (saved before this part) stays whole.
+- **Players' settlements** (server `overhaul/server/TierCapService`, ticked by `RegionService.tick` after the borders):
+  REAL settlements of a player's faction with a cap. At the cap every rank holding `PLACE_HUTS` has it switched off and
+  remembered in `OverhaulRecord.placeHutsOff` (by settlement id; additive, record version 1, schema 2); below it, or when
+  the cap goes (tier change, tiers or regions off), exactly those ranks get it back. Unlike outposts, Officer is not
+  switched on (D-V36). Counted after each `BuildingAddedModEvent` / `BuildingRemovedModEvent` (subscribed from the
+  module's common setup, `TierCapService.registerHooks`, so `MineColoniesHooks` is unedited), at start and once a minute.
+  One tick after a counted hut entered with the count above the cap it is taken down and its item given back to the
+  nearest member within 64 blocks or dropped (config `undoExtraHuts`; Outposts' undo, D-V37). Members are told when the
+  settlement reaches its cap, falls below it or loses it (`colonynations.overhaul.tier.full|open|lifted`), and why a hut
+  was taken down (`.undo`).
+- **Config** `overhaul.tiers`: `enabled` (true), `playerSettlementCaps` (true), `undoExtraHuts` (true). Off (or regions
+  off): `TierCapService.off` gives every remembered permission back once; the uninstall path is to switch it off and load
+  the world once.
+- **Shown**: `/colonynations overhaul tier` (each standing settlement of the caller's region: tier, counted huts, cap) and
+  a line on the Realm Ledger's `settlements/settlement` page ("Site tier: minor settlement; 12 of 15 huts").
+- **Not in this part**: walls of AI province capitals at Town size (part 2, `walls` in the data); the capital transfer
+  preferring a held province capital (08 `Factions.nextCapital`, asked of the Capitals thread first); Public Works decree
+  (Phase 4).
+- **Tests**: `SiteTiersTest` (5: tiers from the strip of RegionRulesTest with two provinces, caps from the shipped data and
+  `playerSettlementCaps`, the full and over-cap rule with HutCap's permission plan, the AI planner stops at 15 while the
+  same town grows past it uncapped, remembered ranks after a save); GameTest `TierGameTests#theBuildingCapIsEnforcedPerTier`
+  (batch `colonynations_tier`, X 830000, Z -60000; tiers from the hook `SiteTiers.testTiers`, D-V38).
+
 ---
 
 ## 4. Allegiance (per settlement)

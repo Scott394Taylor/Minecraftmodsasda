@@ -35,7 +35,7 @@ FOLDERS = {
     "customs": "custom",
     "core_buildings": "core_building", "core_unlocks": "core_unlocks",
     "exchange_modes": "exchange_mode", "valuations": "valuation", "price_rules": "price_rules",
-    "region_gen": "region_gen",
+    "region_gen": "region_gen", "settlement_tiers": "settlement_tier",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -219,6 +219,20 @@ def overhaul_checks(data, lang, need):
         need(set(c.get("ruleResources", {})) == classifying,
              f"region_gen culture: ruleResources should give every biome and depth rule of terrain_costs a value; missing "
              f"{sorted(classifying - set(c.get('ruleResources', {})))}")
+
+
+def tier_checks(data, lang, need):
+    """Spec 10 Phase 3 part 1 (docs/overhaul/design.md 3.1, 3.3): exactly the four site tiers, each named in the lang file;
+    hutCap -1 (no cap) or at least 1; outposts keep 05's own cap (-1 here)."""
+    tiers = data["settlement_tiers"]
+    want = ["faction_capital", "minor", "outpost", "province_capital"]
+    need(sorted(tiers) == want, f"settlement_tiers: need exactly {want}, found {sorted(tiers)}")
+    for tid, t in tiers.items():
+        cap = t.get("hutCap", -1)
+        need(cap == -1 or cap >= 1, f"settlement_tiers {tid}: hutCap {cap} must be -1 (no cap) or at least 1")
+        need(f"colonynations.overhaul.tier.{tid}" in lang, f"settlement_tiers {tid}: no lang name colonynations.overhaul.tier.{tid}")
+    if "outpost" in tiers:
+        need(tiers["outpost"].get("hutCap", -1) == -1, "settlement_tiers outpost: hutCap must be -1 (05's outpost rules cap outposts)")
 
 
 def power_checks(data, lang, need):
@@ -1028,6 +1042,7 @@ def main(mod_dir):
     territory_checks(mod_dir, data, lang, need)
     power_checks(data, lang, need)
     overhaul_checks(data, lang, need)
+    tier_checks(data, lang, need)
     strategy_checks(mod_dir, data, lang, need)
     outpost_checks(data, lang, need)
     wall_style_checks(mod_dir, data, lang, need)
