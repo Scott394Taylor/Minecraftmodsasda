@@ -227,6 +227,11 @@ public final class Founding
             {
                 continue;
             }
+            // Spec 10 promises (overhaul design 8.10): an AI faction keeps its promise not to settle near another's border.
+            if (com.aexm.colonynations.overhaul.diplomacy.Promises.forbids(state, n.id, s.dimension, s.x, s.z))
+            {
+                continue;
+            }
             final double scaled;
             final RegionRules.Verdict verdict = RegionRules.settlement(state, n.id, s.dimension, s.x, s.z, s.id);
             if (verdict != null && verdict.decides())

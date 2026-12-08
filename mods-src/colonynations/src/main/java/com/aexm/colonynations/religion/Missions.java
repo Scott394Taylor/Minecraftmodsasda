@@ -626,6 +626,11 @@ public final class Missions
             {
                 continue;
             }
+            // Spec 10 promises (overhaul design 8.10): an AI faction keeps its promise to send no missionaries there.
+            if (com.aexm.colonynations.overhaul.diplomacy.Promises.withholds(state, n.id, host.id))
+            {
+                continue;
+            }
             double best = Double.MAX_VALUE;
             for (final Settlement o : own)
             {
