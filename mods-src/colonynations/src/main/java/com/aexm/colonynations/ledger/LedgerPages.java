@@ -146,10 +146,17 @@ public final class LedgerPages
         final String uuid = player.getStringUUID();
         final LedgerContext ctx = new LedgerContext(player, uuid, svc, svc.state(), LedgerService.factionOf(svc.state(), uuid),
             svc.state().day, link, action == null ? "" : action);
+        // Phase 4 part 3: pinning a tracker works from any page; the page is then shown as without an action.
+        final String pinned = LedgerTracking.pinAction(player.server, uuid, ctx.action());
+        final LedgerContext built = pinned == null ? ctx : new LedgerContext(player, uuid, svc, svc.state(), ctx.own(), ctx.day(), link, "");
         PageSnapshot page;
         try
         {
-            page = def.provider().build(ctx);
+            page = def.provider().build(built);
+            if (pinned != null)
+            {
+                page = new PageSnapshot(page.title(), page.blocks(), Component.translatable(pinned));
+            }
         }
         catch (final RuntimeException e)
         {

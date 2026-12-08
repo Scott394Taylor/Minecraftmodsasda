@@ -45,5 +45,7 @@ public final class LedgerNetwork
             ctx.enqueueWork(() -> com.aexm.colonynations.ledger.client.LedgerClient.onPage(payload)));
         registrar.playToClient(LedgerToastPayload.TYPE, LedgerToastPayload.CODEC, (payload, ctx) ->
             ctx.enqueueWork(() -> com.aexm.colonynations.ledger.client.LedgerClient.onToast(payload)));
+        registrar.playToClient(LedgerTrackersPayload.TYPE, LedgerTrackersPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> com.aexm.colonynations.ledger.client.TrackerHud.onTrackers(payload)));
     }
 }

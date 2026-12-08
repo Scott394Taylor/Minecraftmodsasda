@@ -50,6 +50,7 @@ public final class LedgerModule
         {
             container.registerConfig(ModConfig.Type.CLIENT, LedgerClientConfig.SPEC, LedgerClientConfig.FILE);
             com.aexm.colonynations.ledger.client.LedgerClient.init(modBus);
+            com.aexm.colonynations.ledger.client.TrackerHud.init(modBus);
         }
     }
 }
