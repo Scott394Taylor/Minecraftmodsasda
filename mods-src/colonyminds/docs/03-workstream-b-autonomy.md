@@ -67,12 +67,12 @@ affinity(g)    = clamp( tanh((skillFit(g) − colonyFit(g)) / 10) + Σ traitBonu
 
 ## B2. Needs and daily life
 
-Needs are in [0, 1] (1 = urgent). Recomputed when the citizen's turn comes in the scheduler (about every 30 s per citizen at 100 citizens, `06-performance.md`).
+Needs are in [0, 1] (1 = urgent). Recomputed when the citizen's turn comes in the scheduler (each citizen at most once every 200 ticks, `minTurnIntervalTicks`; with 100 citizens and 4 turns per tick that is about every 200 ticks, `06-performance.md`).
 
 | Need | Formula | Notes |
 |---|---|---|
 | food | `1 − saturation / 60` (`ICitizenData.MAX_SATURATION = 60`) | Read only. MineColonies does the eating. |
-| rest | `clamp((timeOfDay − 11000) / 2000, 0, 1)` | Read only. MineColonies does sleep. |
+| rest | `clamp((timeOfDay − 11000) / 2000, 0, 1)` | Read only. MineColonies does sleep. Follows the clock, so it jumps when the player sleeps through the night (expected). |
 | safety | `max(nearbyThreat, hazardHeat(home cell), hazardHeat(work cell), recentRaid)` | `recentRaid` = 1 decaying to 0 over 1 day after a raid ends |
 | social | `+ (1/48000)·s per tick since last social event`, reset to 0 by any two-citizen text event; `s` = 1.5 sociable, 0.5 reserved, 1 else | |
 | leisure | `+ 1/24000 per tick in WORKING`, `− 1/6000 per tick in a leisure activity` | |
@@ -110,12 +110,14 @@ Trait bonuses `B`: sociable +0.2 VISIT_FRIEND and GATHER; reserved +0.2 REST and
 
 Relationship term `R(VISIT_FRIEND) = 0.3 · affinity(best friend) / 100`, 0 otherwise.
 
-**Choice:** softmax with temperature τ = 0.15 over the activities, `P(a) = exp(U(a)/τ) / Σ exp(U(b)/τ)`. Rejected alternatives: argmax, which makes every sociable citizen do the same thing at the same time; and argmax plus random noise, which is harder to tune than one temperature. A chosen activity runs until its target is reached plus a dwell of 30–90 s, or MineColonies changes state.
+**Choice:** softmax with temperature τ = 0.15 over the activities, `P(a) = exp(U(a)/τ) / Σ exp(U(b)/τ)`. Rejected alternatives: argmax, which makes every sociable citizen do the same thing at the same time; and argmax plus random noise, which is harder to tune than one temperature. A chosen activity runs until its target is reached plus a dwell of 600 to 1,800 ticks, or MineColonies changes state.
 
 Worked example: sociable (0.8), social need 0.7, leisure 0.4, safety 0.1, duty 0.5, friend 30 blocks away with affinity 60:
 `U(VISIT) = 0.9·0.7 + 0.3·0.4 − 0.2·0.5 + 0.2·0.8 + 0.3·0.6 − 0.12 = 0.87`; `U(DEFER) = 0.4·0.5 + 0.35 = 0.55`; `U(GATHER) = 0.6·0.7 + 0.5·0.4 − 0.1 + 0.16 − 0.004·d`. With d = 40 → 0.52. With STUDY = 0.21, REST = 0.12 and STROLL = 0.24 (no trait bonuses apply to them here), `P(VISIT) ≈ 0.80`, `P(DEFER) ≈ 0.10`.
 
-## B3. Career decisions (evaluated once per Minecraft day per adult)
+## B3. Career decisions (evaluated once per in-game day per adult)
+
+**Day rule (single-player audit SP-3 / CR-CM-5, Scott's answer to Q-L1 on 2026-12-08: a slept night is a day).** A day is `floor(dayTime / 24000)` of the overworld clock (`core/GameDays`). Sleeping starts a new day; `/time set` backwards is tolerated (a run happens on any change of day index, budget stamps from the "future" stop counting). Durations that are not days (hazard half-life, dwell times, cooldowns) stay in elapsed game ticks. With `doDaylightCycle false` the day never changes, so daily decisions pause.
 
 | Decision | Score | Fires when | Output |
 |---|---|---|---|
@@ -127,7 +129,7 @@ Approving a job change calls `IAssignsCitizen#assignCitizen(ICitizenData)` (API,
 
 ## B4. Upgrade decisions and autonomy levels
 
-Candidates (checked once per Minecraft day per colony, at most 3 per day):
+Candidates (checked once per in-game day per colony, see the day rule in B3, at most 3 per day):
 
 * the citizen's work building: `level < getMaxBuildingLevel()`, not `isPendingConstruction()`, no open work order for it;
 * the citizen's home building (same checks);
@@ -145,9 +147,9 @@ Proposal when `S ≥ 0.5`. One proposal per building per 5 days.
 |---|---|---|
 | `ADVISORY` | chat interaction only | none needed; nothing happens |
 | `REQUEST` (default) | add a pending entry to the colony approval list (and a chat line) | Approve in the UI requires `Action.MANAGE_HUTS` in that colony; server re-checks on the packet |
-| `AUTONOMOUS` | queue an upgrade for allowed building types, within budget | the colony owner or an officer with `MANAGE_HUTS` must be online; their player object is passed to `IBuilding#requestUpgrade(player, BlockPos.ZERO)` (`BlockPos.ZERO` = any builder; research warnings go to that player) |
+| `AUTONOMOUS` | queue an upgrade for allowed building types, within budget | a player is passed to `IBuilding#requestUpgrade(player, BlockPos.ZERO)` (`BlockPos.ZERO` = any builder; MineColonies only sends that player research warnings). It is the colony owner, else a player with `MANAGE_HUTS`, else the single-player host (for colonies held through a stand-in owner such as a faction FakePlayer). In single player it is always the player while the world runs; this is not a presence gate (SP-2 / CR-CM-1). Only a dedicated server with nobody qualifying falls back to the approval list |
 
-Autonomous budget (per colony settings): allowed building types (list), `maxAutoLevel` (default 3), `maxAutoUpgradesPer7Days` (default 1), and "only if no other building work order is open". **Limitation, stated plainly:** an item-cost budget (for example "spend at most 64 stone bricks") is not checked, because the resource list of an upgrade exists only after MineColonies has created and loaded the work order's blueprint. The count- and level-based budget is the closest workable version (Open questions Q4).
+Autonomous budget (per colony settings): allowed building types (list), `maxAutoLevel` (default 3), `maxAutoUpgradesPer7Days` (default 1, counted in in-game days per the B3 day rule, stored as day indices), and "only if no other building work order is open". **Limitation, stated plainly:** an item-cost budget (for example "spend at most 64 stone bricks") is not checked, because the resource list of an upgrade exists only after MineColonies has created and loaded the work order's blueprint. The count- and level-based budget is the closest workable version (Open questions Q4).
 
 Citizens never start removals, never place or break blocks, and never take items from the warehouse. All building work goes through MineColonies' normal builder and request system.
 
@@ -161,7 +163,7 @@ Citizens never start removals, never place or break blocks, and never take items
 ## UI additions
 
 * **Mind tab** on the citizen window (added to `MainWindowCitizen` with BlockUI's `Loader`, as Colony Trade adds its town hall tab): traits, goal, needs as bars, job affinities (top 3), last 10 decisions, top 5 relationships. Read-only. Data from `CitizenMindSnapshotPayload` (S2C) on request.
-* **Approvals window**: opened from a button on the Mind tab and from `/colonyminds approvals`. Lists pending requests with Approve / Deny. Players without `MANAGE_HUTS` see it read-only.
+* **Approvals window**: opened from a button on the Mind tab and from `/colonyminds approvals`. Lists pending requests with Approve / Deny. The server keeps MineColonies' `MANAGE_HUTS` check as a guard, so the player approves in their own colonies and sees citizens of colonies they don't manage (for example AI faction colonies) read-only (CR-CM-7).
 * **Colony settings** in the approvals window: autonomy level, allowed types, budget numbers, text display mode.
 
 ## Config (server)

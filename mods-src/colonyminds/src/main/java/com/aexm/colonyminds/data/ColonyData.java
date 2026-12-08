@@ -28,7 +28,8 @@ public final class ColonyData
     public final Set<Integer> knownCitizens = new HashSet<>();
     public boolean wasRaided;
     public int nextRequestId = 1;
-    public final List<Long> autoUpgradeTimes = new ArrayList<>();
+    /** Day indices ({@link com.aexm.colonyminds.core.GameDays}) of autonomous upgrades, for the 7-day budget. */
+    public final List<Long> autoUpgradeDays = new ArrayList<>();
 
     private record SavedEdge(long key, List<Float> values, String state, long last)
     {
@@ -78,7 +79,9 @@ public final class ColonyData
         Codec.INT.listOf().fieldOf("known").forGetter(d -> new ArrayList<>(d.knownCitizens)),
         Codec.BOOL.fieldOf("raided").forGetter(d -> d.wasRaided),
         Codec.INT.fieldOf("next_request").forGetter(d -> d.nextRequestId),
-        Codec.LONG.listOf().fieldOf("auto_upgrades").forGetter(d -> d.autoUpgradeTimes)
+        // Schema 2: day indices under a new key. The old "auto_upgrades" held game ticks; it is ignored on load
+        // (worst case one extra autonomous upgrade in the first week after updating).
+        Codec.LONG.listOf().optionalFieldOf("auto_upgrade_days", List.of()).forGetter(d -> d.autoUpgradeDays)
     ).apply(i, (minds, graph, hazards, settings, pending, known, raided, next, auto) -> {
         final ColonyData d = new ColonyData();
         minds.forEach((id, mind) -> d.minds.put(Integer.parseInt(id), mind));
@@ -89,7 +92,7 @@ public final class ColonyData
         d.knownCitizens.addAll(known);
         d.wasRaided = raided;
         d.nextRequestId = next;
-        d.autoUpgradeTimes.addAll(auto);
+        d.autoUpgradeDays.addAll(auto);
         return d;
     }));
 }

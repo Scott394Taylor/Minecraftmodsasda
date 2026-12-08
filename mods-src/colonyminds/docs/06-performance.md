@@ -1,6 +1,6 @@
 # 06. Performance plan
 
-Target from the brief: 100+ citizens without TPS loss. A tick has 50 ms. MineColonies itself already spends a share of that; Colony Minds should stay under **0.5 ms per tick on average** with 100 citizens, and never add a single spike over **5 ms**.
+Target from the brief: 100+ citizens without TPS loss, measured on a mid-range PC running the client and the integrated server together (single player, CR-CM-3): server-thread average ≤ 0.5 ms and spikes ≤ 5 ms, and no frame hitch. A tick has 50 ms. MineColonies itself already spends a share of that; Colony Minds should stay under **0.5 ms per tick on average** with 100 citizens, and never add a single spike over **5 ms**.
 
 **All numbers below are estimates from operation counts, not measurements.** They are there to show where the cost is and which knob bounds it. Real numbers come from the profiling step at the end.
 
@@ -36,6 +36,6 @@ The age-rule sweep in the colony scan is O(E) every 100 ticks. If profiling show
 
 1. Install [spark](https://spark.lucko.me/) on the instance (CurseForge project `spark`; check whether the pack already has it, it often does).
 2. `/spark profiler start --thread "Server thread" --thread "*pathfinding*"` (MineColonies names its path thread; exact name **UNVERIFIED**, use `--thread *` if unsure).
-3. Play 10 minutes in the largest colony with all Colony Minds features on, then `/spark profiler stop`.
+3. Play 10 minutes in the largest colony with all Colony Minds features on, then `/spark profiler stop --save-to-file`. Without the flag spark uploads the report to its web viewer; with it the report stays on the PC (flag checked in spark's source, `SamplerModule.java`, 2026-12-08; CR-CM-6).
 4. In the report, filter by `com.aexm.colonyminds`. Pass: ≤ 0.5 ms/tick average on the server thread.
 5. Repeat with `pathing.enabled = false`, `autonomy.enabled = false`, `relationships.enabled = false` to attribute cost.

@@ -51,6 +51,13 @@ public final class ColonyMindsState
         return ServerLifecycleHooks.getCurrentServer();
     }
 
+    /** Today's day index per {@link GameDays} (overworld clock); 0 when no server is running. */
+    public static long today()
+    {
+        final MinecraftServer server = server();
+        return server == null ? 0 : GameDays.dayOf(server.overworld().getDayTime());
+    }
+
     public static String key(final IColony colony)
     {
         return ColonyMindsSavedData.colonyKey(colony.getDimension().location().toString(), colony.getID());

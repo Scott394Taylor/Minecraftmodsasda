@@ -9,7 +9,7 @@ Working title **Colony Minds**, mod id `colonyminds`, package `com.aexm.colonymi
 3. **Server-authoritative.** All logic runs on the logical server. Clients get read-only snapshots for the citizen "Mind" tab and the approval list.
 4. **Own save file.** All data lives in `ColonyMindsSavedData` (overworld `DimensionDataStorage`, file `data/colonyminds.dat`), versioned, with migrations. MineColonies' citizen/colony NBT is never written. Happiness modifiers and interactions that Colony Minds adds to MineColonies objects disappear on their own if the mod is removed (Ground Truth §4 and §8).
 5. **Time-sliced.** One scheduler walks all citizens of all colonies round-robin with a per-tick budget, so 100+ citizens cost a bounded amount per tick (`06-performance.md`).
-6. **Config everywhere.** Server config (`colonyminds-server.toml`) for global switches and numbers; per-colony settings stored in the save file and edited from the approval screen by players with `Action.MANAGE_HUTS`.
+6. **Config everywhere.** World settings for global switches and numbers: a NeoForge SERVER config, `colonyminds-server.toml`, which applies to one world when a copy sits in `<world>/serverconfig/`. It is not edited in game yet: the Realm Ledger's World Settings page lists only Colony Nations' own configs (checked with the Ledger thread, 2026-12-08); listing Colony Minds there would need a small registration hook on the Ledger side (open question Q11). Per-colony settings are stored in the save file and edited by the player from the Mind tab or `/colonyminds` (CR-CM-4).
 
 ## Mixin list
 

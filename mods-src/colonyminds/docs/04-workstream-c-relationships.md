@@ -67,7 +67,7 @@ All deltas are per occurrence, then scaled: `Δ' = Δ × socialFactor`, where `s
 
 | Driver | Detection | familiarity | affinity | trust | rivalry | Rate limit |
 |---|---|---|---|---|---|---|
-| Proximity | scheduler: two citizens within 6 blocks | +0.5 | 0 | 0 | 0 | once per pair per 2 min |
+| Proximity | scheduler: two citizens within 6 blocks | +0.5 | 0 | 0 | 0 | once per pair per 2,400 ticks |
 | Same workplace | same `getWorkBuilding()` | +2 | +0.5 | +0.5 | 0 | once per pair per day |
 | Same home | `doesLiveWith` | +2 | +1 | +0.5 | 0 | once per pair per day |
 | Shared meal | both in the same restaurant building while MineColonies state is EATING | +1 | +1 | 0 | 0 | once per pair per day |
@@ -155,7 +155,7 @@ Variants are picked by the gender of `gender_subject` (`speaker` or `other`). If
 
 ### Display (config, default `log` + `bubble`)
 
-* `chat`: `Component.translatable(key, args)` to players of that colony with `Action.RECEIVE_MESSAGES` within 32 blocks.
+* `chat`: `Component.translatable(key, args)` to the player when within 32 blocks of the speaker (distance only, CR-CM-7).
 * `bubble`: S2C payload to players tracking the entity; the client draws the text above the citizen for 5 s in `RenderLivingEvent.Post` (UNVERIFIED alongside MineColonies' own citizen name/status rendering; needs an in-game check).
 * `log`: last 20 lines per citizen in the Mind tab.
 

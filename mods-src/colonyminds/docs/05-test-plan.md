@@ -36,7 +36,7 @@ GameTests live in `src/test/java/.../gametest`, namespace `colonyminds`, enabled
 | G-B1 | 20 citizens, leisure time, sociable trait | at least one `CM_VISIT_FRIEND` decision recorded with reason key; citizen returns to `IDLE` after dwell |
 | G-B2 | Raid flag set (`isRaided()`) | no leisure activity is started (MineColonies' own SLEEP transition wins) |
 | G-B3 | Autonomy REQUEST, upgradeable workplace | `PendingRequest` created; no work order exists until approve; approve creates exactly one upgrade work order |
-| G-B4 | Autonomy AUTONOMOUS, budget 1/7 days | second upgrade in the same 7 days is refused; no manager online → refused |
+| G-B4 | Autonomy AUTONOMOUS, budget 1/7 days | second upgrade within 7 in-game days is refused; a slept night advances the window; a colony owned by a stand-in still runs with the host as requester |
 | G-C1 | Child + adult, 1000 positive deltas incl. romance | romance stays 0, state never `partner`/`spouse`, never `rival` |
 | G-C2 | Two adults, related (parent/child) | romance stays 0 |
 | G-C3 | Save, reload, values unchanged; remove the mod's data file → colony loads normally | data round trip; removal safety |
