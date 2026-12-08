@@ -102,10 +102,10 @@ public class WindowLedger extends BOWindow implements ButtonHandler
     /** Opens a chapter at its last place (its ribbon was clicked). */
     void openChapter(final Chapter chapter)
     {
-        if (chapter == history.current().chapter() && !history.current().isCover() && !history.current().equals(LinkId.CONTENTS))
+        if (chapter == history.current().chapter() && !history.current().isCover())
         {
             // The open chapter's ribbon goes back to its cover, as a reader flips back to a chapter's first page.
-            go(chapter == Chapter.TODAY ? LinkId.CONTENTS : LinkId.cover(chapter), 0, true);
+            go(LinkId.cover(chapter), 0, true);
             return;
         }
         final History.Place place = history.placeOf(chapter);
@@ -146,9 +146,7 @@ public class WindowLedger extends BOWindow implements ButtonHandler
             new WindowLedger(wanted, pause, history).open();
             return;
         }
-        final double scroll = rowList.getScrollY();
-        show(false, false);
-        rowList.setScrollY(scroll);
+        lay(page(), false);
     }
 
     boolean pauses()
@@ -182,15 +180,13 @@ public class WindowLedger extends BOWindow implements ButtonHandler
         history.remember((int) Math.round(rowList.getScrollY()));
     }
 
-    /** Lays out the current page. */
+    /**
+     * Shows the current page: the book's own pages (contents, Settings, and the covers no module serves yet) are built
+     * here; every other page comes from the server, shown from the cache while the fresh copy is on its way.
+     */
     private void show(final boolean animate, final boolean forwards)
     {
-        final BookPages.Page page = BookPages.page(history.current(), this, spread);
-        findPaneOfTypeByID("crumb", Text.class).setText(page.crumb().copy());
-        findPaneOfTypeByID("title", Text.class).setText(page.title().copy());
-        rows = fit(page.rows());
-        rowList.setScrollY(0);
-        rowList.refreshElementPanes();
+        lay(page(), true);
         findPaneOfTypeByID("back", Button.class).setEnabled(history.canGoBack());
         findPaneOfTypeByID("fwd", Button.class).setEnabled(history.canGoForward());
         if (animate && LedgerClientConfig.animations())
@@ -201,6 +197,54 @@ public class WindowLedger extends BOWindow implements ButtonHandler
         {
             turn.stop();
         }
+    }
+
+    private BookPages.Page page()
+    {
+        final LinkId link = history.current();
+        if (LedgerClient.local(link))
+        {
+            LedgerClient.request(null, "");
+            return BookPages.page(link, this, spread);
+        }
+        LedgerClient.request(link, "");
+        final com.aexm.colonynations.ledger.api.PageSnapshot snap = LedgerClient.cached(link);
+        final boolean paused = Minecraft.getInstance().isPaused();
+        return snap == null ? BookPages.loading(link, paused) : BookPages.fromSnapshot(link, snap, this, paused);
+    }
+
+    private void lay(final BookPages.Page page, final boolean top)
+    {
+        findPaneOfTypeByID("crumb", Text.class).setText(page.crumb().copy());
+        findPaneOfTypeByID("title", Text.class).setText(page.title().copy());
+        final double scroll = rowList.getScrollY();
+        rows = fit(page.rows());
+        rowList.refreshElementPanes();
+        rowList.setScrollY(top ? 0 : scroll);
+    }
+
+    /** A page arrived from the server (or the server has none for it): redraw it if it is the open one, keeping the scroll. */
+    void onPage(final LinkId link)
+    {
+        if (link != null && link.equals(history.current()))
+        {
+            lay(page(), false);
+        }
+    }
+
+    /** A link on a page was clicked. */
+    void open(final LinkId link)
+    {
+        if (link != null)
+        {
+            go(link, history.placeOf(link.chapter()).link().equals(link) ? history.placeOf(link.chapter()).scroll() : 0, true);
+        }
+    }
+
+    /** A button on a server page was clicked: the page's provider runs it on the server and sends the page again. */
+    void act(final String action)
+    {
+        LedgerClient.request(history.current(), action);
     }
 
     // ------------------------------------------------------------------------------------------------ rows

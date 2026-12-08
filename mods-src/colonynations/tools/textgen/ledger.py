@@ -51,13 +51,26 @@ LANG = {
     "colonynations.ledger.settings.animations": "Page-turn animation: %1$s",
     "colonynations.ledger.settings.pause": "Game paused while the book is open: %1$s (a world setting, ledger.pauseWhileOpen).",
     "colonynations.ledger.settings.keys": "Open and close the book with the %1$s key. Left and Right turn chapters, Backspace or Alt+Left goes back, Alt+Right forward, Home opens the contents.",
+    "colonynations.ledger.page.loading": "Opening the page...",
+    "colonynations.ledger.page.paused_wait": "Opening the page... (if it does not appear, the world is paused: close the book and open it again)",
+    "colonynations.ledger.page.paused": "The world is paused while the book is open, so this page shows the moment you opened it.",
+    "colonynations.ledger.page.unavailable": "The Realm Ledger is switched off in this world.",
+    "colonynations.ledger.page.failed": "This page could not be built. The server log has the details.",
+    "colonynations.ledger.page.trimmed": "Lines left out because the page is full: %1$s",
+    "colonynations.ledger.today.day": "Day %1$s",
+    "colonynations.ledger.today.faction": "%1$s: %2$s settlements, %3$s members",
+    "colonynations.ledger.today.peace": "At peace.",
+    "colonynations.ledger.today.wars": "Wars your faction is fighting: %1$s",
+    "colonynations.ledger.today.known": "Factions you know: %1$s",
+    "colonynations.ledger.today.later": "Decisions, alerts and trackers join this page in later Ledger phases.",
+    "colonynations.ledger.realm.no_faction": "You belong to no faction yet. Found a colony to start one.",
     "colonynations.ledger.on": "on",
     "colonynations.ledger.off_word": "off",
 }
 
 
 def write(data, lang, write_json):
-    """Writes the Ledger's lang keys (no data files in Phase 1)."""
+    """Writes the Ledger's lang keys (no data files)."""
     for cid, (title, desc) in CHAPTERS.items():
         lang[f"colonynations.ledger.chapter.{cid}"] = title
         lang[f"colonynations.ledger.chapter.{cid}.desc"] = desc
