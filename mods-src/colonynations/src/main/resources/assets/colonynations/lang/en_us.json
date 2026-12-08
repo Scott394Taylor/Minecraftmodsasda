@@ -3654,6 +3654,7 @@
   "colonynations.ledger.decisions.row": "%1$s: %2$s days left",
   "colonynations.ledger.decisions.row_open": "%1$s: no deadline",
   "colonynations.ledger.decisions.title": "Decisions",
+  "colonynations.ledger.diplomacy.leader_page": "Leader, reliability and grievances",
   "colonynations.ledger.direction.e": "east",
   "colonynations.ledger.direction.n": "north",
   "colonynations.ledger.direction.ne": "north-east",

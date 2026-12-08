@@ -604,3 +604,19 @@ Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book a
   again, muting War hides it; closing the book marks Diplomacy; the markers survive a save and reload.
 - With it Phase 5 is complete.
 
+## 22. As built: Phase 6 part 1, server budgets, the UX test plan and the leader page link (0.130.0-ledger6a, provisional)
+
+- **Server budgets measured** (design 8): GameTest `LedgerPerfGameTests.ledgerPagesMeetTheServerBudgets` puts a player
+  faction that has met 40 AI factions of 3 settlements each into the save, then builds every registered page without an
+  entity, 5 factions' overview and settlements pages, all 26 index letters and two broad searches, once to warm up and
+  once measured. Each page must arrive under 32 KB (`PageSnapshot.MAX_BYTES`; a larger one is trimmed and the test
+  reports which) and build in under 50 ms times the runner's speed factor (half the spec's 100 ms for opening the
+  book). Measured on CI: MEASURED_LINE.
+- **Client budgets** (open under 100 ms, under 5 ms of Ledger work per frame) cannot be measured on the CI server, which
+  draws nothing: they are in-game checks on Scott's PC (R-L26).
+- **UX test plan** (spec deliverable 7): `docs/ledger/ux-test-plan.md`, seven scripted tasks with paths, pass criteria,
+  the GameTest that walks each and its result, and the in-game checks.
+- **Leader page link**: a met faction's page in Diplomacy links the Settlement and Diplomacy Overhaul's leader page
+  (`diplomacy/leader/<faction id>`, spec 10, module overhaul) when that page is registered (`LedgerApi.page`), as
+  "Leader, reliability and grievances".
+
