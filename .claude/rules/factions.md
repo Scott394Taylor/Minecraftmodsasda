@@ -1610,3 +1610,17 @@ paths:
   D-T15..D-T19, R-T26..R-T29. FactionSoakTest and the events GameTest soak found with it off. PR #126 merged 8ce359c,
   CI 55 of 55 GameTests. Installed 2026-12-08 in "MineColonies Addons Test" (jar 5,785,538 bytes, SHA-256 6422F521...21569359,
   main run 48002076686; backup `colonynations-update-20261207-2335` with the 0.103.0-capitals11 jar, configs, 4 worlds). Not played yet.
+- Realm Ledger (spec 09, `docs/specs/factions/09_Unified_Book_UI_Prompt.md`, received 2026-12-08; thread "Build Realm
+  Ledger book UI", branch `claude/project-thread-5dwee4`). Spec 09 also owns the project-wide Single-Player
+  Verification Audit rule (one player, offline world; timers in game ticks; settings per world; no online calls).
+  Phase 0 (docs only, no version change): `mods-src/colonynations/docs/ledger/` ground-truth (BlockUI tag
+  v1.21.1-1.0.212-snapshot, MineColonies 1.1.1420, NeoForge 371c514c8 = 21.1.238), design, single-player-audit
+  (SP-1..SP-12, fixes S09-1..S09-9, change requests CR-* by owner), evidence appendices, risks-and-questions
+  (D-L1..D-L14, R-L1..R-L17, Q-L1), roadmap (0, 1, 2, 3a, 3b, 3c, 4, 5, 6). Key facts: BlockUI throughout, Codex
+  included (D-L1; neither Patchouli nor Modonomicon shows live data); MineColonies drops building actions beyond 15
+  blocks (`IRangeRestrictedPacket.DEFAULT_RANGE`), so "Open hut window" only in range (D-L2); NeoForge SERVER configs
+  are shared by all worlds unless `<world>/serverconfig/<file>` exists (D-L6 copies it on first in-game edit);
+  modded HUD layers must hide themselves under F1/F3; sleep and `/time` change only the time of day, not game time;
+  whether a paused integrated server answers packets is `UNVERIFIED` (R-L3). Module package
+  `com.aexm.colonynations.ledger`, config section `ledger`, save `colonynations_ledger`. Q-L1 (slept night = a day?)
+  is open for Scott; default no (elapsed game time).
