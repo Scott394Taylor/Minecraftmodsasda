@@ -1,0 +1,24 @@
+{
+  "order": 3,
+  "when": "sack",
+  "holds": "leave",
+  "simulatedOnly": true,
+  "lootShare": 0.3,
+  "levelLoss": 1,
+  "killShare": 0.3,
+  "orderHarm": -40,
+  "orderDays": 30,
+  "grievance": "sack",
+  "opinion": -30,
+  "captives": "take",
+  "sackGoals": [
+    "raiding_and_tribute"
+  ],
+  "sackGovernments": [
+    "jarldom"
+  ],
+  "aiBase": 0.3,
+  "aiGoals": {
+    "raiding_and_tribute": 0.9
+  }
+}

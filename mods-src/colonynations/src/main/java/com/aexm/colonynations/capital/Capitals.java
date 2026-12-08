@@ -431,7 +431,9 @@ public final class Capitals
         }
         if (old.state == SettlementState.RUIN)
         {
-            return new Loss(ABANDONED, "");
+            // Spec 10 Raze (design 15.29): a town an enemy razed into a ruin was destroyed by it, not abandoned
+            final String razer = com.aexm.colonynations.overhaul.capture.Captures.razedBy(state, old.id);
+            return razer != null ? new Loss(DESTROYED, razer) : new Loss(ABANDONED, "");
         }
         if (old.nation != null && !old.nation.equals(n.id))
         {

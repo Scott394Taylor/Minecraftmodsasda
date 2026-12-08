@@ -110,6 +110,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | D-C92 | Single-player audit SP-1 (Realm Ledger PR #129; Scott 2026-12-08: "Yes, apply them"): capital cause `left` for an owner who became a plain member of another player's faction needs `factions.multiplayer` (off: that case is read as `captured`); spec 02's grouping of one player's factions (owner is the holder's Sovereign) stays `left`, because it happens in single player | Kept for grouping, gated for members | `Capitals.ownerJoined`, CapitalsTest |
 | D-C93 | A faction that merges for good into another AI faction (spec 10 confederation) records the cause `merged`, which is not a loss: no shock, `CapitalLostEvent` or news; an ended faction's leader citizen gets its born name back | Asked by the spec 10 thread before building the merger; a merger is agreed, not taken | design 15.28 |
 | D-C94 | An ended AI faction restored by a liberator (spec 10 Liberate) records the cause `restored` in its old record, which is not a loss: no shock, succession or `CapitalLostEvent`; an old war's `takenCapital` is cleared | Asked by the spec 10 thread before building Liberate; the faction lost nothing new | design 15.29 |
+| D-C95 | A capital an enemy razed into a ruin (spec 10 Raze) is lost as `destroyed` with `by` = the razer; a ruin nobody razed stays `abandoned` | Spec 08 1.2 lists Destroyed and Abandoned apart; razing is destruction | design 15.29 |
 
 ---
 

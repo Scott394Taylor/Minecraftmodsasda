@@ -370,6 +370,18 @@ class CapitalsTest
     }
 
     @Test
+    void aRazedCapitalWasDestroyedByTheRazer()
+    {
+        final WorldState st = new WorldState();
+        final Nation n = faction(st, "cnz", NationKind.AI, "monarchy");
+        final Settlement a = town(st, n, "cna", 0, 0, SettlementTier.TOWN, 20, 100);
+        a.state = SettlementState.RUIN;
+        assertEquals(new Capitals.Loss(Capitals.ABANDONED, ""), Capitals.lossOf(st, n, "cna"), "a plain ruin was abandoned");
+        st.overhaul.razedBy.put("cna", "cne");
+        assertEquals(new Capitals.Loss(Capitals.DESTROYED, "cne"), Capitals.lossOf(st, n, "cna"), "spec 10 Raze: destroyed by the razer");
+    }
+
+    @Test
     void lossCausesAndTheCapturedLeader()
     {
         final WorldState st = new WorldState();

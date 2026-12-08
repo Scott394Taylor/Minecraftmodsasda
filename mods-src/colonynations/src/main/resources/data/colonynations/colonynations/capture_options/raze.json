@@ -1,0 +1,12 @@
+{
+  "order": 4,
+  "when": "all",
+  "holds": "ruin",
+  "simulatedOnly": true,
+  "killShare": 1.0,
+  "grievance": "raze",
+  "opinion": -50,
+  "captives": "kill",
+  "aiBase": 0.05,
+  "aiGrievance": 0.012
+}

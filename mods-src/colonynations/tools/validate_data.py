@@ -42,6 +42,7 @@ FOLDERS = {
     "agendas": "agenda",
     "minor_factions": "minor_faction",
     "crises": "crisis",
+    "capture_options": "capture_option",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -330,6 +331,22 @@ def crisis_checks(data, lang, need):
             need(a in data.get("agendas", {}), f"crisis {cid}: unknown agenda {a}")
         need(f"colonynations.overhaul.crisis.type.{cid}" in lang, f"crisis {cid}: no lang name")
         need(f"colonynations.overhaul.crisis.goal.{c.get('goal')}" in lang, f"crisis {cid}: no lang for goal {c.get('goal')}")
+
+
+def capture_checks(data, lang, need):
+    """Spec 10 Phase 7 part 2 (docs/overhaul/design.md 12.1): Occupy exists and is open to all, every grievance names a
+    rule, every sack government and goal is known, and every option has a lang name and effect line."""
+    options = data.get("capture_options", {})
+    need("occupy" in options and options["occupy"].get("when") == "all", "capture_options: occupy must exist and be open to all")
+    for oid, o in options.items():
+        g = o.get("grievance", "")
+        need(not g or g in data.get("grievance_rules", {}), f"capture option {oid}: unknown grievance rule {g}")
+        for gov in o.get("sackGovernments", []):
+            need(gov in data.get("governments", {}), f"capture option {oid}: unknown government {gov}")
+        for goal in list(o.get("sackGoals", [])) + list(o.get("aiGoals", {}).keys()):
+            need(goal in data.get("goals", {}), f"capture option {oid}: unknown goal {goal}")
+        need(f"colonynations.overhaul.capture.option.{oid}" in lang, f"capture option {oid}: no lang name")
+        need(f"colonynations.overhaul.capture.effect.{oid}" in lang, f"capture option {oid}: no lang effect line")
 
 
 def agenda_checks(mod_dir, data, lang, need):
@@ -1202,6 +1219,7 @@ def main(mod_dir):
     agenda_checks(mod_dir, data, lang, need)
     minor_faction_checks(data, lang, need)
     crisis_checks(data, lang, need)
+    capture_checks(data, lang, need)
     strategy_checks(mod_dir, data, lang, need)
     outpost_checks(data, lang, need)
     wall_style_checks(mod_dir, data, lang, need)
