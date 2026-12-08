@@ -2049,3 +2049,11 @@ paths:
   `CrisisResolvedEvent`, config `overhaul.crises.enabled|maxCrises`, hook `DiplomacyService.testCrises`, commands
   `overhaul crises [start <trigger> <target> [victim]]`. `OverhaulCrisesTest` (8), GameTest `OverhaulCrisisGameTests`
   (X 960000). Phase 6 complete.
+- Spec 10 Phase 7 part 1 (0.148.0-overhaul25 provisional; overhaul design 11.3, D-V141..D-V144, R-V90/91): siege camps
+  between AI factions, pure `overhaul/siege/SiegeCamps` + `SiegeRecord` in `OverhaulRecord.sieges`. Hooks in `war/Wars`:
+  `engage` (target may be null'd by `SiegeCamps.assault` -> field battle; `campOrTarget` keeps the camp's town),
+  `day` (`SiegeCamps.prune`, then per running war `SiegeCamps.day` before the engagement; surrendered towns go through
+  new package-private `siegeWon(..., "siege_surrendered")`, which a won assault also uses). Config `[overhaul.sieges]`
+  enabled/lapseDays via `OverhaulConfig.siegeSettings` (off on GameTest servers), set each tick in
+  `DiplomacyService.tick` (GameTest hook `testSieges`). Command `overhaul sieges`. `war/OverhaulSiegesTest` (8),
+  GameTests `OverhaulSiegeGameTests` (X 970000, next 980000).

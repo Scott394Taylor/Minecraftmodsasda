@@ -795,6 +795,7 @@ public final class Wars
         }
         out.addAll(endSwitchedOff(state, content, day, s));
         state.wars.removeIf(w -> !w.running() && day - w.endDay > KEEP_ENDED_DAYS);
+        com.aexm.colonynations.overhaul.siege.SiegeCamps.prune(state);
         for (final Nation n : state.nations.values())
         {
             if (n.gov == null)
@@ -822,6 +823,16 @@ public final class Wars
             final long age = day - w.startDay;
             // Outposts Phase 3b (docs/outposts/design.md 10.3): an outpost near the defender stages the campaign.
             final int every = com.aexm.colonynations.outpost.Staging.interval(state, content, w, s.battleInterval());
+            // spec 10 Phase 7 part 1 (overhaul design 11.3): siege camps count a day; a town whose timer ran out surrenders.
+            for (final String gone : com.aexm.colonynations.overhaul.siege.SiegeCamps.day(state, content, w, day, every))
+            {
+                final Settlement town = state.settlement(gone);
+                if (town != null && d.id.equals(town.nation))
+                {
+                    w.sieges++;
+                    out.add(siegeWon(state, content, w, a, d, town, day, "siege_surrendered"));
+                }
+            }
             if (age > 0 && age % every == 0)
             {
                 out.add(engage(state, content, w, a, d, day, rng, raider));
@@ -1019,8 +1030,14 @@ public final class Wars
                     besieger == a ? sd : sa, u, day);
             }
         }
-        final Settlement target = p >= 0.5 && player == null
-            ? com.aexm.colonynations.overhaul.diplomacy.Pacts.target(state, w, d, boost, siegeTarget(state, content, d)) : null;
+        Settlement target = p >= 0.5 && player == null
+            ? com.aexm.colonynations.overhaul.diplomacy.Pacts.target(state, w, d, boost, campOrTarget(state, content, w, a, d)) : null;
+        // spec 10 Phase 7 part 1 (overhaul design 11.3): a siege camp builds its works before an assault; until then the
+        // engagement is a field battle. Always true while overhaul.sieges is off.
+        if (target != null && !com.aexm.colonynations.overhaul.siege.SiegeCamps.assault(state, content, w, a, target, day))
+        {
+            target = null;
+        }
         if (target != null)
         {
             w.sieges++;
@@ -1029,18 +1046,7 @@ public final class Wars
             final double ps = chance(sa * climate(state, content, a, target), held);
             if (u < ps)
             {
-                // Outposts Phase 5a (docs/outposts/design.md 9.1): an outpost changes hands instead of being occupied.
-                if (!Cession.capture(state, a, d, target, day))
-                {
-                    w.occupied.add(target.id);
-                }
-                final double delta = target.id.equals(d.capital) ? CAPITAL_WON : SIEGE_WON;
-                w.score = clampScore(w.score + delta);
-                final int lost = casualties(state, d, target, LOSER_CASUALTIES);
-                w.casualtiesDefender += lost;
-                Captives.take(state, content, w, a, d, lost, day);
-                log(w, day, "siege_won", target.id, delta);
-                return new News(Kind.SIEGE_WON, w, a.id, d.id, target.id, delta);
+                return siegeWon(state, content, w, a, d, target, day, "siege_won");
             }
             w.score = clampScore(w.score + SIEGE_LOST);
             final int lost = casualties(state, a, largest(state, a), LOSER_CASUALTIES);
@@ -1088,6 +1094,13 @@ public final class Wars
     }
 
     /** The defender's settlement a siege goes for: the weakest free one, the capital last. */
+    /** spec 10 Phase 7 part 1 (overhaul design 11.3): the town {@code a} already camps around, else {@link #siegeTarget}. */
+    static Settlement campOrTarget(final WorldState state, final Content content, final War w, final Nation a, final Nation d)
+    {
+        final Settlement camp = com.aexm.colonynations.overhaul.siege.SiegeCamps.camp(state, w, a, d);
+        return camp != null ? camp : siegeTarget(state, content, d);
+    }
+
     static Settlement siegeTarget(final WorldState state, final Content content, final Nation d)
     {
         return Factions.holdings(state, d).stream().filter(s -> !occupied(state, s.id))
@@ -1129,6 +1142,29 @@ public final class Wars
             n.gov.warWeariness = MathUtil.round2(Math.min(100, n.gov.warWeariness + WEARINESS_PER_CASUALTY * lost));
         }
         return lost;
+    }
+
+    /**
+     * {@code a} takes {@code target} from {@code d}: by assault ({@code siege_won}) or, spec 10 Phase 7 part 1 (overhaul
+     * design 11.3, D-V143), by surrender when the siege timer ran out ({@code siege_surrendered}); the same capture, score,
+     * losses and captives either way.
+     */
+    static News siegeWon(final WorldState state, final Content content, final War w, final Nation a, final Nation d, final Settlement target,
+                         final long day, final String key)
+    {
+        // Outposts Phase 5a (docs/outposts/design.md 9.1): an outpost changes hands instead of being occupied.
+        if (!Cession.capture(state, a, d, target, day))
+        {
+            w.occupied.add(target.id);
+        }
+        com.aexm.colonynations.overhaul.siege.SiegeCamps.end(state, target.id);
+        final double delta = target.id.equals(d.capital) ? CAPITAL_WON : SIEGE_WON;
+        w.score = clampScore(w.score + delta);
+        final int lost = casualties(state, d, target, LOSER_CASUALTIES);
+        w.casualtiesDefender += lost;
+        Captives.take(state, content, w, a, d, lost, day);
+        log(w, day, key, target.id, delta);
+        return new News(Kind.SIEGE_WON, w, a.id, d.id, target.id, delta);
     }
 
     // ------------------------------------------------------------------------------------------------ peace

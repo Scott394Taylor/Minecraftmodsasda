@@ -148,6 +148,10 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V138 | A crisis starts on the day a trigger condition first holds (edge, `crisisWatch`); a condition dropped because the limit was reached or a crisis already runs against T does not start one later while it still holds. | this thread (Phase 6 part 4) | 10.3 |
 | D-V139 | Coalition members fight only in wars already running against the target (as allies); a crisis declares no war. A runaway crisis is therefore usually won by T unless members are already at war with it. | this thread (Phase 6 part 4), reading of spec 6.7 "joining" | 10.3 |
 | D-V140 | The player picks a side on the Ledger crises page (not a pop-up card); the crisis chat line goes to every player, with T named only when their faction has heard of it. | this thread (Phase 6 part 4) | 10.3 |
+| D-V141 | A siege lapses when no engagement went for the town for the war's engagement interval (5 days, 4 when staged) plus `lapseDays` 3, not 3 days alone: 01 engages only every 5 days, so design 11.1's 3 days would lift every camp between engagements. | this thread (Phase 7 part 1), reading of design 11.1 | 11.3 |
+| D-V142 | No MineColonies port building exists (R-T7); a coastal town's fisherman's hut stands in for the "port building" of design 11.1. | this thread (Phase 7 part 1), game choice | 11.3 |
+| D-V143 | A town whose timer runs out is taken exactly as a won assault (same score, losses and captives, news SIEGE_WON, log `siege_surrendered`), so part 7b's capture choices treat both alike. | this thread (Phase 7 part 1) | 11.3 |
+| D-V144 | The Jarldom's ship levy decree does not yet give naval capacity for a blockade (design 11.1 names it for the defender only, which a blockade by the besieger does not need); 03's naval drive, Seafaring and `bridge_harbor` do. | this thread (Phase 7 part 1) | 11.3 |
 ## Risks
 
 | Id | Risk | Mitigation |
@@ -241,6 +245,8 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V87 | Envoy bonuses from several minor factions add up (an AI suzerain of three holy lordships has +9 Legitimacy target); with AI placement (R-V85) the strongest AI gains the most. | Phase 8 soak; template amounts in `tools/textgen/overhaul.py`. |
 | R-V88 | Crises never declare wars (D-V139), so most coalitions only matter when a war against T already runs; runaway crises will mostly end in T's favour. Measure in the Phase 8 soak. | Phase 8 soak; join threshold and goals in `crises/` data. |
 | R-V89 | The holy-city trigger reads 08's Great Temple core records only; a temple built by 07 alone (no capital core) never starts a crisis. | if Scott wants it, add 07's temples as holy sites. |
+| R-V90 | Sieges slow AI conquest: a walled capital needs 4 days of works (one engagement later than before) and towns with food stores hold out up to 20 days, so fewer towns change hands before 01's 120-day war limit. | Phase 8 soak; `[overhaul.sieges] enabled`, timer constants in `SiegeCamps`. |
+| R-V91 | Food days read the simulated stock; a REAL AI colony's stock is Colony Nations' record of it, not its warehouses, so its timer may not match what is in the town. | in-game check; Phase 7c. |
 
 ## Questions for Scott
 
