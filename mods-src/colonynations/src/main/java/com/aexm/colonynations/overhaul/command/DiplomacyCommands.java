@@ -380,7 +380,10 @@ final class DiplomacyCommands
         return 1;
     }
 
-    /** {@code confederate <a> <b> [now]}: whether the two may confederate (the larger rules), or merge them now (part 3c). */
+    /**
+     * {@code confederate <a> <b> [now]}: whether the two may confederate (the larger rules; a player's faction absorbs an
+     * AI one, part 3d), or merge them now (part 3c).
+     */
     private static int confederate(final CommandContext<CommandSourceStack> ctx, final boolean now)
     {
         final NationsService svc = on(ctx);
@@ -395,7 +398,8 @@ final class DiplomacyCommands
         {
             return 0;
         }
-        final Nation big = Confederation.larger(state, a, b);
+        // Part 3d: a player's faction is always the absorbing side.
+        final Nation big = !a.isAi() && b.isAi() ? a : a.isAi() && !b.isAi() ? b : Confederation.larger(state, a, b);
         final Nation small = big == a ? b : a;
         final String refused = Confederation.check(state, svc.content(), big, small, state.day);
         say(ctx, "confederate_line", big.name, Confederation.people(state, big), small.name, Confederation.people(state, small),

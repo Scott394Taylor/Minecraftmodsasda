@@ -129,9 +129,12 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | D-V119 | A help request in a war: the asker's AI allies answer at once (opinion 0+ and Reliability Fair+); each yes adds the other half of that ally's strength at the next engagement, and the attacker's siege goes to the named town. One request per side in 10 days; a losing AI side asks by itself. A player's ally is not automated. | this thread (Phase 5 part 3b2) | 8.13 |
 | D-V120 | Recurring payments: 5 payments, one every 10 days, valued at 0.8 x their sum, the sum within `maxPayment`; paid through `Treasury.pay` (a player's faction owes dues); a plan ends with its treaty. Counter-offers and AI-to-AI deals stay one payment. | this thread (Phase 5 part 3b2) | 8.13 |
 | D-V121 | Confederation needs two AI factions of one culture group (a culture's optional `group`; the shipped cultures are each their own) or, by `confederationRule = government`, one government; a Military Alliance or the larger's vassal treaty for 90 days; Friendly both ways; peace; no third lord; the smaller at most half the larger's people. The larger (people, then settlements, then lower id) rules. | this thread (Phase 5 part 3c) | 8.14 |
-| D-V122 | A player's faction never confederates for now: AI settlements would become a player's colonies, which 01's cessions also never do (R-C42). Asked as Q-V8. | this thread (Phase 5 part 3c) | 8.14 |
+| D-V122 | (Replaced by D-V125, Scott's answer to Q-V8.) A player's faction never confederated in part 3c: AI settlements would become a player's colonies, which 01's cessions also never do (R-C42). | this thread (Phase 5 part 3c) | 8.14 |
 | D-V123 | The merger: treaties between the two end; the smaller's third-party treaties pass to the larger unless it already has that type; settlements, purses, treasury and captives move; the smaller faction ends; real colonies go to the larger's FakePlayer. | this thread (Phase 5 part 3c) | 8.14 |
 | D-V124 | AI factions check every 30 days with chance 0.25 a pair (config), rolled from the pair and the day. | this thread (Phase 5 part 3c) | 8.14 |
+| D-V125 | Scott (Q-V8, 2026-12-08): a player's faction may absorb a smaller allied AI faction. Reading: the Sovereign asks on the leader page; the conditions are the AI ones without the kin rule, with the AI's standing toward the player only; the AI agrees whenever they hold; the AI never absorbs a player. Config `confederationPlayer`. | Scott, decision card 20:44Z; reading this thread (part 3d) | 8.15 |
+| D-V126 | Absorbed towns become the player's: real colonies and outposts at once (colony to the faction's FakePlayer, as D-O101), towns without a colony once they materialize (they stay AI-run until then so they can). The treasury is paid out as emerald items. | this thread (part 3d) | 8.15 |
+| D-V127 | Only the Sovereign may absorb a faction, after a confirm step, since it cannot be undone. | this thread (part 3d) | 8.15 |
 ## Risks
 
 | Id | Risk | Mitigation |
@@ -216,6 +219,8 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | R-V78 | A losing AI side asks for help every 10 days while it loses, so its allies fight at full strength about once in two engagements: wars between alliance blocs may swing more than before. | Phase 8 soak; `Pacts.REQUEST_DAYS`. |
 | R-V79 | Confederation runs only in pure tests; the hand-over of real colonies and 08's capital record after a merger are unseen in game. | In-game check; Phase 8 soak counts merges. |
 | R-V80 | Long AI alliances in one culture may merge often, so fewer, larger AI factions over a long game. | Phase 8 soak; `confederationChance`. |
+| R-V81 | The absorption's server side (hand-over, live people, the wait for a planned town's colony) runs only in game, no GameTest. A planned town that never materializes stays AI-run inside the player's faction. | In-game check: absorb an ally with a built and a planned town; `confederationPlayer = false` turns it off. |
+| R-V82 | An absorbed AI town materializes in its style pack by the player's faction's culture, which is usually empty, so the default pack. | Watch in game; pin the town's culture later if it looks wrong. |
 
 ## Questions for Scott
 
@@ -228,7 +233,7 @@ Scott. Sections refer to [design.md](design.md); ground truth items to [ground-t
 | Q-V5 | Does a slept night count as a day? Same as the Ledger's Q-L1 (spec 09), asked by that thread. | Answered 2026-12-08 17:35Z (via the Ledger's Q-L1): yes, a slept night is a day. D-V113. |
 | Q-V6 | Region names and resource icons on Xaero's map need a fourth Mixin. Default: no new Mixin; names and icons on the schematic map (F6) and in the Ledger. | Default kept; only if Scott asks. |
 | Q-V7 | Confederation: same culture group (spec default) or same government type? | Default kept (same culture group). |
-| Q-V8 | Confederation with a player's faction: should your faction be able to absorb a smaller allied AI faction (its towns becoming yours)? | Default no (D-V122). |
+| Q-V8 | Confederation with a player's faction: should your faction be able to absorb a smaller allied AI faction (its towns becoming yours)? | ANSWERED by Scott 2026-12-08: yes (D-V125, built in part 3d). |
 
 Spec 10's other open decisions use their defaults: region size 32 to 64 chunks, province size 2 to 4 regions (1 to 4
 after the sea and island rules, design 1.1), minor settlement cap 15 huts, minor factions 1 per 6 regions, Grand

@@ -1689,7 +1689,7 @@ Part 2 is two parts (D-V89): 2a is visibility (8.1) and agendas (8.2); 2b is pro
   rule, one government type; a Military Alliance, or a vassal treaty with the larger as lord, signed 90 days ago or
   more; each Friendly or better toward the other; neither at war; neither the vassal of a third faction; the smaller has
   at most half the larger's people. The larger is the one with more people, then more settlements, then the lower id:
-  it rules. A player's faction never merges (D-V122, Q-V8).
+  it rules. A player's faction never merged in this part (D-V122); since part 3d it may absorb an AI faction (8.15).
 - **The merger** (D-V123, `Confederation.merge`): treaties between the two end; the smaller one's running treaties
   with third factions pass to the larger (a vassal treaty's lord too) unless the larger already has that type with
   them, then they end; every settlement moves (`Factions.moveSettlement`, as a cession), with its town purse; the
@@ -1705,6 +1705,42 @@ Part 2 is two parts (D-V89): 2a is visibility (8.1) and agendas (8.2); 2b is pro
 - **Tests**: `OverhaulConfederationTest` (8: larger by people, 90 days of alliance, every refusal and the government
   rule, a lord absorbing its vassal, the merger moving settlements, treasury, captives and treaties and ending the
   smaller, the 30-day AI check, the fixed roll, off is neutral). No GameTest (R-V79).
+
+### 8.15 As built (Phase 5 part 3d, 0.142.0-overhaul20 provisional): a player's faction absorbs an AI faction
+
+Scott answered Q-V8 on 2026-12-08 (decision card, 20:44Z): "Yes, let my faction absorb them". D-V122 is replaced.
+
+- **Switch**: `[overhaul.diplomacy] confederationPlayer` (true). It needs `confederation` on too. Off: the leader page
+  shows no button and `check` refuses with `player_off`.
+- **Who** (D-V125, `Confederation.check` with the player's faction as the larger side, `checkPlayer`, pure): the
+  player's faction absorbs one AI faction that is not a minor faction; a Military Alliance, or a vassal treaty with the
+  player's faction as lord, signed 90 days ago or more; the AI faction Friendly or better toward the player's faction;
+  neither at war; the AI faction not the vassal of a third faction (nor the player's faction anyone's vassal); the AI
+  faction has at most half the player's faction's people. No kin rule: a player's faction has no culture of its own.
+  The AI agrees whenever these hold (no roll). The AI never absorbs a player's faction (`refuse.player`), and the
+  30-day AI check never involves one. People of a player's real colonies are counted live from the colony (free
+  citizens, captives left out, hook `Confederation.livePeople` set by the server), since a player's settlement record
+  does not keep its population; AI towns keep their record's number.
+- **The merger** (D-V126): as 8.14 (treaties, settlements, captives, the smaller faction ends). The treasury moves
+  through `MoneyLedger.transferUpTo` into the player's faction, which is a payout delivered as emerald items to the
+  capital (06's rule for a player's treasury). Each moved settlement becomes the player's (`Confederation.own`): a real
+  colony, and any outpost (as 05's `Fates.transfer`), at once: `playerOwned` true and `ownerUuid` the faction's
+  Sovereign; the server then hands the colony to the player's faction's FakePlayer (`OutpostFates.handOver` for an
+  outpost, which also applies the hut cap; `OrderService.handOver` for any other town), and `syncRanks` gives the
+  Sovereign (and, with `factions.multiplayer`, the members) their ranks, as for a captured outpost (D-O101). A town
+  without a colony yet stays run by the AI town rules (only an AI-run town materializes, `Materializer`); it waits in
+  `DiplomacyRecord.absorbed` and becomes the player's on the first server tick after its colony stands
+  (`Confederation.settle`, `DiplomacyService.settleAbsorbed`, which runs whatever the switches say). A town that is
+  razed or leaves the player's faction first leaves the list. The AI-to-AI merger now also uses `OutpostFates.handOver`
+  for a real outpost (agreed with the Outposts thread).
+- **Leader page** (D-V127): toward an AI faction the reader's faction is allied with, or lord of: "Absorb <name>" with
+  its towns and people, "Absorb" asks, then a warning that it cannot be undone and "Absorb <name> now". Only the
+  Sovereign may press it (members see a line saying so); a refusal shows its reason. The page then shows the result
+  and a link back.
+- **Command**: `diplomacy confederate <a> <b> [now]` puts a player's faction on the absorbing side.
+- **Tests**: `OverhaulAbsorbTest` (6: no kin rule and the AI never absorbs a player; every refusal; live people of a
+  player's colonies; the merger making real towns the player's at once and a planned town once its colony stands, the
+  treasury paid out; stale entries dropped; the 30-day AI check leaves the player alone). No GameTest (R-V81).
 
 ## 9. Minor factions, envoys and suzerains
 

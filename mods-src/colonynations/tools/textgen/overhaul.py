@@ -956,7 +956,9 @@ DIPLOMACY_LANG.update({
     _CONF + "refuse.off": "Confederation is switched off on this server.",
     _CONF + "refuse.same": "A faction cannot confederate with itself.",
     _CONF + "refuse.ended": "One of the two factions is gone.",
-    _CONF + "refuse.player": "Only two AI factions confederate.",
+    _CONF + "refuse.player": "A player's faction is never absorbed; it may only absorb an AI faction.",
+    _CONF + "refuse.player_off": "Player factions may not absorb AI factions on this server.",
+    _CONF + "refuse.player_standing": "They need to be Friendly or better toward you.",
     _CONF + "refuse.minor": "Minor factions do not confederate.",
     _CONF + "refuse.kin_culture": "Only factions of one culture group confederate.",
     _CONF + "refuse.kin_government": "Only factions of one government type confederate.",
@@ -968,6 +970,19 @@ DIPLOMACY_LANG.update({
     _CMD + "confederate_line": "%1$s (%2$s people) and %3$s (%4$s people): %5$s",
     _CMD + "confederate_may": "they may confederate; the larger rules",
     _CMD + "confederate_done": "%1$s joined %2$s; %3$s settlements moved.",
+})
+
+
+# Spec 10 Phase 5 part 3d (design 8.15): a player's faction absorbs an allied AI faction (Scott's answer to Q-V8).
+DIPLOMACY_LANG.update({
+    _LEADER + "absorb_offer": "Absorb %1$s: its %2$s towns (%3$s people), treasury and treaties join your faction for good.",
+    _LEADER + "absorb_button": "Absorb",
+    _LEADER + "absorb_warn": "Absorbing %1$s cannot be undone. Its %2$s towns become your colonies (a town not yet built becomes yours once it is), and %1$s is gone.",
+    _LEADER + "absorb_confirm": "Absorb %1$s now",
+    _LEADER + "absorb_confirm_button": "Absorb",
+    _LEADER + "absorb_no": "%1$s cannot join your faction yet: %2$s",
+    _LEADER + "absorb_sovereign": "%1$s would join your faction; only your Sovereign can absorb it.",
+    _LEADER + "absorbed": "%1$s joined your faction; %2$s towns are now yours.",
 })
 
 
