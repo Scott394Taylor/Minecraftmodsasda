@@ -12,7 +12,7 @@ applies the Colony Relations items. It is not Phase 5 ("Content and balance"), w
 |---|---|---|
 | SP-2 | `officersCanLead` and `ignoreWhenOffline` are removed. Event response windows count colony-clock hours whoever is online: they stand while the game is paused (an integrated server does not tick) or the colony is inactive, and the deadline is saved with the colony. The player resolves every event (D48). | `events/EventService` (`canLead`; `extendWhileAway`, `deciderOnline`, `leaderOnline` deleted), `config/RelationsConfig` |
 | SP-3 | No code change. The colony clock already follows day time hour by hour (`core/life/LifePaths#run`, `LifeClock`), so a slept night is lived through and its day starts at sunrise, the same day number Colony Nations counts (`dayTime / 24000`). A unit test pins it (D49). | `LifeClockTest#aSleptNightIsADayLikeColonyNations` |
-| SP-4 | A date in progress is saved with the world as a colony note `date|<player>` and goes on after loading (D50). | `core/romance/Dates`, `core/ColonyBook#notes` |
+| SP-4 | A date in progress is saved with the world as a colony note `date|<player>` and goes on after loading (D50). | `core/romance/Dates`, `DateNote`, `core/ColonyBook#notes` |
 | Journal key | The Journal key (Shift + Left Alt) is retired. The Journal, each colony's Social page and the family trees are pages of the Realm Ledger's People chapter, sent over IMC; the Journal window opens with `/colonyrelations journal` (D51). | `integration/LedgerPages`, `integration/LedgerLinks`, `client/ClientKeys`, `command/RelationsCommands` |
 
 ## Decisions
@@ -47,8 +47,9 @@ ticks) and CR-REL-9 (client-only classes). CR-REL-8 would need rewording to D49 
 
 ## Tests
 
-- JUnit: `LedgerLinksTest` (3) and `LifeClockTest` (5, one new) run locally with a JUnit shim: 8 of 8 pass.
-  `DateNoteTest` (3) needs MineColonies on the classpath and runs on CI.
+- JUnit: `LedgerLinksTest` (3), `LifeClockTest` (5, one new) and `DateNoteTest` (3) run locally with a JUnit shim:
+  11 of 11 pass. The note format lives in the pure class `DateNote`, because MineColonies is not on the JUnit
+  classpath (a first version of the test, calling `Dates`, failed on CI with `NoClassDefFoundError`).
 - GameTest `EventsGameTests`: no longer turns on `ignoreWhenOffline` (the windows now run out with the test leader
   offline, which is the new rule); builds the three People pages for the leader and checks their links.
 - Not GameTested: a date across a real save and reload, and the pages inside Colony Nations' book (Colony Nations'

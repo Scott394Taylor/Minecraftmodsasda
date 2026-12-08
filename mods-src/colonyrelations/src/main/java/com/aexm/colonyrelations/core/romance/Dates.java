@@ -135,45 +135,6 @@ public final class Dates
 
     // ---- saved with the world (single-player audit SP-4) --------------------------------------------------------------
 
-    /**
-     * A date's state as one note string: citizen;startHour;offered;picked;spot;place;gift. Prompt and place ids are
-     * lower-case words, so ';' and ',' never occur in them. Pure, unit-tested.
-     */
-    static String encode(final int citizenId, final long startHour, final List<String> offered, final List<String> picked,
-                         @Nullable final Long spot, final String place, final boolean gift)
-    {
-        return citizenId + ";" + startHour + ";" + String.join(",", offered) + ";" + String.join(",", picked) + ";"
-            + (spot == null ? "-" : Long.toString(spot)) + ";" + place + ";" + (gift ? 1 : 0);
-    }
-
-    /** The fields of {@link #encode}, or null when the note is not one. Pure, unit-tested. */
-    @Nullable
-    static Object[] decode(@Nullable final String note)
-    {
-        if (note == null)
-        {
-            return null;
-        }
-        final String[] f = note.split(";", -1);
-        if (f.length != 7)
-        {
-            return null;
-        }
-        try
-        {
-            final int citizen = Integer.parseInt(f[0]);
-            final long start = Long.parseLong(f[1]);
-            final List<String> offered = f[2].isEmpty() ? List.of() : List.of(f[2].split(","));
-            final List<String> picked = f[3].isEmpty() ? List.of() : List.of(f[3].split(","));
-            final Long spot = "-".equals(f[4]) ? null : Long.parseLong(f[4]);
-            return new Object[] {citizen, start, offered, picked, spot, f[5], "1".equals(f[6])};
-        }
-        catch (final NumberFormatException e)
-        {
-            return null;
-        }
-    }
-
     /** Writes the session into its colony's save (or removes it when {@code gone}). */
     private static void save(@Nullable final MinecraftServer server, final Session s, final boolean gone)
     {
@@ -183,7 +144,7 @@ public final class Dates
             return;
         }
         final RelationsService svc = RelationsService.of(colony);
-        svc.book().setNote(NOTE + s.player, gone ? null : encode(s.citizenId, s.startHour, s.offered, s.picked,
+        svc.book().setNote(NOTE + s.player, gone ? null : DateNote.encode(s.citizenId, s.startHour, s.offered, s.picked,
             s.spot == null ? null : s.spot.asLong(), s.place, s.gift));
         svc.markDirty();
     }
@@ -214,7 +175,7 @@ public final class Dates
                 {
                     continue;
                 }
-                final Object[] f = decode(e.getValue());
+                final Object[] f = DateNote.decode(e.getValue());
                 if (f == null || SESSIONS.containsKey(player))
                 {
                     continue;

@@ -13,24 +13,24 @@ class DateNoteTest
     @Test
     void aPlacedDateComesBackWhole()
     {
-        final String note = Dates.encode(12, 4321L, List.of("family", "work", "dreams", "food"), List.of("work"), 123456789L, "tavern", true);
+        final String note = DateNote.encode(12, 4321L, List.of("family", "work", "dreams", "food"), List.of("work"), 123456789L, "tavern", true);
         assertArrayEquals(new Object[] {12, 4321L, List.of("family", "work", "dreams", "food"), List.of("work"), 123456789L, "tavern", true},
-            Dates.decode(note));
+            DateNote.decode(note));
     }
 
     @Test
     void aDateNotYetPlacedHasNoSpot()
     {
-        final String note = Dates.encode(3, 0L, List.of("a", "b"), List.of(), null, "", false);
-        assertArrayEquals(new Object[] {3, 0L, List.of("a", "b"), List.of(), null, "", false}, Dates.decode(note));
+        final String note = DateNote.encode(3, 0L, List.of("a", "b"), List.of(), null, "", false);
+        assertArrayEquals(new Object[] {3, 0L, List.of("a", "b"), List.of(), null, "", false}, DateNote.decode(note));
     }
 
     @Test
     void somethingElseIsNotADate()
     {
-        assertNull(Dates.decode(null));
-        assertNull(Dates.decode(""));
-        assertNull(Dates.decode("x;1;a;b;-;;0"));
-        assertNull(Dates.decode("1;2;a;b;-;;0;extra"));
+        assertNull(DateNote.decode(null));
+        assertNull(DateNote.decode(""));
+        assertNull(DateNote.decode("x;1;a;b;-;;0"));
+        assertNull(DateNote.decode("1;2;a;b;-;;0;extra"));
     }
 }
