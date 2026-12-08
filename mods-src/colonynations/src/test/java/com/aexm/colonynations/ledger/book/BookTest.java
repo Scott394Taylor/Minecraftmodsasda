@@ -93,7 +93,7 @@ class BookTest
         assertEquals(new LinkId(Chapter.CHRONICLE, "page", "35"), h.current());
 
         assertEquals(LinkId.cover(Chapter.ECONOMY), h.placeOf(Chapter.ECONOMY).link());
-        assertEquals(LinkId.CONTENTS, h.placeOf(Chapter.TODAY).link());
+        assertEquals(LinkId.cover(Chapter.TODAY), h.placeOf(Chapter.TODAY).link());
         h.remember(40);
         assertEquals(40, h.placeOf(Chapter.CHRONICLE).scroll());
         h.place(Chapter.WAR, new History.Place(LinkId.cover(Chapter.REALM), 5)); // wrong chapter: ignored

@@ -100,11 +100,11 @@ public final class History
         }
     }
 
-    /** Where to go when the chapter's ribbon is clicked: its last page, else its cover. */
+    /** Where to go when the chapter's ribbon is clicked: its last page, else its cover (Today's cover since Phase 2). */
     public Place placeOf(final Chapter chapter)
     {
         final Place p = places.get(chapter);
-        return p != null ? p : new Place(chapter == Chapter.TODAY ? LinkId.CONTENTS : LinkId.cover(chapter), 0);
+        return p != null ? p : new Place(LinkId.cover(chapter), 0);
     }
 
     /** The remembered places, for the save. */

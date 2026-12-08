@@ -6,7 +6,10 @@ import com.aexm.colonynations.ledger.book.History;
 import com.aexm.colonynations.ledger.book.LinkId;
 import com.aexm.colonynations.ledger.config.LedgerClientConfig;
 import com.aexm.colonynations.ledger.data.LedgerMemory;
+import com.aexm.colonynations.ledger.api.PageSnapshot;
 import com.aexm.colonynations.ledger.net.LedgerOpenPayload;
+import com.aexm.colonynations.ledger.net.LedgerPagePayload;
+import com.aexm.colonynations.ledger.net.LedgerPageRequestPayload;
 import com.aexm.colonynations.ledger.net.LedgerRequestPayload;
 import com.aexm.colonynations.ledger.net.LedgerSavePayload;
 import com.aexm.colonynations.ui.WindowFactions;
@@ -18,8 +21,11 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Client side of the Realm Ledger shell (Phase 1). The key asks the server; the server's answer opens the book with
@@ -29,7 +35,22 @@ import java.util.Map;
  */
 public final class LedgerClient
 {
+    private static final int CACHE_SIZE = 64;
+
     private static History history;
+    /** The last pages the server sent, by link, so going back shows a page at once (it is then refreshed). */
+    private static final Map<String, PageSnapshot> CACHE = new LinkedHashMap<>(16, 0.75f, true)
+    {
+        @Override
+        protected boolean removeEldestEntry(final Map.Entry<String, PageSnapshot> eldest)
+        {
+            return size() > CACHE_SIZE;
+        }
+    };
+    /** Links no module serves: the book shows its own placeholder for them. */
+    private static final Set<String> MISSING = new HashSet<>();
+    /** The link the server is keeping up to date for this player ("" for none). */
+    private static String watching = "";
 
     private LedgerClient()
     {
@@ -37,7 +58,12 @@ public final class LedgerClient
 
     public static void init(final IEventBus modBus)
     {
-        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> history = null);
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
+            history = null;
+            CACHE.clear();
+            MISSING.clear();
+            watching = "";
+        });
     }
 
     /** The book's key (the Faction panel key, D-L3) was pressed outside any screen. */
@@ -73,9 +99,59 @@ public final class LedgerClient
         new WindowLedger(spread, payload.pause(), history).open();
     }
 
-    /** The book closed: send its place to the world save. */
+    /** True when the book draws {@code link} itself: settings, the table of contents, links no module serves. */
+    static boolean local(final LinkId link)
+    {
+        return link.chapter() == Chapter.SETTINGS || LinkId.CONTENTS.equals(link) || MISSING.contains(link.toString());
+    }
+
+    /**
+     * Asks the server for {@code link} (null: the book shows a page of its own, so stop sending updates). Without an
+     * action, asking again for the page already being watched sends nothing.
+     */
+    static void request(final LinkId link, final String action)
+    {
+        final String id = link == null ? "" : link.toString();
+        if (action.isEmpty() && id.equals(watching))
+        {
+            return;
+        }
+        watching = id;
+        PacketDistributor.sendToServer(new LedgerPageRequestPayload(id, action));
+    }
+
+    /** The last copy of {@code link} the server sent, or null. */
+    static PageSnapshot cached(final LinkId link)
+    {
+        return CACHE.get(link.toString());
+    }
+
+    public static void onPage(final LedgerPagePayload payload)
+    {
+        if (payload.found())
+        {
+            MISSING.remove(payload.link());
+            CACHE.put(payload.link(), payload.page());
+        }
+        else
+        {
+            MISSING.add(payload.link());
+            CACHE.remove(payload.link());
+            if (payload.link().equals(watching))
+            {
+                watching = "";
+            }
+        }
+        if (Minecraft.getInstance().screen instanceof BOScreen s && s.getWindow() instanceof WindowLedger w)
+        {
+            w.onPage(LinkId.parse(payload.link()));
+        }
+    }
+
+    /** The book closed: send its place to the world save (the server also stops sending pages). */
     static void save(final History h)
     {
+        watching = "";
         final List<String> places = new ArrayList<>();
         for (final History.Place p : h.places().values())
         {

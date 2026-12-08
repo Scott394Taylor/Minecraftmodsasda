@@ -31,8 +31,17 @@ public final class LedgerNetwork
                     LedgerService.onSave(player, payload);
                 }
             }));
-        // Client handler: the lambda body only touches client classes when a packet actually arrives on the client.
+        registrar.playToServer(LedgerPageRequestPayload.TYPE, LedgerPageRequestPayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> {
+                if (ctx.player() instanceof ServerPlayer player)
+                {
+                    com.aexm.colonynations.ledger.LedgerPages.onRequest(player, payload);
+                }
+            }));
+        // Client handlers: the lambda body only touches client classes when a packet actually arrives on the client.
         registrar.playToClient(LedgerOpenPayload.TYPE, LedgerOpenPayload.CODEC, (payload, ctx) ->
             ctx.enqueueWork(() -> com.aexm.colonynations.ledger.client.LedgerClient.onOpen(payload)));
+        registrar.playToClient(LedgerPagePayload.TYPE, LedgerPagePayload.CODEC, (payload, ctx) ->
+            ctx.enqueueWork(() -> com.aexm.colonynations.ledger.client.LedgerClient.onPage(payload)));
     }
 }
