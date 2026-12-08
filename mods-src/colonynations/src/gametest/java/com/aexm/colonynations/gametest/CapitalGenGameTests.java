@@ -48,7 +48,8 @@ import java.util.stream.Stream;
  *   building and form, a second request reuses the pack, and the server thread's longest tick of the service stays
  *   within 1 ms x runner speed (Rule 5).</li>
  * </ol>
- * The automatic look at capitals is off in this server ({@code colonynations.capitalgen.autoScan=false}, build.gradle).
+ * The automatic look at capitals is off in this server ({@code colonynations.capitalgen.autoScan=false}, build.gradle). The
+ * GameTest server does not wait between ticks, so both tests sleep 25 ms a tick while they wait for a background thread.
  */
 @GameTestHolder(ColonyNations.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -69,6 +70,13 @@ public class CapitalGenGameTests
     {
         final Map<String, CompletableFuture<JsonObject>> futures = new LinkedHashMap<>();
         final String[] failure = {null};
+        // the GameTest server does not wait between ticks: pace them while the palettes are read off the server thread
+        helper.onEachTick(() -> {
+            if (!futures.isEmpty() && futures.values().stream().anyMatch(f -> !f.isDone()))
+            {
+                pace();
+            }
+        });
         helper.succeedWhen(() -> {
             if (failure[0] != null)
             {
@@ -185,6 +193,10 @@ public class CapitalGenGameTests
             try
             {
                 step(level, stage, failure, futures, hutOf, generatedNow, t0, events, fallbacks, pack);
+                if (stage[0] != Stage.DONE && failure[0] == null)
+                {
+                    pace();
+                }
             }
             catch (final RuntimeException e)
             {
@@ -349,6 +361,22 @@ public class CapitalGenGameTests
             }
             default -> {
             }
+        }
+    }
+
+    /**
+     * The GameTest server runs ticks back to back (this test's 9,600 ticks took 4.4 s in CI run 47949806220), so a test that
+     * waits for a background thread sleeps 25 ms a tick while it waits: the timeouts are then about 4 and 2 minutes.
+     */
+    private static void pace()
+    {
+        try
+        {
+            Thread.sleep(25);
+        }
+        catch (final InterruptedException e)
+        {
+            Thread.currentThread().interrupt();
         }
     }
 

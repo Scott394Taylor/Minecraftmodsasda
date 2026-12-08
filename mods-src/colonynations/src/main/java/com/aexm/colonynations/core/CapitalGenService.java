@@ -91,8 +91,8 @@ public final class CapitalGenService
     {
     }
 
-    /** A finished job, handed to the server thread. */
-    private record Outcome(int session, String source, State state, GenPack.Report report, String note, long nanos)
+    /** A finished job, handed to the server thread (which sets its final {@link Status}, after the events). */
+    private record Outcome(int session, String source, State state, GenPack.Report report, int blueprints, String note, long nanos)
     {
     }
 
@@ -325,12 +325,9 @@ public final class CapitalGenService
         }
         final long took = System.nanoTime() - t0;
         WORKER_NANOS.addAndGet(took);
-        final Outcome o = new Outcome(session, source, state, report, note, took);
         if (session == SESSION.get())
         {
-            STATUS.put(source, new Status(source, state, GenPack.packName(source), report == null ? 0 : count(report),
-                report == null ? 0 : report.fallbacks().size(), note, took));
-            DONE.add(o);
+            DONE.add(new Outcome(session, source, state, report, report == null ? 0 : count(report), note, took));
         }
     }
 
@@ -423,6 +420,9 @@ public final class CapitalGenService
             }
             final GenPack.Report r = o.report();
             final double secs = o.nanos() / 1e9;
+            // final status only now, so whoever reads GENERATED also sees the events posted below
+            STATUS.put(o.source(), new Status(o.source(), o.state(), GenPack.packName(o.source()), o.blueprints(), r == null ? 0 : r.fallbacks().size(),
+                o.note(), o.nanos()));
             switch (o.state())
             {
                 case GENERATED -> {
