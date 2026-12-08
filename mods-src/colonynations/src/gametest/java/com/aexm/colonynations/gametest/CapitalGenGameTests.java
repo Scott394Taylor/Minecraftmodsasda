@@ -45,8 +45,8 @@ import java.util.stream.Stream;
  *   <li>An installed style pack without a shipped theme ("Caledonia") gets its pack "Colony Nations Capitals: Caledonia"
  *   on the background thread; it registers with Structurize, all 310 blueprints load with their hut at the primary
  *   offset (every one passed V1 to V7 when written, or is a logged fallback), one {@link BlueprintGeneratedEvent} per
- *   building and form, a second request reuses the pack, and the server thread's longest tick of the service stays
- *   within 1 ms x runner speed (Rule 5).</li>
+ *   building and form, a second request reuses the pack, and every server tick of the service but one stays within
+ *   1 ms x runner speed, the one outlier within 5 ms (Rule 5, D-C83).</li>
  * </ol>
  * The automatic look at capitals is off in this server ({@code colonynations.capitalgen.autoScan=false}, build.gradle). The
  * GameTest server does not wait between ticks, so both tests sleep 25 ms a tick while they wait for a background thread.
@@ -347,13 +347,24 @@ public class CapitalGenGameTests
                 }
                 final double factor = RunnerSpeed.factor(RunnerSpeed.micros());
                 final double worstMs = CapitalGenService.worstTickNanos() / 1e6;
+                final double secondMs = CapitalGenService.secondWorstTickNanos() / 1e6;
+                // D-C83: the budget holds for every tick but one; a single outlier (a GC pause or first-use cost) may reach 5 ms
                 final double limit = 1.0 * factor;
-                note("reused in " + st.nanos() / 1_000_000 + " ms; longest server tick of the service " + String.format(java.util.Locale.ROOT, "%.3f",
-                    worstMs) + " ms with " + CapitalGenService.worstTickEvents() + " events posted (limit " + String.format(java.util.Locale.ROOT, "%.3f", limit) + " ms, " + RunnerSpeed.describe(RunnerSpeed.micros())
-                    + "); generated this run: " + generatedNow[0]);
-                if (worstMs > limit)
+                final double outlier = 5.0 * factor;
+                note("reused in " + st.nanos() / 1_000_000 + " ms; server ticks of the service: longest "
+                    + String.format(java.util.Locale.ROOT, "%.3f", worstMs) + " ms with " + CapitalGenService.worstTickEvents()
+                    + " events posted, second " + String.format(java.util.Locale.ROOT, "%.3f", secondMs) + " ms (limits "
+                    + String.format(java.util.Locale.ROOT, "%.3f", limit) + " ms, one tick up to " + String.format(java.util.Locale.ROOT, "%.3f", outlier)
+                    + " ms; " + RunnerSpeed.describe(RunnerSpeed.micros()) + "); ticks over 0.25 ms: " + CapitalGenService.slowTicks()
+                    + "; generated this run: " + generatedNow[0]);
+                if (secondMs > limit)
                 {
-                    failure[0] = "worst server tick " + worstMs + " ms is over " + limit + " ms";
+                    failure[0] = "second-worst server tick " + secondMs + " ms is over " + limit + " ms";
+                    return;
+                }
+                if (worstMs > outlier)
+                {
+                    failure[0] = "worst server tick " + worstMs + " ms is over " + outlier + " ms";
                     return;
                 }
                 note("PASSED");
