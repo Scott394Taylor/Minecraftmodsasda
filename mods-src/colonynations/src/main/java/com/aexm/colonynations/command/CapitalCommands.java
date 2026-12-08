@@ -135,7 +135,7 @@ public final class CapitalCommands
     private static int genStatus(final CommandContext<CommandSourceStack> ctx)
     {
         final NationsService svc = NationsService.of(ctx.getSource().getServer());
-        final String wanted = String.join(", ", CapitalGenService.wanted(svc.state()));
+        final String wanted = String.join(", ", CapitalGenService.wanted(svc.state(), svc.content()));
         ctx.getSource().sendSuccess(() -> Component.translatable("colonynations.command.capital.gen_head", String.valueOf(CapitalGenService.generated()),
             String.format(java.util.Locale.ROOT, "%.1f", CapitalGenService.workerNanos() / 1e9),
             String.format(java.util.Locale.ROOT, "%.3f", CapitalGenService.worstTickNanos() / 1e6), wanted.isEmpty() ? "-" : wanted), false);

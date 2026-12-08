@@ -112,6 +112,9 @@ public final class CapitalHutKeeper
     static void applySettings()
     {
         CapitalHuts.enabled = Capitals.settings.enabled() && (!NationsConfig.loaded() || NationsConfig.CAPITAL_HUTS.get());
+        final Boolean kitTest = com.aexm.colonynations.capital.CapitalKit.testOn;
+        com.aexm.colonynations.capital.CapitalKit.enabled = CapitalHuts.enabled && (kitTest != null ? kitTest
+            : com.aexm.colonynations.capital.CapitalKit.DEFAULT_ON && (!NationsConfig.loaded() || NationsConfig.CAPITAL_AI_KIT.get()));
         CapitalHuts.upkeepGraceDays = NationsConfig.loaded() ? NationsConfig.CAPITAL_HUT_GRACE.get() : 7;
         treasuryStorage(CapitalHuts.enabled);
     }
@@ -316,7 +319,8 @@ public final class CapitalHutKeeper
         {
             return;
         }
-        CapitalHuts.Refusal r = CapitalHuts.standing(svc.state(), true, colony.getDimension().location().toString(), colony.getID());
+        // Design 15.25: an AI faction's capital keeps the huts its kit placed.
+        CapitalHuts.Refusal r = CapitalHuts.standing(svc.state(), true, colony.getDimension().location().toString(), colony.getID(), true);
         if (r == CapitalHuts.Refusal.OK && existing(colony, p.pos()).contains(hut))
         {
             r = CapitalHuts.Refusal.DUPLICATE;

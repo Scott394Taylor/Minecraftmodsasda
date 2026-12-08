@@ -381,6 +381,13 @@ public final class Materializer
             return;
         }
         s.stylePack = packs.get(0);
+        // Capitals (design 15.25): an AI faction's capital is built with its six capital huts at level 1 and three level-3
+        // residences (CapitalKit); the records go after the Town Hall, so the huts take the first plots.
+        final int kit = com.aexm.colonynations.capital.CapitalKit.apply(s, nation);
+        if (kit > 0)
+        {
+            ColonyNations.LOGGER.info("[colonynations] {} is its faction's capital: {} capital building record(s) added or raised", s.name, kit);
+        }
         final Job j = new Job(s, level, now);
         for (int i = 0; i < s.buildings.size(); i++)
         {
@@ -390,7 +397,10 @@ public final class Materializer
             final int lvl = Math.max(1, Math.min(5, b.level));
             final Entry e = new Entry(i, b.type, lvl);
             // Religion (spec 07 Phase 2a): a temple's blueprint comes from the temple packs, not from the style pack by name.
-            e.future = Temples.TYPE.equals(b.type) ? templeBlueprint(content, service.state(), nation, lvl, level) : resolve(packs, 0, base + lvl, level);
+            // Capitals (design 15.25): a capital hut's blueprint comes from the capital pack of the town's style.
+            final String hut = com.aexm.colonynations.capital.CapitalHuts.hutOfType(b.type);
+            e.future = Temples.TYPE.equals(b.type) ? templeBlueprint(content, service.state(), nation, lvl, level)
+                : hut != null ? CapitalKitBlueprints.future(nation, s.stylePack, hut, lvl, level) : resolve(packs, 0, base + lvl, level);
             j.entries.add(e);
         }
         s.state = SettlementState.MATERIALIZING;
@@ -402,7 +412,7 @@ public final class Materializer
      * Style packs to try, in order: the pack already used, the pack planned at founding (Government v2: it decided the
      * government), the culture's own that are installed (rotated per settlement), then the default.
      */
-    static List<String> packs(final Settlement s, final CultureDef culture)
+    public static List<String> packs(final Settlement s, final CultureDef culture)
     {
         final List<String> own = new ArrayList<>();
         if (culture != null)
