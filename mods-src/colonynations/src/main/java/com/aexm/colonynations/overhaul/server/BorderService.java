@@ -871,7 +871,9 @@ public final class BorderService
             happiness(st), n != null && st.id.equals(n.capital),
             // Governors (docs/overhaul/design.md 6.2): Culture x 1.25, Faith x 1.5 on religious buildings' culture.
             com.aexm.colonynations.overhaul.order.Governors.share(state, st, com.aexm.colonynations.overhaul.order.Governors.Spec.CULTURE),
-            com.aexm.colonynations.overhaul.order.Governors.share(state, st, com.aexm.colonynations.overhaul.order.Governors.Spec.FAITH)));
+            com.aexm.colonynations.overhaul.order.Governors.share(state, st, com.aexm.colonynations.overhaul.order.Governors.Spec.FAITH)))
+            // Provincial Decrees (design 7.1): culture a day (Encourage Faith +1), never below 0 in all.
+            + Math.max(0, com.aexm.colonynations.overhaul.decree.Decrees.effect(state, st, com.aexm.colonynations.overhaul.decree.Decrees.CULTURE));
     }
 
     /** The core building type that adds the Monument's +2 (08, {@code core_buildings/monument.json}). */

@@ -1,0 +1,22 @@
+{
+  "effects": {
+    "tax": 0.3
+  },
+  "drawbacks": {
+    "rebellion": 1.0
+  },
+  "upkeep": {
+    "emeralds": 0,
+    "perPeople": 0,
+    "influence": 1,
+    "influenceEvery": 10
+  },
+  "durationDays": 0,
+  "gameCost": false,
+  "government": "shogunate",
+  "status": "confirmed",
+  "sources": [
+    "V20",
+    "Shogunate S2"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "effects": {
+    "food_days": 2
+  },
+  "drawbacks": {
+    "food_price": 0.1
+  },
+  "upkeep": {
+    "emeralds": 0,
+    "perPeople": 20,
+    "influence": 0,
+    "influenceEvery": 0
+  },
+  "durationDays": 0,
+  "gameCost": false
+}

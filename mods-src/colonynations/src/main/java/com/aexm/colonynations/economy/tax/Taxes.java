@@ -227,7 +227,9 @@ public final class Taxes
             }
             final double rate = rates.computeIfAbsent(sid, k -> {
                 final PriceRulesDef rules = PriceFormula.rules(content, ExchangeModes.of(content, n));
-                return playerRate(rules, policy(n), capital(n, CAPITAL_TAX), ExchangeModes.coinShare(state, content, s, day));
+                // Spec 10 Provincial Decrees (docs/overhaul/design.md 7.1): x the decrees' tax terms; 1 with the overhaul off.
+                return playerRate(rules, policy(n), capital(n, CAPITAL_TAX), ExchangeModes.coinShare(state, content, s, day))
+                    * com.aexm.colonynations.overhaul.OverhaulHooks.taxFactor(state, s);
             });
             final double t = MathUtil.round2(rate * st.wage);
             if (t <= 0)
@@ -263,7 +265,9 @@ public final class Taxes
                 continue;
             }
             final double c = ExchangeModes.coinShare(state, content, s, day);
-            final double t = MathUtil.round2(coinTax(rules, pi, c, outputValue(s, table)));
+            // Spec 10 Provincial Decrees (docs/overhaul/design.md 7.1): x the decrees' tax terms; 1 with the overhaul off.
+            final double t = MathUtil.round2(coinTax(rules, pi, c, outputValue(s, table))
+                * com.aexm.colonynations.overhaul.OverhaulHooks.taxFactor(state, s));
             if (t > 0)
             {
                 taxed += MoneyLedger.transferUpTo(state, Account.town(s.id), treasury, t, Category.TAX, day, null);

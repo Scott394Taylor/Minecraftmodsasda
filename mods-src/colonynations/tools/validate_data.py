@@ -37,6 +37,7 @@ FOLDERS = {
     "exchange_modes": "exchange_mode", "valuations": "valuation", "price_rules": "price_rules",
     "region_gen": "region_gen", "settlement_tiers": "settlement_tier",
     "governor_offices": "governor_office",
+    "decrees": "decree",
 }
 STRATEGIES = ["balance", "bandwagon", "buck_pass", "opportunist", "hegemonic", "seclusion", "accommodate"]
 MINISTRIES = ["steward", "works", "marshal", "envoy", "spiritual"]
@@ -261,6 +262,48 @@ def governor_checks(mod_dir, data, lang, need):
             need(f"\n- {v} " in basis, f"governor_offices {gid}: Historical Basis 22.8 lists no source {v}")
             need(re.search(rf"\b{v}\b", note) is not None, f"governor_offices {gid}: the note does not name its source {v}")
         need(not o["departure"] or note.startswith("A departure"), f"governor_offices {gid}: a departure's note must say so first")
+
+
+def decree_checks(mod_dir, data, lang, need):
+    """Spec 10 Phase 4 (docs/overhaul/design.md 7 and 7.1; spec 00 Rules 1 and 9): every decree has an upkeep and a
+    drawback (Rule 9) and a lang name; a target scope needs a target; a government decree belongs to a known government,
+    cites sources its note names, V sources listed in Historical Basis 22.8 and others cited in 22.2, and a game cost is
+    labeled in its note; the six shared decrees of design 7 exist and claim no history."""
+    basis_path = os.path.join(mod_dir, "docs", "overhaul", "historical-basis.md")
+    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    decrees = data.get("decrees", {})
+    for did in ["tax_collection", "grain_distribution", "keep_the_peace", "muster", "encourage_faith", "public_works"]:
+        need(did in decrees and "government" not in decrees[did], f"decrees: shared decree {did} missing or tied to a government (design 7)")
+    for did, d in decrees.items():
+        u = d["upkeep"]
+        need(u["emeralds"] > 0 or u["perPeople"] > 0 or (u["influence"] > 0 and u["influenceEvery"] > 0),
+             f"decrees {did}: no upkeep (Rule 9)")
+        need(u["influence"] == 0 or u["influenceEvery"] > 0, f"decrees {did}: influence upkeep without influenceEvery")
+        need(len(d["drawbacks"]) > 0, f"decrees {did}: no drawback (Rule 9)")
+        need(f"colonynations.overhaul.decree.name.{did}" in lang, f"decrees {did}: no lang name")
+        keys = list(d["effects"]) + list(d["drawbacks"])
+        need(not any(k.endswith("_target") for k in keys) or "target" in d, f"decrees {did}: a _target key needs a target")
+        need(not set(d["effects"]) & set(d["drawbacks"]), f"decrees {did}: a key is both an effect and a drawback")
+        gov = d.get("government")
+        if gov is None:
+            need("sources" not in d and "status" not in d, f"decrees {did}: a shared decree makes no historical claim")
+            continue
+        need(gov in data["governments"], f"decrees {did}: unknown government {gov}")
+        need("sources" in d and "status" in d, f"decrees {did}: a government decree needs sources and a status (Rule 1)")
+        note = lang.get(f"colonynations.overhaul.decree.note.{did}", "")
+        need(note != "", f"decrees {did}: no note (what the sources document)")
+        for v in d.get("sources", []):
+            need(v in note, f"decrees {did}: the note does not name its source {v}")
+            if re.fullmatch(r"V[0-9]+", v):
+                need(f"\n- {v} " in basis, f"decrees {did}: Historical Basis 22.8 lists no source {v}")
+            elif " " in v:
+                # "Pharaonic S4": a row of 22.2 cites "Pharaonic S3, S4"
+                head, sid = v.rsplit(" ", 1)
+                need(any(head in line and re.search(rf"\b{sid}\b", line) for line in basis.splitlines()),
+                     f"decrees {did}: Historical Basis 22.2 cites no source {v}")
+            else:
+                need(re.search(rf"\b{v}\b", basis) is not None, f"decrees {did}: Historical Basis 22.2 cites no source {v}")
+        need(not d["gameCost"] or "UNVERIFIED" in note, f"decrees {did}: a game cost must be labeled UNVERIFIED in its note")
 
 
 def power_checks(data, lang, need):
@@ -1072,6 +1115,7 @@ def main(mod_dir):
     overhaul_checks(data, lang, need)
     tier_checks(data, lang, need)
     governor_checks(mod_dir, data, lang, need)
+    decree_checks(mod_dir, data, lang, need)
     strategy_checks(mod_dir, data, lang, need)
     outpost_checks(data, lang, need)
     wall_style_checks(mod_dir, data, lang, need)

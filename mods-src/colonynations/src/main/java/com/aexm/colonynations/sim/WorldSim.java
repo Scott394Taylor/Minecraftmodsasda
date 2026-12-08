@@ -76,7 +76,9 @@ public final class WorldSim
         final double capitalFactor = com.aexm.colonynations.capital.Capitals.growthFactor(nation, s, com.aexm.colonynations.capital.Capitals.settings);
         // Spec 10 governors (docs/overhaul/design.md 6.2): Growth x 1.15 in a governed province (half in one governed town).
         final double growthFactor = capitalFactor * com.aexm.colonynations.overhaul.order.Governors.factor(state, s,
-            com.aexm.colonynations.overhaul.order.Governors.Spec.GROWTH, com.aexm.colonynations.overhaul.order.Governors.GROWTH);
+            com.aexm.colonynations.overhaul.order.Governors.Spec.GROWTH, com.aexm.colonynations.overhaul.order.Governors.GROWTH)
+            // Provincial Decrees (design 7.1): growth terms (Muster x 0.9, Settlers with Free Years x 1.3, ...).
+            * com.aexm.colonynations.overhaul.decree.Decrees.factor(state, s, com.aexm.colonynations.overhaul.decree.Decrees.GROWTH);
         final double growth = growthFactor == 1.0 ? ownGrowth : (1 + ownGrowth) * growthFactor - 1;
         final double production = Policies.effect(content, gov, "production") + Ministries.effect(gov, "production")
             + com.aexm.colonynations.government.Reforms.output(gov, state.day) + com.aexm.colonynations.government.GovEvents.effect(gov, "production")
@@ -86,9 +88,13 @@ public final class WorldSim
         // Governors (design 6.2): Economy x 1.10 on the same output.
         final double orderFactor = com.aexm.colonynations.overhaul.order.PublicOrder.outputFactor(state, s)
             * com.aexm.colonynations.overhaul.order.Governors.factor(state, s, com.aexm.colonynations.overhaul.order.Governors.Spec.ECONOMY,
-                com.aexm.colonynations.overhaul.order.Governors.ECONOMY);
+                com.aexm.colonynations.overhaul.order.Governors.ECONOMY)
+            // Provincial Decrees (design 7.1): output terms (Keep the Peace x 0.95, ...).
+            * com.aexm.colonynations.overhaul.decree.Decrees.factor(state, s, com.aexm.colonynations.overhaul.decree.Decrees.OUTPUT);
         final Economy.Mods mods = new Economy.Mods(orderFactor == 1.0 ? production : (1 + production) * orderFactor - 1,
-            Policies.effect(content, gov, "build") + Ministries.effect(gov, "build") + Institutions.town(content, nation, s, "build", state.day),
+            Policies.effect(content, gov, "build") + Ministries.effect(gov, "build") + Institutions.town(content, nation, s, "build", state.day)
+                // Provincial Decrees (design 7.1): construction terms (Public Works +0.20, ...).
+                + com.aexm.colonynations.overhaul.decree.Decrees.effect(state, s, com.aexm.colonynations.overhaul.decree.Decrees.BUILD),
             Policies.effect(content, gov, "consumption") + Ministries.effect(gov, "consumption")
                 + Institutions.town(content, nation, s, "consumption", state.day) + rites.consumption(),
             growth);
@@ -112,6 +118,12 @@ public final class WorldSim
         for (long i = 0; i < days && s.state != SettlementState.RUIN; i++)
         {
             reports.add(Economy.simulateDay(s, content, culture, planner, morale, mods));
+            // Provincial Decrees (design 7.1): food days added (Grain Distribution) or drawn (Veitsla, Mit'a Turn).
+            if (!state.overhaul.decrees.isEmpty())
+            {
+                com.aexm.colonynations.overhaul.decree.Decrees.feed(state, s, Economy.consumption(s).getOrDefault(
+                    com.aexm.colonynations.settlement.Resource.FOOD, 0.0));
+            }
             s.defense = s.defense * (1 + ownDefence) + defense;
             // Outposts Phase 2b part 2 (docs/outposts/design.md 7.6 to 7.8): an AI outpost raises and builds its wall; its
             // defense rating adds to the settlement's defense, which Wars.power reads.

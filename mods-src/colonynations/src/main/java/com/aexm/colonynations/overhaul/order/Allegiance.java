@@ -94,7 +94,7 @@ public final class Allegiance
 
     /** The terms of one day, for the Ledger and the command. */
     public record Terms(boolean capital, double same, double cap, double gov, double hap, double gar, double rel, double conn,
-                        double foreign, double conq, double target)
+                        double foreign, double conq, double dec, double target)
     {
     }
 
@@ -153,7 +153,9 @@ public final class Allegiance
         }
         // Design 6.2: any governor of its faction governing the settlement or its province.
         final double gov = in.governor() || Governors.governed(state, s) ? GOVERNOR_TERM : 0;
-        final double h = Double.isFinite(in.happiness()) ? clamp(in.happiness(), 0, 10) : clamp(s.morale / 10.0, 0, 10);
+        // Provincial Decrees (design 7.1): happiness terms on H, and the decrees' allegiance terms as F_dec.
+        final double h = clamp((Double.isFinite(in.happiness()) ? in.happiness() : s.morale / 10.0)
+            + com.aexm.colonynations.overhaul.decree.Decrees.effect(state, s, com.aexm.colonynations.overhaul.decree.Decrees.HAPPINESS), 0, 10);
         final double hap = HAPPY_WEIGHT * (h - 5);
         final int guards = in.guards() >= 0 ? in.guards() : WallDay.guards(s);
         final double gar = Math.min(GUARD_MAX, GUARD_WEIGHT * guards);
@@ -161,9 +163,11 @@ public final class Allegiance
         final double rel = share < 0 ? 0 : RELIGION_WEIGHT * (2 * share - 1);
         final double conn = s.cutOff ? CUT_OFF_TERM : s.connectivity < 0 ? 0 : CONNECTED_WEIGHT * clamp(s.connectivity / 100.0, 0, 1);
         final double conq = conquest(rec, day);
-        final double target = clamp(BASE + same + cap + gov + hap + gar + rel + conn - foreign - conq, 0, 100);
+        final double dec = round(com.aexm.colonynations.overhaul.decree.Decrees.effect(state, s,
+            com.aexm.colonynations.overhaul.decree.Decrees.ALLEGIANCE));
+        final double target = clamp(BASE + same + cap + gov + hap + gar + rel + conn - foreign - conq + dec, 0, 100);
         return new Terms(capital, round(same), round(cap), gov, round(hap), gar, round(rel), round(conn), round(foreign), round(conq),
-            round(target));
+            dec, round(target));
     }
 
     /** The day's move: A + clamp(0.15 x (A* - A), -4, +4), within 0..100; the faction capital at least 30 (D-V8). */

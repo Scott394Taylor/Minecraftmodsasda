@@ -157,6 +157,10 @@ c = min(1, Σ_clergy (8 + 4·L_hut) / A)
 - Spec 10 governors add to `B_customs` (inside the sum, before the clamp): +5 x share for the state religion in a town a
   Faith governor reaches (share 1 from its province's governor, 0.5 from one governing the town alone; overhaul design
   6.2 and 6.3). Exactly 0 while `overhaul.governors` is off or no Faith governor reaches the town.
+- Spec 10 decrees add to `B_customs` the same way: the `devotion` terms of the decrees in force in the town's province
+  for its faction (Encourage Faith +5, `temple_registers` +5, `temple_immunity` +5; overhaul design 7.1). Both terms come
+  from one call, `overhaul/OverhaulHooks.devotion(state, s)`, pure, exactly 0 while the overhaul's governors and decrees
+  are off or none reach the town.
 - A minority tradition with no clergy in the settlement has `c = 0`, `L = 0`: its target is 20 plus customs it can
   still keep (observance only, D-R20).
 
