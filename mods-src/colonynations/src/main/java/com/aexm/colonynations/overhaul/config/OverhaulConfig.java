@@ -50,6 +50,14 @@ public final class OverhaulConfig
     public static final ModConfigSpec.BooleanValue TIERS;
     public static final ModConfigSpec.BooleanValue PLAYER_SETTLEMENT_CAPS;
     public static final ModConfigSpec.BooleanValue TIER_UNDO;
+    public static final ModConfigSpec.BooleanValue ALLEGIANCE;
+    public static final ModConfigSpec.BooleanValue PLAYER_FREE_CITIES;
+    public static final ModConfigSpec.IntValue FREE_CITY_JOIN_DAYS;
+    public static final ModConfigSpec.IntValue REBELLION_DAYS;
+    public static final ModConfigSpec.IntValue REBELLION_COOLDOWN;
+    public static final ModConfigSpec.BooleanValue ORDER;
+    public static final ModConfigSpec.BooleanValue REBEL_BANDS;
+    public static final ModConfigSpec.BooleanValue ORDER_REBELLIONS;
 
     static
     {
@@ -142,6 +150,37 @@ public final class OverhaulConfig
                 "the permission back on, or by creative paste) is taken down one tick later and its item given back.")
             .define("undoExtraHuts", true);
         b.pop();
+        b.push("allegiance");
+        ALLEGIANCE = b.comment("Allegiance (design 4): each settlement's loyalty to its faction, 0..100, moved once a game day (24,000 ticks",
+                "of play) toward a target from nearby own and foreign towns, the capitals, happiness, guards, religion, the network and a",
+                "recent capture. At 0 an AI faction's settlement leaves as a Free City (a minor faction). Off: nothing moves or rebels.")
+            .define("enabled", true);
+        PLAYER_FREE_CITIES = b.comment("World setting playerFreeCities (Q-V4, default false): your faction's settlements that are not your own",
+                "colonies (captured or chartered ones, owned by the faction) may become Free Cities too. Your own colonies never do: at 0",
+                "they rebel for a few days instead (no output).")
+            .define("playerFreeCities", false);
+        FREE_CITY_JOIN_DAYS = b.comment("A Free City joins the AI faction pressing hardest on it (at least 1.5 x the next and above 10) after this",
+                "many game days in a row (design 4.2).")
+            .defineInRange("freeCityJoinDays", 20, 1, 3650);
+        REBELLION_DAYS = b.comment("Game days a rebellion of one of your own colonies lasts (design 5.2).")
+            .defineInRange("rebellionDays", 3, 1, 365);
+        REBELLION_COOLDOWN = b.comment("Game days before the same colony can rebel again.")
+            .defineInRange("rebellionCooldown", 20, 1, 3650);
+        b.pop();
+        b.push("order");
+        ORDER = b.comment("Public Order (design 5): each settlement's order, -100..100, moved once a game day toward a target from",
+                "happiness, food, taxes, guards, a recent capture, captives and religious unrest; a province's order (per faction) is",
+                "the population-weighted mean. Below 0 it lowers simulated output (x 1 + order / 200). Needs Allegiance. Off: no",
+                "effect, saved values stay.")
+            .define("enabled", true);
+        REBEL_BANDS = b.comment("Below -50 a province may send a rebel band on a settlement (a chance a day up to 50% at -100): a",
+                "MineColonies raid on a colony while a player is there and raiders cannot break blocks, else the town loses 10% of its",
+                "defence and 2% of its stock.")
+            .define("rebelBands", true);
+        ORDER_REBELLIONS = b.comment("At -100 a province rebels, at most once in allegiance.rebellionCooldown days: the settlement with the",
+                "lowest Allegiance becomes a Free City where it may, else one of your own colonies rebels (no output for a few days).")
+            .define("rebellions", true);
+        b.pop();
         b.pop();
         SPEC = b.build();
     }
@@ -232,6 +271,31 @@ public final class OverhaulConfig
     {
         return new com.aexm.colonynations.overhaul.tier.SiteTiers.Settings(regions() && (!loaded() || TIERS.get()),
             !loaded() || PLAYER_SETTLEMENT_CAPS.get());
+    }
+
+    /** Allegiance and Free Cities (design 4.3), read each tick into {@code Allegiance.settings}. */
+    public static com.aexm.colonynations.overhaul.order.Allegiance.Settings allegianceSettings()
+    {
+        if (!loaded())
+        {
+            final com.aexm.colonynations.overhaul.order.Allegiance.Settings d = com.aexm.colonynations.overhaul.order.Allegiance.Settings.defaults();
+            return new com.aexm.colonynations.overhaul.order.Allegiance.Settings(regions() && d.enabled(), d.playerFreeCities(), d.joinDays(),
+                d.rebellionDays(), d.rebellionCooldown());
+        }
+        return new com.aexm.colonynations.overhaul.order.Allegiance.Settings(regions() && ALLEGIANCE.get(), PLAYER_FREE_CITIES.get(),
+            FREE_CITY_JOIN_DAYS.get(), REBELLION_DAYS.get(), REBELLION_COOLDOWN.get());
+    }
+
+    /** Public Order (design 5.3), read each tick into {@code PublicOrder.settings}; needs regions and Allegiance. */
+    public static com.aexm.colonynations.overhaul.order.PublicOrder.Settings orderSettings()
+    {
+        final boolean allegiance = allegianceSettings().enabled();
+        if (!loaded())
+        {
+            final com.aexm.colonynations.overhaul.order.PublicOrder.Settings d = com.aexm.colonynations.overhaul.order.PublicOrder.Settings.defaults();
+            return new com.aexm.colonynations.overhaul.order.PublicOrder.Settings(allegiance && d.enabled(), d.bands(), d.rebellions());
+        }
+        return new com.aexm.colonynations.overhaul.order.PublicOrder.Settings(allegiance && ORDER.get(), REBEL_BANDS.get(), ORDER_REBELLIONS.get());
     }
 
     /** A hut above a player settlement's cap is taken down (design 3.3). */

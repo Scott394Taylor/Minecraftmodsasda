@@ -472,6 +472,7 @@ LANG = {
     "colonynations.command.outpost.sites.why.skip_limit": "it holds as many outposts as it may",
     "colonynations.command.outpost.sites.why.skip_funds": "its funds are below 1.5 x the cost of an outpost",
     "colonynations.command.outpost.sites.why.skip_no_home": "none of its simulated settlements can spare 3 settlers",
+    "colonynations.command.outpost.sites.why.skip_minor": "it is a minor faction (a Free City), which founds no outposts",
     "colonynations.command.outpost.sites.why.roll": "the day's roll failed",
     "colonynations.command.outpost.sites.why.no_territory": "the territory module has no terrain for its capital's dimension",
     "colonynations.command.outpost.sites.why.no_site": "no site in the rings had enough sampled terrain or passed the filter",

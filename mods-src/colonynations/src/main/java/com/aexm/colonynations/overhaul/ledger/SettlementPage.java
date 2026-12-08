@@ -129,6 +129,32 @@ public final class SettlementPage
                 : cap >= 0 ? Component.translatable(KEY + "tier_cap", name, String.valueOf(huts), String.valueOf(cap))
                 : Component.translatable(KEY + "tier", name, String.valueOf(huts))));
         }
+        // Phase 3 part 2 (design 4.3): Allegiance, a Free City, a rebellion.
+        if (com.aexm.colonynations.overhaul.order.Allegiance.settings.enabled() && com.aexm.colonynations.overhaul.order.OrderDay.counts(state, st))
+        {
+            final com.aexm.colonynations.overhaul.order.OrderRecord ar = state.overhaul.orders.get(st.id);
+            final double a = ar == null ? com.aexm.colonynations.overhaul.order.Allegiance.START : ar.allegiance;
+            out.add(LedgerBlock.text(ar == null || ar.target < 0
+                ? Component.translatable(KEY + "allegiance_new", String.format(java.util.Locale.ROOT, "%.0f", a))
+                : Component.translatable(KEY + "allegiance", String.format(java.util.Locale.ROOT, "%.0f", a),
+                    String.format(java.util.Locale.ROOT, "%.0f", ar.target))));
+            // Phase 3 part 3 (design 5.3): Public Order and the output it leaves.
+            if (ar != null && ar.target >= 0 && com.aexm.colonynations.overhaul.order.PublicOrder.settings.enabled())
+            {
+                out.add(LedgerBlock.text(Component.translatable(KEY + "order", String.format(java.util.Locale.ROOT, "%.0f", ar.order),
+                    String.format(java.util.Locale.ROOT, "%.0f", ar.orderTarget), String.format(java.util.Locale.ROOT, "%.0f", ar.po),
+                    String.format(java.util.Locale.ROOT, "%.2f", com.aexm.colonynations.overhaul.order.PublicOrder.outputFactor(state, st)))));
+            }
+            final com.aexm.colonynations.overhaul.order.MinorRecord minor = state.overhaul.minors.get(st.nation);
+            if (minor != null)
+            {
+                out.add(LedgerBlock.text(Component.translatable(KEY + "free_city", String.valueOf(minor.formedDay))));
+            }
+            if (ar != null && ar.rebelUntil > com.aexm.colonynations.overhaul.OverhaulClock.day())
+            {
+                out.add(LedgerBlock.text(Component.translatable(KEY + "rebel", String.valueOf(ar.rebelUntil))));
+            }
+        }
         final BorderMap map = BorderService.map(st.dimension);
         final BorderRecord r = map == null ? null : map.record(st.id);
         if (r == null)
