@@ -1108,6 +1108,11 @@ public final class GovernmentService
                 status = EconomyService.payDue(service, player, self, q.length > 2 ? q[2] : "");
                 page = EconomyPages.PAGE;
             }
+            case EconomyPages.MINT -> {
+                // Emerald Economy Phase 4a part 2 (design 6, 20.9): the Coin Mint strikes the raw ore the player carries
+                status = EconomyService.mint(service, player, self);
+                page = EconomyPages.PAGE;
+            }
             case "outpost_found" -> {
                 status = foundOutpost(player, self);
                 page = "outposts";

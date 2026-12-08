@@ -83,6 +83,10 @@
     "mintBufferDays": {
       "type": "integer",
       "minimum": 0
+    },
+    "emeraldsPerMineLevel": {
+      "type": "number",
+      "minimum": 0
     }
   }
 }

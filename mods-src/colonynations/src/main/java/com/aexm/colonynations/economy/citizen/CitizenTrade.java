@@ -121,6 +121,8 @@ public final class CitizenTrade
         /** Income booked today and the day it is for. */
         public double income;
         public long incomeDay = -1;
+        /** The wage part of {@link #income} (Phase 4a part 2: a player colony's tax base, design 11.1). */
+        public double wage;
         /** Purchasing power from the last full day; NaN until one passed. */
         public double pp = Double.NaN;
 
@@ -170,6 +172,7 @@ public final class CitizenTrade
         {
             st.pp = basket > 0 ? MathUtil.round2(st.income / basket * 1000) / 1000.0 : Double.NaN;
             st.income = 0;
+            st.wage = 0;
             st.incomeDay = day;
         }
         else if (st.incomeDay < 0)
@@ -183,9 +186,16 @@ public final class CitizenTrade
         if (st.incomeDay != day)
         {
             st.income = 0;
+            st.wage = 0;
             st.incomeDay = day;
         }
         st.income += amount;
+    }
+
+    private static void earnWage(final State st, final double amount, final long day)
+    {
+        earn(st, amount, day);
+        st.wage += amount;
     }
 
     /**
@@ -207,7 +217,7 @@ public final class CitizenTrade
                 continue;
             }
             final double got = MoneyLedger.transferUpTo(state, Account.payroll(s.id), Account.household(s.id, w), wage, Category.WAGES, day, null);
-            earn(st, got, day);
+            earnWage(st, got, day);
             paid += got;
         }
         return MathUtil.round2(paid);

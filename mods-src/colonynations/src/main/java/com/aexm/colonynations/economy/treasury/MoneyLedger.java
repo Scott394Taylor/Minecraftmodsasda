@@ -171,6 +171,60 @@ public final class MoneyLedger
         }
     }
 
+    /**
+     * Phase 4b part 2 (design 4.1): coin lost, worn, buried or hoarded. Takes {@code rate} of every AI town purse and every
+     * citizen purse (each rounded to 0.01, so purses under 0.005 / rate keep everything), destroyed under ATTRITION with
+     * one log line for the day. An AI capital's share counts in its faction's books. Returns what was destroyed.
+     */
+    public static double attrition(final WorldState state, final double rate, final long day)
+    {
+        if (!(rate > 0))
+        {
+            return 0;
+        }
+        final EconomyRecord rec = record(state);
+        final String cat = Category.ATTRITION.id();
+        double total = 0;
+        for (final Settlement s : state.settlements.values())
+        {
+            if (s.playerOwned || s.state == com.aexm.colonynations.settlement.SettlementState.RUIN || !(s.purse > 0))
+            {
+                continue;
+            }
+            final double take = MathUtil.round2(s.purse * rate);
+            if (take <= 0)
+            {
+                continue;
+            }
+            final Account a = Account.town(s.id);
+            add(state, a, -take);
+            final String fo = fundsOwner(state, a);
+            if (fo != null)
+            {
+                rec.book(fo).row(day).out.merge(cat, take, Double::sum);
+                rec.changed.computeIfAbsent(fo, k -> new double[1])[0] -= take;
+            }
+            total += take;
+        }
+        for (final java.util.Map.Entry<String, Double> e : new java.util.ArrayList<>(rec.households.entrySet()))
+        {
+            final double take = MathUtil.round2(Math.max(0, e.getValue()) * rate);
+            if (take > 0)
+            {
+                put(rec.households, e.getKey(), -take);
+                total += take;
+            }
+        }
+        total = MathUtil.round2(total);
+        if (total > 0)
+        {
+            rec.destroyed.merge(cat, total, Double::sum);
+            rec.log.add(new MoneyEntry(day, "purses", Account.WORLD.key(), total, cat, "attrition " + rate));
+            trim(rec);
+        }
+        return total;
+    }
+
     /** The faction whose funds an account belongs to: its treasury, or an AI faction's capital purse; else null. */
     public static String fundsOwner(final WorldState state, final Account a)
     {
