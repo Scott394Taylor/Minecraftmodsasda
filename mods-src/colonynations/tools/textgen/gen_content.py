@@ -28,6 +28,7 @@ import outposts as OP  # noqa: E402
 import economy as EC  # noqa: E402
 import religion as RE  # noqa: E402
 import capitals as CP  # noqa: E402
+import ledger as LG  # noqa: E402
 
 STATIC_LANG = {
     # Standings and tiers
@@ -701,7 +702,7 @@ STATIC_LANG.update({
 # Factions module 02 Phase 2 (docs/factions/design.md section 11): the Faction panel and its key.
 STATIC_LANG.update({
     "key.categories.colonynations": "Colony Nations",
-    "key.colonynations.panel": "Faction panel",
+    "key.colonynations.panel": "Realm Ledger",
     "colonynations.panel.title": "Factions",
     "colonynations.panel.pin": "Pin",
     "colonynations.panel.off": "The Faction panel is turned off on this server.",
@@ -834,6 +835,7 @@ def main(mod_dir):
     EC.write(data, lang, write_json)
     RE.write(data, lang, write_json)
     CP.write(data, lang, write_json)
+    LG.write(data, lang, write_json)
     for pid, p in C.PERSONALITIES.items():
         write_json(os.path.join(data, "personalities", pid + ".json"), {k: v for k, v in p.items() if k != "name"})
         lang[f"colonynations.personality.{pid}"] = p["name"]
