@@ -1086,6 +1086,8 @@ written, with this pass's translation labeled.
 | ecclesiastical_principality | (none named) | None documented | S1, O31 | none documented | The prince-bishop's seat was a castle: "from around 1250 to 1720, the Marienberg was the ruling seat of the Würzburg prince-bishops"; "From 1200 an unusually large castle was built" (O31). A capital, not an outpost; S1 describes territories held from grants, with no conquest (section 15) |
 | mining_free_town | (none named) | None documented | O32 | none documented | Only the town's own walls: "Provisional wooden town walls of 1304 were gradually replaced by proper ramparts that had to be extended after some time" (O32, the town's tourism site, labeled). No outlying post at the mines was found |
 
+Since Outposts Phase 5b part 1 the forms in this table are game data in `outpost_forms/<government>.json`, each citing its `basis-outposts O<n>` labels, and a codex in game shows each government's form, fit, sources and note (Outposts design 12.1).
+
 **Wall materials by culture**
 
 | Culture | Governments (culture weight) | Models read | Documented material | Sources | Fit |

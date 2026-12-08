@@ -173,8 +173,8 @@ FORM_NOTES = {
         "anywhere from 10 to 80 members (O4, a popular summary of the Order as a whole). Its walls are corrected to brick on a stone footing (O1, O2). Matching it to a walled outpost of three huts is a reading, not the sources' "
         "words.",
     "sapa_empire": "A tambo was an enclosed waystation on the royal road where travelers and troops slept, supplied for "
-        "travelers and llama caravans and run by managers (O5); forts stood on the northern frontier in the early 1500s "
-        "(O6). Matching it to a walled outpost is a reading.",
+        "travelers and llama caravans and run by managers (O5); forts with walls over 3 meters high stood on the "
+        "empire's northern frontier at Pambamarca (O6). Matching it to a walled outpost is a reading.",
     "jarldom": "Longphorts were defended bases where the Vikings protected their warships and could overwinter, founded in "
         "Ireland from the 840s (O7, O8). Partial: documented in Ireland, not in Norway or Iceland, and neither source "
         "calls the founders Norwegian: a labeled transplant within the Norse world.",
@@ -182,7 +182,7 @@ FORM_NOTES = {
         "a mandatory stop on the routes to the East, built up most in 1207-1500 (O10, O11). The fondaco, a lodging and "
         "warehouse in a foreign port, is 12th-century evidence and a right granted by the host city (O12): partial.",
     "shogunate": "A sekisho was a barrier station on a highway, a pair of wooden gates that controlled travel, such as "
-        "Hakone from 1619, run for the shogunate by a domain (O13, O14, O15, O16). The shogunate banned new castles "
+        "Hakone (on its present site from 1619), run for the shogunate by a domain (O13, O14, O15, O16). The shogunate banned new castles "
         "(O17), so an outpost that walls itself in is a departure for this model, kept and labeled (D-O23).",
     "monarchy": "Earthwork-and-timber castles, mottes and ringworks; siege castles were the base for an attacking force, "
         "especially in the Anarchy of the mid-12th century (O18). Partial: that reading is from just before the model's "
