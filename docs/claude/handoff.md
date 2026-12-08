@@ -509,13 +509,19 @@ check every addon still needs.
   the Market's racks, family sharing, happiness modifier `colonynations_economy`, `TradeCompletedEvent`,
   `/colonynations economy citizens`. D-E24..26, R-E25..27; R-E25 (unpaid or jobless citizens priced out once a Market
   exists) is an in-game check for Scott. Merged bf528e32.
-- Emerald Economy (spec 06) Phase 4a part 1 (0.90.0-economy4a1, PR #109, design 20.8): AI factions' coin taxes
+- Emerald Economy (spec 06) Phase 4a part 1 (0.90.0-economy4a1, PR #109 merged 0be1207d, design 20.8): AI factions' coin taxes
   (town purse to treasury, 0.10 x tax policy x coin share x output value), coin wages (treasury to town, 0.05 x
   population x coin share, unpaid = arrears, Mining Free Town loses Stability 2) and the simulated Mint (an AI capital
   of a minting government strikes min(0.25 x spare ore units, 2) a day), pure `economy/tax/Taxes` at each dawn after
   the prices. The legacy purse refill stays on, so money supply grows about 1.6x faster in the soak (R-E28; 4b replaces
   the refill). D-E27, R-E28, R-E29. Next: 4a part 2 (player colony taxes, player Coin Mint, the capital Treasury's
   `tax` and `mintCap`), part 3 (selling to AI markets at Friendly or better).
+- Emerald Economy (spec 06) Phase 4a part 2 (0.92.0-economy4a2, PR pending, design 20.9): player colonies pay a tax on
+  yesterday's citizen wages (rate from the tax policy, the coin share and the capital Treasury's `tax`; skipped when War
+  'N Taxes is installed), the Coin Mint button on the Treasury page strikes raw iron and copper from the inventory into
+  emeralds (a share of the ore's value, delivered at dawn), and the Treasury and Mint core building's `mintCap` raises
+  every mint cap (doubled with the `mint` institution). D-E28, D-E29, R-E30 (the Coin Mint pays less than a market, an
+  in-game check), R-E31. Next: part 3 (selling to AI markets at Friendly or better, the Exchange).
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,

@@ -1094,7 +1094,7 @@ of the same tree reported 766 passed and 1 failed; the failing test was not capt
 the cause is unknown (R-E29).
 
 
-### 20.9 Phase 4a part 2 (player colony taxes, the Coin Mint, the capital's Treasury)
+### 20.9 Phase 4a part 2 (0.92.0-economy4a2, player colony taxes, the Coin Mint, the capital's Treasury)
 
 The player side of 11.1 and 6, and the two Capitals keys this phase reads (`GovState.capital`, spec 08, read only).
 
@@ -1131,4 +1131,4 @@ colony taxed on yesterday's wages with Heavy Taxes and a Treasury, money conserv
 under War 'N Taxes and none through this step for AI colonies). New `CoinMintTest` covers per-item values, the plan
 under the cap and the daily reset. TradeGameTests stage 8e has the player press Mint as a Monarchy with 20 raw iron and
 10 raw copper: struck up to the cap and owed to the faction, a second press takes nothing, and the Sapa Empire is
-refused. Pure suite 814 of 814 (sandbox 2026-12-07).
+refused. Pure suite 818 of 818 on top of 0.90.0 (sandbox 2026-12-08).

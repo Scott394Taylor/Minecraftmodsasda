@@ -1109,6 +1109,14 @@ paths:
   paid; categories TAX, WAGES, MINTED; `price_rules` fields taxCoin, wagePerWorker, unpaidWagesStability,
   mintPerOreUnit, mintCap, mintBufferDays; institutions `mint` and `mine_wages` are mechanics (audit 68/2);
   `-Dcolonynations.taxesOff=true` turns the step off. Kind and labour taxes wait for 4b (D-E27).
+- Emerald Economy (spec 06) Phase 4a part 2 (0.92.0-economy4a2, design 20.9): `Taxes.playerColonies` taxes each citizen's
+  wage of yesterday (`CitizenTrade.State.wage`, `incomeDay`) from the household to the faction (a payout delivered as
+  emeralds), rate `Taxes.playerRate` = taxCoin x tax policy x (1 + the capital Treasury's `tax`) x coin share; `Taxes.playerTaxes`
+  false while War 'N Taxes is loaded (D-E7). Pure `economy/mint/CoinMint` (per item = mintPerOreUnit x item value / ore
+  unit value; tag `colonynations:mint_ore` = raw iron and raw copper valued as their ingots; whole items while they fit
+  the day's cap); `EconomyService.mint` (Treasury page button `gov:treasury_mint`; lang `colonynations.economy.mint.*`);
+  `Taxes.mintCap` = (rules.mintCap + capital `mintCap`) x 2 with the `mint` institution. Capitals OK'd the reworded
+  `colonynations.capital.huts.tax` line. GameTest TradeGameTests stage 8e.
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,
