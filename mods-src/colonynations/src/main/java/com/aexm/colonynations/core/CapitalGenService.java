@@ -114,6 +114,12 @@ public final class CapitalGenService
     private static long nextScan = -1;
     private static long worstTickNanos;
     private static int generated;
+    /** The outcome whose warning lines and events are being handed out, a few a tick, and how many are out. */
+    private static Outcome handing;
+    private static int handed;
+
+    /** Log lines plus {@link BlueprintGeneratedEvent}s handed out in one server tick (a 62-building pack takes 8 ticks). */
+    static final int STEPS_PER_TICK = 8;
 
     private CapitalGenService()
     {
@@ -157,6 +163,8 @@ public final class CapitalGenService
         nextScan = -1;
         worstTickNanos = 0;
         generated = 0;
+        handing = null;
+        handed = 0;
         settings = Settings.defaults();
     }
 
@@ -409,46 +417,93 @@ public final class CapitalGenService
 
     // ------------------------------------------------------------------------------------------------ server thread
 
+    /**
+     * Hands finished jobs to the server: a generated pack's warning lines and events go out {@link #STEPS_PER_TICK} a
+     * tick, and a job's final {@link Status} is set only after its last one, so whoever reads GENERATED has seen them all.
+     */
     private static void drain()
     {
-        Outcome o;
-        while ((o = DONE.poll()) != null)
+        int budget = STEPS_PER_TICK;
+        while (true)
         {
+            if (handing == null)
+            {
+                handing = DONE.poll();
+                handed = 0;
+                if (handing == null)
+                {
+                    return;
+                }
+            }
+            final Outcome o = handing;
             if (o.session() != SESSION.get())
             {
+                handing = null;
                 continue;
             }
-            final GenPack.Report r = o.report();
-            final double secs = o.nanos() / 1e9;
-            // final status only now, so whoever reads GENERATED also sees the events posted below
-            STATUS.put(o.source(), new Status(o.source(), o.state(), GenPack.packName(o.source()), o.blueprints(), r == null ? 0 : r.fallbacks().size(),
-                o.note(), o.nanos()));
-            switch (o.state())
+            if (budget <= 0)
             {
-                case GENERATED -> {
-                    generated++;
-                    ColonyNations.LOGGER.info("[colonynations] capitals: generated pack \"{}\" from style pack {} ({} blueprints, {} fallbacks, {} s)",
-                        r.pack(), o.source(), r.blueprints(), r.fallbacks().size(), String.format(java.util.Locale.ROOT, "%.1f", secs));
-                    for (final GenPack.Fallback f : r.fallbacks())
+                return;
+            }
+            final GenPack.Report r = o.report();
+            if (o.state() == State.GENERATED)
+            {
+                // step 0 is the summary line, then one step per fallback warning, then one per event
+                final int fallbacks = r.fallbacks().size();
+                final int steps = 1 + fallbacks + r.built().size();
+                while (handed < steps && budget > 0)
+                {
+                    if (handed == 0)
                     {
+                        ColonyNations.LOGGER.info("[colonynations] capitals: generated pack \"{}\" from style pack {} ({} blueprints, {} fallbacks, {} s)",
+                            r.pack(), o.source(), r.blueprints(), fallbacks, seconds(o.nanos()));
+                    }
+                    else if (handed <= fallbacks)
+                    {
+                        final GenPack.Fallback f = r.fallbacks().get(handed - 1);
                         ColonyNations.LOGGER.warn("[colonynations] capitals: pack \"{}\": {} ({}) uses the Minecolonies Original blueprints: no attempt passed ({})",
                             r.pack(), f.hut(), f.form(), f.failure());
                     }
-                    for (final GenPack.Built b : r.built())
+                    else
                     {
+                        final GenPack.Built b = r.built().get(handed - 1 - fallbacks);
                         NeoForge.EVENT_BUS.post(new BlueprintGeneratedEvent(r.pack(), o.source(), b.hut(), b.form(), b.attempts(), b.seed(), b.fallback(),
                             b.failure()));
                     }
+                    handed++;
+                    budget--;
                 }
-                case REUSED -> ColonyNations.LOGGER.info("[colonynations] capitals: pack \"{}\" for style pack {} is up to date ({} s)", r.pack(),
-                    o.source(), String.format(java.util.Locale.ROOT, "%.1f", secs));
-                case SKIPPED -> ColonyNations.LOGGER.info("[colonynations] capitals: no pack generated for style pack {} ({}); its capital uses the shipped packs",
-                    o.source(), "no_huts".equals(o.note()) ? "it has no hut blueprints" : "it is not installed");
-                case FAILED -> ColonyNations.LOGGER.warn("[colonynations] capitals: no pack for style pack {} ({}); its capital uses the shipped packs",
-                    o.source(), o.note());
-                default -> {
+                if (handed < steps)
+                {
+                    return;
+                }
+                generated++;
+            }
+            else
+            {
+                budget--;
+                switch (o.state())
+                {
+                    case REUSED -> ColonyNations.LOGGER.info("[colonynations] capitals: pack \"{}\" for style pack {} is up to date ({} s)", r.pack(),
+                        o.source(), seconds(o.nanos()));
+                    case SKIPPED -> ColonyNations.LOGGER.info("[colonynations] capitals: no pack generated for style pack {} ({}); its capital uses the shipped packs",
+                        o.source(), "no_huts".equals(o.note()) ? "it has no hut blueprints" : "it is not installed");
+                    case FAILED -> ColonyNations.LOGGER.warn("[colonynations] capitals: no pack for style pack {} ({}); its capital uses the shipped packs",
+                        o.source(), o.note());
+                    default -> {
+                    }
                 }
             }
+            STATUS.put(o.source(), new Status(o.source(), o.state(), GenPack.packName(o.source()), o.blueprints(), r == null ? 0 : r.fallbacks().size(),
+                o.note(), o.nanos()));
+            handing = null;
         }
+    }
+
+    /** Tenths of a second ("5.3"), formatted by hand for the server thread's log lines. */
+    private static String seconds(final long nanos)
+    {
+        final long tenths = Math.round(nanos / 1e8);
+        return (tenths / 10) + "." + (tenths % 10);
     }
 }

@@ -1756,7 +1756,10 @@ materials.
   shipped Minecolonies Original blueprints of the same building and form, with the pack fields of their block entities
   renamed to the new pack; one warning line names the pack, building, form and the failed check. One
   `BlueprintGeneratedEvent` per building and form (pack, source, building, form, attempts, level-1 seed, fallback,
-  failure) is posted on the server thread when a pack is written, not when it is reused.
+  failure) is posted on the server thread when a pack is written, not when it is reused. The server thread hands out
+  at most 8 log lines and events a tick (`CapitalGenService.STEPS_PER_TICK`), so a 62-building pack's summary line and
+  events take 8 ticks, and its status turns GENERATED only after the last event (the first CI run measured the
+  service's longest tick at 0.996 ms against the 1 ms limit while all 62 events went out in one tick).
 - **Log lines:** `generated pack "<pack>" from style pack <source> (310 blueprints, N fallbacks, S s)`, `is up to
   date`, `no pack generated for style pack <source> (it has no hut blueprints | it is not installed)`, `no pack for
   style pack <source> (<error>)`.
@@ -1774,7 +1777,10 @@ materials.
   `colonynations_capitalgen`): "Caledonia" gets its pack on the background thread, 310 blueprints, registered, every
   one loads through Structurize with its hut block at the primary offset, 62 events, a second request reuses it, and
   the longest server tick stays within the limit. The GameTest server runs with
-  `-Dcolonynations.capitalgen.autoScan=false` (build.gradle), so other tests' capitals start no generation.
+  `-Dcolonynations.capitalgen.autoScan=false` (build.gradle), so other tests' capitals start no generation. It runs
+  ticks back to back (CI run 47949806220: 9,600 ticks in 4.4 s), so both tests sleep 25 ms a tick while they wait for
+  a background thread. CI run 47951429226: "Caledonia" generated in 5.3 s (310 blueprints, 0 fallbacks), reused in
+  0.9 s; the three palettes read in game in 1.0 to 1.5 s each.
 
 ### 15.23 In-game check list for Scott (Phase 7 part 2)
 
