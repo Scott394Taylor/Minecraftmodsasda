@@ -38,7 +38,7 @@ Source root for paths below: `https://github.com/ldtteam/minecolonies/tree/v1.21
 | `ColonyManagerLoadedModEvent`, `ColonyManagerUnloadedModEvent`, `CustomRecipesReloadedEvent` | `getColonyManager()` | logged |
 | `ColonyCreatedModEvent`, `ColonyDeletedModEvent` | `getColony()` | deleted: our colony file is emptied |
 | `ColonyNameChangedModEvent`, `ColonyFlagChangedModEvent`, `ColonyTeamColorChangedModEvent`, `ColonyViewUpdatedModEvent` (client) | `getColony()` | logged |
-| `ColonyPlayerRankChangedModEvent` | `getPlayer()`, `getOldRank()`, `getNewRank()` | logged; Phase 2 `officersCanLead` |
+| `ColonyPlayerRankChangedModEvent` | `getPlayer()`, `getOldRank()`, `getNewRank()` | logged (the Phase 2 `officersCanLead` option is gone since 0.7.0, D48) |
 | `BuildingAddedModEvent`, `BuildingRemovedModEvent`, `BuildingConstructionModEvent` | `getBuilding()`, construction: `getWorkOrder()` | logged; Phase 2 housing |
 | `CitizenAddedModEvent` | `getCitizen()`, `getSource()` (INITIAL/BORN/HIRED/RESURRECTED/COMMANDS; BORN never posted) | traits rolled/inherited |
 | `CitizenDiedModEvent` | `getCitizen()`, `getDamageSource()` | Phase 2: grief and widowhood, then the dead citizen's records are dropped. Posted after the citizen's data has left the colony. |
@@ -66,7 +66,7 @@ Paths are under the same source root as above.
 | Departure | `api/colony/managers/interfaces/IEntityManager#removeCivilian` line 99; `api/colony/jobs/IJob#onRemoval` line 207. | `depart` effect (UNVERIFIED in game). |
 | Renaming | `EntityCitizen#setCustomName(Component)` line 1782 also renames the citizen's data (what a name tag does). | New Arrival "Name it yourself" via `/colonyrelations name`. |
 | Active colony | `core/colony/Colony.java#isActive` line 1925 (state not INACTIVE). | The colony clock stands still while inactive. |
-| Leaders | `api/colony/IColony#getMessagePlayerEntities` line 175; `api/colony/permissions/IPermissions` `getOwner` 132, `getRank(Player)` 161, `getRankOfficer` 57. | Who gets alerts and may decide (`officersCanLead`). |
+| Leaders | `api/colony/IColony#getMessagePlayerEntities` line 175; `api/colony/permissions/IPermissions` `getOwner` 132, `getRank(Player)` 161, `getRankOfficer` 57. | Who gets alerts and may decide: the owner, or a player of Officer rank (Colony Nations gives the player that rank in colonies their faction holds), since 0.7.0 without a setting (D48). |
 | Colony lookup | `api/colony/IColonyManager` `getColonyByDimension(int, ResourceKey)` 96, `getAllColonies` 150, `getColonyView(int, ResourceKey)` 332. | [Resolve] link names colony and dimension; login reminders; portraits. |
 | Crafter recipes | `core/datalistener/CrafterRecipeListener.java` line 31 loads `crafterrecipes/` from every namespace. | Blacksmith Wedding Ring recipe. |
 | Work speed (confirms #7) | No MineColonies code reads `DIG_SPEED`/`DIG_SLOWDOWN`; block-break delays come from tool and skill (`core/entity/ai/workers/AbstractEntityAIInteract#getBlockMiningTime` line 312). | `work_speed` is effectively walking speed (R8). |

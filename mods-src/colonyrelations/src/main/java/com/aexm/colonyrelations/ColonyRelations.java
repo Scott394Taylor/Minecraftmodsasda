@@ -57,6 +57,8 @@ public final class ColonyRelations
         // Romance vetoes from other mods (Colony Nations' war captives) over IMC.
         modBus.addListener(com.aexm.colonyrelations.integration.Vetoes::process);
         modBus.addListener(com.aexm.colonyrelations.integration.Faiths::process);
+        // Realm Ledger (Colony Nations, Factions spec 09): the People chapter's pages over IMC.
+        modBus.addListener(com.aexm.colonyrelations.integration.LedgerPages::enqueue);
 
         NeoForge.EVENT_BUS.addListener(SocialScheduler::onServerTick);
         NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, DataLoader::register);
@@ -65,7 +67,7 @@ public final class ColonyRelations
         NeoForge.EVENT_BUS.addListener(ColonyRelations::onLogin);
         if (FMLEnvironment.dist.isClient())
         {
-            // Talk and Journal keys (Phase 3). Only loaded on a client, so a dedicated server never touches client classes.
+            // Talk key (Phase 3; the Journal key is retired in 0.7.0). Only loaded on a client, so a dedicated server never touches client classes.
             ClientKeys.init(modBus);
         }
 

@@ -25,9 +25,10 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The Relationship Journal (spec section 10, key J): every citizen in every colony who has a record toward this player,
+ * The Relationship Journal (spec section 10): every citizen in every colony who has a record toward this player,
  * with their tier, romantic state, Romance (when romance applies), Loyalty, Affinity, days since the player last spent
- * time with them, and why they need attention. Read-only: it changes nothing.
+ * time with them, and why they need attention. Read-only: it changes nothing. Since 0.7.0 it is the cover of the Realm
+ * Ledger's People chapter ({@code integration/LedgerPages}); the old window opens with {@code /colonyrelations journal}.
  */
 public final class Journal
 {
@@ -55,6 +56,21 @@ public final class Journal
     public static List<JournalPayload.Entry> build(final ServerPlayer player)
     {
         final List<JournalPayload.Entry> out = new ArrayList<>();
+        for (final Row row : rows(player))
+        {
+            out.add(row.entry());
+        }
+        return out;
+    }
+
+    /** One Journal line with where it comes from, for the Realm Ledger's People pages (they link to the citizen). */
+    public record Row(IColony colony, int citizenId, Tier tier, boolean attention, JournalPayload.Entry entry)
+    {
+    }
+
+    public static List<Row> rows(final ServerPlayer player)
+    {
+        final List<Row> out = new ArrayList<>();
         final UUID uuid = player.getUUID();
         final PartyRef pp = PartyRef.player(uuid);
         for (final IColony colony : IColonyManager.getInstance().getAllColonies())
@@ -80,7 +96,8 @@ public final class Journal
                 final Tier tier = rec.tier();
                 final boolean romance = PlayerRomance.romanceShown(player, svc, citizen);
                 final RomanticState state = rec.state();
-                out.add(new JournalPayload.Entry(
+                final Component why = attention(svc, colony, citizen, rec, uuid, today);
+                out.add(new Row(colony, citizen.getId(), tier, !why.getString().isEmpty(), new JournalPayload.Entry(
                     Component.literal(citizen.getName()),
                     Component.literal(colony.getName()),
                     tier.id(),
@@ -90,7 +107,7 @@ public final class Journal
                     Math.round(rec.get(Stat.LOYALTY)),
                     Math.round(rec.get(Stat.AFFINITY)),
                     (int) Math.max(0, today - rec.lastContactDay()),
-                    attention(svc, colony, citizen, rec, uuid, today)));
+                    why)));
             }
         }
         return out;

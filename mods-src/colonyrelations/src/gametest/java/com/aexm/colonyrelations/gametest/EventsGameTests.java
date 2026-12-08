@@ -14,6 +14,8 @@ import com.aexm.colonyrelations.core.RelationsService;
 import com.aexm.colonyrelations.core.Reputation;
 import com.aexm.colonyrelations.core.RomanceGate;
 import com.aexm.colonyrelations.core.SocialViews;
+import com.aexm.colonyrelations.integration.LedgerLinks;
+import com.aexm.colonyrelations.integration.LedgerPages;
 import com.aexm.colonyrelations.core.life.Family;
 import com.aexm.colonyrelations.core.life.LifeEngine;
 import com.aexm.colonyrelations.core.life.LifePaths;
@@ -142,7 +144,6 @@ public final class EventsGameTests
         final List<ICitizenData> adults = new ArrayList<>();
         final List<ICitizenData> children = new ArrayList<>();
         RomanceGate.Pool poolBefore;
-        Boolean offlineBefore;
         int failuresBefore;
         long runDay;
         long marriedDay = -1;
@@ -175,10 +176,6 @@ public final class EventsGameTests
             if (poolBefore != null)
             {
                 RelationsConfig.PLAYER_ROMANCE_POOL.set(poolBefore);
-            }
-            if (offlineBefore != null)
-            {
-                RelationsConfig.IGNORE_WHEN_OFFLINE.set(offlineBefore);
             }
         }
 
@@ -243,10 +240,8 @@ public final class EventsGameTests
             cfg.enableColonyRaids.set(false);
             poolBefore = RelationsConfig.PLAYER_ROMANCE_POOL.get();
             RelationsConfig.PLAYER_ROMANCE_POOL.set(RomanceGate.Pool.ADULT_ANY);
-            // The leader here is never in the player list, so with the default (windows pause while no leader is
-            // online) an unanswered event would wait forever; the server option makes windows run out regardless.
-            offlineBefore = RelationsConfig.IGNORE_WHEN_OFFLINE.get();
-            RelationsConfig.IGNORE_WHEN_OFFLINE.set(true);
+            // Response windows count colony hours whoever is online (single player, D48), so an unanswered event
+            // runs out here although the leader is never in the player list.
             Effects.useRandom(new Lucky());
             failuresBefore = Effects.failures();
 
@@ -591,6 +586,18 @@ public final class EventsGameTests
             // By the row's Family tree button, not its text: the test server may not have this mod's translations.
             check(page.left().stream().anyMatch(r -> ("family:c:" + a4).equals(r.action())), "the Social page lists the couples");
             check(!page.right().isEmpty(), "and the reputation side");
+
+            // 0.7.0 (D51): the same pages as the Realm Ledger's People chapter, by their links, not their text.
+            final String colonyLink = LedgerLinks.colony(svc.colony().getID(), svc.colony().getDimension().location().toString());
+            final String spouseLink = "people/family/" + LedgerLinks.person(svc.colony().getID(), svc.colony().getDimension().location().toString(), "c:" + a4);
+            check(LedgerPages.cover(leader, Map.of("entity", "", "action", "")).stream()
+                .anyMatch(m -> ("people/social/" + colonyLink).equals(m.get("link"))), "the People cover links this colony's Social page");
+            final List<Map<String, Object>> socialPage = LedgerPages.social(leader, Map.of("entity", colonyLink, "action", ""));
+            check(socialPage.stream().anyMatch(m -> spouseLink.equals(m.get("link"))), "the Ledger's Social page links the couple's family page");
+            final List<Map<String, Object>> familyPage = LedgerPages.family(leader, Map.of("entity", spouseLink.substring("people/family/".length()), "action", ""));
+            check(familyPage.size() > 2 && familyPage.stream().anyMatch(m -> m.get("link") instanceof String l && l.startsWith("people/")),
+                "the Ledger's family page lists relatives with links");
+            check(LedgerPages.social(leader, Map.of("entity", "999@o", "action", "")).size() == 1, "an unknown colony shows one line");
 
             // One event left unanswered falls back to its default when the window ends.
             unanswered = EventService.fireByHand(svc, ColonyRelations.MOD_ID + ":workplace_feud", a15, a17, -1, leader.getUUID());

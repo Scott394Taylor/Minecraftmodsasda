@@ -497,6 +497,12 @@ public final class ColonyBook
         return notes.get(key);
     }
 
+    /** Every note, read-only (Dates reads back the dates kept here). */
+    public Map<String, String> notes()
+    {
+        return java.util.Collections.unmodifiableMap(notes);
+    }
+
     public void setNote(final String key, @Nullable final String value)
     {
         if (value == null || value.isEmpty())

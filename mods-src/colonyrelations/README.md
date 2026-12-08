@@ -3,7 +3,7 @@
 Friendship, courtship, marriage and family for MineColonies citizens, with player relationships and
 player-resolved colony events. Personal build for the Arcanus Ex Machina pack (MC 1.21.1, NeoForge, MineColonies 1.1.1420).
 
-**Status: Phase 4 (full events and colony view), version 0.6.0 (faith from Colony Nations' Religion: a mild compatibility factor, clergy at weddings and funerals; 0.5.0 unfree citizens: Colony Nations' war captives never court, love or marry; 0.4.1 set the default keys Talk = mouse button 4, Journal = Shift + Left Alt).** Built from Scott's spec, phase by phase. See `docs/`.
+**Status: Phase 4 (full events and colony view), version 0.7.0 (single player: the player resolves every event, dates are saved with the world, the Journal, Social page and family trees are pages of the Realm Ledger's People chapter and the Journal key is retired; 0.6.0 faith from Colony Nations' Religion: a mild compatibility factor, clergy at weddings and funerals; 0.5.0 unfree citizens: Colony Nations' war captives never court, love or marry; 0.4.1 set the default keys Talk = mouse button 4, Journal = Shift + Left Alt).** Built from Scott's spec, phase by phase. See `docs/`.
 
 | Doc | What |
 |---|---|
@@ -50,7 +50,7 @@ player-resolved colony events. Personal build for the Arcanus Ex Machina pack (M
 * After a yes the wedding is the next day at `weddingHour`. Married: keep spending time with your spouse (5 days without
   a social action brings a Neglect decision), don't flirt with others near them (Jealousy), and ask them to be your
   **Steward** for a morning report on the colony.
-* Press **Shift + Left Alt** for the **Relationship Journal**: everyone who knows you, sortable, with a "needs attention" filter.
+* The **Relationship Journal** (everyone who knows you, those who need attention first) is the cover of the **People** chapter of Colony Nations' Realm Ledger, with each colony's Social page and every citizen's family tree one click away. Without Colony Nations, type `/colonyrelations journal` (the sortable window with a "needs attention" filter). Its old key, Shift + Left Alt, is retired in 0.7.0.
 * Citizens now court by the same rules (Scott's note): they too need a real Wedding Ring to propose; server config
   `ringlessProposals = true` brings back Phase 2's fallback. New server config `[player_romance]`: `dateHours`,
   `jealousyRange`, `awayDays`, `stewardReports`.

@@ -24,8 +24,8 @@ paths:
   - `CitizenData#isRelatedTo` counts the PARTNER as related. Use `core/Kin#related` for family checks (before 0.4.0
     this made citizen marriages undo themselves after the wedding).
   - Death order: `CitizenRemovedModEvent` fires before `removeCivilian`, `CitizenDiedModEvent` after.
-- GameTest gotchas: the QuietPlayer leader isn't in the player list, so set `ignoreWhenOffline=true` in tests or
-  event windows never time out. `LifePaths.skip` adds a debt consumed a few hours per second (don't add it every
+- GameTest gotchas: the QuietPlayer leader isn't in the player list (since 0.7.0 event windows run out anyway; the
+  `ignoreWhenOffline` option is gone). `LifePaths.skip` adds a debt consumed a few hours per second (don't add it every
   tick). A couple with Trust < 30 gets a Marital Dispute, so use realistic stats. Romance >= 20 auto-sets
   Interested. The test server may lack mod translations: don't assert on Component text. MineColonies' child AI
   throws "bound must be positive" in a hut-less test colony (theirs, harmless).
@@ -42,3 +42,9 @@ paths:
   passes (FancyModLoader `InterModComms.QueueFilteringSpliterator#tryAdvance`), so `Vetoes` now filters by method.
   `Effects.Context` has `data` (5-arg constructor kept). Pure tests run locally with a copy of the Colony Nations
   harness that keeps `com.aexm.colonyrelations` imports and puts `src/main/resources` on the classpath (53 tests).
+- 0.7.0-singleplayer (2026-12-08, Realm Ledger single-player audit, Scott's "Yes, apply them"; Q-L1 "a slept night is a
+  day"): D48 no `officersCanLead`/`ignoreWhenOffline` (owner or Officer rank leads; Colony Nations gives the player
+  Officer in faction-held colonies); D49 the colony clock already lives slept hours through (no change, unit test);
+  D50 dates saved as colony notes `date|<player>`; D51 Journal key retired, People pages `people/cover`, `social`,
+  `family` over IMC `ledger_register` (`integration/LedgerPages`, entities in `LedgerLinks`), `/colonyrelations journal`.
+  Report `docs/single-player-report.md`.

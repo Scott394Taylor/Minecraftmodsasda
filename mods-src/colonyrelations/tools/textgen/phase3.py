@@ -231,7 +231,6 @@ UI = {
     "block.colonyrelations.date_bench": "Date Bench",
     "key.categories.colonyrelations": "Colony Relations",
     "key.colonyrelations.talk": "Talk to the citizen you look at",
-    "key.colonyrelations.journal": "Relationship Journal",
     "colonyrelations.talk.no_target": "Look at a citizen to talk to them.",
     "colonyrelations.action.dialogue": "Talk…",
     "colonyrelations.action.dialogue.desc": "Open the conversation window: romance, dates, comfort and more.",

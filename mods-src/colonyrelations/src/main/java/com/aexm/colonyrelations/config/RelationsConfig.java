@@ -30,8 +30,6 @@ public final class RelationsConfig
     public static final ModConfigSpec.BooleanValue ENABLE_BREAKUPS;
     public static final ModConfigSpec.BooleanValue LEADER_HOUSEHOLD_CHILDREN;
     public static final ModConfigSpec.BooleanValue PREFER_MARRIED_PARENTS;
-    public static final ModConfigSpec.BooleanValue OFFICERS_CAN_LEAD;
-    public static final ModConfigSpec.BooleanValue IGNORE_WHEN_OFFLINE;
     public static final ModConfigSpec.EnumValue<Preview> EVENT_PREVIEW;
     public static final ModConfigSpec.IntValue DAILY_SOCIAL_ACTIONS;
     public static final ModConfigSpec.DoubleValue EVENT_FREQUENCY;
@@ -75,8 +73,6 @@ public final class RelationsConfig
         b.pop();
 
         b.push("leadership");
-        OFFICERS_CAN_LEAD = b.comment("Phase 2+. Officers may resolve colony events, not only the owner.").define("officersCanLead", false);
-        IGNORE_WHEN_OFFLINE = b.comment("Phase 2+. Off: event windows pause while no permitted player is online.").define("ignoreWhenOffline", false);
         EVENT_PREVIEW = b.comment("Phase 2+. Choice previews in event windows: FULL, HINTS or HIDDEN.").defineEnum("eventPreview", Preview.HINTS);
         EVENT_FREQUENCY = b.comment("Phase 2+. Multiplier on how often colony events fire.").defineInRange("eventFrequency", 1.0, 0.0, 10.0);
         GRIEF_DAYS = b.comment("Phase 2. Days of mourning after a spouse dies.").defineInRange("griefDays", 10, 1, 60);
