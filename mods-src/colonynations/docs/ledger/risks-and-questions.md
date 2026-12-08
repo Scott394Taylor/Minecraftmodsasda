@@ -49,6 +49,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | D-L30 | Chapter keys exist for all 15 chapters, unbound by default (spec 7), each opening its chapter's cover | Spec 09 section 7 | design 14 |
 | D-L31 | The Capitals news "Show" link opens the book at the faction's Diplomacy Settlements page (the panel only with the book off), so the panel is not a second way in while the book is on | Ours (Phase 3c) | design 14 |
 | D-L32 | Phase 3c in two parts: part 1 links and keys; part 2 the hut window in range and "Locate building" (D-L2) | Ours (Phase 3c) | roadmap |
+| D-L33 | The hut button closes the book and opens MineColonies' own window instead of a layer over the book (D-L2 said "as a layer"): BlockUI windows replace the screen, and a layer needs MineColonies' window code to cooperate, which its API does not offer. "Locate" uses MineColonies' own outline (`HighlightManager`, a client class outside its `api` package, called directly: no Mixin, no reflection) for 60 s plus a chat line with distance and direction; no particle trail | Ours (Phase 3c part 2) | design 15 |
 
 ## Risks (R-L)
 
@@ -73,6 +74,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | R-L17 | The book draws MineColonies' own textures (parchment, ribbons, seals) by reference; a MineColonies update could rename or move them | Low / medium | Pinned to MineColonies 1.1.1420; a GameTest or startup check logs one line per missing texture and the book falls back to plain panels | 1 |
 | R-L18 | The open page is rebuilt every 10 server ticks through the Faction panel's code; on a large world the Statistics page (Balance of Power estimates) may cost more than the spec's budget | Medium / low | Only the open page of the one player is rebuilt, only sent on change; measured in Phase 6 (spec "Performance"); `UPDATE_TICKS` can rise | 2, 6 |
 | R-L19 | Territory: the neighbours list is not GameTested with real adjacency (only the cover, the map button and the filter rule by reading); "Open on Xaero's World Map" is not built, because opening Xaero's map from code needs a Xaero class not verified here (`UNVERIFIED`; Xaero is closed source and its jar was not readable from the sandbox) | Low / low | In-game check (open Territory next to a met neighbour); the map button opens the schematic map; Xaero's own key opens its map | 3b |
+| R-L20 | `HighlightManager` and `TimedBoxRenderData` are in MineColonies' `core` package, not its API, so a MineColonies update may move them; the hut button and the whole Buildings page are unseen in game | Low / medium | Compile against the pinned MineColonies in CI; on an update, check `core/client/render/worldevent`; in-game check: Open next to a hut, Locate from afar | 3c |
 
 ## Open questions for Scott (Q-L)
 

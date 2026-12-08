@@ -74,10 +74,12 @@ public final class TownHallPages
                 c -> government(c, e.getValue())));
         }
         LedgerApi.registerPage(new LedgerApi.PageDef(Chapter.WAR, LinkId.COVER, null, MODULE, TownHallPages::war));
-        LedgerApi.registerPage(new LedgerApi.PageDef(Chapter.SETTLEMENTS, LinkId.COVER, null, MODULE, c -> FactionPages.realm(c, "settlements")));
-        // Phase 3a part 2: the capital page, reached from the capital's row on the Settlements pages.
+        LedgerApi.registerPage(new LedgerApi.PageDef(Chapter.SETTLEMENTS, LinkId.COVER, null, MODULE,
+            c -> HutPages.withLink(FactionPages.realm(c, "settlements"), null)));
+        // Phase 3a part 2: the capital page, reached from the capital's row on the Settlements pages. Phase 3c part 2:
+        // it ends with a link to the Buildings page of the colony the book speaks through.
         LedgerApi.registerPage(new LedgerApi.PageDef(Chapter.SETTLEMENTS, CAPITAL, LinkId.COVER, MODULE,
-            c -> FactionPages.realm(c, com.aexm.colonynations.core.CoreViews.TAB)));
+            c -> HutPages.withLink(FactionPages.realm(c, com.aexm.colonynations.core.CoreViews.TAB), colony(c))));
     }
 
     // ------------------------------------------------------------------------------------------------ Government

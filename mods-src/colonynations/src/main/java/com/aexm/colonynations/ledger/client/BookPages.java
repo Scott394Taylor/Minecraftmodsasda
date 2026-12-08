@@ -4,6 +4,7 @@ import com.aexm.colonynations.ledger.api.LedgerBlock;
 import com.aexm.colonynations.ledger.api.PageSnapshot;
 import com.aexm.colonynations.ledger.book.BookLayout;
 import com.aexm.colonynations.ledger.book.Chapter;
+import com.aexm.colonynations.ledger.book.HutAction;
 import com.aexm.colonynations.ledger.book.LinkId;
 import com.aexm.colonynations.ledger.config.LedgerClientConfig;
 import net.minecraft.ChatFormatting;
@@ -185,7 +186,16 @@ final class BookPages
             else if (b.isClientAction())
             {
                 // The book's own actions (D-L25): run here, never sent to the server.
-                rows.add(LedgerBlock.TERRITORY_MAP.equals(b.action()) ? new Row(text, b.label(), book::openTerritoryMap) : Row.text(text));
+                final HutAction hut = HutAction.parse(b.action());
+                if (hut != null)
+                {
+                    // Phase 3c part 2 (D-L2, D-L33): "Open" within range, else "Locate".
+                    rows.add(new Row(text, HutClient.label(hut), () -> HutClient.click(book, hut)));
+                }
+                else
+                {
+                    rows.add(LedgerBlock.TERRITORY_MAP.equals(b.action()) ? new Row(text, b.label(), book::openTerritoryMap) : Row.text(text));
+                }
             }
             else if (b.hasAction())
             {
