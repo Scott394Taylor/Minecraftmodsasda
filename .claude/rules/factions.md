@@ -1934,3 +1934,19 @@ paths:
   hook `DiplomacyService.testPromises`. Leader page rows and actions `ask_<kind>`, `promise_yes`, `promise_no`; commands
   `diplomacy promise|answer|promises`; `OverhaulApi.promises`. D-V99..D-V105, R-V67..R-V70. `OverhaulPromisesTest` (9),
   GameTest `OverhaulPromiseGameTests` (batch `colonynations_opromise`, X 930000).
+- Spec 10 Phase 5 part 3a (provisional version; overhaul design 8.11): the deal screen. Pure `overhaul/diplomacy/Deals`:
+  U' = U (01's `Diplomacy.evaluate`, already with part 1's terms and the agenda opinions) + emeralds x v (config
+  `emeraldUtility` 0.25, D-V106: from 01's gift rule, the valuation table has no utility scale); W = clamp(50 + 2.5 U',
+  0, 100); terms TERMS, RELATION (agenda share 0.25 taken out), AGENDA, SECRET, NEEDS, RISK, BAR, RELIABILITY,
+  GRIEVANCE, PAYMENT, OTHER (`colonynations.overhaul.deal.term.<id>`). Soft refusal -> COUNTER asking payment +
+  ceil(-U'/v) when <= `maxPayment` 100 and within means (AI funds; a player's faction owes a due, so only with
+  `EconomySettings.enabled`); saved `DiplomacyRecord.counters`, no cooldown, `counterDays` 10, re-judged on accept,
+  pruned in `DiplomacyDay`. Signing: `Treasury.pay` proposer -> `Account.faction(ai)`, Category GIFT (`Deals.signed`).
+  01 hooks: `Diplomacy.propose(..., payment)`, `AiDiplomacy.decide` (`Deals.aiOffer`: <= half own gain, <= quarter of
+  funds), core `DiplomacyService.proposeDeal` (envoy with `Envoy.amount`), `acceptCounter`, `arrive` now public,
+  `answerText` counter line. Realm Ledger page `diplomacy/deal/<fid>[.<treaty>]` (`overhaul/ledger/DealPage`, linked
+  from the leader page): bars, reasons, actions `propose_<treaty>_<pay>` (0 or 5/10/25/50/100) and `accept_<treaty>`,
+  Sovereign or Lord; 01's `proposalPreview` and insight decide what shows. Commands `diplomacy deal|counters`. Config
+  `[overhaul.diplomacy]` `deals`, `emeraldUtility`, `maxPayment`, `aiPayments`, `counterDays`; hook
+  `DiplomacyService.testDeals`. D-V106..D-V111, R-V71..R-V73 (R-V9 resolved). `OverhaulDealsTest` (7), GameTest
+  `OverhaulDealGameTests` (batch `colonynations_odeal`, X 940000).

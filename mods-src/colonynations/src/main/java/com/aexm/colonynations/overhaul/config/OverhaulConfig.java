@@ -83,6 +83,11 @@ public final class OverhaulConfig
     public static final ModConfigSpec.BooleanValue PROMISES;
     public static final ModConfigSpec.IntValue PROMISE_DAYS;
     public static final ModConfigSpec.BooleanValue AI_PROMISES;
+    public static final ModConfigSpec.BooleanValue DEALS;
+    public static final ModConfigSpec.DoubleValue EMERALD_UTILITY;
+    public static final ModConfigSpec.IntValue MAX_PAYMENT;
+    public static final ModConfigSpec.BooleanValue AI_PAYMENTS;
+    public static final ModConfigSpec.IntValue COUNTER_DAYS;
     /**
      * GameTest servers set this to false (build.gradle): Reliability, grievances, friendship and denouncement then stay off
      * for the other modules' tests; {@code DiplomacyGameTests} of the overhaul turns them on itself.
@@ -299,6 +304,21 @@ public final class OverhaulConfig
         AI_PROMISES = b.comment("AI factions ask for promises (one request every 10 days at most, one per pair in 30 days). A player's",
                 "faction answers on the leader page within 5 days; no answer is a refusal.")
             .define("aiPromises", true);
+        DEALS = b.comment("The deal screen (design 8.7, 8.11): an AI faction's willingness W = 50 + 2.5 x U' on the Realm Ledger's deal page,",
+                "emerald payments in any deal, and counter-offers instead of a flat refusal when the AI would sign for emeralds.",
+                "Off: 01's proposals are answered as before (no payment, no counter-offer).")
+            .define("deals", true);
+        EMERALD_UTILITY = b.comment("Utility one emerald adds to a deal (v). 0.25 = V_relation's weight per opinion point, about what one",
+                "emerald of 01's gift is worth at the margin (design 8.11).")
+            .defineInRange("emeraldUtility", 0.25, 0.0, 10.0);
+        MAX_PAYMENT = b.comment("Largest payment, in emeralds, a deal may carry or a counter-offer may ask for. A player's faction owes it",
+                "as a due on its Treasury page (only while the Emerald Economy is on); an AI pays from its treasury.")
+            .defineInRange("maxPayment", 100, 0, 100000);
+        AI_PAYMENTS = b.comment("A refused AI proposer pays the other AI faction's counter-offer when it costs at most half its own gain and",
+                "a quarter of its funds.")
+            .define("aiPayments", true);
+        COUNTER_DAYS = b.comment("Days a counter-offer holds (it is judged again when accepted).")
+            .defineInRange("counterDays", 10, 1, 60);
         b.pop();
         b.pop();
         SPEC = b.build();
@@ -493,6 +513,23 @@ public final class OverhaulConfig
             return new com.aexm.colonynations.overhaul.diplomacy.Promises.Settings(on && d.promises(), d.days(), d.aiAsks());
         }
         return new com.aexm.colonynations.overhaul.diplomacy.Promises.Settings(on && PROMISES.get(), PROMISE_DAYS.get(), AI_PROMISES.get());
+    }
+
+    /**
+     * Phase 5 part 3a (design 8.7, 8.11), read each tick into {@code Deals.settings}. Like {@link #diplomacySettings}: the
+     * master switch only; off on a GameTest server unless a test sets them.
+     */
+    public static com.aexm.colonynations.overhaul.diplomacy.Deals.Settings dealSettings()
+    {
+        final boolean on = enabled() && !"false".equals(System.getProperty(DIPLOMACY_PROPERTY));
+        final com.aexm.colonynations.overhaul.diplomacy.Deals.Settings d = com.aexm.colonynations.overhaul.diplomacy.Deals.Settings.defaults();
+        if (!loaded())
+        {
+            return new com.aexm.colonynations.overhaul.diplomacy.Deals.Settings(on && d.deals(), d.emeraldUtility(), d.maxPayment(), d.aiPayments(),
+                d.counterDays());
+        }
+        return new com.aexm.colonynations.overhaul.diplomacy.Deals.Settings(on && DEALS.get(), EMERALD_UTILITY.get(), MAX_PAYMENT.get(),
+            AI_PAYMENTS.get(), COUNTER_DAYS.get());
     }
 
     /** AI capitals raise walls (design 3.4), read each tick into {@code CapitalWalls.enabled}. */

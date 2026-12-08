@@ -433,9 +433,15 @@ public final class AiDiplomacy
         {
             final Nation other = state.nation(bestR.other(n.id));
             final ProposalEvaluator.Result answer = value(state, content, other, n, bestDef, null, day, s, index);
-            if (answer.accepted())
+            // Spec 10 Phase 5 part 3a (docs/overhaul/design.md 8.11): a refused AI proposer may pay the counter-offer.
+            final int pay = answer.accepted() ? 0 : com.aexm.colonynations.overhaul.diplomacy.Deals.aiOffer(state, n, answer, bestU, day);
+            if (answer.accepted() || pay > 0)
             {
                 final Treaty t = Treaties.sign(state, content, bestDef, n.id, other.id, day, s.ledgerCap());
+                if (pay > 0)
+                {
+                    com.aexm.colonynations.overhaul.diplomacy.Deals.signed(state, n, other, bestDef.id, pay, day, s.ledgerCap());
+                }
                 index.refresh(n.id, other.id);
                 out.add(new News(Kind.SIGNED, t.a, t.b, t.type, null));
             }

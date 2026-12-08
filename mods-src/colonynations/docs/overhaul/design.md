@@ -1533,6 +1533,58 @@ Part 2 is two parts (D-V89): 2a is visibility (8.1) and agendas (8.2); 2b is pro
   who promises on the page, a mission sent anyway breaks it on the next overhaul day (Reliability -10, grievance, casus
   belli, the event), the AI's promise still runs, save and reload.
 
+### 8.11 As built (Phase 5 part 3a, provisional version): the deal screen
+
+- **Switches**: `[overhaul.diplomacy]` gains `deals` (true), `emeraldUtility` (v, 0.25, 0..10), `maxPayment` (100,
+  0..100000), `aiPayments` (true) and `counterDays` (10, 1..60). They run with the master switch, with or without part
+  1's, 2a's and 2b's rules. Off, 01's evaluator answers alone, as before; saved counter-offers stay. The GameTest server
+  has them off with the other diplomacy rules (hook `DiplomacyService.testDeals`).
+- **Willingness** (`overhaul/diplomacy/Deals`, pure; D-V108): U' = U + V_pay, where U is 01's `Diplomacy.evaluate`
+  result. U already holds part 1's V_rel and V_griev (8.8's hooks in the evaluator's terms) and the leader's agenda
+  opinions (part 2a's opinion modifiers, through V_relation), so 8.7's sum is not added twice. V_pay = emeralds x v.
+  W = clamp(50 + 2.5 x U', 0, 100), rounded to whole points; the AI accepts at U' >= 0. The bar's reasons are U split
+  into its terms: TERMS (the treaty's own value for this leader, with 02's goals, 04's strategies and 07's faith),
+  RELATION (opinion and trust without the agenda share), AGENDA and SECRET (0.25 x the public and hidden agenda
+  opinions, 01's V_relation weight per opinion point, taken out of RELATION), NEEDS, RISK, BAR (the government's
+  threshold), RELIABILITY, GRIEVANCE, PAYMENT; they add up to U' to rounding.
+- **v** (D-V106, R-V9 resolved): 06's valuation table prices goods in emeralds (`minecraft:emerald` 1.0) and has no
+  utility scale, so v comes from 01's own gift rule instead: a gift's opinion is 5 ln(1 + a / 4) (`Diplomacy.giftOpinion`),
+  1.25 opinion for the first emerald, which V_relation's 0.25 per point makes 0.31 utility; v = 0.25 is a round number
+  just below it. A game number, in config. 8.7's worked example with v = 0.25: U' = -9.5, W = 26, the counter-offer
+  asks ceil(9.5 / 0.25) = **38 emeralds** (unit test `OverhaulDealsTest`).
+- **Counter-offer** (D-V107, D-V109): a soft refusal (01's reasons that are not hard rules) becomes a counter-offer when
+  the proposer can pay X = payment + ceil(-U' / v) emeralds: X at most `maxPayment` and within its means (an AI's funds;
+  a player's faction has no abstract emeralds and owes the payment as a due, Emerald Economy design 2.5, so it can pay
+  only while the Emerald Economy is on). Otherwise the AI refuses with 01's reason and the cooldown, as before. 01's
+  deals carry one treaty, so 8.7's "drop the term with the most negative value" has nothing to drop (D-V107). A
+  counter-offer is no refusal: no cooldown, saved (`DiplomacyRecord.counters`), it holds `counterDays` days, and the
+  deal is judged again with the asked payment when the player accepts (signed, countered again, or refused).
+- **Payment at signing** (D-V109): `Treasury.pay` from the proposer to the AI's treasury account, category GIFT: an AI
+  pays from its funds now; a player's faction owes a due (paid on the Government bookmark's Treasury page, as any due).
+  World log lines `colonynations.overhaul.deal.log.paid` and `.log.counter`.
+- **AI to AI** (D-V110): a refused AI proposer pays the counter-offer itself when it is at most `maxPayment`, costs at
+  most half its own gain from the treaty (its utility, valued at v) and at most a quarter of its funds; then the treaty is
+  signed with the payment. `aiPayments` false stops it.
+- **The deal page** (Realm Ledger `diplomacy/deal/<faction>`, linked from the leader page; D-V111): for each treaty 01's
+  composer offers, the AI's willingness as a ten-cell bar with the three terms that weigh most, a link to the treaty's
+  own page (`diplomacy/deal/<faction>.<treaty>`) with every term, the verdict and one row per payment (none, 5, 10, 25,
+  50, 100 up to `maxPayment`, while the reader's faction can pay) with "Send": a proposal by envoy from the capital with
+  the payment (01's envoy, `Envoy.amount`), answered on arrival. A counter-offer that still holds is a row with "Accept",
+  answered at once. Sovereign or Lord only (`Outposts.mayCharter`). How much shows follows 01's `proposalPreview` and the
+  reader's insight: nothing below Met; HINTS a bar rounded to 10 and the reasons' signs; FULL with Dealt insight the
+  numbers and the verdict. With part 2a's visibility rules on, grievances show only from a delegation and the hidden
+  agenda only once known; what is not shown is summed as "reasons you cannot see". The envoy's answer in chat adds the
+  counter-offer line.
+- **Commands** (op): `diplomacy deal <proposer> <ai> <treaty> [payment]` (the judgement and its terms), `diplomacy
+  counters <faction>`, and a counter-offers line in `diplomacy day` (lapsed ones dropped daily).
+- **Saved** in `DiplomacyRecord` (additive): `counters` (proposer, AI, treaty, ask, day).
+- **Tests**: `OverhaulDealsTest` (7: the formula and 8.7's worked example, Reliability and grievance terms, a counter
+  saved without cooldown and accepted with the due, the cap, the means and the economy switch, AI-to-AI payments,
+  lapse and save, off); GameTest `OverhaulDealGameTests` (batch `colonynations_odeal`, X 940000): the leader page links
+  the deal page, "Send" with 10 and with nothing puts envoys on the road carrying them, the envoy's arrival brings a
+  counter-offer without cooldown that survives a save, "Accept" on the page signs the treaty and the player's faction
+  owes the asked emeralds to the AI.
+
 ---
 
 ## 9. Minor factions, envoys and suzerains
