@@ -56,6 +56,8 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | D-L37 | A Chronicle entry shows only to a reader whose faction knows every faction it names (heard of or better); month summaries are counts and show to all | Ours (Phase 4), from the discovery rule | design 16 |
 | D-L38 | A diplomatic event's decision card is the Nations bookmark's event page shown in the book, so Choose runs the same action and checks as the Town Hall; the government event's card is the Government chapter's events page; the chat card stays | Ours (Phase 4), from D-L10 | design 17 |
 | D-L39 | "Since you last looked" for the Chronicle counts entries added after the player's marker; opening the Chronicle moves the marker | Ours (Phase 4) | design 17 |
+| D-L40 | HUD trackers: boxes on the right edge 52 GUI pixels from the top, hidden under F1 and F3, drawn on top of the chat and container screens where a click opens the page; scale, opacity, side and top offset are client options | Ours (Phase 4), from D-L5 | design 18 |
+| D-L41 | Per-chapter "since you last looked" marks, unread dots and cover status lines move to Phase 5 with the index (each needs a per-chapter change feed that the index builds anyway) | Ours (Phase 4) | design 18, roadmap |
 
 ## Risks (R-L)
 
@@ -83,6 +85,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [singl
 | R-L20 | `HighlightManager` and `TimedBoxRenderData` are in MineColonies' `core` package, not its API, so a MineColonies update may move them; the hut button and the whole Buildings page are unseen in game | Low / medium | Compile against the pinned MineColonies in CI; on an update, check `core/client/render/worldevent`; in-game check: Open next to a hut, Locate from afar | 3c |
 | R-L21 | That the single-player server stops ticking while the game is paused is general knowledge, not read in Minecraft's code (`UNVERIFIED`); if it ticked, alert timers would run on during a pause | Low / low | The GameTest proves timers follow server ticks only; in-game check: pause for a minute and see the days left unchanged | 4 |
 | R-L22 | The toast is drawn with vanilla's `Toast` interface and the `toast/advancement` sprite as Patchouli 1.21.1 does; not seen in game. A long message shows only its first line | Low / low | In-game check: a war declared on you shows the toast; Settings turns it off; Today has the whole message | 4 |
+| R-L23 | The tracker layer and its clicks over the chat and inventory screens are unseen in game; the default spot may overlap another mod's HUD (Xaero's minimap can be moved there) | Medium / low | Client options move, shrink or fade it; in-game check: pin a decision, see it under the effect icons, F1 and F3 hide it, click it in the inventory | 4 |
 
 ## Open questions for Scott (Q-L)
 

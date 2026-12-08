@@ -58,6 +58,46 @@ public final class LedgerApi
 
     private static final Map<String, PageDef> PAGES = new ConcurrentHashMap<>();
 
+    /**
+     * Builds one pinned tracker (Phase 4 part 3) for the entity of its id ({@code <kind>:<entity>}); null when the thing
+     * tracked is over or the player may not see it, which unpins it. Runs on the server thread once a second per
+     * pinned tracker of an online player; keep it cheap.
+     */
+    @FunctionalInterface
+    public interface TrackerProvider
+    {
+        TrackerSnapshot build(LedgerContext context, String entity);
+    }
+
+    /** A tracker kind: its id (the first part of tracker ids), owning module and provider. */
+    public record TrackerDef(String kind, String module, TrackerProvider provider)
+    {
+        public TrackerDef
+        {
+            if (kind == null || !ID.matcher(kind).matches() || provider == null)
+            {
+                throw new IllegalArgumentException("bad Ledger tracker " + kind);
+            }
+            module = module == null ? "" : module;
+        }
+    }
+
+    private static final Map<String, TrackerDef> TRACKERS = new ConcurrentHashMap<>();
+
+    /** Registers a tracker kind; a second one with the same kind is refused (the first owner keeps it). */
+    public static void registerTracker(final TrackerDef def)
+    {
+        if (TRACKERS.putIfAbsent(def.kind(), def) != null)
+        {
+            com.aexm.colonynations.ColonyNations.LOGGER.warn("[colonynations] Ledger tracker kind {} already registered; {} ignored", def.kind(), def.module());
+        }
+    }
+
+    public static TrackerDef tracker(final String kind)
+    {
+        return kind == null ? null : TRACKERS.get(kind);
+    }
+
     private LedgerApi()
     {
     }

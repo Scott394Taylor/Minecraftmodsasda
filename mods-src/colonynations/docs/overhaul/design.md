@@ -1142,7 +1142,7 @@ towns' tax 0). With Authority 70 a third slot opens.
   x 1.25 in both towns; the next day Public Order carries its -10; when region B falls neutral the decree ends as lost
   and issuing is refused again.
 
-### 7.2 As built (Phase 4 part 2, 0.124.0-overhaul11 provisional): the 15 later decrees
+### 7.2 As built (Phase 4 part 2, 0.125.0-overhaul11 provisional): the 15 later decrees
 
 - **Data**: 15 more `decrees/<id>.json` (39 in all; every one of the 13 governments now has two or three), same schema
   and validator, with the new keys and scopes below; the schema's `target` gains `largest` and `smallest`, and a

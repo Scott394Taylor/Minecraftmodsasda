@@ -1703,7 +1703,15 @@ paths:
   D-L38); government card = `government/events`. Critical alert -> `LedgerToastPayload` -> client `LedgerToast`
   (client option `toasts`; muted chapter: none; `LedgerTracking.toastsWanted` for tests). Chronicle `added` (saved
   `#added`) + `LedgerMemory.chronicleSeen` (saved `seen`): "since you last looked" (D-L39). GameTest
-  `LedgerDecisionsGameTests`. Part 3 next: HUD trackers.
+  `LedgerDecisionsGameTests`.
+- Ledger Phase 4 part 2 merged as PR #149 (0.122.0). Part 3 (0.124.0-ledger4c, provisional; design 18): trackers.
+  `LedgerApi.registerTracker(TrackerDef(kind, module, provider))` -> `TrackerSnapshot(label, progress, countdown,
+  link)`, null = over (unpins). Kinds `event`, `govevent` (`DecisionPages`). Pins: pure `ledger/track/Trackers`
+  (5 max, saved `pins`); actions `track:pin:<kind>:<entity>` / `track:unpin:` handled in `LedgerPages.build` for any
+  page; Settings page `settings/trackers`. `LedgerTracking.sendTrackers` every 20 ticks -> `LedgerTrackersPayload`.
+  Client `ledger/client/TrackerHud`: layer `colonynations:ledger_trackers` above boss_overlay, hidden F1/F3, drawn on
+  top of chat/container screens with click-to-open; client options hudScale/hudOpacity/hudLeft/hudTop (D-L40).
+  Per-chapter unread marks and cover status lines moved to Phase 5 (D-L41). Spec 10 may register siege trackers.
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying
@@ -1852,7 +1860,7 @@ paths:
   (`decreeNews`, `owners`, `decreeTerms`, `decreeUpkeep`), command `overhaul decree [issue|revoke <decree>]`, Ledger
   settlement page Issue/Revoke (D-V62). Config `overhaul.decrees`. `DecreesTest` (13); GameTest `DecreeGameTests`
   (batch `colonynations_decree`, X 900000). D-V60..D-V68, R-V48..R-V51. Part 2: the 15 decrees needing new mechanics.
-- Spec 10 Phase 4 part 2 (0.124.0-overhaul11 provisional; overhaul design 7.2): the 15 later decrees (39 in all, every
+- Spec 10 Phase 4 part 2 (0.125.0-overhaul11 provisional; overhaul design 7.2): the 15 later decrees (39 in all, every
   government 2 or 3; `afforestation`, `scutage`, `ship_levy`, `reserve_rice`, `open_the_storehouses`,
   `mitma_resettlement`, `cleruchy`, `athenian_standards`, `hosting`, `demand_tribute`, `pledge_an_amt`,
   `lease_the_urbura` (status `thesis`), `war_levy_on_estates`, `border_reise`, `surgun_resettlement`). New keys in
