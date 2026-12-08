@@ -1686,6 +1686,16 @@ paths:
   "Open" within 15 blocks (closes the book, `IBuildingView#openGui(false)`), else "Locate" (MineColonies'
   `HighlightManager` + `TimedBoxRenderData` 60 s, a core-package class: R-L20; chat line with distance and direction).
   Links at the end of the Settlements cover and the capital page (`HutPages.withLink`). D-L33 (no layer over the book).
+- Ledger Phase 3c part 2 merged as PR #143 (0.116.0). Phase 4 part 1 (0.119.0-ledger4a, provisional; design 16):
+  Ledger clock `LedgerSavedData.ticks` (server ticks, saved `#ticks`; world keys start with `#`). Pure `ledger/track/`
+  `Alert` (Critical/Decision/Info, lifetimes 1/2/3 days of 24,000 ticks, D-L34; args starting `#` are lang keys, D-L35),
+  `Alerts` (per player, 64 max, refresh same message, group lines, dismissLine, mute per chapter), `Chronicle`
+  (world-wide, `chronicleDays` default 120 then 30-day month counts, 4,000 max). `ledger/LedgerTracking` listens to
+  Colony Nations' `api/event/*` (war, peace, treaties, met, government, leader, capital lost, founded, outpost
+  captured, bankruptcy, state religion, incident); alerts only for player factions (owner + members). Pages
+  `ledger/pages/TrackPages`: Today alert lines and latest entries, `chronicle/cover[/<chapter>]`, `settings/alerts`
+  (server page, D-L36). Chronicle entries show only when the reader knows every faction named (D-L37). GameTest
+  `LedgerTrackingGameTests`. R-L21: pause = no ticks is `UNVERIFIED`.
 - Settlement and Diplomacy Overhaul (spec 10, `docs/specs/factions/10_Faction_Settlement_Overhaul_Prompt.md`, Scott
   2026-12-08 07:50Z; cloud thread "Build faction settlement and diplomacy overhaul", branch
   `claude/project-thread-8q7wme`): Civilization / Total War model (regions and provinces, culture borders and buying

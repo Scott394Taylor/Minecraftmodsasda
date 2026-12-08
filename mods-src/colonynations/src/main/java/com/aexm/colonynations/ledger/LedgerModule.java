@@ -33,6 +33,8 @@ public final class LedgerModule
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, LedgerPages::onServerTick);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, LedgerPages::onLogout);
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, LedgerPages::onStopped);
+        LedgerTracking.register(NeoForge.EVENT_BUS);
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, e -> LedgerTracking.clear());
         // Version 1 of the page registry (LedgerApi): the book's own Today, Realm and Diplomacy pages.
         FactionPages.register();
         // Phase 3a: Government (the Town Hall's Government bookmark), War and Settlements.
@@ -41,6 +43,7 @@ public final class LedgerModule
         com.aexm.colonynations.ledger.pages.TerritoryPages.register();
         com.aexm.colonynations.ledger.pages.BookmarkPages.register();
         com.aexm.colonynations.ledger.pages.HutPages.register();
+        com.aexm.colonynations.ledger.pages.TrackPages.register();
         modBus.addListener(com.aexm.colonynations.ledger.imc.LedgerImc::process);
         if (FMLEnvironment.dist.isClient())
         {

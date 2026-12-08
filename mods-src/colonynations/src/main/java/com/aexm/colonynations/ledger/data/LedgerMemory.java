@@ -17,12 +17,22 @@ import java.util.Map;
  */
 public final class LedgerMemory
 {
-    /** Save format of one player's entry. */
+    /**
+     * Save format of one player's entry. Phase 4's alerts and muted chapters are extra keys that older builds ignore,
+     * so the format stays 1 and a rollback keeps every player's place and book.
+     */
     public static final int VERSION = 1;
 
     private LinkId last = LinkId.CONTENTS;
     private final Map<Chapter, History.Place> places = new EnumMap<>(Chapter.class);
     private boolean bookGiven;
+    private final com.aexm.colonynations.ledger.track.Alerts alerts = new com.aexm.colonynations.ledger.track.Alerts();
+
+    /** The player's alerts and muted chapters (Phase 4). */
+    public com.aexm.colonynations.ledger.track.Alerts alerts()
+    {
+        return alerts;
+    }
 
     public LinkId last()
     {

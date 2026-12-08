@@ -146,6 +146,9 @@ final class BookPages
         rows.add(Row.text(Component.translatable("colonynations.ledger.settings.pause",
             Component.translatable(book.pauses() ? "colonynations.ledger.on" : "colonynations.ledger.off_word"))));
         rows.add(Row.text(Component.translatable("colonynations.ledger.settings.keys", Component.keybind("key.colonynations.panel"))));
+        // Phase 4: muting alerts per chapter is kept with the world, so its page comes from the server.
+        final LinkId alerts = new LinkId(Chapter.SETTINGS, "alerts", "");
+        rows.add(new Row(Component.translatable("colonynations.ledger.alerts.settings_title"), Component.literal(">"), () -> book.open(alerts)));
     }
 
     /** A server page not here yet. */

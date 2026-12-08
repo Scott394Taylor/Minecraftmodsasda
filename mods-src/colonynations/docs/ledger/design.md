@@ -420,3 +420,43 @@ Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book a
   its colony's Buildings page with the hut button, the list and the Settlements cover link to it, a stranger gets
   only the no-access line.
 
+
+## 16. As built: Phase 4 part 1, alerts and the Chronicle (0.119.0-ledger4a, provisional)
+
+- **Ledger clock**: `LedgerSavedData` counts server ticks (`ServerTickEvent.Post`, saved as `#ticks`). Every alert timer
+  is counted on this clock, so a timer stops whenever the server does not tick and a save and reload keeps the time left
+  exactly (S09-2). That the single-player server does not tick while the game is paused is vanilla behaviour as we
+  understand it (`UNVERIFIED`, general knowledge, R-L21); the GameTest checks the half we control: the clock moves only
+  with server ticks, not with wall time.
+- **Alerts** (pure `ledger/track/Alert`, `Alerts`; saved per player as `alerts` and `muted`): priority Critical,
+  Decision or Info, chapter, module, group, message key with up to 6 arguments, deep link, raised and expiry tick,
+  realm day. Lifetimes (D-L34): Info 1 realm day (24,000 ticks), Decision 2, Critical 3. The same message again
+  refreshes the old alert instead of adding a second. At most 64 per player; over the cap the oldest of the lowest
+  priority goes. Expired alerts are dropped every 20 ticks. An argument starting with `#` is a translation key (D-L35),
+  so names stay literal and treaty types, governments and traditions are translated on the client.
+- **Grouping and mute**: Today shows one line per chapter and group (for example all "treaty signed" alerts), with the
+  newest message, "(n alike)", the days left, an Open link and Dismiss (which dismisses the whole line). Up to 8 lines,
+  highest priority first. Settings has a server page `settings/alerts` (D-L36) with mute and unmute per chapter;
+  a muted chapter's alerts are still kept, only hidden from Today.
+- **What raises alerts** (`ledger/LedgerTracking`, only for player factions; AI factions keep no alerts): war declared
+  on you (Critical) or by you (Info); peace (Info); treaty signed (Info); a treaty broken against you (Critical); a
+  faction met (Info); capital lost (Critical); outpost lost (Critical) or won (Info); bankruptcy (Critical); a
+  religious incident in your settlement (Info). All Colony Nations' own events (`api/event/*`).
+- **Chronicle** (pure `ledger/track/Chronicle`, world-wide, saved as `#chronicle` and `#months`): one entry per war,
+  peace, treaty signed or broken, first contact with a player faction, government change, new leader, capital lost,
+  settlement founded, outpost captured, bankruptcy, state religion change and religious incident; each entry keeps the
+  realm day, chapter, message, the factions it names and a link. Retention D-L9: entries newer than
+  `chronicleDays` (config, default 120, 10 to 3,650) stay in full; older ones fold into one count per chapter and
+  30-day month, once per realm day. At most 4,000 full entries.
+- **Who sees what** (D-L37): an entry shows only when the reader's faction knows every faction it names
+  (`FactionDirectory.insight` at least `Diplomacy.HEARD`, the discovery rule of design 11), so the Chronicle does not
+  reveal unmet factions. Month summaries are counts only and show to everyone.
+- **Pages**: Chronicle cover `chronicle/cover` (entity = a chapter filter): filter links, entries newest first with
+  day headers (150 at most), then month summaries. Today gains the alert lines and the 5 latest visible entries.
+- **Not built yet** (Phase 4 later parts): toasts for Critical alerts, the decision queue (D-L8, D-L10), HUD trackers
+  (D-L5), "Where you left off", "Since you last looked", unread dots, chapter cover status lines.
+- **Tests**: `TrackTest` (4: expiry, refresh and cap, grouping and dismiss, Chronicle compression and order);
+  GameTest `LedgerTrackingGameTests.ledgerAlertsExpireSurviveReloadAndFreeze`: an alert expires at its tick and not one
+  before; a save and load at 400 of 1,000 ticks leaves 600 and it expires at 1,000; a 250 ms stall inside one tick
+  moves the clock by 0; a war declared on a player faction writes the Chronicle entry and a Critical alert linking to
+  the War chapter, shows on Today and the Chronicle, is hidden from a stranger, and Dismiss clears it.
