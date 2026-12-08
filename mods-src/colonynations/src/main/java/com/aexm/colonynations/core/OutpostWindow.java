@@ -109,7 +109,8 @@ public final class OutpostWindow
                     : Component.translatable("colonynations.outpost.supply.state_connected", s.connectivity < 0 ? "-" : fmt2(s.connectivity))),
                 r.cutOff ? NationsViewPayload.WARN : NationsViewPayload.PLAIN));
             final double perDay = r.cutOff || parent == null ? 0
-                : svc.content().outpostRules().supply.sendCap * Math.max(0, Math.min(100, s.connectivity < 0 ? 100 : s.connectivity)) / 100.0;
+                : svc.content().outpostForm(self.government).sendCap(svc.content().outpostRules().supply)
+                    * Math.max(0, Math.min(100, s.connectivity < 0 ? 100 : s.connectivity)) / 100.0;
             right.add(Row.line(Component.translatable("colonynations.outpost.window.food", fmt2(perDay))));
         }
         else
@@ -131,6 +132,8 @@ public final class OutpostWindow
                 right.add(Row.line(Component.translatable("colonynations.outpost.window.influence", fmt1(reach), fmt1(reach * 2))));
             }
         }
+        // Phase 5b (design 12.1, 13): the codex of the faction's outpost form.
+        GovernmentService.formRows(svc.content(), self.government, left);
         return new NationsViewPayload(colony.getID(), Component.translatable("colonynations.outpost.window.left_title"), left,
             Component.translatable("colonynations.outpost.window.right_title", s.name), right, status);
     }

@@ -10,7 +10,7 @@ Factions specs resumed (updated after PR #30 merged and the Factions 02 Phase 5 
 | Colony Trade | not on `main` | PR #8 build (trading tested OK) | #8 | Scott reviews and merges #8 | none (chat request) |
 | Colony Minds | 0.0.1-design | 0.0.1-design, built before a later fix (see below) | none | Phase 1 MVP: safer citizens | `mods-src/colonyminds/docs/08-roadmap.md` |
 | Colony Relations | 0.6.0-faith (faith factor, clergy at weddings and funerals, with Religion 5a, PR #89; before it 0.5.0-unfree, PR #43) | 0.6.0-faith since 2026-12-07 (with Colony Nations 0.76.0) | none | Phase 5: content and balance | `docs/specs/MineColonies_Relationship_System_Subagent_Prompt.md` |
-| Colony Nations | 0.75.0-capitals4d (merge 1fb3206, Capitals PR #92; Outposts Phase 3c part 2, 0.74.0-outposts3c2, PR #91, merge 6316c5a; Emerald Economy Phase 1b, 0.73.0-economy1b, PR #90, merge 3a8f15e; Religion Phase 5a, 0.72.0-religion5a, PR #89, merge fd88312; Capitals Phase 4 part 2, 0.71.0-capitals4b, PR #87, merge 5773094; Outposts Phase 3c part 1, 0.70.0-outposts3c1, PR #88, merge ac7874c; Religion Phase 4b, 0.68.0-religion4b, PR #85, merge 81c7f72; Outposts Phase 3b, 0.67.0-outposts3b, PR #86, merge 386e31e; Capitals Phase 4 part 1, 0.65.0-capitals4a, PR #84, merge 9adf627; Outposts Phase 3a, 0.64.0-outposts3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.76.0-religion5b since 2026-12-07 18:21 UTC (main run 47888048147), not played yet | Spec 05 Outposts Phase 4 parts 1 and 2 (0.79.0-outposts4, PR #95, open, CI pending (GitHub Actions was blocked by a billing problem from 2026-12-07 ~17:35 UTC until the repository went public at ~18:03 UTC) | Spec 05 Phase 5a, then 5b in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
+| Colony Nations | 0.75.0-capitals4d (merge 1fb3206, Capitals PR #92; Outposts Phase 3c part 2, 0.74.0-outposts3c2, PR #91, merge 6316c5a; Emerald Economy Phase 1b, 0.73.0-economy1b, PR #90, merge 3a8f15e; Religion Phase 5a, 0.72.0-religion5a, PR #89, merge fd88312; Capitals Phase 4 part 2, 0.71.0-capitals4b, PR #87, merge 5773094; Outposts Phase 3c part 1, 0.70.0-outposts3c1, PR #88, merge ac7874c; Religion Phase 4b, 0.68.0-religion4b, PR #85, merge 81c7f72; Outposts Phase 3b, 0.67.0-outposts3b, PR #86, merge 386e31e; Capitals Phase 4 part 1, 0.65.0-capitals4a, PR #84, merge 9adf627; Outposts Phase 3a, 0.64.0-outposts3a, PR #81, merge d98a5c2; Religion Phase 4a, 0.63.0-religion4a, PR #83, merge 636268b; Capitals Phase 3, 0.62.0-capitals3, PR #82, merge 6ce7f9d; Religion Phase 3, 0.61.0-religion3, PR #78, merge d8a0a9f; Capitals Phase 2 part 2, 0.60.0-capitals2b, PR #77, merge 3feaff5; Outposts Phase 2b part 3b, 0.59.0-outposts2b4, PR #80, merge 8368bfa; Outposts Phase 2b part 3a, PR #79, merge bfd3001; Outposts Phase 2b part 2, PR #75, merge d117b50; Outposts Phase 2b part 1, PR #71, merge 44bd3c7; Emerald Economy Phase 1a, PR #65; Outposts Phase 2a, PR #67, merge 5b2dbc1; Outposts Phase 1b part 1, PR #61, merge 77e67d2; Outposts Phase 1b part 2, PR #62, merge 9d88cee; Outposts Phase 1a, PR #60, merge 0993bcc; BoP Phase 4 soak plus D-P40 runaway-leader rule, PR #58; spec 04 complete; Outposts Phase 0 docs, PR #59) | 0.76.0-religion5b since 2026-12-07 18:21 UTC (main run 47888048147), not played yet | Spec 05 Outposts Phase 5b part 1 (0.92.0-outposts5b1, PR #111) | Spec 05 Phase 5b parts 2 and 3 in this thread; 06 and 07 run in their own threads, from their Phase 0 plans | `docs/specs/factions/05_...` to `08_...` + `notes/factions-plans/` (cloud project) |
 | Colony Freight | 0.6.0-phase6 | 0.6.0-phase6, same gameplay code as `main` | #18 | Scott reviews #18; then split the Dispatcher pass across ticks | `docs/specs/MineColonies_Logistics_Redesign_Subagent_Prompt.md` (all phases done) |
 
 In-game results Scott has reported: Colony Trade's trading works, and the Nations bookmark works. The builds now
@@ -435,23 +435,36 @@ check every addon still needs.
   site search founds on a tick of its own; in run 47940814590 the worst search tick was 0.215 ms and the founding tick
   1.095 ms). `OutpostFatesRealTest` (6), GameTests `OutpostFateGameTests` (2, both passed in CI). D-O97 to D-O100, R-O61
   to R-O65; R-O59 resolved.
-- Open: Outposts Phase 5a part 3 (0.89.0-outposts5a3, provisional, since Economy PR #106 claims 0.88.0; built on branch
-  `claude/project-thread-y3grm8` as commit 382bdd7, PR pending, CI pending): the player's charter and abandon buttons
+- Merged: Outposts Phase 5a part 3 (0.89.0-outposts5a3, PR #108, merge 08b8952, CI green, 50 of 50 GameTests, run
+  47945802553; 0.88.0 went to Economy PR #106, merge bf528e3): the player's charter and abandon buttons
   and the charter of a real outpost (outposts design 9.7). On the Government page's Outposts list and in the Outpost
   window ("Charter or abandon"), the Sovereign or a Lord sees "Charter" (100 emerald items from the inventory, after 10
   days held and while not cut off) or the reason it is not possible, and "Abandon", which asks first and needs
   "Confirm" within 30 seconds. A chartered real outpost gets back every `PLACE_HUTS` the cap took and "move in" on; its
   colony stays owned by the faction's FakePlayer (D-O101, flagged for Scott). `OutpostFatesRealTest` +3 (9), pure
   suite 803 of 803; GameTest `OutpostFateGameTests#charterLiftsTheOutpostCap` (new) and the abandonment GameTest now
-  presses the buttons (not run yet). R-O66 to R-O68. To check in game (outposts design 18.1, items 11 and 12): press
+  presses the buttons (both passed in CI). R-O66 to R-O68. To check in game (outposts design 18.1, items 11 and 12): press
   "Charter" on an outpost held 10 days while carrying 100 emeralds, then place a 4th hut there; press "Abandon", then
   "Confirm", on an outpost and see its people arrive home and its chests stay.
+- Open: Outposts Phase 5b part 1 (0.92.0-outposts5b1,after Economy PR #109, 0.90.0, merge 0be1207, and Capitals PR #110, 0.91.0, merge 7f988b0; built on branch `claude/project-thread-y3grm8`, restarted
+  from main 08b8952, PR #111): government outpost forms, their game effects, `allowsOutposts` and the codex
+  (outposts design 12.1). Phase 5b is now three parts (D-O102). One form per government in `outpost_forms/` (13
+  files): nine documented forms, each citing `basis-outposts` labels with a fit (supported, partial, corrected or
+  departure), and a generic game form, `available: false`, for the four governments with none; every form allows
+  outposts (D-O22). Game effects (game balance, D-O103): the convent castle's guards count 1.5 times and its outposts
+  may hold a temple; the tambo is sent 4 days of food; the sekisho (2.0) and the palanka (1.5) weigh the road link more
+  in the AI's site score; the longphort and the port of call prefer sites by water, and the port of call may hold a
+  market; the longphort stages a war from 45 chunks. A datapack form with `allowsOutposts: false` stops founding and
+  capture. Codex rows (form, fit, sources, note, game effects) on the Government page's Outposts page and in the
+  Outpost window (D-O104). `FormsTest` (9), pure suite 818 of 818 after merging main 13975fe and 821 of 821 after merging main 0be1207 (Economy PR #109) and 827 of 827 after merging main 7f988b0 (Capitals PR #110); no new GameTest. R-O69, R-O70. To check in game
+  (outposts design 18.1, item 13): the codex rows; a temple in a Military Order outpost; a market in a Merchant
+  Republic outpost.
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): no thread reserves version numbers any more;
   each PR takes the next free minor on `main` when it merges `main` before its final CI.
 - Next in this thread ("Build faction government modules", branch `claude/project-thread-y3grm8`): spec 05 Outposts
-  Phase 5b (forms with `allowsOutposts`, wall styles per government, codex, soak including R-O58), once part 3's PR
-  is merged. Phase 0 plans for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not
-  in the repo).
+  Phase 5b part 2 (government-keyed wall styles for sunreach and jadecourt, the optional compact hub style) and part 3
+  (soak including R-O58, risk register update, spec 05 completion report), once part 1's PR is merged. Phase 0 plans
+  for 05 to 08 are in the cloud project's shared notes folder (`notes/factions-plans/`; not in the repo).
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread
   "Build Emerald Economy faction module" (branch `claude/project-thread-o6p7lf`, package
   `com.aexm.colonynations.economy`); spec 07 (Religion) in "Build Religion faction module" (branch
@@ -870,8 +883,16 @@ check every addon still needs.
   soak of 10 AI factions on three seeds. No AI war took a capital (highest war score at a peace 34.5, the goal needs
   60); 13 captures forced on day 120 cost -25.4 Legitimacy and -16.9 Stability on average, half gone in about 14 days;
   core upkeep is 29% and construction fees 59% of AI income while the buildings go up, with no arrears; each
-  government's core buildings at day 200 are in design 15.20. Next: part 2 (Java port of the generator, runtime
-  generation on a worker thread, cache, fallback).
+  government's core buildings at day 200 are in design 15.20. Merged as PR #107 (13975fe).
+- Capital Settlements (spec 08) Phase 7 part 2, the generator in Java and capital packs at runtime (0.91.0-capitals7;
+  capitals design 15.21 to 15.23, D-C75 to D-C80, R-C70 to R-C73, R-C30 resolved): `capital/gen/` ports the seven steps
+  and gives all 930 shipped blueprints byte for byte (`CapitalGeneratorTest`); `core/CapitalGenService` generates "Colony
+  Nations Capitals: <pack>" for a player capital's style pack without a shipped theme on a background thread, writes it
+  to the instance's `blueprints/colonynations_capitals_<name>_<hash>/` with an index, registers it with Structurize from
+  that thread, falls back per building and form to Minecolonies Original with one log line. Config
+  `capitals.gen.runtime`, `capitals.gen.maxAttempts`; `/colonynations capital gen [<pack>]`; GameTests
+  `CapitalGenGameTests` ("Caledonia"). Spec 08's roadmap is complete; Scott's in-game check lists (15.8, 15.16, 15.18,
+  15.23) and Q-C8 stay open.
 - Open for Scott, Factions 02 (`docs/factions/risks-and-questions.md`, defaults in place): Q-F1 panel key comma, Q-F2 the
   Sovereign cannot leave while others are members, Q-F3 who may conduct diplomacy for a player faction, Q-F4 invites
   last 7 days, Q-F5 leaving costs 5 Stability, Q-F13 player factions build no roads yet, Q-F14 cut-off costs Stability

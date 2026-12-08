@@ -1,0 +1,13 @@
+{
+  "form": "frontier_fort",
+  "fit": "supported",
+  "basis": [
+    "basis-outposts O23",
+    "basis-outposts O24",
+    "basis-outposts O25"
+  ],
+  "buildings": [],
+  "bonus": {},
+  "allowsOutposts": true,
+  "available": true
+}

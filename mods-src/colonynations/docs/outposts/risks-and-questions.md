@@ -97,6 +97,9 @@ chosen is said to be ours. Numbers are game balance unless marked as the spec's.
   tool of forward expansion). Clan Chiefdom, Holy Lordship, Ecclesiastical Principality and Mining Free Town have no
   documented form (Historical Basis section 18): their outposts are a generic game form, labeled, with no special
   building. A datapack can set `allowsOutposts: false`; a capture by such a government only occupies. Design 9.1, 12.1.
+  2026-12-08, Phase 5b part 1: built as the forms in `outpost_forms/` (D-O103, D-O104); every shipped form has
+  `allowsOutposts: true`. A form with `false` refuses founding (`Outposts.Failure.FORM`), makes the AI site search skip
+  the faction (`AiSites.Skip.FORM`) and makes a capture only occupy (`Fates.formAllows`). Design 9.1, 12.1.
 - **D-O23 Shogunate walled outposts.** The shogunate banned new castles and limited daimyo to one (O17); its documented
   form is a sekisho, a pair of wooden gates on a highway (O15). A walled outpost is a departure for this model. Ours: kept,
   labeled as a departure in the data and codex. Question for Scott: limit Shogunate outposts (for example to the palisade
@@ -376,6 +379,8 @@ against its 2184 us limit and passed on the one rerun at 661 us).
 - **D-O91 Which governments may take an outpost.** Every government may hold outposts until Phase 5b's forms give a
   datapack `allowsOutposts: false` (D-O22), so "if the captor's government allows outposts" is, for now, the module and
   the new config switch `outposts.capture` (default true). Design 9.1, 9.5.
+  2026-12-08, Phase 5b part 1: `Fates.mayTake` now also asks the captor's form (`Fates.formAllows`, D-O22); every
+  shipped form allows outposts, so only a datapack form with `allowsOutposts: false` changes the result. Design 9.1.
 - **D-O92 The captor's parent.** A taken outpost's parent is the captor's nearest standing non-outpost settlement by
   straight distance (as `Outposts.refresh` already does at dawn); design 9.1's "within 30 cost chunks, else cut off" is
   left to section 8: the faction network cuts off an outpost it cannot reach. Design 9.5.
@@ -431,6 +436,29 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   `CreateColonyMessage` founds a colony only for a player who owns none, tag v1.21.1-1.1.1420,
   `CreateColonyMessage.java:157`), so handing the colony to the Sovereign would give them two owned colonies. A
   default, flagged for Scott (R-O67). Design 9.7.
+
+## Phase 5b part 1 readings and defaults (ours, flagged)
+
+- **D-O102 Phase 5b split.** Phase 5b is now three parts: part 1 is the government outpost forms (`outpost_forms/`),
+  their game effects, `allowsOutposts`, the form huts on two governments' `outpost_buildings` lists, and the codex
+  rows; part 2 is the government-keyed wall styles for sunreach and jadecourt (blueprints through
+  `tools/blueprints/gen_walls.py`: polis limestone O25, sultanate palanka O26, shogunate wooden barrier O15; perhaps
+  holy_lordship O29 and sapa_empire O6) and the optional compact hub style; part 3 is the soak (outposts founded,
+  captured, abandoned, chartered; threat change; tick cost; R-O58), the risk register update and the spec 05
+  completion report. Roadmap.
+- **D-O103 The forms' game effects as built.** All are game balance, not history: convent castle garrison x 1.5 in
+  the defense rating; tambo `sendCap` 4; longphort coastal and staging distance x 1.5; port of call coastal; sekisho
+  road link x 2.0 and palanka x 1.5 in the AI's site score; the other forms none. Of design 12.1's proposals these are
+  not built: the Sapa outpost-parent link as a road in the network, trade income for the Merchant Republic, and the
+  Shogunate's "seclusion bonus" (a game link, not a documented one, design 12.3). Jarldom "staging also for raids" is
+  built as the longer staging distance, since raids are already engagements. The Military Order's chapel is the
+  Religion module's temple hut (`cn_temple`) and the Merchant Republic's trade is the Economy module's Market hut
+  (`cn_market`), each on its government's outpost building list; they count toward the 3 huts. Design 7.8, 8.4,
+  10.3, 11.3, 12.1.
+- **D-O104 Fit values and the codex.** Five fit values: supported, partial, corrected, departure and none. The
+  Shogunate's form is "departure" (Historical Basis section 18: "supported as a checkpoint; a walled outpost is a
+  departure"); D-O23 is still open for Scott. The codex shows the form, fit, sources, note and game effects on the
+  Government page and in the Outpost window, and every effect line starts "Game effect:". Design 12.1, 13.
 
 ## Risks
 
@@ -633,7 +661,8 @@ against its 2184 us limit and passed on the one rerun at 661 us).
   explains it, but the founding tick was not measured on its own. Design 11.6.
 
 - **R-O58 Outposts as the first siege target.** `Wars.siegeTarget` picks the defender's weakest free settlement, which
-  is usually an outpost, so AI wars may now trade outposts often. Unmeasured until the Phase 5b soak. Design 9.5.
+  is usually an outpost, so AI wars may now trade outposts often. Unmeasured until the Phase 5b soak (part 3,
+  D-O102). Design 9.5.
 - **R-O59 Part 1 runs on a server only through the CI build.** The dawn run (`OutpostService.fateDay`), the cession
   listener and the events are not exercised by a GameTest in part 1 (the GameTests of design 9 need real colonies,
   part 2); the pure rules are unit-tested (`OutpostFatesTest`). Design 9.5.
@@ -672,6 +701,15 @@ against its 2184 us limit and passed on the one rerun at 661 us).
 - **R-O68 A pending "Abandon" is forgotten at a restart.** The waits for "Confirm" are held in memory per player
   (`GovernmentService.pendingAbandon`), with no save data, so a server restart forgets a pending "Abandon" and the
   player presses it again. Design 9.7.
+- **R-O69 "By water" is a game simplification.** For a coastal form (longphort, port of call) "by water" is any sampled
+  river, lake or ocean chunk within 3 chunks of the site (the terrain rules of the territory module), not the sea alone.
+  The quotes read say longphorts were bases where warships were protected (O7, O8) and that Modon was a port on the
+  routes to the East (O10); they do not say how far from water a post may stand, so "within 3 chunks" is a game
+  number. Design 11.3.
+- **R-O70 Codex rows and form huts unseen in game.** The codex rows and the form huts (a temple in a Military Order
+  outpost, a market in a Merchant Republic outpost) are unseen in game; an in-game check for Scott (design 18.1, check
+  13). The AI plans a temple in an outpost only where `Temples.plannable` allows it, and no AI building profile plans a
+  market, so AI Merchant Republic outposts never build one (only players' do). Design 12.1, 13.
 
 ## `UNVERIFIED` items
 

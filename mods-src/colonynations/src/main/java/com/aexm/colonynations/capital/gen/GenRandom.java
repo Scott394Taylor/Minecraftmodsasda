@@ -68,4 +68,59 @@ public final class GenRandom
     {
         return (nextLong() >>> 11) * 0x1.0p-53;
     }
+
+    /** {@code rng.py pick}: one of the items, uniformly (one draw). */
+    public <T> T pick(final java.util.List<T> items)
+    {
+        return items.get(nextInt(items.size()));
+    }
+
+    /**
+     * {@code rng.py weighted}: an item with probability weight / total (weights &gt; 0), one {@link #nextDouble()}. The
+     * total is summed as Python 3.12+'s {@code sum()} sums floats (Neumaier's compensated sum), so the same draw picks
+     * the same item.
+     */
+    public <T> T weighted(final java.util.List<T> items, final double[] weights)
+    {
+        double r = nextDouble() * pythonSum(weights);
+        for (int i = 0; i < items.size(); i++)
+        {
+            r -= weights[i];
+            if (r < 0)
+            {
+                return items.get(i);
+            }
+        }
+        return items.get(items.size() - 1);
+    }
+
+    /** CPython 3.12+ {@code sum()} of a list of floats (bltinmodule.c: start 0, then Neumaier's compensation). */
+    static double pythonSum(final double[] xs)
+    {
+        if (xs.length == 0)
+        {
+            return 0.0;
+        }
+        double total = 0.0 + xs[0];
+        double c = 0.0;
+        for (int i = 1; i < xs.length; i++)
+        {
+            final double x = xs[i];
+            final double t = total + x;
+            if (Math.abs(total) >= Math.abs(x))
+            {
+                c += (total - t) + x;
+            }
+            else
+            {
+                c += (x - t) + total;
+            }
+            total = t;
+        }
+        if (c != 0.0 && Double.isFinite(c))
+        {
+            total += c;
+        }
+        return total;
+    }
 }

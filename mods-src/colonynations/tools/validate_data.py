@@ -31,6 +31,7 @@ FOLDERS = {
     "outpost_rules": "outpost_rules", "outpost_buildings": "outpost_buildings",
     "traditions": "tradition",
     "wall_styles": "wall_style",
+    "outpost_forms": "outpost_forms",
     "customs": "custom",
     "core_buildings": "core_building", "core_unlocks": "core_unlocks",
     "exchange_modes": "exchange_mode", "valuations": "valuation", "price_rules": "price_rules",
@@ -225,9 +226,14 @@ def power_checks(data, lang, need):
 # docs/outposts/ground-truth.md section 8.4). tavern and gatehouse are known but never allowed (design 5.4).
 OUTPOST_HUTS = {"guardtower", "barracks", "warehouse", "cook", "miner", "simplequarry", "mediumquarry", "largequarry",
                 "lumberjack", "fisherman", "builder"}
+# Colony Nations' own huts a government's form may add (Phase 5b, design 12.1): the temple (religion/Temples.TYPE) and the
+# market (economy/market/MarketHut.TYPE).
+OUTPOST_FORM_HUTS = {"cn_temple", "cn_market"}
+OUTPOST_FITS = ["supported", "partial", "corrected", "departure", "none"]
+OUTPOST_BONUS_KEYS = ["garrison", "sendCap", "link", "coastal", "staging"]
 OUTPOST_NEVER = {"tavern", "gatehouse", "townhall", "barrackstower", "postbox", "stash"}
 OUTPOST_FAILURES = ["disabled", "ended", "no_capital", "player_faction", "no_parent", "too_far", "too_close", "foreign_territory",
-                    "limit", "claimed", "parent_real", "settlers", "materials", "funds"]
+                    "limit", "claimed", "parent_real", "settlers", "materials", "funds", "form"]
 
 
 def wall_style_checks(mod_dir, data, lang, need):
@@ -264,6 +270,51 @@ def wall_style_checks(mod_dir, data, lang, need):
             need(f"\n- {label} " in section, f"wall_styles {sid}: basis-outposts lists no source {label}")
 
 
+def outpost_form_checks(mod_dir, data, lang, need):
+    """Outposts Phase 5b (design 12.1, 14): every government has an outpost form; a form that is available cites
+    Historical Basis section 18 (basis-outposts O<n> listed there; spec 00 Rule 1) and one that is not cites nothing, has
+    the generic form and no bonus or building; every form has a name, a fit name and a note; a form's buildings are on its
+    government's outpost_buildings list; a named wall style exists."""
+    basis_path = os.path.join(mod_dir, "docs", "government", "historical-basis.md")
+    basis = open(basis_path, encoding="utf-8").read() if os.path.exists(basis_path) else ""
+    mark = '<a id="basis-outposts"></a>'
+    section = basis.split(mark, 1)[1].split('<a id="basis-', 1)[0] if mark in basis else ""
+    forms = data.get("outpost_forms", {})
+    for gov in data["governments"]:
+        need(gov in forms, f"government {gov}: no outpost_forms file (design 12.1: 13 rows)")
+    for gid, f in forms.items():
+        need(gid in data["governments"], f"outpost_forms {gid}: not a government id")
+        need(f["fit"] in OUTPOST_FITS, f"outpost_forms {gid}: unknown fit {f['fit']}")
+        need(f"colonynations.outpost.form.{f['form']}" in lang, f"outpost_forms {gid}: form {f['form']} has no lang name")
+        need(f"colonynations.outpost.fit.{f['fit']}" in lang, f"outpost_forms {gid}: fit {f['fit']} has no lang name")
+        need(f"colonynations.outpost.form.{gid}.note" in lang, f"outpost_forms {gid}: no note (what the sources document)")
+        if f["available"]:
+            need(f["basis"], f"outpost_forms {gid}: available and cites nothing (Historical Basis section 18)")
+            need(f["fit"] != "none", f"outpost_forms {gid}: available with fit none")
+            for one in f["basis"]:
+                label = one.split(" ")[1]
+                need(f"\n- {label} " in section, f"outpost_forms {gid}: basis-outposts lists no source {label}")
+                need(re.search(rf"\b{label}\b", lang.get(f"colonynations.outpost.form.{gid}.note", "")) is not None,
+                     f"outpost_forms {gid}: the note does not name its source {label}")
+        else:
+            need(not f["basis"] and f["form"] == "generic" and not f.get("bonus") and not f.get("buildings"),
+                 f"outpost_forms {gid}: a form that is not available is the generic game form with no basis, bonus or building")
+        for k in f.get("bonus", {}):
+            need(k in OUTPOST_BONUS_KEYS, f"outpost_forms {gid}: unknown bonus {k}")
+            need(f"colonynations.outpost.form.effect.{k}" in lang, f"outpost_forms {gid}: bonus {k} has no effect text")
+        listed = {e["building"] for e in data["outpost_buildings"].get(gid, {"allowed": []})["allowed"]}
+        for b in f.get("buildings", []):
+            need(b in OUTPOST_FORM_HUTS, f"outpost_forms {gid}: {b} is not a form hut")
+            need(b in listed, f"outpost_forms {gid}: {b} is not on outpost_buildings/{gid}.json")
+            need(f"colonynations.outpost.form.effect.building.{b}" in lang, f"outpost_forms {gid}: {b} has no effect text")
+        if f.get("wallStyle"):
+            need(f["wallStyle"] in data["wall_styles"], f"outpost_forms {gid}: unknown wall style {f['wallStyle']}")
+    for gid, g in data["outpost_buildings"].items():
+        extra = {e["building"] for e in g["allowed"]} & OUTPOST_FORM_HUTS
+        need(not extra or extra <= set(forms.get(gid, {}).get("buildings", [])),
+             f"outpost_buildings {gid}: {sorted(extra)} only through the government's outpost form")
+
+
 def outpost_checks(data, lang, need):
     """Outposts (spec 05; docs/outposts/design.md section 14)."""
     need("default" in data["outpost_rules"], "outpost_rules: no default.json")
@@ -278,7 +329,8 @@ def outpost_checks(data, lang, need):
         for e in g["allowed"]:
             b = e["building"]
             need(b not in OUTPOST_NEVER, f"outpost_buildings {gid}: {b} may not be on an outpost's list (design 5.1, 5.4)")
-            need(b in OUTPOST_HUTS, f"outpost_buildings {gid}: {b} is not a MineColonies id from ground-truth section 8.4")
+            need(b in OUTPOST_HUTS or (gid != "default" and b in OUTPOST_FORM_HUTS),
+                 f"outpost_buildings {gid}: {b} is not a MineColonies id from ground-truth section 8.4 or a form's own hut")
             need(b not in seen, f"outpost_buildings {gid}: {b} listed twice")
             seen.add(b)
     for f in OUTPOST_FAILURES:
@@ -932,6 +984,7 @@ def main(mod_dir):
     strategy_checks(mod_dir, data, lang, need)
     outpost_checks(data, lang, need)
     wall_style_checks(mod_dir, data, lang, need)
+    outpost_form_checks(mod_dir, data, lang, need)
     economy_checks(mod_dir, data, lang, need)
     religion_checks(mod_dir, data, lang, need)
     capital_checks(mod_dir, data, lang, need)

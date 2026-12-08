@@ -113,16 +113,29 @@ public final class Fates
     // ------------------------------------------------------------------------------------------------ 9.1 capture
 
     /**
-     * "If the captor's government allows outposts" (9.1): every government may hold outposts until the forms of Phase 5b
-     * give a datapack {@code allowsOutposts: false} (D-O22), so this is the module and the {@code capture} switch, a
-     * standing captor and a standing outpost; a real colony only while {@code realColonies} is on and never while it is
+     * Phase 5b (design 9.1, 12.1, D-O22): whether the captor's government form allows outposts ({@code allowsOutposts});
+     * a capture by one that does not only occupies. {@code OutpostService.applySettings} sets it from the content each
+     * tick; pure tests and soaks keep "every government" unless they set it. Reset by {@code NationsService.clear}.
+     */
+    public static volatile java.util.function.Predicate<Nation> formAllows = n -> true;
+
+    /** The predicate for {@code content}: the captor's form ({@code Content.outpostForm}) allows outposts. */
+    public static java.util.function.Predicate<Nation> formAllows(final com.aexm.colonynations.data.Content content)
+    {
+        return n -> content == null || content.outpostForm(n.government).allowsOutposts;
+    }
+
+    /**
+     * "If the captor's government allows outposts" (9.1): the captor's outpost form allows them ({@link #formAllows},
+     * Phase 5b; every shipped form does, D-O22), the module and the {@code capture} switch are on, a standing captor and a
+     * standing outpost; a real colony only while {@code realColonies} is on and never while it is
      * being pasted; a player's faction only a real one (it holds no simulated settlements); an AI a player's outpost only
      * with {@code aiTakesPlayers} (D-O97).
      */
     public static boolean mayTake(final Settlement outpost, final Nation captor)
     {
         if (!Outposts.settings.enabled() || !settings.capture() || captor == null || captor.ended() || !Outposts.isOutpost(outpost)
-            || outpost.state == SettlementState.RUIN || outpost.state == SettlementState.MATERIALIZING)
+            || outpost.state == SettlementState.RUIN || outpost.state == SettlementState.MATERIALIZING || !formAllows.test(captor))
         {
             return false;
         }

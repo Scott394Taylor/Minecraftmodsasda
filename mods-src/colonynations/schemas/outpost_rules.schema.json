@@ -115,6 +115,7 @@
         "chance": {"type": "number", "minimum": 0},
         "chanceMax": {"type": "number", "minimum": 0},
         "fundsFactor": {"type": "number", "minimum": 0},
+        "inlandFactor": {"type": "number", "minimum": 0, "maximum": 1},
         "resources": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "enum": ["food", "wood", "stone", "ore"]}}},
         "firstHut": {"type": "object", "additionalProperties": {"type": "string"}}
       }

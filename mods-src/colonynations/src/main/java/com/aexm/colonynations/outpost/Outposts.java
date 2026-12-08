@@ -325,7 +325,9 @@ public final class Outposts
         MATERIALS,
         /** The charter: the founder carries no Town Hall hut item (design 3.4: "the Town Hall hut item"). */
         HUB_ITEM,
-        FUNDS;
+        FUNDS,
+        /** Phase 5b (design 12.1, D-O22): the government's outpost form sets {@code allowsOutposts} false. */
+        FORM;
 
         public String id()
         {
@@ -474,6 +476,10 @@ public final class Outposts
         if (n.ended())
         {
             f.add(Failure.ENDED);
+        }
+        if (!content.outpostForm(n.government).allowsOutposts)
+        {
+            f.add(Failure.FORM);
         }
         final Settlement capital = state.settlement(n.capital);
         if (capital == null || capital.state == SettlementState.RUIN || !n.id.equals(capital.nation))

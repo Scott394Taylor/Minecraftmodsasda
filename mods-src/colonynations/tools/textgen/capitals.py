@@ -147,6 +147,22 @@ LANG = {
     "colonynations.command.capital.preview_loading": "Loading %1$s from %2$s...",
     "colonynations.command.capital.preview_missing": "The blueprint %2$s could not be read from %1$s.",
     "colonynations.command.capital.preview_pasted": "Pasting %1$s from %2$s at %3$s (%4$s blocks).",
+    # Phase 7 part 2 (design 15.22): capital packs generated at runtime
+    "colonynations.command.capital.gen_queued": "Generating the capital pack \"%1$s\" from style pack %2$s on a background thread; the log says when it is done (/colonynations capital gen shows it).",
+    "colonynations.command.capital.gen_refused.empty": "Name a style pack, in quotes if it has spaces.",
+    "colonynations.command.capital.gen_refused.shipped": "%1$s has a shipped capital theme, so nothing is generated for it.",
+    "colonynations.command.capital.gen_refused.ours": "%1$s is a Colony Nations pack, not a style pack.",
+    "colonynations.command.capital.gen_refused.off": "Runtime capital packs are turned off (capitals.gen.runtime in the server config).",
+    "colonynations.command.capital.gen_unknown": "No structure pack named %1$s is installed.",
+    "colonynations.command.capital.gen_head": "Capital packs: %1$s generated this session; background thread %2$s s in all; longest server tick %3$s ms. Capitals' style packs that get one: %4$s.",
+    "colonynations.command.capital.gen_none": "No capital pack was asked for in this session.",
+    "colonynations.command.capital.gen_row": "%1$s: %2$s, %3$s blueprints, %4$s fallbacks, %5$s s %6$s",
+    "colonynations.command.capital.gen_state.queued": "waiting",
+    "colonynations.command.capital.gen_state.running": "being generated",
+    "colonynations.command.capital.gen_state.generated": "generated",
+    "colonynations.command.capital.gen_state.reused": "up to date",
+    "colonynations.command.capital.gen_state.skipped": "not generated",
+    "colonynations.command.capital.gen_state.failed": "failed",
 }
 
 # Phase 4 (design 6.1): the huts' generic names and jobs. MineColonies builds these keys from the registry names:

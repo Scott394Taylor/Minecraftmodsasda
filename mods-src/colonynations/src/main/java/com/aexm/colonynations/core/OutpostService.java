@@ -85,6 +85,9 @@ public final class OutpostService
     }
 
     /** Each tick: the config's settings for the pure rules (Economy, BuildPlanner, the checks). */
+    /** The content the form predicate was made from (Phase 5b). */
+    private static com.aexm.colonynations.data.Content formsFor;
+
     static void applySettings(final NationsService svc)
     {
         Outposts.settings = NationsConfig.outpostSettings();
@@ -99,6 +102,12 @@ public final class OutpostService
             fateListener = com.aexm.colonynations.outpost.Fates.listener(svc::content);
             com.aexm.colonynations.war.Cession.LISTENERS.add(fateListener);
             fateListenerFor = svc;
+        }
+        // Phase 5b (design 9.1, 12.1): a captor whose government form does not allow outposts only occupies.
+        if (formsFor != svc.content())
+        {
+            formsFor = svc.content();
+            com.aexm.colonynations.outpost.Fates.formAllows = com.aexm.colonynations.outpost.Fates.formAllows(formsFor);
         }
         postFates(svc);
         // Phase 3b (design 10.2): territory owners for the outposts' pressure, while the territory module runs.
@@ -129,6 +138,8 @@ public final class OutpostService
         com.aexm.colonynations.outpost.Fates.drain();
         com.aexm.colonynations.outpost.Fates.drainFactions();
         com.aexm.colonynations.outpost.Fates.settings = com.aexm.colonynations.outpost.Fates.Settings.defaults();
+        com.aexm.colonynations.outpost.Fates.formAllows = n -> true;
+        formsFor = null;
     }
 
     /** Posts the fate changes (capture, cession, surrender, abandonment, charter) since the last tick: events, log, members told. */
@@ -317,7 +328,8 @@ public final class OutpostService
             final int enemy = enemyChunks(svc, s, parent);
             final boolean cut = Supply.cutOff(rules, s.cutOff || (forced != null && forced.contains(s.id)), enemy);
             final boolean parentSimulated = parent != null && WorldSim.simulated(parent, svc.isAwake(parent.id));
-            final Supply.Day d = Supply.day(rules, s, r, parent, parentSimulated, cut, s.connectivity);
+            final Supply.Day d = Supply.day(rules, s, r, parent, parentSimulated, cut, s.connectivity,
+                svc.content().outpostForm(n.government).sendCap(rules));
             if (n.isAi())
             {
                 // Design 3.4: an AI outpost's upkeep through the logged treasury (arrears count toward bankruptcy).

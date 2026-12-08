@@ -1,0 +1,12 @@
+{
+  "form": "colonial_settlement",
+  "fit": "supported",
+  "basis": [
+    "basis-outposts O20",
+    "basis-outposts O21"
+  ],
+  "buildings": [],
+  "bonus": {},
+  "allowsOutposts": true,
+  "available": true
+}

@@ -194,6 +194,21 @@ Split into parts (D-C37, D-C44).
   buildings each government ends with are in design 15.20. No balance number changed; no version change.
 - Next: part 2, the Java port of the generator and runtime generation.
 
+### Phase 7 part 2 (built, 0.91.0-capitals7, design 15.21 to 15.23)
+
+- Part 2a: the seven generator steps in Java (`capital/gen/`), reading the archetypes, hut tables, attested blocks and
+  palettes from JSON that `gen_capitals.py` writes (D-C75); all 930 shipped blueprints come out byte for byte
+  (`CapitalGeneratorTest`, D-C76); a palette test vector shared with Python (`GenPackTest`).
+- Part 2b: `core/CapitalGenService` generates "Colony Nations Capitals: <pack>" for a player capital's style pack without
+  a shipped theme (D-C77) on a background thread, writes it to the instance's `blueprints/` with an index and reuse key
+  (D-C78), registers it with Structurize from that thread (D-C79), falls back per building and form with one log line
+  (D-C80), posts `BlueprintGeneratedEvent`; config `capitals.gen.runtime`, `capitals.gen.maxAttempts`; command
+  `capital gen [<pack>]`; GameTests `CapitalGenGameTests` (palettes read in game equal the shipped ones; "Caledonia"
+  generated, 310 blueprints load, reused, longest server tick within 1 ms x runner speed).
+- Exit met: GameTests 8 and 9 at runtime (every generated blueprint passed V1-V7 or is a logged fallback, and loads;
+  generation is deterministic and reused); an installed pack with no shipped theme generates or falls back with one log
+  line. Spec 08's roadmap is complete; Scott's review (Q-C8, check lists 15.8, 15.16, 15.18, 15.23) stays open.
+
 ## Dependencies
 
 | On | For | Phase |

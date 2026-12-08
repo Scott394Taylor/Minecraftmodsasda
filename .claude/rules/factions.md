@@ -1001,8 +1001,9 @@ paths:
   GameTested; dropped hut inventories vanish after 6,000 ticks unless picked up), R-O64 (the AI's siege choice in
   `Wars.engage` is covered by the pure test only), R-O65 (an AI faction running a former player outpost is not tested in
   game beyond the hand-over); R-O59 resolved by the two GameTests.
-- Outposts Phase 5a part 3 (0.89.0-outposts5a3, provisional: 0.88.0 is claimed by Economy PR #106; built on branch
-  `claude/project-thread-y3grm8`, commit 382bdd7 on merge 5e01593; PR pending, CI pending): the player's charter and
+- Outposts Phase 5a part 3 (0.89.0-outposts5a3; PR #108, merged (merge 08b8952), CI green, 50 of 50 GameTests (run
+  47945802553); 0.88.0 went to Economy PR #106 (merge bf528e3); branch `claude/project-thread-y3grm8`, commit 382bdd7
+  on merge 5e01593): the player's charter and
   abandon buttons and the charter of a real outpost (D-O99); as-built notes in outposts design 9.7 (tests in 18,
   in-game checks 11 and 12 in 18.1). Pure `outpost/Fates`: `charterBlock` reasons off, ruin, materializing (new), real
   (only while `Settings.realColonies` is off: pure tests and soaks; the server turns it on, so real outposts are
@@ -1033,13 +1034,53 @@ paths:
   suite 803 of 803 (sandbox 2026-12-07, on top of main 5e01593); GameTest `abandonmentReturnsCitizensAndLosesNoItems` now
   presses "Abandon" then "Confirm"; new `OutpostFateGameTests#charterLiftsTheOutpostCap` (Z 140000, "CNFateCharter":
   days and emeralds refusals, then chartered with 100 emeralds; next tick `PLACE_HUTS` back for the Officer rank,
-  "move in" on, no bookmark, owner still the faction's FakePlayer, founder still Officer, 3 people); not run yet.
+  "move in" on, no bookmark, owner still the faction's FakePlayer, founder still Officer, 3 people); both passed in CI
+  (run 47945802553).
   R-O66 (charter paid in emerald items, not Economy's player treasury), R-O67 (MineColonies' Town Hall still shows the
   FakePlayer as owner), R-O68 (pending "Abandon" kept in memory only, forgotten at a restart). In game for Scott:
   "Charter" on an outpost held 10 days with 100 emeralds, then a 4th hut; "Abandon", then "Confirm".
-- Next in this thread: Outposts Phase 5b (forms with `allowsOutposts`, wall styles per government, codex, soak
-  including R-O58) (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`,
-  not in the repo).
+- Outposts Phase 5b part 1 (0.92.0-outposts5b1,after Economy PR #109, 0.90.0, merge 0be1207, and Capitals PR #110, 0.91.0, merge 7f988b0; branch `claude/project-thread-y3grm8`, restarted from main 08b8952, commit
+  5faec1a, then merge f5feeba of main 13975fe (Capitals PR #107, tests and docs, no version bump); PR pending):
+  government outpost forms, their game effects, `allowsOutposts` and the codex; as-built notes in outposts design 12.1
+  (and 7.8, 8.4, 9.1, 10.3, 11.3, 13, 14, 18; in-game check 13 in 18.1). Phase 5b is now three parts (D-O102): part 2
+  government-keyed wall styles for sunreach and jadecourt and the optional compact hub style; part 3 the soak (R-O58),
+  risk register update and spec 05 completion report. Data `outpost_forms/<government>.json` (13 files from
+  `tools/textgen/outposts.py`: `OUTPOST_FORMS`, `outpost_form()`, `OUTPOST_FORM_FILES`, `FORM_BUILDING_ROLES`,
+  `FORM_NAMES`, `FIT_NAMES`, `FORM_NOTES`, `FORM_LANG`, `form_buildings()`; schema `outpost_forms.schema.json`: fit
+  supported/partial/corrected/departure/none, basis `^basis-outposts O[0-9]+$`, bonus keys garrison, sendCap, link,
+  coastal, staging): military_order_state convent_castle (supported, O1, O3, O4; garrison 1.5, hut cn_temple),
+  sapa_empire tambo (supported, O5, O6; sendCap 4), jarldom longphort (partial, O7, O8; coastal, staging 1.5),
+  merchant_republic port_of_call (corrected, O10, O11, O12; coastal, hut cn_market), shogunate sekisho (departure, O13
+  to O17; link 2.0), monarchy siege_castle (partial, O18, O19), pharaonic_throne colonial_settlement (supported, O20,
+  O21; wall material `UNVERIFIED` in the note), polis frontier_fort (supported, O23, O24, O25), sultanate palanka
+  (supported, O26, O27, "partial in period" in the note; link 1.5); clan_chiefdom, holy_lordship,
+  ecclesiastical_principality, mining_free_town "generic", fit none, `available: false`; every form `allowsOutposts:
+  true` (D-O22). `outpost_buildings/military_order_state.json` and `merchant_republic.json`: the default 11 huts plus
+  the form's hut (maxLevel 3; role enum gains "trade"). `outpost_rules` `sites.inlandFactor` 0.5 (clamped in `repair`,
+  which now also replaces a null `sites`). Java: `data/OutpostFormDef` (`Bonus` defaults garrison 1.0, sendCap 0 = the
+  rules', link 1.0, coastal false, staging 1.0; `sendCap(Supply rules)`; `repair()` clamps 0..10; `generic(government)`);
+  `Content.outpostForm(government)` (own file else generic, never null); `Content.wallStyle` honours a form's
+  `wallStyle` first (D-O13). Effects (game balance, D-O103): `WallBuild.rating(..., garrisonFactor)`, `WallDay.rate(content,
+  s, r, government)` (old 3-arg = 1.0; `OutpostWallWorks`, `GovernmentService.wallRows`, `OutpostCommands` use it);
+  `Supply.day(..., sendCap)` via `OutpostService.supplyDay` and the Outpost window's food line; `SiteScore.score(...,
+  linkWeight)` (wL x weight in numerator and denominator); `SiteSearch.Context` `linkWeight`, `coastal` (7-arg
+  constructor kept): no sampled river, lake or ocean chunk within `sites.window` 3 -> score x `inlandFactor` (R-O69);
+  `AiSites.ContextBuilder` reads the form; `Staging.stagingChunks(content, attacker)` used by `staged`. Not built: Sapa
+  network road, Merchant trade income, Shogunate seclusion bonus. `allowsOutposts` false (datapack only):
+  `Outposts.Failure.FORM` (after ENDED), `AiSites.Skip.FORM` (`skip_form`), `Fates.formAllows` (static volatile
+  `Predicate<Nation>`, set by `OutpostService.applySettings` when the content changes, reset by `clear`) in `mayTake`.
+  Codex (D-O104): pure `outpost/Forms.codex(content, government)` -> `GovernmentService.formRows` on the Government
+  page's Outposts page (after the page note, before the outpost rows) and at the end of the Outpost window's left
+  column; every effect line starts "Game effect:". Validator `outpost_form_checks` (after `wall_style_checks`; its first
+  run caught the Military Order note missing O4, fixed); `OUTPOST_FAILURES` gains "form". 43 lang keys (4,866 ->
+  4,909). Tests: `TestContent.with(folder, id, json)`; `outpost/FormsTest` (9); related classes 53 tests pass; pure
+  suite 817 of 817 (sandbox 2026-12-08, before merging main 13975fe) and 818 of 818 after it and 821 of 821 after merging main 0be1207 (Economy PR #109) and 827 of 827 after merging main 7f988b0 (Capitals PR #110); no new GameTest. R-O69 ("by water" = any sampled
+  water chunk within 3 chunks, a game number), R-O70 (codex rows and form huts unseen in game; AI Merchant Republic
+  outposts never build a market). In game for Scott (design 18.1 check 13): the codex rows; a temple in a Military Order
+  outpost; a market in a Merchant Republic outpost.
+- Next in this thread: Outposts Phase 5b part 2 (government-keyed wall styles for sunreach and jadecourt, the optional
+  compact hub style), then part 3 (soak including R-O58, risk register update, spec 05 completion report) (D-O102)
+  (Phase 0 plans for 05 to 08 in the cloud project's shared notes folder `notes/factions-plans/`, not in the repo).
 - Versioning (agreed with the Capitals and Religion threads, 2026-12-07): from now on no thread reserves version
   numbers; each PR takes the next free minor on `main` when it merges `main` before its final CI.
 - Thread split (Scott, 2026-12-07 02:14, 02:16 and 02:37 UTC): spec 06 (Emerald Economy) runs in its own cloud thread "Build
@@ -1430,7 +1471,24 @@ paths:
   captured AI; at dawn before `GovernmentDay.run`: `Capitals.refresh`, clear `GovState.capital`, `CoreDay.run` with
   economy on). Test `twoHundredDaysWithCapitalsOn`: forced `capture_capital` wars day 31 plus `Cession.atUltimatum`
   captures day 120 (no AI war reaches score 60). Asserts slots <= 3 and only in the own capital, records follow capitals,
-  captures are losses, cost < 20 ms. Static `Cession.PENDING` is drained before and after a capitals run. Next: part 2
-  (Java port of `tools/capitalgen` in `capital/gen/`, runtime generation).
+  captures are losses, cost < 20 ms. Static `Cession.PENDING` is drained before and after a capitals run. Merged as PR
+  #107 (13975fe).
+- Capital Settlements (spec 08) Phase 7 part 2 (0.91.0-capitals7; capitals design 15.21 to 15.23, D-C75 to D-C80,
+  R-C70 to R-C73): pure `capital/gen/` (GenRandom, GenBlock, GenModel, GenPart, GenShell, GenGrammar, GenBlocks,
+  GenLayout, GenValidate, GenNbt, CapitalGenerator, GenPalette, GenPack) reads `src/main/resources/capitalgen/*.json`
+  written by `gen_capitals.py` (`--check` covers them and `tools/capitalgen/palette_vector.json`); Python arithmetic
+  reproduced (floor mod/div, `GenRandom.pythonSum`, half-even rounding); `CapitalGeneratorTest` 930 of 930 byte for
+  byte, `GenPackTest` (vector, write/reuse/fallback, shipped sources). `core/CapitalGenService`: one daemon thread for
+  the game; wanted = player capitals' `IColony#getStructurePack()` minus `GenPack.SHIPPED`, "Colony Nations*" and
+  0-hut packs (`GenPack.refusal`), every 1200 ticks from tick 200 (off when system property
+  `colonynations.capitalgen.autoScan=false`, set for the GameTest run in build.gradle); writes
+  `FMLPaths.GAMEDIR/blueprints/colonynations_capitals_<slug>_<6hex>/` via scratch `colonynations/capitalgen/`; registers
+  with `StructurePacks.discoverPackAtPath(dir, false, mods, false, Constants.LOCAL)` on the thread; server thread only
+  drains (logs, `BlueprintGeneratedEvent` per building and form, at most `STEPS_PER_TICK` 8 a tick; final status
+  after the last event), `worstTickNanos`. GameTests waiting on a background thread must sleep a little each tick
+  (the GameTest server runs ticks back to back). `NationsService` tick and `clear()`
+  call it. Config `capitals.gen.runtime`, `capitals.gen.maxAttempts`; command `capital gen [<pack>]`, `preview` theme
+  is a string and takes a registered runtime pack's source. GameTests `CapitalGenGameTests` (batches
+  `colonynations_capitalpalette`, `colonynations_capitalgen`; no world position used).
 - The cloud project thread "Build faction government modules" works on Factions again (branch
   `claude/project-thread-y3grm8`). Never reuse `claude/project-thread-y09okx`.

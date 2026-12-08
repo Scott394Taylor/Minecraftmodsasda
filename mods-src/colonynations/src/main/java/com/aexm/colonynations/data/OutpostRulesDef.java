@@ -203,6 +203,8 @@ public final class OutpostRulesDef
         if (wallFees == null) wallFees = new ArrayList<>();
         wallPiecesPerDay = Math.max(0, wallPiecesPerDay);
         if (wallAi == null) wallAi = new WallAi();
+        if (sites == null) sites = new Sites();
+        sites.inlandFactor = Double.isFinite(sites.inlandFactor) ? Math.max(0, Math.min(1, sites.inlandFactor)) : 0.5;
     }
 
     /**
@@ -245,6 +247,8 @@ public final class OutpostRulesDef
         public double chanceMax = 0.6;
         /** The search starts only with funds of at least fundsFactor x the cost (11.1). */
         public double fundsFactor = 1.5;
+        /** Phase 5b (design 12.1): a coastal form's site with no water in its window scores x inlandFactor. */
+        public double inlandFactor = 0.5;
         /** How many of the best candidates get the full design 3.1 check before the faction gives up for this council day. */
         public int tries = 3;
         /** Terrain rule id to the resources it gives (11.2). */

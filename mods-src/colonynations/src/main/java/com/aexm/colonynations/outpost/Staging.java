@@ -55,7 +55,9 @@ public final class Staging
         {
             return false;
         }
-        final double blocks = content.outpostRules().effects.stagingChunks * 16;
+        // Phase 5b (design 12.1): the attacker's outpost form may stretch the distance (the Jarldom's longphort x 1.5, game
+        // balance).
+        final double blocks = stagingChunks(content, a) * 16;
         for (final Settlement o : Outposts.outposts(state, a))
         {
             if (o.state == SettlementState.RUIN || o.dimension == null)
@@ -73,6 +75,12 @@ public final class Staging
             }
         }
         return false;
+    }
+
+    /** The staging distance in chunks for an attacker: {@code effects.stagingChunks} x its outpost form's staging factor. */
+    public static double stagingChunks(final Content content, final Nation attacker)
+    {
+        return content.outpostRules().effects.stagingChunks * content.outpostForm(attacker == null ? null : attacker.government).bonus.staging;
     }
 
     /** The engagement interval of a war: {@code base}, or round(base x stagingFactor) (at least 1) when staged. */

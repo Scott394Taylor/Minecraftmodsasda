@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Outpost form of a government (spec 05 section 2; docs/outposts/design.md 12.1, 14; Historical Basis section 18)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["form", "fit", "basis", "allowsOutposts", "available"],
+  "properties": {
+    "form": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "fit": {"enum": ["supported", "partial", "corrected", "departure", "none"]},
+    "basis": {"type": "array", "items": {"type": "string", "pattern": "^basis-outposts O[0-9]+$"}, "uniqueItems": true},
+    "buildings": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_]+$"}, "uniqueItems": true},
+    "bonus": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "garrison": {"type": "number", "minimum": 0, "maximum": 10},
+        "sendCap": {"type": "number", "minimum": 0, "maximum": 10},
+        "link": {"type": "number", "minimum": 0, "maximum": 10},
+        "coastal": {"type": "boolean"},
+        "staging": {"type": "number", "minimum": 0, "maximum": 10}
+      }
+    },
+    "wallStyle": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "allowsOutposts": {"type": "boolean"},
+    "available": {"type": "boolean"}
+  }
+}
