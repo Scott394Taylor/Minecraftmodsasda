@@ -1314,7 +1314,7 @@ CI green, 50 of 50 GameTests (run 47945802553).
 
 The dawn steps moved into pure code so that the soak runs exactly the server's steps (18.2), and two fixes the soak
 found (D-O108, D-O109). Version 0.97.0-outposts5b3 (provisional: the next free minor on `main` when it merges; 0.96.0
-is PR #114, 0.95.0 Economy PR #115). PR PR5B3.
+is PR #114, 0.95.0 Economy PR #115). PR #118.
 - Pure `outpost/Fates.dawn(state, content, near, day, post)` is the whole dawn fate step that `core/OutpostService.fateDay`
   did inline; it returns true when a ruin was made. `Fates.Near` gives a faction's chunks near an outpost;
   `Fates.chunksNear(owners, s, radius)` counts other factions' chunks in a Euclidean circle around the outpost, its own

@@ -1,6 +1,6 @@
 # Spec 05 Outposts: completion report
 
-As of Phase 5b part 3 (PR PR5B3, version 0.97.0-outposts5b3, provisional). Spec:
+As of Phase 5b part 3 (PR #118, version 0.97.0-outposts5b3, provisional). Spec:
 `docs/specs/factions/05_Outposts_Prompt.md`. Design: [design.md](design.md). Risks, readings and decisions:
 [risks-and-questions.md](risks-and-questions.md). Roadmap: [roadmap.md](roadmap.md). Ground truth:
 [ground-truth.md](ground-truth.md).
@@ -194,4 +194,4 @@ From [roadmap.md](roadmap.md):
 | 5a part 3 | #108 | 08b8952 | 0.89.0-outposts5a3 |
 | 5b part 1 | #111 | dc48b3a | 0.92.0-outposts5b1 |
 | 5b part 2 | #114 | 48ae282 | 0.96.0-outposts5b2 |
-| 5b part 3 | PR5B3 | open | 0.97.0-outposts5b3 (provisional) |
+| 5b part 3 | #118 | open | 0.97.0-outposts5b3 (provisional) |

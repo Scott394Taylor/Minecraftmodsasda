@@ -50,7 +50,7 @@ forms, their game effects, `allowsOutposts` and the codex) merged as dc48b3a (20
 GameTests). Outposts Phase 5b part 2 (0.96.0-outposts5b2; 0.93.0 went to Economy PR #112, merge 622bf5d, 0.94.0 to Capitals PR #113, merge 446b23b, and 0.95.0 to Economy PR #115, merge 8161478;
 government wall styles for sunreach and jadecourt) merged as PR #114 (merge 48ae282, CI green). Outposts Phase 5b
 part 3 (0.97.0-outposts5b3, provisional: the 200-day soak, D-O108 no network migration out of or into outposts, D-O109
-a depopulated outpost abandoned at dawn instead of a silent ruin, the spec 05 completion report) is PR PR5B3; with it
+a depopulated outpost abandoned at dawn instead of a silent ruin, the spec 05 completion report) is PR #118; with it
 spec 05 is complete, pending Scott's in-game checks (outposts design 18.1). Versioning
 (agreed with Capitals and Religion, 2026-12-07): no thread reserves numbers; each PR takes the next free minor on
 `main` when it merges `main` before its final CI. Since 2026-12-07 02:14, 02:16

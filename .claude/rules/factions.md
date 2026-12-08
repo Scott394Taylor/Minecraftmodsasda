@@ -1118,7 +1118,7 @@ paths:
   shapes unseen in game; thick walls fill rows 1 to 3 of the cell), R-O72 (a wall saved before this part assumed in its culture's
   style). In game for Scott (design 18.1 check 14): an outpost of each of the five governments raised to level 3;
   shapes, gates, towers, wall rows.
-- Outposts Phase 5b part 3 (0.97.0-outposts5b3, provisional: the next free minor on `main` when it merges; PR PR5B3):
+- Outposts Phase 5b part 3 (0.97.0-outposts5b3, provisional: the next free minor on `main` when it merges; PR #118):
   the soak, the risk register update and the spec 05 completion report (D-O102); as-built notes in outposts design
   9.8, 18 and 18.2, report `mods-src/colonynations/docs/outposts/completion-report.md`. Pure `outpost/Fates.dawn`
   (the whole dawn fate step; per outpost: depopulated, else unpaid, else gives up -> surrender or abandon; then
