@@ -220,6 +220,9 @@ public final class NationsConfig
     public static final ModConfigSpec.BooleanValue LEVEL_GROUND;
     public static final ModConfigSpec.DoubleValue LEVELLED_ROUGHNESS;
     public static final ModConfigSpec.IntValue BLEND_APRON;
+    public static final ModConfigSpec.BooleanValue FLATTEN_SITES;
+    public static final ModConfigSpec.IntValue FLATTEN_RADIUS;
+    public static final ModConfigSpec.IntValue FLATTEN_APRON;
     public static final ModConfigSpec.BooleanValue NEAR_SPAWN_TOWN;
     public static final ModConfigSpec.IntValue NEAR_SPAWN_MIN;
     public static final ModConfigSpec.IntValue NEAR_SPAWN_MAX;
@@ -412,6 +415,14 @@ public final class NationsConfig
                 "lava beside the worked ground are banked off with a block of the ground there (stone for lava). 0 = footprint and",
                 "walkway only.")
             .defineInRange("blendApron", 8, 0, 16);
+        FLATTEN_SITES = b.comment("Smooth the ground of planned AI settlements in chunks generated before they are founded (a world-gen step,",
+                "no building is placed): within flattenRadius of the site's centre the ground stays within 1 block of its planned",
+                "height, then rises or falls one block per block out to flattenApron more. Only new chunks change; water is left",
+                "alone. Takes effect for chunks generated after the setting changes.")
+            .define("flattenSites", true);
+        FLATTEN_RADIUS = b.comment("Radius (blocks) of a planned site's smoothed core in new chunks.").defineInRange("flattenRadius", 40, 8, 96);
+        FLATTEN_APRON = b.comment("Width (blocks) of the slope around a planned site's smoothed core in new chunks.")
+            .defineInRange("flattenApron", 16, 0, 48);
         NEAR_SPAWN_TOWN = b.comment("Plan one AI settlement near world spawn, due north, east, south or west of it (the first direction",
                 "with land that fits, picked from the world seed), between nearSpawnMin and nearSpawnMax blocks from spawn, as soon as a",
                 "player is online in the overworld. Once per world (Scott, 2026-12-08).")

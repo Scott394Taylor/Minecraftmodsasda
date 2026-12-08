@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "colonynations:site_flatten",
+  "step": "raw_generation"
+}

@@ -871,7 +871,7 @@ public final class Materializer
     }
 
     /** Ground, rock, sand, snow, plants and trees without a block entity: what levelling may cut. */
-    static boolean natural(final BlockState state)
+    public static boolean natural(final BlockState state)
     {
         if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty())
         {

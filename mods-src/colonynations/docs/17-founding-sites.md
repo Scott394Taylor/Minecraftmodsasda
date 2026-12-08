@@ -53,7 +53,9 @@ town planned on a lake or a hillside could keep its borders and never get a buil
    thread fails 4 times it turns itself off and planning goes on without a screen, as before.
 2. **Move a refused town** (`SiteWatcher#rescreen`). When founding refuses a planned AI settlement for water or
    terrain, the generator is asked for the nearest land that fits within `relocateShift` (320) blocks; the settlement
-   moves there (`x`, `z`, `y`), its refusal is cleared, and its borders follow at the next territory evaluation (the
+   moves there (`x`, `z`, `y`) unless the spot lies in a region that already has its settlement (spec 10, `SiteWatcher#regionSettled`, while `overhaul.regions` is on) or is outside its faction's expansion border
+   (`territory/ExpansionBorder.allows(..., Kind.SETTLEMENT, s.id)`, measured from its other holdings; checked on the
+   server thread when the answer arrives, so a refused move leaves the town where it is), its refusal is cleared, and its borders follow at the next territory evaluation (the
    territory's input signature includes each source's chunk). At most twice per settlement
    (`Settlement.rescreens`); not for outposts (they keep their own site rules, outposts design 3.1) or player
    settlements.
@@ -155,3 +157,41 @@ names the town, its direction and its distance.
   the Town Hall's footprint or walkway 100 ticks later.
 - In game for Scott (the MineColonies Addons Test pack, a new world): fly to a few AI settlements on the F6 map; each
   one with borders should have a town; on hills the ground under buildings should be flat.
+
+## 17.8 The ground-levelling world-gen piece (0.112.0-flatten)
+
+The second half of Scott's choice "Fix it plus a ground-levelling structure" (2026-12-08). A world-gen feature,
+`colonynations:site_flatten` (`worldgen/SiteFlattenFeature`, registered by `worldgen/SiteFlattenWorldgen`; data
+`worldgen/configured_feature/site_flatten.json`, `worldgen/placed_feature/site_flatten.json` with no placement
+modifiers, and the NeoForge biome modifier `neoforge/biome_modifier/site_flatten.json`: `neoforge:add_features`,
+biomes `#minecraft:is_overworld`, step `raw_generation`, the folder and fields as in the NeoForge 1.21.1 docs, "Biome
+Modifiers", https://docs.neoforged.net/docs/1.21.1/worldgen/biomemodifier) runs once in every newly generated
+overworld chunk, before lakes, ores, trees and structure pieces. It places no building: a town is still founded by
+the Materializer when a player comes near, and section 17.3 item 3 still levels and blends around each hut then.
+
+- Sites: every ABSTRACT settlement that is not a player's and not an outpost, at its planned centre and height
+  (`Settlement.y`, the screened mean surface). The server thread publishes them every 100 ticks as an immutable
+  snapshot (`SiteFlatten.publish`), rebuilt only when a site or a setting changes; world-gen threads only read it (no
+  shared mutable state, so parallel chunk generation is safe). Cleared when the server stops.
+- Shape (pure `worldgen/SiteFlatten`, `SiteFlattenTest` 7): within `flattenRadius` (40) of the centre the ground is
+  kept within 1 block of the planned height; beyond it the allowed difference grows one block per block out to
+  `flattenApron` (16) more; a column moves at most 12 blocks; with two sites the nearer counts.
+- Per column (`SiteFlattenFeature.column`): the solid top from `OCEAN_FLOOR_WG`; a column with liquid on top (from
+  `WORLD_SURFACE_WG`) is left alone; a cut never goes below the water surface of a neighbouring column; a cut that
+  would open water, lava or a block entity is skipped; a fill uses the block under the surface (else dirt); the
+  column's own surface block (grass, sand, snow...) goes back on top; natural surface blocks only
+  (`Materializer.natural`); only the chunk's own columns are written.
+- Config (section `spawning`): `flattenSites` (true), `flattenRadius` (40, 8..96), `flattenApron` (16, 0..48). Only
+  chunks generated after a site is planned change; existing chunks never do.
+- D-S6 (a reading): "a world-gen piece that only flattens future town sites in new chunks" read as smoothing, not a
+  flat plate: 1 block of tolerance in the core keeps small undulations, and the slope meets the land around.
+- R-S4: that the feature's origin lies in the chunk being decorated, and that the proto-chunk's `_WG` heightmaps follow
+  the feature's changes so trees and structure pieces placed later stand on the new ground, are `UNVERIFIED` from
+  source; the GameTest runs the column code on a loaded chunk, not inside chunk generation. In-game check for Scott:
+  a new world, fly toward an AI settlement's borders on the map before visiting, and look for smooth ground with
+  trees standing on it (not floating, not buried).
+- R-S5: a site moved after its chunks were generated (17.3 item 2) keeps the smoothing at its old spot.
+- Tests: `SiteFlattenTest` (7, pure); GameTest `SiteFlattenGameTests#aPlannedSiteIsSmoothedInANewChunk` (batch
+  `colonynations_siteflatten`, X 530000): the placed feature is registered and the biome modifier put it into the
+  plains biome at `raw_generation`; on a chunk with a 0-to-7-block hill beside a planned site the core comes within 1
+  block of the site's height with grass on top, and the column beside a water block is not cut below that water.
