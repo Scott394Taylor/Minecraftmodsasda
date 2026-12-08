@@ -1653,3 +1653,15 @@ paths:
   settlement stays its capital wherever founded and its region becomes its province's capital site; one faction capital
   per faction. Spec 10's timers count game time (D-V15) until Q-L1 is answered. UI pages register in the Realm Ledger
   (spec 09); no new screen or key; no new Mixin (Q-V6).
+- Spec 10 Phase 1 part 1 (0.106.0-overhaul1 provisional, PR #133; overhaul design 1.4): regions and provinces.
+  Pure `overhaul/region/` (`RegionGenerator`: parcels of `parcelChunks` 2, one site per `cellChunks` 48 cell by
+  suitability, Dijkstra over 03's `TerrainRules.cost` within `maxRegionChunks` 40, islands, provinces of 2 x 2 cells;
+  `RegionStore` + `RegionStoreCodec`, ownership `refreshOwnership`); server `overhaul/server/` (`RegionWorker` thread
+  "Colony Nations regions", `RegionService` with its own tick listener, `RegionSavedData`
+  `colonynations_overhaul_regions` per dimension, `RegionSampling` over `getBaseHeight` and the noise biome). Config in
+  its own file `colonynations-overhaul-server.toml` (D-V20). Data `region_gen/` from `tools/textgen/overhaul.py`,
+  validator `overhaul_checks`. Events `RegionClaimedEvent`, `ProvinceCompletedEvent`; `api/OverhaulApi`; commands
+  `/colonynations overhaul region [x z]`, `perf`. D-V19 (edge rules), D-V21 (generation order), R-V15 (first cell
+  cost), R-V16. GameTests `RegionGameTests` (X 700000; vanilla noise generator through `RegionService.testSource`);
+  GameTest servers run with `-Dcolonynations.overhaul.autoPlan=false`. Nothing else reads regions yet; part 2 = map
+  lines and the founding guard.
