@@ -124,6 +124,7 @@ public final class NationsService
             s.territory.close();
             s.watcher.close(); // the site screen thread (docs/17-founding-sites.md)
         }
+        com.aexm.colonynations.worldgen.SiteFlattenWorldgen.clear();
     }
 
     public static void onServerTick(final ServerTickEvent.Post event)
@@ -353,6 +354,10 @@ public final class NationsService
             if (ticks % 40 == 0)
             {
                 watcher.planAroundPlayers(this);
+            }
+            if (ticks % 100 == 0)
+            {
+                com.aexm.colonynations.worldgen.SiteFlattenWorldgen.refresh(this); // docs/17-founding-sites.md 17.8
             }
             watcher.poll(this);
             materializer.tick(this, ticks);
