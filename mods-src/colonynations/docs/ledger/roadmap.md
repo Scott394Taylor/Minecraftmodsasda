@@ -108,7 +108,7 @@ book, settlement rows link to spec 10's settlement page when it exists; merged a
 
 ## Phase 4: tracking
 
-Status: part 1 built in 0.118.0-ledger4a (provisional), design section 16: alerts (priority, grouping, expiry
+Status: part 1 built in 0.119.0-ledger4a (provisional), design section 16: alerts (priority, grouping, expiry
 in Ledger ticks, mute per chapter on a Settings page, Dismiss), the Chronicle (D-L9 retention, chapter filters,
 discovery rule) and the GameTests for expiry, reload mid-timer and the tick-only clock. Still to build: Critical
 toasts, the decision queue, HUD trackers, "Where you left off", "Since you last looked", cover status lines.

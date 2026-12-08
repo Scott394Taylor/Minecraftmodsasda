@@ -169,6 +169,11 @@ public final class LedgerTrackingGameTests
             mine.members.put(player.getStringUUID(), com.aexm.colonynations.faction.FactionRank.SOVEREIGN);
             final Nation foe = nation(state, "cnlt_foe", "Grauwald", NationKind.AI, null);
             Diplomacy.learn(foe, player.getStringUUID(), Diplomacy.MET);
+            // Meeting the foe raises its own Info alert ("met"); check it, then start the war from an empty list.
+            final List<Alert> met = data.of(player.getStringUUID()).alerts().all();
+            check(met.size() == 1 && met.get(0).priority() == Alert.Priority.INFO && "colonynations.ledger.alert.met".equals(met.get(0).key()),
+                "meeting a faction raised no Info alert: " + met);
+            data.of(player.getStringUUID()).alerts().restore(List.of(), java.util.Set.of());
             NeoForge.EVENT_BUS.post(new WarDeclaredEvent("cnlt_war", foe.id, mine.id, "", "tribute"));
             final Chronicle.Entry last = data.chronicle().entries().get(data.chronicle().entries().size() - 1);
             check("colonynations.ledger.chron.war".equals(last.key()) && last.args().equals(List.of("Grauwald", "Lindholm")), "no Chronicle entry for the war: " + last);
@@ -184,7 +189,7 @@ public final class LedgerTrackingGameTests
             check(!text(strangers).contains("Grauwald"), "a stranger's Chronicle shows a war between factions they never heard of");
             LedgerPages.build(player, LinkId.cover(Chapter.TODAY), "alert:dismiss:" + alerts.get(0).id());
             check(data.of(player.getStringUUID()).alerts().all().isEmpty(), "Dismiss left the alert");
-            note("war on the player's faction: Chronicle entry, Critical alert on Today linking to War, dismissed; a stranger sees nothing");
+            note("meeting a faction: Info alert; war on the player's faction: Chronicle entry, Critical alert on Today linking to War, dismissed; a stranger sees nothing");
             note("PASSED");
             cleanup(state, data, player, stranger, chronicleBefore);
             helper.succeed();

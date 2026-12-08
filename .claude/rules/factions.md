@@ -1686,7 +1686,7 @@ paths:
   "Open" within 15 blocks (closes the book, `IBuildingView#openGui(false)`), else "Locate" (MineColonies'
   `HighlightManager` + `TimedBoxRenderData` 60 s, a core-package class: R-L20; chat line with distance and direction).
   Links at the end of the Settlements cover and the capital page (`HutPages.withLink`). D-L33 (no layer over the book).
-- Ledger Phase 3c part 2 merged as PR #143 (0.116.0). Phase 4 part 1 (0.118.0-ledger4a, provisional; design 16):
+- Ledger Phase 3c part 2 merged as PR #143 (0.116.0). Phase 4 part 1 (0.119.0-ledger4a, provisional; design 16):
   Ledger clock `LedgerSavedData.ticks` (server ticks, saved `#ticks`; world keys start with `#`). Pure `ledger/track/`
   `Alert` (Critical/Decision/Info, lifetimes 1/2/3 days of 24,000 ticks, D-L34; args starting `#` are lang keys, D-L35),
   `Alerts` (per player, 64 max, refresh same message, group lines, dismissLine, mute per chapter), `Chronicle`
