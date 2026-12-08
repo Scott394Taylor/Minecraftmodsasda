@@ -41,5 +41,5 @@ paths:
   backup `colonyfreight-install-20261205-1800` (mods, config, saves). Not played yet. That is the AExM instance, which
   Scott asked on 2026-12-08 to leave alone.
 - MineColonies Addons Test instance: 0.6.1-tickbudget (PR #100, run 47892892716) installed 2026-12-08 14:17 Denver;
-  backup `C:\Users\Scott\curseforge\backups\MineColonies Addons Test\colonyfreight-install-20261208-1417`.
+  backup `backups\MineColonies Addons Test\colonyfreight-install-20261208-1417` (CurseForge backups folder).
 - Days follow the sun since 0.6.2 (PR #163, D34): `dispatch/FreightClock`; durations stay in game ticks.
