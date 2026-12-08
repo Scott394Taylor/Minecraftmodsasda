@@ -205,7 +205,9 @@ public final class Agendas
             case SAME_FAITH -> faith(state, holder.id) != null && faith(state, holder.id).equals(faith(state, target.id));
             case OTHER_FAITH -> faith(state, holder.id) != null && faith(state, target.id) != null
                 && !faith(state, holder.id).equals(faith(state, target.id));
-            case MISSIONARIES -> missionaries(state, holder.id, target.id, day);
+            // a religious ally's missionaries are welcome (Phase 5 part 3b, design 8.12)
+            case MISSIONARIES -> missionaries(state, holder.id, target.id, day)
+                && Alliances.level(state, holder.id, target.id, Alliances.Type.RELIGIOUS, day) == 0;
             case RELIABLE -> DiplomacyRules.settings.reliability() && Reliability.of(state, target.id) >= RELIABLE_AT;
             case UNRELIABLE -> DiplomacyRules.settings.reliability() && Reliability.of(state, target.id) < UNRELIABLE_BELOW;
             case MANY -> treaties(state, target.id, day) >= MANY_TREATIES;

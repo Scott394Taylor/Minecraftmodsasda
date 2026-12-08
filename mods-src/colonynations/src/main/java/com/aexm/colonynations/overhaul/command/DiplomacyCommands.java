@@ -89,7 +89,11 @@ final class DiplomacyCommands
                     .executes(c -> deal(c, 0))
                     .then(Commands.argument("payment", IntegerArgumentType.integer(0, 100000))
                         .executes(c -> deal(c, IntegerArgumentType.getInteger(c, "payment"))))))))
-            .then(Commands.literal("counters").then(faction("faction").executes(DiplomacyCommands::counters)));
+            .then(Commands.literal("counters").then(faction("faction").executes(DiplomacyCommands::counters)))
+            .then(Commands.literal("alliance").then(faction("a").then(faction("b").executes(c -> alliance(c, null))
+                .then(Commands.argument("type", StringArgumentType.word())
+                    .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("economic", "research", "religious", "military"), b))
+                    .executes(c -> alliance(c, StringArgumentType.getString(c, "type")))))));
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> faction(final String name)
@@ -316,6 +320,48 @@ final class DiplomacyCommands
         {
             say(ctx, "counters_none", n.name);
         }
+        return 1;
+    }
+
+    /** {@code alliance <a> <b> [type]}: the Military Alliance's type and level, or set its type (Phase 5 part 3b). */
+    private static int alliance(final CommandContext<CommandSourceStack> ctx, final String type)
+    {
+        final NationsService svc = on(ctx);
+        if (svc == null)
+        {
+            return 0;
+        }
+        final WorldState state = svc.state();
+        final Nation a = nation(ctx, state, StringArgumentType.getString(ctx, "a"));
+        final Nation b = nation(ctx, state, StringArgumentType.getString(ctx, "b"));
+        if (a == null || b == null)
+        {
+            return 0;
+        }
+        final long day = state.day;
+        if (type != null)
+        {
+            final com.aexm.colonynations.overhaul.diplomacy.Alliances.Type t = com.aexm.colonynations.overhaul.diplomacy.Alliances.Type.of(type);
+            final String refused = t == null ? "colonynations.overhaul.alliance.none"
+                : com.aexm.colonynations.overhaul.diplomacy.Alliances.choose(state, a.id, b.id, t, day);
+            if (refused != null)
+            {
+                ctx.getSource().sendFailure(Component.translatable(refused));
+                return 0;
+            }
+            svc.markDirty();
+        }
+        final com.aexm.colonynations.overhaul.diplomacy.Alliances.Bond bond =
+            com.aexm.colonynations.overhaul.diplomacy.Alliances.bond(state, a.id, b.id, day);
+        if (bond == null)
+        {
+            say(ctx, "alliance_none", a.name, b.name,
+                com.aexm.colonynations.overhaul.diplomacy.Alliances.grantsAccess(state, a.id, b.id, day));
+            return 1;
+        }
+        final long days = Math.max(0, day - bond.since);
+        say(ctx, "alliance_line", a.name, b.name, bond.type, com.aexm.colonynations.overhaul.diplomacy.Alliances.level(days), bond.since,
+            com.aexm.colonynations.overhaul.diplomacy.Alliances.daysToNext(days));
         return 1;
     }
 

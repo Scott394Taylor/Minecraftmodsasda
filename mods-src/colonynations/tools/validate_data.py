@@ -295,8 +295,10 @@ def grievance_checks(mod_dir, data, lang, need):
         need(cb is None or cb["sources"] == [], f"casus_belli {cid}: granted by overhaul/diplomacy only, needs no source")
     friendship = data["treaties"].get("declared_friendship", {})
     need(friendship.get("system") == "friendship", "treaty declared_friendship: needs system friendship (DiplomacyRules.FRIENDSHIP)")
+    access = data["treaties"].get("military_access", {})
+    need(access.get("system") == "military_access", "treaty military_access: needs system military_access (Alliances.ACCESS)")
     for tid, t in data["treaties"].items():
-        need(t.get("system") in (None, "friendship"), f"treaty {tid}: unknown system {t.get('system')}")
+        need(t.get("system") in (None, "friendship", "military_access"), f"treaty {tid}: unknown system {t.get('system')}")
 
 
 def agenda_checks(mod_dir, data, lang, need):

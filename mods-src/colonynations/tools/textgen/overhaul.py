@@ -887,11 +887,35 @@ DIPLOMACY_LANG.update({
     "colonynations.command.overhaul.diplomacy_deal_line": "%1$s judges %2$s's %3$s with %4$s emeralds: %5$s, willingness %6$s (U' %7$s), asks %8$s; %9$s",
     "colonynations.command.overhaul.diplomacy_deal_parts": "  terms: %1$s",
     "colonynations.command.overhaul.diplomacy_counters_none": "%1$s: no counter-offer holds.",
+    "colonynations.command.overhaul.diplomacy_alliance_none": "%1$s and %2$s: no Military Alliance with a type (military access: %3$s).",
+    "colonynations.command.overhaul.diplomacy_alliance_line": "%1$s and %2$s: %3$s alliance, level %4$s since day %5$s (next level in %6$s days, -1 = top).",
     "colonynations.command.overhaul.diplomacy_counter_line": "  %1$s offers %2$s the %3$s for %4$s emeralds (made day %5$s, %6$s days left)",
     "colonynations.command.overhaul.diplomacy_day_counters": "  counter-offers: %1$s lapsed, %2$s hold",
 })
 for _tid, _name in DEAL_TERMS.items():
     DIPLOMACY_LANG["colonynations.overhaul.deal.term." + _tid] = _name
+
+
+# Spec 10 Phase 5 part 3b (design 8.12): Military Access and alliance types. Game rules.
+_ALLIANCE = "colonynations.overhaul.alliance."
+DIPLOMACY_LANG.update({
+    _ALLIANCE + "economic": "economic",
+    _ALLIANCE + "research": "research",
+    _ALLIANCE + "religious": "religious",
+    _ALLIANCE + "military": "military",
+    _ALLIANCE + "economic.bonus": "Game effect at level %1$s: trade prices between you are 5%% lower a level.",
+    _ALLIANCE + "research.bonus": "Game effect at level %1$s: the knowledge bonus of each side's towns is 10%% higher a level.",
+    _ALLIANCE + "religious.bonus": "Game effect at level %1$s: devotion +2 a day a level in each side's towns, and each welcomes the other's missionaries.",
+    _ALLIANCE + "military.bonus": "Game effect at level %1$s: in a war on the same side, each ally's share of the strength is 5%% higher a level.",
+    _ALLIANCE + "off": "Alliance types are switched off on this server.",
+    _ALLIANCE + "none": "There is no Military Alliance between you.",
+    _ALLIANCE + "same": "The alliance already has that type.",
+    _LEADER + "alliance_level": "Military Alliance, %1$s, level %2$s; the next level in %3$s days.",
+    _LEADER + "alliance_top": "Military Alliance, %1$s, level %2$s (the highest).",
+    _LEADER + "alliance_change": "Make the alliance %1$s. It starts again at level 1.",
+    _LEADER + "alliance_choose": "Choose",
+    _LEADER + "alliance_chosen": "Your alliance with %1$s is now %2$s, at level 1.",
+})
 
 
 def write(data, lang, write_json):

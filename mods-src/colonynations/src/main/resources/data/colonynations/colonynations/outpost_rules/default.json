@@ -35,7 +35,8 @@
   },
   "treatiesAllow": [
     "alliance",
-    "vassal_treaty"
+    "vassal_treaty",
+    "military_access"
   ],
   "wallCell": 5,
   "towerSpacing": 8,

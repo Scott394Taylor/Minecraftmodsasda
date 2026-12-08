@@ -590,7 +590,8 @@ public final class Promises
             {
                 return ask(state, content, Kind.BORDER, n.id, o.id, null, day, ledgerCap);
             }
-            if (missions(state, o.id, n.id, day) && check(state, Kind.MISSIONARIES, n.id, o.id, null, day) == Verdict.OK)
+            if (missions(state, o.id, n.id, day) && Alliances.level(state, n.id, o.id, Alliances.Type.RELIGIOUS, day) == 0
+                && check(state, Kind.MISSIONARIES, n.id, o.id, null, day) == Verdict.OK)
             {
                 return ask(state, content, Kind.MISSIONARIES, n.id, o.id, null, day, ledgerCap);
             }
