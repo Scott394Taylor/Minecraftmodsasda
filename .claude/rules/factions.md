@@ -1653,7 +1653,7 @@ paths:
   settlement stays its capital wherever founded and its region becomes its province's capital site; one faction capital
   per faction. Spec 10's timers count game time (D-V15) until Q-L1 is answered. UI pages register in the Realm Ledger
   (spec 09); no new screen or key; no new Mixin (Q-V6).
-- Spec 10 Phase 1 part 1 (0.106.0-overhaul1 provisional, PR #133; overhaul design 1.4): regions and provinces.
+- Spec 10 Phase 1 part 1 (0.106.0-overhaul1, PR #133, merged 569a718, CI green, 58 of 58 GameTests; overhaul design 1.4): regions and provinces.
   Pure `overhaul/region/` (`RegionGenerator`: parcels of `parcelChunks` 2, one site per `cellChunks` 48 cell by
   suitability, Dijkstra over 03's `TerrainRules.cost` within `maxRegionChunks` 40, islands, provinces of 2 x 2 cells;
   `RegionStore` + `RegionStoreCodec`, ownership `refreshOwnership`); server `overhaul/server/` (`RegionWorker` thread
@@ -1663,5 +1663,16 @@ paths:
   validator `overhaul_checks`. Events `RegionClaimedEvent`, `ProvinceCompletedEvent`; `api/OverhaulApi`; commands
   `/colonynations overhaul region [x z]`, `perf`. D-V19 (edge rules), D-V21 (generation order), R-V15 (first cell
   cost), R-V16. GameTests `RegionGameTests` (X 700000; vanilla noise generator through `RegionService.testSource`);
-  GameTest servers run with `-Dcolonynations.overhaul.autoPlan=false`. Nothing else reads regions yet; part 2 = map
-  lines and the founding guard.
+  GameTest servers run with `-Dcolonynations.overhaul.autoPlan=false`; `RegionGameTests.pace()` sleeps 25 ms a tick
+  while a test waits on the region thread (the GameTest server runs ticks back to back).
+- Spec 10 Phase 1 part 2 (0.107.0-overhaul2 provisional; overhaul design 1.5): map lines. Pure `overhaul/map/`
+  (`RegionLayer` block of 32 x 32 chunks: entries + run-length chunk list, at most 16 KB / 255 entries;
+  `ClientRegionStore`; `RegionLines` colour rules), server `overhaul/server/RegionSync` (own budget D-V22:
+  `overhaul.mapSync` 2,048 B/s, 32 KB burst, radius 6 blocks, 4 checks a tick; owners only on 03's palette, names only
+  where explored via 03's `ExploredSavedData`, all in `everything`), payload `overhaul/net/RegionLayerPayload` on the
+  module's own optional registrar `OverhaulNetwork`, client `overhaul/client/RegionMapClient` + `RegionMapScreen` (F6
+  lines and names), client config `colonynations-overhaul-client.toml`. Additive calls in 03's
+  `WorldMapTerritoryHighlighter`, `MinimapTerritoryHighlighter` and `ScreenTerritoryMap` (no Mixin changed).
+  D-V22, D-V23, R-V17 (Xaero edges on a transparent centre `UNVERIFIED`), R-V18, R-V19 (needs Territory on for names
+  and owners). `RegionLayerTest` (7); `RegionGameTests` checks the layer the server would send. The founding guard
+  "region already settled" moved to Phase 2 with D-V17.

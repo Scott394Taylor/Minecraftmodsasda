@@ -82,6 +82,11 @@ LANG = {
     "colonynations.command.overhaul.perf_unit": "  %1$s: %2$s runs, %3$s ms in all, worst %4$s ms",
     "colonynations.command.overhaul.perf_none": "  No overhaul work has run yet.",
     "colonynations.command.overhaul.perf_tick": "  Server thread: %1$s ticks with overhaul work, worst %2$s ms, mean %3$s ms",
+    "colonynations.command.overhaul.perf_sync": "  Map layer: %1$s blocks sent to players (%2$s KB), %3$s blocks checked",
+    # region and province names on the maps' tooltips (design 1.3)
+    "colonynations.overhaul.map.tooltip.region": "Region: %1$s",
+    "colonynations.overhaul.map.tooltip.island": "Island: %1$s",
+    "colonynations.overhaul.map.tooltip.province": "Province: %1$s",
 }
 
 
