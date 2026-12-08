@@ -578,7 +578,7 @@ second field, `siteTier`, set from where the settlement stands (D-V6):
 - Outposts keep every rule of 05, including its 30-chunk `outposts.maxDistanceChunks`. Scott's expansion border
   applies only while `regions` is off (D-V17, section 17).
 
-### 3.3 As built (Phase 3 part 1, 0.116.0-overhaul6 provisional): site tiers and hut caps
+### 3.3 As built (Phase 3 part 1, 0.117.0-overhaul6): site tiers and hut caps
 
 - **Tier** (pure `overhaul/tier/SiteTiers.of`): null without a faction, for a ruin, or where no region stands (regions
   off, a cell not generated, open sea); else OUTPOST for 05's outposts, FACTION_CAPITAL for the faction's capital

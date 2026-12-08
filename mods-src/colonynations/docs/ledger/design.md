@@ -396,3 +396,27 @@ Phase 3c is split in two (D-L32): part 1 links the earlier screens to the book a
   book's own path carries no book row; the Government window's first row opens `government/council`.
   `KeybindRegistryTest#everyLedgerChapterHasAKeyThatIsUnboundByDefault`.
 
+## 15. As built: Phase 3c part 2, hut windows from the book (0.116.0-ledger3c2, provisional)
+
+- **Buildings page** `settlements/buildings` (module "huts", `ledger/pages/HutPages`). Without an entity it lists the
+  faction's own player colonies where the player has MineColonies' `ACCESS_HUTS` (MineColonies gives it to Owner,
+  Officer and Friend by default, `Permissions.java:191-192` at tag v1.21.1-1.1.1420), each a link with its number of
+  buildings. With the entity `<colony id>:<dimension>` it lists that colony's buildings (name, level, position), sorted
+  by type then position, at most 200 rows. A colony that does not exist and one the player may not enter give the same
+  line ("You cannot use this colony's huts."), so nothing about a foreign colony leaks.
+- **Links**: the Settlements cover ends with "Buildings of your colonies"; the capital page ends with "Buildings of
+  <colony>" for the colony the book speaks through (D-L22).
+- **Hut button** (D-L2, D-L33): a client action `client:hut:<colony>,<x>,<y>,<z>,<dimension>` (pure
+  `ledger/book/HutAction`, `HutActionTest`). The client labels it when it draws the page: "Open" when the player is
+  within 15 blocks of the hut block in the same dimension and the colony's view on this client has the building, else
+  "Locate" (`ledger/client/HutClient`). "Open" closes the book and calls `IBuildingView#openGui(false)`
+  (`IBuildingView.java:143`), MineColonies' own window. "Locate" closes the book, outlines the hut for 60 s with
+  MineColonies' highlight (`HighlightManager.addHighlight` with a `TimedBoxRenderData`, as MineColonies' own "locate
+  items" button, `WindowHutAllInventory.java:123-144`) and writes in chat how many blocks and which way (eight compass
+  points, north = -Z), or the position and dimension when the hut is in another dimension.
+- **Not built**: opening the hut window as a layer over the book (D-L2's wording); the book closes and the window
+  opens alone, and the book reopens at the same page next time (history, D-L33). A particle trail.
+- **Tests**: `HutActionTest` (4); `LedgerChaptersGameTests` step 7: a temple hut placed in the test colony shows on
+  its colony's Buildings page with the hut button, the list and the Settlements cover link to it, a stranger gets
+  only the no-access line.
+
