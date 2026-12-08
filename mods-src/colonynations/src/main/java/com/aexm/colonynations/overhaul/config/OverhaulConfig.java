@@ -43,6 +43,7 @@ public final class OverhaulConfig
     public static final ModConfigSpec.IntValue MAP_SYNC_BURST;
     public static final ModConfigSpec.IntValue MAP_SYNC_CHECKS;
     public static final ModConfigSpec.BooleanValue BORDERS;
+    public static final ModConfigSpec.BooleanValue BORDER_BUYING;
     public static final ModConfigSpec.IntValue BORDER_RING;
     public static final ModConfigSpec.IntValue BORDER_OUTPOST_RING;
     public static final ModConfigSpec.IntValue BORDER_MAX_PER_DAY;
@@ -118,6 +119,10 @@ public final class OverhaulConfig
             .defineInRange("outpostRing", 2, 0, 8);
         BORDER_MAX_PER_DAY = b.comment("Most chunks a settlement acquires by culture in one day; culture left over carries to the next day.")
             .defineInRange("maxChunksPerDay", 24, 1, 256);
+        BORDER_BUYING = b.comment("Factions may buy a neutral chunk of their region next to a settlement's border, up to 6 chunks from its",
+                "Town Hall (design 2.3): the player from the Realm Ledger's settlement page or /colonynations overhaul buy, AI factions",
+                "on their own. Prices and the AI's rule are data (region_gen/culture.json).")
+            .define("buying", true);
         b.pop();
         b.pop();
         SPEC = b.build();
@@ -189,6 +194,12 @@ public final class OverhaulConfig
     public static boolean bordersConfigured()
     {
         return regions() && (!loaded() || BORDERS.get());
+    }
+
+    /** Chunks may be bought next to borders (design 2.3). */
+    public static boolean buying()
+    {
+        return !loaded() || BORDER_BUYING.get();
     }
 
     public static com.aexm.colonynations.overhaul.border.BorderMap.Settings borderSettings(final int initialColonySize)

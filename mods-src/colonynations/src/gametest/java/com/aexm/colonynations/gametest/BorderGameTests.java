@@ -5,8 +5,11 @@ import com.aexm.colonynations.config.NationsConfig;
 import com.aexm.colonynations.core.NationsService;
 import com.aexm.colonynations.core.TerritoryService;
 import com.aexm.colonynations.data.Content;
+import com.aexm.colonynations.economy.treasury.MoneyLedger;
+import com.aexm.colonynations.faction.FactionRank;
 import com.aexm.colonynations.government.GovState;
 import com.aexm.colonynations.nation.Nation;
+import com.aexm.colonynations.nation.NationKind;
 import com.aexm.colonynations.overhaul.OverhaulPerf;
 import com.aexm.colonynations.overhaul.border.BorderMap;
 import com.aexm.colonynations.overhaul.border.BorderRecord;
@@ -27,7 +30,12 @@ import com.aexm.colonynations.territory.TerritoryMap;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -53,6 +61,9 @@ import java.util.TreeSet;
  *   <li><b>Colony claims sit inside borders</b>: a town founded after the move gets its first claim, and two chunks
  *       claimed for it (one in its region beyond the ring, one in a neighbouring region) are its faction's; the second is
  *       an overflow chunk.</li>
+ *   <li><b>Buying a chunk</b> (part 3, design 2.5): a Sovereign buys a chunk next to a town's border with emeralds from
+ *       their inventory, which then lies inside the border and shows in the faction's books under "land"; a purchase
+ *       they cannot pay in full changes nothing, a stranger and a chunk already held are refused.</li>
  *   <li><b>Borders never leave their region</b>: over three days of high culture, every chunk the three towns hold inside
  *       their borders lies in their own region; the only chunks outside are those 03 gave them and the colony claim.</li>
  * </ol>
@@ -99,6 +110,7 @@ public final class BorderGameTests
         MIGRATE,
         WRITTEN,
         NEW_TOWN,
+        BUY,
         DAYS,
         DONE,
         FAILED
@@ -179,6 +191,7 @@ public final class BorderGameTests
                 case MIGRATE -> migrate(svc);
                 case WRITTEN -> written(svc);
                 case NEW_TOWN -> newTown(svc);
+                case BUY -> buy(svc);
                 case DAYS -> days(svc);
                 default -> {
                 }
@@ -564,6 +577,109 @@ public final class BorderGameTests
             regionOnly(TC, rc, Set.of(claimOut));
             note(String.format(Locale.ROOT, "town C's first claim: %d chunks inside %s, %d overflow (its colony claim next door)",
                 r.inside().size(), rc.id, r.outside().size()));
+            next(Stage.BUY);
+        }
+
+        // --------------------------------------------------------------------------------------------- buying (part 3)
+
+        private static String key(final Component c)
+        {
+            return c.getContents() instanceof TranslatableContents t ? t.getKey() : c.getString();
+        }
+
+        /** The chunks within the radius of a town's chunk that it may buy now, sorted by chunk key. */
+        private List<Long> forSale(final NationsService svc, final Nation n, final String town)
+        {
+            final Settlement t = svc.state().settlement(town);
+            final List<Long> ok = new ArrayList<>();
+            for (int dx = -6; dx <= 6; dx++)
+            {
+                for (int dz = -6; dz <= 6; dz++)
+                {
+                    if (BorderService.quote(svc, n, town, dim, (t.x >> 4) + dx, (t.z >> 4) + dz).ok())
+                    {
+                        ok.add(Grid.key((t.x >> 4) + dx, (t.z >> 4) + dz));
+                    }
+                }
+            }
+            ok.sort(Comparator.naturalOrder());
+            return ok;
+        }
+
+        private void buy(final NationsService svc)
+        {
+            final WorldState state = svc.state();
+            final BorderMap map = BorderService.map(dim);
+            final ServerPlayer player = QuietPlayer.create(nether, "CNBorderBuyer");
+            final String uuid = player.getStringUUID();
+            RegionGameTests.check("colonynations.overhaul.buy.rank".equals(key(BorderService.buy(svc, player, state.nation(FA), TA, dim, 0, 0))),
+                "a stranger was not refused for rank");
+            String town = null;
+            List<Long> ok = List.of();
+            for (final String id : List.of(TC, TA, TB))
+            {
+                ok = forSale(svc, state.nation(state.settlement(id).nation), id);
+                if (!ok.isEmpty())
+                {
+                    town = id;
+                    break;
+                }
+            }
+            if (town == null)
+            {
+                note("no chunk for sale within 6 chunks of any test town (their regions are full); purchase left to the unit tests");
+                next(Stage.DAYS);
+                return;
+            }
+            final Settlement t = state.settlement(town);
+            final Nation n = state.nation(t.nation);
+            // the town's faction becomes the buyer's for this stage only
+            n.kind = NationKind.PLAYER;
+            n.ownerUuid = uuid;
+            n.members.put(uuid, FactionRank.SOVEREIGN);
+            try
+            {
+                RegionGameTests.check("colonynations.overhaul.buy.no.held".equals(key(BorderService.buy(svc, player, n, town, dim, t.x >> 4, t.z >> 4))),
+                    "the town's own chunk was not refused as held");
+                final long k = ok.get(0);
+                final BorderService.Quote q = BorderService.quote(svc, n, town, dim, Grid.x(k), Grid.z(k));
+                final int price = q.price();
+                RegionGameTests.check(price > 0, "a chunk for sale has no price");
+                final double before = MoneyLedger.record(state).book(n.id).total(false, state.day, 30).getOrDefault("land", 0.0);
+                player.getInventory().add(new ItemStack(Items.EMERALD, price + 5));
+                final Component done = BorderService.buy(svc, player, n, town, dim, Grid.x(k), Grid.z(k));
+                RegionGameTests.check("colonynations.overhaul.buy.done".equals(key(done)), "the purchase of " + Grid.x(k) + "," + Grid.z(k) + " failed: "
+                    + done.getString());
+                RegionGameTests.check(player.getInventory().countItem(Items.EMERALD) == 5, "the buyer has " + player.getInventory().countItem(Items.EMERALD)
+                    + " emeralds left, not 5");
+                RegionGameTests.check(n.id.equals(map.ownerAt(Grid.x(k), Grid.z(k))) && map.record(town).inside().contains(k),
+                    "the bought chunk is not inside the town's border");
+                RegionGameTests.check(map.record(town).bought == 1, "the town's border counts " + map.record(town).bought + " chunks bought");
+                final double after = MoneyLedger.record(state).book(n.id).total(false, state.day, 30).getOrDefault("land", 0.0);
+                RegionGameTests.check(Math.abs(after - before - price) < 1e-6, "the faction's books show " + (after - before) + " spent on land, not "
+                    + price);
+                note(String.format(Locale.ROOT, "%s bought chunk %d,%d for %s at %d emeralds", n.id, Grid.x(k), Grid.z(k), t.name, price));
+                final List<Long> next = forSale(svc, n, town);
+                if (!next.isEmpty())
+                {
+                    final long k2 = next.get(0);
+                    final int price2 = BorderService.quote(svc, n, town, dim, Grid.x(k2), Grid.z(k2)).price();
+                    player.getInventory().clearContent();
+                    player.getInventory().add(new ItemStack(Items.EMERALD, price2 - 1));
+                    final Component poor = BorderService.buy(svc, player, n, town, dim, Grid.x(k2), Grid.z(k2));
+                    RegionGameTests.check("colonynations.overhaul.buy.too_poor".equals(key(poor)), "a purchase one emerald short was not refused: "
+                        + poor.getString());
+                    RegionGameTests.check(player.getInventory().countItem(Items.EMERALD) == price2 - 1, "a refused purchase took emeralds");
+                    RegionGameTests.check(map.ownerAt(Grid.x(k2), Grid.z(k2)) == null && map.record(town).bought == 1, "a refused purchase changed the border");
+                    note("a purchase one emerald short (" + (price2 - 1) + " of " + price2 + ") was refused and took nothing");
+                }
+            }
+            finally
+            {
+                n.kind = NationKind.AI;
+                n.ownerUuid = null;
+                n.members.remove(uuid);
+            }
             next(Stage.DAYS);
         }
 

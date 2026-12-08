@@ -595,6 +595,114 @@ public final class BorderMap implements TerritoryEngine.OwnerSource
         return out;
     }
 
+    // ------------------------------------------------------------------------------------------------ buying
+
+    /**
+     * Whether {@code h}'s settlement may buy chunk {@code k} (design 2.3): it has made its first claim and holds its
+     * region; the chunk is neutral, generated, in that region, within {@code radius} chunks (Chebyshev) of the Town Hall
+     * chunk and next to (4 sides) a chunk of the border inside the region.
+     */
+    public Purchase.Verdict canBuy(final Holding h, final Regions regions, final long k, final Purchase.Params p)
+    {
+        final BorderRecord r = records.get(h.id());
+        if (r == null || !r.claimed)
+        {
+            return Purchase.Verdict.NO_BORDER;
+        }
+        final String region = growsIn(h);
+        if (region == null)
+        {
+            return Purchase.Verdict.NOT_HOLDER;
+        }
+        final int x = Grid.x(k);
+        final int z = Grid.z(k);
+        if (owner.containsKey(k))
+        {
+            return Purchase.Verdict.HELD;
+        }
+        if (!regions.generated(x, z))
+        {
+            regions.need(x, z);
+            return Purchase.Verdict.NOT_GENERATED;
+        }
+        if (!region.equals(regions.regionAt(x, z)))
+        {
+            return Purchase.Verdict.OTHER_REGION;
+        }
+        if (Purchase.distance(x, z, h.chunkX(), h.chunkZ()) > p.radius())
+        {
+            return Purchase.Verdict.TOO_FAR;
+        }
+        for (final int[] d : SIDES)
+        {
+            if (r.inside().contains(Grid.key(x + d[0], z + d[1])))
+            {
+                return Purchase.Verdict.OK;
+            }
+        }
+        return Purchase.Verdict.NOT_TOUCHING;
+    }
+
+    /** The price of chunk {@code k} for {@code h}'s settlement now (design 2.3: N = the chunks it holds). */
+    public int price(final Holding h, final long k, final Purchase.Params p)
+    {
+        final BorderRecord r = records.get(h.id());
+        return Purchase.price(p, Purchase.distance(Grid.x(k), Grid.z(k), h.chunkX(), h.chunkZ()), r == null ? 0 : r.size());
+    }
+
+    /**
+     * Adds a bought chunk to {@code h}'s border, once paid: it counts in N (the chunks held, so the next price) but not
+     * in n (the culture thresholds). False, and nothing changes, unless {@link #canBuy} says OK.
+     */
+    public boolean buy(final Holding h, final Regions regions, final long k, final Purchase.Params p)
+    {
+        if (canBuy(h, regions, k, p) != Purchase.Verdict.OK)
+        {
+            return false;
+        }
+        final BorderRecord r = records.get(h.id());
+        add(r, k, true);
+        r.bought++;
+        r.encode();
+        return true;
+    }
+
+    /**
+     * The chunk an AI faction with {@code funds} emeralds would buy for {@code h}'s settlement now (design 2.3): of the
+     * chunks it may buy, those whose growth score (2.2) is above {@code aiScore} and whose price is under
+     * {@code aiFundsShare} of the funds; the highest score, then the lower chunk key. Null when there is none.
+     */
+    public Purchase.Offer offer(final Holding h, final Regions regions, final Land land, final Culture.Params cp, final Purchase.Params p,
+                                final double funds)
+    {
+        final BorderRecord r = records.get(h.id());
+        final String region = growsIn(h);
+        if (r == null || !r.claimed || region == null)
+        {
+            return null;
+        }
+        Purchase.Offer best = null;
+        for (final long k : frontier(h.id(), region, regions))
+        {
+            final int d = Purchase.distance(Grid.x(k), Grid.z(k), h.chunkX(), h.chunkZ());
+            if (d > p.radius())
+            {
+                continue;
+            }
+            final double s = score(r, h, k, land, cp);
+            final int price = Purchase.price(p, d, r.size());
+            if (!Purchase.aiWants(p, s, price, funds))
+            {
+                continue;
+            }
+            if (best == null || s > best.score() || s == best.score() && k < best.chunk())
+            {
+                best = new Purchase.Offer(k, s, price);
+            }
+        }
+        return best;
+    }
+
     // ------------------------------------------------------------------------------------------------ migration
 
     /**
