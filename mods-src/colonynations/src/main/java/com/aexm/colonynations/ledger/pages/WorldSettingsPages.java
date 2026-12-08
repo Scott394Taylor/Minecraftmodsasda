@@ -309,7 +309,20 @@ public final class WorldSettingsPages
                 {
                     final boolean whole = !(now instanceof Double);
                     final double moved = SettingSteps.move(n.doubleValue(), min(vs), max(vs), whole, a.startsWith(UP) ? 1 : -1);
-                    next = now instanceof Integer ? Integer.valueOf((int) moved) : now instanceof Long ? Long.valueOf((long) moved) : Double.valueOf(moved);
+                    // Not one ?: chain: a conditional of boxed Integer, Long and Double unboxes and widens to double,
+                    // so an IntValue would get a Double (seen in CI: ClassCastException on read).
+                    if (now instanceof Integer)
+                    {
+                        next = Integer.valueOf((int) moved);
+                    }
+                    else if (now instanceof Long)
+                    {
+                        next = Long.valueOf((long) moved);
+                    }
+                    else
+                    {
+                        next = Double.valueOf(moved);
+                    }
                 }
             }
             case RESET -> next = vs.getDefault();
