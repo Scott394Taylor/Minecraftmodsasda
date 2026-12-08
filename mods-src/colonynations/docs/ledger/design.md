@@ -314,3 +314,53 @@ Order: 40, 4.0, 1.0, 0.6.
   links; War names and links the met enemy and not the unmet one; a non-"gov:" action through a Government page is
   ignored; a player without a faction gets the "no faction" line; the capital page shows the core buildings view.
 
+## 13. As built: Phase 3b, Territory, Economy, Faith, Logistics and People (0.112.0-ledger3b, provisional)
+
+- **VIII. Faith** (`ledger/pages/BookmarkPages`, module "bookmarks"): the Town Hall's Religion bookmark, asked through
+  the same server entry and checks as the Government pages (`DiplomacyService.view` on the colony `TownHallPages.colony`
+  picks, D-L22). Pages `faith/cover` (overview, with the bookmark's menu as links), `faith/composition`, `customs`,
+  `clergy`, `policy`, `reform`, `codex`. Only the bookmark's own actions run through them (`rel:setpolicy:<policy>`,
+  `rel:convert:<tradition>`); any other request is ignored and the page shown.
+- **VII. Economy**: `economy/cover` (new) links the Treasury and Markets pages (Government bookmark, Phase 3a), the
+  faction's Economy tab (`realm/economy`), the trade board and joint projects (each only while its module runs).
+  The Nations bookmark's trade and projects pages through the same entry: `economy/trade` (trade board, "board"),
+  `economy/market/<town>[:<lots>]`, `economy/contracts/<town>[:<lots>]`, `economy/cancel/<contract>`,
+  `economy/projects` ("pboard"), `economy/project/<project>`, `economy/plan/<faction>[:<share>]` (the proposal
+  composer), `economy/leave/<project>`. The bookmark's "back to the nation" button opens that faction's Talks page in
+  IV. Diplomacy. Actions run there: trade (buy, sell, barter, contract, cancel) and projects (propose, fund, accept,
+  decline, leave, draw), re-checked by the trade and project code.
+- **Buttons** (D-L28): a bookmark button that opens a page the book has becomes a link; a button that is the
+  bookmark's own action stays an action; any other button (a page the book does not have yet, such as the Nations
+  bookmark's events or its ledger) is shown as plain text, so no button in the book does nothing.
+- **VI. Territory** (`ledger/pages/TerritoryPages`, module "territory"): `territory/cover` has the button that opens
+  the schematic territory map (F6 by default), a client action of the book (D-L25); a note that Xaero's maps draw the
+  borders too when Xaero's World Map is installed; the faction's land per dimension in chunks; and its neighbours from
+  Territory's adjacency (design of spec 03, section 10): a faction the player or their faction has met (insight MET or
+  more, the map's own rule D-T8) is named with the shared border (chunk edges), contested chunks both ways, crossings a
+  day and proximity, and links to its Diplomacy page; borders with factions not met are only counted together (D-L27).
+  The map tile is the existing schematic map screen opened from the page, not a tile drawn inside the book; "Open on
+  Xaero's World Map" is not a button, because opening Xaero's map from code needs a Xaero class this repo has not
+  verified (`UNVERIFIED`, R-L19).
+- **IX. Logistics and X. People** (D-L26): the IMC route of D-L13 is built on Colony Nations' side
+  (`ledger/imc/LedgerImc`, contract in `ledger/imc/ImcContract`). Method `ledger_register`, payload a `Map` with `api`
+  1, `chapter` ("logistics" or "people" only; the other chapters belong to Colony Nations' modules), `page`, optional
+  `parent` and `title`, and `provider`, a `BiFunction<ServerPlayer, Map<String, String>, List<Map<String, Object>>>`
+  called with the context keys `entity`, `action`, `day`, `faction`; its blocks are maps with `text`, `style`, `link`,
+  `action`, `label` (Components or translation keys). A link that is not a Ledger link is dropped, a client action is
+  never accepted from another mod, a second page with the same id is refused, each page is registered under the module
+  "imc:<sender>". Until Colony Freight, Colony Relations or Colony Minds send pages (each needs its own release, R-L9),
+  the two covers are drawn by the book: per mod "installed, but this version does not send pages yet" or "not
+  installed", and where the information is meanwhile (the Warehouse's Dispatch tab; Colony Relations' Journal).
+- **Op-only controls (SP-12, R-L10)** for these chapters: none needed. Faith and Economy controls are the bookmarks'
+  own buttons, now on the pages; the Territory, Religion and Economy commands are admin and test tooling
+  (`territory`, `religion`, `economy` are permission level 2).
+- **Click paths**: Today -> Faith (ribbon or contents, 1) -> a Faith page (2). Today -> Economy (1) -> trade board or
+  projects (2) -> a market, contracts or a project (3). Today -> Territory (1) -> a neighbour's Diplomacy page (2).
+- **Tests**: GameTest `LedgerChaptersGameTests` (batch `colonynations_ledger`, X 728000): a real colony for a
+  QuietPlayer, a met and an unmet AI faction; every page of Territory, Economy and Faith builds under 32 KB, its links
+  resolve, it never names the unmet faction or carries its id, and every button is a link, the map button or an action
+  of its bookmark; the Faith cover has the menu as links and ignores a forged action; the Economy cover links Treasury,
+  Markets and the faction's economy; the Territory cover has the map button; an IMC page builds with the player's
+  context and the contract's rules, a duplicate and a Colony Nations chapter are refused. Pure test `ImcContractTest`
+  (3). The neighbours list is not GameTested with real adjacency (R-L19).
+

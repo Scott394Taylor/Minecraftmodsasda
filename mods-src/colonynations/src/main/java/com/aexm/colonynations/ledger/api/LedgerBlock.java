@@ -19,6 +19,12 @@ public record LedgerBlock(Component text, int style, String action, String link,
     public static final int GOOD = 2;
     public static final int WARN = 3;
     public static final int MUTED = 4;
+    /**
+     * Actions with this prefix are the book's own, run on the client and never sent to the server (Phase 3b, D-L25):
+     * {@link #TERRITORY_MAP} opens the schematic territory map. An unknown one shows as plain text.
+     */
+    public static final String CLIENT = "client:";
+    public static final String TERRITORY_MAP = CLIENT + "territory_map";
 
     public static final StreamCodec<RegistryFriendlyByteBuf, LedgerBlock> CODEC = StreamCodec.composite(
         ComponentSerialization.STREAM_CODEC, LedgerBlock::text,
@@ -66,5 +72,11 @@ public record LedgerBlock(Component text, int style, String action, String link,
     public boolean hasAction()
     {
         return !action.isEmpty();
+    }
+
+    /** True when the button is one of the book's own client actions ({@link #CLIENT}). */
+    public boolean isClientAction()
+    {
+        return action.startsWith(CLIENT);
     }
 }
