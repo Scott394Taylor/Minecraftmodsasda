@@ -56,8 +56,8 @@ public final class OverhaulRecord
     public Map<String, String> razedBy = new LinkedHashMap<>();
     /** Phase 7 part 2b (design 12.2): each settlement's first owner seen, for Liberate. Additive. */
     public Map<String, String> origins = new LinkedHashMap<>();
-    /** Phase 7 part 2b: wars a Subjugate ended, waiting for {@code Wars.day}'s vassal treaty peace. Additive. */
-    public java.util.Set<String> subjugations = new java.util.LinkedHashSet<>();
+    /** Phase 7 part 2b: wars a Subjugate ended (war id to the captor, the lord), waiting for {@code Wars.day}'s peace. Additive. */
+    public Map<String, String> subjugations = new LinkedHashMap<>();
     /** Phase 5 (design 8.8): Reliability, grievances, denouncements and friendships seen. Additive. */
     public com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
 
@@ -115,8 +115,8 @@ public final class OverhaulRecord
         razedBy.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
         if (origins == null) origins = new LinkedHashMap<>();
         origins.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
-        if (subjugations == null) subjugations = new java.util.LinkedHashSet<>();
-        subjugations.removeIf(java.util.Objects::isNull);
+        if (subjugations == null) subjugations = new LinkedHashMap<>();
+        subjugations.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null);
         if (diplomacy == null) diplomacy = new com.aexm.colonynations.overhaul.diplomacy.DiplomacyRecord();
         diplomacy.repair();
     }

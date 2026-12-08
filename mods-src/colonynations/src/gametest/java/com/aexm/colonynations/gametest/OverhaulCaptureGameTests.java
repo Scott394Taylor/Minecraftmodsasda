@@ -340,7 +340,7 @@ public final class OverhaulCaptureGameTests
             Wars.siegeWon(state, content, w2, na, ne, last, day, "siege_won");
             check(w2.log.stream().anyMatch(l -> l.contains("capture_subjugate " + last.id)), "no subjugate: " + w2.log);
             check(Captives.held(state, a, e) > before, "subjugate took no captives");
-            check(Captures.takeSubjugation(state, w2), "no peace waiting");
+            check(a.equals(Captures.takeSubjugation(state, w2)), "no peace waiting");
             Wars.makePeace(state, content, w2, Subordination.VASSAL, na, day, Wars.Settings.defaults());
             check(a.equals(Subordination.lordOf(state, e, day)), "e is not a's vassal");
             note("subjugate took captives; " + e + " is now " + a + "'s vassal");

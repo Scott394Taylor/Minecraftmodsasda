@@ -820,7 +820,7 @@ public final class Wars
                 out.add(makePeace(state, content, w, WHITE_PEACE, null, day, s));
                 continue;
             }
-            if (subjugated(state, content, w, a, day, s, out))
+            if (subjugated(state, content, w, day, s, out))
             {
                 continue;
             }
@@ -843,7 +843,7 @@ public final class Wars
             {
                 out.add(engage(state, content, w, a, d, day, rng, raider));
             }
-            if (subjugated(state, content, w, a, day, s, out))
+            if (subjugated(state, content, w, day, s, out))
             {
                 continue;
             }
@@ -1161,16 +1161,18 @@ public final class Wars
      */
     /**
      * spec 10 Phase 7 part 2b (overhaul design 12.2): a Subjugate capture ends the war at once with the vassal treaty
-     * peace term, the captor ({@code a}, the attacker) the winner. True when {@code w} ended here.
+     * peace term, the captor the winner. True when {@code w} ended here.
      */
-    private static boolean subjugated(final WorldState state, final Content content, final War w, final Nation a, final long day,
-                                      final Settings s, final List<News> out)
+    private static boolean subjugated(final WorldState state, final Content content, final War w, final long day, final Settings s,
+                                      final List<News> out)
     {
-        if (!w.running() || !com.aexm.colonynations.overhaul.capture.Captures.takeSubjugation(state, w))
+        final String lord = w.running() ? com.aexm.colonynations.overhaul.capture.Captures.takeSubjugation(state, w) : null;
+        final Nation winner = lord == null ? null : state.nation(lord);
+        if (winner == null)
         {
             return false;
         }
-        out.add(makePeace(state, content, w, com.aexm.colonynations.diplomacy.Subordination.VASSAL, a, day, s));
+        out.add(makePeace(state, content, w, com.aexm.colonynations.diplomacy.Subordination.VASSAL, winner, day, s));
         return true;
     }
 

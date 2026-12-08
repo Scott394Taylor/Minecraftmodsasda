@@ -235,8 +235,8 @@ public final class Captures
         }
     }
 
-    /** True once: {@code w} ended in Subjugate and {@code Wars.day} now makes the vassal treaty peace. */
-    public static boolean takeSubjugation(final WorldState state, final War w)
+    /** Once: the captor (the lord) when {@code w} ended in Subjugate and {@code Wars.day} now makes the vassal peace; else null. */
+    public static String takeSubjugation(final WorldState state, final War w)
     {
         return state.overhaul.subjugations.remove(w.id);
     }
@@ -321,7 +321,7 @@ public final class Captures
 
     /**
      * Applies {@code o} after {@code captor} took {@code s} from {@code owner} in {@code w} (Colony Nations day
-     * {@code day}); {@code s} is in {@code w.occupied} already. 01's captives of the losses are the caller's
+     * {@code day}); {@code s} is in {@code w.heldBy(captor)} already. 01's captives of the losses are the caller's
      * ({@link #takesCaptives}).
      */
     public static Result apply(final WorldState state, final Content content, final War w, final Nation captor, final Nation owner, final Settlement s,
@@ -438,7 +438,7 @@ public final class Captures
         boolean left = false;
         if ("leave".equals(o.holds) || ruin || "client".equals(o.holds) || restored != null)
         {
-            left = w.occupied.remove(s.id);
+            left = w.heldBy(captor.id).remove(s.id);
         }
         if ("free".equals(o.captives) && restored != null)
         {
@@ -458,7 +458,7 @@ public final class Captures
         final boolean subjugated = "client".equals(o.holds);
         if (subjugated)
         {
-            state.overhaul.subjugations.add(w.id);
+            state.overhaul.subjugations.put(w.id, captor.id);
         }
         if (ruin)
         {

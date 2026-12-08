@@ -205,7 +205,7 @@ class OverhaulCaptureTest
         assertFalse(w.running());
         assertEquals(com.aexm.colonynations.diplomacy.Subordination.VASSAL, w.term);
         assertEquals(a.id, com.aexm.colonynations.diplomacy.Subordination.lordOf(state, d.id, DAY + 6));
-        assertFalse(state.overhaul.subjugations.contains(w.id));
+        assertFalse(state.overhaul.subjugations.containsKey(w.id));
         // A vassal takes no vassals.
         final Nation e = WarsTest.faction(state, "e", 1, 8000);
         assertEquals("vassal", Captures.refusal(state, C, d, e, state.settlement(e.capital), opt("subjugate")));
