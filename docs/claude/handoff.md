@@ -84,6 +84,13 @@ check every addon still needs.
   Officer or Friend ranks in every faction colony (hand-set ranks never touched); a lost capital passes by spec 08's
   order and a faction with no settlement left ends; faction events and API queries. Docs:
   `mods-src/colonynations/docs/factions/` (ground-truth, design, roadmap, risks-and-questions). No save schema change.
+- MineColonies Addons Test instance (Scott, 2026-12-08: test and install only there from now on; Arcanus Ex Machina
+  keeps 0.94.0-capitals8 below): 0.103.0-capitals11 installed 2026-12-08 about 06:10 UTC (main run 47998068913 on
+  2e65b95, the PR #125 merge; jar 5,771,759 bytes, SHA-256
+  885E0CDB2A0A896A8A6F3DDCB50D54C6E0BD5B92872D18B4E6F9B5E0504D0415, 520 leader skins), replacing 0.100.0-sites. Backup
+  `backups\MineColonies Addons Test\colonynations-update-20261207-2307` (old jar, `colonynations-client.toml`,
+  `colonynations-server.toml`, the whole `saves` folder: 1,494 files, 1.21 GB, checked equal). Not played yet.
+  Outposts 0.104.0-border is due to go in on top of it.
 - Installed: 0.94.0-capitals8 since 2026-12-08 about 01:26 UTC (Scott asked for it; main run 47961029337 on 446b23b1,
   the PR #113 merge; jar 4,333,952 bytes, SHA-256 1A6C79CB01F58772FF62C63FD8B1C812D7F28100BF4FC05366D5381C3A457528),
   replacing 0.76.0-religion5b. Backup `colonynations-update-20261207-1826` (full `saves\TEST`, 3,663 world files,
