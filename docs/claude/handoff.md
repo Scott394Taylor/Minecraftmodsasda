@@ -580,6 +580,12 @@ check every addon still needs.
   raids and asks for tribute more, and an emerald border raises border pressure (the "Shared border" opinion moves
   faster). D-E36..D-E39, R-E37, R-E39 (in-game checks: the "emerald country" line of `/colonynations territory
   adjacency`). Next: kind and labour taxes, storehouses and adequacy, then the Phase 5 soak.
+- Emerald Economy (spec 06) Phase 4b part 5 (0.98.0-economy4b5, design 20.15): AI factions with kind or labour taxes move a share of
+  their towns' output (kind 0.10 x pi x (1 - coin share), labour 0.20 x pi) to the capital's storehouse each dawn
+  (outposts not levied while the Outposts module is on); the Sapa Empire and the Pharaonic Throne issue every town's
+  food, goods and luxury shortfall from it and set its economy morale from adequacy (A0 0.8); `ration_economy` is a
+  mechanic. Config `economy.storehouse`. D-E40, D-E41, R-E40..R-E42. Next: the Phase 5 soak and completion report;
+  later the Storehouse page and real colonies' storehouse (R-E40).
 - Religion (spec 07) Phase 0 (docs only, version unchanged; cloud thread "Build Religion faction module", branch
   `claude/project-thread-f56kkx`): `mods-src/colonynations/docs/religion/` (ground-truth: MineColonies has no religious
   hut or job, no API for a new citizen activity, jar style packs cannot add to other packs; design with conversion,
