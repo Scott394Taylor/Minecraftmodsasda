@@ -295,6 +295,10 @@ public final class CapitalService
         {
             return;
         }
+        if (Capitals.wasMerged(r))
+        {
+            return; // spec 10 confederation: merged into another AI faction, not a loss of its capital
+        }
         final Capitals.Loss loss = Capitals.lossOf(state, n, n.capital);
         // A faction merged into another (the same Sovereign) or emptied by its owners leaving did not lose its capital.
         if (!Capitals.isLoss(loss.cause()) || Capitals.LEFT.equals(loss.cause()))

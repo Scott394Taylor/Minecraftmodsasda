@@ -49,6 +49,8 @@ public final class Capitals
     public static final String ADMIN = "admin";
     /** Q-C6 (Scott, 2026-12-08): a capital an enemy took is freed in the same war and becomes the capital again. */
     public static final String LIBERATED = "liberated";
+    /** Spec 10 confederation: the faction merged for good into another AI faction; not a loss (no shock, no news of a loss). */
+    public static final String MERGED = "merged";
 
     /** Shock bands of Historical Basis 21.14, mildest first. */
     public static final List<String> BANDS = List.of("low", "normal", "high", "severe");
@@ -571,6 +573,29 @@ public final class Capitals
         return out;
     }
 
+    /**
+     * Spec 10 confederation (design 15.28): {@code n} merges for good into {@code into}. Call before its settlements move
+     * (or before {@code Factions.checkCapitals} ends it): the record notes {@link #MERGED}, so ending the faction is not
+     * read as a capture of its capital (no loss entry, event or news). Returns false when {@code n} has no record.
+     */
+    public static boolean merged(final WorldState state, final Nation n, final Nation into, final long day)
+    {
+        final CapitalRecord r = n == null ? null : record(state, n.id);
+        if (r == null || n.capital == null)
+        {
+            return false;
+        }
+        r.add(new CapitalRecord.Entry(day, n.capital, MERGED, into == null ? "" : into.id));
+        return true;
+    }
+
+    /** Whether the record's last entry says the faction merged into another (spec 10 confederation). */
+    public static boolean wasMerged(final CapitalRecord r)
+    {
+        final CapitalRecord.Entry last = r == null ? null : r.last();
+        return last != null && MERGED.equals(last.cause);
+    }
+
     /** Whether a cause is a loss that shocks the faction (design 4.4). */
     public static boolean isLoss(final String cause)
     {
@@ -821,5 +846,5 @@ public final class Capitals
     }
 
     /** History causes known to the lang file (for views and tests). */
-    public static final List<String> CAUSES = List.of(FOUNDED, SELECTED, CAPTURED, DESTROYED, ABANDONED, LEFT, TRANSFERRED, ADMIN, LIBERATED);
+    public static final List<String> CAUSES = List.of(FOUNDED, SELECTED, CAPTURED, DESTROYED, ABANDONED, LEFT, TRANSFERRED, ADMIN, LIBERATED, MERGED);
 }

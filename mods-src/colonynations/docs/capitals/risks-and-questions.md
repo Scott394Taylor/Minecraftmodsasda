@@ -108,6 +108,7 @@ Related: [design.md](design.md), [ground-truth.md](ground-truth.md) (GT), [histo
 | D-C90 | The leader citizen is chosen among citizens of its name's sex (name lists now mark women's names) while the town has one, and a leader of the other sex is replaced then | Reading (game choice for the invented names) | design 15.27 |
 | D-C91 | Female leaders wear the same office dress cut as a gown; women's dress of each society not researched | Labeled simplification (`UNVERIFIED`) | design 15.27 |
 | D-C92 | Single-player audit SP-1 (Realm Ledger PR #129; Scott 2026-12-08: "Yes, apply them"): capital cause `left` for an owner who became a plain member of another player's faction needs `factions.multiplayer` (off: that case is read as `captured`); spec 02's grouping of one player's factions (owner is the holder's Sovereign) stays `left`, because it happens in single player | Kept for grouping, gated for members | `Capitals.ownerJoined`, CapitalsTest |
+| D-C93 | A faction that merges for good into another AI faction (spec 10 confederation) records the cause `merged`, which is not a loss: no shock, `CapitalLostEvent` or news; an ended faction's leader citizen gets its born name back | Asked by the spec 10 thread before building the merger; a merger is agreed, not taken | design 15.28 |
 
 ---
 

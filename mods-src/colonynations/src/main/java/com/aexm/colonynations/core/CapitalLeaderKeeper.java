@@ -77,8 +77,19 @@ public final class CapitalLeaderKeeper
         final List<ICitizenData> leaders = new ArrayList<>();
         for (final Nation n : List.copyOf(state.nations.values()))
         {
-            if (!n.isAi() || n.ended())
+            if (!n.isAi())
             {
+                continue;
+            }
+            if (n.ended())
+            {
+                // An ended faction (a merger, spec 10, or its last town lost) has no leader: give the old one its name back.
+                final CapitalRecord gone = Capitals.record(state, n.id);
+                if (gone != null && gone.leaderSettlement != null)
+                {
+                    release(state, gone);
+                    svc.markDirty();
+                }
                 continue;
             }
             try
