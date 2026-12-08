@@ -141,7 +141,8 @@ public final class LedgerClient
     /** True when the book draws {@code link} itself: settings, the table of contents, links no module serves. */
     static boolean local(final LinkId link)
     {
-        return link.chapter() == Chapter.SETTINGS || LinkId.CONTENTS.equals(link) || MISSING.contains(link.toString());
+        // The Settings cover is the client's own; its other pages (Phase 4: settings/alerts) come from the server.
+        return link.chapter() == Chapter.SETTINGS && LinkId.COVER.equals(link.page()) || LinkId.CONTENTS.equals(link) || MISSING.contains(link.toString());
     }
 
     /**

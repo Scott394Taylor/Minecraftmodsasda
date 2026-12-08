@@ -995,8 +995,10 @@ check every addon still needs.
   the earlier screens link into the book (a "Book" row on Town Hall bookmark pages, Capitals' Show link, settlement rows
   to spec 10's settlement page) and 15 chapter hotkeys, unbound by default (design 14, `docs/ledger/migration.md`).
   Merged as PR #142. Phase 3c part 2 (0.116.0-ledger3c2, provisional): a Buildings page per colony whose hut button
-  opens MineColonies' own window within 15 blocks, else outlines the hut and says where it is (design 15). Next:
-  Phases 4 to 6, in-game checks.
+  opens MineColonies' own window within 15 blocks, else outlines the hut and says where it is (design 15). Merged as
+  PR #143. Phase 4 part 1 (0.119.0-ledger4a, provisional): alerts on Today (grouped, dismiss, mute per chapter, expiry
+  on a tick clock that survives reload) and the Chronicle with 120-day retention (design 16). Next: Phase 4 later parts
+  (toasts, decision queue, HUD trackers), Phases 5 and 6, in-game checks.
 
 ## Colony Freight (`colonyfreight`)
 
